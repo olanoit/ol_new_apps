@@ -51,3 +51,14 @@ rule_construction_rate_list_line_company,Tarifa de la lista: compañías del usu
 rule_construction_real_recipe_company,Metrado (receta real): compañías del usuario,construction.real.recipe,,crud,"[('company_id', 'in', company_ids)]"
 rule_construction_real_recipe_line_company,Material de la receta real: compañías del usuario,construction.real.recipe.line,,crud,"[('company_id', 'in', company_ids + [False])]"
 rule_construction_recipe_versus_company,Versus del metrado: compañías del usuario,construction.recipe.versus,,crud,"[('company_id', 'in', company_ids + [False])]"
+access_construction_typology_module_planner,construction.typology.module planner,construction.typology.module,al_construction_planner.group_planner_planner,crud,
+access_construction_plan_generate_wizard_planner,construction.plan.generate.wizard planner,construction.plan.generate.wizard,al_construction_planner.group_planner_planner,crud,
+access_construction_master_import_wizard_planner,construction.master.import.wizard planner,construction.master.import.wizard,al_construction_planner.group_planner_planner,crud,
+access_construction_typology_furniture_planner,construction.typology.furniture planner,construction.typology.furniture,al_construction_planner.group_planner_planner,crud,
+access_construction_typology_piece_planner,construction.typology.piece planner,construction.typology.piece,al_construction_planner.group_planner_planner,crud,
+access_construction_typology_module_material_planner,construction.typology.module.material planner,construction.typology.module.material,al_construction_planner.group_planner_planner,crud,
+access_construction_recipe_versus_user,construction.recipe.versus user,construction.recipe.versus,al_construction_planner.group_planner_user,r,
+access_construction_projection_import_wizard_planner,construction.projection.import.wizard planner,construction.projection.import.wizard,al_construction_planner.group_planner_planner,crud,
+access_construction_projection_import_column_planner,construction.projection.import.column planner,construction.projection.import.column,al_construction_planner.group_planner_planner,crud,
+access_construction_furniture_type_user,construction.furniture.type.user,construction.furniture.type,base.group_user,r,
+access_construction_furniture_type_manager,construction.furniture.type.manager,construction.furniture.type,al_construction_planner.group_planner_manager,crud,

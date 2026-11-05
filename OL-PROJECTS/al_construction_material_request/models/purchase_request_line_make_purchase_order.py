@@ -39,6 +39,9 @@ class PurchaseRequestLineMakePurchaseOrder(models.TransientModel):
         vals = super()._prepare_purchase_order_line(po, item)
         if not self._al_is_construction_item(item):
             return vals
+        # M117-12: OCA escribe 0 y Odoo no reemplaza un precio escrito: sin el
+        # valor, el cálculo nativo toma la tarifa del proveedor de la solicitud.
+        vals.pop('price_unit', None)
         site = self._al_final_location(item)
         if site:
             vals['construction_location_final_id'] = site.id
