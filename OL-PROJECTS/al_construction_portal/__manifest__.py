@@ -41,6 +41,9 @@ por WhatsApp:
         'stock',
     ],
     'data': [
+        'security/ir.access.csv',
+        'security/portal_security.xml',
+        'data/portal_reason_data.xml',
         'views/portal_app_templates.xml',
         'views/portal_views.xml',
         'security/ir.access.csv',
