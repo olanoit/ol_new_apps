@@ -117,3 +117,20 @@ access_construction_equipment_usage_manager,construction.equipment.usage manager
 rule_construction_activity_tranche_company,Tramo de pago de la actividad: compañías del usuario,construction.activity.tranche,,crud,"[('company_id', 'in', company_ids + [False])]"
 rule_construction_uom_alias_company,Equivalencia de unidad: compañías del usuario,construction.uom.alias,,crud,"[('company_id', 'in', company_ids + [False])]"
 rule_construction_equipment_usage_company,Uso de equipo propio: compañías del usuario,construction.equipment.usage,,crud,"[('company_id', 'in', company_ids + [False])]"
+access_construction_project_productivity_viewer,construction.project.productivity viewer,construction.project.productivity,group_planner_plan_viewer,r,
+access_construction_project_productivity_progress,construction.project.productivity progress,construction.project.productivity,group_planner_progress,r,
+access_construction_project_productivity_planner,construction.project.productivity planner,construction.project.productivity,group_planner_plan_planner,cru,
+access_construction_project_productivity_manager,construction.project.productivity manager,construction.project.productivity,group_planner_manager,crud,
+access_construction_labor_budget_viewer,construction.labor.budget viewer,construction.labor.budget,group_planner_plan_viewer,r,
+access_construction_labor_budget_progress,construction.labor.budget progress,construction.labor.budget,group_planner_progress,r,
+access_construction_labor_budget_planner,construction.labor.budget planner,construction.labor.budget,group_planner_plan_planner,crud,
+access_construction_labor_budget_line_viewer,construction.labor.budget.line viewer,construction.labor.budget.line,group_planner_plan_viewer,r,
+access_construction_labor_budget_line_progress,construction.labor.budget.line progress,construction.labor.budget.line,group_planner_progress,r,
+access_construction_labor_budget_line_planner,construction.labor.budget.line planner,construction.labor.budget.line,group_planner_plan_planner,crud,
+access_construction_labor_budget_week_viewer,construction.labor.budget.week viewer,construction.labor.budget.week,group_planner_plan_viewer,r,
+access_construction_labor_budget_week_progress,construction.labor.budget.week progress,construction.labor.budget.week,group_planner_progress,r,
+access_construction_labor_budget_week_planner,construction.labor.budget.week planner,construction.labor.budget.week,group_planner_plan_planner,crud,
+rule_construction_project_productivity_company,Rendimiento de la obra: compañías del usuario,construction.project.productivity,,crud,"[('company_id', 'in', company_ids + [False])]"
+rule_construction_labor_budget_company,Presupuesto de mano de obra: compañías del usuario,construction.labor.budget,,crud,"[('company_id', 'in', company_ids + [False])]"
+rule_construction_labor_budget_line_company,Actividad del presupuesto de mano de obra: compañías del usuario,construction.labor.budget.line,,crud,"[('company_id', 'in', company_ids + [False])]"
+rule_construction_labor_budget_week_company,Semana del presupuesto de mano de obra: compañías del usuario,construction.labor.budget.week,,crud,"[('company_id', 'in', company_ids + [False])]"
