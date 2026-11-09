@@ -11,3 +11,6 @@ rule_labor_cost_allocation_company,Cierre de costo de personal: compañías del 
 access_labor_cost_allocation_line_manager,construction.labor.cost.allocation.line manager,construction.labor.cost.allocation.line,al_construction_planner.group_planner_manager,crud,
 access_labor_cost_allocation_line_plan_viewer,construction.labor.cost.allocation.line plan_viewer,construction.labor.cost.allocation.line,al_construction_planner.group_planner_plan_viewer,r,
 rule_labor_cost_allocation_line_company,Línea del cierre de costo de personal: compañías del usuario,construction.labor.cost.allocation.line,,crud,"[('company_id', 'in', company_ids)]"
+access_construction_labor_weekly_control_user,construction.labor.weekly.control user,construction.labor.weekly.control,al_construction_planner.group_planner_user,r,
+access_construction_labor_weekly_control_planner,construction.labor.weekly.control planner,construction.labor.weekly.control,al_construction_planner.group_planner_plan_planner,crud,
+rule_construction_labor_weekly_control_company,Control semanal de mano de obra: compañías del usuario,construction.labor.weekly.control,,crud,"[('company_id', 'in', company_ids + [False])]"
