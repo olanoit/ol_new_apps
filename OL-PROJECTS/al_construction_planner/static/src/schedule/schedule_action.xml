@@ -134,12 +134,15 @@
             </p>
             <t t-else="">
                 <div class="o_cp_schedule_summary small mb-2">
-                    <div><span class="o_cp_summary_modules" t-out="this.schedule.summary.modules"/>
-                        <t t-out="this.schedule.terms.details.toLowerCase()"/>
-                        <t t-if="this.schedule.terms.show_ml"> · <t t-out="this.schedule.summary.ml"/> ML</t></div>
-                    <div t-if="this.showAmounts">Material S/ <t t-out="this.fmt(this.schedule.summary.material)"/> ·
-                        contrata S/ <t t-out="this.fmt(this.schedule.summary.contract)"/></div>
-                    <div>Avance <t t-out="this.pct(this.schedule.summary.progress)"/></div>
+                    <div><span class="o_cp_summary_modules" t-esc="schedule.summary.modules"/>&#160;<t t-esc="(schedule.summary.modules === 1 ? schedule.terms.detail : schedule.terms.details).toLowerCase()"/>
+                        <t t-if="schedule.terms.show_ml"> · <t t-esc="schedule.summary.ml"/> ML</t></div>
+                    <!-- CR-37: el total de cada tipo de recurso de la selección. -->
+                    <div t-if="showAmounts and schedule.summary.groups" class="o_cp_summary_types">
+                        <t t-foreach="schedule.summary.groups" t-as="group" t-key="group.type_id or group_index">
+                            <t t-if="!group_first"> · </t><t t-esc="group.name"/> S/ <t t-esc="fmt(group.amount)"/>
+                        </t>
+                    </div>
+                    <div>Avance <t t-esc="pct(schedule.summary.progress)"/></div>
                 </div>
                 <div class="d-flex justify-content-end">
                     <button class="btn btn-link btn-sm p-0 o_cp_panel_by_stage" t-on-click="() => this.togglePanelByStage()">
