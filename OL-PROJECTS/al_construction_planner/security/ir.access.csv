@@ -134,3 +134,6 @@ rule_construction_project_productivity_company,Rendimiento de la obra: compañí
 rule_construction_labor_budget_company,Presupuesto de mano de obra: compañías del usuario,construction.labor.budget,,crud,"[('company_id', 'in', company_ids + [False])]"
 rule_construction_labor_budget_line_company,Actividad del presupuesto de mano de obra: compañías del usuario,construction.labor.budget.line,,crud,"[('company_id', 'in', company_ids + [False])]"
 rule_construction_labor_budget_week_company,Semana del presupuesto de mano de obra: compañías del usuario,construction.labor.budget.week,,crud,"[('company_id', 'in', company_ids + [False])]"
+access_construction_task_progress_plan_viewer,construction.task.progress plan_viewer,construction.task.progress,group_planner_plan_viewer,r,
+access_construction_equipment_usage_plan_viewer,construction.equipment.usage plan_viewer,construction.equipment.usage,group_planner_plan_viewer,r,
+access_project_role_plan_viewer,project.role plan_viewer,project.role,group_planner_plan_viewer,r,
