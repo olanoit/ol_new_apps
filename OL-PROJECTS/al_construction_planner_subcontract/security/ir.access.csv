@@ -61,3 +61,5 @@ access_construction_contract_intervention_line_account,construction.contract.int
 rule_construction_contract_intervention_company,Intervención de contrata: compañías del usuario,construction.contract.intervention,,crud,"[('company_id', 'in', company_ids)]"
 rule_construction_contract_intervention_line_company,Partida de la intervención: compañías del usuario,construction.contract.intervention.line,,crud,"[('company_id', 'in', company_ids)]"
 access_construction_contract_settlement_summary_plan_viewer,construction.contract.settlement.summary plan_viewer,construction.contract.settlement.summary,al_construction_planner.group_planner_plan_viewer,r,
+access_construction_contract_deduction_plan_viewer,construction.contract.deduction plan_viewer,construction.contract.deduction,al_construction_planner.group_planner_plan_viewer,r,
+access_construction_contract_order_document_plan_viewer,construction.contract.order.document plan_viewer,construction.contract.order.document,al_construction_planner.group_planner_plan_viewer,r,
