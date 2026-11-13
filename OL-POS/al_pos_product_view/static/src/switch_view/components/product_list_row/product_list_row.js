@@ -2,7 +2,9 @@
 
 import { Component, t, useProps } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
+import { patch } from "@web/core/utils/patch";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
+import { StockBadgeMixin } from "@al_pos_product_view/switch_view/utils/stock_badge";
 
 /**
  * Fila individual usada por la vista "lista" del catálogo de productos del TPV.
@@ -18,6 +20,7 @@ export class ProductListRow extends Component {
         product: t.object(),
         name: t.string(),
         priceLabel: t.string().optional(""),
+        priceDetail: t.string().optional(""),
         imageUrl: t.or([t.string(), t.boolean()]),
         productCartQty: t.number().optional(0),
         onClick: t.function().optional(() => () => {}),
@@ -32,10 +35,6 @@ export class ProductListRow extends Component {
         return this.props.product?.default_code || "";
     }
 
-    get uom() {
-        return this.props.product?.uom_id?.name || "";
-    }
-
     // Etiquetas a nivel de plantilla: `product_tag_ids` forma parte de la
     // carga estándar de product.template en el TPV.
     get productTags() {
@@ -46,21 +45,6 @@ export class ProductListRow extends Component {
     // de color junto al nombre — misma convención que los chips del filtro.
     tagDotStyle(tag) {
         return `background-color: ${tag.color || "#3C3C3C"};`;
-    }
-
-    // Solo los productos almacenables tienen un `qty_available` con
-    // significado; los servicios y consumibles no almacenables siempre
-    // reportan 0, que sería engañoso mostrar como "sin stock".
-    get showStock() {
-        return !!this.props.product?.is_storable;
-    }
-
-    get stockQty() {
-        return this.pos.formatProductQty(this.props.product?.qty_available ?? 0, false);
-    }
-
-    get outOfStock() {
-        return this.showStock && (this.props.product?.qty_available ?? 0) <= 0;
     }
 
     // aria-labels / titles traducidos — se computan aquí para que el
@@ -80,3 +64,7 @@ export class ProductListRow extends Component {
         this.props.onInfoClick();
     }
 }
+
+// Getters del badge de stock (showStock, rawStockQty, stockQty, stockLabel,
+// outOfStock, stockTitle), compartidos con la tarjeta de la cuadrícula.
+patch(ProductListRow.prototype, StockBadgeMixin);
