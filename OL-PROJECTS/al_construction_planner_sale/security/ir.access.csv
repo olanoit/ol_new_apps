@@ -73,3 +73,5 @@ access_construction_valuation_invoiced,construction.valuation.invoiced,construct
 access_construction_valuation_invoice_wizard,construction.valuation.invoice.wizard,construction.valuation.invoice.wizard,al_construction_planner.group_planner_revenue,crud,
 access_construction_valuation_target_user,construction.valuation.target user,construction.valuation.target,al_construction_planner.group_planner_user,cru,
 access_construction_valuation_target_manager,construction.valuation.target manager,construction.valuation.target,al_construction_planner.group_planner_manager,crud,
+rule_construction_valuation_target_company,Meta de valorización: compañías del usuario,construction.valuation.target,,crud,"[('company_id', 'in', company_ids)]"
+rule_construction_valuation_invoiced_company,Facturado por partida: compañías del usuario,construction.valuation.invoiced,,crud,"[('company_id', 'in', company_ids)]"

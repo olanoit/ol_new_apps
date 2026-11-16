@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`N.AAAAMMDD`).
 Generado desde `docs/fichas/al_construction_planner_subcontract.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 25.20261112 — 16/11/2026
+
+- Seguridad: el estado de la valorización solo cambia por sus acciones. Quien prepara ya no puede validarla ni aprobarla con una escritura directa; «Aprobada» y «Pagada» las escribe el sistema.
+- Seguridad: las líneas de la valorización (partida, avance del periodo, tarifa y retención) las arma el sistema; las personas solo escriben sus decisiones (porcentaje manual, pago del re-trabajo y sus motivos).
+- Seguridad: un deductivo en una valorización o aplicado no se reabre cambiándole el estado ni con una llamada directa; solo se anula uno pendiente o se retoma uno anulado.
+
 ## 19.20261102 — 02/11/2026
 
 - Multicompañía: lo que se enlaza en sus registros y asistentes (obras, documentos, empleados, diarios…) se valida en el servidor contra la compañía del registro, el campo Compañía queda de solo lectura en sus vistas y sus ajustes por compañía llevan el ícono de Odoo «valores por compañía».

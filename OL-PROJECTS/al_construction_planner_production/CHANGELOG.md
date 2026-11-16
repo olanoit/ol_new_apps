@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`N.AAAAMMDD`).
 Generado desde `docs/fichas/al_construction_planner_production.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 8.20261101 — 16/11/2026
+
+- Seguridad: en el pedido de accesorios, el accesorio del plan, su saldo y su costo los pone el sistema, y lo enviado a aprobación ya no se cambia. Antes se podía subir el saldo a mano para que el pedido entrara a la orden sin aprobación, o subir la cantidad con el pedido en aprobación.
+
 ## 8.20261102 — 02/11/2026
 
 - Multicompañía: lo que se enlaza en sus registros y asistentes (obras, documentos, empleados, diarios…) se valida en el servidor contra la compañía del registro, el campo Compañía queda de solo lectura en sus vistas y sus ajustes por compañía llevan el ícono de Odoo «valores por compañía».
