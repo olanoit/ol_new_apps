@@ -137,3 +137,5 @@ rule_construction_labor_budget_week_company,Semana del presupuesto de mano de ob
 access_construction_task_progress_plan_viewer,construction.task.progress plan_viewer,construction.task.progress,group_planner_plan_viewer,r,
 access_construction_equipment_usage_plan_viewer,construction.equipment.usage plan_viewer,construction.equipment.usage,group_planner_plan_viewer,r,
 access_project_role_plan_viewer,project.role plan_viewer,project.role,group_planner_plan_viewer,r,
+access_construction_portal_reason_internal,construction.portal.reason internal,construction.portal.reason,base.group_user,r,
+access_construction_portal_reason_core_manager,construction.portal.reason core manager,construction.portal.reason,group_planner_manager,crud,
