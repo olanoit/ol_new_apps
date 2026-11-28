@@ -95,6 +95,26 @@ def is_loaded(env):
         return False
 
 
+def table_has_rows(env):
+    """La tabla existe y tiene filas. Es sin registro (UNLOGGED) y los
+    respaldos no llevan sus datos: tras restaurar una base o una caída del
+    servidor queda vacía aunque los parámetros digan que está cargada."""
+    env.cr.execute(SQL("SELECT to_regclass(%s) IS NOT NULL", TABLE))
+    if not env.cr.fetchone()[0]:
+        return False
+    env.cr.execute(SQL("SELECT EXISTS (SELECT 1 FROM %s)", SQL.identifier(TABLE)))
+    return env.cr.fetchone()[0]
+
+
+def mark_empty(env):
+    """Olvida la carga (la conexión deja de consultarse) y pide otra."""
+    set_param(env, 'rows', '0')
+    set_param(env, 'version', '')
+    cron = env.ref('l10n_pe_vat_sunat.ir_cron_sync_padron_reducido', raise_if_not_found=False)
+    if cron:
+        cron.sudo()._trigger()
+
+
 # --------------------------------------------------------------------- #
 # Consulta                                                               #
 # --------------------------------------------------------------------- #
@@ -207,8 +227,10 @@ def _build(env):
         part('MZA. ', 'c14'), part('LOTE. ', 'c12'), part('KM. ', 'c15'),
         value('c8'), value('c9'),
     ]))
+    # Sin registro (UNLOGGED): se regenera desde SUNAT, no hace falta en el
+    # WAL ni en los respaldos (ops.sh vuelca sin datos de tablas UNLOGGED).
     env.cr.execute(SQL(
-        """CREATE TABLE %(new)s AS
+        """CREATE UNLOGGED TABLE %(new)s AS
            SELECT c1::varchar(11) AS vat, c2 AS name, %(state)s AS state, %(condition)s AS condition,
                   %(ubigeo)s::varchar(6) AS ubigeo, %(street)s AS street
              FROM %(load)s""",
@@ -248,7 +270,7 @@ def sync_step(env, force=False):
     if stage not in STAGES:
         version = remote_version()
         if not force and is_loaded(env) and version == get_param(env, 'version') \
-                and scope == get_param(env, 'loaded_scope'):
+                and scope == get_param(env, 'loaded_scope') and table_has_rows(env):
             return 0
         set_param(env, 'pending_version', version)
         stage = 'download'

@@ -7,6 +7,7 @@ import zipfile
 from unittest.mock import patch
 
 from odoo.tests import TransactionCase, tagged
+from odoo.tools import SQL
 
 from odoo.addons.al_account_base.tests.common import use_pe_company
 from odoo.addons.l10n_pe_vat_sunat.models.res_company import DEFAULT_CONNECTIONS
@@ -131,3 +132,28 @@ class TestPadronReducido(TransactionCase):
         progress.assert_called_once_with(remaining=0)
         self.assertEqual(pr.get_param(self.env, 'error'), 'SUNAT caído')
         self.assertEqual(pr.get_param(self.env, 'stage'), '')
+
+    def test_table_is_unlogged(self):
+        self._sync('companies')
+        self.env.cr.execute("SELECT relpersistence FROM pg_class WHERE relname = %s", [pr.TABLE])
+        self.assertEqual(self.env.cr.fetchone()[0], 'u', 'regenerable: fuera del WAL y de los respaldos')
+
+    def test_restored_database_reloads_the_padron(self):
+        """Un respaldo no lleva los datos del padrón: la tabla queda vacía
+        aunque los parámetros digan que está cargada."""
+        self._sync('companies', version='v9')
+        self.env.cr.execute(SQL("TRUNCATE %s", SQL.identifier(pr.TABLE)))
+        # Sin assertRaises: su savepoint desharía la marca de «vacío».
+        try:
+            self.connection.run('20131312955', 'ruc')
+        except http_service.HttpError as exc:
+            self.assertFalse(http_service.is_not_found(exc), 'vacía no es «no existe»')
+        else:
+            self.fail('una tabla vacía no responde')
+        self.assertFalse(pr.is_loaded(self.env))
+        self.assertFalse(self.connection._is_usable())
+        # La acción planificada lo vuelve a cargar aunque SUNAT no publicó otro.
+        with patch.object(pr, 'remote_version', return_value='v9'), \
+                patch.object(pr, '_zip_path', return_value=self.zip_path), \
+                patch.object(pr, '_download', return_value=self.zip_path):
+            self.assertTrue(pr.sync_step(self.env))
