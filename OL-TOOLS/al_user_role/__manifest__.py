@@ -20,6 +20,12 @@
         el chatter o todo el sistema en solo lectura. Con varios roles, una
         restricción aplica solo si todos la tienen.
 
+        Las mismas opciones (menús ocultos, restricciones por modelo y opciones
+        generales) se configuran también por usuario, en la pestaña
+        Restricciones del usuario: sin roles aplican solas; con roles se suman
+        a las de sus roles o las reemplazan. «Copiar desde sus roles» trae al
+        usuario lo que restringen sus roles para editarlo solo en él.
+
         Asistentes: crear un rol desde un usuario o desde grupos, y agregar
         varios usuarios a un rol.
 
@@ -34,7 +40,7 @@
     'category': 'OL-TOOLS/Apps',
     # Amplía Ajustes ▸ Usuarios y compañías: usa el ícono nativo de Ajustes.
     'icon': '/base/static/description/settings.png',
-    'version': '20261113.1',
+    'version': '20261128.2',
     # LGPL-3: adapta código de base_user_role* (OCA, LGPL-3), ver scripts/areas.py.
     'license': 'LGPL-3',
     # web: se hereda ir.http.session_info, definido en web.

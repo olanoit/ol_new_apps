@@ -42,6 +42,59 @@ READONLY_ALL_EXEMPT_MODELS = frozenset({
 })
 
 
+def _empty_restrictions():
+    return {**dict.fromkeys(ROLE_FLAGS, False), 'models': {}, 'domains': {}, 'and_domains': {}}
+
+
+def _line_spec(line):
+    spec = {flag: bool(line[flag]) for flag in RESTRICTION_FLAGS}
+    for key, (fname, attr) in RESTRICTION_SETS.items():
+        spec[key] = frozenset(line[fname].mapped(attr))
+    return spec
+
+
+def _has_domain(line):
+    return bool(line.domain and line.domain.strip() not in ('[]', ''))
+
+
+def _role_restrictions(roles):
+    """Lo que restringen ``roles`` en conjunto: solo lo que tienen *todos*."""
+    result = _empty_restrictions()
+    result.update({name: all(roles.mapped(name)) for name in ROLE_FLAGS})
+    # Modelos con una línea en cada rol: si un rol no restringe el modelo,
+    # el usuario no tiene restricciones en él.
+    lines_by_role = [role.restriction_ids for role in roles]
+    common_models = set.intersection(*(set(lines.mapped('model')) for lines in lines_by_role))
+    for model in common_models:
+        specs = [_line_spec(lines.filtered(lambda l: l.model == model)) for lines in lines_by_role]
+        spec = {flag: all(s[flag] for s in specs) for flag in RESTRICTION_FLAGS}
+        for key in RESTRICTION_SETS:
+            spec[key] = frozenset.intersection(*(s[key] for s in specs))
+        if any(spec.values()):
+            result['models'][model] = spec
+        lines = [lines.filtered(lambda l: l.model == model) for lines in lines_by_role]
+        if all(_has_domain(line) for line in lines):
+            result['domains'][model] = tuple(line.domain for line in lines)
+    return result
+
+
+def _add_own_restrictions(result, user):
+    """Suma a ``result`` la configuración propia de ``user``: lo propio
+    siempre aplica (más restricción, nunca menos)."""
+    for name in ROLE_FLAGS:
+        result[name] = result[name] or bool(user['al_' + name])
+    for line in user.al_restriction_ids:
+        own = _line_spec(line)
+        spec = result['models'].get(line.model)
+        if spec:
+            own = {key: (spec[key] | value) if key in RESTRICTION_SETS else (spec[key] or value)
+                   for key, value in own.items()}
+        if any(own.values()):
+            result['models'][line.model] = own
+        if _has_domain(line):
+            result['and_domains'][line.model] = (line.domain,)
+
+
 class AlUserRole(models.Model):
     """Rol (perfil) de usuario.
 
@@ -250,49 +303,48 @@ class AlUserRole(models.Model):
         })
 
     @api.model
-    @tools.ormcache('frozenset(self.env.user._get_group_ids())')
+    @tools.ormcache('self.env.uid', 'frozenset(self.env.user._get_group_ids())')
     def _al_ui_restrictions(self):
         """Restricciones de interfaz y de registros del usuario actual.
 
-        Los roles vigentes son los que el usuario tiene como grupo (los grupos
-        ya siguen la vigencia y la compañía activa). Una restricción aplica
-        solo si *todos* esos roles la tienen, igual que los menús ocultos: los
-        roles suman acceso. El Administrador del sistema no tiene restricciones.
+        Vienen de dos lados:
+
+        - Sus roles vigentes (los que tiene como grupo: los grupos ya siguen
+          la vigencia y la compañía activa). Una restricción de rol aplica
+          solo si *todos* esos roles la tienen, igual que los menús ocultos:
+          los roles suman acceso.
+        - Su configuración propia (pestaña Restricciones del usuario). Con
+          «Sumar a las de sus roles» se agrega a lo de los roles (aplica lo
+          de los roles *y* lo propio); con «Reemplazar las de sus roles», lo
+          de los roles no cuenta y aplica solo lo propio.
+
+        El Administrador del sistema no tiene restricciones. La caché es por
+        usuario y grupos; se limpia al cambiar roles, restricciones o la
+        configuración propia de un usuario.
 
         :return: dict de solo lectura (está en caché, no modificar)::
 
-            {'block_debug': bool, 'hide_chatter': bool, 'readonly_all': bool,
+            {'block_debug': bool, 'hide_chatter': bool, 'hide_send_message': bool,
+             'readonly_all': bool,
              'models': {modelo: {opción: bool, conjunto: frozenset}},
-             'domains': {modelo: (dominio_texto, ...)}}
+             'domains': {modelo: (dominio_texto, ...)},       # de roles, con OR
+             'and_domains': {modelo: (dominio_texto, ...)}}   # propios, con AND
 
             o ``{}`` si no hay ninguna restricción.
         """
         user = self.env.user
         if not user or user._is_system():
             return {}
-        # sudo: un usuario interno no tiene acceso de lectura a los roles.
-        roles_sudo = self.sudo().search([('group_id', 'in', list(user._get_group_ids()))])
-        if not roles_sudo:
-            return {}
-        result = {name: all(roles_sudo.mapped(name)) for name in ROLE_FLAGS}
-        # Modelos con una línea en cada rol: si un rol no restringe el modelo,
-        # el usuario no tiene restricciones en él.
-        lines_by_role = [role.restriction_ids for role in roles_sudo]
-        common_models = set.intersection(*(set(lines.mapped('model')) for lines in lines_by_role))
-        models_res, domains = {}, {}
-        for model in common_models:
-            lines = [lines.filtered(lambda l: l.model == model) for lines in lines_by_role]
-            spec = {flag: all(line[flag] for line in lines) for flag in RESTRICTION_FLAGS}
-            for key, (fname, attr) in RESTRICTION_SETS.items():
-                spec[key] = frozenset.intersection(
-                    *(frozenset(line[fname].mapped(attr)) for line in lines))
-            if any(spec.values()):
-                models_res[model] = spec
-            if all(line.domain and line.domain.strip() not in ('[]', '') for line in lines):
-                domains[model] = tuple(line.domain for line in lines)
-        result['models'] = models_res
-        result['domains'] = domains
-        if not (any(result[name] for name in ROLE_FLAGS) or models_res or domains):
+        # sudo: un usuario interno no puede leer los roles ni su configuración.
+        user_sudo = user.sudo()
+        result = _empty_restrictions()
+        if user_sudo.al_restriction_mode != 'replace':
+            roles_sudo = self.sudo().search([('group_id', 'in', list(user._get_group_ids()))])
+            if roles_sudo:
+                result = _role_restrictions(roles_sudo)
+        _add_own_restrictions(result, user_sudo)
+        if not (any(result[name] for name in ROLE_FLAGS) or result['models']
+                or result['domains'] or result['and_domains']):
             return {}
         return result
 

@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
+from functools import reduce
+
 from odoo import Command, api, fields, models
+
+from .al_user_role import RESTRICTION_FLAGS, RESTRICTION_SETS, ROLE_FLAGS
 
 # Escrituras de res.users que pueden dejar los grupos fuera de lo que dicen
 # los roles: se reaplican los roles después (y no en cualquier write, como
@@ -7,6 +11,14 @@ from odoo import Command, api, fields, models
 ROLE_SENSITIVE_FIELDS = {
     'al_role_line_ids', 'group_ids', 'role', 'company_id', 'company_ids', 'active',
 }
+# Configuración propia de restricciones: las restricciones y los menús ocultos
+# van en caché, que se limpia al cambiarla.
+OWN_RESTRICTION_FIELDS = {
+    'al_restriction_mode', 'al_hidden_menu_ids', 'al_restriction_ids',
+    *('al_' + name for name in ROLE_FLAGS),
+}
+# Campos de una restricción que se copian de los roles al usuario.
+RESTRICTION_SET_FIELDS = tuple(fname for fname, _attr in RESTRICTION_SETS.values())
 
 
 class ResUsers(models.Model):
@@ -45,6 +57,45 @@ class ResUsers(models.Model):
     al_show_role_info = fields.Boolean(
         compute='_compute_al_show_role_alert', groups='base.group_erp_manager',
     )
+    # --- Restricciones propias: las mismas opciones que un rol ---------------
+    al_restriction_mode = fields.Selection(
+        [('add', 'Sumar a las de sus roles'), ('replace', 'Reemplazar las de sus roles')],
+        string='Restricciones propias', default='add', required=True,
+        groups='base.group_erp_manager',
+        help='Sumar: aplican las restricciones de sus roles y además las de esta pestaña. '
+             'Reemplazar: las restricciones y menús ocultos de sus roles no cuentan, solo los '
+             'de esta pestaña (los grupos siguen viniendo de los roles). Sin roles, aplican '
+             'las de esta pestaña.',
+    )
+    al_hidden_menu_ids = fields.Many2many(
+        'ir.ui.menu', 'al_res_users_hidden_menu_rel', 'user_id', 'menu_id',
+        string='Menús ocultos', groups='base.group_erp_manager',
+        help='Menús (y sus submenús) que no ve este usuario. Es solo visual: los permisos '
+             'los dan los grupos.',
+    )
+    al_restriction_ids = fields.One2many(
+        'al.user.role.restriction', 'user_id', string='Restricciones por modelo',
+        groups='base.group_erp_manager',
+        help='Qué ocultar o bloquear a este usuario en cada modelo.',
+    )
+    al_block_debug = fields.Boolean(
+        string='Bloquear modo desarrollador', groups='base.group_erp_manager',
+        help='El usuario no puede activar el modo desarrollador (?debug=1).',
+    )
+    al_hide_chatter = fields.Boolean(
+        string='Ocultar chatter', groups='base.group_erp_manager',
+        help='No se muestran los mensajes, actividades ni seguidores en los formularios.',
+    )
+    al_hide_send_message = fields.Boolean(
+        string='Ocultar Enviar mensaje', groups='base.group_erp_manager',
+        help='En el chatter no se puede enviar mensajes; Registrar nota sigue disponible.',
+    )
+    al_readonly_all = fields.Boolean(
+        string='Todo en solo lectura', groups='base.group_erp_manager',
+        help='No se puede crear, editar, borrar ni archivar en ningún modelo, tampoco por '
+             'otros caminos (botones, importación, API).',
+    )
+
     al_role_last_change = fields.Datetime(
         string='Último cambio de roles', compute='_compute_al_role_last_change',
         groups='base.group_erp_manager',
@@ -86,6 +137,8 @@ class ResUsers(models.Model):
 
     def write(self, vals):
         res = super().write(vals)
+        if OWN_RESTRICTION_FIELDS.intersection(vals):
+            self.env.registry.clear_cache()
         if ROLE_SENSITIVE_FIELDS.intersection(vals):
             # sudo: los grupos los fijan los roles, no quien edita el usuario.
             users_sudo = self.sudo()
@@ -195,6 +248,65 @@ class ResUsers(models.Model):
             # super(): el write propio volvería a aplicar los roles.
             super(ResUsers, user).write(vals)
         return True
+
+    def action_al_copy_role_restrictions(self):
+        """Copia al usuario lo que restringen hoy sus roles vigentes y deja
+        «Reemplazar las de sus roles»: desde ahí se edita por usuario.
+
+        Reemplaza la configuración propia que tuviera. Se copia lo que aplica
+        con todos sus roles juntos (lo que tienen todos). Un dominio de
+        registros se copia si todos los roles tienen el mismo; si son
+        distintos (se unen con OR) no se copia y se avisa.
+        """
+        self.ensure_one()
+        user_sudo = self.sudo()
+        roles = self.env['al.user.role'].sudo().search(
+            [('group_id', 'in', user_sudo.group_ids.ids)])
+        vals = {'al_restriction_mode': 'replace'}
+        vals.update({'al_' + name: bool(roles) and all(roles.mapped(name)) for name in ROLE_FLAGS})
+        menus = self.env['ir.ui.menu']
+        if roles and all(role.hidden_menu_ids for role in roles):
+            Menu = self.env['ir.ui.menu'].sudo().with_context(active_test=False)
+            common = reduce(set.intersection, [
+                set(Menu.search([('id', 'child_of', role.hidden_menu_ids.ids)]).ids) for role in roles])
+            # Basta con el menú más alto de cada rama: oculta sus submenús.
+            menus = Menu.browse(common).filtered(lambda m: m.parent_id.id not in common)
+        vals['al_hidden_menu_ids'] = [Command.set(menus.ids)]
+        lines, skipped = [], []
+        if roles:
+            by_role = [role.restriction_ids for role in roles]
+            common_models = reduce(set.intersection, [set(rl.model_id.ids) for rl in by_role])
+            for model_id in sorted(common_models):
+                rows = [rl.filtered(lambda l: l.model_id.id == model_id) for rl in by_role]
+                line = {'model_id': model_id}
+                line.update({flag: all(r[flag] for r in rows) for flag in RESTRICTION_FLAGS})
+                for fname in RESTRICTION_SET_FIELDS:
+                    line[fname] = [Command.set(reduce(lambda a, b: a & b, (r[fname] for r in rows)).ids)]
+                domains = {(r.domain or '').strip() for r in rows}
+                if len(domains) == 1:
+                    line['domain'] = domains.pop() or False
+                elif all((r.domain or '').strip() not in ('', '[]') for r in rows):
+                    skipped.append(rows[0].model_id.name)
+                lines.append(Command.create(line))
+        vals['al_restriction_ids'] = [Command.clear()] + lines
+        user_sudo.write(vals)
+        message = self.env._(
+            'Se copiaron las restricciones de %(roles)s. Desde ahora aplican solo las de este '
+            'usuario: edítelas aquí.', roles=', '.join(roles.mapped('name')) or self.env._('ningún rol'))
+        if skipped:
+            message += ' ' + self.env._(
+                'Los dominios de registros de %s no se copiaron porque cada rol tiene uno '
+                'distinto: escríbalo a mano.', ', '.join(skipped))
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'type': 'warning' if skipped else 'success',
+                'sticky': bool(skipped),
+                'message': message,
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
+            },
+        }
 
     def action_al_view_roles(self):
         """Roles del usuario: el formulario si tiene uno, la lista si tiene varios."""
