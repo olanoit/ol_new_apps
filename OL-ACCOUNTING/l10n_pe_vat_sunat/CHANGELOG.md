@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/l10n_pe_vat_sunat.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261128.26 — 28/11/2026
+
+- El padrón reducido se guarda en una tabla sin registro (UNLOGGED): no va a los respaldos (ops.sh los vuelca sin sus datos). Si la tabla queda vacía, por una base restaurada o una caída del servidor, la conexión deja de consultarse y el padrón se vuelve a descargar solo.
+
 ## 20261128.25 — 28/11/2026
 
 - La consulta en cascada viene activa (también en las compañías ya creadas): si una conexión no está disponible (caída, tiempo de espera, error 5xx o 429, plan vencido, token rechazado) se consulta la siguiente. Si una responde que el documento no existe, no se pregunta a las demás.

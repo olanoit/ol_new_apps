@@ -327,8 +327,16 @@ class L10nPeApiConnection(models.Model):
         try:
             with self.env.cr.savepoint(flush=False):
                 data = padron_reducido.lookup(self.env, ruc)
+                empty = not data and not padron_reducido.table_has_rows(self.env)
         except Exception as exc:  # noqa: BLE001 — tabla ausente o bloqueada: no disponible
             raise http.HttpError(_('No se pudo leer el padrón reducido: %s', exc), service=service) from exc
+        if empty:
+            # Base restaurada de un respaldo (sin los datos del padrón) o caída
+            # del servidor: no es que el RUC no exista. Se vuelve a descargar.
+            padron_reducido.mark_empty(self.env)
+            raise http.HttpError(
+                _('El padrón reducido está vacío (base restaurada); se está volviendo a descargar.'),
+                service=service)
         if not data:
             if doc_type == 'dni':
                 # Que la persona no tenga RUC no dice nada de su DNI.
