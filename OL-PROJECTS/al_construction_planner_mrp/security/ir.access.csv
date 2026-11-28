@@ -12,3 +12,10 @@ access_construction_remnant_cover_wizard_line_stock,construction.remnant.cover.w
 access_construction_cut_closing_wizard_mrp,construction.cut.closing.wizard mrp,construction.cut.closing.wizard,mrp.group_mrp_user,crud,
 access_construction_cut_closing_wizard_line_mrp,construction.cut.closing.wizard.line mrp,construction.cut.closing.wizard.line,mrp.group_mrp_user,crud,
 access_construction_cut_closing_remnant_mrp,construction.cut.closing.remnant mrp,construction.cut.closing.remnant,mrp.group_mrp_user,crud,
+access_construction_manufacturing_request_stock,construction.manufacturing.request stock,construction.manufacturing.request,stock.group_stock_user,r,
+access_construction_manufacturing_request_viewer,construction.manufacturing.request viewer,construction.manufacturing.request,al_construction_planner.group_planner_plan_viewer,r,
+access_construction_manufacturing_request_planner,construction.manufacturing.request planner,construction.manufacturing.request,al_construction_planner.group_planner_user,cru,
+access_construction_manufacturing_request_cancel_wizard_mrp,construction.manufacturing.request.cancel.wizard mrp,construction.manufacturing.request.cancel.wizard,mrp.group_mrp_user,crud,
+access_construction_manufacturing_request_cancel_wizard_planner,construction.manufacturing.request.cancel.wizard planner,construction.manufacturing.request.cancel.wizard,al_construction_planner.group_planner_user,crud,
+access_construction_typology_mrp_user,construction.typology mrp user,construction.typology,mrp.group_mrp_user,r,
+construction_manufacturing_request_company_rule,Requerimiento de fabricación: multicompañía,construction.manufacturing.request,,crud,"[('company_id', 'in', company_ids)]"
