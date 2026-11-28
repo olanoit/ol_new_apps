@@ -7,7 +7,7 @@
  * tipo de vista de Odoo. Los datos vienen siempre del módulo base a través de
  * `project.project.al_gantt_get_data()`.
  */
-import { Component, signal, onMounted, onWillStart, onWillUnmount, proxy, t, usePlugin, useProps } from "@odoo/owl";
+import { Component, onMounted, onWillStart, onWillUnmount, proxy, signal, status, t, usePlugin, useProps } from "@odoo/owl";
 import { NotificationPlugin } from "@web/core/notifications/notification_plugin";
 import { registry } from "@web/core/registry";
 import { Layout } from "@web/search/layout";
@@ -801,7 +801,11 @@ export class GanttAction extends Component {
                     default_res_model: "project.task",
                 },
             },
-            { onClose: () => this.reload() }
+            { onClose: () => {
+                if (status(this) !== "destroyed") {
+                    this.reload().catch(() => {});
+                }
+            } }
         );
     }
 
