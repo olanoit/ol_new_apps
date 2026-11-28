@@ -440,6 +440,8 @@ faq:
       anterior.
 
 novedades:
+  - version: '20261128.24'
+    fecha: 28/11/2026
   - version: '20261102.24'
     fecha: 02/11/2026
     cambios:
