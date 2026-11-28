@@ -105,6 +105,9 @@ class IrUiMenu(models.Model):
             (p + 'menu_planner_stages', p + 'menu_planner_config_vertical', 40),
             (p + 'menu_planner_resource_types', p + 'menu_planner_config_vertical', 50),
             (p + 'menu_planner_uom_aliases', p + 'menu_planner_config_vertical', 60),
+            # Paquete 1.22: sin el portal, los motivos de re-trabajo se
+            # administran aquí (con el portal, en «Motivos del portal»).
+            (p + 'menu_planner_rework_reasons', p + 'menu_planner_config_vertical', 70),
             (p + 'menu_planner_recipes', p + 'menu_planner_config_recipes', 10),
             (p + 'menu_planner_activities', p + 'menu_planner_config_recipes', 20),
             (p + 'menu_planner_recipe_import', p + 'menu_planner_config_recipes', 30),

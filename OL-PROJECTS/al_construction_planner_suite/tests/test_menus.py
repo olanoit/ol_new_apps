@@ -82,8 +82,14 @@ class TestMomentMenus120(TransactionCase):
         self.assertEqual([x for x in bar if x in expected], expected)
         execution = self._child(tree, P + 'menu_planner_execution')
         sections = [child['xmlid'] for child in execution['children']]
-        self.assertEqual(sections, [P + 'menu_planner_progress', P + 'menu_planner_exec_control',
-                                    P + 'menu_planner_exec_staff', P + 'menu_planner_changes'])
+        expected_sections = [P + 'menu_planner_progress', P + 'menu_planner_exec_control',
+                             P + 'menu_planner_exec_staff', P + 'menu_planner_changes']
+        # «Control semanal» solo trae opciones del puente de asistencia: sin
+        # él la sección queda vacía y no se muestra.
+        if not self.env.ref('al_construction_attendance.menu_planner_labor_weekly_control',
+                            raise_if_not_found=False):
+            expected_sections.remove(P + 'menu_planner_exec_control')
+        self.assertEqual(sections, expected_sections)
         # Ninguna opción suelta en Ejecución y ninguna sección vacía.
         self.assertTrue(all(section['children'] for section in execution['children']))
         progress = self._child(execution, P + 'menu_planner_progress')
@@ -119,6 +125,14 @@ class TestMomentMenus120(TransactionCase):
         self.assertEqual([x for x in order if x in expected], [x for x in expected if x in order])
         self.assertNotIn(P + 'menu_planner_config_plan', order)
         self.assertNotIn('al_construction_planner_sale.menu_planner_config_income', order)
+        # Sin el portal, «Motivos de re-trabajo» va en «Vertical y estructura»;
+        # con el portal, la opción del núcleo no se muestra (M122-03).
+        rework = P + 'menu_planner_rework_reasons'
+        in_vertical = rework in [
+            child['xmlid'] for child in self._child(config, P + 'menu_planner_config_vertical')['children']]
+        self.assertEqual(
+            in_vertical,
+            self.env.ref(rework).id not in self.env['ir.ui.menu']._load_menus_blacklist())
         vertical = self._child(config, P + 'menu_planner_config_vertical')
         self.assertEqual([child['xmlid'] for child in vertical['children']][:3],
                          [P + 'menu_planner_profiles', P + 'menu_planner_profile_import',
