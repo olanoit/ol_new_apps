@@ -7,6 +7,16 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/l10n_pe_vat_sunat.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261128.25 — 28/11/2026
+
+- La consulta en cascada viene activa (también en las compañías ya creadas): si una conexión no está disponible (caída, tiempo de espera, error 5xx o 429, plan vencido, token rechazado) se consulta la siguiente. Si una responde que el documento no existe, no se pregunta a las demás.
+- Una conexión que no responde tres veces seguidas queda diez minutos en pausa: las consultas van directo a la siguiente. La lista y el formulario muestran la última respuesta, los fallos seguidos y el último error; el botón «Quitar la pausa» la reanuda.
+- La cascada tiene un tiempo máximo: 8 s al escribir el número y 40 s con el botón «Actualizar».
+- El contacto guarda qué conexión respondió y cuándo (pestaña SUNAT). Si respondió una de respaldo, el botón lo avisa con el error de las que fallaron.
+- Nueva conexión «Padrón SUNAT (local)», la última de la cascada: el padrón reducido del RUC que SUNAT publica cada día, guardado en la base. Responde el RUC (nombre, estado, condición, dirección y ubigeo) aunque todas las API y el portal de SUNAT estén caídos. Se descarga solo cada madrugada; en Ajustes se elige si guarda solo empresas o también personas con RUC 10 (con estas, también responde el DNI de quien tiene RUC).
+- Nuevas conexiones ApiInti y Factiliza, con plan gratuito de 100 consultas al mes: quedan deshabilitadas hasta poner su token.
+- Se reconocen los estados SUNAT «BAJA NO ACTIV. SISEV» y «BAJA PROV. POR OFICIO» cuando llega cortado a 20 caracteres.
+
 ## 20261128.24 — 28/11/2026
 
 

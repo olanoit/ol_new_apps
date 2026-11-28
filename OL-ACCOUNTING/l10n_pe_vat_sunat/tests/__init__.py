@@ -10,3 +10,6 @@ from . import test_res_city
 from . import test_lookup_document
 from . import test_token_status
 from . import test_documentation_url
+from . import test_failover
+from . import test_padron_reducido
+from . import test_free_providers

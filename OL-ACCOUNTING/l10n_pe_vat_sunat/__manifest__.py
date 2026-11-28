@@ -41,7 +41,7 @@ Consulta de RUC/DNI peruanos **configurable por datos** (Odoo 19):
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/l10n_pe_vat_sunat/static/description/icon.png',
     'countries': ['pe'],
-    'version': '20261128.24',
+    'version': '20261128.25',
     'license': 'OPL-1',
     'depends': [
         'base',
@@ -64,6 +64,7 @@ Consulta de RUC/DNI peruanos **configurable por datos** (Odoo 19):
         'security/ir.access.csv',
     ],
     'post_init_hook': 'post_init_hook',
+    'uninstall_hook': 'uninstall_hook',
     'installable': True,
     'application': False,
 }

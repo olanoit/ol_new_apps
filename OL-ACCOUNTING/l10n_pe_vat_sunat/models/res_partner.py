@@ -12,6 +12,7 @@ para no romper vistas/reportes/datos existentes.
 """
 import logging
 import re
+import time
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
@@ -24,6 +25,11 @@ from ..services import (
 from .l10n_pe_economic_activity import activity_commands
 
 _logger = logging.getLogger(__name__)
+
+# Tiempo total de una consulta en cascada, en segundos: al escribir el número
+# (el formulario espera) y con el botón «Actualizar» (reintenta).
+LOOKUP_BUDGET_QUICK = 8
+LOOKUP_BUDGET_BUTTON = 40
 
 
 # Datos de la ficha RUC que solo traen algunas fuentes (portal SUNAT, planes
@@ -55,6 +61,7 @@ SUNAT_STATE = [
     ('ANULACION - ACTO ILI', 'ANULACION - ACTO ILI'),
     ('BAJA PROV. POR OFICIO', 'BAJA PROV. POR OFICIO'),
     ('ANULACION - ERROR SU', 'ANULACION - ERROR SU'),
+    ('BAJA NO ACTIV. SISEV', 'BAJA NO ACTIV. SISEV'),
     ('', 'NO ACTIVO'),
 ]
 
@@ -109,6 +116,10 @@ class ResPartner(models.Model):
         string='Consulta RUC/DNI', compute='_compute_l10n_pe_lookup_state',
         help='Lista: el tipo de documento se consulta en la API. Sin configurar: la compañía '
              'valida ese documento, pero ninguna conexión habilitada tiene su token.')
+    l10n_pe_lookup_source = fields.Char(
+        string='Consultado en', readonly=True, copy=False,
+        help="Conexión que respondió la última consulta del RUC o DNI.")
+    l10n_pe_lookup_date = fields.Datetime(string='Última consulta', readonly=True, copy=False)
     l10n_pe_lookup_message = fields.Char(
         string='Aviso de la consulta', compute='_compute_l10n_pe_lookup_state')
     is_good_taxpayer = fields.Boolean(
@@ -248,6 +259,8 @@ class ResPartner(models.Model):
             # del nuevo fallaba).
             self.state = False
             self.sunat_condition = False
+            self.l10n_pe_lookup_source = False
+            self.l10n_pe_lookup_date = False
             if not self.l10n_pe_padron_manual:
                 self.is_good_taxpayer = False
                 self.is_retention_agent = False
@@ -335,10 +348,31 @@ class ResPartner(models.Model):
         los datos básicos llegaron pero ninguna fuente trajo la ficha RUC
         completa, lo avisa sin cancelar la actualización."""
         incomplete = {}
+        skipped = {}
         for partner in self:
             result = partner._run_document_lookup(raise_on_fail=True) or {}
             if result.get('ficha_missing'):
                 incomplete[partner] = result.get('errors') or '—'
+            if result.get('skipped'):
+                skipped[partner] = result['skipped']
+        backup = '\n'.join(
+            self.env._('%(partner)s: respondió %(connection)s. No respondieron: %(errors)s',
+                       partner=p.display_name, connection=p.l10n_pe_lookup_source,
+                       errors='; '.join(errs))
+            for p, errs in skipped.items())
+        if not incomplete and skipped:
+            # La consulta funcionó con una conexión de respaldo: se avisa que
+            # la principal no respondió, para que se revise su plan o token.
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'type': 'info',
+                    'title': self.env._('Consultado con una conexión de respaldo'),
+                    'message': backup,
+                    'next': {'type': 'ir.actions.act_window_close'},
+                },
+            }
         if not incomplete:
             return True
         return {
@@ -356,7 +390,7 @@ class ResPartner(models.Model):
                     'completa (por ejemplo Decolecta «ruc/full») en Ajustes ▸ Conexiones '
                     'RUC/DNI.\n\nDetalle: %(detail)s',
                     partners=', '.join(p.display_name for p in incomplete),
-                    detail='; '.join(incomplete.values())),
+                    detail='; '.join(incomplete.values())) + ('\n\n' + backup if backup else ''),
                 'next': {'type': 'ir.actions.act_window_close'},
             },
         }
@@ -408,30 +442,57 @@ class ResPartner(models.Model):
                 raise UserError(msg)
             return
         document = self._l10n_pe_lookup_target()[1]
-        last_exc = None
-        result = {}
+        quick = not raise_on_fail
+        deadline = time.monotonic() + (LOOKUP_BUDGET_QUICK if quick else LOOKUP_BUDGET_BUTTON)
+        errors = []
+        not_found = None
         for index, connection in enumerate(connections):
+            if time.monotonic() > deadline - 1:
+                errors.append(self.env._('%(name)s: sin consultar, se agotó el tiempo de la consulta.',
+                                         name=connection.name))
+                break
             try:
-                vals, extra = connection.run(
-                    document, doc_type, quick=not raise_on_fail)
+                vals, extra = connection.with_context(l10n_pe_lookup_deadline=deadline).run(
+                    document, doc_type, quick=quick)
             except (http_service.HttpError, UserError, ValueError) as exc:
-                last_exc = exc
+                if http_service.is_not_found(exc):
+                    # El servicio respondió: el documento no existe. No se
+                    # pregunta a las demás conexiones.
+                    connection._record_health(True)
+                    not_found = exc
+                    _logger.info('[%s] %s %s no encontrado: %s',
+                                 connection.name, doc_type.upper(), document, exc)
+                    break
+                connection._record_health(False, exc)
+                errors.append(str(exc))
                 _logger.warning('[%s] Consulta %s %s falló: %s',
                                 connection.name, doc_type.upper(), document, exc)
                 continue
+            connection._record_health(True)
+            result = {}
             if doc_type == 'ruc' and raise_on_fail:
                 vals, extra, result = self._l10n_pe_complete_ficha(
                     document, vals, extra, company, after=connections[:index + 1])
+            vals = dict(vals, l10n_pe_lookup_source=connection.name,
+                        l10n_pe_lookup_date=fields.Datetime.now())
             self._apply_api_result(doc_type, vals, extra)
+            if errors:
+                result['skipped'] = errors
             return result
-        # Todas las conexiones fallaron.
         self.alert_warning_vat = True
-        _logger.warning('Todas las conexiones de %s fallaron para %s.',
-                        doc_type.upper(), document)
-        if raise_on_fail and last_exc:
+        if not_found:
+            if raise_on_fail:
+                raise UserError(self.env._(
+                    'El %(doc)s %(num)s no figura en %(name)s:\n\n%(err)s',
+                    doc=doc_type.upper(), num=document, name=not_found.service or '—',
+                    err=str(not_found)))
+            return None
+        _logger.warning('Ninguna conexión de %s respondió para %s.', doc_type.upper(), document)
+        if raise_on_fail and errors:
             raise UserError(self.env._(
-                'No se pudo consultar el %(doc)s %(num)s:\n\n%(err)s',
-                doc=doc_type.upper(), num=document, err=str(last_exc)))
+                'No se pudo consultar el %(doc)s %(num)s: ninguna conexión respondió.\n\n%(err)s',
+                doc=doc_type.upper(), num=document, err='\n'.join('• ' + e for e in errors)))
+        return None
 
     def _l10n_pe_complete_ficha(self, document, vals, extra, company, after):
         """Si la conexión que respondió no trajo la ficha RUC, la completa con
@@ -446,10 +507,12 @@ class ResPartner(models.Model):
             return vals, extra, {}
         others = company._get_pe_api_connections('ruc', all_connections=True) - after
         errors = []
-        for connection in others:
+        for connection in others.filtered(lambda c: not c._is_paused()):
             try:
                 more_vals, more_extra = connection.run(document, 'ruc', quick=False)
             except (http_service.HttpError, UserError, ValueError) as exc:
+                if not http_service.is_not_found(exc):
+                    connection._record_health(False, exc)
                 errors.append('%s: %s' % (connection.name, exc))
                 _logger.info('[%s] Ficha RUC %s no disponible: %s', connection.name, document, exc)
                 continue

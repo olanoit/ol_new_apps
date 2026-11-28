@@ -28,11 +28,11 @@ class ResCompany(models.Model):
         string='Conexiones de consulta RUC/DNI')
     l10n_pe_api_use_fallback = fields.Boolean(
         string='Usar fallback en cascada',
-        default=False,
-        help="Desactivado (por defecto): usa solo la conexión activa de mayor "
-             "prioridad; si falla, no consulta más APIs. Activado: si la "
-             "primera falla, prueba la siguiente por prioridad, y así "
-             "sucesivamente.")
+        default=True,
+        help="Activado (por defecto): si una conexión no está disponible (caída, tiempo "
+             "de espera, plan vencido), se consulta la siguiente por prioridad, y así "
+             "sucesivamente. Si una responde que el documento no existe, no se pregunta "
+             "a las demás. Desactivado: solo se usa la conexión activa de mayor prioridad.")
 
     @api.onchange('country_id')
     def _onchange_country_id_pe_validation(self):
@@ -44,7 +44,8 @@ class ResCompany(models.Model):
         """Conexiones activas para el tipo de documento, por prioridad.
 
         Con fallback desactivado devuelve **solo la primera** (la principal);
-        con fallback activado devuelve todas para consulta en cascada.
+        con fallback activado devuelve todas para consulta en cascada, con las
+        que están en pausa al final.
         ``all_connections`` las devuelve todas igualmente (para completar la
         ficha RUC con otra fuente).
         """
@@ -53,7 +54,10 @@ class ResCompany(models.Model):
             lambda c: c._is_usable())
         if not self.l10n_pe_api_use_fallback and not all_connections:
             return connections[:1]
-        return connections
+        # Las que están en pausa van al final: se prueban solo si las demás
+        # tampoco responden.
+        return connections.filtered(lambda c: not c._is_paused()) + \
+            connections.filtered(lambda c: c._is_paused())
 
     def _l10n_pe_enabled_connections(self, doc_type):
         """Conexiones habilitadas para el tipo de documento, por prioridad,
@@ -290,6 +294,89 @@ DEFAULT_CONNECTIONS = [
             {'for_document': 'dni', 'sequence': 70,
              'source_path': '{first_last_name} {second_last_name} {first_name}',
              'field': 'name', 'transform': 'title'},
+        ],
+    },
+    {
+        # Plan gratuito: 100 consultas al mes, sin tarjeta. RUC desde el
+        # padrón reducido de SUNAT y DNI desde RENIEC. No encontrado: HTTP 404.
+        'name': 'ApiInti',
+        'documentation_url': 'https://apiinti.dev/docs',
+        'signup_url': 'https://app.apiinti.dev/register',
+        'engine': 'rest_json',
+        'document_type': 'both',
+        'sequence': 40,
+        'enabled': False,
+        'base_url': 'https://app.apiinti.dev/api/v1',
+        'endpoint_ruc': '/ruc/{doc}',
+        'endpoint_dni': '/dni/{doc}',
+        'http_method': 'get',
+        'auth_type': 'bearer',
+        'success_path': 'success',
+        'data_root': 'data',
+        'district_path': 'distrito',
+        'province_path': 'provincia',
+        'department_path': 'departamento',
+        'mapping_ids': [
+            {'for_document': 'ruc', 'sequence': 10, 'source_path': 'razonSocial', 'field': 'name'},
+            {'for_document': 'ruc', 'sequence': 20, 'source_path': 'estado', 'field': 'state'},
+            {'for_document': 'ruc', 'sequence': 30, 'source_path': 'condicion', 'field': 'sunat_condition'},
+            {'for_document': 'ruc', 'sequence': 40, 'source_path': 'direccion', 'field': 'street'},
+            {'for_document': 'dni', 'sequence': 60,
+             'source_path': '{apellidoPaterno} {apellidoMaterno} {nombres}',
+             'field': 'name', 'transform': 'title'},
+        ],
+    },
+    {
+        # Plan gratuito: 100 consultas al mes. Trae también representantes y
+        # locales anexos (otros endpoints, sin mapear aquí).
+        'name': 'Factiliza',
+        'documentation_url': 'https://docs.factiliza.com',
+        'signup_url': 'https://factiliza.com/',
+        'engine': 'rest_json',
+        'document_type': 'both',
+        'sequence': 45,
+        'enabled': False,
+        'base_url': 'https://api.factiliza.com/v1',
+        'endpoint_ruc': '/ruc/info/{doc}',
+        'endpoint_dni': '/dni/info/{doc}',
+        'http_method': 'get',
+        'auth_type': 'bearer',
+        'success_path': 'success',
+        'data_root': 'data',
+        'ubigeo_path': 'ubigeo_sunat',
+        'district_path': 'distrito',
+        'province_path': 'provincia',
+        'department_path': 'departamento',
+        'mapping_ids': [
+            {'for_document': 'ruc', 'sequence': 10, 'source_path': 'nombre_o_razon_social', 'field': 'name'},
+            {'for_document': 'ruc', 'sequence': 20, 'source_path': 'estado', 'field': 'state'},
+            {'for_document': 'ruc', 'sequence': 30, 'source_path': 'condicion', 'field': 'sunat_condition'},
+            {'for_document': 'ruc', 'sequence': 40, 'source_path': 'direccion', 'field': 'street'},
+            {'for_document': 'dni', 'sequence': 60,
+             'source_path': '{apellido_paterno} {apellido_materno} {nombres}',
+             'field': 'name', 'transform': 'title'},
+        ],
+    },
+    {
+        # Copia diaria del padrón reducido del RUC en la base: responde aunque
+        # todas las API y el portal de SUNAT estén caídos. Va al final de la
+        # cascada; con personas cargadas también responde el DNI de quien
+        # tiene RUC 10 (ver res.config.settings).
+        'name': 'Padrón SUNAT (local)',
+        'documentation_url': 'https://orientacion.sunat.gob.pe/padron-reducido-del-ruc-para-descarga',
+        'engine': 'padron_local',
+        'document_type': 'ruc',
+        'sequence': 90,
+        'enabled': True,
+        'ubigeo_path': 'ubigeo',
+        'mapping_ids': [
+            {'for_document': 'ruc', 'sequence': 10, 'source_path': 'name', 'field': 'name'},
+            {'for_document': 'ruc', 'sequence': 30, 'source_path': 'state', 'field': 'state'},
+            {'for_document': 'ruc', 'sequence': 40, 'source_path': 'condition', 'field': 'sunat_condition'},
+            {'for_document': 'ruc', 'sequence': 50, 'source_path': 'address', 'field': 'street'},
+            # El padrón trae «APELLIDOS NOMBRES», el orden que usa SUNAT.
+            {'for_document': 'dni', 'sequence': 60, 'source_path': 'name', 'field': 'name',
+             'transform': 'title'},
         ],
     },
     {

@@ -21,9 +21,10 @@ destacados:
   - icono: "⇅"
     titulo: Varias APIs, por prioridad
     texto: >-
-      Vienen configuradas SUNAT (oficial), apiperu.dev, apis.net.pe, json.pe y
-      Decolecta. Se usa la primera utilizable y, si activa el fallback, las
-      siguientes en cascada.
+      Vienen configuradas SUNAT (oficial), apiperu.dev, apis.net.pe, json.pe,
+      Decolecta, ApiInti y Factiliza, y al final el padrón reducido de SUNAT
+      guardado en la base. Se usa la primera utilizable y, si no está
+      disponible, la siguiente, en cascada.
   - icono: "→"
     titulo: Mapeo sin programar
     texto: >-
@@ -84,18 +85,19 @@ flujos:
         C -- Sí --> D[Conexiones habilitadas para ese documento<br/>y con token, por prioridad]
         D --> F{¿Fallback en cascada?}
         F -- No --> G[Solo la primera]
-        F -- Sí --> H[Todas, una tras otra]
+        F -- "Sí (por defecto)" --> H[Todas, una tras otra;<br/>las que están en pausa al final]
         G --> I[Llamada a la API REST<br/>o lectura del portal SUNAT]
         H --> I
-        I --> J{¿Devolvió datos?}
-        J -- "No, y queda otra conexión" --> I
-        J -- "No, y no quedan" --> K[Casilla Alerta API y aviso en el contacto;<br/>el botón muestra el motivo]
-        J -- Sí --> L[Mapeo de campos y ubigeo<br/>escritos en el contacto]
+        I --> J{¿Respondió?}
+        J -- "No disponible, queda otra<br/>y tiempo" --> I
+        J -- "El documento no existe" --> K
+        J -- "No disponible, no quedan" --> K[Casilla Alerta API y aviso en el contacto;<br/>el botón muestra el motivo de cada conexión]
+        J -- Sí --> L[Mapeo de campos y ubigeo<br/>escritos en el contacto,<br/>con la conexión que respondió]
         L --> M{¿Es un RUC?}
         M -- Sí --> N[Buen contribuyente y agente de retención<br/>desde el padrón guardado]
         N --> O[SUNAT oficial: representantes legales<br/>y locales anexos si se pidieron]
         M -- No --> P[Contacto persona con el nombre de RENIEC]
-    pie: "Con fallback desactivado solo se prueba una conexión: si falla, el contacto queda con el aviso."
+    pie: "No disponible es caída, tiempo de espera, error 5xx o 429, plan vencido o token rechazado. Tras 3 fallos seguidos la conexión queda 10 minutos en pausa. La cascada dura como máximo 8 s al escribir y 40 s con el botón."
   - id: padron
     titulo: Padrón SUNAT
     texto: >-
@@ -122,9 +124,10 @@ pasos:
     texto: >-
       Marque **Validar RUC** y **Validar DNI** para que la consulta se lance al
       ingresar o modificar el documento del contacto. **Fallback en cascada**
-      decide si, cuando la primera conexión falla, se prueban las siguientes.
+      decide si, cuando la primera conexión no está disponible, se prueban las
+      siguientes.
     puntos:
-      - Desactivado (por defecto) se usa solo la primera conexión utilizable.
+      - Activado (por defecto) se prueba la siguiente; desactivado, solo la primera conexión utilizable.
       - "**Configurar conexiones RUC/DNI** abre las conexiones de la compañía activa."
       - "El mismo bloque se abre desde **Contactos ▸ Configuración ▸ Ajustes RUC/DNI**."
     imagen: screenshots/01-ajustes.png
@@ -290,15 +293,15 @@ campos:
     campos:
       - [Validar RUC, Consulta las conexiones al escribir o cambiar un RUC., Marcado en compañías peruanas, Sin marcar no se valida ni se consulta el RUC]
       - [Validar DNI, Lo mismo para el DNI., Marcado en compañías peruanas, Sin marcar no se valida ni se consulta el DNI]
-      - [Fallback en cascada, Si la primera conexión falla prueba las siguientes., Desmarcado, "Desmarcado: una sola conexión por consulta"]
+      - [Fallback en cascada, Si una conexión no está disponible prueba la siguiente; un «no existe» no pasa a las demás., Marcado, "Desmarcado: una sola conexión por consulta"]
       - [Configurar conexiones RUC/DNI, Botón que abre las conexiones de la compañía activa., "—", "—"]
   - grupo: Compañía
     ruta: Ajustes ▸ Usuarios y empresas ▸ Empresas ▸ Validación RUC/DNI (PE)
     campos:
       - [Validación de RUC, Mismo valor que «Validar RUC»., Marcado en compañías peruanas, Se desmarca si el país deja de ser Perú]
       - [Validación de DNI, Mismo valor que «Validar DNI»., Marcado en compañías peruanas, Se desmarca si el país deja de ser Perú]
-      - [Usar fallback en cascada, Mismo valor que «Fallback en cascada»., Desmarcado, "—"]
-      - [Conexiones de consulta RUC/DNI, Lista de conexiones de la compañía por prioridad., Las cinco sembradas, Orden de la consulta]
+      - [Usar fallback en cascada, Mismo valor que «Fallback en cascada»., Marcado, "—"]
+      - [Conexiones de consulta RUC/DNI, Lista de conexiones de la compañía por prioridad., Las ocho sembradas, Orden de la consulta]
   - grupo: Conexión
     ruta: Perú ▸ Configuración ▸ Consultas RUC / DNI ▸ Conexiones RUC/DNI
     campos:
@@ -358,10 +361,14 @@ funcionalidades:
       - Ciudad y distrito mostrados con su departamento y provincia.
   - grupo: Conexiones configurables
     items:
-      - "Motores: API REST/JSON, SUNAT oficial y SUNAT multi-consulta (scraping)."
+      - "Motores: API REST/JSON, SUNAT oficial y SUNAT multi-consulta (scraping) y padrón reducido en la base."
       - "Autenticación Bearer, cabecera personalizada, parámetro de URL o ninguna."
       - Métodos GET y POST con plantilla de cuerpo JSON.
-      - Prioridad por arrastre, habilitación por conexión y fallback en cascada opcional.
+      - Prioridad por arrastre, habilitación por conexión y fallback en cascada (activo por defecto).
+      - Pausa automática de la conexión que no responde y tiempo máximo de la consulta.
+      - Conexión que respondió y fecha de la consulta en el contacto.
+      - "Padrón reducido del RUC de SUNAT en la base: descarga diaria por etapas, solo empresas (~3 millones de RUC, ~0,5 GB) o también personas con RUC 10 (~18 millones, ~2,3 GB)."
+      - "Conexiones con plan gratuito listas para activar: ApiInti y Factiliza (100 consultas al mes cada una)."
       - Conexiones sin token saltadas automáticamente.
       - "Mapeo por filas: rutas con puntos e índices, plantillas, transformaciones, valor por defecto y «omitir si vacío»."
       - Resolución de ubigeo a distrito, ciudad y departamento.
@@ -395,13 +402,14 @@ ejemplos:
       Contacto:   Pérez García Juan
 
 configuracion_intro: >-
-  Al instalar se siembran las cinco conexiones en cada compañía peruana; basta
+  Al instalar se siembran las ocho conexiones en cada compañía peruana; basta
   con poner el token de la API que se vaya a usar.
 configuracion:
   - Instale el módulo desde Aplicaciones.
   - "En **Perú ▸ Configuración ▸ Ajustes** active **Validar RUC** y **Validar DNI**."
   - "En **Conexiones RUC/DNI** ponga el token en la conexión elegida y arrástrela al primer lugar."
-  - Active **Fallback en cascada** si quiere que se prueben las demás cuando la primera falle.
+  - "**Fallback en cascada** viene activo: si la primera no está disponible se prueban las demás. Desactívelo para usar solo una."
+  - "**Padrón reducido del RUC** se descarga solo cada madrugada; elija el alcance (solo empresas o también personas) y pulse **Sincronizar ahora** para la primera carga."
   - "Compruebe que la acción planificada **SUNAT: Sincronizar padrón** esté activa; para una primera carga inmediata, ejecútela desde Ajustes ▸ Técnico ▸ Acciones planificadas."
 requisitos_nota: >-
   Funciona en Community y Enterprise. Necesita las librerías de Python
@@ -416,9 +424,11 @@ faq:
       muestra el motivo exacto del fallo.
   - pregunta: ¿Qué pasa si la API de pago vence?
     respuesta: >-
-      Con **Fallback en cascada** activo se consulta la siguiente conexión, por
-      ejemplo SUNAT (oficial), que no requiere token. Sin fallback, el contacto
-      queda con el aviso para completarlo a mano.
+      Con **Fallback en cascada** (activo por defecto) se consulta la siguiente
+      conexión, por ejemplo SUNAT (oficial), que no requiere token, y el botón
+      avisa cuál respondió. Tras tres fallos seguidos la vencida queda en pausa
+      diez minutos: las consultas van directo a la siguiente. Sin fallback, el
+      contacto queda con el aviso para completarlo a mano.
   - pregunta: ¿Puedo guardar un dato que la API trae y hoy no se usa?
     respuesta: >-
       Sí: añada una fila en **Mapeo de campos** con la ruta del atributo y el
@@ -440,6 +450,16 @@ faq:
       anterior.
 
 novedades:
+  - version: '20261128.25'
+    fecha: 28/11/2026
+    cambios:
+      - "La consulta en cascada viene activa (también en las compañías ya creadas): si una conexión no está disponible (caída, tiempo de espera, error 5xx o 429, plan vencido, token rechazado) se consulta la siguiente. Si una responde que el documento no existe, no se pregunta a las demás."
+      - "Una conexión que no responde tres veces seguidas queda diez minutos en pausa: las consultas van directo a la siguiente. La lista y el formulario muestran la última respuesta, los fallos seguidos y el último error; el botón «Quitar la pausa» la reanuda."
+      - "La cascada tiene un tiempo máximo: 8 s al escribir el número y 40 s con el botón «Actualizar»."
+      - "El contacto guarda qué conexión respondió y cuándo (pestaña SUNAT). Si respondió una de respaldo, el botón lo avisa con el error de las que fallaron."
+      - "Nueva conexión «Padrón SUNAT (local)», la última de la cascada: el padrón reducido del RUC que SUNAT publica cada día, guardado en la base. Responde el RUC (nombre, estado, condición, dirección y ubigeo) aunque todas las API y el portal de SUNAT estén caídos. Se descarga solo cada madrugada; en Ajustes se elige si guarda solo empresas o también personas con RUC 10 (con estas, también responde el DNI de quien tiene RUC)."
+      - "Nuevas conexiones ApiInti y Factiliza, con plan gratuito de 100 consultas al mes: quedan deshabilitadas hasta poner su token."
+      - "Se reconocen los estados SUNAT «BAJA NO ACTIV. SISEV» y «BAJA PROV. POR OFICIO» cuando llega cortado a 20 caracteres."
   - version: '20261128.24'
     fecha: 28/11/2026
   - version: '20261102.24'
