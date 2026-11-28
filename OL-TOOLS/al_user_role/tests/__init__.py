@@ -7,3 +7,4 @@ from . import test_al_user_role_menu
 from . import test_al_user_role_additive
 from . import test_al_user_role_cron
 from . import test_al_user_role_restriction
+from . import test_al_user_role_user_restrictions

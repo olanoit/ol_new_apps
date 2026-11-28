@@ -127,6 +127,14 @@ Pestaña **Restricciones** del rol (basada en `access_roles` de Cybrosys):
 - Con varios roles, una restricción aplica solo si **todos** los roles vigentes
   del usuario la tienen; los dominios de los roles se unen con OR. El
   **Administrador del sistema** no tiene restricciones.
+- **Por usuario**: la pestaña **Restricciones** del usuario tiene las mismas
+  opciones (generales, por modelo y menús ocultos). Sin roles aplican solas.
+  Con roles, *Sumar a las de sus roles* (por defecto: aplica lo de los roles
+  y además lo propio) o *Reemplazar las de sus roles* (solo lo propio; los
+  grupos siguen viniendo de los roles). El dominio propio se agrega (AND) a
+  los de los roles. *Copiar desde sus roles* trae al usuario lo que hoy
+  restringen sus roles y deja *Reemplazar*, para editarlo solo en él.
+  *Crear rol desde un usuario* lleva su configuración propia al rol.
 - **Reales** (se aplican en el servidor, también por botones, importación o API):
   - la **solo lectura** (del modelo o *Todo en solo lectura*): `ir.rule` no da
     ningún registro para crear, modificar o borrar, con el mensaje *"Su rol

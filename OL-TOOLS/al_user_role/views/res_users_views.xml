@@ -33,6 +33,61 @@
                         </list>
                     </field>
                 </page>
+                <page string="Restricciones" name="al_restrictions" groups="base.group_erp_manager">
+                    <p class="text-muted">
+                        Las mismas opciones que un rol, para este usuario. Con roles, elija si se
+                        suman a las de sus roles o las reemplazan. La solo lectura, el dominio de
+                        registros y Enviar mensaje se aplican también en el servidor; lo demás es
+                        visual (los permisos los dan los grupos). El Administrador del sistema no
+                        tiene restricciones.
+                    </p>
+                    <group>
+                        <group>
+                            <field name="al_restriction_mode" widget="radio"/>
+                        </group>
+                        <group>
+                            <button name="action_al_copy_role_restrictions" type="object"
+                                    string="Copiar desde sus roles" icon="fa-clone" class="btn-secondary"
+                                    invisible="not al_role_count" colspan="2"
+                                    confirm="Se reemplaza la configuración propia de este usuario por la de sus roles vigentes, y desde ahora aplica solo la propia. ¿Continuar?"/>
+                            <div class="text-muted" colspan="2" invisible="not al_role_count">
+                                Trae lo que restringen hoy sus roles para editarlo solo en este usuario.
+                            </div>
+                        </group>
+                    </group>
+                    <group string="Opciones generales">
+                        <group>
+                            <field name="al_block_debug"/>
+                            <field name="al_hide_chatter"/>
+                            <field name="al_hide_send_message" invisible="al_hide_chatter"/>
+                        </group>
+                        <group>
+                            <field name="al_readonly_all"/>
+                        </group>
+                    </group>
+                    <separator string="Restricciones por modelo"/>
+                    <field name="al_restriction_ids" nolabel="1" context="{'default_user_id': id}">
+                        <list>
+                            <field name="model_id"/>
+                            <field name="is_readonly" optional="show"/>
+                            <field name="hide_create" optional="show"/>
+                            <field name="hide_delete" optional="show"/>
+                            <field name="hide_archive" optional="hide"/>
+                            <field name="hide_export" optional="show"/>
+                            <field name="hidden_field_ids" widget="many2many_tags" optional="show"
+                                   context="{'hide_model': True}"/>
+                            <field name="hidden_button_ids" widget="many2many_tags" optional="hide"
+                                   context="{'al_element_label_only': True}"/>
+                            <field name="domain" optional="show"/>
+                        </list>
+                    </field>
+                    <separator string="Menús ocultos"/>
+                    <field name="al_hidden_menu_ids" nolabel="1" options="{'no_create': True}">
+                        <list>
+                            <field name="complete_name" string="Menú"/>
+                        </list>
+                    </field>
+                </page>
             </xpath>
             <xpath expr="//page[@name='access_rights']/group" position="before">
                 <field name="al_show_role_alert" invisible="1"/>

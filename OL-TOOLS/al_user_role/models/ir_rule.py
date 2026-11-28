@@ -16,7 +16,8 @@ class IrRule(models.Model):
           importación y API, no solo para las vistas.
         - Dominio de registros: se agrega (AND) a las reglas. Aplica solo si
           todos los roles vigentes del usuario tienen dominio para el modelo; los
-          dominios de los roles se unen con OR (los roles suman acceso).
+          dominios de los roles se unen con OR (los roles suman acceso). El
+          dominio propio del usuario se agrega siempre (AND).
 
         Las restricciones van en caché por grupos, y la caché de
         ``_compute_domain`` se limpia al cambiar grupos o restricciones.
@@ -26,12 +27,19 @@ class IrRule(models.Model):
         if mode != 'read' and Role._al_is_readonly_model(model_name):
             return Domain.FALSE
         restrictions = Role._al_ui_restrictions()
-        role_domains = restrictions.get('domains', {}).get(model_name) if restrictions else None
-        if not role_domains:
+        if not restrictions:
+            return domain
+        role_domains = restrictions['domains'].get(model_name)
+        own_domains = restrictions['and_domains'].get(model_name)
+        if not (role_domains or own_domains):
             return domain
         eval_context = self._eval_context()
-        role_domain = Domain.OR(Domain(safe_eval(d, eval_context)) for d in role_domains)
-        return (domain & role_domain).optimize(self.env[model_name])
+        if role_domains:
+            domain &= Domain.OR(Domain(safe_eval(d, eval_context)) for d in role_domains)
+        for own in own_domains or ():
+            # El dominio propio del usuario se suma a todo lo demás (AND).
+            domain &= Domain(safe_eval(own, eval_context))
+        return domain.optimize(self.env[model_name])
 
     def _make_access_error(self, operation, records):
         """Mensaje claro cuando lo que bloquea es la solo lectura del rol."""

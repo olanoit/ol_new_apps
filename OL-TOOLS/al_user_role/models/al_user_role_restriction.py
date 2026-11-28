@@ -127,7 +127,7 @@ class AlUserRoleViewElement(models.Model):
 
 
 class AlUserRoleRestriction(models.Model):
-    """Restricciones de interfaz y de registros de un rol sobre un modelo.
+    """Restricciones de interfaz y de registros de un rol (o de un usuario) sobre un modelo.
 
     Salvo el dominio, son visuales: ocultan o bloquean elementos de las
     vistas, pero no cambian los permisos de acceso (eso lo dan los grupos).
@@ -136,10 +136,15 @@ class AlUserRoleRestriction(models.Model):
     """
     _name = 'al.user.role.restriction'
     _description = 'Restricción de rol por modelo'
-    _order = 'role_id, model_id, id'
+    _order = 'role_id, user_id, model_id, id'
 
+    # Una restricción es de un rol o de un usuario (configuración propia).
     role_id = fields.Many2one(
-        'al.user.role', string='Rol', required=True, ondelete='cascade', index=True,
+        'al.user.role', string='Rol', ondelete='cascade', index=True,
+    )
+    user_id = fields.Many2one(
+        'res.users', string='Usuario', ondelete='cascade', index=True,
+        help='Restricción propia del usuario, además de (o en lugar de) las de sus roles.',
     )
     model_id = fields.Many2one(
         'ir.model', string='Modelo', required=True, ondelete='cascade', index=True,
@@ -229,6 +234,21 @@ class AlUserRoleRestriction(models.Model):
         'unique(role_id, model_id)',
         'El rol ya tiene restricciones para este modelo: edite la línea existente.',
     )
+    _user_model_uniq = models.Constraint(
+        'unique(user_id, model_id)',
+        'El usuario ya tiene restricciones para este modelo: edite la línea existente.',
+    )
+    _role_or_user = models.Constraint(
+        'CHECK((role_id IS NULL) <> (user_id IS NULL))',
+        'Una restricción es de un rol o de un usuario, no de ambos ni de ninguno.',
+    )
+
+    def _al_owner_name(self):
+        """«Rol "Ventas"» o «Usuario "Ana"», para los mensajes."""
+        self.ensure_one()
+        if self.user_id:
+            return self.env._('Usuario "%s"', self.user_id.name)
+        return self.env._('Rol "%s"', self.role_id.name)
 
     @api.depends('model_id')
     def _compute_display_name(self):
@@ -262,8 +282,8 @@ class AlUserRoleRestriction(models.Model):
             ).model_id
             if records - restriction.model_id:
                 raise ValidationError(self.env._(
-                    'Rol "%(role)s": los campos y elementos de vista deben ser del modelo %(model)s.',
-                    role=restriction.role_id.name, model=restriction.model_id.name,
+                    '%(owner)s: los campos y elementos de vista deben ser del modelo %(model)s.',
+                    owner=restriction._al_owner_name(), model=restriction.model_id.name,
                 ))
 
     @api.constrains('domain', 'model_id')
@@ -273,8 +293,8 @@ class AlUserRoleRestriction(models.Model):
                 restriction._al_eval_domain(self.env['ir.rule']._eval_context())
             except Exception as e:  # noqa: BLE001 - se informa cualquier error del dominio
                 raise ValidationError(self.env._(
-                    'Rol "%(role)s", modelo %(model)s: el dominio no es válido (%(error)s).',
-                    role=restriction.role_id.name, model=restriction.model_id.name, error=e,
+                    '%(owner)s, modelo %(model)s: el dominio no es válido (%(error)s).',
+                    owner=restriction._al_owner_name(), model=restriction.model_id.name, error=e,
                 )) from e
 
     def _al_eval_domain(self, eval_context):

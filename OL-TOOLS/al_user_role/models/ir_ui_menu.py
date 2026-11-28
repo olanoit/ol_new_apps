@@ -27,29 +27,37 @@ class IrUiMenu(models.Model):
         return menus.filtered(lambda menu: menu.id not in hidden_ids)
 
     @api.model
-    @tools.ormcache('frozenset(self.env.user._get_group_ids())')
+    @tools.ormcache('self.env.uid', 'frozenset(self.env.user._get_group_ids())')
     def _al_role_hidden_menu_ids(self):
-        """Ids de los menús ocultos para los grupos del usuario actual.
+        """Ids de los menús ocultos para el usuario actual.
 
-        Los roles habilitados son los que el usuario tiene como grupo: los
-        grupos ya siguen la vigencia y la compañía activa (_al_apply_roles).
-        Un menú se oculta si *todos* sus roles lo ocultan, porque los roles
-        suman acceso igual que los grupos. Ocultar un menú oculta también
-        sus submenús. La caché depende solo de los grupos y se limpia al
-        cambiar los grupos del usuario o los menús ocultos de un rol.
+        - Por roles: los roles habilitados son los que el usuario tiene como
+          grupo (los grupos ya siguen la vigencia y la compañía activa). Un
+          menú se oculta si *todos* sus roles lo ocultan, porque los roles
+          suman acceso igual que los grupos.
+        - Propios del usuario: se suman a los de sus roles o, con
+          «Reemplazar las de sus roles», son los únicos.
+
+        Ocultar un menú oculta también sus submenús. La caché es por usuario y
+        grupos, y se limpia al cambiar los grupos, los menús ocultos de un rol
+        o los del usuario.
         """
         user = self.env.user
         if user._is_system():
             return frozenset()
         # sudo: un usuario interno no tiene acceso de lectura a los roles.
-        roles_sudo = self.env['al.user.role'].sudo().search([
-            ('group_id', 'in', list(user._get_group_ids())),
-        ])
-        if not roles_sudo or not all(role.hidden_menu_ids for role in roles_sudo):
-            return frozenset()
+        user_sudo = user.sudo()
         menus_sudo = self.sudo().with_context(active_test=False)
-        hidden_by_role = [
-            set(menus_sudo.search([('id', 'child_of', role.hidden_menu_ids.ids)]).ids)
-            for role in roles_sudo
-        ]
-        return frozenset(reduce(set.intersection, hidden_by_role))
+        hidden = set()
+        if user_sudo.al_restriction_mode != 'replace':
+            roles_sudo = self.env['al.user.role'].sudo().search([
+                ('group_id', 'in', list(user._get_group_ids())),
+            ])
+            if roles_sudo and all(role.hidden_menu_ids for role in roles_sudo):
+                hidden = reduce(set.intersection, [
+                    set(menus_sudo.search([('id', 'child_of', role.hidden_menu_ids.ids)]).ids)
+                    for role in roles_sudo
+                ])
+        if user_sudo.al_hidden_menu_ids:
+            hidden |= set(menus_sudo.search([('id', 'child_of', user_sudo.al_hidden_menu_ids.ids)]).ids)
+        return frozenset(hidden)
