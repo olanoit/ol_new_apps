@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+  - version: '20261128.93'
+    fecha: 28/11/2026
+    cambios:
+      - "Menú por momento sin el portal de obra: «Motivos de re-trabajo» pasa a Configuración › Vertical y estructura; antes dejaba la sección «Plan de obra» con esa sola opción."
   - version: '20261128.92'
     fecha: 28/11/2026
     cambios:
