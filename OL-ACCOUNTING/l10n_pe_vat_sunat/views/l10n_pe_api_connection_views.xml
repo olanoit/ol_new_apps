@@ -4,7 +4,8 @@
         <field name="name">l10n_pe.api.connection.list</field>
         <field name="model">l10n_pe.api.connection</field>
         <field name="arch" type="xml">
-            <list import="0" duplicate="0" decoration-danger="enabled and missing_token">
+            <list import="0" duplicate="0" decoration-danger="enabled and missing_token"
+                  decoration-warning="enabled and is_paused">
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="engine"/>
@@ -16,6 +17,11 @@
                 <field name="needs_token" column_invisible="1"/>
                 <field name="signup_url" widget="url" optional="hide"/>
                 <field name="documentation_url" widget="url" optional="show"/>
+                <field name="is_paused" column_invisible="1"/>
+                <field name="paused_until" optional="show" invisible="not is_paused"/>
+                <field name="failure_count" optional="hide"/>
+                <field name="last_success_date" optional="hide"/>
+                <field name="last_error" optional="hide"/>
                 <field name="enabled" widget="boolean_toggle"/>
             </list>
         </field>
@@ -26,7 +32,12 @@
         <field name="model">l10n_pe.api.connection</field>
         <field name="arch" type="xml">
             <form import="0" duplicate="0">
+                <header>
+                    <button name="action_resume" type="object" string="Quitar la pausa"
+                            invisible="not paused_until" class="btn-secondary"/>
+                </header>
                 <field name="needs_token" invisible="1"/>
+                <field name="is_paused" invisible="1"/>
                 <field name="missing_token" invisible="1"/>
                 <div class="alert alert-warning mb-0" role="alert" invisible="not missing_token">
                     <strong>Esta conexión no consulta: le falta el token.</strong>
@@ -35,6 +46,12 @@
                     copie el token de su panel o del correo de bienvenida y péguelo en
                     «Token / clave». Mientras falte, la consulta pasa a la siguiente conexión o
                     no se hace.
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not is_paused">
+                    <strong>Esta conexión está en pausa</strong> hasta
+                    <field name="paused_until" readonly="1" class="d-inline"/>: no respondió
+                    varias veces seguidas y las consultas pasan directo a la siguiente.
+                    Último error: <field name="last_error" readonly="1" class="d-inline"/>
                 </div>
                 <sheet>
                     <widget name="web_ribbon" title="Deshabilitada"
@@ -104,6 +121,18 @@
                         <group>
                             <field name="province_path" placeholder="provincia"/>
                             <field name="department_path" placeholder="departamento"/>
+                        </group>
+                    </group>
+
+                    <group string="Disponibilidad" name="health">
+                        <group>
+                            <field name="last_success_date"/>
+                            <field name="failure_count"/>
+                            <field name="paused_until"/>
+                        </group>
+                        <group>
+                            <field name="last_error_date"/>
+                            <field name="last_error"/>
                         </group>
                     </group>
 

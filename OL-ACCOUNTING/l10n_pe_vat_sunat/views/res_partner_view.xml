@@ -93,6 +93,8 @@
                             <field name="l10n_pe_einvoice_since" readonly="1"/>
                             <field name="l10n_pe_electronic_documents" readonly="1"/>
                             <field name="l10n_pe_ple_since" readonly="1"/>
+                            <field name="l10n_pe_lookup_source" invisible="not l10n_pe_lookup_source"/>
+                            <field name="l10n_pe_lookup_date" invisible="not l10n_pe_lookup_date"/>
                         </group>
                     </group>
                     <group string="Actividades económicas">

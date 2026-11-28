@@ -23,11 +23,13 @@
                     </group>
                     <separator string="Conexiones de consulta (por prioridad)"/>
                     <p class="text-muted">
-                        Por defecto se usa <b>solo la conexión activa de mayor
-                        prioridad</b> (la primera de la lista). Activa "Usar
-                        fallback en cascada" para que, si esa falla, se pruebe
-                        la siguiente, y así sucesivamente. Cada conexión mapea
-                        los atributos de su respuesta a los campos del contacto.
+                        Las conexiones se consultan <b>por prioridad</b>: si una no
+                        está disponible (caída, tiempo de espera, plan vencido), se
+                        prueba la siguiente; si responde que el documento no existe,
+                        no se pregunta a las demás. Una conexión que no responde
+                        varias veces seguidas queda en pausa unos minutos. Desactiva
+                        "Usar fallback en cascada" para usar solo la primera. Cada
+                        conexión mapea los atributos de su respuesta a los campos del contacto.
                     </p>
                     <field name="l10n_pe_api_connection_ids" context="{'default_company_id': id}"/>
                 </page>

@@ -20,4 +20,19 @@
         <field name="nextcall" eval="(DateTime.now().replace(hour=3, minute=0, second=0) + relativedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
     </record>
 
+    <!-- Padrón reducido del RUC: SUNAT lo publica de madrugada (~03:00 de
+         Lima). Se carga por etapas; cada pasada hace una y la acción vuelve
+         a correr enseguida hasta terminar. -->
+    <record id="ir_cron_sync_padron_reducido" model="ir.cron">
+        <field name="name">SUNAT: Sincronizar padrón reducido del RUC</field>
+        <field name="model_id" ref="model_l10n_pe_sunat_padron"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_sync_padron_reducido()</field>
+        <field name="user_id" ref="base.user_root"/>
+        <field name="active" eval="True"/>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="nextcall" eval="(DateTime.now().replace(hour=9, minute=30, second=0) + relativedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+    </record>
+
 </odoo>

@@ -13,6 +13,7 @@ funciones para garantizar:
     UA por defecto de ``python-requests``).
 """
 import logging
+import re
 import time
 
 import requests
@@ -31,6 +32,13 @@ DEFAULT_USER_AGENT = (
 
 # Errores que vale la pena reintentar.
 RETRYABLE_STATUS = frozenset({429, 500, 502, 503, 504})
+
+# Mensajes con los que una API o el portal SUNAT dicen que el documento no
+# existe: el servicio respondió, así que no es una caída.
+NOT_FOUND_RE = re.compile(
+    r'no\s+(se\s+)?(encontr|encuentr|exist)|not\s+found|no\s+hay\s+(resultados|registros)'
+    r'|sin\s+resultados|no\s+registrad',
+    re.IGNORECASE)
 
 
 class HttpError(Exception):
@@ -130,6 +138,21 @@ def request(method, url, *, service='', headers=None, params=None,
         'Error inesperado al contactar a %s' % service,
         service=service,
     ) from last_exc
+
+
+def is_not_found(exc):
+    """``True`` si el servicio respondió que el documento no existe (HTTP 404
+    o una respuesta 200 que lo dice); ``False`` si la falla es del servicio:
+    red, tiempo de espera, 5xx, 429, plan vencido o token rechazado.
+
+    Distingue «el RUC no existe», que no se pregunta a otra conexión, de
+    «la conexión no está disponible», que pasa a la siguiente."""
+    status = getattr(exc, 'status_code', None)
+    if status == 404:
+        return True
+    if status == 200 and NOT_FOUND_RE.search(str(exc)):
+        return True
+    return False
 
 
 def _redact(text, params):

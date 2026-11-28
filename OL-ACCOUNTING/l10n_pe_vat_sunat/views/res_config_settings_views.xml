@@ -23,7 +23,7 @@
                         <field name="l10n_pe_dni_validation"/>
                     </setting>
                     <setting company_dependent="1" id="api_fallback" string="Fallback en cascada"
-                             help="Desactivado: usa solo la conexión activa de mayor prioridad. Activado: si falla, prueba la siguiente.">
+                             help="Activado: si una conexión no está disponible, consulta la siguiente por prioridad. Desactivado: usa solo la de mayor prioridad.">
                         <field name="l10n_pe_api_use_fallback"/>
                     </setting>
                     <setting company_dependent="1" id="api_connections" string="Conexiones de API"
@@ -66,6 +66,19 @@
                                 type="object" class="btn-link"
                                 string="Configurar conexiones RUC/DNI"
                                 icon="fa-arrow-right"/>
+                    </setting>
+                    <setting id="padron_reducido" string="Padrón reducido del RUC"
+                             help="Copia diaria del padrón de SUNAT en la base: la última conexión de la cascada, responde aunque todas las API estén caídas.">
+                        <field name="l10n_pe_padron_reducido_scope"/>
+                        <div class="text-muted mt-1">
+                            <field name="l10n_pe_padron_reducido_status" readonly="1"/>
+                        </div>
+                        <div class="text-danger mt-1" invisible="not l10n_pe_padron_reducido_error">
+                            Última sincronización fallida:
+                            <field name="l10n_pe_padron_reducido_error" readonly="1" class="d-inline"/>
+                        </div>
+                        <button name="action_sync_padron_reducido" type="object" class="btn-link"
+                                string="Sincronizar ahora" icon="fa-refresh"/>
                     </setting>
                 </block>
             </xpath>

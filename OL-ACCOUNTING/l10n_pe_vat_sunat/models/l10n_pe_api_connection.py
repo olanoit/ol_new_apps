@@ -16,18 +16,30 @@ se agregan APIs nuevas creando registros, no escribiendo Python.
 import dataclasses
 import json
 import logging
+import time
+from datetime import timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.modules import module
 
-from ..services import engine, http, sunat_oficial, ubigeo
+from ..services import engine, http, padron_reducido, sunat_oficial, ubigeo
 
 _logger = logging.getLogger(__name__)
+
+# Una conexión que no responde N veces seguidas queda en pausa unos minutos:
+# la consulta pasa directo a la siguiente en vez de esperar su tiempo de
+# espera en cada contacto. La primera respuesta la reanuda.
+PAUSE_AFTER_FAILURES = 3
+PAUSE_MINUTES = 10
+# Una respuesta correcta solo se anota si la última anotada es más vieja.
+SUCCESS_LOG_INTERVAL = timedelta(hours=1)
 
 ENGINES = [
     ('rest_json', 'API REST / JSON'),
     ('sunat_oficial', 'SUNAT oficial (scraping)'),
     ('sunat_multi', 'SUNAT multi-consulta (scraping)'),
+    ('padron_local', 'Padrón reducido SUNAT (en la base)'),
 ]
 
 DOCUMENT_TYPES = [
@@ -108,6 +120,20 @@ class L10nPeApiConnection(models.Model):
         help="Página oficial del proveedor que explica el servicio: endpoints, parámetros y "
              "respuesta. Sirve para revisar o ajustar la conexión y su mapeo.",
         tracking=True)
+    # Disponibilidad: la anota la consulta, no el usuario.
+    failure_count = fields.Integer(
+        string='Fallos seguidos', readonly=True, copy=False,
+        help="Consultas seguidas en las que la conexión no respondió (caída, tiempo de "
+             "espera, plan vencido…). Un «no existe» no cuenta: el servicio respondió.")
+    paused_until = fields.Datetime(
+        string='En pausa hasta', readonly=True, copy=False,
+        help="Tras %d fallos seguidos la conexión se salta %d minutos y la consulta va "
+             "directo a la siguiente. Si todas están en pausa, se prueban igual."
+             % (PAUSE_AFTER_FAILURES, PAUSE_MINUTES))
+    last_error = fields.Char(string='Último error', readonly=True, copy=False)
+    last_error_date = fields.Datetime(string='Fecha del último error', readonly=True, copy=False)
+    last_success_date = fields.Datetime(string='Última respuesta', readonly=True, copy=False)
+    is_paused = fields.Boolean(string='En pausa', compute='_compute_is_paused')
     needs_token = fields.Boolean(
         string='Necesita token', compute='_compute_token_state', compute_sudo=True,
         help="API REST con autenticación: no responde sin token.")
@@ -155,6 +181,58 @@ class L10nPeApiConnection(models.Model):
                                       and connection.auth_type != 'none')
             connection.missing_token = connection.needs_token and not connection._is_usable()
 
+    @api.depends('paused_until')
+    def _compute_is_paused(self):
+        for connection in self:
+            connection.is_paused = connection._is_paused()
+
+    def _is_paused(self):
+        self.ensure_one()
+        return bool(self.paused_until and self.paused_until > fields.Datetime.now())
+
+    def _record_health(self, ok, error=None):
+        """Anota si la conexión respondió (``ok``) o no (``error``) y la pone en
+        pausa tras :data:`PAUSE_AFTER_FAILURES` fallos seguidos.
+
+        Se guarda en un cursor propio: el botón revierte su transacción
+        cuando todas las conexiones fallan, y es justo cuando hay que
+        recordar la caída. Anotar nunca interrumpe la consulta."""
+        self.ensure_one()
+        now = fields.Datetime.now()
+        if ok:
+            if not (self.failure_count or self.paused_until or not self.last_success_date
+                    or now - self.last_success_date > SUCCESS_LOG_INTERVAL):
+                return
+            vals = {'failure_count': 0, 'paused_until': False, 'last_success_date': now}
+        else:
+            count = self.failure_count + 1
+            vals = {'failure_count': count, 'last_error': str(error or '')[:250],
+                    'last_error_date': now}
+            if count >= PAUSE_AFTER_FAILURES:
+                vals['paused_until'] = now + timedelta(minutes=PAUSE_MINUTES)
+                _logger.warning('[%s] %d fallos seguidos: en pausa %d minutos.',
+                                self.name, count, PAUSE_MINUTES)
+        ctx = {'tracking_disable': True, 'mail_notrack': True}
+        if module.current_test:
+            # En pruebas no hay un segundo cursor que vea los datos del test.
+            # sudo: lo anota la consulta de cualquier usuario, no su autor.
+            self.sudo().with_context(**ctx).write(vals)
+            return
+        try:
+            with self.env.registry.cursor() as cr:
+                # sudo: la disponibilidad la anota la consulta, no quien la lanza.
+                self.env(cr=cr, su=True, context=ctx)[self._name].browse(self.id).write(vals)
+        except Exception:  # noqa: BLE001 — anotar nunca rompe la consulta
+            _logger.info('[%s] No se pudo anotar la disponibilidad.', self.name, exc_info=True)
+            return
+        # Este cursor no ve lo escrito en el otro: se refleja en la caché.
+        self._update_cache(vals)
+
+    def action_resume(self):
+        """Quita la pausa: la siguiente consulta vuelve a usar la conexión."""
+        self.write({'failure_count': 0, 'paused_until': False})
+        return True
+
     def _is_usable(self):
         """Una conexión REST que exige token pero no lo tiene nunca funcionará
         (siempre daría 401); se considera no utilizable hasta configurarla."""
@@ -165,6 +243,9 @@ class L10nPeApiConnection(models.Model):
         if (self.engine == 'rest_json' and self.auth_type != 'none'
                 and not connection_sudo.token):
             return False
+        if self.engine == 'padron_local':
+            # Hasta la primera descarga del padrón no hay nada que consultar.
+            return padron_reducido.is_loaded(self.env)
         return True
 
     def run(self, document, doc_type, quick=False):
@@ -225,7 +306,39 @@ class L10nPeApiConnection(models.Model):
             return dataclasses.asdict(result)
         if self.engine == 'sunat_multi':
             return dataclasses.asdict(sunat_oficial.fetch_ruc_multi(document, quick=quick))
+        if self.engine == 'padron_local':
+            return self._fetch_padron_local(document, doc_type)
         raise UserError(_('Engine de conexión no soportado: %s', self.engine))
+
+    def _fetch_padron_local(self, document, doc_type):
+        """Busca el RUC en el padrón reducido guardado en la base. Un DNI se
+        busca por su RUC 10: responde si la persona tiene RUC y el padrón se
+        cargó con personas."""
+        service = self.name
+        if not padron_reducido.is_loaded(self.env):
+            raise http.HttpError(_('El padrón reducido de SUNAT aún no se ha descargado.'), service=service)
+        scope = padron_reducido.loaded_scope(self.env)
+        ruc = padron_reducido.ruc_from_dni(document) if doc_type == 'dni' else document
+        if ruc.startswith('10') and scope != 'all':
+            # Fuera del alcance cargado: no se sabe si existe.
+            raise http.HttpError(
+                _('El padrón cargado solo tiene empresas; las personas (RUC 10) no se consultan aquí.'),
+                service=service)
+        try:
+            with self.env.cr.savepoint(flush=False):
+                data = padron_reducido.lookup(self.env, ruc)
+        except Exception as exc:  # noqa: BLE001 — tabla ausente o bloqueada: no disponible
+            raise http.HttpError(_('No se pudo leer el padrón reducido: %s', exc), service=service) from exc
+        if not data:
+            if doc_type == 'dni':
+                # Que la persona no tenga RUC no dice nada de su DNI.
+                raise http.HttpError(
+                    _('El DNI %s no tiene RUC en el padrón reducido de SUNAT.', document), service=service)
+            raise http.HttpError(
+                _('El RUC %(ruc)s no figura en el padrón reducido de SUNAT (%(date)s).',
+                  ruc=ruc, date=padron_reducido.get_param(self.env, 'version') or '—'),
+                status_code=404, service=service)
+        return data
 
     def _fetch_rest(self, document, doc_type, quick=False):
         # sudo(): el token es solo de administradores; se lee aquí para
@@ -260,10 +373,18 @@ class L10nPeApiConnection(models.Model):
         timeout = self.timeout or 10
         if quick:
             timeout = min(timeout, 5)
+        retries = 0 if quick else 2
+        deadline = self.env.context.get('l10n_pe_lookup_deadline')
+        if deadline:
+            # La consulta en cascada tiene un tiempo total: esta conexión
+            # usa a lo más lo que queda, con los reintentos que quepan.
+            left = deadline - time.monotonic()
+            timeout = max(1, min(timeout, left))
+            retries = max(0, min(retries, int(left // timeout) - 1))
         response = http.request(
             self.http_method.upper(), url, service=self.name,
             headers=headers, params=params or None, json=json_body,
-            timeout=timeout, retries=0 if quick else 2)
+            timeout=timeout, retries=retries)
         if response.status_code != 200:
             # Extraer el mensaje de la API (p. ej. "Su plan ha vencido...")
             # para que el error sea accionable, no un genérico "HTTP 401".
@@ -343,6 +464,11 @@ class L10nPeApiConnection(models.Model):
             for candidate in (text, text.upper(), text.upper()[:20].strip()):
                 if candidate in valid:
                     return candidate
+            # SUNAT corta el estado a 20 caracteres («BAJA PROV. POR OFICI»).
+            prefix = text.upper()[:20].strip()
+            matches = [key for key in valid if key and len(prefix) == 20 and key.startswith(prefix)]
+            if len(matches) == 1:
+                return matches[0]
             _logger.warning(
                 '[%s] Valor «%s» no válido para %s; se ignora.',
                 self.name, text, field.name)
