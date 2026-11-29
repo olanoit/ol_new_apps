@@ -4,9 +4,12 @@
  * la lista de Compras (`purchase_dashboard_list`). Las cifras se piden al
  * servidor con el dominio de la lista, solo cuando el dominio cambia (no al
  * paginar ni al seleccionar), y pulsar una tarjeta agrega su filtro sin
- * borrar los demás.
+ * borrar los demás. Los filtros de las propias tarjetas no entran en sus
+ * cifras: si la acción abre con «Por aprobar: yo», las demás tarjetas no
+ * quedan en cero.
  */
 import { Component, onWillStart, onWillUpdateProps, useState } from "@odoo/owl";
+import { Domain } from "@web/core/domain";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { formatFloat } from "@web/core/utils/numbers";
@@ -21,19 +24,44 @@ export class AccrualListDashboard extends Component {
         this.orm = useService("orm");
         this.state = useState({ cards: [] });
         this.domainKey = null;
+        this.cardFilters = new Set();
         onWillStart(() => this.update(this.props));
         onWillUpdateProps((next) => this.update(next));
     }
 
+    /** Dominio de la lista sin los filtros de las tarjetas (mismo armado
+     * que `SearchModel._getDomain`). */
+    cardsDomain() {
+        const searchModel = this.env.searchModel;
+        const domains = [searchModel.globalDomain];
+        for (const group of searchModel._getGroups()) {
+            const items = group.activeItems.filter((item) => {
+                const searchItem = searchModel.searchItems[item.searchItemId];
+                return !(searchItem && this.cardFilters.has(searchItem.name));
+            });
+            const groupDomains = items.map((item) => searchModel._getSearchItemDomain(item)).filter(Boolean);
+            if (groupDomains.length) {
+                domains.push(Domain.or(groupDomains));
+            }
+        }
+        return Domain.and(domains).toList(searchModel.domainEvalContext);
+    }
+
     async update(props) {
         const list = props.list;
-        const domain = (list && list.domain) || [];
-        const key = JSON.stringify(domain);
+        const key = JSON.stringify((list && list.domain) || []);
         if (key === this.domainKey) {
             return;
         }
         this.domainKey = key;
-        this.state.cards = await this.orm.call(list.resModel, "retrieve_accrual_dashboard", [domain]);
+        const known = this.cardFilters.size;
+        let cards = await this.orm.call(list.resModel, "retrieve_accrual_dashboard", [this.cardsDomain()]);
+        this.cardFilters = new Set(cards.map((card) => card.filter).filter(Boolean));
+        if (!known && this.cardFilters.size) {
+            // Primera carga: recién se conocen los filtros de las tarjetas.
+            cards = await this.orm.call(list.resModel, "retrieve_accrual_dashboard", [this.cardsDomain()]);
+        }
+        this.state.cards = cards;
     }
 
     value(card) {
