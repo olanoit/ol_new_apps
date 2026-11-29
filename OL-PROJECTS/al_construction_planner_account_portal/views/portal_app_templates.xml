@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tareo de obra, consumo del mes y conteo físico: se suman a la
+         aplicación del portal por «window.ObraPortal» (cargan después de
+         app.js). -->
+    <template id="portal_app_accrual" inherit_id="al_construction_portal.portal_app"
+              name="Portal de obra: cierre del devengado">
+        <xpath expr="//link[@rel='stylesheet']" position="after">
+            <link rel="stylesheet" href="/al_construction_planner_account_portal/static/app/accrual.css"/>
+        </xpath>
+        <xpath expr="//body/script" position="after">
+            <script src="/al_construction_planner_account_portal/static/app/accrual.js"/>
+        </xpath>
+    </template>
+</odoo>

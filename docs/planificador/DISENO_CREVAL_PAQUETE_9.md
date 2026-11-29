@@ -237,6 +237,20 @@ diferimiento al 30/11 con reversión el 01/12, nadie cambia el cierre a mano;
 el costo del 05/12 no baja por la reversión; personal S/ 4,800, contratas con
 lo calculado y materiales calculados llegan al cierre.
 
+### Portal (`al_construction_planner_account_portal`)
+
+| Qué | Dónde |
+|---|---|
+| La función del perfil se suma a las del portal (`_portal_feature_fields`: `accrual` → `feature_accrual`); apagada, el portal no la ve y los servicios la rechazan | `models/portal_service.py` |
+| `sync()` con `super()`: tareo del periodo de planilla en curso (maestro y residente) y reporte de consumo del periodo (residente); contadores `accrual_timesheets`, `accrual_consumption` y `accrual_count` | idem |
+| Servicios `/accrual/timesheet` (corregir, enviar, aprobar, devolver) y `/accrual/consumption` (guardar, conformidad y envío, conteo), con identificador por envío para no repetirlo sin señal | `controllers/api.py` |
+| Mosaicos «Tareo de obra», «Consumo del mes» y «Conteo físico» por `window.ObraPortal.tiles`; tabla en tableta y tarjetas en celular (menos de 700 px); «Mi día» del residente suma dos contadores con borde ámbar | `static/app/accrual.js`, `accrual.css` |
+
+Pruebas (`tests/test_portal_accrual.py`, 3): mosaicos según el perfil y
+servicio rechazado con la función apagada; envío del maestro, envío repetido
+sin efecto, contador del residente y aprobación solo del residente; consumo
+enviado solo por el residente.
+
 ## 5. Entrega 3
 
 Por diseñar al cerrar la entrega 2: CR-77, CR-89, CR-82 y el resto del CR-90.
@@ -264,6 +278,8 @@ Por diseñar al cerrar la entrega 2: CR-77, CR-89, CR-82 y el resto del CR-90.
 | CR-87 | «Otros costos» son solo los del contador; el resto del costo contable de la obra se ve en sus fuentes | Una cifra no se cuenta dos veces |
 | CR-87 | Los días de asistencia posteriores al corte no se difieren todavía; se difieren los comprobantes | La planilla del mes llega en un asiento sin la persona |
 | CR-87 | Equipos y postventa se leen y se contabilizan, pero sus pruebas quedan para la entrega 3 | Datos de prueba de equipos propios y de un segundo plan analítico |
+| Portal | Las pantallas del portal se prueban por servicio, no con un recorrido de pantalla | La aplicación del portal no es el cliente web de Odoo; las capturas las cubren |
+| CR-86 | El residente aprueba el tareo desde su mosaico; «Mi día» lleva el contador que abre la pantalla | La bandeja de «Mi día» no tiene ganchos para sumar pestañas |
 
 ## 7. Pruebas previstas (entrega 1)
 

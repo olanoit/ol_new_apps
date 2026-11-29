@@ -1,0 +1,37 @@
+titulo: 'Costos de obra: portal de obra'
+subtitulo: El maestro de obra y el residente revisan el tareo y el consumo del mes desde la
+  tableta o el celular, aunque no haya señal.
+categoria: Construcción · Proyectos
+etiquetas:
+- Portal de obra
+- Tareo de obra
+- Consumo del mes
+- Conteo físico
+destacados:
+- icono: 🗓️
+  titulo: Tareo de obra
+  texto: Tabla por persona y día en la tableta, tarjetas en el celular. El maestro de obra
+    corrige con motivo y envía; el residente aprueba o devuelve.
+- icono: 📦
+  titulo: Consumo del mes
+  texto: Por partida, una fila por material con lo calculado; el residente corrige lo distinto,
+    clasifica el material sin partida y da la conformidad.
+- icono: 🔢
+  titulo: Conteo físico
+  texto: Cuando el coordinador lo pide, el residente registra lo contado en la obra.
+- icono: ☀️
+  titulo: Mi día
+  texto: El residente ve cuántos tareos le toca aprobar y si le falta enviar el consumo.
+configuracion:
+- Se activa con la función «Cierre del devengado» del perfil de vertical de la obra.
+requisitos_nota: Se instala automáticamente con `al_construction_planner_account_hr` y
+  `al_construction_planner_account_stock`. Licencia LGPL-3.
+novedades:
+- version: '20261129.1'
+  fecha: 29/11/2026
+  cambios:
+  - "Puente nuevo (paquete 9, entrega 2): mosaicos «Tareo de obra», «Consumo del mes» y «Conteo físico» y contadores en «Mi día», gobernados por la función del perfil."
+relacionados:
+- al_construction_portal
+- al_construction_planner_account_hr
+- al_construction_planner_account_stock
