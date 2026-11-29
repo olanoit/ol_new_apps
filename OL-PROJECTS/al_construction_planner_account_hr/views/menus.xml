@@ -12,4 +12,10 @@
     <menuitem id="menu_accrual_fixed_share" name="Porcentaje fijo por obra" sequence="25"
               parent="al_construction_planner_account.menu_accrual_config"
               action="action_construction_accrual_fixed_share"/>
+    <menuitem id="menu_accrual_labor_report" name="Costo de personal por obra" sequence="50"
+              parent="al_construction_planner_account.menu_accrual_reports"
+              action="action_construction_accrual_labor_report"/>
+    <menuitem id="menu_planner_costs_labor_report" name="Costo de personal por obra" sequence="50"
+              parent="al_construction_planner_account.menu_planner_costs_reports"
+              action="action_construction_accrual_labor_report"/>
 </odoo>

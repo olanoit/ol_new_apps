@@ -253,7 +253,58 @@ enviado solo por el residente.
 
 ## 5. Entrega 3
 
-Por diseñar al cerrar la entrega 2: CR-77, CR-89, CR-82 y el resto del CR-90.
+Todo en `al_construction_planner_account`, salvo dos reportes en los puentes.
+
+### CR-77 · Cierre de ingresos por obra
+
+| Qué | Dónde |
+|---|---|
+| `construction.accrual.income`, uno por obra y periodo, estados Borrador, Revisado, Contabilizado y Excluido (con motivo); paso 7 con «Calcular el periodo», «Marcar como revisado» y «Contabilizar seleccionados» | `models/accrual_income.py`, `accrual_income_period.py` |
+| Ingreso acumulado = avance al corte (CR-88) × precio vigente; facturado sin anticipos; conformado = valorizaciones confirmadas con corte hasta la fecha de corte | `_accrual_amounts`, `_accrual_invoicing`, `_accrual_conformed` |
+| Posición: con neto = acumulado − facturado positivo, valorizaciones por facturar = conformado sin factura (hasta el neto) y activo del contrato el resto; con neto negativo, pasivo del contrato | idem |
+| Ingreso del periodo = cambio de la posición frente al cierre contabilizado anterior: el asiento sale por diferencia y el periodo siguiente corrige solo. Se informa también el ingreso contable acumulado | idem |
+| Contrato oneroso: costo total estimado (EAC de los indicadores al corte) menos precio; la provisión se ajusta por diferencia | `_accrual_move_lines` |
+| Controles antes de «Revisado»: avance al corte, cierre de costos cerrado, plan aprobado o en ejecución, sin asientos de la obra en borrador hasta el corte; revisa el jefe de la línea (`group_planner_project_head`) | `_accrual_controls`, `action_review` |
+| Diario propio «Ajustes de ingresos por avance» (o el del cierre) y cuentas de la compañía; ajustes del contador compensados contra el activo del contrato | `res.company` |
+| Contabilizar deja fijo el avance al corte; volver a borrador revierte con contraasiento | `action_post`, `action_draft` |
+| Cerrar el periodo exige cada obra contabilizada o excluida (CR-85, punto 6) | `_accrual_close_blockers` |
+
+### CR-89 y CR-90, punto 2 · Cuenta del contrato y ficha de costos de la obra
+
+Una sola pantalla de consulta (`construction.accrual.site.sheet`, transitoria)
+que se arma con lo guardado: indicadores (precio, devengado, facturado,
+devengado por facturar con % y días de venta, adelanto por amortizar, meta del
+mes siguiente), pestañas «Por periodo», «Por partida» (por su propio precio),
+«Costo por fuente» y «Movimientos», alertas y conciliación al liquidar. La
+abren el Inicio, «Consulta › Cuenta del contrato» y el botón «Devengado por
+facturar» de la ficha de la obra (con semáforo por días de venta). El alcance
+del puesto decide qué bloques se llenan.
+
+### CR-82 · Real contable en las líneas del plan
+
+`construction_accounting_actual` y `construction_accounting_difference` en la
+línea del plan: apuntes analíticos con la combinación de cuentas de la línea,
+en cuentas de gasto, repartidos por planificado entre las líneas que la
+comparten. Los recalcula una acción programada diaria (solo con la función
+encendida) y los escribe con `PLAN_FORCE`; el «Real» operativo, el
+comprometido y el control de excesos no cambian. «Consulta › Real del plan y
+real contable».
+
+### CR-90 · Inicio, alertas y reportes
+
+| Qué | Dónde |
+|---|---|
+| Indicadores del periodo (costo con variación, ingreso y margen, devengado por facturar con obras y días de venta) y tres gráficas en CSS (costo por fuente de seis periodos, devengado/facturado/cobrado, aprobado frente a calculado), todo de las líneas del cierre y de los cierres de ingresos | `models/accrual_home.py`, `static/src/home/` |
+| Alertas: CPI bajo, contrato oneroso, tareo vencido, horas sin partida, consumo sobre la tolerancia, conteo pendiente, cambio sin conformidad, contrata facturada de más (cada una si su puente está) | `_accrual_alerts` |
+| Reportes: costo devengado por obra y partida, resultado por obra, aprobado frente a calculado, devengado/facturado/cobrado, historial; en los puentes, costo de personal por obra, consumo planificado y ejecutado, cambios de material | vistas de tabla dinámica, gráfico y lista |
+
+Pruebas (`tests/test_delivery3.py`, 6): asiento de S/ 120,000 (70,000 por
+facturar y 50,000 de activo) y diciembre con S/ 70,000 al revés; pasivo del
+contrato y provisión por contrato oneroso con la obra en rojo; controles,
+cierre bloqueado sin cierre de ingresos y exclusión con motivo; devengado por
+facturar 9.6 % y S/ 15,000 por valorizar en una partida; real contable
+S/ 17,200; indicadores y gráficas del Inicio, ocultos para quien no tiene
+alcance.
 
 ## 6. Diferencias frente al requerimiento (provisionales)
 
@@ -279,6 +330,11 @@ Por diseñar al cerrar la entrega 2: CR-77, CR-89, CR-82 y el resto del CR-90.
 | CR-87 | Los días de asistencia posteriores al corte no se difieren todavía; se difieren los comprobantes | La planilla del mes llega en un asiento sin la persona |
 | CR-87 | Equipos y postventa se leen y se contabilizan, pero sus pruebas quedan para la entrega 3 | Datos de prueba de equipos propios y de un segundo plan analítico |
 | Portal | Las pantallas del portal se prueban por servicio, no con un recorrido de pantalla | La aplicación del portal no es el cliente web de Odoo; las capturas las cubren |
+| CR-77 | Las pruebas fijan lo facturado y lo conformado con las cifras de los criterios | La lectura de facturas y valorizaciones se separó en dos métodos; la de facturas se verifica en la base de desarrollo |
+| CR-77 | La presentación del adelanto neta de la posición queda informativa | Pendiente de la contadora del proyecto |
+| CR-89 | El indicador «Devengado por facturar» va en la ficha de la obra, no en la cartera del Inicio del planificador | La cartera es del núcleo y del puente de ventas |
+| CR-90 | Las gráficas son de CSS dentro del Inicio, no de la librería de gráficos | Sin dependencias nuevas; los reportes usan las vistas de gráfico nativas |
+| CR-90 | La prueba de tiempo con 50 obras no se automatizó | En la base de desarrollo, el Inicio carga en 0.03 s con 4 obras |
 | CR-86 | El residente aprueba el tareo desde su mosaico; «Mi día» lleva el contador que abre la pantalla | La bandeja de «Mi día» no tiene ganchos para sumar pestañas |
 
 ## 7. Pruebas previstas (entrega 1)

@@ -24,10 +24,20 @@
     <menuitem id="menu_accrual_query" name="Consulta" parent="menu_accrual_root" sequence="40">
         <menuitem id="menu_accrual_progress" name="Avance al corte" sequence="10"
                   action="action_construction_accrual_progress"/>
+        <menuitem id="menu_accrual_contract_account" name="Cuenta del contrato" sequence="20"
+                  action="action_construction_accrual_contract_accounts"/>
+        <menuitem id="menu_accrual_plan_lines" name="Real del plan y real contable" sequence="30"
+                  action="action_construction_accrual_plan_lines"/>
     </menuitem>
     <menuitem id="menu_accrual_reports" name="Reportes" parent="menu_accrual_root" sequence="50">
         <menuitem id="menu_accrual_cost_lines" name="Costo devengado por obra y partida" sequence="10"
                   action="action_construction_accrual_cost_lines"/>
+        <menuitem id="menu_accrual_result" name="Resultado por obra" sequence="20"
+                  action="action_construction_accrual_income_result"/>
+        <menuitem id="menu_accrual_cost_origin" name="Aprobado frente a calculado" sequence="30"
+                  action="action_construction_accrual_cost_origin"/>
+        <menuitem id="menu_accrual_billing" name="Devengado, facturado y cobrado" sequence="60"
+                  action="action_construction_accrual_income_billing"/>
         <menuitem id="menu_accrual_history" name="Historial de cierres" sequence="80"
                   action="action_construction_accrual_history"/>
     </menuitem>
@@ -55,10 +65,20 @@
         <menuitem id="menu_planner_costs_query" name="Consulta" sequence="40">
             <menuitem id="menu_planner_costs_progress" name="Avance al corte" sequence="10"
                       action="action_construction_accrual_progress"/>
+            <menuitem id="menu_planner_costs_contract_account" name="Cuenta del contrato" sequence="20"
+                      action="action_construction_accrual_contract_accounts"/>
+            <menuitem id="menu_planner_costs_plan_lines" name="Real del plan y real contable" sequence="30"
+                      action="action_construction_accrual_plan_lines"/>
         </menuitem>
         <menuitem id="menu_planner_costs_reports" name="Reportes" sequence="50">
             <menuitem id="menu_planner_costs_cost_lines" name="Costo devengado por obra y partida" sequence="10"
                       action="action_construction_accrual_cost_lines"/>
+            <menuitem id="menu_planner_costs_result" name="Resultado por obra" sequence="20"
+                      action="action_construction_accrual_income_result"/>
+            <menuitem id="menu_planner_costs_cost_origin" name="Aprobado frente a calculado" sequence="30"
+                      action="action_construction_accrual_cost_origin"/>
+            <menuitem id="menu_planner_costs_billing" name="Devengado, facturado y cobrado" sequence="60"
+                      action="action_construction_accrual_income_billing"/>
             <menuitem id="menu_planner_costs_history" name="Historial de cierres" sequence="80"
                       action="action_construction_accrual_history"/>
         </menuitem>

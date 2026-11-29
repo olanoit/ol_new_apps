@@ -89,6 +89,11 @@ class TestAccrualDelivery1(AccrualCommon):
         self.assertEqual(progress.pending_count, 1)
         status = self.period.site_status_ids.filtered(lambda r: r.project_id == self.site)
         self.assertEqual(status.progress_state, 'calculated')
+        # Entrega 3: cada obra lleva su cierre de ingresos (aquí, excluido).
+        Income = self.env['construction.accrual.income']
+        for project in self.period._accrual_sites():
+            Income._accrual_get_or_create(self.period, project).with_user(
+                self.accountant).action_exclude('Prueba del cierre del periodo')
         period.action_close()
         self.assertEqual(self.period.state, 'closed')
         self.assertEqual(progress.state, 'fixed')

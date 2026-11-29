@@ -6,4 +6,16 @@
     <menuitem id="menu_planner_costs_consumption" name="Consumos de obra" sequence="20"
               parent="al_construction_planner_account.menu_planner_costs_approvals"
               action="action_construction_accrual_consumption"/>
+    <menuitem id="menu_accrual_consumption_report" name="Consumo: planificado y ejecutado" sequence="40"
+              parent="al_construction_planner_account.menu_accrual_reports"
+              action="action_construction_accrual_consumption_report"/>
+    <menuitem id="menu_accrual_material_changes" name="Cambios de material" sequence="70"
+              parent="al_construction_planner_account.menu_accrual_reports"
+              action="action_construction_accrual_material_changes"/>
+    <menuitem id="menu_planner_costs_consumption_report" name="Consumo: planificado y ejecutado" sequence="40"
+              parent="al_construction_planner_account.menu_planner_costs_reports"
+              action="action_construction_accrual_consumption_report"/>
+    <menuitem id="menu_planner_costs_material_changes" name="Cambios de material" sequence="70"
+              parent="al_construction_planner_account.menu_planner_costs_reports"
+              action="action_construction_accrual_material_changes"/>
 </odoo>

@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261129.9'
+  fecha: 29/11/2026
+  cambios:
+  - "Entrega 3: cierre de ingresos por obra (NIIF 15) con posición del contrato, contrato oneroso, ajustes y exclusión con motivo; el periodo se cierra con cada obra contabilizada o excluida. Cuenta del contrato y ficha de costos de la obra, indicador «Devengado por facturar» en la obra, real contable en las líneas del plan, indicadores y gráficas del Inicio con alertas, y reportes «Resultado por obra», «Aprobado frente a calculado» y «Devengado, facturado y cobrado»."
 - version: '20261129.8'
   fecha: 29/11/2026
   cambios:

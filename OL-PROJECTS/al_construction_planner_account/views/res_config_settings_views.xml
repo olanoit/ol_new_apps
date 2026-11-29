@@ -22,6 +22,17 @@
                         <div class="row"><label for="construction_accrual_deferral_account_id" class="col-lg-5"/><field name="construction_accrual_deferral_account_id" options="{'no_create': True}"/></div>
                         <div class="row"><label for="construction_postsale_analytic_id" class="col-lg-5"/><field name="construction_postsale_analytic_id" options="{'no_create': True}"/></div>
                     </setting>
+                    <setting id="construction_income_accounts" help="Cierre de ingresos por obra (NIIF 15): diario, ingreso por avance, posición del contrato y contrato oneroso. Umbrales del devengado por facturar en días de venta.">
+                        <div class="row"><label for="construction_income_journal_id" class="col-lg-5"/><field name="construction_income_journal_id" options="{'no_create': True}"/></div>
+                        <div class="row"><label for="construction_income_account_id" class="col-lg-5"/><field name="construction_income_account_id" options="{'no_create': True}"/></div>
+                        <div class="row"><label for="construction_contract_asset_account_id" class="col-lg-5"/><field name="construction_contract_asset_account_id" options="{'no_create': True}"/></div>
+                        <div class="row"><label for="construction_valued_to_bill_account_id" class="col-lg-5"/><field name="construction_valued_to_bill_account_id" options="{'no_create': True}"/></div>
+                        <div class="row"><label for="construction_contract_liability_account_id" class="col-lg-5"/><field name="construction_contract_liability_account_id" options="{'no_create': True}"/></div>
+                        <div class="row"><label for="construction_onerous_expense_account_id" class="col-lg-5"/><field name="construction_onerous_expense_account_id" options="{'no_create': True}"/></div>
+                        <div class="row"><label for="construction_onerous_provision_account_id" class="col-lg-5"/><field name="construction_onerous_provision_account_id" options="{'no_create': True}"/></div>
+                        <div class="row"><label for="construction_unbilled_days_amber" class="col-lg-5"/><field name="construction_unbilled_days_amber"/></div>
+                        <div class="row"><label for="construction_unbilled_days_red" class="col-lg-5"/><field name="construction_unbilled_days_red"/></div>
+                    </setting>
                     <setting id="construction_accrual_journal" help="Diario de los asientos del cierre: lo calculado por el sistema se revierte el primer día del mes siguiente.">
                         <field name="construction_accrual_journal_id" options="{'no_create': True}"/>
                     </setting>

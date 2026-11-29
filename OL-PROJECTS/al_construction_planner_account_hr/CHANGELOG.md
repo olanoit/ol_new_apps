@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_hr.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.5 — 29/11/2026
+
+- Reporte «Costo de personal por obra».
+
 ## 20261129.4 — 29/11/2026
 
 - El tareo de obra ya no cuenta como falta los días que todavía no llegan.

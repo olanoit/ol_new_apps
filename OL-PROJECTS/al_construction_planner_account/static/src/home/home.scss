@@ -30,3 +30,30 @@ $accrual-amber: #F5B942;
         background-color: rgba($accrual-purple, 0.06);
     }
 }
+
+// Entrega 3: indicadores y gráficas del Inicio (CSS, sin librerías).
+.o_accrual_home {
+    .o_accrual_bars { display: flex; align-items: flex-end; gap: 0.5rem; height: 140px; }
+    .o_accrual_bar_col { display: flex; flex-direction: column; align-items: center; flex: 1; }
+    .o_accrual_stack { display: flex; flex-direction: column-reverse; width: 70%; min-height: 2px; }
+    .o_accrual_seg { min-height: 0; }
+    .o_accrual_seg_labor { background-color: $accrual-purple; }
+    .o_accrual_seg_materials { background-color: rgba($accrual-purple, 0.55); }
+    .o_accrual_seg_contracts { background-color: $accrual-amber; }
+    .o_accrual_seg_other { background-color: $o-gray-400; }
+    .o_accrual_legend span { margin-right: 0.75rem; }
+    .o_accrual_legend i { display: inline-block; width: 0.7rem; height: 0.7rem; }
+    .o_accrual_line { display: inline-block; height: 0.5rem; margin-right: 0.35rem; vertical-align: middle; }
+    .o_accrual_line_income { background-color: $accrual-purple; }
+    .o_accrual_line_invoiced { background-color: $accrual-amber; }
+    .o_accrual_line_collected { background-color: $o-gray-400; }
+    .o_accrual_donut {
+        --pct: 0;
+        width: 110px; height: 110px; margin: 0.5rem auto; border-radius: 50%;
+        background: conic-gradient($accrual-purple calc(var(--pct) * 1%), $accrual-amber 0);
+        display: flex; align-items: center; justify-content: center;
+        span { background: var(--body-bg, #fff); border-radius: 50%; width: 70px; height: 70px;
+               display: flex; align-items: center; justify-content: center; font-weight: bold; }
+    }
+    .o_accrual_origin { background-color: rgba($accrual-amber, 0.25); color: inherit; }
+}
