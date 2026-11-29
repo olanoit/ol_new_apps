@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261129.10'
+  fecha: 29/11/2026
+  cambios:
+  - "«Real del plan y real contable» solo lo ven los planificadores; la acción programada del real contable solo toca las obras con la función encendida; la ficha de costos de la obra lleva el nombre de la obra."
 - version: '20261129.9'
   fecha: 29/11/2026
   cambios:

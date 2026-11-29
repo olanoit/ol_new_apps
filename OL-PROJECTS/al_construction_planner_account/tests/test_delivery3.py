@@ -217,8 +217,13 @@ class TestDelivery3(AccrualCommon):
         self.assertAlmostEqual(line.construction_accounting_difference,
                                line.amount_actual - 17200.0, places=2)
         action = self.env['construction.accrual.progress'].with_user(
-            self.accountant).action_accrual_plan_lines()
+            self.coordinator).action_accrual_plan_lines()
         self.assertEqual(action['res_model'], 'construction.resource.plan.line')
+        # El contador no ve la opción: es de los planificadores.
+        menus = self.env['ir.ui.menu'].with_user(self.accountant).load_menus(debug=False)
+        xmlids = {e.get('xmlid') for e in menus.values() if isinstance(e, dict)}
+        self.assertNotIn('al_construction_planner_account.menu_accrual_plan_lines', xmlids)
+        self.assertIn('al_construction_planner_account.menu_accrual_contract_account', xmlids)
 
     def test_cr90_kpis_and_charts(self):
         self._execute()

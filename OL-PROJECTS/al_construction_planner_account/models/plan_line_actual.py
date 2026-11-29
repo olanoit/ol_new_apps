@@ -38,6 +38,14 @@ class ConstructionResourcePlanLine(models.Model):
         plans = self.env['construction.resource.plan'].search(
             [('state', 'in', ('approved', 'in_progress'))])
         for plan in plans:
+            # Solo las obras con la función encendida en su perfil (o en el
+            # de su compañía): las de otra vertical no cambian.
+            project = plan.project_id
+            company = project.company_id or project.construction_sale_order_id.company_id or \
+                self.env.company
+            profile = project.construction_profile_id or company.construction_profile_id
+            if profile and not profile.feature_accrual:
+                continue
             plan.line_ids._construction_refresh_accounting_actual()
 
     def _construction_operational_actual(self):

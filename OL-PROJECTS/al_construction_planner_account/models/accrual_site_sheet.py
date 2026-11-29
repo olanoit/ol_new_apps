@@ -82,6 +82,7 @@ class ProjectProject(models.Model):
 class ConstructionAccrualSiteSheet(models.TransientModel):
     _name = 'construction.accrual.site.sheet'
     _description = 'Costos y cuenta del contrato de la obra'
+    _rec_name = 'project_id'
 
     project_id = fields.Many2one('project.project', string='Obra', readonly=True)
     company_id = fields.Many2one('res.company', readonly=True)

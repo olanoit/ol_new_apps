@@ -34,6 +34,10 @@ MENU_RULES = {
     M + 'menu_planner_costs_reports': _any('see_cost', 'see_entries', 'approve_closing'),
     M + 'menu_accrual_config': lambda f: f['admin'],
 }
+#: Opciones que además piden leer el plan de recursos (CR-83, punto 6: «Real
+#: del plan y real contable» es de los planificadores).
+PLANNER_MENUS = (M + 'menu_accrual_plan_lines', M + 'menu_planner_costs_plan_lines')
+PLANNER_GROUP = 'al_construction_planner.group_planner_plan_viewer'
 
 
 class IrUiMenu(models.Model):
@@ -63,6 +67,11 @@ class IrUiMenu(models.Model):
                 menu_id = IMD._xmlid_to_res_id(xmlid, raise_if_not_found=False)
                 if menu_id in menus and not rule(flags):
                     hidden.append(menu_id)
+            if not self.env.user.has_group(PLANNER_GROUP):
+                for xmlid in PLANNER_MENUS:
+                    menu_id = IMD._xmlid_to_res_id(xmlid, raise_if_not_found=False)
+                    if menu_id in menus:
+                        hidden.append(menu_id)
         if not hidden:
             return menus
         menus = copy.deepcopy(menus)
