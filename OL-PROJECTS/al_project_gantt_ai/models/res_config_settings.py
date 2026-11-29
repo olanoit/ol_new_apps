@@ -17,6 +17,8 @@ from .gantt_ai import DEFAULTS, MAX_TIMEOUT, PARAM_PREFIX
 #: ``set_values``): con ``config_parameter`` un False borra el parámetro y
 #: el asistente vuelve a su valor por defecto, que es True.
 SHARE_ASSIGNEES_PARAM = PARAM_PREFIX + 'share_assignees'
+#: «Dictado por voz»: mismo caso (por defecto True).
+VOICE_INPUT_PARAM = PARAM_PREFIX + 'voice_input'
 
 
 class ResConfigSettings(models.TransientModel):
@@ -91,11 +93,23 @@ class ResConfigSettings(models.TransientModel):
         help="Necesario para que el asistente pueda proponer reasignaciones. "
              "Desactívelo si no quiere que salgan nombres de empleados.",
     )
+    # Sin config_parameter a propósito: ver SHARE_ASSIGNEES_PARAM.
+    al_gantt_ai_voice_input = fields.Boolean(
+        string="Dictado por voz",
+        default=DEFAULTS['voice_input'],
+        help="Muestra un micrófono en el asistente para dictar la pregunta en "
+             "lugar de escribirla. La voz la transcribe el servicio de voz del "
+             "navegador (en Chrome y Edge, en sus servidores), no Odoo ni el "
+             "proveedor de IA; a Odoo solo llega el texto. Desactívelo si no "
+             "quiere que el audio salga del equipo.",
+    )
 
     @api.model
     def get_values(self):
         res = super().get_values()
-        res['al_gantt_ai_share_assignees'] = self.env['al.gantt.ai']._get_config()['share_assignees']
+        config = self.env['al.gantt.ai']._get_config()
+        res['al_gantt_ai_share_assignees'] = config['share_assignees']
+        res['al_gantt_ai_voice_input'] = config['voice_input']
         return res
 
     def set_values(self):
@@ -104,6 +118,9 @@ class ResConfigSettings(models.TransientModel):
         # significa «por defecto» (True), no «desactivado».
         self.env['ir.config_parameter'].sudo().set_param(
             SHARE_ASSIGNEES_PARAM, 'True' if self.al_gantt_ai_share_assignees else 'False',
+        )
+        self.env['ir.config_parameter'].sudo().set_param(
+            VOICE_INPUT_PARAM, 'True' if self.al_gantt_ai_voice_input else 'False',
         )
 
     @api.constrains('al_gantt_ai_max_tokens', 'al_gantt_ai_timeout', 'al_gantt_ai_context_limit',

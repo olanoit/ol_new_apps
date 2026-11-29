@@ -199,7 +199,7 @@ módulo | versión | licencia | resumen
 [al_payment_izipay](OL-ACCOUNTING/al_payment_izipay/) | 20261027.4 | OPL-1 | Izipay como proveedor de pago de Odoo: formulario emergente de Izipay con tarjetas y cuotas, confirmación por IPN firmada, anulaciones y devoluciones.
 [al_payment_niubiz](OL-ACCOUNTING/al_payment_niubiz/) | 20261027.5 | OPL-1 | Niubiz Checkout All-In-One como proveedor de pago: tarjetas, Yape, Plin, Cuotéalo BCP y PagoEfectivo, con anulación y devoluciones.
 [al_payment_pagoefectivo](OL-ACCOUNTING/al_payment_pagoefectivo/) | 20261027.3 | OPL-1 | PagoEfectivo como proveedor de pago de Odoo: código de pago (CIP) para pagar en efectivo en agentes y bodegas o desde la banca, confirmado por notificación firmada.
-[l10n_pe_vat_sunat](OL-ACCOUNTING/l10n_pe_vat_sunat/) | 20261128.25 | OPL-1 | Consulta y actualización automática de datos de RUC y DNI desde el portal SUNAT, ApiPerú, Apis.net.pe y JSON-PE. Padrón de buenos contribuyentes y agentes de retención con caché diaria.
+[l10n_pe_vat_sunat](OL-ACCOUNTING/l10n_pe_vat_sunat/) | 20261128.26 | OPL-1 | Consulta y actualización automática de datos de RUC y DNI desde el portal SUNAT, ApiPerú, Apis.net.pe y JSON-PE. Padrón de buenos contribuyentes y agentes de retención con caché diaria.
 
 ### OL-INVOICING
 
@@ -282,10 +282,10 @@ módulo | versión | licencia | resumen
 [al_construction_portal_cash_fund](OL-PROJECTS/al_construction_portal_cash_fund/) | 20261107.1 | OPL-1 | El residente registra en el portal de obra los comprobantes que paga con su caja chica o entrega a rendir, los rinde y ve su saldo, sin ficha de empleado.
 [al_construction_portal_furniture](OL-PROJECTS/al_construction_portal_furniture/) | 20261117.3 | LGPL-3 | En el portal de obra, por departamento: recepción de módulos, pedido de reposición a planta, ambiente medido, avance por sub etapa y avance de la contrata con su driver.
 [al_construction_portal_sale](OL-PROJECTS/al_construction_portal_sale/) | 20261107.1 | LGPL-3 | El residente registra en el portal de obra el cambio que pide el cliente, con fotos y su firma en la pantalla, y el cliente recibe la constancia en PDF.
-[al_project_gantt_ai](OL-PROJECTS/al_project_gantt_ai/) | 20261027.9 | OPL-1 | Panel de chat opcional para consultar el diagrama de Gantt y recibir propuestas de cambio que el usuario revisa y aplica.
-[al_project_gantt_backend](OL-PROJECTS/al_project_gantt_backend/) | 20261128.23 | OPL-1 | Aplicación de Gantt interactivo dentro del backend de Odoo, con menú propio y carga perezosa de la librería.
-[al_project_gantt_base](OL-PROJECTS/al_project_gantt_base/) | 20261102.20 | OPL-1 | Capa de datos, mapeo de campos, seguridad y librería Gantt compartidas por las interfaces de Gantt (backend y website).
-[al_project_gantt_website](OL-PROJECTS/al_project_gantt_website/) | 20261027.13 | OPL-1 | Página de Gantt en el sitio web, restringida a usuarios internos autenticados.
+[al_project_gantt_ai](OL-PROJECTS/al_project_gantt_ai/) | 20261129.10 | OPL-1 | Panel de chat opcional para consultar el diagrama de Gantt y recibir propuestas de cambio que el usuario revisa y aplica.
+[al_project_gantt_backend](OL-PROJECTS/al_project_gantt_backend/) | 20261129.24 | OPL-1 | Aplicación de Gantt interactivo dentro del backend de Odoo, con menú propio y carga perezosa de la librería.
+[al_project_gantt_base](OL-PROJECTS/al_project_gantt_base/) | 20261129.21 | OPL-1 | Capa de datos, mapeo de campos, seguridad y librería Gantt compartidas por las interfaces de Gantt (backend y website).
+[al_project_gantt_website](OL-PROJECTS/al_project_gantt_website/) | 20261129.14 | OPL-1 | Página de Gantt en el sitio web, restringida a usuarios internos autenticados.
 
 ### OL-INDUSTRIES
 
@@ -326,7 +326,7 @@ módulo | versión | licencia | resumen
 [al_mcp_server](OL-TOOLS/al_mcp_server/) | 20261027.11 | OPL-1 | Servidor MCP, Integración con IA, Claude, ChatGPT, Gemini, Grok, Cursor, n8n, LangChain, OAuth 2.0, PKCE, Token Bearer, Token de Acceso Personal, API REST, HTTP Streamable, SSE, Trabajos Asíncronos, Cola en Segundo Plano, Reportes BI, Tabla Dinámica, Series de Tiempo, Análisis de Cohortes, Embudo, Top N, Exportar CSV, Exportar XLSX, Páginas de Portal, Tablero Público, Tarjetas KPI, Generador de Módulos, Generación de Código con IA, LLM, Automatización, Registro de Auditoría, Límite de Tasa, Redis, Caché de Esquema, Tokens con Alcance, Lista de Campos Permitidos, Lista de IP Permitidas, API de Odoo, Conector de Odoo, Asistente de IA, Chatbot, Lenguaje Natural, Actualización Masiva, Creación Masiva, Eliminación Masiva
 [al_report_base](OL-TOOLS/al_report_base/) | 20261126.5 | OPL-1 | El formato del comprobante A4 para todos los documentos impresos de la suite: encabezado, pie, estilos y papel.
 [al_report_preview](OL-TOOLS/al_report_preview/) | 20261126.1 | OPL-1 | Abre los reportes PDF en una pestaña del navegador en vez de descargarlos: todos, o solo los reportes que se elijan.
-[al_user_role](OL-TOOLS/al_user_role/) | 20261113.1 | LGPL-3 | Administra los permisos y menús de los usuarios por roles (perfiles) con vigencia, compañía e historial
+[al_user_role](OL-TOOLS/al_user_role/) | 20261128.2 | LGPL-3 | Administra los permisos y menús de los usuarios por roles (perfiles) con vigencia, compañía e historial
 [ol_licencia_perpetua](OL-TOOLS/ol_licencia_perpetua/) | 20260717.1 | OPL-1 | Override enterprise subscription for testing purposes
 
 ### OL-THIRD-PARTY

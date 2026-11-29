@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_project_gantt_website.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.14 — 29/11/2026
+
+- La página trae las mejoras del backend: los proyectos se eligen como etiquetas con buscador (en vez de un botón por proyecto).
+- La página ya no abre con todos los proyectos: abre con la última selección del usuario (la misma que en el backend) o, la primera vez, con el proyecto de actividad más reciente.
+- Búsqueda con contador de coincidencias y botón para limpiarla; «Añadir subtarea» en el menú contextual; aviso al capturar una línea base y mensaje centrado cuando no hay tareas.
+
 ## 20261027.13 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.

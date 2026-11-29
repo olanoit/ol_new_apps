@@ -38,6 +38,14 @@ Se envía, por tarea:
 | dependencias visibles | cliente / partner |
 | personas asignadas *(opcional)* | etiquetas, horas, importes |
 
+**Dictado por voz.** El micrófono del panel dicta la pregunta con el
+reconocimiento de voz **del navegador** (Web Speech API): el audio no pasa por
+Odoo ni por el proveedor de IA, y al servidor solo llega el texto, que la
+persona revisa antes de enviar. En Chrome y Edge la transcripción la hace el
+servicio de voz del navegador en sus servidores; si eso no es aceptable, se
+apaga en *Ajustes ▸ Privacidad ▸ Dictado por voz*. En navegadores sin
+reconocimiento de voz (p. ej. Firefox) el micrófono no aparece.
+
 **3. Lo que devuelve el modelo es entrada no confiable.** Todo pasa por
 `_normalize_proposal`: ids fuera del contexto, tareas sin permiso de escritura,
 fechas mal formadas, inicios posteriores al fin, avances fuera de 0-100 y

@@ -94,6 +94,10 @@
                         <setting string="Enviar personas asignadas">
                             <field name="al_gantt_ai_share_assignees"/>
                         </setting>
+                        <setting string="Dictado por voz"
+                                 help="Micrófono en el asistente para dictar la pregunta. La voz la transcribe el navegador (en Chrome y Edge, en sus servidores); a Odoo solo llega el texto.">
+                            <field name="al_gantt_ai_voice_input"/>
+                        </setting>
                     </block>
 
                 </app>

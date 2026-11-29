@@ -61,7 +61,12 @@ export class GanttPage extends Interaction {
         this.expanded = true;
         this.detachContextMenu = null;
         this.containerEl = this.el.querySelector(".algantt-container");
-        this.projectsEl = this.el.querySelector(".algantt-projects");
+        this.projectTagsEl = this.el.querySelector(".algantt-project-tags");
+        this.projectInputEl = this.el.querySelector(".algantt-project-input");
+        this.projectMenuEl = this.el.querySelector(".algantt-project-menu");
+        this.searchClearEl = this.el.querySelector(".algantt-search-clear");
+        this.searchCountEl = this.el.querySelector(".algantt-search-count");
+        this.emptyEl = this.el.querySelector(".algantt-empty");
         this.noticesEl = this.el.querySelector(".algantt-notices");
         this.zoomEl = this.el.querySelector(".algantt-zoom");
         this.loadingEl = this.el.querySelector(".algantt-loading");
@@ -99,7 +104,8 @@ export class GanttPage extends Interaction {
 
     start() {
         this.renderZoomOptions();
-        this.renderProjectButtons();
+        this.bindProjectEvents();
+        this.renderProjectTags();
         this.renderFilterOptions();
         this.bindFilterEvents();
         this.renderProTools();
@@ -157,6 +163,8 @@ export class GanttPage extends Interaction {
             options: this.getOptions(),
         });
         if (!this.selectedIds.length) {
+            // Sin selección, el servidor abre con la última del usuario o,
+            // la primera vez, con el proyecto de actividad más reciente.
             this.selectedIds = (this.payload.projects || []).map((project) => project.id);
         }
         this.ganttData = toDhtmlxData(this.payload);
@@ -211,9 +219,7 @@ export class GanttPage extends Interaction {
         this.detachContextMenu = attachContextMenu(
             this.gantt, this.containerEl, (taskId, task) => this.buildContextActions(taskId, task)
         );
-        if (this.searchEl?.value) {
-            applySearch(this.gantt, this.searchEl.value);
-        }
+        this.runSearch();
 
         this.resizeObserver = new ResizeObserver(() => this.gantt?.setSizes());
         this.resizeObserver.observe(this.containerEl);
@@ -242,46 +248,136 @@ export class GanttPage extends Interaction {
         });
     }
 
-    renderProjectButtons() {
-        if (!this.projectsEl) {
+    /**
+     * Proyectos como etiquetas (como el selector del backend): los elegidos
+     * con su × y un buscador para agregar otro de los visibles.
+     */
+    get availableProjects() {
+        return this.payload.available_projects || this.payload.projects || [];
+    }
+
+    renderProjectTags() {
+        if (!this.projectTagsEl) {
             return;
         }
-        this.projectsEl.querySelectorAll(".algantt-project-btn, .algantt-all-btn").forEach(
-            (node) => node.remove()
-        );
-        // Todos los visibles: `projects` solo trae los seleccionados, y con él
-        // un proyecto desmarcado desaparecía de la barra.
-        const projects = this.payload.available_projects || this.payload.projects || [];
-        if (!projects.length) {
+        this.projectTagsEl.replaceChildren();
+        const byId = new Map(this.availableProjects.map((project) => [project.id, project]));
+        if (!byId.size) {
             const empty = document.createElement("span");
-            empty.className = "algantt-project-btn text-muted";
+            empty.className = "text-muted small";
             empty.textContent = _t("Ninguno visible");
-            this.projectsEl.appendChild(empty);
+            this.projectTagsEl.appendChild(empty);
+        }
+        for (const projectId of this.selectedIds) {
+            const project = byId.get(projectId);
+            if (!project) {
+                continue;
+            }
+            const tag = document.createElement("span");
+            tag.className = "algantt-project-tag badge rounded-pill text-bg-primary d-inline-flex align-items-center gap-1";
+            tag.dataset.projectId = project.id;
+            const name = document.createElement("span");
+            // textContent, no innerHTML: el nombre es dato de usuario.
+            name.textContent = project.name;
+            name.title = _t("%(count)s tarea(s)", { count: project.task_count });
+            tag.appendChild(name);
+            const remove = document.createElement("button");
+            remove.type = "button";
+            // Una × de texto que hereda el color de la etiqueta: el ícono
+            // de Bootstrap no se ve con todos los temas del sitio.
+            remove.className = "algantt-project-remove";
+            remove.textContent = "×";
+            remove.setAttribute("aria-label", _t("Quitar %s", project.name));
+            remove.title = _t("Quitar");
+            remove.addEventListener("click", () => this.onProjectRemove(project.id));
+            tag.appendChild(remove);
+            this.projectTagsEl.appendChild(tag);
+        }
+        this.closeProjectMenu();
+    }
+
+    bindProjectEvents() {
+        if (!this.projectInputEl || !this.projectMenuEl) {
             return;
         }
-        for (const project of projects) {
-            const selected = this.selectedIds.includes(project.id);
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = `algantt-project-btn btn btn-sm ${
-                selected ? "btn-primary" : "btn-outline-secondary"
-            }`;
-            // textContent, no innerHTML: el nombre es dato de usuario.
-            button.textContent = project.name;
-            const badge = document.createElement("span");
-            badge.className = "badge text-bg-light ms-1";
-            badge.textContent = project.task_count;
-            button.appendChild(badge);
-            this.addListener(button, "click", () => this.onProjectToggle(project.id));
-            this.projectsEl.appendChild(button);
+        this.addListener(this.projectInputEl, "focus", () => this.renderProjectMenu());
+        this.addListener(this.projectInputEl, "input", () => this.renderProjectMenu());
+        this.addListener(this.projectInputEl, "keydown", (ev) => this.onProjectKeydown(ev));
+        // El clic en una opción llega antes que el blur gracias a mousedown.
+        this.addListener(this.projectInputEl, "blur", () => {
+            setTimeout(() => this.closeProjectMenu(), 150);
+        });
+    }
+
+    /** Proyectos visibles aún no elegidos que coinciden con lo escrito. */
+    projectCandidates() {
+        const needle = (this.projectInputEl?.value || "").trim().toLowerCase();
+        return this.availableProjects
+            .filter((project) => !this.selectedIds.includes(project.id))
+            .filter((project) => !needle || (project.name || "").toLowerCase().includes(needle))
+            .slice(0, 12);
+    }
+
+    renderProjectMenu() {
+        const menu = this.projectMenuEl;
+        menu.replaceChildren();
+        const candidates = this.projectCandidates();
+        if (!candidates.length) {
+            const empty = document.createElement("span");
+            empty.className = "dropdown-item-text text-muted small";
+            empty.textContent = _t("Sin más proyectos");
+            menu.appendChild(empty);
         }
-        if (projects.length > 1) {
-            const all = document.createElement("button");
-            all.type = "button";
-            all.className = "algantt-all-btn btn btn-sm btn-link";
-            all.textContent = _t("Todos");
-            this.addListener(all, "click", () => this.onSelectAll());
-            this.projectsEl.appendChild(all);
+        candidates.forEach((project, index) => {
+            const item = document.createElement("button");
+            item.type = "button";
+            item.className = `algantt-project-option dropdown-item d-flex justify-content-between gap-3${
+                index === 0 ? " active" : ""
+            }`;
+            item.dataset.projectId = project.id;
+            const name = document.createElement("span");
+            name.textContent = project.name;
+            item.appendChild(name);
+            const count = document.createElement("span");
+            count.className = "text-muted small";
+            count.textContent = project.task_count;
+            item.appendChild(count);
+            item.addEventListener("mousedown", (ev) => {
+                ev.preventDefault();
+                this.onProjectAdd(project.id);
+            });
+            menu.appendChild(item);
+        });
+        menu.classList.add("show");
+    }
+
+    closeProjectMenu() {
+        this.projectMenuEl?.classList.remove("show");
+    }
+
+    onProjectKeydown(ev) {
+        const options = [...this.projectMenuEl.querySelectorAll(".algantt-project-option")];
+        const current = options.findIndex((option) => option.classList.contains("active"));
+        if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+            ev.preventDefault();
+            if (!options.length) {
+                return;
+            }
+            const step = ev.key === "ArrowDown" ? 1 : -1;
+            const next = (current + step + options.length) % options.length;
+            options.forEach((option, index) => option.classList.toggle("active", index === next));
+            options[next].scrollIntoView({ block: "nearest" });
+        } else if (ev.key === "Enter") {
+            ev.preventDefault();
+            if (current >= 0) {
+                this.onProjectAdd(Number(options[current].dataset.projectId));
+            }
+        } else if (ev.key === "Escape") {
+            this.closeProjectMenu();
+        } else if (ev.key === "Backspace" && !this.projectInputEl.value && this.selectedIds.length > 1) {
+            // Como en un campo de etiquetas: borrar con el buscador vacío
+            // quita la última.
+            this.onProjectRemove(this.selectedIds[this.selectedIds.length - 1]);
         }
     }
 
@@ -417,11 +513,18 @@ export class GanttPage extends Interaction {
 
     bindViewToolEvents() {
         if (this.searchEl) {
-            this.addListener(this.searchEl, "input", () => {
-                if (this.gantt) {
-                    applySearch(this.gantt, this.searchEl.value);
-                }
+            this.addListener(this.searchEl, "input", () => this.runSearch());
+        }
+        if (this.searchClearEl) {
+            this.addListener(this.searchClearEl, "click", () => {
+                this.searchEl.value = "";
+                this.runSearch();
+                this.searchEl.focus();
             });
+        }
+        const emptyClearEl = this.el.querySelector(".algantt-empty-clear");
+        if (emptyClearEl) {
+            this.addListener(emptyClearEl, "click", () => this.onClearFilters());
         }
         if (this.wbsEl) {
             this.addListener(this.wbsEl, "click", async () => {
@@ -457,6 +560,21 @@ export class GanttPage extends Interaction {
         }
     }
 
+    /** Aplica la búsqueda y muestra cuántas tareas coinciden. */
+    runSearch() {
+        const term = this.searchEl?.value || "";
+        const hits = this.gantt ? applySearch(this.gantt, term) : 0;
+        this.searchClearEl?.classList.toggle("d-none", !term);
+        if (this.searchCountEl) {
+            this.searchCountEl.classList.toggle("d-none", !term);
+            this.searchCountEl.textContent = !term
+                ? ""
+                : hits === 1
+                  ? _t("1 coincidencia")
+                  : _t("%s coincidencias", hits);
+        }
+    }
+
     buildContextActions(taskId, task) {
         const isRealTask = !task.al_is_project && !task.al_is_milestone_record;
         const editable = !task.readonly;
@@ -474,6 +592,22 @@ export class GanttPage extends Interaction {
                 icon: "fa-clock-o",
                 // En el sitio no hay webclient: se abre el asistente en Odoo.
                 run: () => window.open(`/odoo/project.task/${taskId}`, "_blank"),
+            });
+        }
+        if (isRealTask && editable && this.payload.meta?.can_create) {
+            actions.push({
+                label: _t("Añadir subtarea"),
+                icon: "fa-level-down",
+                run: () =>
+                    this.gantt.createTask(
+                        {
+                            text: _t("Tarea nueva"),
+                            start_date: task.start_date || new Date(),
+                            duration: 3,
+                            al_project_id: task.al_project_id,
+                        },
+                        taskId
+                    ),
             });
         }
         if (isRealTask && editable) {
@@ -532,8 +666,12 @@ export class GanttPage extends Interaction {
                 const result = await this.waitFor(
                     rpc("/gantt/baseline", { project_ids: this.selectedIds })
                 );
-                this.baselineId = result.baselines?.[0]?.id || null;
+                const created = result.baselines?.[0];
+                this.baselineId = created?.id || null;
                 await this.remount();
+                this.setSaveState(
+                    _t("Línea base capturada con %s tarea(s).", created?.task_count ?? 0)
+                );
             });
         }
         if (this.addTaskEl) {
@@ -611,7 +749,7 @@ export class GanttPage extends Interaction {
         this.setLoading(true);
         await this.waitFor(this.fetchData());
         this.destroyGantt();
-        this.renderProjectButtons();
+        this.renderProjectTags();
         this.renderFilterOptions();
         this.renderProTools();
         this.renderNotices();
@@ -654,14 +792,11 @@ export class GanttPage extends Interaction {
                 "info"
             );
         }
-        if (!meta.count) {
-            addNotice(
-                countActiveFilters(this.filters)
-                    ? _t("Ninguna tarea cumple los filtros aplicados.")
-                    : _t("No hay tareas con fechas para mostrar."),
-                "secondary"
-            );
-        }
+        // Sin tareas: el mismo mensaje centrado que en el backend.
+        const filtered = countActiveFilters(this.filters) > 0;
+        this.emptyEl?.classList.toggle("d-none", Boolean(meta.count));
+        this.el.querySelector(".algantt-empty-hint")?.classList.toggle("d-none", filtered);
+        this.el.querySelector(".algantt-empty-filtered")?.classList.toggle("d-none", !filtered);
     }
 
     setLoading(loading) {
@@ -673,24 +808,32 @@ export class GanttPage extends Interaction {
     // ------------------------------------------------------------------
     // Interacción
     // ------------------------------------------------------------------
-    async onProjectToggle(projectId) {
-        const selected = new Set(this.selectedIds);
-        if (selected.has(projectId)) {
-            selected.delete(projectId);
-        } else {
-            selected.add(projectId);
+    async onProjectAdd(projectId) {
+        if (this.selectedIds.includes(projectId)) {
+            return;
         }
-        if (!selected.size) {
-            return; // nunca se deja la selección vacía
+        if (this.projectInputEl) {
+            this.projectInputEl.value = "";
         }
-        this.selectedIds = [...selected];
-        await this.reload();
+        await this.setProjects([...this.selectedIds, projectId]);
     }
 
-    async onSelectAll() {
-        this.selectedIds = (this.payload.available_projects || this.payload.projects || []).map(
-            (project) => project.id
-        );
+    async onProjectRemove(projectId) {
+        const remaining = this.selectedIds.filter((id) => id !== projectId);
+        if (!remaining.length) {
+            // Nunca se deja la selección vacía.
+            this.setSaveState(_t("Seleccione al menos un proyecto."), true);
+            return;
+        }
+        await this.setProjects(remaining);
+    }
+
+    /** Cambia la selección, la guarda como preferencia del usuario y recarga. */
+    async setProjects(projectIds) {
+        this.selectedIds = projectIds;
+        this.setSaveState("");
+        // La preferencia es la misma que usa el backend.
+        await this.waitFor(rpc("/gantt/projects", { project_ids: projectIds }));
         await this.reload();
     }
 
@@ -716,7 +859,7 @@ export class GanttPage extends Interaction {
             // Otros proyectos u otros permisos: el formulario y la edición se
             // configuraron con los anteriores.
             this.destroyGantt();
-            this.renderProjectButtons();
+            this.renderProjectTags();
             this.renderFilterOptions();
             this.renderProTools();
             this.renderNotices();
@@ -724,7 +867,7 @@ export class GanttPage extends Interaction {
             this.setLoading(false);
             return;
         }
-        this.renderProjectButtons();
+        this.renderProjectTags();
         this.renderFilterOptions();
         this.renderProTools();
         this.renderNotices();

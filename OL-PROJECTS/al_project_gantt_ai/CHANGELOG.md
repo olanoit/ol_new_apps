@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_project_gantt_ai.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.10 — 29/11/2026
+
+- Dictado por voz: un micrófono en el asistente permite dictar la pregunta en lugar de escribirla; el texto aparece en el cuadro y se revisa antes de enviar.
+- Ajuste «Dictado por voz» (Privacidad) para apagarlo: la voz la transcribe el servicio de voz del navegador, no Odoo ni el proveedor de IA. Requiere un navegador con reconocimiento de voz (Chrome, Edge, Safari).
+
 ## 20261027.9 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.

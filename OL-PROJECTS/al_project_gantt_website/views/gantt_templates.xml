@@ -18,22 +18,35 @@
                 <section class="container-fluid pb32">
                     <div class="algantt-page">
                         <div class="algantt-toolbar d-flex flex-wrap align-items-center gap-3 p-2 border rounded-top bg-light">
-                            <div class="algantt-projects d-flex flex-wrap align-items-center gap-1">
-                                <span class="fw-bold me-1">Proyectos:</span>
+                            <!-- Proyectos como etiquetas (igual que en el backend): los
+                                 elegidos, con su × para quitarlos, y un buscador
+                                 para agregar otro. Los rellena el JS. -->
+                            <div class="algantt-projects d-flex align-items-center gap-2">
+                                <span class="fw-bold text-nowrap">Proyectos</span>
+                                <div class="algantt-project-selector position-relative d-flex flex-wrap align-items-center gap-1">
+                                    <span class="algantt-project-tags d-flex flex-wrap align-items-center gap-1"/>
+                                    <input type="text" class="algantt-project-input form-control form-control-sm"
+                                           placeholder="Agregar un proyecto…" autocomplete="off"
+                                           aria-label="Agregar un proyecto"/>
+                                    <div class="algantt-project-menu dropdown-menu"/>
+                                </div>
                             </div>
                             <div class="algantt-zoom-wrapper d-flex flex-wrap align-items-center gap-2 ms-auto">
-                                <div class="input-group input-group-sm" style="width: 200px;">
+                                <div class="input-group input-group-sm" style="width: 210px;">
                                     <span class="input-group-text"><i class="fa fa-search"/></span>
                                     <input type="text" class="algantt-search form-control form-control-sm"
                                            placeholder="Buscar tarea…"/>
+                                    <button type="button" class="algantt-search-clear btn btn-outline-secondary d-none"
+                                            title="Limpiar la búsqueda">×</button>
                                 </div>
+                                <span class="algantt-search-count small text-muted d-none"/>
                                 <div class="btn-group btn-group-sm">
                                     <button type="button" class="algantt-wbs btn btn-outline-secondary"
-                                            title="Mostrar el código EDT">EDT</button>
+                                            title="Mostrar el código EDT (1, 1.1, 1.2…)">EDT</button>
                                     <button type="button" class="algantt-expand btn btn-outline-secondary"
                                             title="Expandir o contraer todo"><i class="fa fa-compress"/></button>
                                     <button type="button" class="algantt-hide-done btn btn-outline-secondary"
-                                            title="Ocultar tareas terminadas"><i class="fa fa-check-square-o"/></button>
+                                            title="Ocultar tareas terminadas y canceladas"><i class="fa fa-check-square-o"/></button>
                                     <button type="button" class="algantt-fullscreen btn btn-outline-secondary"
                                             title="Pantalla completa"><i class="fa fa-arrows-alt"/></button>
                                 </div>
@@ -41,7 +54,7 @@
                                     <i class="fa fa-plus me-1"/>Tarea
                                 </button>
                                 <button type="button" class="algantt-critical-toggle btn btn-sm btn-outline-secondary"
-                                        title="Resalta las tareas sin holgura">
+                                        title="Resalta las tareas sin holgura (calculado en el servidor)">
                                     <i class="fa fa-bolt me-1"/>Ruta crítica
                                     <span class="algantt-critical-count badge text-bg-light ms-1 d-none"/>
                                 </button>
@@ -60,9 +73,9 @@
                                 </button>
                                 <div class="btn-group btn-group-sm">
                                     <button type="button" class="algantt-export-xlsx btn btn-outline-secondary"
-                                            title="Descargar en Excel"><i class="fa fa-file-excel-o"/></button>
+                                            title="Descargar el diagrama en Excel (dos hojas: tareas y diagrama)"><i class="fa fa-file-excel-o"/></button>
                                     <button type="button" class="algantt-export-pdf btn btn-outline-secondary"
-                                            title="Descargar en PDF"><i class="fa fa-file-pdf-o"/></button>
+                                            title="Descargar el diagrama en PDF (A3 apaisado)"><i class="fa fa-file-pdf-o"/></button>
                                 </div>
                                 <span class="algantt-save-state small text-muted"/>
                                 <button type="button" class="algantt-filters-toggle btn btn-sm btn-outline-secondary">
@@ -122,6 +135,17 @@
                         <div class="algantt-body border border-top-0 rounded-bottom position-relative">
                             <div class="algantt-loading position-absolute top-50 start-50 translate-middle text-muted">
                                 <i class="fa fa-circle-o-notch fa-spin fa-2x"/>
+                            </div>
+                            <div class="algantt-empty position-absolute top-50 start-50 translate-middle text-center text-muted d-none">
+                                <i class="fa fa-tasks fa-3x mb-2 d-block"/>
+                                <p class="mb-0">No hay tareas con fechas para mostrar.</p>
+                                <p class="algantt-empty-hint small mb-0">
+                                    Asigne fechas a las tareas del proyecto para verlas en el Gantt.
+                                </p>
+                                <p class="algantt-empty-filtered small mb-0 d-none">
+                                    Ninguna tarea cumple los filtros aplicados.
+                                    <button type="button" class="algantt-empty-clear btn btn-sm btn-link p-0 align-baseline">Limpiar filtros</button>
+                                </p>
                             </div>
                             <div class="algantt-container"/>
                         </div>

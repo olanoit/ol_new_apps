@@ -41,6 +41,7 @@ DEFAULTS = {
     'timeout': 90,
     'context_limit': 200,
     'share_assignees': True,
+    'voice_input': True,
 }
 
 #: Topes de la petición del cliente.
@@ -98,6 +99,10 @@ class GanttAi(models.AbstractModel):
             'share_assignees': self._get_param(
                 'share_assignees', str(DEFAULTS['share_assignees'])
             ) not in ('False', 'false', '0'),
+            # Dictado por voz en el panel (lo transcribe el navegador).
+            'voice_input': self._get_param(
+                'voice_input', str(DEFAULTS['voice_input'])
+            ) not in ('False', 'false', '0'),
         }
 
     @api.model
@@ -114,6 +119,7 @@ class GanttAi(models.AbstractModel):
             'model': config['model'],
             'share_assignees': config['share_assignees'],
             'context_limit': config['context_limit'],
+            'voice_input': config['voice_input'],
         }
 
     # ------------------------------------------------------------------

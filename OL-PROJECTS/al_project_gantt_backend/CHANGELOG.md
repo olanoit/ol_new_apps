@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_project_gantt_backend.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.24 — 29/11/2026
+
+- La preferencia de proyectos del usuario pasa al módulo base (la comparte con el sitio web); el Gantt se usa igual.
+
 ## 20261128.23 — 28/11/2026
 
 - Gantt: al planificar una actividad, si el asistente abre otra pantalla, el diálogo se cierra y la navegación sigue respondiendo.
