@@ -270,7 +270,10 @@ class ConstructionAccrualCostClosing(models.Model):
             raise UserError(self.env._('Los asientos ya están generados.'))
         period = self.period_id
         moves = self.env['account.move']
-        for kind, (lines, reverse) in self._accrual_entry_lines().items():
+        # sudo: las líneas salen de documentos de otras áreas (plan, consumo,
+        # caja chica); quien cierra ya pasó la comprobación de su alcance.
+        entries = self.sudo()._accrual_entry_lines()
+        for kind, (lines, reverse) in entries.items():
             moves |= period._accrual_create_move(
                 'cost_closing' if kind != 'deferral' else 'deferral', lines,
                 self.env._('Cierre de costos · %(kind)s · %(period)s', kind=kind,

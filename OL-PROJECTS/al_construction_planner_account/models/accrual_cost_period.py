@@ -109,7 +109,7 @@ class ConstructionAccrualHome(models.AbstractModel):
         result = super()._accrual_todo_domains(period, sites, flags)
         if flags.get('approve_closing') or flags.get('admin'):
             result['cost_closing_pending'] = (
-                self.env._('Obras sin cierre de costos del mes'),
+                self.env._('Cierre de costos del mes por terminar'),
                 'construction.accrual.cost.closing',
                 [('period_id', '=', period.id), ('state', '!=', 'closed')])
         return result

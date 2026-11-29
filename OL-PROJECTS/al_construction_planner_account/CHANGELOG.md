@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.7 — 29/11/2026
+
+- «Generar asientos» del cierre de costos funciona para un contador sin acceso al planificador; «Por hacer» dice «Cierre de costos del mes por terminar».
+
 ## 20261129.6 — 29/11/2026
 
 - Entrega 2, CR-87: cierre de costos del mes por obra y fuente (aprobado y calculado), otros costos y reclasificaciones del contador, costos posteriores al corte, asientos con reversión y reporte «Costo devengado por obra y partida»; el costo «a hoy» de la obra no baja por las reversiones mientras el cierre siguiente no se genere.
