@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261129.12'
+  fecha: 29/11/2026
+  cambios:
+  - 'Las cifras de las tarjetas no se filtran por los filtros de las propias tarjetas: si la lista abre con «Por aprobar: yo», las demás tarjetas muestran lo suyo.'
 - version: '20261129.11'
   fecha: 29/11/2026
   cambios:
