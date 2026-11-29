@@ -1,0 +1,8 @@
+# -*- coding: utf-8 -*-
+from . import res_company
+from . import vertical_profile
+from . import accrual_scope
+from . import accrual_period
+from . import accrual_progress
+from . import accrual_home
+from . import ir_ui_menu

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_accrual" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.construction.accrual</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="al_construction_planner.res_config_settings_view_form_construction_planner"/>
+        <field name="arch" type="xml">
+            <setting id="construction_feature_installation_board" position="after">
+                <setting id="construction_feature_accrual" help="Aplicación «Costos de obra» y carpeta «Costos» de Planificación de obra: cierre mensual del costo y el ingreso devengado.">
+                    <field name="group_construction_accrual"/>
+                </setting>
+            </setting>
+            <block name="construction_planner_features" position="after">
+                <block title="Cierre del devengado" name="construction_accrual" invisible="not group_construction_accrual">
+                    <setting id="construction_accrual_cutoff_day" help="Día del mes en que se corta el devengado (31 es fin de mes). El contador puede cambiarlo en un periodo puntual, con motivo.">
+                        <field name="construction_accrual_cutoff_day"/>
+                    </setting>
+                </block>
+            </block>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_accrual_period_list" model="ir.ui.view">
+        <field name="name">construction.accrual.period.list</field>
+        <field name="model">construction.accrual.period</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-muted="state == 'closed'" decoration-warning="state == 'closing'">
+                <field name="name"/>
+                <field name="date_from"/>
+                <field name="cutoff_date"/>
+                <field name="step_done_count" string="Pasos listos"/>
+                <field name="closed_by_id" optional="show"/>
+                <field name="closed_date" optional="show"/>
+                <field name="reopen_count" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+                <field name="state" widget="badge" decoration-success="state == 'closed'" decoration-warning="state == 'closing'" decoration-info="state == 'open'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="construction_accrual_period_form" model="ir.ui.view">
+        <field name="name">construction.accrual.period.form</field>
+        <field name="model">construction.accrual.period</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0">
+                <header>
+                    <button name="action_start_closing" type="object" string="Iniciar el cierre" class="btn-primary" invisible="state != 'open'"/>
+                    <button name="action_close" type="object" string="Cerrar el periodo" class="btn-primary" invisible="state != 'closing'"/>
+                    <button name="action_reopen" type="object" string="Reabrir" invisible="state != 'closed'"/>
+                    <button name="action_change_cutoff" type="object" string="Cambiar la fecha de corte" invisible="state == 'closed'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_progress" type="object" class="oe_stat_button" icon="fa-tasks">
+                            <field name="progress_count" widget="statinfo" string="Avances al corte"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="cutoff_date"/>
+                            <label for="date_from" string="Desde · hasta"/>
+                            <div class="o_row">
+                                <field name="date_from"/> · <field name="cutoff_date" nolabel="1"/>
+                            </div>
+                        </group>
+                        <group>
+                            <field name="previous_id"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="month" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Pasos del cierre" name="steps">
+                            <field name="step_ids" nolabel="1">
+                                <list create="0" delete="0" decoration-success="state == 'done'" decoration-warning="state == 'running'" decoration-muted="not available">
+                                    <field name="sequence" string="N.º"/>
+                                    <field name="code"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'done'" decoration-warning="state == 'running'"/>
+                                    <field name="approved_count"/>
+                                    <field name="calculated_count"/>
+                                    <field name="available" column_invisible="1"/>
+                                    <field name="button_label" column_invisible="1"/>
+                                    <button name="action_run" type="object" string="Ejecutar" class="btn-link" invisible="not available or parent.state == 'closed'"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Estado por obra" name="sites">
+                            <field name="site_status_ids" nolabel="1">
+                                <list create="0" delete="0">
+                                    <field name="project_id"/>
+                                    <field name="tareo_label" string="Tareo" decoration-success="tareo_state == 'approved'" decoration-warning="tareo_state == 'calculated'" decoration-muted="tareo_state == 'none'"/>
+                                    <field name="consumption_label" string="Consumo" decoration-success="consumption_state == 'approved'" decoration-warning="consumption_state == 'calculated'" decoration-muted="consumption_state == 'none'"/>
+                                    <field name="contracts_label" string="Contratas" decoration-success="contracts_state == 'approved'" decoration-warning="contracts_state == 'calculated'" decoration-muted="contracts_state == 'none'"/>
+                                    <field name="progress_label" string="Avance" decoration-success="progress_state == 'approved'" decoration-warning="progress_state == 'calculated'" decoration-muted="progress_state == 'none'"/>
+                                    <field name="income_state" string="Cierre de ingresos"/>
+                                    <field name="tareo_state" column_invisible="1"/>
+                                    <field name="consumption_state" column_invisible="1"/>
+                                    <field name="contracts_state" column_invisible="1"/>
+                                    <field name="progress_state" column_invisible="1"/>
+                                    <button name="action_open_progress" type="object" string="Abrir" class="btn-link" invisible="not progress_id"/>
+                                    <field name="progress_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="construction_accrual_period_search" model="ir.ui.view">
+        <field name="name">construction.accrual.period.search</field>
+        <field name="model">construction.accrual.period</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <filter name="not_closed" string="Sin cerrar" domain="[('state', '!=', 'closed')]"/>
+                <filter name="closed" string="Cerrados" domain="[('state', '=', 'closed')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="construction_accrual_period_pivot" model="ir.ui.view">
+        <field name="name">construction.accrual.period.pivot</field>
+        <field name="model">construction.accrual.period</field>
+        <field name="arch" type="xml">
+            <pivot string="Historial de cierres">
+                <field name="month" interval="month" type="row"/>
+                <field name="state" type="col"/>
+                <field name="reopen_count" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_construction_accrual_period" model="ir.actions.act_window">
+        <field name="name">Cierre del devengado</field>
+        <field name="res_model">construction.accrual.period</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'create': False}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin periodos de cierre</p>
+            <p>El periodo del mes se crea solo al abrir el Inicio de Costos de obra.</p>
+        </field>
+    </record>
+
+    <record id="action_construction_accrual_history" model="ir.actions.act_window">
+        <field name="name">Historial de cierres</field>
+        <field name="res_model">construction.accrual.period</field>
+        <field name="view_mode">list,pivot,form</field>
+        <field name="context">{'create': False}</field>
+    </record>
+</odoo>

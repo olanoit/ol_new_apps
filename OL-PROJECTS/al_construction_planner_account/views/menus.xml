@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_construction_accrual_home" model="ir.actions.client">
+        <field name="name">Inicio</field>
+        <field name="tag">al_construction_planner_account.home</field>
+    </record>
+
+    <!-- Aplicación «Costos de obra» (paquete 9, CR-83). La ocultan la
+         función del perfil y el alcance del puesto (ir_ui_menu.py). Las
+         secciones son títulos sin acción, como en «Ejecución». -->
+    <menuitem id="menu_accrual_root" name="Costos de obra" sequence="47"
+              web_icon="al_construction_planner_account,static/description/icon.png"
+              action="action_construction_accrual_home"
+              groups="al_construction_planner_account.group_planner_feature_accrual"/>
+    <menuitem id="menu_accrual_home" name="Inicio" parent="menu_accrual_root" sequence="10"
+              action="action_construction_accrual_home"/>
+    <menuitem id="menu_accrual_closing" name="Cierre" parent="menu_accrual_root" sequence="20">
+        <menuitem id="menu_accrual_periods" name="Cierre del devengado" sequence="10"
+                  action="action_construction_accrual_period"/>
+    </menuitem>
+    <menuitem id="menu_accrual_query" name="Consulta" parent="menu_accrual_root" sequence="40">
+        <menuitem id="menu_accrual_progress" name="Avance al corte" sequence="10"
+                  action="action_construction_accrual_progress"/>
+    </menuitem>
+    <menuitem id="menu_accrual_reports" name="Reportes" parent="menu_accrual_root" sequence="50">
+        <menuitem id="menu_accrual_history" name="Historial de cierres" sequence="80"
+                  action="action_construction_accrual_history"/>
+    </menuitem>
+    <menuitem id="menu_accrual_config" name="Configuración" parent="menu_accrual_root" sequence="90">
+        <menuitem id="menu_accrual_scope" name="Alcance por puesto" sequence="10"
+                  action="action_construction_accrual_scope"/>
+        <menuitem id="menu_accrual_settings" name="Parámetros del cierre" sequence="30"
+                  action="action_construction_accrual_settings"
+                  groups="base.group_system"/>
+    </menuitem>
+
+    <!-- Carpeta «Costos» de Planificación de obra, después de «Contratas»:
+         acceso a las mismas opciones (sin Configuración). -->
+    <menuitem id="menu_planner_costs" name="Costos" parent="al_construction_planner.menu_planner_root"
+              sequence="37" groups="al_construction_planner_account.group_planner_feature_accrual">
+        <menuitem id="menu_planner_costs_home_section" name="Inicio" sequence="10">
+            <menuitem id="menu_planner_costs_home" name="Inicio" sequence="10"
+                      action="action_construction_accrual_home"/>
+        </menuitem>
+        <menuitem id="menu_planner_costs_closing" name="Cierre" sequence="20">
+            <menuitem id="menu_planner_costs_periods" name="Cierre del devengado" sequence="10"
+                      action="action_construction_accrual_period"/>
+        </menuitem>
+        <menuitem id="menu_planner_costs_query" name="Consulta" sequence="40">
+            <menuitem id="menu_planner_costs_progress" name="Avance al corte" sequence="10"
+                      action="action_construction_accrual_progress"/>
+        </menuitem>
+        <menuitem id="menu_planner_costs_reports" name="Reportes" sequence="50">
+            <menuitem id="menu_planner_costs_history" name="Historial de cierres" sequence="80"
+                      action="action_construction_accrual_history"/>
+        </menuitem>
+    </menuitem>
+</odoo>

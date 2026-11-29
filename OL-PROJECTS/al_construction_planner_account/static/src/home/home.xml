@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="al_construction_planner_account.Home">
+        <div class="o_accrual_home o_action h-100 overflow-auto p-3">
+            <t t-set="data" t-value="state.data"/>
+            <div t-if="data" class="container-fluid">
+                <div class="row g-3">
+                    <!-- Fila 1: periodo en curso -->
+                    <div class="col-12 col-lg-5">
+                        <div class="card h-100 o_accrual_period">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h5 class="mb-1">Periodo <t t-esc="data.period.name"/></h5>
+                                        <div class="text-muted small">
+                                            Corte <t t-esc="date(data.period.cutoff_date)"/> · desde <t t-esc="date(data.period.date_from)"/>
+                                        </div>
+                                    </div>
+                                    <span class="badge text-bg-secondary o_accrual_state" t-esc="data.period.state_label"/>
+                                </div>
+                                <div class="mt-2 small">
+                                    <t t-esc="data.period.state_label"/> · paso
+                                    <t t-esc="data.period.next_step ? data.period.next_step.sequence : data.period.step_count"/>
+                                    de <t t-esc="data.period.step_count"/>
+                                </div>
+                                <div class="d-flex gap-1 my-2 o_accrual_steps">
+                                    <div t-foreach="data.period.steps" t-as="step" t-key="step.sequence"
+                                         class="flex-fill rounded o_accrual_step" t-att-class="stepClass(step)"
+                                         t-att-title="step.sequence + '. ' + step.name"/>
+                                </div>
+                                <div t-if="data.period.next_step" class="small o_accrual_next">
+                                    <strong>Sigue: <t t-esc="data.period.next_step.name"/></strong>
+                                    <span t-if="data.period.next_step.missing" class="text-muted"> · <t t-esc="data.period.next_step.missing"/></span>
+                                </div>
+                                <button class="btn btn-link px-0 o_accrual_open_period" t-on-click="openPeriod">Abrir el cierre</button>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Por hacer (míos) -->
+                    <div class="col-12 col-lg-7">
+                        <div class="card h-100 o_accrual_todo">
+                            <div class="card-body">
+                                <h6>Por hacer (míos)</h6>
+                                <div t-if="!data.todo.length" class="text-muted small">Nada pendiente.</div>
+                                <ul class="list-unstyled mb-0">
+                                    <li t-foreach="data.todo" t-as="row" t-key="row.key"
+                                        class="d-flex justify-content-between py-1 border-bottom o_accrual_todo_row"
+                                        role="button" t-on-click="() => this.openTodo(row)">
+                                        <span t-esc="row.label"/>
+                                        <span class="badge rounded-pill o_accrual_count" t-esc="row.count"/>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Fila 3: estado de las obras -->
+                    <div class="col-12">
+                        <div class="card o_accrual_works">
+                            <div class="card-body">
+                                <h6>Estado de las obras</h6>
+                                <div t-if="!data.works.length" class="text-muted small">Sin obras en ejecución en su alcance.</div>
+                                <div t-else="" class="table-responsive">
+                                    <table class="table table-sm table-hover mb-0">
+                                        <thead class="sticky-top">
+                                            <tr>
+                                                <th/>
+                                                <th>Obra</th>
+                                                <th>Coordinador</th>
+                                                <th class="text-end">Avance físico</th>
+                                                <th class="text-end">Avance programado</th>
+                                                <th t-if="data.flags.see_cost" class="text-end">Costo</th>
+                                                <th class="text-end">CPI</th>
+                                                <th t-if="data.flags.see_sale" class="text-end">Margen previsto</th>
+                                                <th t-if="data.flags.see_sale" class="text-end">Ingreso acumulado</th>
+                                                <th>Alertas</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr t-foreach="data.works" t-as="work" t-key="work.project_id"
+                                                class="o_accrual_work" role="button" t-on-click="() => this.openWork(work)">
+                                                <td><span class="o_accrual_dot" t-att-class="'o_accrual_dot_' + work.light"/></td>
+                                                <td t-esc="work.name"/>
+                                                <td t-esc="work.coordinator"/>
+                                                <td class="text-end">
+                                                    <t t-esc="pct(work.physical)"/>
+                                                    <small t-if="work.at_cutoff" class="text-muted"> al corte</small>
+                                                </td>
+                                                <td class="text-end" t-esc="pct(work.planned)"/>
+                                                <td t-if="data.flags.see_cost" class="text-end" t-esc="amount(work.cost)"/>
+                                                <td class="text-end" t-esc="index(work.cpi)"/>
+                                                <td t-if="data.flags.see_sale" class="text-end" t-esc="pct(work.margin_pct)"/>
+                                                <td t-if="data.flags.see_sale" class="text-end" t-esc="amount(work.income_cumulative)"/>
+                                                <td class="small"><t t-esc="work.alerts.join(' · ')"/></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

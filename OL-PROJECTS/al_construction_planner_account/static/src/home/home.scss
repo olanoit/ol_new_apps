@@ -1,0 +1,32 @@
+// Inicio de «Costos de obra» (paquete 9, CR-90). Morado: aprobado y
+// devengado; ámbar: calculado; gris: sin datos; rojo: alertas.
+$accrual-purple: #714B67;
+$accrual-amber: #F5B942;
+
+.o_accrual_home {
+    background-color: var(--body-bg, $o-view-background-color);
+
+    .o_accrual_step {
+        height: 0.5rem;
+        background-color: $o-gray-300;
+        &.o_accrual_step_done { background-color: $accrual-purple; }
+        &.o_accrual_step_running { background-color: $accrual-amber; }
+    }
+    .o_accrual_count {
+        background-color: $accrual-purple;
+        color: #fff;
+    }
+    .o_accrual_dot {
+        display: inline-block;
+        width: 0.65rem;
+        height: 0.65rem;
+        border-radius: 50%;
+        &.o_accrual_dot_green { background-color: $o-success; }
+        &.o_accrual_dot_amber { background-color: $accrual-amber; }
+        &.o_accrual_dot_red { background-color: $o-danger; }
+    }
+    .o_accrual_todo_row:hover,
+    .o_accrual_work:hover {
+        background-color: rgba($accrual-purple, 0.06);
+    }
+}

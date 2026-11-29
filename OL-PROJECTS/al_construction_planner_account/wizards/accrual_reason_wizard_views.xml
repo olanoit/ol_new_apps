@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_accrual_reason_wizard_form" model="ir.ui.view">
+        <field name="name">construction.accrual.reason.wizard.form</field>
+        <field name="model">construction.accrual.reason.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="period_id" invisible="1"/>
+                <field name="kind" invisible="1"/>
+                <group>
+                    <field name="cutoff_date" invisible="kind != 'cutoff'" required="kind == 'cutoff'"/>
+                    <field name="reason" required="1" placeholder="Por qué se hace el cambio…"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Confirmar" class="btn-primary"/>
+                    <button special="cancel" string="Cancelar"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

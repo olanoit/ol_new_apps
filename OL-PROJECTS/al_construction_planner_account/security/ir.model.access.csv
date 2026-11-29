@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_accrual_scope_user,construction.accrual.scope usuario,model_construction_accrual_scope,base.group_user,1,0,0,0
+access_accrual_scope_manager,construction.accrual.scope administrador,model_construction_accrual_scope,al_construction_planner.group_planner_manager,1,1,1,1
+access_accrual_period_user,construction.accrual.period usuario,model_construction_accrual_period,base.group_user,1,0,0,0
+access_accrual_period_step_user,construction.accrual.period.step usuario,model_construction_accrual_period_step,base.group_user,1,0,0,0
+access_accrual_site_status_user,construction.accrual.site.status usuario,model_construction_accrual_site_status,base.group_user,1,0,0,0
+access_accrual_progress_user,construction.accrual.progress usuario,model_construction_accrual_progress,base.group_user,1,0,0,0
+access_accrual_progress_line_user,construction.accrual.progress.line usuario,model_construction_accrual_progress_line,base.group_user,1,0,0,0
+access_accrual_reason_wizard_user,construction.accrual.reason.wizard usuario,model_construction_accrual_reason_wizard,base.group_user,1,1,1,0
