@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from . import res_company
 from . import vertical_profile
+from . import accrual_list_dashboard
 from . import accrual_scope
 from . import accrual_period
 from . import accrual_progress

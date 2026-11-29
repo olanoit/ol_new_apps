@@ -29,7 +29,7 @@ Entrega 1:
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_account/static/description/icon.png',
-    'version': '20261129.10',
+    'version': '20261129.11',
     # LGPL-3 como el planificador y el puente de ventas de los que depende.
     'license': 'LGPL-3',
     'depends': ['al_construction_planner_sale', 'account', 'hr'],
@@ -50,6 +50,7 @@ Entrega 1:
     'assets': {
         'web.assets_backend': [
             'al_construction_planner_account/static/src/home/*',
+            'al_construction_planner_account/static/src/list_dashboard/*',
         ],
         'web.assets_tests': [
             'al_construction_planner_account/static/tests/tours/*',

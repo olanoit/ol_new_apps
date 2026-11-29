@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261129.11'
+  fecha: 29/11/2026
+  cambios:
+  - 'Tarjetas sobre las listas «Cierre de ingresos por obra» (obras en curso, ingreso del periodo, activo, pasivo y pérdida esperada) y «Avance al corte», con el patrón del tablero de Compras: cifras sobre el filtro activo de la lista, la tarjeta agrega su filtro sin borrar los demás, «—» sin datos e importes solo si el puesto los ve.'
 - version: '20261129.10'
   fecha: 29/11/2026
   cambios:

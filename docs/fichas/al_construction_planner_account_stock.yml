@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
   `al_construction_portal` y `al_l10n_pe_stock_consumption`. Licencia LGPL-3.
 novedades:
+- version: '20261129.6'
+  fecha: 29/11/2026
+  cambios:
+  - 'Tarjetas sobre la lista «Consumos de obra» (por aprobar: yo, con el residente, sobre la tolerancia, conteo pendiente, con cambios de material e importe reportado); la columna de estado dice quién aprueba ahora y hay filtros por tolerancia, conteo y cambios de material.'
 - version: '20261129.5'
   fecha: 29/11/2026
   cambios:

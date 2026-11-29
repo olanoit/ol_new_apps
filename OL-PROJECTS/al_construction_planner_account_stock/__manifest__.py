@@ -30,7 +30,7 @@ ya sabe costear.
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_account_stock/static/description/icon.png',
-    'version': '20261129.5',
+    'version': '20261129.6',
     'license': 'LGPL-3',
     'depends': ['al_construction_planner_account', 'al_construction_portal',
                 'al_l10n_pe_stock_consumption'],

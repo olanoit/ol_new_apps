@@ -28,6 +28,7 @@ PROGRESS_STATES = [('draft', 'Calculado'), ('fixed', 'Fijo')]
 class ConstructionAccrualProgress(models.Model):
     _name = 'construction.accrual.progress'
     _description = 'Avance al corte de la obra'
+    _inherit = ['construction.accrual.dashboard.mixin']
     _order = 'period_id desc, project_id'
     _check_company_auto = True
 
@@ -63,6 +64,23 @@ class ConstructionAccrualProgress(models.Model):
 
     _period_project_unique = models.Constraint(
         'unique(period_id, project_id)', 'La obra ya tiene su avance al corte en ese periodo.')
+
+    @api.model
+    def _accrual_dashboard_cards(self, domain, flags):
+        cards = [
+            self._accrual_card('sites', self.env._('Obras'), self.search_count(domain), tone='info'),
+            self._accrual_card('pending', self.env._('Con avances por validar'),
+                               self.search_count(domain + [('pending_count', '>', 0)]),
+                               tone='warning', filter_name='with_pending'),
+            self._accrual_card('fixed', self.env._('Fijos'),
+                               self.search_count(domain + [('state', '=', 'fixed')]),
+                               tone='success', filter_name='fixed'),
+        ]
+        if flags.get('see_sale'):
+            cards.append(self._accrual_card('income', self.env._('Ingreso acumulado'),
+                                            self._accrual_sum(domain, 'income_cumulative'),
+                                            'amount', 'info'))
+        return cards
 
     @api.depends('period_id.name', 'project_id.name')
     def _compute_name(self):

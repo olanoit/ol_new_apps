@@ -136,6 +136,11 @@ class TestConsumption(AccrualCommon):
         # El residente reporta 112: 6.7 % sobre la tolerancia de 5 % pide motivo.
         board.with_user(self.resident)._accrual_report({'qty_reported': 112})
         self.assertTrue(board.over_tolerance)
+        Consumption = self.env['construction.accrual.consumption']
+        self.assertEqual(Consumption.search([('id', '=', report.id), ('over_tolerance', '=', True)]),
+                         report)
+        self.assertFalse(Consumption.search([('id', '=', report.id),
+                                             ('over_tolerance', '=', False)]))
         carpet = report.line_ids.filtered(lambda l: l.product_id == self.carpet_light)
         self.assertTrue(carpet.unplanned)
         carpet.with_user(self.resident)._accrual_report({
@@ -161,6 +166,20 @@ class TestConsumption(AccrualCommon):
             report.line_ids.filtered(lambda l: l.unplanned).sudo().write(
                 {'treatment': 'foreign', 'reason': 'Devolución'})
             report.with_user(self.resident).action_send()
+        # Tarjetas de la lista: los dos esperan al coordinador, no a la gerencia.
+        Consumption = self.env['construction.accrual.consumption']
+        domain = [('id', 'in', reports.ids)]
+        cards = {c['key']: c for c in Consumption.with_user(self.coordinator)
+                 ._accrual_dashboard_cards(domain, {'see_cost': True})}
+        self.assertEqual(cards['mine']['value'], 2)
+        self.assertIn('amount', cards)
+        cards = {c['key']: c for c in Consumption.with_user(self.manager)
+                 ._accrual_dashboard_cards(domain, {})}
+        self.assertEqual(cards['mine']['value'], 0)
+        self.assertNotIn('amount', cards)
+        reports.invalidate_recordset(['approval_label'])
+        self.assertEqual(set(reports.mapped('approval_label')),
+                         {'Por aprobar: coordinador de la obra'})
         # El coordinador aprueba los dos a la vez: pasan a la gerencia.
         reports.with_user(self.coordinator).action_approve()
         self.assertEqual(set(reports.mapped('state')), {'to_approve'})

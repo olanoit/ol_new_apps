@@ -32,7 +32,7 @@ CONFIRMED_VALUATIONS = ('confirmed', 'invoiced')
 class ConstructionAccrualIncome(models.Model):
     _name = 'construction.accrual.income'
     _description = 'Cierre de ingresos por obra'
-    _inherit = ['mail.thread']
+    _inherit = ['mail.thread', 'construction.accrual.dashboard.mixin']
     _order = 'period_id desc, project_id'
     _check_company_auto = True
 
@@ -83,6 +83,28 @@ class ConstructionAccrualIncome(models.Model):
 
     _period_project_unique = models.Constraint(
         'unique(period_id, project_id)', 'La obra ya tiene su cierre de ingresos en el periodo.')
+
+    @api.model
+    def _accrual_dashboard_cards(self, domain, flags):
+        """Las cinco tarjetas de la maqueta del CR-77."""
+        live = domain + [('state', '!=', 'excluded')]
+        cards = [self._accrual_card('sites', self.env._('Obras en curso'), self.search_count(live),
+                                    tone='info', filter_name='not_excluded')]
+        if flags.get('see_sale'):
+            cards += [
+                self._accrual_card('income', self.env._('Ingreso del periodo'),
+                                   self._accrual_sum(live, 'income_period'), 'amount', 'info'),
+                self._accrual_card('asset', self.env._('Activo del contrato'),
+                                   self._accrual_sum(live, 'contract_asset'), 'amount', 'info',
+                                   'with_asset'),
+                self._accrual_card('liability', self.env._('Pasivo del contrato'),
+                                   self._accrual_sum(live, 'contract_liability'), 'amount',
+                                   'warning', 'with_liability'),
+                self._accrual_card('onerous', self.env._('Pérdida esperada'),
+                                   self._accrual_sum(live, 'onerous_provision'), 'amount',
+                                   'danger', 'onerous'),
+            ]
+        return cards
 
     def write(self, vals):
         """El contador solo escribe sus ajustes; lo demás lo escriben los
