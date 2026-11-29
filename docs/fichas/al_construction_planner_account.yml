@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261129.4'
+  fecha: 29/11/2026
+  cambios:
+  - "Inicio: «Por hacer (míos)» muestra solo los pendientes que la persona puede abrir (el contador ya no ve los avances por validar)."
 - version: '20261129.3'
   fecha: 29/11/2026
   cambios:

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.4 — 29/11/2026
+
+- Inicio: «Por hacer (míos)» muestra solo los pendientes que la persona puede abrir (el contador ya no ve los avances por validar).
+
 ## 20261129.3 — 29/11/2026
 
 - Inicio: el avance y el margen se muestran en porcentaje con el formato de Odoo 19; antes la pantalla fallaba en cuanto había una obra en el cierre.
