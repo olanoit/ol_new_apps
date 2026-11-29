@@ -28,6 +28,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
   `al_construction_portal` y `al_hr_pe_attendance`. Licencia LGPL-3.
 novedades:
+- version: '20261129.2'
+  fecha: 29/11/2026
+  cambios:
+  - "El tareo pide sus revisiones con el estado nuevo (la validación por niveles no lo dejaba aprobar sin revisiones en algunos casos)."
 - version: '20261129.1'
   fecha: 29/11/2026
   cambios:

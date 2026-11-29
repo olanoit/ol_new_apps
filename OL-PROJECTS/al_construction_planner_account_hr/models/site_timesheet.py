@@ -322,6 +322,8 @@ class ConstructionSiteTimesheet(models.Model):
         self._accrual_write_state({'state': 'to_approve', 'resident_by_id': self.env.user.id})
         for record in self.sudo():
             record.message_post(body=self.env._('Aprobado por el residente.'))
+            # need_validation no tiene depends: se recalcula con el estado nuevo.
+            record.invalidate_recordset(['need_validation', 'review_ids'])
             reviews = record.request_validation() if record.need_validation else False
             if not reviews:
                 record._write_approved()

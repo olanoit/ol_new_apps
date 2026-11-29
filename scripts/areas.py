@@ -41,6 +41,7 @@ LICENSE_EXCEPTIONS = {
     'al_construction_planner_account': 'LGPL-3',
     'al_construction_planner_account_hr': 'LGPL-3',
     'al_construction_planner_account_subcontract': 'LGPL-3',
+    'al_construction_planner_account_stock': 'LGPL-3',
     'al_construction_planner_furniture': 'LGPL-3',
     'al_construction_planner_sale_furniture': 'LGPL-3',
     'al_construction_planner_suite': 'LGPL-3',

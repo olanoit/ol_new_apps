@@ -194,6 +194,28 @@ más avance del 27/11, asiento con reversión el 01/12 y celda «Contratas»
 calculada; factura parcial, facturado de más a gastos pagados por anticipado y
 anticipo excluido; sin alcance o sin cuentas no se devenga.
 
+### CR-76 · Consumo de materiales (`al_construction_planner_account_stock`)
+
+| Qué | Dónde |
+|---|---|
+| `construction.accrual.consumption`, uno por obra y periodo; nace al iniciar el cierre o desde el paso 3 | `models/accrual_consumption.py` |
+| Calculado = avance al corte de la partida (CR-88) × planificado − consumido (consumo del plan + reportes aprobados anteriores), limitado por el saldo de la obra sin «Dañados», al costo del producto | `_accrual_build` |
+| Se proyectan las líneas de material con abastecimiento Compra o Almacén, fuera de las etapas que consumen en taller y sin «Suministro del cliente» | `_accrual_projectable` |
+| «Material sin partida»: existencias de la obra sin línea en el plan; el residente las clasifica (reemplaza, complementa, no es de esta obra) | idem, `_accrual_check_reasons` |
+| El residente corrige «Reportado» con motivo sobre la tolerancia (compañía u obra) y da la conformidad; los reemplazos y complementos arman un cambio de obra neto en borrador (positiva por el nuevo, negativa por el saldo del reemplazado) | `_accrual_report`, `action_send`, `_accrual_build_changes` |
+| Validación por niveles: coordinador (secuencia 20) y gerencia = jefatura de proyectos (secuencia 10); aprueban varios a la vez | `data/tier_definition_data.xml`, `action_approve` |
+| Al aprobarse: transferencia de la ubicación de la obra a su ubicación de consumo, con fecha de corte y la analítica de la partida en cada movimiento (`analytic_distribution` de la localización); después, el ajuste nativo de lo contado | `_accrual_create_moves` |
+| La gerencia devuelve un reporte aprobado mientras el periodo esté abierto: se devuelven sus movimientos | `action_return`, `_accrual_undo_moves` |
+| Conteo físico: la solicitud nativa sobre los quants de la obra; el residente registra lo contado; consumo por conteo = inicial + ingresos − salidas − contado | `action_request_count`, `_accrual_count_consumption` |
+| «Pactado con el cliente» en la línea del plan; el cambio de obra sigue con su aprobación de siempre y, si reemplaza un material pactado sin conformidad, queda marcado y la gerencia recibe una actividad | `models/project_project.py` |
+| Paso 3 avisa si el cierre mensual de almacén ya está hecho a la fecha de corte | `_accrual_warehouse_closed` |
+
+Pruebas (`tests/test_consumption.py`, 5): calculado 105 placas (S/ 3,150),
+motivo sobre 5 %, dañados y suministro del cliente fuera, solo el residente da
+la conformidad; aprobación en grupo del coordinador y la gerencia con
+movimientos al 28/11 y la analítica; reemplazo pactado sin conformidad con
+aviso y actividad; reemplazo libre sin aviso; conteo 112.
+
 ## 5. Entrega 3
 
 Por diseñar al cerrar la entrega 2: CR-77, CR-89, CR-82 y el resto del CR-90.
@@ -216,6 +238,8 @@ Por diseñar al cerrar la entrega 2: CR-77, CR-89, CR-82 y el resto del CR-90.
 | CR-75 | Horas ganadas de una línea de personal propio que no se mide en horas: proporcionales a su valor planificado | Solo importa la proporción entre líneas |
 | CR-75 | La base «Costo directo del periodo» es el costo contable de la obra en el periodo (la analítica), sin el costo de personal que se está calculando | Una sola fuente por cifra |
 | CR-86 | El residente puede hacer también el paso del maestro de obra | En el portal, el papel de residente incluye el de capataz |
+| CR-76 | El cambio de material se aprueba con la aprobación de siempre del cambio de obra (jefatura), no en dos etapas | El requerimiento pide no cambiar su aprobación |
+| CR-76 | Costo del consumo: el costo del producto en la compañía | El costo por ubicación es del kardex, que no cambia |
 
 ## 7. Pruebas previstas (entrega 1)
 
