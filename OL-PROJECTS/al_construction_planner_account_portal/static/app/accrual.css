@@ -1,0 +1,25 @@
+/* Portal de obra · cierre del devengado (paquete 9). Tableta: tabla con la
+   primera columna fija; celular (< 700 px): una tarjeta por persona. Lo
+   nuevo lleva borde ámbar en «Mi día». */
+.acc-stat { border-left: 4px solid #F5B942; }
+.acc-table-wrap { overflow-x: auto; margin-bottom: 1rem; }
+.acc-table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.acc-table th, .acc-table td { border-bottom: 1px solid rgba(0, 0, 0, 0.08); padding: 0.35rem; text-align: right; white-space: nowrap; }
+.acc-table th.sticky { position: sticky; left: 0; background: var(--card, #fff); text-align: left; z-index: 1; }
+.acc-table input { width: 3.6rem; text-align: right; }
+.acc-table td small { display: block; color: #8a6d1d; }
+.acc-alert { background: rgba(245, 185, 66, 0.18); }
+.acc-phone { display: none; }
+.acc-person .acc-day { gap: 0.5rem; align-items: center; flex-wrap: wrap; padding: 0.25rem 0; }
+.acc-person .acc-day input[type=number] { width: 3.6rem; }
+.acc-partida { margin-bottom: 0.75rem; }
+.acc-material { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; padding: 0.4rem 0; border-bottom: 1px solid rgba(0, 0, 0, 0.06); }
+.acc-material label { display: flex; flex-direction: column; font-size: 0.8rem; }
+.acc-material input[type=number] { width: 5.5rem; }
+.acc-material.warn { background: rgba(245, 185, 66, 0.18); }
+.acc-material.bad { background: rgba(220, 53, 69, 0.15); }
+.acc-page .sticky-foot { position: sticky; bottom: 0; background: var(--bg, #fff); padding: 0.75rem 0; display: flex; flex-direction: column; gap: 0.5rem; }
+@media (max-width: 699px) {
+    .acc-tablet { display: none; }
+    .acc-phone { display: block; }
+}
