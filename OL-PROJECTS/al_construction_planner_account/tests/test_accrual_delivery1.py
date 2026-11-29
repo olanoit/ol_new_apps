@@ -212,6 +212,10 @@ class TestAccrualDelivery1(AccrualCommon):
         action = Progress.with_user(self.coordinator).action_accrual_open_list()
         visible = Progress.with_user(self.coordinator).search(action['domain'])
         self.assertEqual(visible.project_id, self.site)
+        # El menú abre la acción de servidor con un usuario que solo lee.
+        server = self.env.ref('al_construction_planner_account.action_construction_accrual_progress')
+        result = server.with_user(self.coordinator).run()
+        self.assertEqual(result['res_model'], 'construction.accrual.progress')
 
 
 @tagged('post_install', '-at_install')

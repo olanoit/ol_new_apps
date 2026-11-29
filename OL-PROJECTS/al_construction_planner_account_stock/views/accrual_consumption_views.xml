@@ -119,6 +119,10 @@
     <record id="action_construction_accrual_consumption" model="ir.actions.server">
         <field name="name">Consumos de obra</field>
         <field name="model_id" ref="model_construction_accrual_consumption"/>
+        <!-- Los usuarios solo leen el modelo: sin grupo, Odoo exigiría permiso
+             de escritura para ejecutar la acción. El alcance lo aplica el
+             método. -->
+        <field name="group_ids" eval="[Command.link(ref('base.group_user'))]"/>
         <field name="state">code</field>
         <field name="code">action = model.action_accrual_open_list()</field>
     </record>

@@ -168,6 +168,10 @@ class TestConsumption(AccrualCommon):
             reports.with_user(self.coordinator).action_approve()
         reports.with_user(self.manager).action_approve()
         self.assertEqual(set(reports.mapped('state')), {'approved'})
+        server = self.env.ref(
+            'al_construction_planner_account_stock.action_construction_accrual_consumption')
+        self.assertEqual(server.with_user(self.coordinator).run()['res_model'],
+                         'construction.accrual.consumption')
         report = reports.filtered(lambda r: r.project_id == self.site)
         moves = report.picking_id.move_ids
         self.assertTrue(moves)

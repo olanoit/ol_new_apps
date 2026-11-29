@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.8 — 29/11/2026
+
+- «Avance al corte» abre desde el menú con usuarios que solo leen (la acción de servidor lleva el grupo «Usuario interno»).
+
 ## 20261129.7 — 29/11/2026
 
 - «Generar asientos» del cierre de costos funciona para un contador sin acceso al planificador; «Por hacer» dice «Cierre de costos del mes por terminar».
