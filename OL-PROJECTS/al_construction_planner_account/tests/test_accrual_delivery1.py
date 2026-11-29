@@ -188,6 +188,8 @@ class TestAccrualDelivery1(AccrualCommon):
         self.assertEqual(data['period']['next_step']['sequence'], 2)
         names = {work['name'] for work in data['works']}
         self.assertTrue({'ZZ-01 (test)', 'ZZ-02 (test)'} <= names)
+        # El contador no ve los avances por validar: no los puede abrir.
+        self.assertNotIn('progress_pending', {row['key'] for row in data['todo']})
         zz01 = next(w for w in data['works'] if w['name'] == 'ZZ-01 (test)')
         self.assertAlmostEqual(zz01['income_cumulative'], 500000.0, places=2)
         # Coordinador: sus obras, sin venta ni ingreso.

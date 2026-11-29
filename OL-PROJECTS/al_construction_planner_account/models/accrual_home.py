@@ -103,6 +103,10 @@ class ConstructionAccrualHome(models.AbstractModel):
     def _accrual_todo(self, period, sites, flags):
         rows = []
         for key, (label, model, domain) in self._accrual_todo_domains(period, sites, flags).items():
+            # Solo lo que la persona puede abrir: un pendiente que no puede
+            # atender no es suyo.
+            if not self.env[model].has_access('read'):
+                continue
             # sudo: solo se cuentan los pendientes de las obras del alcance.
             count = self.env[model].sudo().search_count(domain)
             if count:
@@ -118,6 +122,8 @@ class ConstructionAccrualHome(models.AbstractModel):
         if key not in domains:
             raise UserError(self.env._('Pendiente desconocido.'))
         label, model, domain = domains[key]
+        if not self.env[model].has_access('read'):
+            raise AccessError(self.env._('No tiene acceso a estos pendientes.'))
         return {'type': 'ir.actions.act_window', 'name': label, 'res_model': model,
                 'view_mode': 'list,form', 'views': [(False, 'list'), (False, 'form')], 'domain': domain, 'context': {'create': False}}
 
