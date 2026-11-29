@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.11 — 29/11/2026
+
+- Tarjetas sobre las listas «Cierre de ingresos por obra» (obras en curso, ingreso del periodo, activo, pasivo y pérdida esperada) y «Avance al corte», con el patrón del tablero de Compras: cifras sobre el filtro activo de la lista, la tarjeta agrega su filtro sin borrar los demás, «—» sin datos e importes solo si el puesto los ve.
+
 ## 20261129.10 — 29/11/2026
 
 - «Real del plan y real contable» solo lo ven los planificadores; la acción programada del real contable solo toca las obras con la función encendida; la ficha de costos de la obra lleva el nombre de la obra.

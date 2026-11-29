@@ -145,6 +145,20 @@ class TestDelivery3(AccrualCommon):
         self.assertAlmostEqual(income.onerous_provision, 21000.0, places=2)
         self.assertAlmostEqual(
             self._line(move, 'construction_onerous_provision_account_id').credit, 21000.0)
+        # Tarjetas de la lista del cierre de ingresos (maqueta del CR-77).
+        Income = self.env['construction.accrual.income'].with_user(self.accountant)
+        cards = {c['key']: c for c in Income.retrieve_accrual_dashboard([('id', '=', income.id)])}
+        self.assertEqual(cards['sites']['value'], 1)
+        self.assertAlmostEqual(cards['liability']['value'], 20000.0, places=2)
+        self.assertAlmostEqual(cards['onerous']['value'], 21000.0, places=2)
+        self.assertEqual(cards['onerous']['filter'], 'onerous')
+        # Sin importes para quien no ve la venta.
+        no_sale = {c['key'] for c in Income._accrual_dashboard_cards([], {'see_sale': False})}
+        self.assertEqual(no_sale, {'sites'})
+        progress = self.env['construction.accrual.progress'].with_user(self.accountant)
+        cards = {c['key']: c for c in progress.retrieve_accrual_dashboard(
+            [('period_id', '=', period.id)])}
+        self.assertEqual(cards['fixed']['value'], 1)
         # Inicio: la obra va en rojo con su alerta.
         data = self.env['construction.accrual.home'].with_user(self.accountant).get_data()
         work = next(w for w in data['works'] if w['name'] == 'ZZ-01 (test)')

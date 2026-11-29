@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_stock.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.6 — 29/11/2026
+
+- Tarjetas sobre la lista «Consumos de obra» (por aprobar: yo, con el residente, sobre la tolerancia, conteo pendiente, con cambios de material e importe reportado); la columna de estado dice quién aprueba ahora y hay filtros por tolerancia, conteo y cambios de material.
+
 ## 20261129.5 — 29/11/2026
 
 - Reportes «Consumo: planificado y ejecutado» y «Cambios de material».

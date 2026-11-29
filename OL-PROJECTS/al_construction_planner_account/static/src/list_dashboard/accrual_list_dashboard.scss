@@ -1,0 +1,18 @@
+// Tarjetas sobre las listas de Costos de obra: los mismos tonos del Inicio.
+$accrual-purple: #714B67;
+$accrual-amber: #F5B942;
+
+.o_accrual_list_dashboard {
+    .o_accrual_card {
+        min-width: 10rem;
+        max-width: 18rem;
+        border: 1px solid $o-gray-300;
+        background-color: var(--body-bg, $o-view-background-color);
+        &:disabled { opacity: 1; cursor: default; }
+        &.o_accrual_card_info { border-left: 4px solid $accrual-purple; }
+        &.o_accrual_card_warning { border-left: 4px solid $accrual-amber; }
+        &.o_accrual_card_danger { border-left: 4px solid $o-danger; }
+        &.o_accrual_card_success { border-left: 4px solid $o-success; }
+        &.o_accrual_card_active { background-color: rgba($accrual-purple, 0.08); border-color: $accrual-purple; }
+    }
+}

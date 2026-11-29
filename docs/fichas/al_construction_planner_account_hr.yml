@@ -28,6 +28,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
   `al_construction_portal` y `al_hr_pe_attendance`. Licencia LGPL-3.
 novedades:
+- version: '20261129.6'
+  fecha: 29/11/2026
+  cambios:
+  - 'Tarjetas sobre la lista «Tareo de obra» (por enviar, con el residente, por aprobar: yo, por aplicar, vencidos, con alertas); la columna de estado dice quién aprueba ahora («Por aprobar: coordinador de la obra») y el periodo se lee «Semana 23–29/11».'
 - version: '20261129.5'
   fecha: 29/11/2026
   cambios:

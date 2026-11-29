@@ -4,7 +4,7 @@
         <field name="name">construction.accrual.consumption.list</field>
         <field name="model">construction.accrual.consumption</field>
         <field name="arch" type="xml">
-            <list create="0" delete="0">
+            <list create="0" delete="0" js_class="accrual_dashboard_list">
                 <header>
                     <button name="action_approve" type="object" string="Aprobar" class="btn-primary"/>
                     <button name="action_open_return" type="object" string="Devolver al residente"/>
@@ -19,7 +19,8 @@
                 <field name="count_requested" string="Conteo"/>
                 <field name="change_count"/>
                 <field name="currency_id" column_invisible="1"/>
-                <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-warning="state == 'to_approve'" decoration-info="state == 'draft'"/>
+                <field name="state" column_invisible="1"/>
+                <field name="approval_label" widget="badge" decoration-success="state == 'approved'" decoration-warning="state == 'to_approve'" decoration-info="state == 'draft'"/>
             </list>
         </field>
     </record>
@@ -112,6 +113,10 @@
                 <filter name="to_review_me" string="Por aprobar: yo" domain="[('reviewer_ids', 'in', uid), ('state', '=', 'to_approve')]"/>
                 <filter name="draft" string="Con el residente" domain="[('state', '=', 'draft')]"/>
                 <filter name="approved" string="Aprobados" domain="[('state', '=', 'approved')]"/>
+                <separator/>
+                <filter name="over_tolerance" string="Sobre la tolerancia" domain="[('over_tolerance', '=', True)]"/>
+                <filter name="count_pending" string="Conteo pendiente" domain="[('count_requested', '=', True), ('state', '=', 'draft')]"/>
+                <filter name="with_changes" string="Con cambios de material" domain="[('change_ids', '!=', False)]"/>
             </search>
         </field>
     </record>

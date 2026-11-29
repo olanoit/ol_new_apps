@@ -37,7 +37,8 @@ SITE_SUPPLY = ('purchase', 'stock')
 class ConstructionAccrualConsumption(models.Model):
     _name = 'construction.accrual.consumption'
     _description = 'Reporte de consumo de obra'
-    _inherit = ['mail.thread', 'mail.activity.mixin', 'tier.validation']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'tier.validation',
+                'construction.accrual.dashboard.mixin']
     _order = 'period_id desc, project_id'
     _check_company_auto = True
 
@@ -83,6 +84,68 @@ class ConstructionAccrualConsumption(models.Model):
 
     _period_project_unique = models.Constraint(
         'unique(period_id, project_id)', 'La obra ya tiene su reporte de consumo en el periodo.')
+
+    approval_label = fields.Char(string='Situación', compute='_compute_approval_label',
+                                 help='Estado y, en aprobación, quién debe aprobar ahora.')
+
+    @api.depends('state', 'review_ids.status', 'review_ids.sequence')
+    def _compute_approval_label(self):
+        labels = dict(self._fields['state'].selection)
+        for record in self:
+            label = labels.get(record.state, '')
+            if record.state == 'to_approve':
+                # Como OCA (_can_review_value): le toca al nivel «pending» de
+                # secuencia de revisión más baja.
+                pending = record.review_ids.filtered(
+                    lambda r: r.status in ('waiting', 'pending')).sorted(
+                    lambda r: (r.status != 'pending', r.sequence))[:1]
+                name = pending.definition_id.name or ''
+                who = name.split(':', 1)[-1].strip() if name else ''
+                label = self.env._('Por aprobar: %s', who) if who else label
+            record.approval_label = label
+
+    over_tolerance = fields.Boolean(string='Sobre la tolerancia', compute='_compute_over_tolerance',
+                                    search='_search_over_tolerance')
+
+    def _compute_over_tolerance(self):
+        for record in self:
+            record.over_tolerance = any(record.line_ids.mapped('over_tolerance'))
+
+    def _search_over_tolerance(self, operator, value):
+        if operator not in ('=', '!=') or not isinstance(value, bool):
+            return NotImplemented
+        positive = (operator == '=') == value
+        lines = [('over_tolerance', '=', True)]
+        return [('line_ids', 'any' if positive else 'not any', lines)]
+
+    @api.model
+    def _accrual_dashboard_cards(self, domain, flags):
+        """Dónde está cada reporte de la lista (patrón del tablero de Compras)."""
+        count = self.search_count
+        cards = [
+            self._accrual_card('mine', self.env._('Por aprobar: yo'),
+                               count(domain + [('state', '=', 'to_approve'),
+                                               ('reviewer_ids', 'in', self.env.user.ids)]),
+                               tone='warning', filter_name='to_review_me'),
+            self._accrual_card('draft', self.env._('Con el residente'),
+                               count(domain + [('state', '=', 'draft')]), tone='info',
+                               filter_name='draft'),
+            self._accrual_card('tolerance', self.env._('Sobre la tolerancia'),
+                               count(domain + [('over_tolerance', '=', True)]), tone='danger',
+                               filter_name='over_tolerance'),
+            self._accrual_card('count', self.env._('Conteo pendiente'),
+                               count(domain + [('count_requested', '=', True),
+                                               ('state', '=', 'draft')]),
+                               tone='warning', filter_name='count_pending'),
+            self._accrual_card('changes', self.env._('Con cambios de material'),
+                               count(domain + [('change_ids', '!=', False)]), tone='info',
+                               filter_name='with_changes'),
+        ]
+        if flags.get('see_cost'):
+            cards.append(self._accrual_card('amount', self.env._('Reportado'),
+                                            self._accrual_sum(domain, 'amount_reported'),
+                                            'amount', 'info'))
+        return cards
 
     @api.depends('project_id.name', 'period_id.name')
     def _compute_name(self):

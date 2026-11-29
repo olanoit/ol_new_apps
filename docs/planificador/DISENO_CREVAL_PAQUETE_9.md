@@ -306,6 +306,31 @@ facturar 9.6 % y S/ 15,000 por valorizar en una partida; real contable
 S/ 17,200; indicadores y gráficas del Inicio, ocultos para quien no tiene
 alcance.
 
+### Tarjetas sobre las listas (patrón del tablero de Compras)
+
+Las maquetas de «Cierre de ingresos por obra» (m-001) y de las aprobaciones de
+obra (m-005, m-014) ponen cifras o estados encima de la lista. Se toma el
+patrón de la lista de Compras de Odoo (`purchase_dashboard_list`: componente
+sobre `ListRenderer`, cifras de un método del modelo, filtro al pulsar) en una
+vista común `accrual_dashboard_list` del módulo base, corrigiendo lo que en
+Compras no sirve para el cierre:
+
+| Compras (nativo) | Costos de obra |
+|---|---|
+| Cifras de todos los registros, sin importar el menú ni la búsqueda | Cifras sobre el dominio de la lista |
+| Recalcula al paginar o seleccionar | Recalcula solo si cambia el dominio |
+| Pulsar borra la búsqueda de la persona | Pulsar agrega o quita el filtro de la tarjeta |
+| Sin datos muestra 100 % | Sin datos muestra «—» |
+| Sin alcance | Importes solo si el puesto ve costo o venta |
+
+Tarjetas: ingresos (obras en curso, ingreso del periodo, activo, pasivo,
+pérdida esperada), avance al corte (obras, con avances por validar, fijos,
+ingreso acumulado), tareo (por enviar, con el residente, por aprobar: yo,
+por aplicar, vencidos, con alertas) y consumos (por aprobar: yo, con el
+residente, sobre la tolerancia, conteo pendiente, con cambios de material,
+reportado). En tareo y consumos la columna de estado dice quién aprueba
+ahora, como en las maquetas.
+
 ## 6. Diferencias frente al requerimiento (provisionales)
 
 | Código | Diferencia | Motivo |

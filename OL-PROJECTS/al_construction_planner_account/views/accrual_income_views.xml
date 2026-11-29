@@ -4,7 +4,7 @@
         <field name="name">construction.accrual.income.list</field>
         <field name="model">construction.accrual.income</field>
         <field name="arch" type="xml">
-            <list create="0" delete="0" decoration-muted="state == 'excluded'">
+            <list create="0" delete="0" decoration-muted="state == 'excluded'" js_class="accrual_dashboard_list">
                 <header>
                     <button name="action_compute" type="object" string="Calcular el periodo"/>
                     <button name="action_review" type="object" string="Marcar como revisado"/>
@@ -25,6 +25,30 @@
                 <field name="state" widget="badge" decoration-success="state == 'posted'" decoration-info="state == 'reviewed'"/>
                 <field name="control" widget="badge" decoration-success="control == 'ok'" decoration-warning="control == 'warning'" decoration-danger="control == 'blocked'"/>
             </list>
+        </field>
+    </record>
+
+    <record id="construction_accrual_income_search" model="ir.ui.view">
+        <field name="name">construction.accrual.income.search</field>
+        <field name="model">construction.accrual.income</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="project_id"/>
+                <field name="period_id"/>
+                <filter name="not_excluded" string="En curso" domain="[('state', '!=', 'excluded')]"/>
+                <filter name="to_review" string="Por revisar" domain="[('state', '=', 'draft')]"/>
+                <filter name="to_post" string="Por contabilizar" domain="[('state', '=', 'reviewed')]"/>
+                <filter name="posted" string="Contabilizados" domain="[('state', '=', 'posted')]"/>
+                <separator/>
+                <filter name="with_asset" string="Con activo del contrato" domain="[('contract_asset', '&gt;', 0)]"/>
+                <filter name="with_liability" string="Con pasivo del contrato" domain="[('contract_liability', '&gt;', 0)]"/>
+                <filter name="onerous" string="Contrato oneroso" domain="[('onerous_provision', '&gt;', 0)]"/>
+                <filter name="blocked" string="Con controles pendientes" domain="[('control', '=', 'blocked')]"/>
+                <group>
+                    <filter name="group_period" string="Periodo" context="{'group_by': 'period_id'}"/>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
         </field>
     </record>
 

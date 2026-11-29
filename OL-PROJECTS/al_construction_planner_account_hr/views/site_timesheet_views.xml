@@ -4,15 +4,16 @@
         <field name="name">construction.site.timesheet.list</field>
         <field name="model">construction.site.timesheet</field>
         <field name="arch" type="xml">
-            <list create="0" delete="0" decoration-warning="alert_count &gt; 0">
+            <list create="0" delete="0" decoration-warning="alert_count &gt; 0" js_class="accrual_dashboard_list">
                 <header>
                     <button name="action_approve" type="object" string="Aprobar" class="btn-primary"/>
                     <button name="action_open_return" type="object" string="Devolver"/>
                     <button name="action_apply" type="object" string="Aplicar al tareaje" groups="hr.group_hr_user"/>
                 </header>
                 <field name="project_id"/>
-                <field name="date_from" string="Periodo de planilla"/>
-                <field name="date_to" string="Hasta"/>
+                <field name="period_label"/>
+                <field name="date_from" optional="hide"/>
+                <field name="date_to" optional="hide"/>
                 <field name="employee_count"/>
                 <field name="hours_total" sum="Total"/>
                 <field name="he25_total" sum="Total"/>
@@ -21,7 +22,8 @@
                 <field name="alert_count"/>
                 <field name="date_deadline" optional="show"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
-                <field name="state" widget="badge" decoration-success="state in ('approved', 'applied')" decoration-warning="state == 'to_approve'" decoration-info="state in ('draft', 'sent')"/>
+                <field name="state" column_invisible="1"/>
+                <field name="approval_label" widget="badge" decoration-success="state in ('approved', 'applied')" decoration-warning="state == 'to_approve'" decoration-info="state in ('draft', 'sent')"/>
             </list>
         </field>
     </record>
@@ -103,7 +105,10 @@
         <field name="arch" type="xml">
             <search>
                 <field name="project_id"/>
+                <filter name="to_send" string="Por enviar" domain="[('state', '=', 'draft')]"/>
+                <filter name="with_resident" string="Con el residente" domain="[('state', '=', 'sent')]"/>
                 <filter name="to_review_me" string="Por aprobar: yo" domain="[('reviewer_ids', 'in', uid), ('state', '=', 'to_approve')]"/>
+                <filter name="overdue" string="Vencidos" domain="[('date_deadline', '&lt;', context_today().strftime('%Y-%m-%d')), ('state', 'in', ('draft', 'sent', 'to_approve'))]"/>
                 <filter name="to_apply" string="Por aplicar" domain="[('state', '=', 'approved')]"/>
                 <filter name="with_alerts" string="Con alertas" domain="[('alert_count', '&gt;', 0)]"/>
                 <group>

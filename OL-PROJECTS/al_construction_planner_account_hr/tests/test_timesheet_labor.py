@@ -104,6 +104,18 @@ class TestTimesheetLabor(AccrualCommon):
         self.assertEqual(timesheet.state, 'sent')
         timesheet.with_user(self.resident).action_resident_approve()
         self.assertEqual(timesheet.state, 'to_approve')
+        # La lista dice quién aprueba ahora y la tarjeta «Por aprobar: yo»
+        # cuenta solo lo del que mira.
+        timesheet.invalidate_recordset(['approval_label'])
+        self.assertEqual(timesheet.approval_label, 'Por aprobar: coordinador de la obra')
+        Timesheet = self.env['construction.site.timesheet']
+        domain = [('id', '=', timesheet.id)]
+        cards = {c['key']: c for c in Timesheet.with_user(self.coordinator)
+                 ._accrual_dashboard_cards(domain, {})}
+        self.assertEqual((cards['mine']['value'], cards['mine']['filter']), (1, 'to_review_me'))
+        self.assertEqual(Timesheet.with_user(self.hr_user)
+                         ._accrual_dashboard_cards(domain, {})[2]['value'], 0)
+        self.assertEqual(timesheet.period_label, 'Semana 23–29/11')
         # RR. HH. no aprueba antes que el coordinador.
         with self.assertRaises(AccessError):
             timesheet.with_user(self.hr_user).action_approve()
@@ -114,6 +126,8 @@ class TestTimesheetLabor(AccrualCommon):
         timesheet.with_user(self.resident).action_resident_approve()
         timesheet.with_user(self.coordinator).action_approve()
         self.assertEqual(timesheet.state, 'to_approve')
+        timesheet.invalidate_recordset(['approval_label'])
+        self.assertEqual(timesheet.approval_label, 'Por aprobar: RR. HH.')
         timesheet.with_user(self.hr_user).action_approve()
         self.assertEqual(timesheet.state, 'approved')
         # Nadie escribe el estado a mano.

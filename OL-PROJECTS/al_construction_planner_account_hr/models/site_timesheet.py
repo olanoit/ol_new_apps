@@ -40,7 +40,8 @@ EDITABLE_FIELDS = ('hours', 'he25', 'he35', 'absence', 'tardiness', 'permission'
 class ConstructionSiteTimesheet(models.Model):
     _name = 'construction.site.timesheet'
     _description = 'Tareo de obra'
-    _inherit = ['mail.thread', 'mail.activity.mixin', 'tier.validation']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'tier.validation',
+                'construction.accrual.dashboard.mixin']
     _order = 'date_from desc, project_id'
     _check_company_auto = True
 
@@ -83,6 +84,66 @@ class ConstructionSiteTimesheet(models.Model):
 
     _project_period_unique = models.Constraint(
         'unique(project_id, date_from)', 'La obra ya tiene un tareo para ese periodo.')
+
+    approval_label = fields.Char(string='Situación', compute='_compute_approval_label',
+                                 help='Estado y, en aprobación, quién debe aprobar ahora.')
+
+    @api.depends('state', 'review_ids.status', 'review_ids.sequence')
+    def _compute_approval_label(self):
+        labels = dict(self._fields['state'].selection)
+        for record in self:
+            label = labels.get(record.state, '')
+            if record.state == 'to_approve':
+                # Como OCA (_can_review_value): le toca al nivel «pending» de
+                # secuencia de revisión más baja.
+                pending = record.review_ids.filtered(
+                    lambda r: r.status in ('waiting', 'pending')).sorted(
+                    lambda r: (r.status != 'pending', r.sequence))[:1]
+                name = pending.definition_id.name or ''
+                who = name.split(':', 1)[-1].strip() if name else ''
+                label = self.env._('Por aprobar: %s', who) if who else label
+            record.approval_label = label
+
+    period_label = fields.Char(string='Periodo de planilla', compute='_compute_period_label')
+
+    def _compute_period_label(self):
+        for record in self:
+            if not (record.date_from and record.date_to):
+                record.period_label = ''
+            elif record.date_from.day == 1 and record.date_to.month == record.date_from.month \
+                    and (record.date_to + timedelta(days=1)).day == 1:
+                record.period_label = self.env._('Mes %s', record.date_from.strftime('%m/%Y'))
+            else:
+                record.period_label = self.env._('Semana %(start)s–%(end)s',
+                                                 start=record.date_from.strftime('%d'),
+                                                 end=record.date_to.strftime('%d/%m'))
+
+    @api.model
+    def _accrual_dashboard_cards(self, domain, flags):
+        """Dónde está cada tareo de la lista (patrón del tablero de Compras)."""
+        count = self.search_count
+        return [
+            self._accrual_card('draft', self.env._('Por enviar (maestro de obra)'),
+                               count(domain + [('state', '=', 'draft')]), tone='info',
+                               filter_name='to_send'),
+            self._accrual_card('sent', self.env._('Con el residente'),
+                               count(domain + [('state', '=', 'sent')]), tone='info',
+                               filter_name='with_resident'),
+            self._accrual_card('mine', self.env._('Por aprobar: yo'),
+                               count(domain + [('state', '=', 'to_approve'),
+                                               ('reviewer_ids', 'in', self.env.user.ids)]),
+                               tone='warning', filter_name='to_review_me'),
+            self._accrual_card('apply', self.env._('Por aplicar al tareaje'),
+                               count(domain + [('state', '=', 'approved')]), tone='success',
+                               filter_name='to_apply'),
+            self._accrual_card('late', self.env._('Vencidos'),
+                               count(domain + [('date_deadline', '<', fields.Date.context_today(self)),
+                                               ('state', 'in', ('draft', 'sent', 'to_approve'))]),
+                               tone='danger', filter_name='overdue'),
+            self._accrual_card('alerts', self.env._('Con alertas'),
+                               count(domain + [('alert_count', '>', 0)]), tone='danger',
+                               filter_name='with_alerts'),
+        ]
 
     @api.depends('project_id.name', 'date_from', 'date_to')
     def _compute_name(self):
