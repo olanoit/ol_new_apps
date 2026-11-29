@@ -22,6 +22,20 @@ class ConstructionPortalService(models.AbstractModel):
         return dict(super()._portal_feature_fields(), **ACCRUAL_FEATURES)
 
     @api.model
+    def _portal_features(self, project):
+        """Sin perfil, el portal enciende todas las funciones; el cierre del
+        devengado nace apagado: solo cuenta con el perfil de la obra (o el de
+        su compañía) que lo tenga encendido."""
+        features = super()._portal_features(project)
+        if 'accrual' in features:
+            company = project.company_id or project.construction_sale_order_id.company_id \
+                or self.env.company
+            profile = project.construction_profile_id or company.construction_profile_id
+            if not (profile and profile.feature_accrual):
+                features = set(features) - {'accrual'}
+        return features
+
+    @api.model
     def _portal_feature_messages(self):
         return dict(super()._portal_feature_messages(), accrual=self.env._(
             'La obra no usa el cierre del devengado.'))

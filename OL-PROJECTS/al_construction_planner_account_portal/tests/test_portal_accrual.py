@@ -44,6 +44,13 @@ class TestPortalAccrual(AccrualCommon):
         with self.assertRaises(UserError):
             self._service(self.foreman).accrual_timesheet({
                 'uuid': 'zz-1', 'project_id': self.site.id, 'timesheet_id': 0, 'action': 'send'})
+        # Sin perfil en la obra ni en la compañía, el portal enciende todo
+        # menos el cierre del devengado, que nace apagado.
+        self.site.construction_profile_id = False
+        self.company.construction_profile_id = False
+        data = self._service(self.resident).sync(self.site.id)
+        self.assertIn('progress', data['features'])
+        self.assertNotIn('accrual', data['features'])
 
     def test_portal_timesheet_send_and_approve(self):
         timesheet = self._service(self.foreman).sync(self.site.id)['accrual']['timesheet']

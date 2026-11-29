@@ -27,6 +27,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account_hr` y
   `al_construction_planner_account_stock`. Licencia LGPL-3.
 novedades:
+- version: '20261129.2'
+  fecha: 29/11/2026
+  cambios:
+  - "En una obra sin perfil, el portal ya no muestra el cierre del devengado: la función nace apagada."
 - version: '20261129.1'
   fecha: 29/11/2026
   cambios:
