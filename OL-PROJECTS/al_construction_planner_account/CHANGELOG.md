@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.9 — 29/11/2026
+
+- Entrega 3: cierre de ingresos por obra (NIIF 15) con posición del contrato, contrato oneroso, ajustes y exclusión con motivo; el periodo se cierra con cada obra contabilizada o excluida. Cuenta del contrato y ficha de costos de la obra, indicador «Devengado por facturar» en la obra, real contable en las líneas del plan, indicadores y gráficas del Inicio con alertas, y reportes «Resultado por obra», «Aprobado frente a calculado» y «Devengado, facturado y cobrado».
+
 ## 20261129.8 — 29/11/2026
 
 - «Avance al corte» abre desde el menú con usuarios que solo leen (la acción de servidor lleva el grupo «Usuario interno»).

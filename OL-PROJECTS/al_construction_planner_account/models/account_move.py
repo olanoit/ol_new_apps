@@ -60,7 +60,7 @@ class ConstructionAccrualPeriod(models.Model):
                 '› Cierre del devengado.'))
         return journal
 
-    def _accrual_create_move(self, source, lines, ref, reverse=False, date=None):
+    def _accrual_create_move(self, source, lines, ref, reverse=False, date=None, journal=None):
         """Crea y contabiliza un asiento del cierre con ``lines`` (valores de
         ``account.move.line``). Con ``reverse``, programa su reversión el
         primer día del mes siguiente. Lo llaman las acciones tras comprobar
@@ -75,7 +75,7 @@ class ConstructionAccrualPeriod(models.Model):
         Move_sudo = self.env['account.move'].sudo().with_company(self.company_id)
         move = Move_sudo.create({
             'move_type': 'entry',
-            'journal_id': self._accrual_journal().id,
+            'journal_id': (journal or self._accrual_journal()).id,
             'date': date or self.cutoff_date,
             'ref': ref,
             'company_id': self.company_id.id,

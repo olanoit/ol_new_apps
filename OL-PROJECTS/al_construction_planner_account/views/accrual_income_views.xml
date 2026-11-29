@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_accrual_income_list" model="ir.ui.view">
+        <field name="name">construction.accrual.income.list</field>
+        <field name="model">construction.accrual.income</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" decoration-muted="state == 'excluded'">
+                <header>
+                    <button name="action_compute" type="object" string="Calcular el periodo"/>
+                    <button name="action_review" type="object" string="Marcar como revisado"/>
+                    <button name="action_post" type="object" string="Contabilizar seleccionados" class="btn-primary"/>
+                    <button name="action_open_exclude" type="object" string="Excluir con motivo"/>
+                </header>
+                <field name="project_id"/>
+                <field name="price" sum="Total"/>
+                <field name="progress" widget="percentage"/>
+                <field name="income_cumulative" sum="Total"/>
+                <field name="income_period" sum="Total"/>
+                <field name="cost_cumulative" sum="Total" optional="show"/>
+                <field name="conformed" sum="Total" string="Valorizado"/>
+                <field name="contract_asset" sum="Total" optional="show"/>
+                <field name="contract_liability" sum="Total" optional="show"/>
+                <field name="onerous_provision" sum="Total" optional="show" decoration-danger="onerous_provision &gt; 0"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-success="state == 'posted'" decoration-info="state == 'reviewed'"/>
+                <field name="control" widget="badge" decoration-success="control == 'ok'" decoration-warning="control == 'warning'" decoration-danger="control == 'blocked'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="construction_accrual_income_form" model="ir.ui.view">
+        <field name="name">construction.accrual.income.form</field>
+        <field name="model">construction.accrual.income</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0">
+                <header>
+                    <button name="action_compute" type="object" string="Recalcular" invisible="state not in ('draft', 'reviewed')"/>
+                    <button name="action_review" type="object" string="Marcar como revisado" invisible="state != 'draft'" groups="al_construction_planner.group_planner_project_head"/>
+                    <button name="action_post" type="object" string="Contabilizar" class="btn-primary" invisible="state != 'reviewed'"/>
+                    <button name="action_draft" type="object" string="Volver a borrador" invisible="state not in ('reviewed', 'posted', 'excluded')"/>
+                    <button name="action_open_exclude" type="object" string="Excluir con motivo" invisible="state in ('posted', 'excluded')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,reviewed,posted"/>
+                </header>
+                <div class="alert alert-danger mb-0" role="alert" invisible="control != 'blocked'">
+                    <field name="control_note" readonly="1"/>
+                </div>
+                <div class="alert alert-warning mb-0" role="alert" invisible="control != 'warning'">
+                    <field name="control_note" readonly="1"/>
+                </div>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_partidas" type="object" class="oe_stat_button" icon="fa-tasks" string="Avance por partida" invisible="not progress_id"/>
+                    </div>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group string="Ingreso">
+                            <field name="project_id" readonly="1"/>
+                            <field name="cutoff_date"/>
+                            <field name="price"/>
+                            <field name="progress" widget="percentage"/>
+                            <field name="income_cumulative"/>
+                            <field name="income_booked"/>
+                            <field name="income_period"/>
+                        </group>
+                        <group string="Posición del contrato">
+                            <field name="invoiced"/>
+                            <field name="conformed"/>
+                            <field name="valued_to_bill"/>
+                            <field name="contract_asset"/>
+                            <field name="contract_liability"/>
+                            <field name="advance_received"/>
+                            <field name="advance_pending"/>
+                        </group>
+                        <group string="Costo">
+                            <field name="cost_cumulative"/>
+                            <field name="cost_target"/>
+                            <field name="cpi"/>
+                            <field name="cost_estimated"/>
+                            <field name="onerous_provision" decoration-danger="onerous_provision &gt; 0"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="control" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Asiento propuesto" name="proposed">
+                            <field name="proposed_html" nolabel="1"/>
+                            <field name="move_id" readonly="1" invisible="not move_id"/>
+                        </page>
+                        <page string="Ajuste del contador" name="adjustments">
+                            <field name="adjustment_ids" readonly="state not in ('draft', 'reviewed')">
+                                <list editable="bottom">
+                                    <field name="account_id"/>
+                                    <field name="amount"/>
+                                    <field name="reason"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Respaldo del cálculo" name="support">
+                            <group>
+                                <group>
+                                    <field name="progress_id" readonly="1"/>
+                                    <field name="reviewed_by_id"/>
+                                </group>
+                                <group>
+                                    <field name="exclusion_reason" invisible="not exclusion_reason"/>
+                                </group>
+                            </group>
+                            <p class="text-muted">Método de producto (NIIF 15, B15 y B16): avance de cada partida por su precio de venta, por el precio vigente. El asiento sale por diferencia contra la posición del cierre anterior de la obra.</p>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="construction_accrual_income_pivot" model="ir.ui.view">
+        <field name="name">construction.accrual.income.pivot</field>
+        <field name="model">construction.accrual.income</field>
+        <field name="arch" type="xml">
+            <pivot string="Resultado por obra">
+                <field name="project_id" type="row"/>
+                <field name="period_id" type="col"/>
+                <field name="income_period" type="measure"/>
+                <field name="income_cumulative" type="measure"/>
+                <field name="cost_cumulative" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="construction_accrual_income_graph" model="ir.ui.view">
+        <field name="name">construction.accrual.income.graph</field>
+        <field name="model">construction.accrual.income</field>
+        <field name="arch" type="xml">
+            <graph string="Devengado, facturado y cobrado" type="line">
+                <field name="period_id"/>
+                <field name="income_cumulative" type="measure"/>
+                <field name="invoiced" type="measure"/>
+                <field name="collected" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_construction_accrual_income_result" model="ir.actions.act_window">
+        <field name="name">Resultado por obra</field>
+        <field name="res_model">construction.accrual.income</field>
+        <field name="view_mode">pivot,list,form</field>
+        <field name="domain">[('state', '!=', 'excluded')]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+
+    <record id="action_construction_accrual_income_billing" model="ir.actions.act_window">
+        <field name="name">Devengado, facturado y cobrado</field>
+        <field name="res_model">construction.accrual.income</field>
+        <field name="view_mode">graph,list,form</field>
+        <field name="domain">[('state', '!=', 'excluded')]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+
+    <record id="action_construction_accrual_cost_origin" model="ir.actions.act_window">
+        <field name="name">Aprobado frente a calculado</field>
+        <field name="res_model">construction.accrual.cost.line</field>
+        <field name="view_mode">pivot,list</field>
+        <field name="context">{'create': False, 'pivot_row_groupby': ['project_id', 'source'], 'pivot_column_groupby': ['origin']}</field>
+    </record>
+
+    <!-- Ficha de costos de la obra y cuenta del contrato (CR-89, CR-90). -->
+    <record id="construction_accrual_site_sheet_form" model="ir.ui.view">
+        <field name="name">construction.accrual.site.sheet.form</field>
+        <field name="model">construction.accrual.site.sheet</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0" edit="0">
+                <sheet>
+                    <div class="oe_title"><h1><field name="project_id" readonly="1"/></h1></div>
+                    <field name="see_sale" invisible="1"/>
+                    <field name="see_cost" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <div class="alert alert-warning" role="alert" invisible="not alerts">
+                        <field name="alerts"/>
+                    </div>
+                    <group>
+                        <group string="Cuenta del contrato" invisible="not see_sale">
+                            <field name="price"/>
+                            <field name="income_cumulative"/>
+                            <field name="invoiced"/>
+                            <label for="unbilled"/>
+                            <div class="o_row"><field name="unbilled"/> · <field name="unbilled_pct" class="oe_inline"/> % · <field name="unbilled_days" class="oe_inline"/> días de venta</div>
+                            <field name="advance_pending"/>
+                            <field name="target_next"/>
+                        </group>
+                        <group string="Costo">
+                            <field name="progress" widget="percentage"/>
+                            <field name="cost_total" invisible="not see_cost"/>
+                            <field name="cpi" invisible="not see_cost"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert" invisible="not reconciliation">
+                        <field name="reconciliation"/>
+                    </div>
+                    <notebook>
+                        <page string="Por periodo" name="periods" invisible="not see_sale">
+                            <field name="period_line_ids">
+                                <list>
+                                    <field name="period_name"/>
+                                    <field name="cutoff_date"/>
+                                    <field name="income_period"/>
+                                    <field name="income_cumulative"/>
+                                    <field name="conformed"/>
+                                    <field name="invoiced"/>
+                                    <field name="collected"/>
+                                    <field name="contract_asset"/>
+                                    <field name="valued_to_bill"/>
+                                    <field name="contract_liability"/>
+                                    <field name="state"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Por partida" name="partidas">
+                            <field name="partida_line_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="progress" widget="percentage"/>
+                                    <field name="progress_valued" widget="percentage"/>
+                                    <field name="income" sum="Total" column_invisible="not parent.see_sale"/>
+                                    <field name="valued" sum="Total" column_invisible="not parent.see_sale"/>
+                                    <field name="to_value" sum="Total" column_invisible="not parent.see_sale" decoration-warning="to_value &gt; 0"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Costo por fuente" name="sources" invisible="not see_cost">
+                            <field name="source_line_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="amount_period" sum="Total"/>
+                                    <field name="calculated" sum="Total"/>
+                                    <field name="amount_cumulative" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Movimientos" name="moves" invisible="not see_sale">
+                            <field name="move_line_ids">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="kind"/>
+                                    <field name="ref"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="construction_accrual_contract_account_list" model="ir.ui.view">
+        <field name="name">project.project.list.contract.account</field>
+        <field name="model">project.project</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0">
+                <field name="name"/>
+                <field name="user_id" string="Coordinador"/>
+                <field name="construction_accrual_unbilled" decoration-danger="construction_accrual_unbilled_light == 'red'" decoration-warning="construction_accrual_unbilled_light == 'amber'"/>
+                <field name="construction_accrual_unbilled_light" column_invisible="1"/>
+                <field name="construction_accounting_currency_id" column_invisible="1"/>
+                <button name="action_construction_accrual_sheet" type="object" string="Cuenta del contrato" class="btn-link"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_construction_accrual_contract_accounts" model="ir.actions.server">
+        <field name="name">Cuenta del contrato</field>
+        <field name="model_id" ref="project.model_project_project"/>
+        <field name="group_ids" eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = env['construction.accrual.home'].action_contract_accounts()</field>
+    </record>
+
+    <!-- Real contable en las líneas del plan (CR-82). -->
+    <record id="construction_plan_line_accounting_list" model="ir.ui.view">
+        <field name="name">construction.resource.plan.line.list.accounting</field>
+        <field name="model">construction.resource.plan.line</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" decoration-warning="construction_accounting_difference != 0">
+                <field name="project_id"/>
+                <field name="task_id"/>
+                <field name="resource_type"/>
+                <field name="product_id"/>
+                <field name="amount_planned" sum="Total"/>
+                <field name="amount_actual" sum="Total" string="Real"/>
+                <field name="construction_accounting_actual" sum="Total"/>
+                <field name="construction_accounting_difference" sum="Total"/>
+                <field name="construction_accounting_date" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_construction_accrual_plan_lines" model="ir.actions.server">
+        <field name="name">Real del plan y real contable</field>
+        <field name="model_id" ref="model_construction_accrual_progress"/>
+        <field name="group_ids" eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_accrual_plan_lines()</field>
+    </record>
+
+    <record id="project_project_view_form_accrual" model="ir.ui.view">
+        <field name="name">project.project.form.construction.accrual</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="al_construction_planner.project_project_view_form_construction_planner"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_construction_accrual_sheet" type="object" class="oe_stat_button" icon="fa-balance-scale" invisible="not is_construction_site" groups="al_construction_planner_account.group_planner_feature_accrual">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_value"><field name="construction_accrual_unbilled" widget="monetary" options="{'currency_field': 'construction_accounting_currency_id'}" decoration-danger="construction_accrual_unbilled_light == 'red'" decoration-warning="construction_accrual_unbilled_light == 'amber'"/></span>
+                        <span class="o_stat_text">Devengado por facturar</span>
+                    </div>
+                    <field name="construction_accrual_unbilled_light" invisible="1"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="ir_cron_construction_accounting_actual" model="ir.cron">
+        <field name="name">Costos de obra: real contable de las líneas del plan</field>
+        <field name="model_id" ref="al_construction_planner.model_construction_resource_plan_line"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_construction_accounting_actual()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

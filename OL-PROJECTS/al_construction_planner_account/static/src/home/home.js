@@ -27,6 +27,28 @@ export class ConstructionAccrualHome extends Component {
         onWillStart(() => this.load());
     }
 
+    get sources() {
+        return [
+            { key: "labor", label: "Personal" },
+            { key: "materials", label: "Materiales" },
+            { key: "contracts", label: "Contratas" },
+            { key: "other", label: "Otros" },
+        ];
+    }
+
+    barHeight(col) {
+        const rows = this.state.data.charts.cost_by_source || [];
+        const total = (c) => this.sources.reduce((s, src) => s + (c[src.key] || 0), 0);
+        const max = Math.max(1, ...rows.map(total));
+        return Math.max(2, Math.round((120 * total(col)) / max));
+    }
+
+    lineWidth(value) {
+        const rows = this.state.data.charts.billing || [];
+        const max = Math.max(1, ...rows.map((r) => Math.max(r.income || 0, r.invoiced || 0, r.collected || 0)));
+        return Math.round((60 * (value || 0)) / max);
+    }
+
     async load() {
         this.state.data = await this.orm.call(HOME, "get_data", []);
     }

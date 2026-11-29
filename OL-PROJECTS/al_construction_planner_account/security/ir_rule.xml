@@ -56,4 +56,14 @@
         <field name="model_id" ref="model_construction_accrual_cost_deferral"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
+    <record id="rule_accrual_income_company" model="ir.rule">
+        <field name="name">Cierre de ingresos: compañías del usuario</field>
+        <field name="model_id" ref="model_construction_accrual_income"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_accrual_income_adjustment_company" model="ir.rule">
+        <field name="name">Ajuste del cierre de ingresos: compañías del usuario</field>
+        <field name="model_id" ref="model_construction_accrual_income_adjustment"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>

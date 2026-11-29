@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_stock.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.5 — 29/11/2026
+
+- Reportes «Consumo: planificado y ejecutado» y «Cambios de material».
+
 ## 20261129.4 — 29/11/2026
 
 - «Consumos de obra» abre desde el menú con usuarios que solo leen.

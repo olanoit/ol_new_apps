@@ -127,6 +127,51 @@
         <field name="code">action = model.action_accrual_open_list()</field>
     </record>
 
+    <record id="construction_accrual_consumption_line_pivot" model="ir.ui.view">
+        <field name="name">construction.accrual.consumption.line.pivot</field>
+        <field name="model">construction.accrual.consumption.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Consumo: planificado y ejecutado">
+                <field name="project_id" type="row"/>
+                <field name="product_id" type="row"/>
+                <field name="amount_planned" type="measure"/>
+                <field name="amount_calculated" type="measure"/>
+                <field name="amount_reported" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="construction_accrual_consumption_line_list" model="ir.ui.view">
+        <field name="name">construction.accrual.consumption.line.list</field>
+        <field name="model">construction.accrual.consumption.line</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" decoration-warning="over_tolerance">
+                <field name="consumption_id"/>
+                <field name="task_id"/>
+                <field name="product_id"/>
+                <field name="qty_planned"/>
+                <field name="qty_calculated"/>
+                <field name="qty_reported"/>
+                <field name="difference"/>
+                <field name="amount_reported" sum="Total"/>
+                <field name="over_tolerance" column_invisible="1"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_construction_accrual_consumption_report" model="ir.actions.act_window">
+        <field name="name">Consumo: planificado y ejecutado</field>
+        <field name="res_model">construction.accrual.consumption.line</field>
+        <field name="view_mode">pivot,list</field>
+        <field name="context">{'create': False}</field>
+    </record>
+    <record id="action_construction_accrual_material_changes" model="ir.actions.act_window">
+        <field name="name">Cambios de material</field>
+        <field name="res_model">construction.change.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('construction_consumption_id', '!=', False)]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+
     <!-- Casilla «Pactado con el cliente» en la línea de material del plan. -->
     <record id="construction_resource_plan_line_list_client_agreed" model="ir.ui.view">
         <field name="name">construction.resource.plan.line.list.client.agreed</field>

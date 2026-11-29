@@ -36,8 +36,30 @@
                             </div>
                         </div>
                     </div>
+                    <!-- Indicadores del periodo -->
+                    <div t-if="data.kpis.cost !== null and data.kpis.cost !== undefined" class="col-6 col-lg-2">
+                        <div class="card h-100 o_accrual_kpi"><div class="card-body">
+                            <small class="text-muted">Costo devengado del periodo</small>
+                            <h4 class="mb-0" t-esc="amount(data.kpis.cost)"/>
+                            <small t-if="data.kpis.cost_variation !== null" class="text-muted">vs. anterior <t t-esc="pct(data.kpis.cost_variation)"/></small>
+                        </div></div>
+                    </div>
+                    <div t-if="data.kpis.income !== null and data.kpis.income !== undefined" class="col-6 col-lg-2">
+                        <div class="card h-100 o_accrual_kpi"><div class="card-body">
+                            <small class="text-muted">Ingreso del periodo</small>
+                            <h4 class="mb-0" t-esc="amount(data.kpis.income)"/>
+                            <small t-if="data.kpis.margin !== null" class="text-muted">Margen <t t-esc="pct(data.kpis.margin)"/></small>
+                        </div></div>
+                    </div>
+                    <div t-if="data.kpis.unbilled !== null and data.kpis.unbilled !== undefined" class="col-12 col-lg-3">
+                        <div class="card h-100 o_accrual_kpi"><div class="card-body">
+                            <small class="text-muted">Devengado por facturar</small>
+                            <h4 class="mb-0" t-esc="amount(data.kpis.unbilled)"/>
+                            <small class="text-muted"><t t-esc="data.kpis.unbilled_count"/> obras · <t t-esc="Math.round(data.kpis.unbilled_days)"/> días de venta</small>
+                        </div></div>
+                    </div>
                     <!-- Por hacer (míos) -->
-                    <div class="col-12 col-lg-7">
+                    <div class="col-12 col-lg-3">
                         <div class="card h-100 o_accrual_todo">
                             <div class="card-body">
                                 <h6>Por hacer (míos)</h6>
@@ -52,6 +74,48 @@
                                 </ul>
                             </div>
                         </div>
+                    </div>
+                    <!-- Fila 2: gráficas -->
+                    <div t-if="data.charts.cost_by_source" class="col-12 col-lg-4">
+                        <div class="card h-100 o_accrual_chart_cost"><div class="card-body">
+                            <h6>Costo devengado por fuente</h6>
+                            <div class="o_accrual_bars">
+                                <div t-foreach="data.charts.cost_by_source" t-as="col" t-key="col.label" class="o_accrual_bar_col">
+                                    <div class="o_accrual_stack" t-att-style="'height:' + barHeight(col) + 'px'">
+                                        <div t-foreach="sources" t-as="src" t-key="src.key" t-att-class="'o_accrual_seg o_accrual_seg_' + src.key" t-att-style="'flex-grow:' + (col[src.key] || 0)" t-att-title="src.label + ': ' + amount(col[src.key])"/>
+                                    </div>
+                                    <small t-esc="col.label"/>
+                                </div>
+                            </div>
+                            <div class="o_accrual_legend small">
+                                <span t-foreach="sources" t-as="src" t-key="src.key"><i t-att-class="'o_accrual_seg_' + src.key"/> <t t-esc="src.label"/></span>
+                            </div>
+                        </div></div>
+                    </div>
+                    <div t-if="data.charts.billing" class="col-12 col-lg-3">
+                        <div class="card h-100 o_accrual_chart_billing"><div class="card-body">
+                            <h6>Devengado, facturado y cobrado</h6>
+                            <table class="table table-sm mb-0">
+                                <thead><tr><th>Periodo</th><th class="text-end">Devengado</th><th class="text-end">Facturado</th><th class="text-end">Cobrado</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="data.charts.billing" t-as="row" t-key="row.label">
+                                        <td t-esc="row.label"/>
+                                        <td class="text-end"><span class="o_accrual_line o_accrual_line_income" t-att-style="'width:' + lineWidth(row.income) + 'px'"/><t t-esc="amount(row.income)"/></td>
+                                        <td class="text-end"><span class="o_accrual_line o_accrual_line_invoiced" t-att-style="'width:' + lineWidth(row.invoiced) + 'px'"/><t t-esc="amount(row.invoiced)"/></td>
+                                        <td class="text-end"><span class="o_accrual_line o_accrual_line_collected" t-att-style="'width:' + lineWidth(row.collected) + 'px'"/><t t-esc="amount(row.collected)"/></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div></div>
+                    </div>
+                    <div t-if="data.charts.approved_vs_calculated and data.charts.approved_vs_calculated.pct !== null" class="col-12 col-lg-2">
+                        <div class="card h-100 o_accrual_chart_origin"><div class="card-body text-center">
+                            <h6 class="text-start">Aprobado frente a calculado</h6>
+                            <div class="o_accrual_donut" t-att-style="'--pct:' + Math.round(data.charts.approved_vs_calculated.pct * 100)">
+                                <span t-esc="pct(data.charts.approved_vs_calculated.pct)"/>
+                            </div>
+                            <small class="text-muted"><t t-esc="amount(data.charts.approved_vs_calculated.calculated)"/> calculados por el sistema, por ajustar en el periodo siguiente</small>
+                        </div></div>
                     </div>
                     <!-- Fila 3: estado de las obras -->
                     <div class="col-12">
@@ -72,6 +136,8 @@
                                                 <th class="text-end">CPI</th>
                                                 <th t-if="data.flags.see_sale" class="text-end">Margen previsto</th>
                                                 <th t-if="data.flags.see_sale" class="text-end">Ingreso acumulado</th>
+                                                <th t-if="data.flags.see_sale" class="text-end">Devengado por facturar</th>
+                                                <th t-if="data.flags.see_cost" class="text-end">Origen del costo</th>
                                                 <th>Alertas</th>
                                             </tr>
                                         </thead>
@@ -90,6 +156,8 @@
                                                 <td class="text-end" t-esc="index(work.cpi)"/>
                                                 <td t-if="data.flags.see_sale" class="text-end" t-esc="pct(work.margin_pct)"/>
                                                 <td t-if="data.flags.see_sale" class="text-end" t-esc="amount(work.income_cumulative)"/>
+                                                <td t-if="data.flags.see_sale" class="text-end" t-esc="amount(work.unbilled)"/>
+                                                <td t-if="data.flags.see_cost" class="text-end"><span t-if="work.approved_pct !== null" class="badge o_accrual_origin" t-esc="pct(work.approved_pct) + ' aprobado'"/></td>
                                                 <td class="small"><t t-esc="work.alerts.join(' · ')"/></td>
                                             </tr>
                                         </tbody>
