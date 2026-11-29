@@ -51,4 +51,10 @@
             </xpath>
         </field>
     </record>
+
+    <!-- Inventario › Resumen abre agrupado por almacén (el filtro es el nativo
+         «Almacén» de la búsqueda; se quita como cualquier otro). -->
+    <record id="stock.stock_picking_type_action" model="ir.actions.act_window">
+        <field name="context">{'search_default_groupby_warehouse_id': 1}</field>
+    </record>
 </odoo>

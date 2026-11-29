@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_stock_base.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.8 — 29/11/2026
+
+- Inventario › Resumen: el botón de cada tarjeta («Abrir», «N por procesar») sube a la esquina superior derecha, junto al nombre; vale para recepciones, entregas, traslados, fabricación y reparación.
+- Inventario › Resumen abre agrupado por almacén; el agrupador se quita desde la búsqueda como cualquier otro.
+
 ## 20261027.7 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.

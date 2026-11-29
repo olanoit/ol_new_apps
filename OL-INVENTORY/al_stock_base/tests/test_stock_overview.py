@@ -57,3 +57,30 @@ class TestStockOverview(TransactionCase):
         company.al_stock_overview_style = 'standard'
         user.al_stock_overview_style = 'company'
         self.assertEqual(user._al_stock_overview_options()[0], 'standard')
+
+    def test_button_in_the_top_right_corner(self):
+        """El botón de cada tarjeta va en la cabecera, a la derecha del nombre,
+        y ya no en la fila de los enlaces."""
+        root = etree.fromstring(self._kanban('en_US'))
+        heads = root.xpath("//templates//div[contains(@class, 'o_al_overview_head')]")
+        self.assertTrue(heads)
+        for head in heads:
+            self.assertEqual(head.getparent().index(head), 0, 'la cabecera abre la tarjeta')
+            title, corner = head
+            self.assertIn('o_al_overview_title', title.get('class'))
+            self.assertTrue(title.xpath(".//field[@name='name']"))
+            self.assertIn('o_al_overview_open', corner.get('class'))
+            self.assertTrue(corner.xpath(".//button"))
+            self.assertEqual(corner.get('t-if'), '!selection_mode')
+        # Ninguna fila de enlaces conserva un botón.
+        self.assertFalse(root.xpath(
+            "//templates//div[contains(@class, 'stock-overview-links')]/preceding-sibling::div[.//button]"))
+        # El botón de recepciones y entregas sigue siendo el de siempre.
+        self.assertEqual(len(root.xpath(
+            "//div[contains(@class, 'o_al_overview_open')]//button[@name='get_action_picking_tree_ready']")), 1)
+
+    def test_overview_opens_grouped_by_warehouse(self):
+        action = self.env.ref('stock.stock_picking_type_action')
+        self.assertIn("'search_default_groupby_warehouse_id': 1", action.context)
+        search = self.env.ref('stock.view_pickingtype_filter')
+        self.assertIn('groupby_warehouse_id', search.arch)

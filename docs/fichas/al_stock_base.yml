@@ -40,6 +40,11 @@ pasos:
     imagen: screenshots/02-logistica-pe.png
 
 novedades:
+  - version: '20261129.8'
+    fecha: 29/11/2026
+    cambios:
+      - "Inventario › Resumen: el botón de cada tarjeta («Abrir», «N por procesar») sube a la esquina superior derecha, junto al nombre; vale para recepciones, entregas, traslados, fabricación y reparación."
+      - "Inventario › Resumen abre agrupado por almacén; el agrupador se quita desde la búsqueda como cualquier otro."
   - version: '20261027.7'
     fecha: 27/10/2026
     cambios:
