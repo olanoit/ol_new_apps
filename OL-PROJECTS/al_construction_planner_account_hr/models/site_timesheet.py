@@ -201,6 +201,7 @@ class ConstructionSiteTimesheet(models.Model):
                     for line in record.line_ids if line.reason}
             record.line_ids.filtered(lambda l: not l.reason).unlink()
             employees = {employee for employee, _day in hours}
+            today = fields.Date.context_today(record)
             values = []
             day = record.date_from
             while day <= record.date_to:
@@ -209,7 +210,9 @@ class ConstructionSiteTimesheet(models.Model):
                     if (employee, day) in kept:
                         continue
                     worked = hours.get((employee, day), 0.0)
-                    if not worked and not site_hours:
+                    # Un día sin marcación solo es falta si tenía horario y
+                    # ya pasó; los días que vienen no se muestran.
+                    if not worked and (not site_hours or day > today):
                         continue
                     normal = min(worked, site_hours) if site_hours else 0.0
                     he25, he35 = Tareaje._split_overtime_hours(worked - normal, he25_limit)

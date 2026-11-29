@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261129.8'
+  fecha: 29/11/2026
+  cambios:
+  - "«Avance al corte» abre desde el menú con usuarios que solo leen (la acción de servidor lleva el grupo «Usuario interno»)."
 - version: '20261129.7'
   fecha: 29/11/2026
   cambios:
