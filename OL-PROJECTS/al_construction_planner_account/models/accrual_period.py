@@ -154,10 +154,15 @@ class ConstructionAccrualPeriod(models.Model):
         projects = Project_sudo.search([
             ('is_construction_site', '=', True), ('is_template', '=', False),
             ('construction_sale_order_id', '!=', False),
-            ('company_id', '=', self.company_id.id)])
+            ('company_id', 'in', (self.company_id.id, False))])
         company_profile = self.company_id.construction_profile_id
         result = Project_sudo.browse()
         for project in projects:
+            # En Odoo 19 la compañía del proyecto es opcional: sin ella, la
+            # obra es de la compañía de su orden de venta del contrato.
+            company = project.company_id or project.construction_sale_order_id.company_id
+            if company != self.company_id:
+                continue
             profile = project.construction_profile_id or company_profile
             if profile and not profile.feature_accrual:
                 continue

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.2 — 29/11/2026
+
+- Entran al cierre las obras sin compañía, con la compañía de su orden de venta del contrato (la compañía del proyecto es opcional en Odoo 19). El Inicio dice cuándo no hay obras para el cierre.
+
 ## 20261129.1 — 29/11/2026
 
 - Módulo nuevo (paquete 9 de CREVAL, entrega 1): aplicación «Costos de obra» con su icono y la carpeta «Costos» en Planificación de obra, función «Cierre del devengado» del perfil, alcance por puesto, periodo de cierre con sus pasos y el estado por obra, avance al corte por partida e Inicio con el periodo, los pendientes y el estado de las obras.

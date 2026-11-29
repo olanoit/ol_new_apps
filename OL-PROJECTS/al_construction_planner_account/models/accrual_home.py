@@ -76,6 +76,8 @@ class ConstructionAccrualHome(models.AbstractModel):
     def _accrual_step_missing(self, period, step):
         """Qué le falta al paso siguiente, en una frase."""
         if step.code == 'progress':
+            if not period._accrual_sites():
+                return self.env._('Sin obras en ejecución con contrato y la función encendida')
             missing = len(period._accrual_sites()) - len(period.progress_ids)
             return self.env._('%s obras sin avance al corte', max(missing, 0)) \
                 if missing > 0 else self.env._('Recalcular si se validaron avances')

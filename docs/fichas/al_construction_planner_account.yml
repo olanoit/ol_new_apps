@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261129.2'
+  fecha: 29/11/2026
+  cambios:
+  - "Entran al cierre las obras sin compañía, con la compañía de su orden de venta del contrato (la compañía del proyecto es opcional en Odoo 19). El Inicio dice cuándo no hay obras para el cierre."
 - version: '20261129.1'
   fecha: 29/11/2026
   cambios:
