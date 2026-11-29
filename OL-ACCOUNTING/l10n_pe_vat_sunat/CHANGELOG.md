@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/l10n_pe_vat_sunat.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.27 — 29/11/2026
+
+- Contacto: «Buen contribuyente» y «Agente de retención» pasan a la pestaña SUNAT, con su etiqueta, en la sección «Regímenes del IGV»; junto al RUC se veían como casillas sueltas sin nombre.
+- Pestaña SUNAT ordenada en secciones: Ficha RUC, Regímenes del IGV, Comprobantes de pago, Libros y consulta, Actividades económicas, Locales anexos y Padrones.
+
 ## 20261128.26 — 28/11/2026
 
 - El padrón reducido se guarda en una tabla sin registro (UNLOGGED): no va a los respaldos (ops.sh los vuelca sin sus datos). Si la tabla queda vacía, por una base restaurada o una caída del servidor, la conexión deja de consultarse y el padrón se vuelve a descargar solo.

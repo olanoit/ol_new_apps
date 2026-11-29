@@ -320,6 +320,10 @@ faq:
       (art. 3.2 de la R.S. 058-2006/SUNAT).
 
 novedades:
+  - version: '20261129.7'
+    fecha: 29/11/2026
+    cambios:
+      - "Contacto: «Exceptuado de la percepción» se muestra con su etiqueta en la pestaña SUNAT, sección «Regímenes del IGV» (antes, una casilla sin nombre junto al RUC)."
   - version: '20261126.6'
     fecha: 26/11/2026
     cambios:

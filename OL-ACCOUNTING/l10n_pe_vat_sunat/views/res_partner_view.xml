@@ -47,15 +47,7 @@
                 </div>
             </xpath>
 
-            <!-- Alerta cuando la API falló -->
-            <xpath expr="//field[@name='vat']" position="after">
-                <!-- Editables: el padrón los mantiene al día, pero
-                     puede ir por detrás de la designación de SUNAT y son
-                     las dos excepciones al régimen de retenciones. -->
-                <field name="is_good_taxpayer" invisible="not is_company"/>
-                <field name="is_retention_agent" invisible="not is_company"/>
-            </xpath>
-
+            <!-- Alertas de la consulta -->
             <xpath expr="//sheet" position="before">
                 <div class="alert alert-warning" role="alert"
                      invisible="not alert_warning_vat">
@@ -76,22 +68,41 @@
             <xpath expr="//page[@name='sales_purchases']" position="after">
                 <page name="l10n_pe_sunat" string="SUNAT" invisible="not is_company">
                     <group>
-                        <group>
+                        <group name="l10n_pe_ruc" string="Ficha RUC">
                             <field name="l10n_pe_taxpayer_type" readonly="1"/>
-                            <field name="l10n_pe_registration_date" readonly="1"/>
                             <field name="sunat_condition" readonly="1" string="Condición"/>
+                            <field name="l10n_pe_registration_date" readonly="1"/>
                             <field name="l10n_pe_activity_start_date" readonly="1"/>
                             <field name="l10n_pe_deregistration_date" readonly="1"
                                    invisible="not l10n_pe_deregistration_date"/>
                             <field name="l10n_pe_foreign_trade" readonly="1"/>
                         </group>
-                        <group>
+                        <!-- Padrones que cambian el cálculo del IGV. Editables:
+                             el padrón los mantiene al día, pero puede ir por
+                             detrás de la designación de SUNAT. Otros módulos
+                             (retenciones, percepciones) añaden aquí los suyos
+                             anclándose en `is_retention_agent`. -->
+                        <group name="l10n_pe_igv_regimes" string="Regímenes del IGV">
+                            <field name="is_good_taxpayer"/>
+                            <field name="is_retention_agent"/>
+                            <field name="l10n_pe_padron_manual" readonly="1"
+                                   invisible="not l10n_pe_padron_manual"/>
+                            <div class="text-muted small" colspan="2">
+                                Se marcan solos al consultar el RUC, según los padrones de
+                                SUNAT. A quien figura en alguno no se le retiene el IGV.
+                            </div>
+                        </group>
+                    </group>
+                    <group>
+                        <group name="l10n_pe_documents" string="Comprobantes de pago">
                             <field name="l10n_pe_invoice_system" readonly="1"/>
-                            <field name="l10n_pe_accounting_system" readonly="1"/>
                             <field name="l10n_pe_printed_documents" readonly="1"/>
                             <field name="l10n_pe_einvoice_systems" readonly="1"/>
                             <field name="l10n_pe_einvoice_since" readonly="1"/>
                             <field name="l10n_pe_electronic_documents" readonly="1"/>
+                        </group>
+                        <group name="l10n_pe_books" string="Libros y consulta">
+                            <field name="l10n_pe_accounting_system" readonly="1"/>
                             <field name="l10n_pe_ple_since" readonly="1"/>
                             <field name="l10n_pe_lookup_source" invisible="not l10n_pe_lookup_source"/>
                             <field name="l10n_pe_lookup_date" invisible="not l10n_pe_lookup_date"/>

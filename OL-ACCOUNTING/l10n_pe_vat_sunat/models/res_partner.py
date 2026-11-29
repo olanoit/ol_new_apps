@@ -124,11 +124,15 @@ class ResPartner(models.Model):
         string='Aviso de la consulta', compute='_compute_l10n_pe_lookup_state')
     is_good_taxpayer = fields.Boolean(
         string='Buen contribuyente',
-        help='Verificado contra el padrón SUNAT (caché diaria).',
+        help='Figura en el padrón de buenos contribuyentes de SUNAT: no se le '
+             'retiene el IGV. Se marca solo al consultar el RUC y con la '
+             'actualización diaria del padrón.',
     )
     is_retention_agent = fields.Boolean(
         string='Agente de retención',
-        help='Verificado contra el padrón SUNAT (caché diaria).',
+        help='SUNAT lo designó agente de retención del IGV: no se le retiene. '
+             'Se marca solo al consultar el RUC y con la actualización diaria '
+             'del padrón.',
     )
     l10n_pe_padron_manual = fields.Boolean(
         string='Padrón corregido a mano', copy=False,
