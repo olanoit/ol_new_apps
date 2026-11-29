@@ -450,6 +450,11 @@ faq:
       anterior.
 
 novedades:
+  - version: '20261129.27'
+    fecha: 29/11/2026
+    cambios:
+      - "Contacto: «Buen contribuyente» y «Agente de retención» pasan a la pestaña SUNAT, con su etiqueta, en la sección «Regímenes del IGV»; junto al RUC se veían como casillas sueltas sin nombre."
+      - "Pestaña SUNAT ordenada en secciones: Ficha RUC, Regímenes del IGV, Comprobantes de pago, Libros y consulta, Actividades económicas, Locales anexos y Padrones."
   - version: '20261128.26'
     fecha: 28/11/2026
     cambios:

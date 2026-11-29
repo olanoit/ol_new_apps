@@ -13,3 +13,4 @@ from . import test_documentation_url
 from . import test_failover
 from . import test_padron_reducido
 from . import test_free_providers
+from . import test_partner_form_sunat

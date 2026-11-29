@@ -403,6 +403,10 @@ faq:
       anterior.
 
 novedades:
+  - version: '20261129.26'
+    fecha: 29/11/2026
+    cambios:
+      - "Contacto: «Agente de percepción» se muestra con su etiqueta en la pestaña SUNAT, sección «Regímenes del IGV» (antes, una casilla sin nombre junto al RUC)."
   - version: '20261027.25'
     fecha: 27/10/2026
     cambios:

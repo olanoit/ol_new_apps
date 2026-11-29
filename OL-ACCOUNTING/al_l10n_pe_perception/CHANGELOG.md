@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_perception.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.7 — 29/11/2026
+
+- Contacto: «Exceptuado de la percepción» se muestra con su etiqueta en la pestaña SUNAT, sección «Regímenes del IGV» (antes, una casilla sin nombre junto al RUC).
+
 ## 20261126.6 — 26/11/2026
 
 - La leyenda de percepción del Comprobante electrónico (A4) va en un recuadro gris propio, como la detracción, acorde al diseño nuevo del comprobante.

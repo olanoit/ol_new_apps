@@ -58,7 +58,7 @@
         <field name="inherit_id" ref="l10n_pe_vat_sunat.view_partner_form"/>
         <field name="arch" type="xml">
             <field name="is_retention_agent" position="after">
-                <field name="l10n_pe_is_perception_agent" invisible="not is_company"/>
+                <field name="l10n_pe_is_perception_agent"/>
             </field>
         </field>
     </record>
