@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261129.38'
+    fecha: 29/11/2026
+    cambios:
+      - "Nota del tablero de Nómina: al actualizar dejaba fuera beneficios sociales, pagos y contabilidad y documentos aunque sus módulos estuvieran instalados; ahora los incluye y la nota se vuelve a armar sola."
   - version: '20261129.37'
     fecha: 29/11/2026
     cambios:

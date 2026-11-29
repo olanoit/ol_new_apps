@@ -60,6 +60,27 @@ class TestDashboardNotePe(TransactionCase):
         self.assertIn('día 25', note.note)
         self.assertIn('Con un añadido', extra.note)
 
+    def test_note_with_fewer_modules_is_refreshed(self):
+        """Una nota de la localización armada con menos módulos (p. ej. antes
+        de instalar beneficios) no cuenta como editada: se vuelve a armar."""
+        company = self.env['res.company'].create({'name': 'Nota corta S.A.C.', 'country_id': self.pe.id})
+        note = self._notes(company)
+        current = note.note
+        short = self.env['ir.qweb']._render('al_hr_pe.hr_payroll_note_pe_content', {
+            'modules': {'al_hr_pe_public_holidays': True}})
+        if str(short) != str(current):
+            note.note = short
+            self.assertEqual(company._l10n_pe_replace_default_dashboard_note(), note)
+        self.assertFalse(company._l10n_pe_replace_default_dashboard_note())
+
+    def test_modules_being_upgraded_count_as_installed(self):
+        module = self.env['ir.module.module'].search([
+            ('name', '=', 'al_hr_pe_public_holidays'), ('state', '=', 'installed')])
+        if not module:
+            self.skipTest('al_hr_pe_public_holidays no está instalado')
+        module.state = 'to upgrade'
+        self.assertIn('Feriados de Perú', self.env.company._l10n_pe_render_dashboard_note())
+
     def test_note_only_mentions_installed_modules(self):
         Company = self.env['res.company']
         full = self.env['ir.qweb']._render('al_hr_pe.hr_payroll_note_pe_content', {
