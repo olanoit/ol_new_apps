@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_accrual_scope_list" model="ir.ui.view">
+        <field name="name">construction.accrual.scope.list</field>
+        <field name="model">construction.accrual.scope</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="job_id"/>
+                <field name="sites"/>
+                <field name="see_qty"/>
+                <field name="see_cost"/>
+                <field name="see_sale"/>
+                <field name="see_entries"/>
+                <field name="approve_tareo"/>
+                <field name="approve_consumption"/>
+                <field name="approve_change"/>
+                <field name="approve_closing"/>
+                <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_construction_accrual_scope" model="ir.actions.act_window">
+        <field name="name">Alcance por puesto</field>
+        <field name="res_model">construction.accrual.scope</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Una fila por puesto de trabajo</p>
+            <p>Quien no tiene fila para su puesto no ve Costos de obra. Los administradores ven todo.</p>
+        </field>
+    </record>
+
+    <record id="action_construction_accrual_settings" model="ir.actions.act_window">
+        <field name="name">Parámetros del cierre</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">current</field>
+        <field name="context">{'module': 'al_construction_planner'}</field>
+    </record>
+</odoo>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_vertical_profile_form_accrual" model="ir.ui.view">
+        <field name="name">construction.vertical.profile.form.accrual</field>
+        <field name="model">construction.vertical.profile</field>
+        <field name="inherit_id" ref="al_construction_planner.construction_vertical_profile_view_form"/>
+        <field name="arch" type="xml">
+            <field name="feature_installation_board" position="after">
+                <field name="feature_accrual"/>
+            </field>
+        </field>
+    </record>
+</odoo>

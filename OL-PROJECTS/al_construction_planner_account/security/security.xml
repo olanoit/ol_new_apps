@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Función «Cierre del devengado» del perfil de vertical (paquete 9,
+         CR-83). Nace apagada: no se implica en «Usuario interno» al instalar;
+         la enciende el perfil al aplicarse o el interruptor de Ajustes. -->
+    <record id="group_planner_feature_accrual" model="res.groups">
+        <field name="name">Planificación de obra: cierre del devengado</field>
+        <field name="comment">Muestra la aplicación «Costos de obra» y la carpeta «Costos» del planificador.</field>
+    </record>
+</odoo>

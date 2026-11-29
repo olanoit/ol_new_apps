@@ -1,0 +1,41 @@
+titulo: 'Planificación de obra: costos e ingreso devengado'
+subtitulo: La aplicación «Costos de obra» ordena el cierre mensual del devengado de cada obra
+  con una fecha de corte de la compañía, y guarda el avance validado de cada partida al corte.
+categoria: Construcción · Proyectos
+etiquetas:
+- Cierre del devengado
+- Avance al corte
+- NIIF 15
+- Alcance por puesto
+destacados:
+- icono: 📅
+  titulo: Periodo de cierre
+  texto: Un periodo por mes con la fecha de corte de la compañía, que el contador puede
+    cambiar con motivo. Ocho pasos en orden, cada uno con su estado, y el estado de cada obra.
+- icono: 📈
+  titulo: Avance al corte
+  texto: Por obra y partida, siempre por la cantidad validada hasta el corte, sin re-trabajos,
+    sea cual sea la regla de valorización de la obra. Queda guardado al cerrar el periodo.
+- icono: 🏠
+  titulo: Inicio
+  texto: En qué va el cierre, qué le toca a cada persona y cómo está cada obra, con los
+    indicadores a la fecha de corte.
+- icono: 🔐
+  titulo: Alcance por puesto
+  texto: Cada puesto de trabajo ve sus obras o todas, y cantidades, costos, venta y asientos
+    según su fila. Sin fila, no ve el módulo.
+configuracion:
+- En el perfil de vertical (Planificación de obra › Configuración › Perfiles de vertical) se
+  marca «Cierre del devengado» y se aplica a la compañía. Nace apagada.
+- En Ajustes › Planificación de obra › Cierre del devengado, el día de corte (31 es fin de mes).
+- En Costos de obra › Configuración › Alcance por puesto, una fila por puesto de trabajo.
+requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
+  como el planificador. No cambia ningún módulo existente.
+novedades:
+- version: '20261129.1'
+  fecha: 29/11/2026
+  cambios:
+  - "Módulo nuevo (paquete 9 de CREVAL, entrega 1): aplicación «Costos de obra» con su icono y la carpeta «Costos» en Planificación de obra, función «Cierre del devengado» del perfil, alcance por puesto, periodo de cierre con sus pasos y el estado por obra, avance al corte por partida e Inicio con el periodo, los pendientes y el estado de las obras."
+relacionados:
+- al_construction_planner_sale
+- al_construction_planner
