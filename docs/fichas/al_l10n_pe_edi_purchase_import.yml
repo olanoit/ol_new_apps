@@ -1,0 +1,38 @@
+titulo: Compras desde el XML del proveedor
+subtitulo: >-
+  La factura, boleta o nota de proveedor se crea desde el XML UBL 2.1 de
+  SUNAT, recibido por correo o subido a mano, sin digitar nada.
+categoria: Localización Perú · Compras
+etiquetas: [SUNAT, XML, UBL 2.1, Compras, Detracciones]
+
+destacados_intro: >-
+  El emisor electrónico está obligado a entregar el XML al adquirente: Odoo lo
+  convierte en el comprobante de compra completo.
+destacados:
+  - icono: "✓"
+    titulo: Tributos SUNAT
+    texto: >-
+      Cada línea toma el impuesto por su código de tributo: gravado,
+      exonerado, inafecto, exportación o gratuito, no solo por el porcentaje.
+  - icono: "■"
+    titulo: Documento y proveedor
+    texto: >-
+      Tipo de documento, serie-número, proveedor por su RUC (o nuevo, con la
+      consulta RUC), nota de crédito o débito enlazada a su origen.
+  - icono: "!"
+    titulo: Controles
+    texto: >-
+      No importa comprobantes emitidos a otro RUC ni los ya registrados, y
+      avisa si el total no coincide con el XML.
+  - icono: "⟳"
+    titulo: Por correo
+    texto: >-
+      El alias del diario de compras recibe el XML, el ZIP con el CDR o el
+      PDF; con credenciales de API, cada comprobante se valida en SUNAT.
+
+novedades:
+  - version: '20261129.1'
+    fecha: 29/11/2026
+    cambios:
+      - "Importación del XML de facturas, boletas, notas de crédito y de débito de proveedores, con impuestos por código de tributo SUNAT, gratuitas, ISC e ICBPER, descuentos globales y detracción."
+      - "Controles de RUC del adquirente, comprobante repetido y total; ZIP del emisor y CDR; validación en SUNAT al importar."

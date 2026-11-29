@@ -20,6 +20,7 @@ en el Perú.
 | [Percepciones del IGV](fiscal_localizations/peru/perceptions.md) | Percepción como agente (comprobante tipo 40, F.V. 697) y percepciones que nos cobran |
 | [Retención de renta de 4.ª categoría](fiscal_localizations/peru/fourth_category.md) | Recibos por honorarios, suspensiones (F. 1609), archivo .4ta de la PLAME y certificado |
 | [Consulta de validez de comprobantes](fiscal_localizations/peru/cpe_validation.md) | Validez en SUNAT de los comprobantes de proveedores |
+| [Compras desde el XML del proveedor](fiscal_localizations/peru/purchase_xml_import.md) | Factura de proveedor creada desde el XML de SUNAT |
 | [Declaración mensual IGV y renta (621)](fiscal_localizations/peru/monthly_tax.md) | Régimen tributario, pago a cuenta y resumen del F.V. 621 con sus saldos |
 | [Facturación electrónica](fiscal_localizations/peru/electronic_invoicing.md) | Comprobante y guía impresos, anticipos y descuentos, liquidación de compra, OSE |
 | [Libro de reclamaciones](fiscal_localizations/peru/complaints_book.md) | Hoja de reclamación en el sitio web |

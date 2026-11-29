@@ -25,6 +25,7 @@
         * [Libros electrónicos (PLE)](fiscal_localizations/peru/ple.md)
         * [Registros SIRE](fiscal_localizations/peru/sire.md)
         * [Consulta de validez de comprobantes](fiscal_localizations/peru/cpe_validation.md)
+        * [Compras desde el XML del proveedor](fiscal_localizations/peru/purchase_xml_import.md)
         * [Estados financieros](fiscal_localizations/peru/financial_statements.md)
 * Contabilidad y facturación
     * [Letras de cambio](accounting/bills_of_exchange.md)

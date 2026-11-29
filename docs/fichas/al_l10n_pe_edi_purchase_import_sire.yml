@@ -1,0 +1,26 @@
+titulo: Pedir el XML de lo que solo está en el SIRE
+subtitulo: >-
+  Desde la propuesta del RCE, una actividad por proveedor con los
+  comprobantes que SUNAT conoce y aún no están en Odoo.
+categoria: Localización Perú · Compras
+etiquetas: [SUNAT, SIRE, RCE, XML, Compras]
+
+destacados_intro: >-
+  La comparación del RCE marca «Solo en SIRE» lo que falta registrar; este
+  puente lo convierte en pedidos de XML a cada proveedor.
+destacados:
+  - icono: "✓"
+    titulo: Una actividad por proveedor
+    texto: >-
+      Con la lista de comprobantes que faltan y el correo del diario de compras
+      donde enviar el XML.
+  - icono: "!"
+    titulo: RUC sin contacto
+    texto: >-
+      Los proveedores que aún no están en Odoo se informan aparte.
+
+novedades:
+  - version: '20261129.1'
+    fecha: 29/11/2026
+    cambios:
+      - "Botón «Pedir XML a proveedores» en el periodo del RCE para los comprobantes «Solo en SIRE»."
