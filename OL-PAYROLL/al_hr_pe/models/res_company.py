@@ -10,6 +10,7 @@ Nota del tablero de Nómina: en una compañía peruana, la de bienvenida habla
 de la localización y está en español.
 """
 import re
+from itertools import combinations
 
 from lxml import html
 
@@ -94,8 +95,11 @@ class ResCompany(models.Model):
     def _l10n_pe_render_dashboard_note(self):
         """La nota de bienvenida de la localización, según los módulos de la
         suite instalados."""
+        # «to upgrade» cuenta: al actualizar este módulo, los que dependen de
+        # él están en ese estado y siguen instalados.
         installed = self.env['ir.module.module'].sudo().search([
-            ('name', 'in', PAYROLL_NOTE_MODULES), ('state', '=', 'installed')]).mapped('name')
+            ('name', 'in', PAYROLL_NOTE_MODULES),
+            ('state', 'in', ('installed', 'to upgrade'))]).mapped('name')
         return self.env['ir.qweb']._render(PE_NOTE_TEMPLATE, {
             'modules': dict.fromkeys(installed, True)})
 
@@ -128,7 +132,12 @@ class ResCompany(models.Model):
             qweb = self.env['ir.qweb'].with_context(lang=lang)
             untouched.add(_note_text(qweb._render(NATIVE_NOTE_TEMPLATE, {
                 'date_today': '', 'warning_url': ''})))
-            untouched.add(_note_text(qweb._render(PE_NOTE_TEMPLATE, {'modules': {}})))
+            # La de la localización con cualquier combinación de módulos:
+            # instalar otro módulo de la suite después no la vuelve «editada».
+            for size in range(len(PAYROLL_NOTE_MODULES) + 1):
+                for names in combinations(PAYROLL_NOTE_MODULES, size):
+                    untouched.add(_note_text(qweb._render(
+                        PE_NOTE_TEMPLATE, {'modules': dict.fromkeys(names, True)})))
         changed = Note
         for note in Note.search([('company_id', 'in', peruvian.ids)]):
             if _note_text(note.note) in untouched and _note_text(note.note) != _note_text(new_note):

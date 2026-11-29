@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.38 — 29/11/2026
+
+- Nota del tablero de Nómina: al actualizar dejaba fuera beneficios sociales, pagos y contabilidad y documentos aunque sus módulos estuvieran instalados; ahora los incluye y la nota se vuelve a armar sola.
+
 ## 20261129.37 — 29/11/2026
 
 - Tablero de Nómina: en las compañías peruanas, la nota de bienvenida (antes la de Odoo, en inglés) explica en español el tablero, la planilla del mes paso a paso y dónde está cada parte de la localización; solo menciona los módulos instalados.
