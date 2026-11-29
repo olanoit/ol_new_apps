@@ -52,6 +52,12 @@ class TestAccrualDelivery1(AccrualCommon):
         self.assertEqual(self.company._construction_accrual_cutoff(date(2027, 2, 1)),
                          date(2027, 2, 28))
 
+    def test_cr85_site_without_company(self):
+        """Una obra sin compañía (opcional en Odoo 19) entra con la de su
+        orden de venta del contrato."""
+        self.other_site.company_id = False
+        self.assertIn(self.other_site, self.period._accrual_sites())
+
     def test_cr85_only_closers_act(self):
         with self.assertRaises(AccessError):
             self.period.with_user(self.coordinator).action_start_closing()
