@@ -111,6 +111,12 @@ class TestConsumption(AccrualCommon):
         self.assertAlmostEqual(board.progress, 0.4)
         self.assertAlmostEqual(board.qty_calculated, 105.0)
         self.assertAlmostEqual(board.amount_calculated, 3150.0)
+        # CR-87: sin aprobar, el consumo llega calculado al cierre de costos.
+        closing = report.period_id._accrual_cost_closing()
+        closing.with_user(self.accountant).action_bring_costs()
+        site = closing.site_ids.filtered(lambda s: s.project_id == self.site)
+        self.assertAlmostEqual(site.amount_materials, report.amount_calculated, places=2)
+        self.assertAlmostEqual(site.amount_calculated, report.amount_calculated, places=2)
         # Fuera de la proyección: suministro del cliente y material dañado.
         self.assertFalse(report.line_ids.filtered(
             lambda l: l.product_id == self.client_material and not l.unplanned))

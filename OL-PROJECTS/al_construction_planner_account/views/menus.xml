@@ -26,6 +26,8 @@
                   action="action_construction_accrual_progress"/>
     </menuitem>
     <menuitem id="menu_accrual_reports" name="Reportes" parent="menu_accrual_root" sequence="50">
+        <menuitem id="menu_accrual_cost_lines" name="Costo devengado por obra y partida" sequence="10"
+                  action="action_construction_accrual_cost_lines"/>
         <menuitem id="menu_accrual_history" name="Historial de cierres" sequence="80"
                   action="action_construction_accrual_history"/>
     </menuitem>
@@ -55,6 +57,8 @@
                       action="action_construction_accrual_progress"/>
         </menuitem>
         <menuitem id="menu_planner_costs_reports" name="Reportes" sequence="50">
+            <menuitem id="menu_planner_costs_cost_lines" name="Costo devengado por obra y partida" sequence="10"
+                      action="action_construction_accrual_cost_lines"/>
             <menuitem id="menu_planner_costs_history" name="Historial de cierres" sequence="80"
                       action="action_construction_accrual_history"/>
         </menuitem>

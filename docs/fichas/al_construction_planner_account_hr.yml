@@ -28,6 +28,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
   `al_construction_portal` y `al_hr_pe_attendance`. Licencia LGPL-3.
 novedades:
+- version: '20261129.3'
+  fecha: 29/11/2026
+  cambios:
+  - "El personal y la coordinación llegan al cierre de costos del mes por partida, con lo aprobado y lo calculado."
 - version: '20261129.2'
   fecha: 29/11/2026
   cambios:

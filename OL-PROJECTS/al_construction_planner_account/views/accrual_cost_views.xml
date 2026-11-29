@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_accrual_cost_closing_form" model="ir.ui.view">
+        <field name="name">construction.accrual.cost.closing.form</field>
+        <field name="model">construction.accrual.cost.closing</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0">
+                <header>
+                    <button name="action_bring_costs" type="object" string="Traer costos" invisible="state != 'draft'"/>
+                    <button name="action_generate" type="object" string="Generar asientos" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_to_income" type="object" string="Pasar al cierre de ingresos" class="btn-primary" invisible="state != 'generated'"/>
+                    <button name="action_draft" type="object" string="Volver a borrador" invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1>Cierre de costos · <field name="name" readonly="1" class="oe_inline"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="period_id" readonly="1"/>
+                            <field name="cutoff_date"/>
+                        </group>
+                        <group>
+                            <field name="amount_total"/>
+                            <field name="amount_calculated" decoration-warning="amount_calculated &gt; 0"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="site_ids" readonly="1">
+                        <list decoration-warning="amount_calculated &gt; 0">
+                            <field name="project_id"/>
+                            <field name="amount_labor" sum="Total"/>
+                            <field name="amount_materials" sum="Total"/>
+                            <field name="amount_contracts" sum="Total"/>
+                            <field name="amount_equipment" sum="Total"/>
+                            <field name="amount_cash" sum="Total"/>
+                            <field name="amount_services" sum="Total"/>
+                            <field name="amount_postsale" sum="Total"/>
+                            <field name="amount_other" sum="Total"/>
+                            <field name="amount_coordination" sum="Total"/>
+                            <field name="amount_total" sum="Total"/>
+                            <field name="amount_calculated" sum="Total"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <button name="action_open_lines" type="object" string="Detalle" class="btn-link"/>
+                        </list>
+                    </field>
+                    <notebook>
+                        <page string="Otros costos del contador" name="others">
+                            <field name="other_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="kind"/>
+                                    <field name="name"/>
+                                    <field name="project_id"/>
+                                    <field name="task_id" optional="show"/>
+                                    <field name="account_id" required="kind == 'add'" readonly="kind == 'reclass'"/>
+                                    <field name="amount" readonly="kind == 'reclass'" sum="Total"/>
+                                    <field name="analytic_line_id" required="kind == 'reclass'" readonly="kind == 'add'"/>
+                                    <field name="percent" readonly="kind == 'add'"/>
+                                    <field name="attachment_ids" widget="many2many_binary" optional="show"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Costos posteriores al corte" name="deferrals">
+                            <field name="deferral_ids" readonly="state != 'draft'">
+                                <list editable="bottom" create="0" delete="0">
+                                    <field name="selected"/>
+                                    <field name="project_id" readonly="1"/>
+                                    <field name="name" readonly="1"/>
+                                    <field name="move_id" readonly="1"/>
+                                    <field name="amount" readonly="1" sum="Total"/>
+                                    <field name="done" readonly="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Asientos" name="moves">
+                            <field name="move_ids" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="construction_accrual_cost_line_list" model="ir.ui.view">
+        <field name="name">construction.accrual.cost.line.list</field>
+        <field name="model">construction.accrual.cost.line</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" decoration-warning="origin != 'approved'">
+                <field name="period_id"/>
+                <field name="project_id"/>
+                <field name="task_id"/>
+                <field name="source"/>
+                <field name="origin"/>
+                <field name="name"/>
+                <field name="amount" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="construction_accrual_cost_line_pivot" model="ir.ui.view">
+        <field name="name">construction.accrual.cost.line.pivot</field>
+        <field name="model">construction.accrual.cost.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Costo devengado">
+                <field name="project_id" type="row"/>
+                <field name="source" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="construction_accrual_cost_line_graph" model="ir.ui.view">
+        <field name="name">construction.accrual.cost.line.graph</field>
+        <field name="model">construction.accrual.cost.line</field>
+        <field name="arch" type="xml">
+            <graph string="Costo devengado" type="bar" stacked="1">
+                <field name="period_id"/>
+                <field name="source"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="construction_accrual_cost_line_search" model="ir.ui.view">
+        <field name="name">construction.accrual.cost.line.search</field>
+        <field name="model">construction.accrual.cost.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="project_id"/>
+                <field name="period_id"/>
+                <filter name="calculated" string="Calculado por el sistema" domain="[('origin', '!=', 'approved')]"/>
+                <group>
+                    <filter name="group_project" string="Obra" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_source" string="Fuente" context="{'group_by': 'source'}"/>
+                    <filter name="group_origin" string="Origen" context="{'group_by': 'origin'}"/>
+                    <filter name="group_period" string="Periodo" context="{'group_by': 'period_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_construction_accrual_cost_lines" model="ir.actions.act_window">
+        <field name="name">Costo devengado por obra y partida</field>
+        <field name="res_model">construction.accrual.cost.line</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="context">{'create': False}</field>
+    </record>
+</odoo>

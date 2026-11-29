@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261129.6'
+  fecha: 29/11/2026
+  cambios:
+  - "Entrega 2, CR-87: cierre de costos del mes por obra y fuente (aprobado y calculado), otros costos y reclasificaciones del contador, costos posteriores al corte, asientos con reversión y reporte «Costo devengado por obra y partida»; el costo «a hoy» de la obra no baja por las reversiones mientras el cierre siguiente no se genere."
 - version: '20261129.5'
   fecha: 29/11/2026
   cambios:

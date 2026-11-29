@@ -6,3 +6,4 @@ from . import hr_tareaje
 from . import accrual_labor
 from . import accrual_period
 from . import ir_ui_menu
+from . import accrual_cost
