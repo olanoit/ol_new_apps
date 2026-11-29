@@ -44,15 +44,18 @@ class ConstructionAccrualCostClosing(models.Model):
         currency = self.company_id.currency_id
         for report in reports:
             for line in report.line_ids.filtered(lambda l: l.amount_calculated and not l.unplanned):
-                category = line.product_id.categ_id.with_company(self.company_id)
+                product = line.product_id.product_tmpl_id.with_company(self.company_id)
+                category = product.categ_id
                 expense = category.l10n_pe_consumption_account_id \
-                    if 'l10n_pe_consumption_account_id' in category._fields else False
+                    if category and 'l10n_pe_consumption_account_id' in category._fields else False
                 expense = expense or report.consumption_location_id.valuation_account_id
-                stock = category.property_stock_valuation_account_id
+                # La cuenta de valoración con los valores por defecto de Odoo
+                # (categoría, su valor por defecto o la de la compañía).
+                stock = product._get_product_accounts().get('stock_valuation')
                 if not (expense and stock):
                     raise UserError(self.env._(
-                        'La categoría %s no tiene cuenta de consumo o de valoración.',
-                        category.display_name))
+                        '%s no tiene cuenta de consumo o de valoración del inventario.',
+                        line.product_id.display_name))
                 lines.append({'name': self.env._('Consumo calculado: %s', line.product_id.name),
                               'account_id': expense.id, 'debit': line.amount_calculated,
                               'analytic_distribution': line._accrual_distribution()})

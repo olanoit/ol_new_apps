@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
   `al_construction_portal` y `al_l10n_pe_stock_consumption`. Licencia LGPL-3.
 novedades:
+- version: '20261129.3'
+  fecha: 29/11/2026
+  cambios:
+  - "El devengo del consumo calculado toma la cuenta de valoración con los valores por defecto de Odoo (productos sin categoría)."
 - version: '20261129.2'
   fecha: 29/11/2026
   cambios:

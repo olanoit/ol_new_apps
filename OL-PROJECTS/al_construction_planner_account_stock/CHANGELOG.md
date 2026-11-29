@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_stock.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.3 — 29/11/2026
+
+- El devengo del consumo calculado toma la cuenta de valoración con los valores por defecto de Odoo (productos sin categoría).
+
 ## 20261129.2 — 29/11/2026
 
 - Los materiales llegan al cierre de costos del mes; el consumo calculado de los reportes sin aprobar se devenga con reversión.
