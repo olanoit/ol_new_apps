@@ -43,10 +43,11 @@ class TestConsumption(AccrualCommon):
                     'name': 'Obra %s (test)' % project.name, 'usage': 'internal',
                     'location_id': parent.id, 'company_id': company.id})
         Product = env['product.product']
+        cls.category = env['product.category'].create({'name': 'Materiales de obra ZZ (test)'})
 
         def material(name, cost):
             return Product.create({'name': name, 'type': 'consu', 'is_storable': True,
-                                   'standard_price': cost})
+                                   'standard_price': cost, 'categ_id': cls.category.id})
         cls.board = material('Placa de yeso (test)', 30.0)
         cls.profile_metal = material('Perfil metálico (test)', 14.0)
         cls.paint = material('Pintura látex galón (test)', 45.0)
@@ -117,6 +118,17 @@ class TestConsumption(AccrualCommon):
         site = closing.site_ids.filtered(lambda s: s.project_id == self.site)
         self.assertAlmostEqual(site.amount_materials, report.amount_calculated, places=2)
         self.assertAlmostEqual(site.amount_calculated, report.amount_calculated, places=2)
+        # El contador (sin acceso al planificador) genera el devengo del
+        # consumo calculado, con reversión.
+        Account = self.env['account.account']
+        self.company.construction_accrual_journal_id = self.env['account.journal'].create({
+            'name': 'Cierre ZZ (test)', 'code': 'ZZCM', 'type': 'general',
+            'company_id': self.company.id})
+        self.category.property_stock_valuation_account_id = Account.create({
+            'name': 'Inventario ZZ (test)', 'code': '2099901', 'account_type': 'asset_current'})
+        closing.with_user(self.accountant).action_generate()
+        move = closing.move_ids.filtered(lambda m: m.construction_accrual_source == 'cost_closing')
+        self.assertTrue(move.reversal_move_ids)
         # Fuera de la proyección: suministro del cliente y material dañado.
         self.assertFalse(report.line_ids.filtered(
             lambda l: l.product_id == self.client_material and not l.unplanned))

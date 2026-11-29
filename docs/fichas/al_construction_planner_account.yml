@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261129.7'
+  fecha: 29/11/2026
+  cambios:
+  - "«Generar asientos» del cierre de costos funciona para un contador sin acceso al planificador; «Por hacer» dice «Cierre de costos del mes por terminar»."
 - version: '20261129.6'
   fecha: 29/11/2026
   cambios:
