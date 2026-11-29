@@ -15,6 +15,13 @@
                     <setting id="construction_accrual_cutoff_day" help="Día del mes en que se corta el devengado (31 es fin de mes). El contador puede cambiarlo en un periodo puntual, con motivo.">
                         <field name="construction_accrual_cutoff_day"/>
                     </setting>
+                    <setting id="construction_accrual_cost_accounts" help="Cuentas del cierre de costos del mes: equipos propios, otros costos y caja chica por contabilizar, gastos por devengar y la cuenta analítica de postventa.">
+                        <div class="row"><label for="construction_accrual_equipment_account_id" class="col-lg-5"/><field name="construction_accrual_equipment_account_id" options="{'no_create': True}"/></div>
+                        <div class="row"><label for="construction_accrual_equipment_credit_id" class="col-lg-5"/><field name="construction_accrual_equipment_credit_id" options="{'no_create': True}"/></div>
+                        <div class="row"><label for="construction_accrual_other_credit_id" class="col-lg-5"/><field name="construction_accrual_other_credit_id" options="{'no_create': True}"/></div>
+                        <div class="row"><label for="construction_accrual_deferral_account_id" class="col-lg-5"/><field name="construction_accrual_deferral_account_id" options="{'no_create': True}"/></div>
+                        <div class="row"><label for="construction_postsale_analytic_id" class="col-lg-5"/><field name="construction_postsale_analytic_id" options="{'no_create': True}"/></div>
+                    </setting>
                     <setting id="construction_accrual_journal" help="Diario de los asientos del cierre: lo calculado por el sistema se revierte el primer día del mes siguiente.">
                         <field name="construction_accrual_journal_id" options="{'no_create': True}"/>
                     </setting>

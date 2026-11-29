@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_hr.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.3 — 29/11/2026
+
+- El personal y la coordinación llegan al cierre de costos del mes por partida, con lo aprobado y lo calculado.
+
 ## 20261129.2 — 29/11/2026
 
 - El tareo pide sus revisiones con el estado nuevo (la validación por niveles no lo dejaba aprobar sin revisiones en algunos casos).

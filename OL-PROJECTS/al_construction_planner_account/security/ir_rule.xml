@@ -31,4 +31,29 @@
         <field name="model_id" ref="model_construction_accrual_progress_line"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
+    <record id="rule_accrual_cost_closing_company" model="ir.rule">
+        <field name="name">Cierre de costos: compañías del usuario</field>
+        <field name="model_id" ref="model_construction_accrual_cost_closing"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_accrual_cost_line_company" model="ir.rule">
+        <field name="name">Línea del cierre de costos: compañías del usuario</field>
+        <field name="model_id" ref="model_construction_accrual_cost_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_accrual_cost_site_company" model="ir.rule">
+        <field name="name">Cierre de costos por obra: compañías del usuario</field>
+        <field name="model_id" ref="model_construction_accrual_cost_site"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_accrual_cost_other_company" model="ir.rule">
+        <field name="name">Otro costo del contador: compañías del usuario</field>
+        <field name="model_id" ref="model_construction_accrual_cost_other"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_accrual_cost_deferral_company" model="ir.rule">
+        <field name="name">Costo posterior al corte: compañías del usuario</field>
+        <field name="model_id" ref="model_construction_accrual_cost_deferral"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>

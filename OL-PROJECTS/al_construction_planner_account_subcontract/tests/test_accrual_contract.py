@@ -84,6 +84,12 @@ class TestAccrualContract(ContractTermsCommon):
         self.assertAlmostEqual(wall.amount_after, 60 * PRICE, places=2)
         self.assertAlmostEqual(wall.amount_to_accrue, 400 * PRICE, places=2)
         self.assertEqual(wall.last_valuation_cutoff, date(2026, 11, 25))
+        # CR-87: las contratas llegan al cierre de costos, con lo calculado.
+        closing = period._accrual_cost_closing()
+        closing.with_user(self.accountant).action_bring_costs()
+        site = closing.site_ids.filtered(lambda s: s.project_id == self.project)
+        self.assertAlmostEqual(site.amount_contracts, 400 * PRICE, places=2)
+        self.assertAlmostEqual(site.amount_calculated, 60 * PRICE, places=2)
         accrual.with_user(self.accountant).action_post()
         move = accrual.move_ids
         self.assertEqual((move.state, move.date), ('posted', date(2026, 11, 28)))

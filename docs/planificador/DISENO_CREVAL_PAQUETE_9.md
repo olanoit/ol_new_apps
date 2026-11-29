@@ -216,6 +216,27 @@ la conformidad; aprobación en grupo del coordinador y la gerencia con
 movimientos al 28/11 y la analítica; reemplazo pactado sin conformidad con
 aviso y actividad; reemplazo libre sin aviso; conteo 112.
 
+### CR-87 · Cierre de costos del mes (`al_construction_planner_account`)
+
+| Qué | Dónde |
+|---|---|
+| `construction.accrual.cost.closing`, uno por periodo, estados Borrador, Asientos generados y Cerrado; paso 5 del cierre | `models/accrual_cost.py`, `models/accrual_cost_period.py` |
+| «Traer costos»: por obra y fuente, aprobado y calculado, en `construction.accrual.cost.line` (el modelo de líneas del cierre que leerán el Inicio y los reportes) y una fila por obra | `_accrual_bring_costs` |
+| Fuentes por gancho `_accrual_cost_sources` con `super()`: base (equipos, caja chica, servicios sin factura, postventa, otros del contador), personal y coordinación (puente de personal), materiales (puente de inventario), contratas (puente de contratas) | idem y `accrual_cost.py` de cada puente |
+| Otros costos del contador: «Agregar costo» (estimado, con reversión) y «Reclasificar un apunte de otro centro de costo» (neto cero por cuenta) | `construction.accrual.cost.other` |
+| Costos posteriores al corte: comprobantes con la analítica de la obra entre el corte y el fin del mes; «Diferir» los pasa a gastos por devengar el último día del mes y vuelven el primero | `construction.accrual.cost.deferral` |
+| «Generar asientos»: uno por tipo en el diario del cierre (equipos, otros costos, reclasificaciones, caja chica por contabilizar, diferimientos y, desde el puente de inventario, el consumo calculado contra la valoración del inventario) | `action_generate`, `_accrual_entry_lines` |
+| Solo el contador escribe sus otros costos y qué diferir; lo demás lo escriben los botones | `write` |
+| Costo «a hoy» de la obra: con la función encendida, no baja por las reversiones marcadas mientras el cierre de costos del periodo siguiente siga en borrador | `project.project._construction_accounting_amounts` (con `super()`) |
+| Paso 6 «Destinos del periodo»: abre el asistente de la localización con el mes, si está instalado | `_accrual_step_destinations` |
+| Reporte «Costo devengado por obra y partida» (tabla dinámica, gráfico y lista) | `views/accrual_cost_views.xml` |
+
+Pruebas (`tests/test_cost_closing.py`, 2, más una comprobación en cada
+puente): reclasificación de S/ 2,000 neto cero, otro costo estimado,
+diferimiento al 30/11 con reversión el 01/12, nadie cambia el cierre a mano;
+el costo del 05/12 no baja por la reversión; personal S/ 4,800, contratas con
+lo calculado y materiales calculados llegan al cierre.
+
 ## 5. Entrega 3
 
 Por diseñar al cerrar la entrega 2: CR-77, CR-89, CR-82 y el resto del CR-90.
@@ -240,6 +261,9 @@ Por diseñar al cerrar la entrega 2: CR-77, CR-89, CR-82 y el resto del CR-90.
 | CR-86 | El residente puede hacer también el paso del maestro de obra | En el portal, el papel de residente incluye el de capataz |
 | CR-76 | El cambio de material se aprueba con la aprobación de siempre del cambio de obra (jefatura), no en dos etapas | El requerimiento pide no cambiar su aprobación |
 | CR-76 | Costo del consumo: el costo del producto en la compañía | El costo por ubicación es del kardex, que no cambia |
+| CR-87 | «Otros costos» son solo los del contador; el resto del costo contable de la obra se ve en sus fuentes | Una cifra no se cuenta dos veces |
+| CR-87 | Los días de asistencia posteriores al corte no se difieren todavía; se difieren los comprobantes | La planilla del mes llega en un asiento sin la persona |
+| CR-87 | Equipos y postventa se leen y se contabilizan, pero sus pruebas quedan para la entrega 3 | Datos de prueba de equipos propios y de un segundo plan analítico |
 
 ## 7. Pruebas previstas (entrega 1)
 

@@ -214,6 +214,11 @@ class TestTimesheetLabor(AccrualCommon):
         line = labor.line_ids
         self.assertAlmostEqual(line.unassigned_hours, 0.0)
         self.assertAlmostEqual(line.earned_hours, 32.0, places=4)
+        # CR-87: el personal llega al cierre de costos por partida.
+        closing = labor.period_id._accrual_cost_closing()
+        closing.with_user(self.accountant).action_bring_costs()
+        site = closing.site_ids.filtered(lambda s: s.project_id == self.site)
+        self.assertAlmostEqual(site.amount_labor, 4800.0, places=2)
 
     def test_cr75_coordination_distribution_and_publish(self):
         other_a, _pa = self._make_site('ZZ-02 (test)', [('Pintura', 50000.0, 100.0)])
