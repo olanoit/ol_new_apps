@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_accrual_contract_form" model="ir.ui.view">
+        <field name="name">construction.accrual.contract.form</field>
+        <field name="model">construction.accrual.contract</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0" edit="0">
+                <header>
+                    <button name="action_compute" type="object" string="Calcular" invisible="state != 'draft'"/>
+                    <button name="action_post" type="object" string="Devengar el periodo" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_native_accrual" type="object" string="Devengo nativo de servicios"/>
+                    <button name="action_cancel_accrual" type="object" string="Anular el devengo" invisible="state != 'posted'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1>Contratas · <field name="name" readonly="1" class="oe_inline"/></h1></div>
+                    <div class="alert alert-warning" role="alert" invisible="not warning">
+                        <field name="warning" readonly="1"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="period_id"/>
+                            <field name="cutoff_date"/>
+                        </group>
+                        <group>
+                            <field name="amount_valued"/>
+                            <field name="amount_after" decoration-warning="amount_after &gt; 0"/>
+                            <field name="amount_to_accrue"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Órdenes de servicio" name="lines">
+                            <field name="line_ids">
+                                <list>
+                                    <field name="order_id"/>
+                                    <field name="partner_id"/>
+                                    <field name="project_id"/>
+                                    <field name="task_id"/>
+                                    <field name="last_valuation_cutoff" optional="show"/>
+                                    <field name="amount_valued" sum="Total"/>
+                                    <field name="amount_after" sum="Total" decoration-warning="amount_after &gt; 0"/>
+                                    <field name="amount_accruable" sum="Total"/>
+                                    <field name="amount_invoiced" sum="Total"/>
+                                    <field name="amount_to_accrue" sum="Total" decoration-danger="over_invoiced"/>
+                                    <field name="over_invoiced" widget="boolean_toggle" readonly="1" string="Facturado de más"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Asientos" name="moves" invisible="not move_ids">
+                            <field name="move_ids"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="res_config_settings_view_form_accrual_contracts" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.construction.accrual.contracts</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="al_construction_planner_account.res_config_settings_view_form_accrual"/>
+        <field name="arch" type="xml">
+            <setting id="construction_accrual_journal" position="after">
+                <setting id="construction_accrual_contract_accounts" help="Contrapartidas del devengo de contratas: lo devengado y no facturado, y lo facturado de más.">
+                    <div class="row"><label for="construction_accrual_bills_account_id" class="col-lg-5"/><field name="construction_accrual_bills_account_id" options="{'no_create': True}"/></div>
+                    <div class="row"><label for="construction_accrual_prepaid_account_id" class="col-lg-5"/><field name="construction_accrual_prepaid_account_id" options="{'no_create': True}"/></div>
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>
