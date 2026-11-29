@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_sire_rce_form_request_xml" model="ir.ui.view">
+        <field name="name">l10n_pe.sire.rce.form.request.xml</field>
+        <field name="model">l10n_pe.sire.rce</field>
+        <field name="inherit_id" ref="al_l10n_pe_sire.view_sire_rce_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_export_xlsx']" position="before">
+                <button name="action_l10n_pe_request_missing_xml" string="Pedir XML a proveedores"
+                        type="object" groups="account.group_account_user"
+                        invisible="not count_only_sire"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
