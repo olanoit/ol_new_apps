@@ -1,0 +1,34 @@
+titulo: 'Costos de obra: devengo de contratas'
+subtitulo: El costo del avance de cada contrata llega a la obra en el periodo en que se causó,
+  aunque la contrata no haya facturado o su última valorización sea anterior al corte.
+categoria: Construcción · Proyectos
+etiquetas:
+- Contratas
+- Devengo
+- Cierre del devengado
+destacados:
+- icono: 🧾
+  titulo: Aprobado y calculado
+  texto: Por orden de servicio y partida, lo valorizado aprobado y el avance validado después de
+    la última valorización, por el precio de la orden.
+- icono: ⚖️
+  titulo: Facturado de más
+  texto: Si la contrata facturó más de lo devengable, la diferencia va a gastos pagados por
+    anticipado; los anticipos no cuentan como facturado.
+- icono: ↩️
+  titulo: Un asiento por periodo
+  texto: Con fecha de corte y reversión automática el primer día del mes siguiente; el devengo
+    nativo de Odoo atiende los demás servicios.
+configuracion:
+- En Ajustes › Planificación de obra › Cierre del devengado, el diario y las cuentas de
+  facturas por recibir y de gastos pagados por anticipado.
+requisitos_nota: Se instala automáticamente con `al_construction_planner_account` y
+  `al_construction_planner_subcontract`. Licencia LGPL-3.
+novedades:
+- version: '20261129.1'
+  fecha: 29/11/2026
+  cambios:
+  - "Puente nuevo (paquete 9, entrega 2, CR-78): devengo de contratas por orden y partida, con facturado de más, anticipos excluidos y devengo nativo para los demás servicios."
+relacionados:
+- al_construction_planner_account
+- al_construction_planner_subcontract

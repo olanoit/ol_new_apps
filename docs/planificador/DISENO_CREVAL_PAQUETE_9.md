@@ -178,6 +178,22 @@ aviso del tareaje con y sin la función; S/ 4,400 aprobados y S/ 350
 calculados; reparto 3,400 · 1,240 · 160; coordinación 10,200 · 5,100 ·
 1,700, asiento con reversión el 01/12 y anulación por contraasiento.
 
+### CR-78 · Devengo de contratas (`al_construction_planner_account_subcontract`)
+
+| Qué | Dónde |
+|---|---|
+| `construction.accrual.contract`, uno por periodo; paso 4 del cierre | `models/accrual_contract.py`, `models/accrual_period.py` |
+| Valorizado aprobado: líneas de las valorizaciones aprobadas o pagadas con corte (`period_end`) hasta la fecha de corte | `_accrual_compute` |
+| Avance posterior: avances validados, sin re-trabajo, con fecha hasta el corte y sin valorización aprobada, por el precio de la línea de la orden (`_get_service_line` del puente de contratas; conversión de unidad) | `_accrual_after_amounts` |
+| Facturado: líneas de factura de proveedor contabilizadas con fecha de factura hasta el corte; sin anticipos (`construction_advance_order_id`, producto de anticipo, `is_downpayment`) | `_accrual_invoiced` |
+| «Devengar el periodo»: un asiento con fecha de corte y reversión; positivo a la cuenta de gasto del producto con la analítica de la línea contra facturas por recibir; negativo a gastos pagados por anticipado | `action_post` |
+| Aviso de producto con control «cantidades pedidas»; «Devengo nativo de servicios» abre el asistente de Odoo con las órdenes de servicio no de contrata de las obras | `warning`, `action_native_accrual` |
+
+Pruebas (`tests/test_accrual_contract.py`, 3): valorización aprobada al 25/11
+más avance del 27/11, asiento con reversión el 01/12 y celda «Contratas»
+calculada; factura parcial, facturado de más a gastos pagados por anticipado y
+anticipo excluido; sin alcance o sin cuentas no se devenga.
+
 ## 5. Entrega 3
 
 Por diseñar al cerrar la entrega 2: CR-77, CR-89, CR-82 y el resto del CR-90.
