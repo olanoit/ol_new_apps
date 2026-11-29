@@ -1,0 +1,38 @@
+titulo: 'Costos de obra: tareo y costo de personal'
+subtitulo: El tareo de cada obra pasa por quien estuvo en la obra antes de llegar a la planilla,
+  y el costo de personal llega a cada partida con lo aprobado y lo calculado por el sistema.
+categoria: Construcción · Proyectos
+etiquetas:
+- Tareo de obra
+- Costo de personal
+- Validación por niveles
+- Cierre del devengado
+destacados:
+- icono: 🗓️
+  titulo: Tareo de obra
+  texto: Uno por obra y periodo de planilla, armado con la marcación y el tareo de la cuadrilla.
+    Horas normales por el horario de obra y horas extras al 25 % y 35 %, con alertas.
+- icono: ✅
+  titulo: Cuatro aprobaciones
+  texto: El maestro de obra envía, el residente aprueba en el portal, y el coordinador y RR. HH.
+    aprueban con la validación por niveles; cada devolución lleva su motivo.
+- icono: 💰
+  titulo: Costo de personal del periodo
+  texto: Horas aprobadas y calculadas, costo por hora de la planilla, reparto por partida y del
+    personal por distribución; reclasificación neto cero y devengo con reversión.
+configuracion:
+- En Ajustes › Planificación de obra › Cierre del devengado, el periodo del tareo, el tope de
+  horas extras, la base de reparto y las cuentas del devengo.
+- En Costos de obra › Configuración, el tratamiento del costo por puesto.
+- Los aprobadores del tareo están en las reglas de la validación por niveles.
+requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
+  `al_construction_portal` y `al_hr_pe_attendance`. Licencia LGPL-3.
+novedades:
+- version: '20261129.1'
+  fecha: 29/11/2026
+  cambios:
+  - "Puente nuevo (paquete 9, entrega 2, CR-86 y CR-75): tareo de obra con cuatro aprobaciones, aviso en «Aplicar al periodo» del tareaje y costo de personal devengado por obra y partida."
+relacionados:
+- al_construction_planner_account
+- al_construction_portal
+- al_hr_pe_attendance

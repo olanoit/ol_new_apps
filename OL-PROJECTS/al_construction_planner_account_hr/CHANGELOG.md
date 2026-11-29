@@ -1,0 +1,12 @@
+Historial de cambios — Costos de obra: tareo y costo de personal (AL)
+=====================================================================
+
+Una entrada por versión publicada, la más reciente arriba; el número es
+el `version` de `__manifest__.py` (`AAAAMMDD.N`).
+
+Generado desde `docs/fichas/al_construction_planner_account_hr.yml` (sección `novedades`) con
+`python3 scripts/gen_changelog.py`: no editar a mano.
+
+## 20261129.1 — 29/11/2026
+
+- Puente nuevo (paquete 9, entrega 2, CR-86 y CR-75): tareo de obra con cuatro aprobaciones, aviso en «Aplicar al periodo» del tareaje y costo de personal devengado por obra y partida.

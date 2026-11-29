@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_accrual_hr" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.construction.accrual.hr</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="al_construction_planner_account.res_config_settings_view_form_accrual"/>
+        <field name="arch" type="xml">
+            <setting id="construction_accrual_journal" position="after">
+                <setting id="construction_timesheet_period" help="Periodo de planilla del tareo de obra y tope de horas extras por persona que muestra una alerta (0: sin tope).">
+                    <field name="construction_timesheet_period"/>
+                    <div class="mt-2"><field name="construction_timesheet_overtime_cap" class="oe_inline"/> h de horas extras</div>
+                </setting>
+                <setting id="construction_labor_accounts" help="Cuentas del costo de personal devengado: lo calculado y lo aprobado sin planilla contabilizada se revierten el primer día del mes siguiente.">
+                    <div class="row"><label for="construction_labor_expense_account_id" class="col-lg-5"/><field name="construction_labor_expense_account_id" options="{'no_create': True}"/></div>
+                    <div class="row"><label for="construction_labor_payable_account_id" class="col-lg-5"/><field name="construction_labor_payable_account_id" options="{'no_create': True}"/></div>
+                    <div class="row"><label for="construction_labor_distribution_base" class="col-lg-5"/><field name="construction_labor_distribution_base"/></div>
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>

@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261129.5'
+  fecha: 29/11/2026
+  cambios:
+  - "Entrega 2: diario del cierre del devengado, asientos con su periodo y origen, reversión automática el primer día del mes siguiente y sección «Aprobaciones de obra» del menú."
 - version: '20261129.4'
   fecha: 29/11/2026
   cambios:

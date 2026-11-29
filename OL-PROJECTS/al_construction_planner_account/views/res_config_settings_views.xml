@@ -15,6 +15,9 @@
                     <setting id="construction_accrual_cutoff_day" help="Día del mes en que se corta el devengado (31 es fin de mes). El contador puede cambiarlo en un periodo puntual, con motivo.">
                         <field name="construction_accrual_cutoff_day"/>
                     </setting>
+                    <setting id="construction_accrual_journal" help="Diario de los asientos del cierre: lo calculado por el sistema se revierte el primer día del mes siguiente.">
+                        <field name="construction_accrual_journal_id" options="{'no_create': True}"/>
+                    </setting>
                 </block>
             </block>
         </field>

@@ -18,6 +18,9 @@
         <menuitem id="menu_accrual_periods" name="Cierre del devengado" sequence="10"
                   action="action_construction_accrual_period"/>
     </menuitem>
+    <!-- Aprobaciones de obra: las llenan los puentes (tareo, consumo). Sin
+         opciones, la sección no se muestra. -->
+    <menuitem id="menu_accrual_approvals" name="Aprobaciones de obra" parent="menu_accrual_root" sequence="30"/>
     <menuitem id="menu_accrual_query" name="Consulta" parent="menu_accrual_root" sequence="40">
         <menuitem id="menu_accrual_progress" name="Avance al corte" sequence="10"
                   action="action_construction_accrual_progress"/>
@@ -46,6 +49,7 @@
             <menuitem id="menu_planner_costs_periods" name="Cierre del devengado" sequence="10"
                       action="action_construction_accrual_period"/>
         </menuitem>
+        <menuitem id="menu_planner_costs_approvals" name="Aprobaciones de obra" sequence="30"/>
         <menuitem id="menu_planner_costs_query" name="Consulta" sequence="40">
             <menuitem id="menu_planner_costs_progress" name="Avance al corte" sequence="10"
                       action="action_construction_accrual_progress"/>

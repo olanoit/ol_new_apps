@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_accrual_timesheet" name="Tareo de obra" sequence="10"
+              parent="al_construction_planner_account.menu_accrual_approvals"
+              action="action_construction_site_timesheet"/>
+    <menuitem id="menu_planner_costs_timesheet" name="Tareo de obra" sequence="10"
+              parent="al_construction_planner_account.menu_planner_costs_approvals"
+              action="action_construction_site_timesheet"/>
+    <menuitem id="menu_accrual_job_treatment" name="Tratamiento del costo por puesto" sequence="20"
+              parent="al_construction_planner_account.menu_accrual_config"
+              action="action_construction_accrual_job_treatment"/>
+    <menuitem id="menu_accrual_fixed_share" name="Porcentaje fijo por obra" sequence="25"
+              parent="al_construction_planner_account.menu_accrual_config"
+              action="action_construction_accrual_fixed_share"/>
+</odoo>

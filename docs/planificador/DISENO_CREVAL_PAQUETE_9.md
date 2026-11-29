@@ -123,13 +123,66 @@ con el alcance y prueba de pantalla del Inicio y del periodo. Aislamiento: con
 el puente instalado, las 22 pruebas de `al_construction_planner_sale` y 18 de
 la suite (valorización por avance y paquete 7) siguen en verde.
 
-## 4. Entregas 2 y 3
+## 4. Entrega 2
 
-Por diseñar al cerrar la entrega 1: CR-86, CR-75, CR-76, CR-78 y CR-87
-(entrega 2, con el puente del portal) y CR-77, CR-89, CR-82 y el resto del
-CR-90 (entrega 3).
+### Reparto en puentes de combinación
 
-## 5. Diferencias frente al requerimiento (provisionales)
+El requerimiento propone dos módulos. Para que el módulo base siga
+instalable sin nómina, inventario ni contratas, la entrega 2 va en puentes
+que se instalan solos cuando están sus dos lados (ARQUITECTURA_COMUN, sección
+4, «Puentes de combinación»):
+
+| Módulo | Requerimientos | Se instala con |
+|---|---|---|
+| `al_construction_planner_account` | Diario del cierre, asientos con periodo y origen, reversión automática, CR-87 | — |
+| `al_construction_planner_account_hr` | CR-86 (ERP) y CR-75 | portal de obra y tareaje de la planilla |
+| `al_construction_planner_account_stock` | CR-76 (ERP) | consumo a costo de la localización y requerimiento de obra |
+| `al_construction_planner_account_subcontract` | CR-78 | contratas |
+| `al_construction_planner_account_portal` | Mosaicos «Tareo de obra», «Consumo del mes» y «Conteo físico» y contadores de «Mi día» | portal de obra y los puentes anteriores |
+
+### Común
+
+| Qué | Dónde |
+|---|---|
+| Diario del cierre en la compañía; cada asiento lleva su periodo y su origen | `al_construction_planner_account/models/account_move.py` |
+| Lo calculado se contabiliza con fecha de corte y se revierte el primer día del mes siguiente (`_reverse_moves` con fecha futura: Odoo la contabiliza sola ese día); la reversión lleva `construction_accrual_reversal` | `_accrual_create_move` |
+| «Volver a borrador» y «Anular el devengo» no modifican asientos validados: los revierten con un contraasiento de la misma fecha y cancelan la reversión programada | `_accrual_cancel_moves` |
+| Sección «Aprobaciones de obra» del menú; la ven quienes aprueban tareo, consumo o cambios | `views/menus.xml`, `MENU_RULES` |
+
+### CR-86 · Tareo de obra (`al_construction_planner_account_hr`)
+
+| Qué | Dónde |
+|---|---|
+| `construction.site.timesheet`: uno por obra y periodo de planilla (semana de la obra o mes, parámetro de la compañía); fecha límite = día de liquidación | `models/site_timesheet.py` |
+| Lo arma el sistema: marcación en las sedes de la obra (`hr.attendance`), horas normales hasta las del horario de obra de ese día, el resto en HE 25 % hasta el tope de RR. HH. (`_split_overtime_hours` del tareaje) y HE 35 %; falta en un día con horario sin marcación; reparto por partida del tareo de la cuadrilla | `_accrual_build` |
+| Alertas: marcación en otra obra el mismo día, día trabajado sin partida, horas extras sobre el tope de la compañía | idem |
+| Pasos: el maestro de obra corrige con motivo y envía; el residente aprueba o devuelve (portal; su papel incluye el del maestro); el coordinador y RR. HH. aprueban con la validación por niveles (reglas de datos: coordinador = responsable de la obra, secuencia 20; RR. HH., secuencia 10); una devolución vuelve al residente con su motivo | `action_send`, `action_resident_approve`, `action_approve`, `action_return` |
+| «Aplicar al tareaje»: pasa horas diurnas, horas extras, faltas y tardanzas a los días del tareaje en borrador que cubre el periodo y rehace sus totales | `action_apply` |
+| «Aplicar al periodo» del tareaje: con la función encendida, si hay tareos de obra sin aprobar pide motivo y deja aplicar (marca del servidor `UNAPPROVED_CONFIRMED`); apagada, no avisa | `models/hr_tareaje.py` |
+
+### CR-75 · Costo de personal del periodo (`al_construction_planner_account_hr`)
+
+| Qué | Dónde |
+|---|---|
+| `construction.accrual.labor`, uno por periodo; paso 2 del cierre | `models/accrual_labor.py`, `models/accrual_period.py` |
+| Horas aprobadas de los tareos aprobados; calculadas por la marcación después del último tareo aprobado | `_accrual_approved`, `_accrual_compute` |
+| Costo por hora: planilla y provisiones del mes ÷ horas marcadas del mes; sin planilla, el del periodo anterior; sin él, `hourly_cost` de la ficha («Costo de la ficha») | `_accrual_rate` |
+| Tratamiento por puesto en una tabla del puente (por asistencia, por distribución, fuera de obra) | `construction.accrual.job.treatment` |
+| Reparto: tareo de la cuadrilla; el resto por horas ganadas (cantidad validada × horas planificadas ÷ cantidad planificada); sin avance, la obra sin partida y una actividad al residente | `_accrual_split`, `_accrual_earned_hours` |
+| Personal por distribución con la base de la compañía (costo directo del periodo por defecto) | `_accrual_distribute` |
+| «Publicar»: reclasificación con fecha de corte por persona y cuenta de gasto de la planilla (neto cero por cuenta); devengo con reversión de lo calculado, de lo aprobado sin planilla contabilizada y de la coordinación | `action_publish`, `_accrual_move_lines` |
+
+Pruebas (`tests/test_timesheet_labor.py`, 6): 48 h normales y 2 h al 25 %;
+cadena de cuatro aprobaciones con devolución del coordinador al residente;
+aviso del tareaje con y sin la función; S/ 4,400 aprobados y S/ 350
+calculados; reparto 3,400 · 1,240 · 160; coordinación 10,200 · 5,100 ·
+1,700, asiento con reversión el 01/12 y anulación por contraasiento.
+
+## 5. Entrega 3
+
+Por diseñar al cerrar la entrega 2: CR-77, CR-89, CR-82 y el resto del CR-90.
+
+## 6. Diferencias frente al requerimiento (provisionales)
 
 | Código | Diferencia | Motivo |
 |---|---|---|
@@ -142,8 +195,13 @@ CR-90 (entrega 3).
 | CR-85 | Al cerrar, el avance de cada obra queda fijo; al reabrir, vuelve a recalcularse | El CR-77 lo dejará fijo al contabilizar el cierre de ingresos |
 | CR-85 | Para el avance no hay «calculado por el sistema»: la celda va en verde «Validado» o en ámbar con los avances por validar | El avance siempre es lo validado |
 | CR-83 | El Inicio, el cierre y la consulta se ven según la fila del puesto; el grupo de contabilidad solo se pide para reabrir | Un solo mecanismo de alcance |
+| Entrega 2 | Cinco módulos en vez de dos: el base, tres puentes de combinación (personal, inventario, contratas) y el del portal | Cada base instala solo lo que tiene |
+| CR-75 | Sin el detalle por persona en el asiento de planilla, la distribución con que llegó la planilla se toma de la boleta (`_l10n_pe_tareaje_distribution` o la del contrato) y las cuentas de sus reglas | El asiento del lote agrupa el gasto sin la persona |
+| CR-75 | Horas ganadas de una línea de personal propio que no se mide en horas: proporcionales a su valor planificado | Solo importa la proporción entre líneas |
+| CR-75 | La base «Costo directo del periodo» es el costo contable de la obra en el periodo (la analítica), sin el costo de personal que se está calculando | Una sola fuente por cifra |
+| CR-86 | El residente puede hacer también el paso del maestro de obra | En el portal, el papel de residente incluye el de capataz |
 
-## 6. Pruebas previstas (entrega 1)
+## 7. Pruebas previstas (entrega 1)
 
 Base `test_pe_creval` (tiene `hr`, `account`, el puente de Ventas, asistencia
 y portal). Usuarios sin administrador: contador, coordinador, planificador,
