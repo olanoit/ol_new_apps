@@ -25,7 +25,7 @@ Funciona sin señal, como el resto del portal.
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_account_portal/static/description/icon.png',
-    'version': '20261129.1',
+    'version': '20261129.2',
     'license': 'LGPL-3',
     'depends': ['al_construction_planner_account_hr', 'al_construction_planner_account_stock'],
     'data': [
