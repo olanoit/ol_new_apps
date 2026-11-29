@@ -78,3 +78,21 @@
         width: 100%;
     }
 }
+
+// Dictado por voz: el punto rojo late mientras el navegador escucha.
+.algantt-ai-panel .algantt-ai-rec {
+    font-size: 0.6rem;
+    animation: algantt-ai-rec-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes algantt-ai-rec-pulse {
+    50% {
+        opacity: 0.25;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .algantt-ai-panel .algantt-ai-rec {
+        animation: none;
+    }
+}

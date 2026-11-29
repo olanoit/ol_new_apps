@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_project_gantt_base.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.21 — 29/11/2026
+
+- La preferencia «proyectos del Gantt» de cada usuario (su última selección) pasa del módulo de backend a este, para que el sitio web también la use. No cambia nada para quien ya la tenía guardada.
+
 ## 20261102.20 — 02/11/2026
 
 - Colores con las variables de Odoo: el diagrama, el menú contextual y el formulario de tarea se ven bien en el modo oscuro.

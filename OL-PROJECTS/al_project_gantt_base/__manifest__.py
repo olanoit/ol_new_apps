@@ -39,7 +39,7 @@ y PDF.
     'category': 'OL-PROJECTS/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_project_gantt_base/static/description/icon.png',
-    'version': '20261102.20',
+    'version': '20261129.21',
     'license': 'OPL-1',
     'depends': [
         'project',

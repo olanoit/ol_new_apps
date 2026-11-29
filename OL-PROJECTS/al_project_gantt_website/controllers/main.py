@@ -47,9 +47,20 @@ class GanttWebsiteController(http.Controller):
     def gantt_data(self, project_ids=None, options=None, **kwargs):
         """Único punto de datos de esta interfaz: delega en el módulo base."""
         self._ensure_internal_gantt_user()
-        return request.env['project.project'].al_gantt_get_data(
-            project_ids=project_ids, options=options or {},
-        )
+        Project = request.env['project.project']
+        if not project_ids:
+            # Como en el backend: sin selección se abre con la última del
+            # usuario o, la primera vez, con el proyecto de actividad más
+            # reciente; nunca con todos.
+            project_ids = Project.get_gantt_default_project_ids() or None
+        return Project.al_gantt_get_data(project_ids=project_ids, options=options or {})
+
+    @http.route('/gantt/projects', type='jsonrpc', auth='user', website=True)
+    def gantt_projects(self, project_ids=None, **kwargs):
+        """Guarda los proyectos elegidos como preferencia del usuario (la
+        misma que usa el backend). Devuelve los que se guardaron."""
+        self._ensure_internal_gantt_user()
+        return request.env['project.project'].set_gantt_project_ids(project_ids or [])
 
     @http.route('/gantt/apply', type='jsonrpc', auth='user', website=True)
     def gantt_apply(self, changeset=None, **kwargs):

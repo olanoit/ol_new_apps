@@ -134,6 +134,22 @@ class TestGanttAi(GanttCommon):
         self.env['res.config.settings'].create({'al_gantt_ai_share_assignees': True}).set_values()
         self.assertTrue(self.ai._get_config()['share_assignees'])
 
+    def test_voice_input_is_on_by_default_and_can_be_switched_off(self):
+        """El micrófono del panel se ofrece salvo que el administrador lo
+        apague; apagado, el estado que recibe el navegador lo dice."""
+        self._set_key('sk-test-key')
+        self.assertTrue(self.ai.get_status()['voice_input'])
+        self.env['res.config.settings'].create({'al_gantt_ai_voice_input': False}).set_values()
+        self.assertFalse(self.ai.get_status()['voice_input'])
+        self.assertFalse(self.env['res.config.settings'].create({}).al_gantt_ai_voice_input,
+                         "La pantalla de ajustes debe mostrar lo guardado")
+        # Guardar los ajustes sin tocar la opción no la vuelve a encender.
+        settings = self.env['res.config.settings'].create({})
+        settings.set_values()
+        self.assertFalse(self.ai.get_status()['voice_input'])
+        self.env['res.config.settings'].create({'al_gantt_ai_voice_input': True}).set_values()
+        self.assertTrue(self.ai.get_status()['voice_input'])
+
     def test_timeout_is_capped_below_the_worker_limit(self):
         self._set_param('timeout', '600')
         self.assertLessEqual(self.ai._get_config()['timeout'], 100)

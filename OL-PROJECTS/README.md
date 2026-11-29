@@ -53,8 +53,8 @@ módulo | versión | licencia | resumen
 [al_construction_portal_cash_fund](al_construction_portal_cash_fund/) | 20261107.1 | OPL-1 | El residente registra en el portal de obra los comprobantes que paga con su caja chica o entrega a rendir, los rinde y ve su saldo, sin ficha de empleado.
 [al_construction_portal_furniture](al_construction_portal_furniture/) | 20261117.3 | LGPL-3 | En el portal de obra, por departamento: recepción de módulos, pedido de reposición a planta, ambiente medido, avance por sub etapa y avance de la contrata con su driver.
 [al_construction_portal_sale](al_construction_portal_sale/) | 20261107.1 | LGPL-3 | El residente registra en el portal de obra el cambio que pide el cliente, con fotos y su firma en la pantalla, y el cliente recibe la constancia en PDF.
-[al_project_gantt_ai](al_project_gantt_ai/) | 20261027.9 | OPL-1 | Panel de chat opcional para consultar el diagrama de Gantt y recibir propuestas de cambio que el usuario revisa y aplica.
-[al_project_gantt_backend](al_project_gantt_backend/) | 20261128.23 | OPL-1 | Aplicación de Gantt interactivo dentro del backend de Odoo, con menú propio y carga perezosa de la librería.
-[al_project_gantt_base](al_project_gantt_base/) | 20261102.20 | OPL-1 | Capa de datos, mapeo de campos, seguridad y librería Gantt compartidas por las interfaces de Gantt (backend y website).
-[al_project_gantt_website](al_project_gantt_website/) | 20261027.13 | OPL-1 | Página de Gantt en el sitio web, restringida a usuarios internos autenticados.
+[al_project_gantt_ai](al_project_gantt_ai/) | 20261129.10 | OPL-1 | Panel de chat opcional para consultar el diagrama de Gantt y recibir propuestas de cambio que el usuario revisa y aplica.
+[al_project_gantt_backend](al_project_gantt_backend/) | 20261129.24 | OPL-1 | Aplicación de Gantt interactivo dentro del backend de Odoo, con menú propio y carga perezosa de la librería.
+[al_project_gantt_base](al_project_gantt_base/) | 20261129.21 | OPL-1 | Capa de datos, mapeo de campos, seguridad y librería Gantt compartidas por las interfaces de Gantt (backend y website).
+[al_project_gantt_website](al_project_gantt_website/) | 20261129.14 | OPL-1 | Página de Gantt en el sitio web, restringida a usuarios internos autenticados.
 [//]: # (end addons)

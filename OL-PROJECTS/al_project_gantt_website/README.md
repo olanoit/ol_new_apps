@@ -24,7 +24,7 @@ rehace).
 
 ## Control de acceso
 
-| Quién | `/gantt` | `/gantt/data`, `/gantt/apply`, `/gantt/baseline` |
+| Quién | `/gantt` | `/gantt/data`, `/gantt/apply`, `/gantt/baseline`, `/gantt/projects` |
 |---|---|---|
 | Visitante no autenticado | Redirección a `/web/login?redirect=/gantt` (efecto de `auth='user'`) | Igual |
 | Usuario de portal o compartido | **403 Forbidden** | Rechazado (ver nota) |
@@ -58,6 +58,11 @@ desde donde se llame, y el controlador protege la ruta.
   página y el armado de la barra de herramientas.
 - Los nombres de proyecto y tarea se insertan con `textContent`, nunca con
   `innerHTML`.
+- **Proyectos**: se eligen como etiquetas con buscador, igual que en el
+  backend. Sin selección, `/gantt/data` abre con la última del usuario
+  (`res.users.al_gantt_project_ids`, del módulo base) o, la primera vez, con el
+  proyecto de actividad más reciente; `/gantt/projects` guarda cada cambio. La
+  preferencia es la misma en las dos interfaces.
 
 ## Edición
 

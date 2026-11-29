@@ -8,10 +8,12 @@
  * datos, prompt y validación está en el servidor (`al.gantt.ai`); aquí solo hay
  * conversación y revisión de propuestas.
  */
-import { Component, signal, onPatched, proxy, t, usePlugin, useProps } from "@odoo/owl";
+import { Component, onPatched, onWillUnmount, proxy, signal, t, usePlugin, useProps } from "@odoo/owl";
 import { NotificationPlugin } from "@web/core/notifications/notification_plugin";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
+import { user } from "@web/core/user";
+import { createDictation, isDictationSupported, joinDictation } from "./speech_dictation";
 
 export class GanttAiPanel extends Component {
     static template = "al_project_gantt_ai.GanttAiPanel";
@@ -34,7 +36,12 @@ export class GanttAiPanel extends Component {
             messages: [],
             input: "",
             loading: false,
+            // Dictado por voz: el navegador transcribe y aquí llega texto.
+            listening: false,
         });
+        this.dictation = null;
+        this.dictationBase = "";
+        onWillUnmount(() => this.dictation?.stop());
 
         // Al llegar una respuesta el panel debe quedar abajo del todo.
         onPatched(() => {
@@ -60,6 +67,58 @@ export class GanttAiPanel extends Component {
 
     onInput(event) {
         this.state.input = event.target.value;
+    }
+
+    // ------------------------------------------------------------------
+    // Dictado por voz
+    // ------------------------------------------------------------------
+    /** Lo activa el administrador (Ajustes) y lo ofrece el navegador. */
+    get canDictate() {
+        return Boolean(this.props.status?.voice_input) && isDictationSupported();
+    }
+
+    get micTitle() {
+        return this.state.listening
+            ? _t("Detener el dictado")
+            : _t("Dictar la pregunta por voz");
+    }
+
+    toggleDictation() {
+        if (!this.dictation) {
+            this.dictation = createDictation({
+                lang: user.lang,
+                onText: (text) => {
+                    // Lo dictado se añade a lo que ya estaba escrito.
+                    this.state.input = joinDictation(this.dictationBase, text);
+                },
+                onState: (listening) => {
+                    this.state.listening = listening;
+                    if (!listening) {
+                        this.inputRef.el?.focus();
+                    }
+                },
+                onError: (code) => this.onDictationError(code),
+            });
+        }
+        if (this.state.listening) {
+            this.dictation.stop();
+            return;
+        }
+        this.dictationBase = this.state.input;
+        this.dictation.start();
+    }
+
+    onDictationError(code) {
+        const messages = {
+            "not-allowed": _t("El navegador no tiene permiso para usar el micrófono. Permítalo en la barra de direcciones y vuelva a intentarlo."),
+            "service-not-allowed": _t("El navegador no tiene permiso para usar el micrófono. Permítalo en la barra de direcciones y vuelva a intentarlo."),
+            "audio-capture": _t("No se encontró ningún micrófono."),
+            "no-speech": _t("No se escuchó nada. Pulse el micrófono y hable."),
+            network: _t("El servicio de voz del navegador no responde. Revise la conexión."),
+        };
+        this.notification.add(messages[code] || _t("No se pudo usar el dictado por voz."), {
+            type: code === "no-speech" ? "info" : "warning",
+        });
     }
 
     onKeydown(event) {
@@ -93,6 +152,8 @@ export class GanttAiPanel extends Component {
         if (!question || this.state.loading) {
             return;
         }
+        // Al enviar se deja de escuchar: lo que llegue después no es de esta pregunta.
+        this.dictation?.stop();
         const history = this.buildHistory();
         this.state.messages.push({ role: "user", text: question });
         this.state.input = "";

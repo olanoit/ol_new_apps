@@ -182,6 +182,10 @@ faq:
       bloqueada en el diagrama y el servidor rechaza cualquier cambio sobre ella.
 
 novedades:
+  - version: '20261129.21'
+    fecha: 29/11/2026
+    cambios:
+      - "La preferencia «proyectos del Gantt» de cada usuario (su última selección) pasa del módulo de backend a este, para que el sitio web también la use. No cambia nada para quien ya la tenía guardada."
   - version: '20261102.20'
     fecha: 02/11/2026
     cambios:

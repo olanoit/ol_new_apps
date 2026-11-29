@@ -230,6 +230,10 @@ faq:
       oficial y elija contra cuál comparar.
 
 novedades:
+  - version: '20261129.24'
+    fecha: 29/11/2026
+    cambios:
+      - "La preferencia de proyectos del usuario pasa al módulo base (la comparte con el sitio web); el Gantt se usa igual."
   - version: '20261128.23'
     fecha: 28/11/2026
     cambios:

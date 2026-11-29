@@ -178,6 +178,11 @@ faq:
       máximos de respuesta**. No hay cuota por usuario.
 
 novedades:
+  - version: '20261129.10'
+    fecha: 29/11/2026
+    cambios:
+      - "Dictado por voz: un micrófono en el asistente permite dictar la pregunta en lugar de escribirla; el texto aparece en el cuadro y se revisa antes de enviar."
+      - "Ajuste «Dictado por voz» (Privacidad) para apagarlo: la voz la transcribe el servicio de voz del navegador, no Odoo ni el proveedor de IA. Requiere un navegador con reconocimiento de voz (Chrome, Edge, Safari)."
   - version: '20261027.9'
     fecha: 27/10/2026
     cambios:

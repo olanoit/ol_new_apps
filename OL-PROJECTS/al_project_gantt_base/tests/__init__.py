@@ -8,3 +8,4 @@ from . import test_critical_path
 from . import test_baseline
 from . import test_export
 from . import test_review_fixes
+from . import test_default_projects

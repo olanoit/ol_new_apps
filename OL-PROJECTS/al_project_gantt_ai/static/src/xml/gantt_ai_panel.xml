@@ -115,14 +115,31 @@
 
             <footer class="algantt-ai-footer border-top p-2">
                 <textarea class="form-control form-control-sm" rows="2"
-                          t-ref="this.inputRef"
-                          placeholder="Pregunte algo sobre este cronograma…"
-                          t-att-value="this.state.input"
-                          t-att-disabled="this.state.loading"
-                          t-on-input="this.onInput"
-                          t-on-keydown="this.onKeydown"/>
-                <div class="d-flex align-items-center justify-content-between mt-1">
-                    <span class="text-muted algantt-ai-reason">Intro para enviar</span>
+                          t-ref="input"
+                          placeholder="Escriba o dicte su pregunta sobre este cronograma…"
+                          t-att-value="state.input"
+                          t-att-disabled="state.loading"
+                          t-on-input="onInput"
+                          t-on-keydown="onKeydown"/>
+                <div class="d-flex align-items-center gap-2 mt-1">
+                    <span class="text-muted algantt-ai-reason flex-grow-1">
+                        <t t-if="state.listening">
+                            <i class="fa fa-circle text-danger algantt-ai-rec me-1"/>Escuchando… hable y pulse Enviar
+                        </t>
+                        <t t-else="">Intro para enviar</t>
+                    </span>
+                    <!-- Dictado por voz: lo transcribe el navegador; aquí solo
+                         llega texto, que se revisa antes de enviar. -->
+                    <button type="button" class="btn btn-sm algantt-ai-mic"
+                            t-if="canDictate"
+                            t-att-class="state.listening ? 'btn-danger' : 'btn-outline-secondary'"
+                            t-att-title="micTitle"
+                            t-att-aria-label="micTitle"
+                            t-att-aria-pressed="state.listening ? 'true' : 'false'"
+                            t-att-disabled="state.loading"
+                            t-on-click="() => this.toggleDictation()">
+                        <i t-att-class="state.listening ? 'fa fa-stop' : 'fa fa-microphone'"/>
+                    </button>
                     <button type="button" class="btn btn-sm btn-primary"
                             t-att-disabled="this.state.loading or !this.state.input.trim()"
                             t-on-click="() => this.send()">

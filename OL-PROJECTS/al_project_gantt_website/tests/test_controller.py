@@ -99,6 +99,44 @@ class TestGanttWebsiteController(HttpCase):
         self.assertTrue(payload['meta']['editable'],
                         "El usuario tiene permiso de escritura sobre esa tarea")
 
+    def test_data_endpoint_opens_with_the_user_selection(self):
+        """Sin proyectos en la petición no se abren todos: se abre la última
+        selección del usuario (la misma preferencia que usa el backend)."""
+        other = self.env['project.project'].create({
+            'name': 'Otro proyecto web', 'privacy_visibility': 'employees',
+        })
+        self.env['project.task'].create({
+            'name': 'Tarea del otro', 'project_id': other.id,
+            'date_deadline': '2026-10-20 12:00:00',
+        })
+        self.authenticate('gantt.web.user', PASSWORD)
+        saved = self.make_jsonrpc_request('/gantt/projects', {
+            'project_ids': [self.project.id, 999999],
+        })
+        self.assertEqual(saved, [self.project.id], 'solo proyectos que existen y puede ver')
+        self.assertEqual(self.gantt_user.al_gantt_project_ids, self.project)
+        payload = self.make_jsonrpc_request('/gantt/data', {'project_ids': None, 'options': {}})
+        self.assertEqual([p['id'] for p in payload['projects']], [self.project.id])
+        # La barra sigue ofreciendo los demás proyectos visibles.
+        self.assertIn(other.id, [p['id'] for p in payload['available_projects']])
+
+    def test_projects_endpoint_denies_user_without_group(self):
+        self.authenticate('gantt.web.plain', PASSWORD)
+        body = self.url_open('/gantt/projects', json={
+            'jsonrpc': '2.0', 'method': 'call', 'params': {'project_ids': [self.project.id]},
+        }).json()
+        self.assertIn('error', body)
+        self.assertNotIn('result', body)
+        self.assertFalse(self.plain_user.al_gantt_project_ids)
+
+    def test_page_has_the_backend_tools(self):
+        """La página trae los mismos controles que el backend."""
+        self.authenticate('gantt.web.user', PASSWORD)
+        html = self.url_open('/gantt').text
+        for css_class in ('algantt-project-input', 'algantt-project-tags', 'algantt-search-clear',
+                          'algantt-search-count', 'algantt-empty'):
+            self.assertIn(css_class, html)
+
     def _post_data_endpoint(self):
         return self.url_open(
             '/gantt/data',

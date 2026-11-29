@@ -9,3 +9,4 @@ from . import gantt_calendar
 from . import gantt_export
 from . import gantt_report
 from . import project_project
+from . import res_users
