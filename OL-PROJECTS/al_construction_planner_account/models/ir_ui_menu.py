@@ -25,6 +25,9 @@ def _any(*flags):
 MENU_RULES = {
     M + 'menu_accrual_closing': _any('approve_closing', 'see_entries'),
     M + 'menu_planner_costs_closing': _any('approve_closing', 'see_entries'),
+    M + 'menu_accrual_approvals': _any('approve_tareo', 'approve_consumption', 'approve_change'),
+    M + 'menu_planner_costs_approvals': _any('approve_tareo', 'approve_consumption',
+                                            'approve_change'),
     M + 'menu_accrual_query': _any('see_qty', 'see_cost'),
     M + 'menu_planner_costs_query': _any('see_qty', 'see_cost'),
     M + 'menu_accrual_reports': _any('see_cost', 'see_entries', 'approve_closing'),

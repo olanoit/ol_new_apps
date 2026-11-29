@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_tareaje_apply_wizard_form" model="ir.ui.view">
+        <field name="name">construction.tareaje.apply.wizard.form</field>
+        <field name="model">construction.tareaje.apply.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <div class="alert alert-warning" role="alert">
+                    Hay personas con tareos de obra sin aprobar en el rango. Puede aplicar el tareaje igual para no detener el pago, con motivo.
+                </div>
+                <group>
+                    <field name="timesheet_names" nolabel="1" colspan="2"/>
+                    <field name="reason" required="1" placeholder="Por qué se aplica sin el tareo de obra aprobado…"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Aplicar igual" class="btn-primary"/>
+                    <button special="cancel" string="Cancelar"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="construction_timesheet_return_wizard_form" model="ir.ui.view">
+        <field name="name">construction.timesheet.return.wizard.form</field>
+        <field name="model">construction.timesheet.return.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="timesheet_ids" widget="many2many_tags" readonly="1"/>
+                    <field name="reason" required="1" placeholder="Qué debe revisar el residente…"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" type="object" string="Devolver" class="btn-primary"/>
+                    <button special="cancel" string="Cancelar"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

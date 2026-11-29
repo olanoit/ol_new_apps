@@ -5,4 +5,5 @@ from . import accrual_scope
 from . import accrual_period
 from . import accrual_progress
 from . import accrual_home
+from . import account_move
 from . import ir_ui_menu

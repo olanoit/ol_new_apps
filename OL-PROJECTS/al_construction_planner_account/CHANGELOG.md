@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.5 — 29/11/2026
+
+- Entrega 2: diario del cierre del devengado, asientos con su periodo y origen, reversión automática el primer día del mes siguiente y sección «Aprobaciones de obra» del menú.
+
 ## 20261129.4 — 29/11/2026
 
 - Inicio: «Por hacer (míos)» muestra solo los pendientes que la persona puede abrir (el contador ya no ve los avances por validar).

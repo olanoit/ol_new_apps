@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="rule_site_timesheet_company" model="ir.rule">
+        <field name="name">Tareo de obra: compañías del usuario</field>
+        <field name="model_id" ref="model_construction_site_timesheet"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_site_timesheet_line_company" model="ir.rule">
+        <field name="name">Día del tareo de obra: compañías del usuario</field>
+        <field name="model_id" ref="model_construction_site_timesheet_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_accrual_labor_company" model="ir.rule">
+        <field name="name">Costo de personal: compañías del usuario</field>
+        <field name="model_id" ref="model_construction_accrual_labor"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_accrual_labor_line_company" model="ir.rule">
+        <field name="name">Costo de personal por obra: compañías del usuario</field>
+        <field name="model_id" ref="model_construction_accrual_labor_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_job_treatment_company" model="ir.rule">
+        <field name="name">Tratamiento por puesto: compañías del usuario</field>
+        <field name="model_id" ref="model_construction_accrual_job_treatment"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

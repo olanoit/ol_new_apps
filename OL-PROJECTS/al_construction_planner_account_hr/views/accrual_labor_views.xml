@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_accrual_labor_form" model="ir.ui.view">
+        <field name="name">construction.accrual.labor.form</field>
+        <field name="model">construction.accrual.labor</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0" edit="0">
+                <header>
+                    <button name="action_compute" type="object" string="Calcular" invisible="state != 'draft'"/>
+                    <button name="action_publish" type="object" string="Publicar" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_draft" type="object" string="Volver a borrador" invisible="state != 'posted'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1>Costo de personal · <field name="name" readonly="1" class="oe_inline"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="period_id"/>
+                            <field name="cutoff_date"/>
+                            <field name="distribution_base"/>
+                        </group>
+                        <group>
+                            <field name="amount_approved"/>
+                            <field name="amount_calculated" decoration-warning="amount_calculated &gt; 0"/>
+                            <field name="amount_distribution"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Personal por asistencia" name="attendance">
+                            <field name="line_ids">
+                                <list decoration-warning="unassigned_hours &gt; 0">
+                                    <field name="employee_id"/>
+                                    <field name="job_id"/>
+                                    <field name="project_id"/>
+                                    <field name="hours_approved" sum="Total"/>
+                                    <field name="hours_calculated" sum="Total" decoration-warning="hours_calculated &gt; 0"/>
+                                    <field name="cost_hour"/>
+                                    <field name="cost_source" optional="show"/>
+                                    <field name="crew_hours"/>
+                                    <field name="earned_hours"/>
+                                    <field name="unassigned_hours"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                                <form>
+                                    <group>
+                                        <group>
+                                            <field name="employee_id"/>
+                                            <field name="project_id"/>
+                                            <field name="cost_hour"/>
+                                            <field name="cost_source"/>
+                                        </group>
+                                        <group>
+                                            <field name="hours_approved"/>
+                                            <field name="hours_calculated"/>
+                                            <field name="amount"/>
+                                            <field name="currency_id" invisible="1"/>
+                                        </group>
+                                    </group>
+                                    <field name="partida_ids">
+                                        <list>
+                                            <field name="task_id"/>
+                                            <field name="plan_line_id"/>
+                                            <field name="source"/>
+                                            <field name="hours" sum="Total"/>
+                                            <field name="amount" sum="Total"/>
+                                            <field name="currency_id" column_invisible="1"/>
+                                        </list>
+                                    </field>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Personal por distribución" name="distribution">
+                            <field name="distribution_ids">
+                                <list>
+                                    <field name="project_id"/>
+                                    <field name="base_value"/>
+                                    <field name="share" widget="percentage"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Asientos" name="moves" invisible="not move_ids">
+                            <field name="move_ids"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="construction_accrual_job_treatment_list" model="ir.ui.view">
+        <field name="name">construction.accrual.job.treatment.list</field>
+        <field name="model">construction.accrual.job.treatment</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="job_id"/>
+                <field name="treatment"/>
+                <field name="company_id" groups="base.group_multi_company" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_construction_accrual_job_treatment" model="ir.actions.act_window">
+        <field name="name">Tratamiento del costo por puesto</field>
+        <field name="res_model">construction.accrual.job.treatment</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin filas, quien marca en una obra va «Por asistencia»</p>
+        </field>
+    </record>
+
+    <record id="construction_accrual_fixed_share_list" model="ir.ui.view">
+        <field name="name">construction.accrual.fixed.share.list</field>
+        <field name="model">construction.accrual.fixed.share</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="project_id" domain="[('is_construction_site', '=', True)]"/>
+                <field name="percent"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_construction_accrual_fixed_share" model="ir.actions.act_window">
+        <field name="name">Porcentaje fijo por obra</field>
+        <field name="res_model">construction.accrual.fixed.share</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>
