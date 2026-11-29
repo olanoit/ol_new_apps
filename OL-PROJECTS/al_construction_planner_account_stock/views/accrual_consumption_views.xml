@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_accrual_consumption_list" model="ir.ui.view">
+        <field name="name">construction.accrual.consumption.list</field>
+        <field name="model">construction.accrual.consumption</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0">
+                <header>
+                    <button name="action_approve" type="object" string="Aprobar" class="btn-primary"/>
+                    <button name="action_open_return" type="object" string="Devolver al residente"/>
+                    <button name="action_request_count" type="object" string="Pedir conteo físico"/>
+                </header>
+                <field name="project_id"/>
+                <field name="period_id"/>
+                <field name="amount_planned" sum="Total"/>
+                <field name="amount_calculated" sum="Total"/>
+                <field name="amount_reported" sum="Total"/>
+                <field name="amount_difference" sum="Total" decoration-warning="amount_difference != 0"/>
+                <field name="count_requested" string="Conteo"/>
+                <field name="change_count"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-warning="state == 'to_approve'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="construction_accrual_consumption_form" model="ir.ui.view">
+        <field name="name">construction.accrual.consumption.form</field>
+        <field name="model">construction.accrual.consumption</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0" edit="0">
+                <header>
+                    <button name="action_approve" type="object" string="Aprobar" class="btn-primary" invisible="state != 'to_approve' or not can_review"/>
+                    <button name="action_open_return" type="object" string="Devolver al residente" invisible="state not in ('to_approve', 'approved')"/>
+                    <button name="action_request_count" type="object" string="Pedir conteo físico" invisible="state != 'draft' or count_requested"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,to_approve,approved"/>
+                </header>
+                <field name="can_review" invisible="1"/>
+                <field name="need_validation" invisible="1"/>
+                <field name="validation_status" invisible="1"/>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not conformity_warning">
+                    Este reemplazo no tiene la conformidad del cliente. Puede aprobarlo: la gerencia recibirá un aviso.
+                </div>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="project_id"/>
+                            <field name="period_id"/>
+                            <field name="cutoff_date"/>
+                            <field name="location_id"/>
+                            <field name="consumption_location_id"/>
+                            <field name="tolerance"/>
+                        </group>
+                        <group>
+                            <field name="amount_planned"/>
+                            <field name="amount_calculated"/>
+                            <field name="amount_reported"/>
+                            <field name="amount_difference" decoration-warning="amount_difference != 0"/>
+                            <field name="sent_by_id" invisible="not sent_by_id"/>
+                            <field name="return_reason" invisible="not return_reason"/>
+                            <field name="picking_id" invisible="not picking_id"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="count_requested" invisible="1"/>
+                            <field name="conformity_warning" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Materiales por partida" name="lines">
+                            <field name="line_ids">
+                                <list decoration-warning="over_tolerance" decoration-muted="unplanned and treatment == 'foreign'">
+                                    <field name="task_id"/>
+                                    <field name="product_id"/>
+                                    <field name="uom_id" optional="show"/>
+                                    <field name="qty_planned"/>
+                                    <field name="progress" widget="percentage"/>
+                                    <field name="qty_previous" optional="show"/>
+                                    <field name="qty_calculated"/>
+                                    <field name="qty_reported"/>
+                                    <field name="difference"/>
+                                    <field name="difference_pct" optional="hide"/>
+                                    <field name="reason"/>
+                                    <field name="qty_counted" optional="hide"/>
+                                    <field name="qty_by_count" optional="hide"/>
+                                    <field name="amount_reported" sum="Total"/>
+                                    <field name="unplanned" optional="show"/>
+                                    <field name="treatment" optional="show"/>
+                                    <field name="replaced_plan_line_id" optional="hide"/>
+                                    <field name="change_id" optional="show"/>
+                                    <field name="over_tolerance" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Cambios de material" name="changes" invisible="not change_ids">
+                            <field name="change_ids"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="construction_accrual_consumption_search" model="ir.ui.view">
+        <field name="name">construction.accrual.consumption.search</field>
+        <field name="model">construction.accrual.consumption</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="project_id"/>
+                <field name="period_id"/>
+                <filter name="to_review_me" string="Por aprobar: yo" domain="[('reviewer_ids', 'in', uid), ('state', '=', 'to_approve')]"/>
+                <filter name="draft" string="Con el residente" domain="[('state', '=', 'draft')]"/>
+                <filter name="approved" string="Aprobados" domain="[('state', '=', 'approved')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_construction_accrual_consumption" model="ir.actions.server">
+        <field name="name">Consumos de obra</field>
+        <field name="model_id" ref="model_construction_accrual_consumption"/>
+        <field name="state">code</field>
+        <field name="code">action = model.action_accrual_open_list()</field>
+    </record>
+
+    <!-- Casilla «Pactado con el cliente» en la línea de material del plan. -->
+    <record id="construction_resource_plan_line_list_client_agreed" model="ir.ui.view">
+        <field name="name">construction.resource.plan.line.list.client.agreed</field>
+        <field name="model">construction.resource.plan.line</field>
+        <field name="inherit_id" ref="al_construction_planner.construction_resource_plan_line_view_list"/>
+        <field name="arch" type="xml">
+            <field name="product_id" position="after">
+                <field name="construction_client_agreed" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Aviso de conformidad en el cambio de obra. -->
+    <record id="construction_change_order_form_conformity" model="ir.ui.view">
+        <field name="name">construction.change.order.form.conformity</field>
+        <field name="model">construction.change.order</field>
+        <field name="inherit_id" ref="al_construction_planner_sale.view_construction_change_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <field name="construction_conformity_warning" invisible="1"/>
+                <div class="alert alert-warning mb-0" role="alert" invisible="not construction_conformity_warning or state != 'draft'">
+                    Este reemplazo no tiene la conformidad del cliente.
+                </div>
+                <div class="alert alert-info mb-0" role="alert" invisible="not construction_without_conformity">
+                    Aprobado sin conformidad del cliente.
+                </div>
+            </xpath>
+            <xpath expr="//sheet/group/group[1]" position="inside">
+                <field name="construction_consumption_id" invisible="not construction_consumption_id"/>
+                <field name="construction_without_conformity" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="res_config_settings_view_form_accrual_stock" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.construction.accrual.stock</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="al_construction_planner_account.res_config_settings_view_form_accrual"/>
+        <field name="arch" type="xml">
+            <setting id="construction_accrual_journal" position="after">
+                <setting id="construction_consumption_settings" help="Tolerancia del consumo reportado frente al calculado y ubicación de consumo por defecto de las obras.">
+                    <div class="row"><label for="construction_consumption_tolerance" class="col-lg-5"/><field name="construction_consumption_tolerance"/></div>
+                    <div class="row"><label for="construction_consumption_location_id" class="col-lg-5"/><field name="construction_consumption_location_id" options="{'no_create': True}"/></div>
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>

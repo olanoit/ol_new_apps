@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_accrual_consumption" name="Consumos de obra" sequence="20"
+              parent="al_construction_planner_account.menu_accrual_approvals"
+              action="action_construction_accrual_consumption"/>
+    <menuitem id="menu_planner_costs_consumption" name="Consumos de obra" sequence="20"
+              parent="al_construction_planner_account.menu_planner_costs_approvals"
+              action="action_construction_accrual_consumption"/>
+</odoo>

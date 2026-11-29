@@ -1,0 +1,12 @@
+Historial de cambios — Costos de obra: consumo de materiales (AL)
+=================================================================
+
+Una entrada por versión publicada, la más reciente arriba; el número es
+el `version` de `__manifest__.py` (`AAAAMMDD.N`).
+
+Generado desde `docs/fichas/al_construction_planner_account_stock.yml` (sección `novedades`) con
+`python3 scripts/gen_changelog.py`: no editar a mano.
+
+## 20261129.1 — 29/11/2026
+
+- Puente nuevo (paquete 9, entrega 2, CR-76): reporte de consumo de obra con calculado, reportado, conteo físico, material sin partida, cambio de material y movimientos a la ubicación de consumo.

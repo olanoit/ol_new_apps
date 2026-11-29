@@ -1,0 +1,42 @@
+titulo: 'Costos de obra: consumo de materiales'
+subtitulo: Cada obra declara cuánto material consumió cada partida, parte de lo que calcula el
+  sistema con el avance y llega a la contabilidad con la analítica de la partida.
+categoria: Construcción · Proyectos
+etiquetas:
+- Consumo de obra
+- Inventario
+- Cambio de material
+- Cierre del devengado
+destacados:
+- icono: 📦
+  titulo: Consumo calculado
+  texto: Avance al corte por lo planificado menos lo ya consumido, limitado por el saldo de la
+    obra y sin el material dañado ni el suministro del cliente.
+- icono: ✍️
+  titulo: El residente corrige
+  texto: Parte del calculado y solo corrige lo distinto, con motivo si pasa la tolerancia;
+    clasifica el material sin partida como reemplazo, complemento o ajeno a la obra.
+- icono: ✅
+  titulo: Coordinador y gerencia
+  texto: Aprueban varios reportes a la vez; al aprobarse, el material pasa a la ubicación de
+    consumo con fecha de corte y lo costea el cierre periódico de la localización.
+- icono: 🤝
+  titulo: Pactado con el cliente
+  texto: Un reemplazo de material pactado sin la conformidad del cliente avisa a quien aprueba y
+    a la gerencia, sin impedir la aprobación.
+configuracion:
+- En Ajustes › Planificación de obra › Cierre del devengado, la tolerancia y la ubicación de
+  consumo por defecto (de consumo de la localización, con cuenta de valoración).
+- Los aprobadores están en las reglas de la validación por niveles; para una sola etapa se
+  archiva una de las dos reglas.
+requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
+  `al_construction_portal` y `al_l10n_pe_stock_consumption`. Licencia LGPL-3.
+novedades:
+- version: '20261129.1'
+  fecha: 29/11/2026
+  cambios:
+  - "Puente nuevo (paquete 9, entrega 2, CR-76): reporte de consumo de obra con calculado, reportado, conteo físico, material sin partida, cambio de material y movimientos a la ubicación de consumo."
+relacionados:
+- al_construction_planner_account
+- al_construction_portal
+- al_l10n_pe_stock_consumption
