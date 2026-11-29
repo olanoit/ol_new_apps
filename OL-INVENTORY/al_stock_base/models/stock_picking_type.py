@@ -44,6 +44,7 @@ class StockPickingType(models.Model):
         arch, view = super()._get_view(view_id, view_type, **options)
         if view_type != 'kanban' or arch.get('js_class') != 'stock_dashboard_kanban':
             return arch, view
+        self._al_overview_button_to_corner(arch)
         style, graph, width = self.env.user._al_stock_overview_options()
         if style == 'compact':
             arch.set('class', ' '.join(filter(None, [
@@ -63,3 +64,30 @@ class StockPickingType(models.Model):
                     if label in OVERVIEW_LABELS_ES:
                         setattr(node, attr, value.replace(label, OVERVIEW_LABELS_ES[label]))
         return arch, view
+
+    @api.model
+    def _al_overview_button_to_corner(self, arch):
+        """El botón de la tarjeta («Abrir», «N por procesar») sube a la esquina
+        superior derecha, junto al nombre: una cabecera con el nombre y el
+        almacén a la izquierda y el botón a la derecha. Vale para todas las
+        tarjetas (stock, mrp y repair arman cada uno la suya)."""
+        for row in arch.xpath(
+                "//templates//div[contains(concat(' ', normalize-space(@class), ' '), ' row ')]"
+                "[div[1][.//button] and div[contains(@class, 'stock-overview-links')]]"):
+            card = row.getparent()
+            button_col = row[0]
+            position = list(card).index(row)
+            if not position:
+                continue
+            head = card.makeelement('div', {
+                'class': 'o_al_overview_head d-flex align-items-start justify-content-between gap-2'})
+            title = card.makeelement('div', {'class': 'o_al_overview_title flex-grow-1'})
+            for node in list(card)[:position]:
+                title.append(node)
+            head.append(title)
+            button_col.set('class', 'o_al_overview_open flex-shrink-0 d-flex gap-1')
+            # La fila solo se pinta fuera del modo de selección; el botón, igual.
+            if row.get('t-if'):
+                button_col.set('t-if', row.get('t-if'))
+            head.append(button_col)
+            card.insert(0, head)
