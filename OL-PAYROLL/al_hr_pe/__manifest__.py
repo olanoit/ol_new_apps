@@ -30,7 +30,7 @@ cero códigos hardcodeados (ver plan §5).
     'category': 'OL-PAYROLL/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_hr_pe/static/description/icon.png',
-    'version': '20261027.36',
+    'version': '20261129.37',
     'license': 'OPL-1',
     'depends': [
         'hr_payroll',
@@ -64,6 +64,7 @@ cero códigos hardcodeados (ver plan §5).
         'data/l10n_pe.hr.education.career.csv',
         'data/hr_dependent_data.xml',
         'data/ir_cron_data.xml',
+        'data/hr_payroll_note_data.xml',
         # Antes que nada: define el menú «Perú» y sus grupos, de los que
         # cuelgan los menús declarados en los demás archivos.
         'views/menus.xml',
