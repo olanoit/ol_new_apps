@@ -10,11 +10,11 @@ PHOTO = (b'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAE'
 FEATURE = 'al_construction_planner_account.group_planner_feature_accrual'
 
 
-class AccrualCommon(TransactionCase):
+class AccrualFixture:
+    """Datos comunes a las pruebas de servidor y de pantalla."""
 
     @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
+    def _accrual_setup(cls):
         cls.env['tier.definition'].search(
             [('model', '=', 'construction.resource.plan')]).active = False
         cls.company = cls.env.company
@@ -124,3 +124,11 @@ class AccrualCommon(TransactionCase):
         if validate:
             progress.with_user(self.validator).action_validate()
         return progress
+
+
+class AccrualCommon(AccrualFixture, TransactionCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._accrual_setup()

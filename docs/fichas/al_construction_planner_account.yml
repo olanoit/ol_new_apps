@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261129.3'
+  fecha: 29/11/2026
+  cambios:
+  - "Inicio: el avance y el margen se muestran en porcentaje con el formato de Odoo 19; antes la pantalla fallaba en cuanto había una obra en el cierre."
 - version: '20261129.2'
   fecha: 29/11/2026
   cambios:
