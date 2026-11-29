@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.37 — 29/11/2026
+
+- Tablero de Nómina: en las compañías peruanas, la nota de bienvenida (antes la de Odoo, en inglés) explica en español el tablero, la planilla del mes paso a paso y dónde está cada parte de la localización; solo menciona los módulos instalados.
+- Al actualizar, la nota de bienvenida que nadie editó se reemplaza sola; una nota con texto propio no se toca.
+
 ## 20261101.45 — 01/11/2026
 
 - Practicantes: la subvención adicional ya no entra en la renta de 5ta. La Ley 28518 (art. 47) prohíbe cualquier retención al beneficiario.

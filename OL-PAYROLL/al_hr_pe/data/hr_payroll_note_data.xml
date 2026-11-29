@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Nota del tablero de Nómina para las compañías peruanas. Reemplaza a la
+         nota de bienvenida de Odoo (en inglés): explica el tablero y dónde
+         está cada parte de la localización. `modules` trae los módulos de la
+         suite instalados: cada bloque solo aparece si su módulo está. -->
+    <template id="hr_payroll_note_pe_content">
+        <p><i class="fa fa-money" aria-hidden="true" style="font-size: 80px;"></i></p>
+        <h1><span class="h1-fs"><strong>Planilla Perú</strong></span></h1>
+        <p>Desde aquí se administra la <strong>planilla</strong> de la compañía con la localización peruana:
+            reglas salariales con los códigos de SUNAT, aportes a la AFP, la ONP y EsSalud, y los archivos
+            para el PLAME, AFPNet y el T-Registro.</p>
+        <p><br/></p>
+        <p><strong><span class="h3-fs">Este tablero</span></strong></p>
+        <hr></hr>
+        <ul>
+            <li><strong>Advertencias</strong>: avisos que llevan a los registros con datos por corregir.</li>
+            <li><strong>Lotes</strong>: los grupos de recibos de nómina y su avance.</li>
+            <li><strong>Costo del empleador</strong>: los importes de cada pago, por mes o por año.</li>
+            <li><strong>Empleados</strong>: cuántos contratos están vigentes.</li>
+            <li><strong>Notas</strong>: puede crear las que necesite, como esta, y editarlas.</li>
+        </ul>
+        <h3><strong>La planilla del mes, paso a paso</strong></h3>
+        <hr></hr>
+        <ol>
+            <li><strong>Empleados</strong>: en la ficha y su contrato van el régimen laboral, la afiliación
+                (AFP con su CUSPP y tipo de comisión, u ONP), los derechohabientes y los datos del T-Registro.</li>
+            <li><strong>Entradas de trabajo</strong>: los días trabajados y las <em>Suspensiones de labores</em>
+                (tabla 21 de SUNAT)<t t-if="modules.get('al_hr_pe_attendance')">; en <em>Asistencia</em>, el
+                registro de asistencia, el tareaje, las horas extra y el régimen atípico</t>.</li>
+            <li><strong>Recibos de nómina</strong>: calcule los recibos por lote. Desde el lote se descargan los
+                archivos del <strong>PLAME</strong> (remuneraciones, jornada, suspensiones y otras condiciones) y
+                la plantilla de <strong>AFPNet</strong>.</li>
+            <li t-if="modules.get('al_hr_pe_benefits')"><strong>Beneficios sociales</strong>: CTS, gratificaciones,
+                liquidaciones, vacaciones y su récord, adelantos y préstamos, quincena, subsidios, utilidades,
+                renta de quinta categoría y provisiones.</li>
+            <li t-if="modules.get('al_hr_pe_reports') or modules.get('al_hr_pe_account')"><strong>Pagos y contabilidad</strong>
+                (en <em>Recibos de nómina</em>):
+                <t t-if="modules.get('al_hr_pe_reports')">archivos de pago masivo para el banco</t>
+                <t t-if="modules.get('al_hr_pe_reports') and modules.get('al_hr_pe_account')"> y </t>
+                <t t-if="modules.get('al_hr_pe_account')">asiento contable de la planilla y de los beneficios, con distribución por centro de costo</t>.</li>
+            <li t-if="modules.get('al_hr_pe_reports')"><strong>Documentos</strong>: boleta de pago, certificados
+                y contratos, listos para imprimir o enviar.</li>
+        </ol>
+        <h3><strong>Configuración</strong></h3>
+        <hr></hr>
+        <ul>
+            <li><strong>Parámetros</strong>: configuración principal de la compañía, periodos, UIT y RMV.</li>
+            <li><strong>Seguridad social</strong>: afiliaciones (AFP/ONP) con sus tasas, seguros sociales y aportes.</li>
+            <li><strong>Catálogos SUNAT</strong>: las tablas del T-Registro y del PLAME (tipos de trabajador,
+                regímenes laborales, ocupaciones, motivos de baja…).</li>
+            <li t-if="modules.get('al_hr_pe_construction')"><strong>Construcción civil</strong>: tablas salariales
+                del convenio, categorías, bonificaciones (BUC, BAE y otras), CONAFOVICER y obras.</li>
+            <li t-if="modules.get('al_hr_pe_public_holidays')"><strong>Feriados de Perú</strong>: el calendario de
+                feriados nacionales, que se aplica a los horarios de trabajo.</li>
+            <li t-if="modules.get('al_hr_pe_import')"><strong>Importar desde Excel</strong>: carga masiva de
+                empleados, contratos y novedades, con el detalle de errores por fila.</li>
+        </ul>
+        <p><span class="o_small-fs">En <em>Ajustes ▸ Nómina</em> están las opciones de la localización peruana,
+            entre ellas las tasas y entidades del SCTR.</span></p>
+    </template>
+</odoo>
