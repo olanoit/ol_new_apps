@@ -11,7 +11,7 @@
 import { Component, onWillStart, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
-import { formatFloat, formatPercentage } from "@web/core/utils/numbers";
+import { formatFloat } from "@web/core/utils/numbers";
 import { formatDate, deserializeDate } from "@web/core/l10n/dates";
 
 const HOME = "construction.accrual.home";
@@ -38,7 +38,7 @@ export class ConstructionAccrualHome extends Component {
     pct(value) {
         return value === null || value === undefined || value === false
             ? "—"
-            : formatPercentage(value, { digits: [false, 2] });
+            : `${formatFloat(value * 100, { digits: [false, 2] })} %`;
     }
 
     amount(value) {

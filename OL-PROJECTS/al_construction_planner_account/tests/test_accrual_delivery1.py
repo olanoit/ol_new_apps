@@ -7,7 +7,7 @@ from datetime import date
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import HttpCase, tagged
 
-from .common import FEATURE, AccrualCommon
+from .common import FEATURE, AccrualCommon, AccrualFixture
 
 
 @tagged('post_install', '-at_install')
@@ -231,22 +231,20 @@ class TestAccrualIsolation(AccrualCommon):
 
 
 @tagged('post_install', '-at_install')
-class TestAccrualTour(HttpCase):
-    """Prueba de pantalla: Inicio y periodo con un contador sin derechos de
-    administrador."""
+class TestAccrualTour(AccrualFixture, HttpCase):
+    """Prueba de pantalla: Inicio (con una obra en ejecución) y periodo, con
+    un contador sin derechos de administrador."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls._accrual_setup()
 
     def test_tour_home_and_period(self):
-        env = self.env
-        env.ref('base.group_user').sudo()._apply_group(env.ref(FEATURE))
-        company = env.company
-        job = env['hr.job'].create({'name': 'Contador tour (test)', 'company_id': company.id})
-        from odoo.tests import new_test_user
-        user = new_test_user(env, 'zz_tour_contador', name='Contador tour (test)',
-                             groups='base.group_user,account.group_account_invoice')
-        env['hr.employee'].create({'name': user.name, 'user_id': user.id, 'job_id': job.id,
-                                   'company_id': company.id})
-        env['construction.accrual.scope'].create({
-            'job_id': job.id, 'sites': 'all', 'see_cost': True, 'see_sale': True,
-            'approve_closing': True})
+        site, partidas = self._make_site('ZZ-TOUR (test)', [('Tabique', 1000.0, 10.0)],
+                                         overhead=200.0)
+        self._report(partidas['Tabique'], 4, date(2026, 11, 10))
+        period = self.env['construction.accrual.period']._accrual_current(self.company)
+        period.with_user(self.accountant).action_compute_progress()
         self.start_tour('/odoo/action-al_construction_planner_account.action_construction_accrual_home',
-                        'al_construction_planner_account_home', login='zz_tour_contador')
+                        'al_construction_planner_account_home', login='zz_contador')

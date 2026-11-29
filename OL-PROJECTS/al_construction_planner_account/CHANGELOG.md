@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261129.3 — 29/11/2026
+
+- Inicio: el avance y el margen se muestran en porcentaje con el formato de Odoo 19; antes la pantalla fallaba en cuanto había una obra en el cierre.
+
 ## 20261129.2 — 29/11/2026
 
 - Entran al cierre las obras sin compañía, con la compañía de su orden de venta del contrato (la compañía del proyecto es opcional en Odoo 19). El Inicio dice cuándo no hay obras para el cierre.
