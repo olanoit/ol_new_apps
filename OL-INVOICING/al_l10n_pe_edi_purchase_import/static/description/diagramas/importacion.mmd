@@ -1,0 +1,17 @@
+flowchart TD
+  A[XML, ZIP o PDF del proveedor] --> B{¿ZIP?}
+  B -- Sí --> C[Se abre: XML del comprobante<br/>y CDR, que se ignora]
+  B -- No --> D{¿XML UBL de SUNAT?}
+  C --> D
+  D -- No --> E[Lector genérico de Odoo]
+  D -- Sí --> F{¿Emitido al RUC<br/>de la compañía?}
+  F -- No --> G[Borrador vacío con el motivo<br/>en el historial]
+  F -- Sí --> H{¿Ya registrado?}
+  H -- Sí --> G
+  H -- No --> I[Proveedor, tipo y serie-número,<br/>líneas e impuestos por código SUNAT]
+  I --> J[Detracción, documento que modifica,<br/>descuentos globales e ICBPER]
+  J --> K{¿Total e IGV<br/>como el XML?}
+  K -- No --> L[Aviso en el historial]
+  K -- Sí --> M[Comprobante en borrador]
+  L --> M
+  M --> N[Validación en SUNAT<br/>si hay credenciales]

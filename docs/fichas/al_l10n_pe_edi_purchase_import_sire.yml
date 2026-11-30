@@ -18,6 +18,56 @@ destacados:
     titulo: RUC sin contacto
     texto: >-
       Los proveedores que aún no están en Odoo se informan aparte.
+  - icono: "⟳"
+    titulo: Sin repetir
+    texto: >-
+      Si el proveedor ya tiene la actividad del periodo, no se crea otra.
+
+contexto:
+  titulo: El problema que resuelve
+  texto: >-
+    Al comparar el periodo del Registro de Compras Electrónico, el SIRE
+    muestra comprobantes que SUNAT tiene y Odoo no. Registrarlos exige pedir
+    el comprobante a cada proveedor.
+
+
+    Con este puente, un botón deja la tarea a cada proveedor con su lista, y
+    cuando el XML llega al correo del diario de compras, la importación de XML
+    crea el comprobante.
+  nota: >-
+    Se instala solo cuando están el SIRE y la importación de comprobantes
+    desde el XML.
+
+flujos:
+  - id: pedir_xml
+    titulo: De la comparación al XML
+    mermaid: |
+      flowchart TD
+        A[Periodo del RCE comparado] --> B[Líneas «Solo en SIRE»<br/>tipos 01, 03, 07 y 08, no anuladas]
+        B --> C[Pedir XML a proveedores]
+        C --> D{¿El RUC tiene<br/>contacto en Odoo?}
+        D -- No --> E[Se informa en el aviso]
+        D -- Sí --> F{¿Ya tiene la actividad<br/>del periodo?}
+        F -- Sí --> G[Se omite]
+        F -- No --> H[Actividad con la lista<br/>y el correo del diario]
+        H --> I[El proveedor envía el XML<br/>y se crea el comprobante]
+
+pasos:
+  - titulo: Pedir el XML
+    ruta: Perú ▸ SUNAT ▸ SIRE ▸ Compras (RCE) ▸ Pedir XML a proveedores
+    texto: >-
+      El botón aparece cuando el periodo tiene comprobantes «Solo en SIRE».
+      Deja una actividad **Por hacer** en cada proveedor, asignada a quien la
+      pide, con tipo, serie-número, fecha, moneda y total de cada comprobante.
+    puntos:
+      - Si el diario de compras no tiene alias de correo, el aviso pide configurarlo.
+      - El aviso lista hasta 15 RUC que no tienen contacto en Odoo.
+
+configuracion:
+  - "Instale el SIRE y la importación de comprobantes desde el XML: el puente se instala solo."
+  - Configure el alias de correo del diario de compras.
+
+relacionados: [al_l10n_pe_edi_purchase_import, al_l10n_pe_sire]
 
 novedades:
   - version: '20261129.1'

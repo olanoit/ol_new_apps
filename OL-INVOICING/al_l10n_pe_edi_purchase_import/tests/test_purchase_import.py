@@ -217,6 +217,53 @@ class TestPurchaseImport(TransactionCase):
         groups = move._group_files_data_into_groups_of_mixed_types(valid)
         self.assertEqual(len(groups), 1)
 
+    def _product(self, name, **vals):
+        return self.env['product.product'].create({
+            'name': name, 'company_id': self.company.id, **vals})
+
+    def test_supplier_code_is_not_our_reference(self):
+        """TOR-100 es el código del proveedor: no elige nuestro producto con
+        esa referencia interna."""
+        self._product('Otro producto propio', default_code='TOR-100')
+        move = self._import('factura_gravada.xml')
+        line = move.invoice_line_ids.filtered(lambda l: l.name == 'CAJA DE TORNILLOS 100 UND')
+        self.assertFalse(line.product_id)
+        self.assertEqual(line.l10n_pe_supplier_product_code, 'TOR-100')
+
+    def test_supplier_code_is_learned_on_post(self):
+        """Al publicar se guarda el código del proveedor y el siguiente XML
+        elige el mismo producto."""
+        screws = self._product('Tornillo autorroscante x100')
+        move = self._import('factura_gravada.xml')
+        line = move.invoice_line_ids.filtered(lambda l: l.name == 'CAJA DE TORNILLOS 100 UND')
+        line.product_id = screws
+        line.tax_ids = self._tax('1000')
+        move.action_post()
+        seller = screws.seller_ids.filtered(lambda s: s.product_code == 'TOR-100')
+        self.assertEqual(seller.partner_id, move.commercial_partner_id)
+        self.assertEqual(seller.company_id, self.company)
+
+        xml = self._xml('factura_gravada.xml').replace(b'<cbc:ID>F001-123</cbc:ID>',
+                                                        b'<cbc:ID>F001-124</cbc:ID>')
+        second = self._import_attachments(self._attachment('f124.xml', xml))
+        line2 = second.invoice_line_ids.filtered(lambda l: l.name == 'CAJA DE TORNILLOS 100 UND')
+        self.assertEqual(line2.product_id, screws)
+
+    def test_supplier_code_conflict_is_reported(self):
+        """Si el código ya apunta a otro producto, no se cambia: queda el aviso."""
+        screws = self._product('Tornillo autorroscante x100')
+        other = self._product('Tornillo de madera x100')
+        move = self._import('factura_gravada.xml')
+        self.env['product.supplierinfo'].create({
+            'partner_id': move.commercial_partner_id.id, 'product_tmpl_id': other.product_tmpl_id.id,
+            'product_code': 'TOR-100', 'company_id': self.company.id})
+        line = move.invoice_line_ids.filtered(lambda l: l.name == 'CAJA DE TORNILLOS 100 UND')
+        line.product_id = screws
+        line.tax_ids = self._tax('1000')
+        move.action_post()
+        self.assertFalse(screws.seller_ids)
+        self.assertIn('ya está asociado', self._chatter(move))
+
     def test_wrong_tax_is_not_hidden(self):
         """Una diferencia de IGV que no es redondeo no se corrige: queda el aviso."""
         xml = self._xml('factura_detraccion.xml').replace(

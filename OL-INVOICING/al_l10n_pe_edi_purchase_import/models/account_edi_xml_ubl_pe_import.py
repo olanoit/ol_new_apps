@@ -273,12 +273,36 @@ class AccountEdiXmlUblPeImport(models.AbstractModel):
     # -------------------------------------------------------------------------
 
     def _import_lines(self, record, tree, xpath, document_type=False, tax_type=False, qty_factor=1):
+        # El proveedor ya está fijado: con él se busca el producto por el
+        # código que le da el proveedor (``_import_product``).
+        self_ctx = self.with_context(
+            l10n_pe_vendor_partner_id=record.commercial_partner_id.id
+            if record.is_purchase_document() else False)
         if _local(tree) == 'DebitNote' and xpath.endswith('InvoiceLine'):
-            return super(AccountEdiXmlUblPeImport, self.with_context(l10n_pe_debit_note=True)) \
+            return super(AccountEdiXmlUblPeImport, self_ctx.with_context(l10n_pe_debit_note=True)) \
                 ._import_lines(record, tree, './{*}DebitNoteLine', document_type=document_type,
                                tax_type=tax_type, qty_factor=qty_factor)
-        return super()._import_lines(record, tree, xpath, document_type=document_type,
-                                     tax_type=tax_type, qty_factor=qty_factor)
+        return super(AccountEdiXmlUblPeImport, self_ctx)._import_lines(
+            record, tree, xpath, document_type=document_type, tax_type=tax_type,
+            qty_factor=qty_factor)
+
+    def _get_product_xpaths(self):
+        """El código de ``SellersItemIdentification`` es el del proveedor, no
+        nuestra referencia interna: el nativo lo compara con ``default_code`` y
+        puede elegir otro producto que tenga esa misma referencia. Aquí se
+        busca en los precios de proveedor (código del proveedor), por código
+        de barras y por el nombre, que SUNAT pone en ``Description``."""
+        return {
+            'sellers_item_id': './cac:Item/cac:SellersItemIdentification/cbc:ID',
+            'barcode': './cac:Item/cac:StandardItemIdentification/cbc:ID',
+            'name': './cac:Item/cbc:Description',
+        }
+
+    def _import_product(self, **product_vals):
+        vendor_id = self.env.context.get('l10n_pe_vendor_partner_id')
+        if vendor_id:
+            product_vals['vendor_partner_id'] = vendor_id
+        return super()._import_product(**product_vals)
 
     def _get_line_xpaths(self, document_type=False, qty_factor=1):
         results = super()._get_line_xpaths(document_type=document_type, qty_factor=qty_factor)
@@ -293,6 +317,9 @@ class AccountEdiXmlUblPeImport(models.AbstractModel):
 
     def _retrieve_line_vals(self, tree, document_type=False, qty_factor=1):
         vals = super()._retrieve_line_vals(tree, document_type=document_type, qty_factor=qty_factor)
+        supplier_code = (tree.findtext('./{*}Item/{*}SellersItemIdentification/{*}ID') or '').strip()
+        if supplier_code:
+            vals['l10n_pe_supplier_product_code'] = supplier_code[:64]
         if self._l10n_pe_is_free_line(tree):
             # Gratuita: LineExtensionAmount trae el valor referencial, que no
             # forma parte del total del comprobante.

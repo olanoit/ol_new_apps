@@ -32,7 +32,8 @@ registrado coincide con lo que el proveedor declaró a SUNAT.
 Hay dos formas:
 
 - **Por correo**: cada mensaje que llega al alias del diario de compras crea
-  un comprobante en borrador con el XML, el ZIP o el PDF adjunto.
+  un comprobante en borrador con el XML, el ZIP o el PDF adjunto. Si el correo
+  trae el PDF y el ZIP del mismo comprobante, se crea uno solo con los dos.
 - **A mano**: en **Contabilidad ‣ Proveedores ‣ Facturas**, use **Subir** y
   elija el XML o el ZIP del proveedor.
 
@@ -53,8 +54,24 @@ otra compra.
 | Comprobante que modifica | Factura de origen de la nota de crédito o de débito |
 | Percepción | Aviso en el historial (no es una línea) |
 
-Si el producto del proveedor ya está en Odoo con un impuesto de compra del
-mismo código (por ejemplo, IGV no gravado), se usa ese impuesto.
+### Productos
+
+Odoo busca el producto de cada línea por el **código que el proveedor le da**
+en el XML, guardado en los precios de proveedor del producto (pestaña
+**Compra** del producto). Si no lo encuentra, lo busca por el código de barras
+o por el nombre exacto. El código del proveedor nunca se compara con la
+referencia interna de sus productos: un proveedor puede llamar «001» a algo
+que en su empresa es otro producto.
+
+La primera vez, elija el producto en las líneas que no lo traen. Al
+**Confirmar** la compra, Odoo guarda el código del proveedor en los precios de
+proveedor del producto elegido, y el siguiente XML de ese proveedor ya trae el
+producto. Si el código ya estaba asociado a otro producto, no se cambia y
+queda un aviso en el historial. El código del XML se ve en la columna
+opcional **Código del proveedor** de las líneas.
+
+Si el producto ya tiene un impuesto de compra del mismo código de tributo
+(por ejemplo, IGV no gravado), se usa ese impuesto.
 
 ### Controles
 
@@ -62,16 +79,25 @@ Odoo no importa el comprobante, y lo explica en el historial del borrador,
 cuando:
 
 - está emitido a otro RUC y no al de la compañía;
-- ya está registrado (mismo RUC del proveedor y misma serie-número, sin
-  importar los ceros del número).
+- ya está registrado: mismo RUC del proveedor, mismo tipo de documento y
+  misma serie-número, sin importar los ceros del número, en la compañía o en
+  cualquiera de sus sucursales. Una nota de crédito puede repetir la
+  serie-número de una factura, porque la serie es propia de cada tipo.
 
-Si el total importado no coincide con el del XML, el comprobante se crea y
-queda un aviso en el historial para revisar los impuestos de las líneas.
+Si el total o el IGV importados no coinciden con los del XML, el comprobante
+se crea y queda un aviso en el historial para revisar los impuestos de las
+líneas. Odoo solo ajusta el IGV por diferencias de redondeo (un céntimo por
+línea, con un mínimo de cinco); una diferencia mayor no se esconde.
+
+Con las credenciales de la consulta de validez, cada comprobante importado se
+consulta en SUNAT. Si no es válido, o si la consulta falla, queda en el
+historial; la importación no se deshace.
 
 !!! tip "Consejo"
     El CDR (constancia de recepción) que acompaña al XML se ignora: no crea un
     comprobante vacío. El ZIP del proveedor se abre y se usa el XML que
-    contiene.
+    contiene (hasta 20 archivos, 10 MB por archivo y 30 MB en total). Un ZIP
+    dañado se ignora sin detener la importación ni el correo.
 
 ## Pedir el XML de lo que falta
 
@@ -79,4 +105,6 @@ Después de [comparar el periodo del RCE en el SIRE](sire.md), los comprobantes
 que SUNAT tiene y Odoo no aparecen como **Solo en SIRE**. En el periodo, el
 botón **Pedir XML a proveedores** deja en cada proveedor una actividad con la
 lista de esos comprobantes y el correo del diario de compras al que debe
-enviar el XML. Los RUC que aún no están en Odoo se muestran en el aviso.
+enviar el XML. Solo cuenta facturas, boletas y notas de crédito y de débito
+no anuladas. Si el proveedor ya tiene la actividad de ese periodo, no se crea
+otra. Los RUC que aún no están en Odoo se muestran en el aviso.

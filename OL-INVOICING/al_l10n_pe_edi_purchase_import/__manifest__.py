@@ -18,6 +18,9 @@ módulo lo convierte en el comprobante de compra completo:
   por porcentaje: el exonerado, el inafecto, la exportación y la gratuita ya
   no caen en el primer impuesto del 0 %. Si el producto trae un impuesto de
   compra con el mismo código, se usa ese.
+* **Producto por el código del proveedor** (precios de proveedor), no por
+  la referencia interna; al publicar, el código queda guardado para que el
+  siguiente XML del proveedor elija el mismo producto.
 * **Gratuitas** a valor cero, **ISC, ICBPER y otros tributos** como línea de
   gasto cuando la compañía no tiene un impuesto de compra con ese código.
 * **Descuentos y anticipos globales** con su impuesto; la percepción y la
@@ -44,7 +47,7 @@ pida a sus proveedores que envíen ahí el XML.
     'countries': ['pe'],
     'category': 'OL-INVOICING/Apps',
     'icon': '/al_l10n_pe_edi_purchase_import/static/description/icon.png',
-    'version': '20261129.1',
+    'version': '20261129.2',
     'license': 'OPL-1',
     'depends': [
         'al_account_base',
@@ -53,7 +56,7 @@ pida a sus proveedores que envíen ahí el XML.
         'al_l10n_pe_cpe_validation',
         'l10n_pe_vat_sunat',
     ],
-    'data': [],
+    'data': ['views/account_move_views.xml'],
     'installable': True,
     'application': False,
 }
