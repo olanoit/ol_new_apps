@@ -97,6 +97,22 @@ redondeaba por separado: 164.80 + 329.59 + 198.37 + 427.25 = 1,120.01. Ahora
 la última línea de cada clave lleva el residuo del redondeo y el real
 contable suma el costo contable al céntimo.
 
+### Hallazgos de la verificación en `creval_dev_1`
+
+- El jefe de la línea, sin acceso a Contabilidad, no podía abrir el periodo:
+  la ficha contaba los asientos leyéndolos. Ahora se cuentan con permisos del
+  sistema y el botón «Asientos» solo lo ve quien tiene Contabilidad.
+- El «Costo meta del avance» (valor ganado, EV) salía siempre en 0 desde el
+  paquete 9: los indicadores guardados de la cartera no traen el EV. El
+  puente lo deriva de CPI = EV ÷ AC al guardar los indicadores.
+- Con el costo del mes, el costo estimado (AC + (BAC − EV) ÷ CPI) de las
+  obras con poco avance es muy alto: BOSCH, con 0.22 % de avance, CPI 0.09
+  y BAC S/ 485,419, da un costo estimado de S/ 5.2 millones y una provisión
+  por contrato oneroso de S/ 4.67 millones. Es la fórmula pedida (punto 5);
+  antes no se veía porque el CPI salía en 0. Queda para la decisión de la
+  contadora si con poco avance la provisión debe usar otra estimación (por
+  ejemplo, el BAC hasta un avance mínimo).
+
 ### Lo que no cambia
 
 El ingreso del periodo y su asiento, los asientos del cierre de costos, la

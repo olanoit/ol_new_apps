@@ -84,6 +84,10 @@ class TestPackage10Income(IncomeCommon):
             income.with_user(self.accountant).action_compute()
             self.assertAlmostEqual(income.cost_cumulative, 1000.0, places=2)
             self.assertTrue(income.cpi)
+            # Valor ganado = CPI × AC (el CPI de la ficha va con dos decimales).
+            indicators = period.progress_ids.filtered(lambda p: p.project_id == self.site).indicators
+            self.assertAlmostEqual(income.cost_target, indicators['cpi'] * 1000.0, delta=0.01)
+            self.assertTrue(income.cost_target)
             self.assertAlmostEqual(income.cost_estimated, progress.indicators['eac'], places=2)
             self.assertEqual(self._activities(period), {
                 ('Revisar los cierres de ingresos de %s' % period.name, self.head)})

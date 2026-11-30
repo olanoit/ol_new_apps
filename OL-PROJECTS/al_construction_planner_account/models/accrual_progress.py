@@ -206,9 +206,16 @@ class ConstructionAccrualProgress(models.Model):
         """Indicadores de la obra a la fecha de corte, guardados: el Inicio
         los lee sin recalcular (CR-90, «una sola fuente por cifra»)."""
         try:
-            return project_sudo._construction_portfolio_values(cutoff, cutoff)
+            values = project_sudo._construction_portfolio_values(cutoff, cutoff)
         except UserError:
             return {}
+        if values and 'ev' not in values:
+            # Paquete 10, CR-91: los indicadores de la cartera no guardan el
+            # valor ganado; sale de CPI = EV ÷ AC (sin CPI no hay valor
+            # ganado medible).
+            cost = (values.get('executed') or {}).get('cost') or 0.0
+            values['ev'] = round((values.get('cpi') or 0.0) * cost, 2)
+        return values
 
     def _accrual_refresh_indicators(self):
         """Vuelve a calcular y guardar los indicadores a la fecha de corte,
