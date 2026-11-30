@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
 from markupsafe import Markup
 
-from odoo import models
+from odoo import fields, models
 from odoo.exceptions import UserError
 
 # Tipos que el emisor electrónico entrega en XML (catálogo 01).
 XML_DOC_TYPES = ('01', '03', '07', '08')
 ONLY_SIRE = '2'
+# Líneas por pulsación: cada una es una consulta a SUNAT y una importación.
+DOWNLOAD_BATCH = 10
 
 
 class L10nPeSireRce(models.Model):
@@ -84,3 +86,90 @@ class L10nPeSireRce(models.Model):
                 'sticky': bool(unknown),
             },
         }
+
+    # ------------------------------------------------------------------
+    # Descarga del XML desde SUNAT (consultacpe)
+    # ------------------------------------------------------------------
+
+    def action_l10n_pe_download_missing_xml(self):
+        """Descarga de SUNAT el XML de los comprobantes «Solo en SIRE» y crea
+        cada compra con la importación de XML. Va por lotes: cada llamada
+        procesa hasta ``DOWNLOAD_BATCH`` líneas pendientes."""
+        self.ensure_one()
+        lines = self._l10n_pe_missing_xml_lines().filtered(
+            lambda line: line.l10n_pe_xml_state != 'done')
+        if not lines:
+            raise UserError(self.env._(
+                'No hay comprobantes «Solo en SIRE» pendientes de descargar: compare primero '
+                'el periodo.'))
+        journal = self.env['account.journal'].search([
+            *self.env['account.journal']._check_company_domain(self.company_id),
+            ('type', '=', 'purchase')], limit=1)
+        if not journal:
+            raise UserError(self.env._('La compañía no tiene un diario de compras.'))
+        api = self.env['l10n_pe.cpe.download']
+        token = api._l10n_pe_cpe_token(self.company_id)
+        batch = lines[:DOWNLOAD_BATCH]
+        imported = failed = 0
+        for line in batch:
+            try:
+                with self.env.cr.savepoint():
+                    move = line._l10n_pe_download_and_import(api, token, journal)
+            except UserError as error:
+                line.write({'l10n_pe_xml_state': 'error',
+                            'l10n_pe_xml_message': str(error.args[0] if error.args else error)})
+                failed += 1
+                continue
+            line.write({'l10n_pe_xml_state': 'done', 'l10n_pe_xml_move_id': move.id,
+                        'l10n_pe_xml_message': False})
+            imported += 1
+        pending = len(lines) - len(batch)
+        message = self.env._(
+            'Descarga de SUNAT: %(imported)s comprobantes importados, %(failed)s con error.',
+            imported=imported, failed=failed)
+        if pending:
+            message += ' ' + self.env._('Quedan %s por descargar: vuelva a pulsar el botón.',
+                                        pending)
+        self.message_post(body=message)
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'type': 'warning' if failed or pending else 'success',
+                'title': self.env._('XML descargados de SUNAT'),
+                'message': message,
+                'sticky': bool(failed),
+                'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
+            },
+        }
+
+
+class L10nPeSireRceLine(models.Model):
+    _inherit = 'l10n_pe.sire.rce.line'
+
+    l10n_pe_xml_state = fields.Selection(
+        [('done', 'Importado'), ('error', 'Error')], string='XML de SUNAT', copy=False,
+        readonly=True)
+    l10n_pe_xml_move_id = fields.Many2one(
+        'account.move', string='Compra importada', copy=False, readonly=True,
+        index='btree_not_null')
+    l10n_pe_xml_message = fields.Char(string='Resultado de la descarga', copy=False,
+                                      readonly=True)
+
+    def _l10n_pe_download_and_import(self, api, token, journal):
+        """Descarga el XML de la línea y crea la compra. Si la importación no
+        crea líneas (otro adquirente, ya registrada) se lanza el motivo."""
+        self.ensure_one()
+        files = api._l10n_pe_cpe_download(
+            self.company_id, token, self.nro_doc_identidad, self.tipo_cp, self.serie_cp,
+            self.nro_cp)
+        attachments = api._l10n_pe_cpe_attachments(files)
+        # El tipo final (nota de crédito) lo decide la raíz del XML.
+        moves = journal.with_context(default_move_type='in_invoice') \
+            ._create_document_from_attachment(attachments.ids)
+        move = moves[:1]
+        if not move.invoice_line_ids:
+            reason = ' '.join(filter(None, move.message_ids.mapped('preview')))[:300] \
+                or self.env._('no se pudo leer el XML')
+            raise UserError(self.env._('No se importó: %s', reason))
+        return move

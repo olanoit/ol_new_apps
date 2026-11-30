@@ -108,3 +108,27 @@ lista de esos comprobantes y el correo del diario de compras al que debe
 enviar el XML. Solo cuenta facturas, boletas y notas de crédito y de débito
 no anuladas. Si el proveedor ya tiene la actividad de ese periodo, no se crea
 otra. Los RUC que aún no están en Odoo se muestran en el aviso.
+
+## Descargar el XML de SUNAT
+
+!!! warning "Experimental"
+    SUNAT no publica este servicio. La descarga está probada con respuestas
+    simuladas y falta confirmarla con las credenciales de una compañía real.
+
+Con las credenciales de la API en los Ajustes del [SIRE](sire.md) y el
+recurso **consultacpe** habilitado en la aplicación de la API de SUNAT, Odoo
+puede descargar el XML en lugar de pedirlo al proveedor:
+
+- **Desde el periodo del RCE**: el botón **Descargar XML de SUNAT** descarga
+  el XML de los comprobantes **Solo en SIRE** y crea cada compra, hasta 10 por
+  pulsación. En la pestaña **Diferencias**, cada línea muestra si se importó,
+  la compra creada o el motivo del error. Las importadas no se vuelven a
+  descargar.
+- **Desde la factura de proveedor**: con el proveedor, el tipo de documento y
+  la serie-número, el botón **Descargar XML de SUNAT** adjunta el XML y, si la
+  factura es un borrador sin líneas, la llena.
+
+Si SUNAT responde **401**, a la aplicación de la API le falta el recurso
+**consultacpe**. La ruta del servicio es el parámetro del sistema
+`al_l10n_pe_edi_purchase_import_sire.consultacpe_url`: si SUNAT la cambia, se
+ajusta ahí sin actualizar el módulo.

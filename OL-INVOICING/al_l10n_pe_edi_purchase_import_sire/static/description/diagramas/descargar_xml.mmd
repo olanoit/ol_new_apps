@@ -1,0 +1,10 @@
+flowchart TD
+  A[Líneas «Solo en SIRE»<br/>pendientes, hasta 10] --> B[Token del SIRE<br/>con alcance api-cpe]
+  B --> C[Consulta del comprobante<br/>en SUNAT]
+  C --> D{¿Respuesta?}
+  D -- "Error 500" --> C
+  D -- "401, 404 u otro" --> E[Línea en error<br/>con el motivo]
+  D -- XML o ZIP --> F[Importación del XML]
+  F --> G{¿Compra creada?}
+  G -- "No: ya registrada<br/>u otro adquirente" --> E
+  G -- Sí --> H[Línea importada<br/>con su compra]
