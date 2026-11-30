@@ -115,4 +115,20 @@
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
         </record>
     </data>
+    <!-- Paquete 10, CR-84: catálogo de partidas por compañía. -->
+    <record id="rule_construction_partida_company" model="ir.rule">
+        <field name="name">Catálogo de partidas: compañías permitidas</field>
+        <field name="model_id" ref="model_construction_partida"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_construction_partida_group_company" model="ir.rule">
+        <field name="name">Sub-especialidades del catálogo: compañías permitidas</field>
+        <field name="model_id" ref="model_construction_partida_group"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_construction_partida_alias_company" model="ir.rule">
+        <field name="name">Alias de partidas: compañías permitidas</field>
+        <field name="model_id" ref="model_construction_partida_alias"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>

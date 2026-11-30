@@ -8,3 +8,5 @@ from . import plan_reschedule_wizard
 from . import measurement_wizard
 from . import plan_recipe_wizard
 from . import recipe_import_wizard
+from . import construction_partida_wizard
+from . import construction_catalog_migration

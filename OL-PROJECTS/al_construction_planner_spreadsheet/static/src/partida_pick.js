@@ -1,0 +1,109 @@
+/**
+ * Paquete 10 de CREVAL, CR-84, punto 8: la partida del catálogo de
+ * PRESUPUESTO se elige escribiendo parte del nombre o de un alias del cliente
+ * («Partida (catálogo): escriba el nombre», con la lista de LISTAS que llena
+ * «Traer de Odoo»). Al elegirla, la hoja escribe en la misma fila la
+ * especialidad y la sub-especialidad del catálogo, la unidad y, si está
+ * vacía, la descripción para el cliente (el alias o el nombre del catálogo).
+ * Un nombre que no está en la lista se deja: al enviar entra como propuesta.
+ * Solo actúa en una hoja con esa columna y esa lista (las de mobiliario no
+ * las tienen).
+ */
+import { registries, UIPlugin } from "@odoo/o-spreadsheet";
+import { keyColumns, normText } from "@al_construction_planner_spreadsheet/send_to_planner";
+
+const { featurePluginRegistry } = registries;
+
+export const PARTIDA_PICK_HEADER = "Partida (catálogo): escriba el nombre";
+export const PARTIDA_LIST_HEADER = "Partida (nombre · und · código)";
+// Columnas de LISTAS después de la lista, con su clave en PRESUPUESTO
+// (PARTIDA_LIST de project_project.py).
+export const PARTIDA_LIST_KEYS = [
+    "specialty_catalog",
+    "subspecialty_catalog",
+    "uom",
+    "client_description",
+    "state",
+];
+
+export class ConstructionPartidaPickPlugin extends UIPlugin {
+    /** {texto normalizado de la lista: [valores de LISTAS]} */
+    partidaList() {
+        if (this.partidas) {
+            return this.partidas;
+        }
+        const getters = this.getters;
+        const sheetId = getters.getSheetIdByName("LISTAS");
+        this.partidas = {};
+        if (!sheetId) {
+            return this.partidas;
+        }
+        let start = -1;
+        for (let col = 0; col < getters.getNumberCols(sheetId); col++) {
+            if (getters.getCell({ sheetId, col, row: 0 })?.content === PARTIDA_LIST_HEADER) {
+                start = col;
+                break;
+            }
+        }
+        if (start < 0) {
+            return this.partidas;
+        }
+        for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
+            const pick = getters.getCell({ sheetId, col: start, row })?.content;
+            if (!pick) {
+                continue;
+            }
+            this.partidas[normText(pick)] = PARTIDA_LIST_KEYS.map(
+                (_key, offset) => getters.getCell({ sheetId, col: start + offset + 1, row })?.content ?? ""
+            );
+        }
+        return this.partidas;
+    }
+
+    handle(cmd) {
+        if (cmd.type !== "UPDATE_CELL" || this.filling) {
+            return;
+        }
+        const getters = this.getters;
+        const name = getters.getSheetName(cmd.sheetId);
+        if (name === "LISTAS") {
+            this.partidas = null;
+            return;
+        }
+        if (name !== "PRESUPUESTO" || !cmd.row || !cmd.content) {
+            return;
+        }
+        const header = getters.getCell({ sheetId: cmd.sheetId, col: cmd.col, row: 0 })?.content;
+        if (header !== PARTIDA_PICK_HEADER) {
+            return;
+        }
+        const values = this.partidaList()[normText(cmd.content)];
+        if (!values) {
+            return;
+        }
+        const columns = keyColumns({ getters }).PRESUPUESTO || {};
+        this.filling = true;
+        try {
+            PARTIDA_LIST_KEYS.forEach((key, index) => {
+                const col = columns[key];
+                if (col === undefined || col === cmd.col || key === "state") {
+                    return;
+                }
+                const current = getters.getCell({ sheetId: cmd.sheetId, col, row: cmd.row })?.content;
+                // La descripción para el cliente no se pisa si ya la escribió.
+                if (key === "client_description" && current) {
+                    return;
+                }
+                this.dispatch("UPDATE_CELL", {
+                    sheetId: cmd.sheetId,
+                    col,
+                    row: cmd.row,
+                    content: String(values[index] ?? ""),
+                });
+            });
+        } finally {
+            this.filling = false;
+        }
+    }
+}
+featurePluginRegistry.add("al_construction_partida_pick", ConstructionPartidaPickPlugin);

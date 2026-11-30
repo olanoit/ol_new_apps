@@ -107,8 +107,22 @@ COLUMNS = {
         ('specialty_catalog', ('Especialidad (catálogo)', 'Especialidad (catalogo)'), False),
         ('subspecialty_catalog', ('Sub-especialidad (catálogo)', 'Sub-especialidad (catalogo)',
                                   'Subespecialidad (catálogo)'), False),
+        # Paquete 10 de CREVAL, CR-84: la partida del catálogo, la descripción
+        # para el cliente, su código y si se guarda como alias.
+        ('partida_catalog', ('Partida (catálogo): escriba el nombre', 'Partida (catálogo)',
+                             'Partida (catalogo)'), False),
+        ('client_description', ('Descripción para el cliente', 'Descripcion para el cliente'),
+         False),
+        ('catalog_code', ('Código (catálogo)', 'Codigo (catalogo)'), False),
+        ('save_alias', ('Guardar como alias',), False),
+        ('match', ('Coincidencia',), False),
     ],
 }
+# Columnas del catálogo de partidas (no son del libro 6.6 de las hojas
+# anteriores).
+CATALOG_KEYS = ('partida_catalog', 'client_description', 'catalog_code', 'save_alias', 'match')
+MATCH_LABELS = {'exact': 'Exacta', 'alias': 'Por alias', 'similar': 'Parecida',
+                'none': 'Sin coincidencia', 'code': 'Exacta'}
 # Columnas de PRESUPUESTO que son fórmulas (gris); la unidad lo es solo con APU.
 PRESUPUESTO_FORMULAS = ('qty_offered', 'unit_cost', 'cost_offered', 'price_unit', 'cost_real',
                         'amount_offered', 'subtotal', 'reserve')
@@ -481,6 +495,10 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     row.get('margin_pct')) is not None else (
                     _number(book['obra'].get('margin_default_pct')) or 0.0),
                 'margin': _number(row.get('margin')) or 0.0,
+                'partida_catalog': _text(row.get('partida_catalog')),
+                'client_description': _text(row.get('client_description')),
+                'catalog_code': _text(row.get('catalog_code')),
+                'save_alias': norm(_text(row.get('save_alias'))) in YES_TEXTS,
                 'cost_real': cost_real, 'row': row['_row']})
         for item, count in items.items():
             if count > 1:
@@ -530,6 +548,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         errors += self._check_contract_activities(book)
         errors += self._check_catalog_accounts(book)
         warnings += self._check_level_names(book)
+        warnings += self._resolve_catalog(book)
         unnumbered = [p for p in book['partidas'] if not p['item']]
         if unnumbered:
             warnings.append(self.env._('%s partidas sin número de ítem.', len(unnumbered)))
@@ -745,6 +764,122 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     if examples else '')))
         return errors
 
+    # ------------------------------------------------------------------
+    # Catálogo de partidas (paquete 10 de CREVAL, CR-84, puntos 8 y 9)
+    # ------------------------------------------------------------------
+    @api.model
+    def _catalog_code(self, text):
+        """Código al final de «nombre · und · código» de la lista."""
+        parts = [part.strip() for part in (text or '').split('·')]
+        return parts[-1] if len(parts) >= 3 else ''
+
+    def _resolve_catalog(self, book):
+        """Partida del catálogo de cada fila: la elegida de la lista (por su
+        código) o, si no, la que coincide con el nombre (exacta, por alias del
+        cliente o parecida; la partida es transversal y la sección solo
+        desempata). Sin coincidencia, entra como propuesta. Avisos, nunca
+        errores: una propuesta no bloquea el envío."""
+        Partida = self.env['construction.partida']
+        if not Partida._construction_catalog_active():
+            return []
+        from odoo.addons.al_construction_planner.models.construction_partida import same_unit
+        partner = self.sale_order_id.partner_id.commercial_partner_id
+        company = self.company_id or self.env.company
+        warnings = []
+        for partida in book['partidas']:
+            record, match = Partida.browse(), 'none'
+            code = partida.get('catalog_code') or self._catalog_code(
+                partida.get('partida_catalog'))
+            if code:
+                record = Partida.search([('company_id', '=', company.id), ('code', '=', code),
+                                         ('state', '!=', 'archived')], limit=1)
+                match = 'alias' if '→' in (partida.get('partida_catalog') or '') else 'exact'
+            if not record:
+                text = partida.get('partida_catalog') or partida['name']
+                record, match = Partida._construction_match(
+                    text, partida['uom'], partner, company, section=partida['specialty'])
+            if record and partida['uom'] and not same_unit(record.uom_id, partida['uom']):
+                record = record._construction_variant(partida['uom'], create=False) or record
+                partida['catalog_variant'] = not same_unit(record.uom_id, partida['uom'])
+            partida['catalog_partida'] = record.id or False
+            partida['catalog_match'] = match if record else 'none'
+            label = partida['item'] or partida['name']
+            if match == 'similar' and record:
+                warnings.append(self.env._(
+                    'Partida %(row)s: «%(name)s» se parece a %(partida)s; al enviar queda como '
+                    'alias del cliente.', row=label, name=partida['name'],
+                    partida=record.display_name))
+            elif not record:
+                warnings.append(self.env._(
+                    'Partida %(row)s: «%(name)s» no está en el catálogo; entra como partida '
+                    'propuesta, pendiente de aprobación.', row=label,
+                    name=partida.get('partida_catalog') or partida['name']))
+        return warnings
+
+    def _catalog_specialty(self, partida):
+        """Especialidad principal de una propuesta: la columna del catálogo o
+        la sección del cliente, si es una especialidad con prefijo."""
+        from odoo.addons.al_construction_planner.models.construction_partida import \
+            normalize_name
+        Account = self.env['account.analytic.account']
+        accounts = Account.search([('construction_prefix', '!=', False)])
+        for text in ((partida.get('catalog') or [False])[0], partida['specialty']):
+            key = normalize_name(text or '')
+            if not key:
+                continue
+            found = accounts.filtered(lambda a: normalize_name(a.name) == key
+                                      or (a.construction_prefix or '').lower() == key)
+            if found:
+                return found[:1]
+        return Account
+
+    def _apply_catalog(self, book, lines):
+        """Después de crear las líneas: propuestas, variantes y alias."""
+        Partida = self.env['construction.partida']
+        if not Partida._construction_catalog_active():
+            return
+        from odoo.addons.al_construction_planner.models.construction_partida import (
+            ITEM_PREFIX, same_unit)
+        order = self.sale_order_id
+        partner = order.partner_id.commercial_partner_id
+        Alias = self.env['construction.partida.alias'].sudo()
+        origin = 'sheet' if self.env.context.get('construction_from_sheet') else 'import'
+        by_item = {line.construction_budget_item: line for line in lines
+                   if line.construction_budget_item}
+        for partida in book['partidas']:
+            line = by_item.get(partida['item']) if partida['item'] else False
+            if not line:
+                line = lines.filtered(lambda l, p=partida: l.name.startswith(p['name']))[:1]
+            if not line:
+                continue
+            record = Partida.browse(partida.get('catalog_partida') or [])
+            match = partida.get('catalog_match') or 'none'
+            uom = partida['uom'] or line.product_uom_id
+            if record and uom and not same_unit(record.uom_id, uom):
+                record = record._construction_variant(uom)
+            if not record:
+                specialty = self._catalog_specialty(partida)
+                name = partida.get('partida_catalog') or ITEM_PREFIX.sub('', partida['name'])
+                record = Partida._construction_propose({
+                    'name': name.strip(), 'uom_id': uom.id,
+                    'specialty_account_id': specialty.id or False,
+                    'company_id': order.company_id.id}, origin=order)
+                match = 'proposed' if record.state == 'proposed' else 'none'
+            line.write({'construction_catalog_partida_id': record.id,
+                        'construction_catalog_match': match if match != 'code' else 'exact'})
+            aliases = []
+            if match == 'similar':
+                aliases.append(partida['name'])
+            if partida.get('save_alias') and partida.get('client_description'):
+                aliases.append(partida['client_description'])
+            for alias in aliases:
+                alias = ITEM_PREFIX.sub('', alias).strip()
+                if alias and not Alias.search_count([
+                        ('partida_id', '=', record.id), ('name', '=ilike', alias),
+                        ('partner_id', '=', partner.id or False)], limit=1):
+                    Alias.create({'partida_id': record.id, 'name': alias,
+                                  'partner_id': partner.id or False, 'origin': origin})
+
     def _check_level_names(self, book):
         """CR-30: dos filas que dan nombres distintos al mismo código de
         nivel (título y columnas Especialidad o Sub-especialidad)."""
@@ -873,6 +1008,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         products, activities = self._apply_insumos(book)
         recipes = self._apply_apus(book, products, activities)
         lines = self._apply_budget(book, recipes)
+        self._apply_catalog(book, lines)
         real = sum(lines.mapped('construction_amount_real'))
         # El costo directo de la cotización es el de la hoja (máx. 0.01; 6.7
         # y CR-18, e).
@@ -1130,7 +1266,9 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             # El costo del libro manda (el «Costo real» de la partida, las
             # fórmulas del APU sin redondear, CR-03, o el costo sin APU, D1).
             cost_apu = self._partida_offer(book, partida)[0]
-            label = ' '.join(filter(None, [partida['item'], partida['name']]))
+            # CR-84: la descripción para el cliente, si la fila la trae.
+            label = ' '.join(filter(None, [partida['item'], partida.get('client_description')
+                                           or partida['name']]))
             # La cotización tiene sección y subsección; los títulos más
             # profundos van en la descripción (M116-11, I-12).
             if len(names) > 2:

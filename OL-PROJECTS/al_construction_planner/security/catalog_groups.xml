@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paquete 10 de CREVAL, CR-84: catálogo de partidas. La función nace
+     apagada (no la implica «Usuario interno»): la enciende el perfil. -->
+<odoo>
+    <data noupdate="0">
+        <record id="group_planner_feature_partida_catalog" model="res.groups">
+            <field name="name">Planificación de obra: catálogo de partidas</field>
+            <field name="comment">Muestra Configuración › Catálogo de partidas y lo usa en la hoja de presupuesto, la importación y la venta.</field>
+        </record>
+        <record id="group_planner_catalog_admin" model="res.groups">
+            <field name="name">Planificación de obra: administra el catálogo de partidas</field>
+            <field name="implied_ids" eval="[Command.link(ref('base.group_user'))]"/>
+            <field name="comment">Aprueba, une y rechaza las partidas propuestas. Con «Costos de obra», lo da la columna «Administra el catálogo de partidas» de «Alcance por puesto».</field>
+        </record>
+    </data>
+</odoo>

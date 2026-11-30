@@ -83,7 +83,7 @@ class TestPackage116Stage4Budget(TestBudgetBook):
         una banda de color por receta. Las hojas anteriores conservan su
         orden al traer de Odoo."""
         document = self._document()
-        self.assertEqual(document.construction_sheet_layout, 4)
+        self.assertEqual(document.construction_sheet_layout, 5)
         data = json.loads(document.spreadsheet_data)
         sheets = {sheet['name']: sheet for sheet in data['sheets']}
         keys = sheets[KEYS_SHEET]

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.4 — 30/11/2026
+
+- Columna «Administra el catálogo de partidas» en «Alcance por puesto»: da y quita el permiso del catálogo a los usuarios del puesto (paquete 10, CR-84).
+
 ## 20261130.3 — 30/11/2026
 
 - El «Costo meta del avance» (valor ganado) del cierre de ingresos ya no sale en cero: se guarda con los indicadores de la obra.

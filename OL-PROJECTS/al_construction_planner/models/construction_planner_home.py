@@ -191,7 +191,14 @@ class ConstructionPlannerHome(models.AbstractModel):
              self.env._('Obras'), 'construction.resource.plan.line',
              [('plan_id.state', '=', 'draft'), ('price_unit_planned', '=', False)],
              'al_construction_planner.action_construction_resource_plan_line'),
-        ]
+        ] + ([
+            # Paquete 10, CR-84, punto 7: propuestas para quien administra el
+            # catálogo de partidas.
+            ('catalog_proposals', 'catalog_admin', self.env._('Partidas propuestas por resolver'),
+             self.env._('Catálogo de partidas'), 'construction.partida',
+             [('state', '=', 'proposed')],
+             'al_construction_planner.action_construction_partida_proposed'),
+        ] if self.env['construction.partida']._construction_catalog_active() else [])
 
     @api.model
     def _stages_without_contract(self, today, soon):
@@ -213,6 +220,7 @@ class ConstructionPlannerHome(models.AbstractModel):
             'progress_to_validate': 'site',
             'stages_without_contract': 'planning',
             'lines_without_cost': 'planning',
+            'catalog_proposals': 'planning',
         }
 
     @api.model

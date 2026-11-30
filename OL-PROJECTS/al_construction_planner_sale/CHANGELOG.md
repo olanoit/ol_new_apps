@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.1 — 30/11/2026
+
+- Catálogo de partidas en la cotización (paquete 10, CR-84): la línea guarda la partida del catálogo y su coincidencia; el libro de APU y presupuesto la busca por código, nombre, alias del cliente o parecido, propone las que faltan, usa la variante de la unidad y guarda los alias. La descripción para el cliente va en la línea. El campo «Partida» de mobiliario no cambia.
+
 ## 20261117.33 — 17/11/2026
 
 - Paquete 1.22, anexo, D1: la valorización por hitos que lleva una partida a su 100 % toma el total de su línea en la orden de venta menos lo ya valorizado; el último céntimo del descuento ya no queda sin valorizar.

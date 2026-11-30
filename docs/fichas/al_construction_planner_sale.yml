@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261130.1'
+  fecha: 30/11/2026
+  cambios:
+  - 'Catálogo de partidas en la cotización (paquete 10, CR-84): la línea guarda la partida del catálogo y su coincidencia; el libro de APU y presupuesto la busca por código, nombre, alias del cliente o parecido, propone las que faltan, usa la variante de la unidad y guarda los alias. La descripción para el cliente va en la línea. El campo «Partida» de mobiliario no cambia.'
 - version: '20261117.33'
   fecha: 17/11/2026
   cambios:

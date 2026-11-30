@@ -19,7 +19,8 @@ from odoo.exceptions import UserError
 from odoo.addons.al_construction_planner_sale.wizards.budget_book_wizard import COLUMNS
 
 from .project_project import (
-    BUDGET_LAYOUT, CALCULATED_KEYS, LISTS, PLAN_COLUMNS, PRODUCT_LIST, ROW_KEYS, TEMPLATE_LABELS,
+    BUDGET_LAYOUT, CALCULATED_KEYS, LISTS, PARTIDA_LIST, PLAN_COLUMNS, PRODUCT_LIST, ROW_KEYS,
+    TEMPLATE_LABELS,
     calculated, cell_text, data_keys, presupuesto_columns, presupuesto_headers, presupuesto_row,
     sheet_digits,
 )
@@ -381,6 +382,15 @@ class DocumentsDocument(models.Model):
             'rows': [[cell_text(value) for value in row] for row in
                      self.env['project.project']._construction_product_rows(
                          project.company_id or order.company_id or self.env.company)]}
+        # Paquete 10, CR-84, punto 8.1: la lista de partidas del catálogo
+        # (renueva las propuestas aprobadas o unidas desde el último envío).
+        if self.env['construction.partida']._construction_catalog_active():
+            result['_partidas'] = {
+                'headers': [header for _key, header in PARTIDA_LIST],
+                'rows': [[cell_text(value) for value in row] for row in
+                         self.env['project.project']._construction_partida_rows(
+                             project.company_id or order.company_id or self.env.company,
+                             order.partner_id or project.partner_id)]}
         return result
 
     def construction_plan_bring(self):
@@ -398,6 +408,12 @@ class DocumentsDocument(models.Model):
         self.ensure_one()
         if self.construction_budget_role != 'plan':
             raise UserError(self.env._('«Traer la venta» es de la hoja de planificación de obra.'))
+        # Paquete 10, CR-84, punto 7.5: la venta baja a la obra cuando sus
+        # partidas propuestas están resueltas.
+        order = self.construction_sale_order_id or \
+            self.construction_project_id.construction_sale_order_id
+        if order:
+            order._construction_check_catalog_pending()
         rows = self.construction_odoo_rows()
         layout = self.construction_sheet_layout
         match = {'INSUMOS': ['code'], 'APU': ['code'], 'APU_DETALLE': ['apu_pick', 'pick']}
