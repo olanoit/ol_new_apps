@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261130.3'
+  fecha: 30/11/2026
+  cambios:
+  - 'El «Costo meta del avance» (valor ganado) del cierre de ingresos ya no sale en cero: se guarda con los indicadores de la obra.'
 - version: '20261130.2'
   fecha: 30/11/2026
   cambios:
