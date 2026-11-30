@@ -146,4 +146,21 @@ indicadores con `_accrual_cost_indicators`.
 
 | Código | Commit | Versión | Pruebas | Diferencias |
 |---|---|---|---|---|
-| CR-91 | (ver el historial de la rama 19.0, «paquete 10, CR-91») | `al_construction_planner_account` 20261130.1 | 5 nuevas; suite de los cinco módulos del paquete 9: 0 fallos de 43 (30-nov-2026) | Sección 4 |
+| CR-91 | `06290314`, `56eaca3f` y `0023d376` | `al_construction_planner_account` 20261130.3 | 5 nuevas; suite de los cinco módulos del paquete 9: 0 fallos de 43 (30-nov-2026) | Sección 4 |
+
+## 7. Verificación en `creval_dev_1` (30-nov-2026)
+
+Desplegado 20261130.3. Noviembre se recalculó con la versión corregida
+(volver a borrador, calcular, revisar con el jefe de la línea de prueba y
+contabilizar). Puesto de prueba «Jefe de la línea (PRUEBA ALTA)» con «Revisa
+el cierre de ingresos»: CREVAL debe indicar el puesto real.
+
+| Obra | Costo del cierre de ingresos | Real contable | Antes |
+|---|---|---|---|
+| BOSCH exacto | S/ 5,476.97 (CPI 0.09) | S/ 5,476.97 | S/ 0.00 (CPI 0.00) |
+| Capacitación presupuestos | S/ 4,585.19 | S/ 4,585.19 | S/ 3,748.14 |
+| Rutina integral | S/ 1,120.00 | S/ 1,120.00 | S/ 1,120.00 frente a 1,120.01 |
+
+Capacitación: el requerimiento esperaba S/ 4,585.20, que era el real
+contable con el céntimo de redondeo del reparto; el costo contable es
+S/ 4,585.19 y las dos cifras ahora coinciden.
