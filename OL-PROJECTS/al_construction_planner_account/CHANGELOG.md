@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.2 — 30/11/2026
+
+- Quien revisa el cierre de ingresos sin acceso a Contabilidad abre el periodo de cierre: el número de asientos se cuenta sin leerlos y el botón «Asientos» solo lo ve quien tiene Contabilidad.
+
 ## 20261130.1 — 30/11/2026
 
 - El cierre de ingresos toma el costo contable de la obra a la fecha de corte, con los asientos del cierre de costos del mes: «Pasar al cierre de ingresos» guarda los indicadores de cada obra con ese costo, «Calcular el periodo» lo lee en el momento (con el cierre de costos abierto es vista previa) y «Marcar como revisado» recalcula antes de revisar. El Inicio, la Cuenta del contrato y los reportes muestran la misma cifra.

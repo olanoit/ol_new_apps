@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261130.2'
+  fecha: 30/11/2026
+  cambios:
+  - 'Quien revisa el cierre de ingresos sin acceso a Contabilidad abre el periodo de cierre: el número de asientos se cuenta sin leerlos y el botón «Asientos» solo lo ve quien tiene Contabilidad.'
 - version: '20261130.1'
   fecha: 30/11/2026
   cambios:
