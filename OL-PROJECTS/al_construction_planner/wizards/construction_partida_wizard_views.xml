@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_partida_resolve_wizard_form" model="ir.ui.view">
+        <field name="name">construction.partida.resolve.wizard.form</field>
+        <field name="model">construction.partida.resolve.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="kind" invisible="1"/>
+                <group>
+                    <field name="partida_ids" widget="many2many_tags" readonly="1"/>
+                    <field name="target_id" invisible="kind != 'merge'" required="kind == 'merge'" options="{'no_create': True}"/>
+                    <field name="reason" invisible="kind != 'reject'" required="kind == 'reject'" placeholder="Por qué no entra al catálogo…"/>
+                </group>
+                <p class="text-muted" invisible="kind != 'merge'">La propuesta queda como alias de la partida elegida, y las cotizaciones y tareas que la usan pasan a esa partida.</p>
+                <footer>
+                    <button name="action_confirm" type="object" string="Confirmar" class="btn-primary"/>
+                    <button special="cancel" string="Cancelar"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="construction_partida_import_wizard_form" model="ir.ui.view">
+        <field name="name">construction.partida.import.wizard.form</field>
+        <field name="model">construction.partida.import.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <p>Libro de partidas con las columnas Código, Partida, Und, Especialidad (prefijo o nombre), Sub-especialidad, Partida base (de cada variante), Análisis base y una columna «Alias · cliente» por cliente. También acepta una hoja «Alias» con Partida, Alias, Cliente y Código del cliente.</p>
+                <group>
+                    <field name="file" filename="filename"/>
+                    <field name="filename" invisible="1"/>
+                </group>
+                <field name="result_html" invisible="not result_html" nolabel="1"/>
+                <footer>
+                    <button name="action_import" type="object" string="Importar" class="btn-primary"/>
+                    <button name="action_download_template" type="object" string="Descargar plantilla"/>
+                    <button special="cancel" string="Cerrar"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_construction_partida_import_wizard" model="ir.actions.act_window">
+        <field name="name">Importar catálogo</field>
+        <field name="res_model">construction.partida.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

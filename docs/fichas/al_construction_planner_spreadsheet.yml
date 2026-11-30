@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261130.1'
+  fecha: 30/11/2026
+  cambios:
+  - 'Hoja de presupuesto, plantilla 5 (paquete 10, CR-84): columnas «Partida (catálogo): escriba el nombre», «Descripción para el cliente», «Código (catálogo)» y «Guardar como alias», con la lista de partidas y alias del catálogo en LISTAS que renueva «Traer de Odoo»; al elegir, la hoja llena especialidad, sub-especialidad y unidad. «Traer la venta» espera a que se resuelvan las partidas propuestas.'
   - version: '20261111.28'
     fecha: 16/11/2026
     cambios:

@@ -14,7 +14,9 @@ ADMIN_GROUPS = ('base.group_system', 'al_construction_planner.group_planner_mana
 SITE_SCOPES = [('own', 'Sus obras'), ('all', 'Todas')]
 #: Casillas del alcance, en su orden en pantalla.
 FLAGS = ('see_qty', 'see_cost', 'see_sale', 'see_entries', 'approve_tareo',
-         'approve_consumption', 'approve_change', 'approve_closing', 'review_income')
+         'approve_consumption', 'approve_change', 'approve_closing', 'review_income',
+         'manage_catalog')
+CATALOG_ADMIN_GROUP = 'al_construction_planner.group_planner_catalog_admin'
 
 
 class ConstructionAccrualScope(models.Model):
@@ -39,7 +41,11 @@ class ConstructionAccrualScope(models.Model):
     see_entries = fields.Boolean(string='Asientos contables')
     approve_tareo = fields.Boolean(string='Aprueba el tareo')
     approve_consumption = fields.Boolean(string='Aprueba el consumo')
-    approve_change = fields.Boolean(string='Aprueba cambios de material')
+    approve_change = fields.Boolean(
+        string='Aprueba cambios de material',
+        help='Muestra los menús de los cambios de material. Quién aprueba lo deciden las '
+             'definiciones de la validación por niveles del consumo de obra (paquete 10, CR-92): '
+             'el cambio de material se aprueba con el último nivel del consumo.')
     approve_closing = fields.Boolean(
         string='Hace el cierre', help='Calcula, inicia, cierra y reabre el cierre del devengado.')
     review_income = fields.Boolean(
@@ -47,6 +53,11 @@ class ConstructionAccrualScope(models.Model):
         help='Marca como revisado el cierre de ingresos de cada obra (paquete 10, CR-91). El '
              'cálculo de la revisión corre con permisos del sistema: no hace falta «Hace el '
              'cierre».')
+    manage_catalog = fields.Boolean(
+        string='Administra el catálogo de partidas',
+        help='Con la función «Catálogo de partidas»: los usuarios de este puesto aprueban, unen '
+             'y rechazan las partidas propuestas (paquete 10, CR-84). Se sincroniza al guardar '
+             'el puesto y al cambiar el puesto de un empleado.')
     active = fields.Boolean(default=True)
 
     _job_company_unique = models.Constraint(
@@ -57,16 +68,21 @@ class ConstructionAccrualScope(models.Model):
         records = super().create(vals_list)
         # El menú de cada persona depende de su fila (load_menus va en caché).
         self.env.registry.clear_cache()
+        records.company_id._construction_sync_catalog_admins()
         return records
 
     def write(self, vals):
+        companies = self.company_id
         result = super().write(vals)
         self.env.registry.clear_cache()
+        (companies | self.company_id)._construction_sync_catalog_admins()
         return result
 
     def unlink(self):
+        companies = self.company_id
         result = super().unlink()
         self.env.registry.clear_cache()
+        companies._construction_sync_catalog_admins()
         return result
 
     # ------------------------------------------------------------------
@@ -124,3 +140,49 @@ class ConstructionAccrualScope(models.Model):
         if flags['sites'] == 'all':
             return []
         return self.env['project.project']._construction_supervised_domain(user)
+
+
+class ResCompany(models.Model):
+    _inherit = 'res.company'
+
+    def _construction_sync_catalog_admins(self):
+        """Paquete 10, CR-84, punto 7.3: el grupo «Administra el catálogo de
+        partidas» sigue la columna del alcance. Solo cambia a los usuarios de
+        los empleados de la compañía y solo con la función encendida."""
+        if not self or not self.env['construction.partida']._construction_catalog_active():
+            return
+        group_sudo = self.env.ref(CATALOG_ADMIN_GROUP).sudo()
+        # sudo: el alcance, los empleados y los grupos de los usuarios se
+        # escriben por el sistema al guardar el puesto.
+        Scope_sudo = self.env['construction.accrual.scope'].sudo()
+        for company in self:
+            employees = self.env['hr.employee'].sudo().search(
+                [('company_id', '=', company.id), ('user_id', '!=', False)])
+            if not employees:
+                continue
+            jobs = Scope_sudo.search([('company_id', '=', company.id),
+                                      ('manage_catalog', '=', True)]).job_id
+            wanted = employees.filtered(lambda e: e.job_id in jobs).user_id
+            managed = employees.user_id
+            to_add = wanted - group_sudo.user_ids
+            to_remove = (managed - wanted) & group_sudo.user_ids
+            if to_add or to_remove:
+                group_sudo.write({'user_ids': [(4, u.id) for u in to_add]
+                                  + [(3, u.id) for u in to_remove]})
+
+
+class HrEmployee(models.Model):
+    _inherit = 'hr.employee'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        employees = super().create(vals_list)
+        employees.filtered(lambda e: e.user_id and e.job_id).company_id \
+            ._construction_sync_catalog_admins()
+        return employees
+
+    def write(self, vals):
+        result = super().write(vals)
+        if {'job_id', 'user_id', 'company_id'} & set(vals):
+            self.company_id._construction_sync_catalog_admins()
+        return result

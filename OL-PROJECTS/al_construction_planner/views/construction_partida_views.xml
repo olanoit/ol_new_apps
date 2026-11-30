@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_partida_list" model="ir.ui.view">
+        <field name="name">construction.partida.list</field>
+        <field name="model">construction.partida</field>
+        <field name="arch" type="xml">
+            <list decoration-info="state == 'proposed'" decoration-muted="state == 'archived'">
+                <header>
+                    <button name="action_approve" type="object" string="Aprobar seleccionadas" groups="al_construction_planner.group_planner_catalog_admin,al_construction_planner.group_planner_manager"/>
+                    <button name="action_open_merge" type="object" string="Unir seleccionadas" groups="al_construction_planner.group_planner_catalog_admin,al_construction_planner.group_planner_manager"/>
+                </header>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="uom_id"/>
+                <field name="base_id" optional="show"/>
+                <field name="specialty_account_id" optional="hide"/>
+                <field name="group_id" optional="hide"/>
+                <field name="state" widget="badge" decoration-info="state == 'proposed'" decoration-success="state == 'approved'"/>
+                <field name="project_count"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="construction_partida_search" model="ir.ui.view">
+        <field name="name">construction.partida.search</field>
+        <field name="model">construction.partida</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Partida, código o alias" filter_domain="['|', '|', ('name', 'ilike', self), ('code', 'ilike', self), ('alias_ids.name', 'ilike', self)]"/>
+                <field name="specialty_account_id"/>
+                <field name="group_id"/>
+                <filter name="proposed" string="Propuesta" domain="[('state', '=', 'proposed')]"/>
+                <filter name="approved" string="Aprobada" domain="[('state', '=', 'approved')]"/>
+                <filter name="variants" string="Variantes" domain="[('base_id', '!=', False)]"/>
+                <separator/>
+                <filter name="not_archived" string="Vigentes" domain="[('state', '!=', 'archived')]"/>
+                <filter name="archived" string="Archivadas" domain="[('state', '=', 'archived')]"/>
+                <group>
+                    <filter name="group_specialty" string="Especialidad principal" context="{'group_by': 'specialty_account_id'}"/>
+                    <filter name="group_group" string="Sub-especialidad" context="{'group_by': 'group_id'}"/>
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="construction_partida_form" model="ir.ui.view">
+        <field name="name">construction.partida.form</field>
+        <field name="model">construction.partida</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_approve" type="object" string="Aprobar" class="btn-primary" invisible="state != 'proposed'" groups="al_construction_planner.group_planner_catalog_admin,al_construction_planner.group_planner_manager"/>
+                    <button name="action_open_merge" type="object" string="Unir a una partida existente" invisible="state != 'proposed'" groups="al_construction_planner.group_planner_catalog_admin,al_construction_planner.group_planner_manager"/>
+                    <button name="action_open_reject" type="object" string="Rechazar" invisible="state != 'proposed'" groups="al_construction_planner.group_planner_catalog_admin,al_construction_planner.group_planner_manager"/>
+                    <button name="action_archive_partida" type="object" string="Archivar" invisible="state != 'approved'" groups="al_construction_planner.group_planner_catalog_admin,al_construction_planner.group_planner_manager" confirm="La partida deja de usarse en presupuestos nuevos. ¿Archivar?"/>
+                    <field name="state" widget="statusbar" statusbar_visible="proposed,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_tasks" type="object" class="oe_stat_button" icon="fa-building-o">
+                            <field name="project_count" widget="statinfo" string="Obras"/>
+                        </button>
+                    </div>
+                    <div class="alert alert-info mb-2" role="alert" invisible="state != 'proposed'">
+                        Partida propuesta, pendiente de aprobación. Se puede usar para cotizar; la obra espera a que se resuelva.
+                    </div>
+                    <div class="alert alert-secondary mb-2" role="alert" invisible="not merged_into_id">
+                        Unida a <field name="merged_into_id" readonly="1" class="d-inline"/>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="Pintura látex lavable en tabiques"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code" readonly="state == 'proposed'"/>
+                            <field name="uom_id" options="{'no_create': True}"/>
+                            <field name="specialty_account_id" options="{'no_create': True}"/>
+                            <field name="group_id" domain="[('specialty_account_id', '=', specialty_account_id)]"/>
+                            <field name="base_id"/>
+                        </group>
+                        <group>
+                            <field name="recipe_id"/>
+                            <field name="analytic_account_id" groups="analytic.group_analytic_accounting"/>
+                            <field name="proposed_by_id" invisible="not proposed_by_id"/>
+                            <field name="proposed_from" invisible="not proposed_from"/>
+                            <field name="rejection_reason" invisible="not rejection_reason"/>
+                            <field name="usage_html" invisible="not usage_html"/>
+                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Alias" name="aliases">
+                            <field name="alias_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="partner_id" placeholder="Todos"/>
+                                    <field name="customer_code"/>
+                                    <field name="origin"/>
+                                    <button name="action_split" type="object" string="Separar como partida" icon="fa-scissors" groups="al_construction_planner.group_planner_catalog_admin,al_construction_planner.group_planner_manager"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Variantes" name="variants" invisible="base_id">
+                            <field name="variant_ids" readonly="1">
+                                <list>
+                                    <field name="code"/>
+                                    <field name="name"/>
+                                    <field name="uom_id"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Usada en" name="usage">
+                            <field name="task_ids" readonly="1">
+                                <list>
+                                    <field name="project_id"/>
+                                    <field name="construction_item"/>
+                                    <field name="name"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_construction_partida" model="ir.actions.act_window">
+        <field name="name">Catálogo de partidas</field>
+        <field name="res_model">construction.partida</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_not_archived': 1, 'search_default_group_specialty': 1, 'search_default_group_group': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin partidas en el catálogo</p>
+            <p>Cárguelo con «Importar catálogo» o con «Pasar al catálogo» en la plantilla de niveles.</p>
+        </field>
+    </record>
+
+    <record id="action_construction_partida_proposed" model="ir.actions.act_window">
+        <field name="name">Partidas propuestas</field>
+        <field name="res_model">construction.partida</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_proposed': 1}</field>
+    </record>
+
+    <record id="construction_partida_group_list" model="ir.ui.view">
+        <field name="name">construction.partida.group.list</field>
+        <field name="model">construction.partida.group</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="code" readonly="1"/>
+                <field name="name"/>
+                <field name="specialty_account_id" options="{'no_create': True}"/>
+                <field name="analytic_account_id" groups="analytic.group_analytic_accounting"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_construction_partida_group" model="ir.actions.act_window">
+        <field name="name">Sub-especialidades del catálogo</field>
+        <field name="res_model">construction.partida.group</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <!-- Prefijo de la especialidad en la cuenta analítica. -->
+    <record id="account_analytic_account_form_construction_prefix" model="ir.ui.view">
+        <field name="name">account.analytic.account.form.construction.prefix</field>
+        <field name="model">account.analytic.account</field>
+        <field name="inherit_id" ref="analytic.view_account_analytic_account_form"/>
+        <field name="arch" type="xml">
+            <field name="plan_id" position="after">
+                <field name="construction_prefix" groups="al_construction_planner.group_planner_feature_partida_catalog"/>
+            </field>
+        </field>
+    </record>
+
+    <menuitem id="menu_planner_partida_catalog" name="Catálogo de partidas" parent="menu_planner_config_plan" sequence="8" groups="group_planner_feature_partida_catalog">
+        <menuitem id="menu_planner_partida_catalog_list" name="Partidas" action="action_construction_partida" sequence="1"/>
+        <menuitem id="menu_planner_partida_groups" name="Sub-especialidades" action="action_construction_partida_group" sequence="2"/>
+        <menuitem id="menu_planner_partida_import" name="Importar catálogo" action="action_construction_partida_import_wizard" sequence="3" groups="group_planner_catalog_admin,group_planner_manager"/>
+    </menuitem>
+</odoo>

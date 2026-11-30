@@ -1220,6 +1220,14 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261130.1'
+  fecha: 30/11/2026
+  cambios:
+  - 'Catálogo de partidas (paquete 10, CR-84), con la función «Catálogo de partidas» del perfil: partidas comunes a todas las obras con código por especialidad (ARQ-0001), sub-especialidades (ARQ-S01), una unidad por partida y variantes de unidad (ARQ-0001-UND), alias por cliente y su cuenta analítica, que crea y mantiene el sistema.'
+  - 'Partidas propuestas con código provisional (PROP-0001): «Aprobar», «Unir a una partida existente» y «Rechazar» con motivo, también en lote; actividad para quien administra el catálogo y pendiente en el Inicio. Parámetro «Aprobar partidas nuevas» en Ajustes.'
+  - '«Importar catálogo» desde un libro con partidas, sub-especialidades, variantes y alias por cliente, con su plantilla descargable.'
+  - '«Pasar al catálogo» en la plantilla de niveles (CR-73): agrupa las cuentas por obra por nombre y unidad, con revisión de los grupos parecidos y vista previa en Excel; pasa las tareas a las cuentas del catálogo y reescribe la analítica de la base sin cambiar importes, números ni estados.'
+  - 'Prefijo del catálogo en la cuenta de la especialidad y «Nivel del catálogo» en cada nivel de la plantilla.'
   - version: '20261128.93'
     fecha: 28/11/2026
     cambios:

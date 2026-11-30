@@ -139,3 +139,21 @@ access_construction_equipment_usage_plan_viewer,construction.equipment.usage pla
 access_project_role_plan_viewer,project.role plan_viewer,project.role,group_planner_plan_viewer,r,
 access_construction_portal_reason_internal,construction.portal.reason internal,construction.portal.reason,base.group_user,r,
 access_construction_portal_reason_core_manager,construction.portal.reason core manager,construction.portal.reason,group_planner_manager,crud,
+access_construction_partida_user,construction.partida usuario,construction.partida,base.group_user,r,
+access_construction_partida_admin,construction.partida administra,construction.partida,group_planner_catalog_admin,cru,
+access_construction_partida_manager,construction.partida administrador,construction.partida,group_planner_manager,cru,
+access_construction_partida_group_user,construction.partida.group usuario,construction.partida.group,base.group_user,r,
+access_construction_partida_group_admin,construction.partida.group administra,construction.partida.group,group_planner_catalog_admin,cru,
+access_construction_partida_group_manager,construction.partida.group administrador,construction.partida.group,group_planner_manager,cru,
+access_construction_partida_alias_user,construction.partida.alias usuario,construction.partida.alias,base.group_user,r,
+access_construction_partida_alias_admin,construction.partida.alias administra,construction.partida.alias,group_planner_catalog_admin,crud,
+access_construction_partida_alias_manager,construction.partida.alias administrador,construction.partida.alias,group_planner_manager,crud,
+access_construction_partida_resolve_wizard,construction.partida.resolve.wizard,construction.partida.resolve.wizard,base.group_user,cru,
+access_construction_partida_import_wizard,construction.partida.import.wizard,construction.partida.import.wizard,base.group_user,cru,
+access_construction_catalog_migration,construction.catalog.migration,construction.catalog.migration,group_planner_manager,crud,
+access_construction_catalog_migration_level,construction.catalog.migration.level,construction.catalog.migration.level,group_planner_manager,crud,
+access_construction_catalog_migration_group,construction.catalog.migration.group,construction.catalog.migration.group,group_planner_manager,crud,
+access_construction_catalog_migration_member,construction.catalog.migration.member,construction.catalog.migration.member,group_planner_manager,crud,
+rule_construction_partida_company,Catálogo de partidas: compañías permitidas,construction.partida,,crud,"[('company_id', 'in', company_ids)]"
+rule_construction_partida_group_company,Sub-especialidades del catálogo: compañías permitidas,construction.partida.group,,crud,"[('company_id', 'in', company_ids)]"
+rule_construction_partida_alias_company,Alias de partidas: compañías permitidas,construction.partida.alias,,crud,"[('company_id', 'in', company_ids)]"

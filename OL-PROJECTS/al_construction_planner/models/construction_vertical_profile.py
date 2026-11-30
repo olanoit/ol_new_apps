@@ -19,7 +19,7 @@ from odoo.tools import SQL
 # Funciones del perfil, en su orden en pantalla. Paquete 1.20, M120-07: las
 # seis últimas ocultan los menús de una vertical que la compañía no usa.
 FEATURES = ('control', 'progress', 'measurement', 'milestones', 'valuation', 'deductions',
-            'daily_report', 'recipes', 'installation_board')
+            'daily_report', 'recipes', 'installation_board', 'partida_catalog')
 FEATURE_FIELDS = {feature: 'group_construction_%s' % feature for feature in FEATURES}
 FEATURE_GROUPS = {feature: 'al_construction_planner.group_planner_feature_%s' % feature
                   for feature in FEATURES}
@@ -105,6 +105,12 @@ class ConstructionVerticalProfile(models.Model):
     feature_installation_board = fields.Boolean(
         string='Control semanal de instalación', default=True,
         help='Ejecución ▸ Control semanal de instalación y su botón en la obra.')
+    # Paquete 10 de CREVAL, CR-84, punto 14: nace apagada; vale para toda la
+    # base (es un grupo implícito de «Usuario interno»).
+    feature_partida_catalog = fields.Boolean(
+        string='Catálogo de partidas', default=False,
+        help='Configuración › Catálogo de partidas: partidas comunes a todas las obras, con '
+             'alias por cliente, en la hoja de presupuesto, la importación y la venta.')
     parameter_ids = fields.One2many(
         'construction.vertical.profile.parameter', 'profile_id', string='Parámetros', copy=True,
         help='Valores de la compañía que fija el perfil (semana de contratas, '
@@ -234,6 +240,8 @@ class ConstructionVerticalProfile(models.Model):
             'recipes': self.env._('Configuración › Recetas'),
             'installation_board': self.env._('Ejecución › Control semanal de instalación y su '
                                              'botón en la obra'),
+            'partida_catalog': self.env._('Configuración › Catálogo de partidas y «Pasar al '
+                                          'catálogo» en la plantilla de niveles'),
         }
 
     def _feature_records_note(self, feature, company):

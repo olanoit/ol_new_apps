@@ -22,6 +22,9 @@
                             string="Aplicar analítica a las obras"
                             confirm="Se crean las cuentas de los niveles con plan analítico y se recalcula la analítica de los planes abiertos de las obras con esta plantilla. ¿Continuar?"
                             groups="al_construction_planner.group_planner_manager"/>
+                    <button name="action_construction_catalog_migration" type="object"
+                            string="Pasar al catálogo"
+                            groups="al_construction_planner.group_planner_feature_partida_catalog"/>
                 </header>
                 <sheet>
                     <widget name="web_ribbon" title="Archivada" bg_color="text-bg-danger" invisible="active"/>
@@ -56,6 +59,7 @@
                                    invisible="not has_stages" options="{'no_create': True}"/>
                             <field name="analytic_plan_id" optional="show" options="{'no_create': True}"/>
                             <field name="analytic_mode" optional="show" invisible="not analytic_plan_id"/>
+                            <field name="construction_catalog_role" optional="show" invisible="not analytic_plan_id" groups="al_construction_planner.group_planner_feature_partida_catalog"/>
                             <field name="level" optional="hide"/>
                         </list>
                     </field>

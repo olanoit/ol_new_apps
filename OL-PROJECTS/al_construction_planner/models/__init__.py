@@ -41,3 +41,4 @@ from . import construction_equipment
 from . import construction_level_analytic
 from . import construction_site_schedule
 from . import construction_labor_budget
+from . import construction_partida

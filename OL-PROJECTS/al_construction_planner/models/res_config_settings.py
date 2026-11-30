@@ -49,6 +49,13 @@ class ResConfigSettings(models.TransientModel):
         string='Recetas por partida',
         implied_group='al_construction_planner.group_planner_feature_recipes',
         group='base.group_user', help='El catálogo de recetas de partida.')
+    group_construction_partida_catalog = fields.Boolean(
+        string='Catálogo de partidas',
+        implied_group='al_construction_planner.group_planner_feature_partida_catalog',
+        group='base.group_user',
+        help='Catálogo de partidas común a todas las obras, con alias por cliente (paquete 10).')
+    construction_catalog_approve_new = fields.Boolean(
+        related='company_id.construction_catalog_approve_new', readonly=False)
     group_construction_installation_board = fields.Boolean(
         string='Control semanal de instalación',
         implied_group='al_construction_planner.group_planner_feature_installation_board',

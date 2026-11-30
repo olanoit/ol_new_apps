@@ -621,6 +621,8 @@ export function writeProducts(model, products) {
 async function bringFromOdoo(env) {
     const data = await env.constructionCall("construction_odoo_rows");
     writeProducts(env.model, data._products);
+    // Paquete 10, CR-84: la lista de partidas del catálogo y sus alias.
+    writeProducts(env.model, data._partidas);
     // OBRA y PRESUPUESTO llegan con su primera fila (encabezados y fórmulas).
     const fromTop = data._from_top || ["OBRA"];
     const keys = keyColumns(env.model);

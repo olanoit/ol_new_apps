@@ -237,7 +237,7 @@ class TestCrevalPackage5(TestBudgetBook):
             'construction_sheet_layout': 0})
         old.construction_budget_upgrade(sheets)
         self.assertEqual(old.construction_budget_role, 'sale')
-        self.assertEqual(old.construction_sheet_layout, 4)
+        self.assertEqual(old.construction_sheet_layout, 5)
         self.assertTrue(old.name.startswith('Presupuesto de venta · %s' % self.order.name))
         self.assertEqual(self.env['documents.document'].search_count(
             [('construction_source_id', '=', old.id)]), 1, 'versión anterior guardada')
@@ -516,7 +516,7 @@ class TestCrevalPackage5(TestBudgetBook):
         data = plan_sheet.construction_plan_control()
         plan = self.env['construction.resource.plan'].search(
             [('project_id', '=', self.project.id)], order='id desc', limit=1)
-        self.assertEqual(data['plan'], plan.display_name)
+        self.assertEqual(data['plan'], plan._construction_short_name())
         self.assertEqual(set(data['items']), {'01.01', '01.02'})
         task = self.env['project.task'].search([
             ('sale_line_id.construction_budget_item', '=', '01.02'),

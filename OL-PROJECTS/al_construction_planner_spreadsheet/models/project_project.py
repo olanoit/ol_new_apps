@@ -11,7 +11,7 @@ from odoo import api, fields, models
 from odoo.addons.al_construction_planner.models.common import budget_code_levels
 
 from odoo.addons.al_construction_planner_sale.wizards.budget_book_wizard import (
-    COLUMNS, PRESUPUESTO_FORMULAS,
+    CATALOG_KEYS, COLUMNS, PRESUPUESTO_FORMULAS,
 )
 
 from .sheet_keys import keys_sheet
@@ -115,8 +115,10 @@ CALCULATED = {
 BAND_FILL = '#EAF1FB'
 # PRESUPUESTO (CR-18, c): columnas A a W en el orden del libro 6.6; las
 # fórmulas usan la letra de cada clave ({clave}) y los porcentajes van en %.
-PRESUPUESTO_KEYS = [key for key, _aliases, _required in COLUMNS['PRESUPUESTO']]
-PRESUPUESTO_HEADERS = [aliases[0] for _key, aliases, _required in COLUMNS['PRESUPUESTO']]
+PRESUPUESTO_KEYS = [key for key, _aliases, _required in COLUMNS['PRESUPUESTO']
+                    if key not in CATALOG_KEYS]
+PRESUPUESTO_HEADERS = [aliases[0] for key, aliases, _required in COLUMNS['PRESUPUESTO']
+                       if key not in CATALOG_KEYS]
 # Fila de OBRA del margen por defecto (CREVAL, paquete 5, CR-40): la lee el
 # precio de PRESUPUESTO.
 OBRA_MARGIN_ROW = 13
@@ -154,7 +156,11 @@ PRESUPUESTO_UOM_FORMULA = '=IFERROR(XLOOKUP({apu}{r},APU!${apu_code}:${apu_code}
 #    título de encima y el grupo plegable «Holguras y margen».
 # 4: CREVAL, paquete 5, CR-43: INSUMOS elige el producto del maestro por su
 #    nombre («Producto (escriba el nombre)», lista en LISTAS).
-BUDGET_LAYOUT = 4
+# 5: paquete 10 de CREVAL, CR-84: columnas del catálogo de partidas al final
+#    de PRESUPUESTO, fuera del grupo plegable (no mueven ninguna fórmula).
+BUDGET_LAYOUT = 5
+# Primera plantilla con las columnas del catálogo de partidas.
+CATALOG_LAYOUT = 5
 # Primera plantilla con el producto del maestro por nombre en INSUMOS.
 PRODUCT_PICK_LAYOUT = 4
 # CREVAL, paquete 5, CR-46, punto 3: columnas de CONTROL con el plan de Odoo.
@@ -198,7 +204,25 @@ PRESUPUESTO_COLUMNS_V3 = [
     ('subspecialty_catalog', 'Sub-especialidad (catálogo)', 'data'),
     ('apu', 'Código del APU (calc.)', 'calc'),
 ]
+# Paquete 10 de CREVAL, CR-84, punto 8: la partida del catálogo se elige por
+# nombre (lista de LISTAS, sin rechazar lo que no está), su código se calcula y
+# la descripción para el cliente y «Guardar como alias» los escribe el
+# presupuestador.
+PRESUPUESTO_CATALOG_COLUMNS = [
+    ('partida_catalog', 'Partida (catálogo): escriba el nombre', 'data'),
+    ('client_description', 'Descripción para el cliente', 'data'),
+    ('catalog_code', 'Código (catálogo)', 'calc'),
+    ('save_alias', 'Guardar como alias', 'data'),
+]
+PRESUPUESTO_COLUMNS_V5 = PRESUPUESTO_COLUMNS_V3 + PRESUPUESTO_CATALOG_COLUMNS
 PRESUPUESTO_UNKEYED = ('state', 'apu_pick')
+# Lista de partidas del catálogo en LISTAS (CR-84, punto 8.1): una fila por
+# partida y una por alias («alias → partida · und · código»).
+PARTIDA_LIST = [('partida_catalog', 'Partida (nombre · und · código)'),
+                ('specialty_catalog', 'Especialidad del catálogo'),
+                ('subspecialty_catalog', 'Sub-especialidad del catálogo'),
+                ('uom', 'Und del catálogo'), ('client_description', 'Descripción sugerida'),
+                ('state', 'Estado del catálogo')]
 # Código de los dos primeros niveles del ítem, con la regla de
 # ``budget_code_levels`` (con puntos o compacto, dos dígitos por nivel).
 _LEVEL1 = 'IFERROR(LEFT({item}{r},FIND(".",{item}{r})-1),{item}{r})'
@@ -221,12 +245,17 @@ PRESUPUESTO_CALC = {
     # El código del APU elegido por nombre («nombre · código»).
     'apu': '=IF({apu_pick}{r}="","",IFERROR(%s,{apu_pick}{r}))' % last_part(
         '{apu_pick}{r}', '" · "'),
+    # CR-84: el código de la partida elegida («nombre · und · código»).
+    'catalog_code': '=IF({partida_catalog}{r}="","",IFERROR(%s,""))' % last_part(
+        '{partida_catalog}{r}', '" · "'),
 }
 
 
 def presupuesto_columns(layout=BUDGET_LAYOUT):
     """[(clave, encabezado, tipo)] de PRESUPUESTO en la plantilla ``layout``;
     antes de la 3, las columnas A a Y del libro y «Estado» al final."""
+    if layout >= CATALOG_LAYOUT:
+        return PRESUPUESTO_COLUMNS_V5
     if layout >= 3:
         return PRESUPUESTO_COLUMNS_V3
     return [(key, header, 'formula' if key in PRESUPUESTO_FORMULAS else 'data')
@@ -1211,7 +1240,8 @@ class ProjectProject(models.Model):
         state = p['state']
         widths = {'item': 62, 'name': 360, 'uom': 44, 'qty_real': 80, 'apu_pick': 200,
                   'cost_no_apu': 80, 'unit_cost': 76, 'price_unit': 80, 'subtotal': 96,
-                  'state': 120, 'specialty': 120}
+                  'state': 120, 'specialty': 120, 'partida_catalog': 320,
+                  'client_description': 320, 'catalog_code': 110, 'save_alias': 90}
         cols = {str(i): {'size': widths.get(key, max(110, 8 * len(header)))}
                 for i, (key, header, _kind) in enumerate(columns)}
         money = ['%s2:%s%s' % (p[key], p[key], last) for key in (
@@ -1222,6 +1252,9 @@ class ProjectProject(models.Model):
         keys = [key for key, _header, _kind in columns]
         group_start = keys.index(PRESUPUESTO_GROUP_START)
         apu_pick = template_letters('APU')['Para elegir']
+        partida_col = _col(self._construction_partida_list_start()) \
+            if 'partida_catalog' in keys and self.env['construction.partida'] \
+            ._construction_catalog_active() else False
         return {
             'id': 'sheet_presupuesto', 'name': 'PRESUPUESTO',
             'colNumber': max(26, len(columns)), 'rowNumber': rows + 50,
@@ -1230,7 +1263,7 @@ class ProjectProject(models.Model):
             'formats': formats,
             # «Holguras y margen»: plegado; el signo + de la cabecera lo abre.
             'headerGroups': {'ROW': [], 'COL': [
-                {'start': group_start, 'end': len(columns) - 1, 'isFolded': True}]},
+                {'start': group_start, 'end': keys.index('apu'), 'isFolded': True}]},
             'conditionalFormats': [
                 {'id': 'PRESUPUESTO_title', 'ranges': ['A2:%s%s' % (_col(len(columns) - 1), last)],
                  'stopIfTrue': False,
@@ -1256,7 +1289,19 @@ class ProjectProject(models.Model):
                  'ranges': ['%s2:%s%s' % (p['apu_pick'], p['apu_pick'], last)],
                  'criterion': {'type': 'isValueInRange', 'displayStyle': 'arrow',
                                'values': ['APU!$%s$2:$%s$%s' % (apu_pick, apu_pick, last)]}},
-            ],
+            ] + ([
+                # CR-84, punto 8.1: la partida del catálogo por nombre o alias,
+                # sin rechazar un nombre nuevo (queda como propuesta).
+                {'id': 'PRESUPUESTO_partida_catalog', 'isBlocking': False,
+                 'ranges': ['%s2:%s%s' % (p['partida_catalog'], p['partida_catalog'], last)],
+                 'criterion': {'type': 'isValueInRange', 'displayStyle': 'arrow',
+                               'values': ['LISTAS!$%s$2:$%s$%s' % (
+                                   partida_col, partida_col, PRODUCT_LIST_ROWS)]}},
+                {'id': 'PRESUPUESTO_save_alias', 'isBlocking': False,
+                 'ranges': ['%s2:%s%s' % (p['save_alias'], p['save_alias'], last)],
+                 'criterion': {'type': 'isValueInList', 'displayStyle': 'arrow',
+                               'values': ['Sí']}},
+            ] if partida_col else []),
         }
 
     @api.model
@@ -1283,6 +1328,40 @@ class ProjectProject(models.Model):
             pct = abs(amounts[role]) / base * 100.0
             result.append([label, round(pct, 6)])
         return result
+
+    @api.model
+    def _construction_partida_list_start(self):
+        """Primera columna de la lista de partidas en LISTAS: después de las
+        listas, las equivalencias y los productos."""
+        return len(LISTS) * 2 + 3 + len(PRODUCT_LIST) + 1
+
+    @api.model
+    def _construction_partida_rows(self, company, partner=None):
+        """Paquete 10, CR-84, punto 8.1: partidas aprobadas y propuestas del
+        catálogo y una fila por alias («alias → partida · und · código»), con
+        la especialidad, la sub-especialidad, la unidad y la descripción
+        sugerida que el complemento escribe al elegir. Los alias de otro
+        cliente no van."""
+        Partida = self.env['construction.partida']
+        if not Partida._construction_catalog_active():
+            return []
+        partidas = Partida.search([('company_id', '=', company.id),
+                                   ('state', 'in', ('approved', 'proposed'))])
+        commercial = partner.commercial_partner_id if partner else False
+        rows = []
+        for partida in partidas:
+            label = ' · '.join(filter(None, [partida.name, partida.uom_id.name, partida.code]))
+            common = [partida.specialty_account_id.name or '', partida.group_id.name or '',
+                      partida.uom_id.name or '']
+            state = dict(partida._fields['state'].selection)[partida.state]
+            rows.append([label] + common + [partida.name, state])
+            for alias in partida.alias_ids:
+                if alias.partner_id and commercial and alias.partner_id != commercial:
+                    continue
+                if alias.partner_id and not commercial:
+                    continue
+                rows.append(['%s → %s' % (alias.name, label)] + common + [alias.name, state])
+        return rows[:PRODUCT_LIST_ROWS - 1]
 
     @api.model
     def _construction_product_rows(self, company):
@@ -1502,8 +1581,21 @@ class ProjectProject(models.Model):
                 if value not in (None, '', False):
                     list_cells['%s%s' % (_col(product_start + offset), number)] = \
                         cell_text(value)
+        partida_start = self._construction_partida_list_start()
+        if self.env['construction.partida']._construction_catalog_active():
+            # Paquete 10, CR-84: la lista de partidas del catálogo y sus alias.
+            for offset, (_key, header) in enumerate(PARTIDA_LIST):
+                list_cells['%s1' % _col(partida_start + offset)] = header
+                list_styles['%s1' % _col(partida_start + offset)] = HEADER_STYLE
+            partner = order.partner_id if order else (project.partner_id if project else False)
+            for number, row in enumerate(self._construction_partida_rows(company, partner),
+                                         start=2):
+                for offset, value in enumerate(row):
+                    if value not in (None, '', False):
+                        list_cells['%s%s' % (_col(partida_start + offset), number)] = \
+                            cell_text(value)
         sheets.append({'id': 'sheet_listas', 'name': 'LISTAS',
-                       'colNumber': product_start + len(PRODUCT_LIST) + 1,
+                       'colNumber': partida_start + len(PARTIDA_LIST) + 1,
                        'rowNumber': PRODUCT_LIST_ROWS, 'cells': list_cells,
                        'styles': list_styles})
         # REFERENCIAS: listas vivas de Odoo.

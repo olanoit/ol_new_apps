@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_catalog_migration_form" model="ir.ui.view">
+        <field name="name">construction.catalog.migration.form</field>
+        <field name="model">construction.catalog.migration</field>
+        <field name="arch" type="xml">
+            <form class="o_construction_catalog_migration">
+                <field name="template_id" invisible="1"/>
+                <field name="only_review" invisible="1"/>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <field name="step" widget="statusbar" options="{'clickable': '0'}"/>
+                    <div class="text-muted" invisible="step != 'groups'">
+                        Por revisar: <field name="review_count" class="d-inline"/>
+                    </div>
+                </div>
+                <div invisible="step != 'levels'">
+                    <p class="text-muted">Por nivel con plan analítico: el modo actual y el nuevo, las cuentas por obra y los nombres distintos. Los niveles sin «Nivel del catálogo» no se agrupan.</p>
+                    <field name="level_ids">
+                        <list editable="bottom" create="0" delete="0">
+                            <field name="level_line_id" readonly="1"/>
+                            <field name="catalog_role"/>
+                            <field name="current_mode"/>
+                            <field name="new_mode"/>
+                            <field name="account_count"/>
+                            <field name="name_count"/>
+                            <field name="group_count"/>
+                            <field name="review_count"/>
+                        </list>
+                    </field>
+                    <group><field name="threshold"/></group>
+                </div>
+                <div invisible="step != 'groups'">
+                    <div class="mb-2">
+                        <button name="action_toggle_review" type="object" string="Ver todos los grupos" class="btn-link" invisible="not only_review"/>
+                        <button name="action_toggle_review" type="object" string="Ver solo «Por revisar»" class="btn-link" invisible="only_review"/>
+                    </div>
+                    <field name="group_review_ids" invisible="not only_review">
+                        <list editable="bottom" create="0" delete="0" decoration-warning="state == 'review'">
+                            <field name="level_line_id" readonly="1" optional="hide"/>
+                            <field name="name"/>
+                            <field name="specialty_account_id" options="{'no_create': True}"/>
+                            <field name="uom_id" options="{'no_create': True}"/>
+                            <field name="names_text"/>
+                            <field name="account_count"/>
+                            <field name="match"/>
+                            <field name="state" column_invisible="1"/>
+                            <field name="wizard_id" column_invisible="1"/>
+                            <button name="action_confirm" type="object" string="Confirmar" icon="fa-check" invisible="state != 'review'"/>
+                        </list>
+                    </field>
+                    <field name="group_ids" invisible="only_review">
+                        <list editable="bottom" create="0" delete="0" decoration-warning="state == 'review'">
+                            <field name="level_line_id" readonly="1" optional="show"/>
+                            <field name="name"/>
+                            <field name="specialty_account_id" options="{'no_create': True}"/>
+                            <field name="uom_id" options="{'no_create': True}"/>
+                            <field name="names_text"/>
+                            <field name="account_count"/>
+                            <field name="match"/>
+                            <field name="state" column_invisible="1"/>
+                            <field name="wizard_id" column_invisible="1"/>
+                            <button name="action_confirm" type="object" string="Confirmar" icon="fa-check" invisible="state != 'review'"/>
+                        </list>
+                    </field>
+                    <p class="text-muted">Abra un grupo para separar un nombre o unirlo con otro grupo.</p>
+                </div>
+                <div invisible="step != 'summary'">
+                    <field name="summary_html" nolabel="1"/>
+                </div>
+                <footer>
+                    <button name="action_back" type="object" string="Atrás" invisible="step == 'levels'"/>
+                    <button name="action_next" type="object" string="Siguiente" class="btn-primary" invisible="step == 'summary'"/>
+                    <button name="action_apply" type="object" string="Pasar al catálogo" class="btn-primary" invisible="step != 'summary' or review_count" confirm="Se pasan las tareas a las cuentas del catálogo y se reescribe la analítica de la base, sin cambiar importes. ¿Continuar?"/>
+                    <button name="action_preview_excel" type="object" string="Descargar vista previa (Excel)"/>
+                    <button special="cancel" string="Cancelar"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="construction_catalog_migration_group_form" model="ir.ui.view">
+        <field name="name">construction.catalog.migration.group.form</field>
+        <field name="model">construction.catalog.migration.group</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="wizard_id" invisible="1"/>
+                <field name="level_line_id" invisible="1"/>
+                <group>
+                    <group>
+                        <field name="name"/>
+                        <field name="specialty_account_id" options="{'no_create': True}"/>
+                        <field name="uom_id" options="{'no_create': True}"/>
+                    </group>
+                    <group>
+                        <field name="match"/>
+                        <field name="state"/>
+                        <field name="target_id" readonly="1" invisible="not target_id"/>
+                        <field name="merge_into_id" options="{'no_create': True}"/>
+                        <button name="action_merge_into" type="object" string="Unir con el grupo elegido" invisible="not merge_into_id"/>
+                    </group>
+                </group>
+                <field name="member_ids">
+                    <list create="0" delete="0">
+                        <field name="name"/>
+                        <field name="items"/>
+                        <field name="project_names"/>
+                        <field name="uom_id"/>
+                        <field name="account_id"/>
+                        <button name="action_split" type="object" string="Separar" icon="fa-scissors"/>
+                    </list>
+                </field>
+            </form>
+        </field>
+    </record>
+</odoo>

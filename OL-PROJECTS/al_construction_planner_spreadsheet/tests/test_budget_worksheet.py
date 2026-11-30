@@ -130,7 +130,9 @@ class TestBudgetWorksheet(TestBudgetBook):
         # CREVAL, paquete 5, CR-41: el APU por nombre y su código calculado.
         self.assertEqual(rows['PRESUPUESTO'][0][5], 'Costo sin APU')
         self.assertTrue(rows['PRESUPUESTO'][2][4].endswith(' · BK-R01'))
-        self.assertEqual(rows['PRESUPUESTO'][0][-1], 'Código del APU (calc.)')
+        self.assertIn('Código del APU (calc.)', rows['PRESUPUESTO'][0])
+        # Paquete 10, CR-84: las columnas del catálogo van al final (plantilla 5).
+        self.assertEqual(rows['PRESUPUESTO'][0][-1], 'Guardar como alias')
         self.assertTrue(all(isinstance(value, str) for row in rows['PRESUPUESTO']
                             for value in row))
 

@@ -50,6 +50,7 @@
                             <field name="feature_daily_report"/>
                             <field name="feature_recipes"/>
                             <field name="feature_installation_board"/>
+                            <field name="feature_partida_catalog"/>
                             <field name="module_ids" widget="many2many_tags" options="{'no_create': True}"/>
                         </group>
                     </group>

@@ -1,12 +1,13 @@
 # Paquete 10 de CREVAL · Correcciones del costo devengado y catálogo de partidas
 
-Estado: **entrega 1 (CR-91) hecha**. Entregas 2 a 5 por hacer, en el orden del
-requerimiento:
+Estado: **entrega 1 (CR-91) hecha y desplegada; entrega 2 (CR-84 y CR-73)
+hecha en el repositorio, sin desplegar**. Entregas 3 a 5 por hacer, en el
+orden del requerimiento:
 
 | Entrega | Requerimientos | Estado |
 |---|---|---|
 | 1 | CR-91 (bloqueante) | Hecha (ver la tabla final) |
-| 2 | CR-84 y CR-73: catálogo, alias, importación y paso al catálogo | Por diseñar |
+| 2 | CR-84 y CR-73: catálogo, alias, importación y paso al catálogo | Hecha (sección 8), sin desplegar |
 | 3 | CR-92, CR-93, CR-94, CR-96 y CR-97 | Por diseñar |
 | 4 | CR-95 | Por diseñar |
 | 5 | CR-79 | Por diseñar |
@@ -164,3 +165,67 @@ el cierre de ingresos»: CREVAL debe indicar el puesto real.
 Capacitación: el requerimiento esperaba S/ 4,585.20, que era el real
 contable con el céntimo de redondeo del reparto; el costo contable es
 S/ 4,585.19 y las dos cifras ahora coinciden.
+
+## 8. Entrega 2 · CR-84 y CR-73 · Catálogo de partidas y paso al catálogo
+
+### Ubicación
+
+| Pieza | Módulo |
+|---|---|
+| Catálogo, alias, sub-especialidades, propuestas, importación, función del perfil, paso al catálogo | `al_construction_planner` (núcleo) |
+| Columna «Administra el catálogo de partidas» de «Alcance por puesto» | `al_construction_planner_account` (el núcleo no depende de Empleados) |
+| Partida del catálogo en la línea de venta, libro de APU y presupuesto, «Usada en» de cotizaciones | `al_construction_planner_sale` |
+| Columnas de PRESUPUESTO, lista en LISTAS, complemento que llena la fila, bloqueo de «Traer la venta» | `al_construction_planner_spreadsheet` |
+
+### Configuración (no código)
+
+- Función «Catálogo de partidas» del perfil (nace apagada, vale para toda la base).
+- Prefijo del catálogo (tres letras) en la cuenta analítica de cada especialidad.
+- «Nivel del catálogo» en cada nivel de la plantilla: especialidad, sub-especialidad o partida. Su plan analítico recibe las cuentas que crea el catálogo.
+- «Aprobar partidas nuevas» (encendido por defecto) y «Similitud para Parecida» (85 %) en la compañía.
+- «pto» = «und»: la unidad «pto» con «und» de referencia y factor 1 (configuración de unidades).
+
+### Modelo
+
+- `construction.partida`: código, nombre, unidad, especialidad principal (solo da el prefijo), sub-especialidad, partida base (variante), análisis base (receta), estado (propuesta, aprobada, archivada), quién la propuso y desde qué documento, unida a, motivo del rechazo, cuenta analítica, alias, «Se usa en» y «Usada en».
+- Código: `ARQ-0001` (correlativo por prefijo y compañía), variante `ARQ-0001-UND`, sub-especialidad `ARQ-S01`, propuesta `PROP-0001` (secuencia). El código no cambia al mover la partida.
+- `construction.partida.alias`: nombre, cliente (vacío = todos), código del cliente y origen (manual, importación, hoja, unión, paso al catálogo). «Separar como partida» deshace una unión.
+- Búsqueda (`_construction_match`): exacta por nombre normalizado (sin ítem, tildes, mayúsculas ni espacios dobles), por alias del cliente o parecida (similitud ≥ umbral). La sección del cliente solo desempata. Con otra unidad, la variante.
+- Tarea: `construction_partida_id`, `construction_partida_group_id` e `construction_item`. Con la función encendida y el nivel en «Catálogo» o «Mixto», la cuenta del nivel es la del catálogo; sin partida del catálogo, «Mixto» crea la cuenta por obra como hoy.
+
+### Propuestas
+
+Desde la hoja o la importación (`_construction_propose`): con «Aprobar partidas nuevas» nace propuesta con código provisional y actividad para cada usuario del grupo «Administra el catálogo de partidas»; sin él entra aprobada y el aviso pide revisar si repite otra. Un reenvío del mismo documento, nombre y unidad reutiliza la propuesta. «Aprobar» da el correlativo y la cuenta; «Unir» deja la propuesta como alias de la elegida (en la variante de su unidad) y mueve tareas y líneas de venta; «Rechazar» archiva con motivo y avisa a quien la propuso. Las propuestas aparecen en «Pendientes de hoy» del Inicio. «Traer la venta» no procede con partidas propuestas y las nombra.
+
+### Paso al catálogo (CR-73)
+
+Asistente de tres pasos desde la plantilla («Pasar al catálogo», solo con la función y para el administrador del planificador). Agrupa las cuentas por obra de los niveles con «Nivel del catálogo» por nombre normalizado y unidad; primero compara con el catálogo y sus alias. Los grupos «Parecido» quedan por revisar («Confirmar», «Separar», «Unir con…»). Al confirmar, en una transacción: crea o reutiliza la partida o la sub-especialidad, pasa las tareas (con su ítem y su nombre), guarda los alias de los parecidos, reescribe `analytic_distribution` de todo modelo y los many2one a cuentas analíticas (salvo la cuenta de tareas fuera del paso), recalcula los planes y archiva las cuentas sin referencias. La vista previa en Excel tiene tres hojas y no escribe nada.
+
+Destino 9/79 de los asientos publicados: la reasignación cambia la cuenta analítica de la línea y Odoo vuelve a crear sus apuntes analíticos; el asiento, su número, su estado y sus importes no cambian. El destino de la localización sale del centro de costo de la línea; si una cuenta de partida de obra se usaba como centro de costo de destinos, hay que revisarlo antes del paso en producción (por verificar en `creval_dev_1`).
+
+### Diferencias frente al requerimiento
+
+| Punto | Diferencia | Motivo |
+|---|---|---|
+| CR-84, 8 | Las columnas del catálogo van al final de PRESUPUESTO (fuera del grupo plegable, junto a «Especialidad» con el grupo cerrado), no después del ítem | Ponerlas después del ítem mueve las letras de todas las fórmulas de las hojas ya creadas; el rediseño de las hojas es de un paquete posterior |
+| CR-84, 8.3 | Sin colores violeta y amarillo por fila; la propuesta se avisa en ERRORES y en la revisión | Mismo motivo; se hará con el rediseño |
+| CR-84, 11 | La hoja de planificación (subpartidas con clic derecho, CONTROL de metrado, columnas «Partida del catálogo» y «Origen», «Fuera de la venta») queda para la entrega siguiente | Tamaño de la entrega; el servidor ya baja partida e ítem a la tarea |
+| CR-84, 10 | Los reportes internos agrupan por la cuenta analítica del catálogo (el plan de Partida), no por un campo nuevo; la variante no suma dentro de su base en el reporte nativo | Las cuentas analíticas de Odoo 19 no tienen jerarquía |
+| CR-84, 4 | Una variante de unidad que falta se crea aprobada | Su base ya está aprobada; el código es el de la base con el sufijo |
+| CR-73, 3 | La especialidad principal propuesta es la más frecuente entre las cuentas del grupo; el nombre, el más frecuente | Como pide el requerimiento |
+| CR-73, «Si se equivoca» | Volver un nivel a «Por obra» con el mismo asistente no se hizo | Pide repartir de nuevo cada apunte por obra; se diseña aparte si se necesita |
+| CR-73, 4.3 | No se distinguen automáticamente los nombres que solo agregan color, marca o plano: todo nombre de un grupo «Parecido» confirmado queda como alias, y el administrador los borra | No hay regla confiable para detectarlo |
+| Carga inicial | El libro «CREVAL_Catalogo_Partidas_Alias» no llegó con el requerimiento: «Importar catálogo» tiene plantilla propia (Partidas y Alias) | Falta el archivo |
+
+### Pruebas
+
+| Prueba | Criterios |
+|---|---|
+| `al_construction_planner/tests/test_partida_catalog.py` (9) | CR-84: códigos y cuentas, variantes y «pto» = «und» (12), exacta, alias y parecida (6 y 13), propuesta y aprobación (3, 5 y 8), unión y rechazo (4), sin aprobación (11), cuenta del catálogo en la tarea (CR-73, 7), pendiente del Inicio y función apagada (9), importación |
+| `al_construction_planner/tests/test_catalog_migration.py` (2 + 2 de pantalla) | CR-73: 1, 2, 3, 4, 5, 6, 8, 9 y 10; cuenta con referencias que no se archiva; recorrido del catálogo y del asistente |
+| `al_construction_planner_suite/tests/test_package10_catalog_sale.py` (2) | CR-84: 2, 3, 4, 6, 12, 13 y 14 con el libro de APU y presupuesto; tarea con partida e ítem |
+| `al_construction_planner_account/tests/test_package10_catalog.py` (1) | CR-84, 8: permiso por puesto |
+
+Usuarios: presupuestador, administrador del catálogo y del planificador, ninguno con derechos de administrador.
+
+Regresión (30-nov-2026): núcleo, venta, hoja, suite, mobiliario y los cinco módulos del paquete 9, 942 pruebas; 4 fallas de la hoja que esperaban la plantilla 4 (o el nombre del plan de antes del paquete 1.25) se ajustaron y pasan.

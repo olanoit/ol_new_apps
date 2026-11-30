@@ -16,6 +16,7 @@
                 <field name="approve_change"/>
                 <field name="approve_closing"/>
                 <field name="review_income"/>
+                <field name="manage_catalog" groups="al_construction_planner.group_planner_feature_partida_catalog"/>
                 <field name="company_id" groups="base.group_multi_company" readonly="1"/>
             </list>
         </field>
