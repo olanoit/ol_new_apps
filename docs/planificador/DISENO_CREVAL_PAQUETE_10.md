@@ -290,3 +290,55 @@ de ingresos y sus anulaciones.
 | `al_construction_planner_account/tests/test_package10_income.py` (1 nueva y «Por especialidad») | CR-97: tiempo del Inicio y pestaña por especialidad |
 
 Regresión (30-nov-2026): ventas, suite y los cinco módulos del paquete 9, 718 pruebas, 0 fallos.
+
+## 10. Revisión independiente del 30-nov-2026 y correcciones
+
+Una revisión del código contra el requerimiento, punto por punto, encontró
+defectos y faltantes. Corregido en esta versión:
+
+| Hallazgo | Corrección |
+|---|---|
+| CR-92: el costo de la ubicación fallaba con productos de costo promedio o FIFO (`_get_standard_price_at_date` solo admite costo estándar) | `_accrual_price_at`: último valor del historial de costos hasta la fecha o el costo actual |
+| CR-92: la aprobación del cambio de material se habilitaba con una clave de contexto que el cliente puede enviar | Solo aprueba el sistema (`env.su`), desde el consumo |
+| CR-96: la cuenta «Gasto de personal posterior al corte» no estaba en Ajustes | Agregada al bloque «Cierre del devengado»; el mensaje dice dónde configurarla |
+| CR-73: una partida ya en el catálogo en otra unidad recibía las tareas en la base | El grupo crea la variante (`base_target_id`) |
+| CR-73 y CR-84: un número suelto al inicio se tomaba por ítem | `ITEM_PREFIX` exige niveles («1.01») o un separador («3) ») |
+| CR-73, 7: con el nivel en «Por obra», la tarea con partida del catálogo quedaba sin cuenta | Solo usa la cuenta del catálogo en «Catálogo» o «Mixto» |
+| CR-84, 13: «Importar catálogo» revivía archivadas y aprobaba propuestas | No cambia el estado de lo que ya existe; unidades por la tabla de equivalencias |
+| CR-84, 7: tras un rechazo, el reenvío reutilizaba la propuesta archivada | Propone de nuevo |
+| CR-94, 5: el avance salía con tres decimales | Un decimal |
+| CR-93, 3: el Inicio no decía la fecha de corte ni «Fuera de plazo» | Los muestra; migración que rellena los cierres anteriores |
+| CR-84, 10: la partida del catálogo no se veía en la cotización | Columnas en las líneas de la orden |
+
+Diferencias y pendientes que la revisión encontró y siguen abiertos:
+
+| Punto | Pendiente |
+|---|---|
+| CR-84, 8 y 11 | Hoja de presupuesto: «Insertar fila», actualizar las filas propuestas con «Traer de Odoo», análisis base y colores. Hoja de planificación completa |
+| CR-84, 9 | La parecida se acepta con un aviso al enviar; no hay paso propio para confirmarla una por una |
+| CR-84, 14 | La plantilla 5 agrega las columnas del catálogo a toda hoja de presupuesto nueva, también con la función apagada (quedan vacías) |
+| CR-84, 7 | Unir una partida ya aprobada mueve tareas y líneas de venta, no la analítica de planes y apuntes; «Separar como partida» no devuelve lo que la unión movió |
+| CR-84, 2 | La pestaña «Usada en» lista las tareas; las cotizaciones se ven desde la orden |
+| CR-73, 6 | El registro queda en los planes; la plantilla de niveles no tiene historial |
+| CR-73 | Volver a «Por obra»; prueba de regresión de mobiliario con la cuenta «Rubro»; rendimiento del agrupado con miles de cuentas (sin medir) |
+| CR-94, 3 | La validación por niveles borra sus revisiones al devolver: quién devolvió y el motivo quedan en el historial de mensajes, no en la pestaña |
+| CR-92, 1.2 | Devolver un consumo ya aprobado no revierte su cambio de material, que ya entró al plan |
+| CR-92, 1.6 | Falta el texto de ayuda de la etapa única en «Parámetros del cierre» |
+| CR-96 | Prueba con usuario de RR. HH., del asiento de diferimiento y del paso a «Aprobadas» |
+| CR-84, 7 | El permiso del catálogo es un grupo de toda la base: con varias compañías lo quita a quien no tiene el puesto en la compañía que se guarda |
+| Entregables | Recorridos de pantalla del tareo, el consumo, el reporte de personal, las hojas y el portal; prueba del PDF con alias; capturas junto a la maqueta y las del paquete 9 |
+
+## 11. Tabla final por código (al 30-nov-2026)
+
+| Código | Commits | Estado | Pruebas |
+|---|---|---|---|
+| CR-91 | `06290314`, `56eaca3f`, `0023d376` | Completo | `test_package10_income` |
+| CR-84 | `cc69ba59`, `7e5ac4e0` y correcciones de la revisión | Servidor y hoja de presupuesto; faltan la hoja de planificación y lo de la sección 10 | `test_partida_catalog`, `test_package10_catalog_sale`, `test_package10_catalog` |
+| CR-73 | `cc69ba59` y correcciones de la revisión | Asistente completo; falta volver a «Por obra» y la regresión de mobiliario | `test_catalog_migration` |
+| CR-92 | `671d447c` y correcciones de la revisión | Completo salvo lo de la sección 10 | `test_package10_consumption` |
+| CR-93 | `671d447c` y correcciones de la revisión | Completo | `test_package10_sale_days` |
+| CR-94 | `671d447c`, `b2edf872` | Hecho con las diferencias declaradas; falta el recorrido de pantalla | `test_timesheet_labor`, `test_package10_consumption` |
+| CR-96 | `671d447c` y correcciones de la revisión | Hecho; faltan pruebas de la sección 10 | `test_timesheet_labor` |
+| CR-97 | `671d447c` | Faltan capturas del paquete 9 y recorrido del portal | `test_cost_closing`, `test_package10_income` |
+| CR-95 | — | Por hacer (entrega 4) | — |
+| CR-79 | — | Por hacer (entrega 5) | — |

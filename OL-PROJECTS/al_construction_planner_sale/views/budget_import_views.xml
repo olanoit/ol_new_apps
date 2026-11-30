@@ -50,6 +50,9 @@
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='name']" position="before">
                 <field name="construction_budget_item" optional="hide"/>
+                <!-- Paquete 10, CR-84: la partida del catálogo de la línea. -->
+                <field name="construction_catalog_partida_id" optional="show" groups="al_construction_planner.group_planner_feature_partida_catalog"/>
+                <field name="construction_catalog_match" optional="hide" groups="al_construction_planner.group_planner_feature_partida_catalog"/>
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='name']" position="after">
                 <field name="construction_line_role" optional="hide"/>

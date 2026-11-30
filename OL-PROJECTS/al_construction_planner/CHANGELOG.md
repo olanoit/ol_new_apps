@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.3 — 30/11/2026
+
+- Paso al catálogo: si la partida ya está en el catálogo en otra unidad, el grupo crea su variante en vez de asignar las tareas a la base.
+- Un número suelto al inicio del nombre ya no se toma por ítem («2 capas…» y «3 capas…» son partidas distintas).
+- Con el nivel en «Por obra», la tarea con partida del catálogo conserva su cuenta por obra.
+- «Importar catálogo» no revive partidas archivadas ni cambia el estado de una propuesta, y reconoce las unidades por la tabla de equivalencias. Tras un rechazo, el reenvío de la hoja propone la partida de nuevo.
+
 ## 20261130.2 — 30/11/2026
 
 - El sufijo de una variante de unidad es la forma escrita más corta de la unidad en la tabla de equivalencias («und» → ARQ-0001-UND), no el nombre largo de la unidad.

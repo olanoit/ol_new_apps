@@ -1220,6 +1220,13 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261130.3'
+  fecha: 30/11/2026
+  cambios:
+  - 'Paso al catálogo: si la partida ya está en el catálogo en otra unidad, el grupo crea su variante en vez de asignar las tareas a la base.'
+  - 'Un número suelto al inicio del nombre ya no se toma por ítem («2 capas…» y «3 capas…» son partidas distintas).'
+  - 'Con el nivel en «Por obra», la tarea con partida del catálogo conserva su cuenta por obra.'
+  - '«Importar catálogo» no revive partidas archivadas ni cambia el estado de una propuesta, y reconoce las unidades por la tabla de equivalencias. Tras un rechazo, el reenvío de la hoja propone la partida de nuevo.'
 - version: '20261130.2'
   fecha: 30/11/2026
   cambios:

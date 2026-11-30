@@ -276,3 +276,49 @@ class TestPartidaCatalog(PartidaCatalogCommon):
         for name in ('UNID', 'und'):
             self.env['construction.uom.alias'].create({'name': name, 'uom_id': units.id})
         self.assertEqual(self.tipo3._construction_variant(units).code, 'ARQ-0002-UND')
+
+    def test_audit_item_prefix_reject_and_import(self):
+        """Revisión del 30-nov: un número suelto es parte del nombre; tras un
+        rechazo, el reenvío propone de nuevo; la importación no revive una
+        partida archivada ni cambia el estado de una propuesta."""
+        from odoo.addons.al_construction_planner.models.construction_partida import (
+            normalize_name)
+        self.assertNotEqual(normalize_name('2 capas de impermeabilizante'),
+                            normalize_name('3 capas de impermeabilizante'))
+        self.assertEqual(normalize_name('02.01 Tabique tipo 1'), 'tabique tipo 1')
+        self.assertEqual(normalize_name('3) Tabique tipo 1'), 'tabique tipo 1')
+        Partida = self.env['construction.partida'].with_user(self.estimator)
+        origin = self.env['project.project'].create({'name': 'ZZ-06 origen (test)'})
+        values = {'name': 'Muro cortina', 'uom_id': self.m2.id,
+                  'specialty_account_id': self.arq.id}
+        first = Partida._construction_propose(dict(values), origin=origin)
+        first.with_user(self.catalog_admin).action_reject('No es una partida')
+        second = Partida._construction_propose(dict(values), origin=origin)
+        self.assertNotEqual(second, first)
+        self.assertEqual(second.state, 'proposed')
+        from openpyxl import Workbook
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = 'Partidas'
+        sheet.append(['Partida', 'Und', 'Especialidad'])
+        sheet.append(['Muro cortina', self.m2.name, 'ARQ'])
+        stream = io.BytesIO()
+        workbook.save(stream)
+        self.env['construction.partida.import.wizard'].with_user(self.catalog_admin).create(
+            {'file': base64.b64encode(stream.getvalue())}).action_import()
+        self.assertEqual(first.state, 'archived')
+        self.assertEqual(second.state, 'proposed')
+        self.assertTrue(second.code.startswith('PROP-'))
+
+    def test_audit_project_mode_keeps_own_account(self):
+        """Revisión del 30-nov: con el nivel en «Por obra», una tarea con
+        partida del catálogo sigue teniendo su cuenta por obra."""
+        self.levels[2].analytic_mode = 'project'
+        project = self.env['project.project'].create({
+            'name': 'ZZ-C (test)', 'is_construction_site': True,
+            'construction_level_template_id': self.template.id})
+        project._create_analytic_account()
+        task = self._partida_task(project, '1.01.01 Tabique tipo 1',
+                                  construction_partida_id=self.tipo1.id)
+        self.assertTrue(task.construction_analytic_account_id)
+        self.assertTrue(task.construction_analytic_own)

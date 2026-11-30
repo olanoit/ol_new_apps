@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.3 — 30/11/2026
+
+- La línea de la cotización muestra la partida del catálogo y su coincidencia (con la función «Catálogo de partidas»).
+
 ## 20261130.2 — 30/11/2026
 
 - El ingreso previsto por día del Cronograma valorizado queda en un método propio, que usan el cronograma y los días de venta de «Costos de obra». El sistema puede aprobar el cambio de obra que otra aprobación ya autorizó (el cambio de material de un consumo).

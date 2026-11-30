@@ -73,7 +73,7 @@ class ConstructionAccrualHome(models.AbstractModel):
                                       ('project_id', 'in', sites.ids),
                                       ('state', '!=', 'excluded')])
         income = sum(incomes.mapped('income_period')) if flags['see_sale'] else None
-        unbilled, count, daily = 0.0, 0, 0.0
+        unbilled, count, daily, late, cutoffs = 0.0, 0, 0.0, 0, []
         for project in sites:
             last = project.sudo()._construction_accrual_last_income()
             if last and last.income_cumulative > last.invoiced:
@@ -81,6 +81,8 @@ class ConstructionAccrualHome(models.AbstractModel):
                 unbilled += amount
                 count += 1
                 daily += last.sale_daily
+                late += 1 if last.sale_days_late else 0
+                cutoffs.append(last.cutoff_date)
         return {
             'cost': cost,
             'cost_previous': cost_previous,
@@ -93,6 +95,9 @@ class ConstructionAccrualHome(models.AbstractModel):
             # Paquete 10, CR-93: lo devengado sin facturar de las obras entre
             # la suma de sus ingresos previstos por día (no un promedio).
             'unbilled_days': unbilled / daily if daily else 0.0,
+            # Los días son los del último cierre: van con su fecha de corte.
+            'unbilled_cutoff': max(cutoffs).strftime('%d/%m') if cutoffs else '',
+            'unbilled_late': late,
         }
 
     @api.model

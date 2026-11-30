@@ -30,7 +30,7 @@ from odoo.exceptions import UserError
 
 from ..models.common import PLAN_FORCE
 from ..models.construction_level_analytic import ANALYTIC_MODES, TASK_CODE
-from ..models.construction_partida import ITEM_PREFIX, normalize_name, similarity
+from ..models.construction_partida import ITEM_PREFIX, normalize_name, same_unit, similarity
 
 MATCHES = [('catalog', 'Del catálogo'), ('exact', 'Exacto'), ('similar', 'Parecido')]
 #: Campos que el paso no reescribe por el recorrido general: la cuenta de la
@@ -50,6 +50,10 @@ def unit_key(uom):
 
 
 def item_of(name):
+    """Ítem al inicio del nombre de la tarea («1.01.01 Andamios»); un número
+    suelto que es parte del nombre no es ítem."""
+    if not ITEM_PREFIX.match(name or ''):
+        return ''
     match = TASK_CODE.match(name or '')
     return match.group(1).rstrip('.') if match else ''
 
@@ -184,10 +188,22 @@ class ConstructionCatalogMigration(models.TransientModel):
                         lambda g: normalize_name(g.name) == normalize_name(name)
                         and (not specialty or g.specialty_account_id == specialty))[:1]
                     match = 'exact' if target else 'none'
-                key = ('catalog', target.id) if target else \
-                    ('name', normalize_name(name), unit_key(uom) if uom else False)
+                base = Partida.browse()
+                if role == 'partida' and target and uom and \
+                        not same_unit(target.uom_id, uom):
+                    # La partida existe en otra unidad: su variante de esta
+                    # unidad o, si falta, una variante nueva de esa base.
+                    base = target.base_id or target
+                    target = base._construction_variant(uom, create=False)
+                if target:
+                    key = ('catalog', target.id)
+                elif base:
+                    key = ('variant', base.id, unit_key(uom))
+                else:
+                    key = ('name', normalize_name(name), unit_key(uom) if uom else False)
                 bucket = buckets.setdefault(key, {
-                    'match': 'catalog' if target else 'exact', 'members': [],
+                    'match': 'catalog' if target or base else 'exact', 'members': [],
+                    'base_id': base.id if not target else False,
                     'target_id': target.id if role == 'partida' and target else False,
                     'target_group_id': target.id if role == 'group' and target else False})
                 bucket['members'].append(member)
@@ -218,12 +234,15 @@ class ConstructionCatalogMigration(models.TransientModel):
                               if m['specialty_account_id'])
         units = Counter(m['uom_id'] for m in members if m['uom_id'])
         target = self.env['construction.partida'].browse(bucket['target_id'])
+        base = self.env['construction.partida'].browse(bucket.get('base_id') or [])
         target_group = self.env['construction.partida.group'].browse(bucket['target_group_id'])
         self.env['construction.catalog.migration.group'].create({
             'wizard_id': self.id, 'level_line_id': level.id, 'role': role,
-            'name': target.name or target_group.name or names.most_common(1)[0][0],
+            'name': target.name or base.name or target_group.name
+            or names.most_common(1)[0][0],
+            'base_target_id': base.id or False,
             'specialty_account_id': target.specialty_account_id.id
-            or target_group.specialty_account_id.id
+            or base.specialty_account_id.id or target_group.specialty_account_id.id
             or (specialties.most_common(1)[0][0] if specialties else False),
             'uom_id': target.uom_id.id or (units.most_common(1)[0][0] if units else False),
             'match': bucket['match'],
@@ -302,7 +321,8 @@ class ConstructionCatalogMigration(models.TransientModel):
             active_test=False).search_count(
             [('construction_analytic_account_id', 'in', self._old_accounts().ids),
              ('project_id', 'in', self._projects().ids)])
-        new_partidas = len(groups.filtered(lambda g: g.role == 'partida' and not g.target_id))
+        new_partidas = len(groups.filtered(
+            lambda g: g.role == 'partida' and not g.target_id and not g.base_target_id))
         new_groups = len(groups.filtered(lambda g: g.role == 'group' and not g.target_group_id))
         aliases = sum(len(g._alias_names()) for g in groups)
         rows = [(self.env._('Partidas nuevas del catálogo'), new_partidas),
@@ -370,7 +390,7 @@ class ConstructionCatalogMigration(models.TransientModel):
             raise UserError(self.env._(
                 'Quedan grupos por revisar: %s.', ', '.join(review.mapped('name')[:10])))
         missing = self.group_ids.filtered(
-            lambda g: not g.target_id and not g.target_group_id
+            lambda g: not g.target_id and not g.target_group_id and not g.base_target_id
             and not g.specialty_account_id.construction_prefix)
         if missing:
             raise UserError(self.env._(
@@ -556,6 +576,9 @@ class ConstructionCatalogMigrationGroup(models.TransientModel):
     state = fields.Selection([('review', 'Por revisar'), ('confirmed', 'Confirmado')],
                              string='Estado', default='confirmed')
     target_id = fields.Many2one('construction.partida', string='Partida existente')
+    base_target_id = fields.Many2one(
+        'construction.partida', string='Variante de',
+        help='La partida ya está en el catálogo en otra unidad: el grupo crea su variante.')
     target_group_id = fields.Many2one('construction.partida.group',
                                       string='Sub-especialidad existente')
     member_ids = fields.One2many('construction.catalog.migration.member', 'group_id',
@@ -616,6 +639,8 @@ class ConstructionCatalogMigrationGroup(models.TransientModel):
                     'company_id': self.wizard_id.company_id.id})
         else:
             record = self.target_id.sudo()
+            if not record and self.base_target_id and self.uom_id:
+                record = self.base_target_id._construction_variant(self.uom_id).sudo()
             if not record:
                 same_name = Partida.search([
                     ('company_id', '=', self.wizard_id.company_id.id),

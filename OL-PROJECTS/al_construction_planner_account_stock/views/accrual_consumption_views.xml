@@ -83,7 +83,7 @@
                                     <field name="product_id"/>
                                     <field name="uom_id" optional="show"/>
                                     <field name="qty_planned"/>
-                                    <field name="progress" widget="percentage" digits="[16, 3]"/>
+                                    <field name="progress" widget="percentage" digits="[16, 1]"/>
                                     <field name="qty_previous" optional="show"/>
                                     <field name="qty_calculated"/>
                                     <field name="qty_reported"/>
@@ -105,7 +105,7 @@
                                     <field name="product_id"/>
                                     <field name="uom_id" optional="show"/>
                                     <field name="qty_planned"/>
-                                    <field name="progress" widget="percentage" digits="[16, 3]"/>
+                                    <field name="progress" widget="percentage" digits="[16, 1]"/>
                                     <field name="qty_previous" optional="show"/>
                                     <field name="qty_calculated"/>
                                     <field name="qty_reported"/>

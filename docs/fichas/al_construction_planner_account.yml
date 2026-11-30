@@ -32,6 +32,11 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261130.7'
+  fecha: 30/11/2026
+  cambios:
+  - 'Cuenta «Gasto de personal posterior al corte» en Ajustes › Cierre del devengado (sin ella no se podía diferir la asistencia posterior al corte).'
+  - 'El Inicio muestra los días de venta con su fecha de corte y cuántas obras están fuera de plazo; los cierres de ingresos anteriores reciben sus días de venta al actualizar.'
 - version: '20261130.6'
   fecha: 30/11/2026
   cambios:
