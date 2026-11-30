@@ -3,7 +3,7 @@ subtitulo: >-
   La factura, boleta o nota de proveedor se crea desde el XML UBL 2.1 de
   SUNAT, recibido por correo o subido a mano, sin digitar nada.
 categoria: Localización Perú · Compras
-etiquetas: [SUNAT, XML, UBL 2.1, Compras, Detracciones]
+etiquetas: [SUNAT, XML, UBL 2.1, Compras, Detracciones, Notas de crédito y débito]
 
 destacados_intro: >-
   El emisor electrónico está obligado a entregar el XML al adquirente: Odoo lo
@@ -23,14 +23,176 @@ destacados:
     titulo: Controles
     texto: >-
       No importa comprobantes emitidos a otro RUC ni los ya registrados, y
-      avisa si el total no coincide con el XML.
+      avisa si el total o el IGV no coinciden con el XML.
   - icono: "⟳"
     titulo: Por correo
     texto: >-
       El alias del diario de compras recibe el XML, el ZIP con el CDR o el
       PDF; con credenciales de API, cada comprobante se valida en SUNAT.
 
+contexto:
+  titulo: El problema que resuelve
+  texto: >-
+    Cada comprobante de proveedor se digita a mano: serie, número, RUC,
+    líneas, impuestos y detracción. Es lento y es la primera fuente de
+    diferencias con el **Registro de Compras Electrónico** del SIRE, que SUNAT
+    arma con lo que el proveedor le declaró.
+
+
+    El emisor electrónico ya entrega ese XML al adquirente. Este módulo lo lee
+    y crea el comprobante en borrador con los mismos datos que tiene SUNAT; el
+    contador solo revisa y publica.
+  nota: >-
+    **Sobre el importador nativo.** Usa la importación de facturas UBL de
+    Odoo 19 (`account_edi_ubl_cii`) con un lector propio para el XML peruano:
+    el resto de documentos UBL sigue con el lector genérico.
+
+flujos_intro: >-
+  Del correo del proveedor al comprobante en borrador.
+flujos:
+  - id: importacion
+    titulo: Importación de un comprobante
+    texto: >-
+      Lo mismo ocurre al subir el archivo a mano o al recibirlo en el alias de
+      correo del diario de compras.
+    mermaid: |
+      flowchart TD
+        A[XML, ZIP o PDF del proveedor] --> B{¿ZIP?}
+        B -- Sí --> C[Se abre: XML del comprobante<br/>y CDR, que se ignora]
+        B -- No --> D{¿XML UBL de SUNAT?}
+        C --> D
+        D -- No --> E[Lector genérico de Odoo]
+        D -- Sí --> F{¿Emitido al RUC<br/>de la compañía?}
+        F -- No --> G[Borrador vacío con el motivo<br/>en el historial]
+        F -- Sí --> H{¿Ya registrado?}
+        H -- Sí --> G
+        H -- No --> I[Proveedor, tipo y serie-número,<br/>líneas e impuestos por código SUNAT]
+        I --> J[Detracción, documento que modifica,<br/>descuentos globales e ICBPER]
+        J --> K{¿Total e IGV<br/>como el XML?}
+        K -- No --> L[Aviso en el historial]
+        K -- Sí --> M[Comprobante en borrador]
+        L --> M
+        M --> N[Validación en SUNAT<br/>si hay credenciales]
+    pie: El contador revisa el borrador y lo publica como cualquier compra.
+
+pasos_intro: >-
+  Las funciones del módulo, agrupadas por tarea.
+pasos:
+  - seccion: Configuración
+    texto: Una sola vez.
+  - titulo: Alias de correo del diario de compras
+    ruta: Contabilidad ▸ Configuración ▸ Diarios ▸ Compras ▸ Configuración avanzada
+    texto: >-
+      Escriba el **Alias de correo electrónico** (por ejemplo
+      `compras-xml@suempresa.com`) y pida a sus proveedores que envíen ahí el
+      XML, el ZIP o el PDF del comprobante.
+  - titulo: Credenciales de la consulta de validez
+    ruta: Perú ▸ Configuración ▸ Ajustes
+    texto: >-
+      Opcional. Con las credenciales de API de SUNAT de la **consulta de
+      validez de comprobantes**, cada comprobante importado se consulta en
+      SUNAT y, si no es válido, queda el resultado en el historial.
+
+  - seccion: Importar
+    texto: El trabajo diario.
+  - titulo: Subir el XML o el ZIP
+    ruta: Contabilidad ▸ Proveedores ▸ Facturas ▸ Subir
+    texto: >-
+      Elija uno o varios XML o ZIP del proveedor. Se crea un comprobante en
+      borrador por cada XML.
+    puntos:
+      - Factura (01), boleta (03), nota de crédito (07) y nota de débito (08).
+      - El CDR suelto se ignora y no crea un comprobante vacío.
+      - "El ZIP se abre con límites: 20 archivos, 10 MB por archivo y 30 MB en total."
+  - titulo: Recibir por correo
+    ruta: Alias del diario de compras
+    texto: >-
+      Cada correo crea un comprobante en borrador. Si el correo trae el PDF y
+      el ZIP del mismo comprobante, se crea uno solo con los dos adjuntos.
+  - titulo: Revisar y publicar
+    ruta: Contabilidad ▸ Proveedores ▸ Facturas
+    texto: >-
+      Revise el borrador y el historial: ahí quedan el proveedor creado, los
+      tributos registrados como gasto, la percepción informada y los avisos.
+      Elija el producto de las líneas que no lo traen y **Confirmar**.
+    puntos:
+      - "Al confirmar, Odoo recuerda el producto elegido para el código de ese proveedor: el siguiente XML suyo ya lo trae."
+      - "Si el código ya estaba asociado a otro producto, no se cambia y queda un aviso en el historial."
+
+campos_intro: >-
+  El módulo no agrega pantallas ni campos: llena los del comprobante de compra
+  con lo que dice el XML.
+campos:
+  - grupo: Comprobante de proveedor
+    ruta: Contabilidad ▸ Proveedores ▸ Facturas
+    campos:
+      - [Proveedor, "Por el RUC o DNI del emisor, también entre los archivados.", "—", "Si no existe se crea con su tipo de identificación y la consulta RUC"]
+      - [Tipo de documento, Catálogo 01 de SUNAT con su prefijo F o B., "—", "01, 03, 07 u 08"]
+      - [Número de documento, Serie-número del XML., "—", Base del control de repetidos]
+      - [Fecha de factura, Fecha de emisión del XML., "—", "—"]
+      - [Líneas, "Descripción, cantidad, precio e impuesto por código de tributo.", "—", "Gratuitas a valor cero; ISC e ICBPER como gasto"]
+      - [Factura de origen, Comprobante que modifica la nota de crédito o de débito., Vacío, Enlaza la nota con su factura]
+      - [Detracción, Tipo y porcentaje del XML., Vacío, "Solo con el módulo de detracciones"]
+      - [Código del proveedor, "Columna opcional de las líneas: el código del producto en el XML.", Vacío, "Al publicar se guarda en los precios de proveedor del producto"]
+
+funcionalidades:
+  - grupo: Qué toma del XML
+    items:
+      - "Tipo de documento (01, 03, 07, 08) y serie-número."
+      - "Proveedor por RUC o DNI; nuevo, con la consulta RUC."
+      - "Producto por el código que le da el proveedor (precios de proveedor), por código de barras o por nombre; el código del proveedor nunca se toma como nuestra referencia interna."
+      - "Memoria por proveedor: al publicar, el código del proveedor queda en los precios de proveedor del producto elegido y el siguiente XML lo elige solo."
+      - "Impuesto por código de tributo SUNAT (1000, 1016, 9995 a 9998); si el producto ya tiene un impuesto de compra del mismo código, se usa ese."
+      - Líneas gratuitas a valor cero con el impuesto de gratuitas.
+      - "ISC, ICBPER y otros tributos como línea de gasto cuando la compañía no tiene un impuesto de compra con ese código."
+      - "Descuentos y cargos globales con su impuesto; la percepción y la retención no se vuelven líneas."
+      - "Detracción: tipo y porcentaje; la cuenta del Banco de la Nación no se guarda como cuenta del proveedor."
+      - Nota de crédito o de débito enlazada al comprobante que modifica.
+  - grupo: Controles
+    items:
+      - No importa comprobantes emitidos a otro RUC.
+      - "No importa dos veces el mismo comprobante: mismo RUC del proveedor, mismo tipo y misma serie-número, sin importar los ceros, en la compañía y sus sucursales."
+      - "Corrige solo diferencias de redondeo del IGV; una diferencia mayor queda como aviso para revisar el impuesto."
+      - "Avisa si el total o el IGV importados no coinciden con el XML."
+      - "Un ZIP dañado se ignora sin detener la importación ni el correo."
+
+configuracion:
+  - Instale el módulo.
+  - Configure el alias de correo del diario de compras para recibir los XML.
+  - "Opcional: credenciales de la consulta de validez para validar en SUNAT al importar."
+
+faq:
+  - pregunta: ¿Qué pasa si el comprobante ya está registrado?
+    respuesta: >-
+      Se crea un borrador vacío y el historial dice cuál es el comprobante ya
+      registrado. Puede eliminar el borrador.
+  - pregunta: ¿Una nota de crédito puede tener la misma serie-número que una factura?
+    respuesta: >-
+      Sí. La serie es propia de cada tipo de documento, así que el control de
+      repetidos compara también el tipo.
+  - pregunta: ¿Y si el XML trae un impuesto que no tengo configurado?
+    respuesta: >-
+      El ISC, el ICBPER y otros tributos van como línea de gasto. Si el total
+      o el IGV no cuadran, queda un aviso para revisar los impuestos.
+  - pregunta: ¿Cómo sabe Odoo qué producto es cada línea?
+    respuesta: >-
+      Por el código que el proveedor da al producto, guardado en los precios
+      de proveedor; si no lo tiene, por el código de barras o el nombre
+      exacto. La primera vez elija el producto: al confirmar, Odoo lo recuerda
+      para ese proveedor.
+  - pregunta: ¿Necesito credenciales de SUNAT?
+    respuesta: >-
+      No para importar. Solo para consultar la validez del comprobante al
+      importarlo.
+
+relacionados: [al_l10n_pe_edi_purchase_import_sire, al_l10n_pe_cpe_validation, al_l10n_pe_detraction, al_l10n_pe_sire]
+
 novedades:
+  - version: '20261129.2'
+    fecha: 29/11/2026
+    cambios:
+      - "El producto se busca por el código del proveedor y no por nuestra referencia interna, que podía elegir otro producto."
+      - "Memoria por proveedor: al publicar la compra, el código del proveedor queda en los precios de proveedor del producto elegido."
   - version: '20261129.1'
     fecha: 29/11/2026
     cambios:

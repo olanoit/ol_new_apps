@@ -1,0 +1,9 @@
+flowchart TD
+  A[Periodo del RCE comparado] --> B[Líneas «Solo en SIRE»<br/>tipos 01, 03, 07 y 08, no anuladas]
+  B --> C[Pedir XML a proveedores]
+  C --> D{¿El RUC tiene<br/>contacto en Odoo?}
+  D -- No --> E[Se informa en el aviso]
+  D -- Sí --> F{¿Ya tiene la actividad<br/>del periodo?}
+  F -- Sí --> G[Se omite]
+  F -- No --> H[Actividad con la lista<br/>y el correo del diario]
+  H --> I[El proveedor envía el XML<br/>y se crea el comprobante]

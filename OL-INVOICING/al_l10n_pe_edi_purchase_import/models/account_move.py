@@ -92,6 +92,60 @@ class AccountMove(models.Model):
             self._l10n_pe_validate_imported_in_sunat()
         return result
 
+    def _post(self, soft=True):
+        posted = super()._post(soft=soft)
+        posted.filtered(lambda m: m.is_purchase_document())._l10n_pe_learn_supplier_codes()
+        return posted
+
+    def _l10n_pe_learn_supplier_codes(self):
+        """Guarda en los precios de proveedor el código que el proveedor da a
+        cada producto (``l10n_pe_supplier_product_code``), para que el próximo
+        XML suyo elija el mismo producto. Solo agrega: si el código ya apunta
+        a otro producto, no lo cambia y lo avisa en el comprobante."""
+        lines = self.invoice_line_ids.filtered(
+            lambda l: l.l10n_pe_supplier_product_code and l.product_id)
+        if not lines:
+            return
+        # Quien publica la compra no siempre puede crear precios de
+        # proveedor (solo el administrador de productos o de compras): el
+        # registro se limita al proveedor, el producto y el código de una
+        # línea del comprobante que ya publicó.
+        supplierinfo_sudo = self.env['product.supplierinfo'].sudo()
+        for move in lines.move_id:
+            vendor = move.commercial_partner_id
+            done = set()
+            for line in lines.filtered(lambda l: l.move_id == move):
+                code = line.l10n_pe_supplier_product_code
+                template = line.product_id.product_tmpl_id
+                if (code, template.id) in done:
+                    continue
+                done.add((code, template.id))
+                existing = supplierinfo_sudo.search([
+                    *supplierinfo_sudo._check_company_domain(move.company_id),
+                    ('partner_id', '=', vendor.id), ('product_code', '=', code)])
+                if existing.filtered(lambda s: s.product_tmpl_id == template):
+                    continue
+                if existing:
+                    move.message_post(body=self.env._(
+                        'El código %(code)s de %(vendor)s ya está asociado a %(product)s en los '
+                        'precios de proveedor; esta compra usa %(used)s. Corríjalo en el producto '
+                        'si corresponde.', code=code, vendor=vendor.display_name,
+                        product=existing[0].product_tmpl_id.display_name,
+                        used=template.display_name))
+                    continue
+                vals = {
+                    'partner_id': vendor.id,
+                    'product_tmpl_id': template.id,
+                    'product_id': line.product_id.id if template.product_variant_count > 1 else False,
+                    'product_code': code,
+                    'company_id': move.company_id.id,
+                }
+                # El precio solo se toma si está en la unidad del producto.
+                if line.price_unit and (not line.product_uom_id
+                                        or line.product_uom_id == line.product_id.uom_id):
+                    vals.update(price=line.price_unit, currency_id=move.currency_id.id)
+                supplierinfo_sudo.create(vals)
+
     def _l10n_pe_validate_imported_in_sunat(self):
         """Consulta integrada de SUNAT del comprobante recién importado, si
         la compañía tiene credenciales de API (sin ellas no se consulta ni se
