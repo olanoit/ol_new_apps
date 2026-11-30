@@ -331,7 +331,7 @@ class ConstructionPartida(models.Model):
         si es una variante, el código base con el sufijo de su unidad."""
         self.ensure_one()
         if self.base_id:
-            return '%s-%s' % (self.base_id.code, unit_suffix(self.uom_id))
+            return '%s-%s' % (self.base_id.code, self._construction_unit_suffix(self.uom_id))
         prefix = self.specialty_account_id.construction_prefix
         if not prefix:
             raise UserError(self.env._(
@@ -342,6 +342,18 @@ class ConstructionPartida(models.Model):
         ]).mapped('code')
         numbers = [int(code[-4:]) for code in codes if code[-4:].isdigit()]
         return '%s-%04d' % (prefix, max(numbers, default=0) + 1)
+
+    @api.model
+    def _construction_unit_suffix(self, uom):
+        """Sufijo de la variante: la forma escrita más corta de la unidad en
+        la tabla de equivalencias («und» → UND) o, sin ella, su nombre."""
+        Alias = self.env.get('construction.uom.alias')
+        if Alias is not None:
+            names = Alias.sudo().search([('uom_id', '=', uom.id)]).mapped('name')
+            names = [n for n in names if re.sub(r'[^A-Za-z0-9]', '', n)]
+            if names:
+                return re.sub(r'[^A-Za-z0-9]', '', min(names, key=len)).upper()
+        return unit_suffix(uom)
 
     # ------------------------------------------------------------------
     # Cuenta analítica
