@@ -143,7 +143,7 @@ class TestPackage10Consumption(ConsumptionCommon):
         arch = Consumption.get_views([(False, 'form')])['views']['form']['arch']
         for oca in ('validate_tier', 'reject_tier', 'request_validation'):
             self.assertNotIn(oca, arch)
-        self.assertIn('digits="[16, 3]"', arch)
+        self.assertIn('digits="[16, 1]"', arch)
         report, _carpet = self._replacement()
         report.invalidate_recordset(['approval_turn'])
         self.assertEqual(report.approval_turn,
@@ -153,3 +153,20 @@ class TestPackage10Consumption(ConsumptionCommon):
         self.assertEqual(len(report.line_move_ids) + len(without), len(report.line_ids))
         report.with_user(self.coordinator).action_toggle_lines()
         self.assertTrue(report.show_all_lines)
+
+    def test_audit_average_cost_and_context(self):
+        """Revisión del 30-nov: un producto de costo promedio no rompe el
+        costo de la ubicación, y un contexto enviado por el cliente no aprueba
+        el cambio de material."""
+        category = self.env['product.category'].create({
+            'name': 'Promedio ZZ (test)', 'property_cost_method': 'average'})
+        average = self.env['product.product'].create({
+            'name': 'Cemento promedio (test)', 'type': 'consu', 'is_storable': True,
+            'standard_price': 22.0, 'categ_id': category.id})
+        self._transfer(average, 10, datetime(2026, 11, 5))
+        report, carpet = self._replacement()
+        self.assertAlmostEqual(report._accrual_location_costs()[average], 22.0, places=2)
+        with self.assertRaises(UserError):
+            carpet.change_id.with_user(self.manager).with_context(
+                construction_consumption_approving=True).action_approve()
+        self.assertEqual(carpet.change_id.state, 'draft')

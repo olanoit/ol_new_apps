@@ -32,6 +32,12 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
   `al_construction_portal` y `al_l10n_pe_stock_consumption`. Licencia LGPL-3.
 novedades:
+- version: '20261130.2'
+  fecha: 30/11/2026
+  cambios:
+  - 'El costo de la ubicación de la obra ya no falla con productos de costo promedio o FIFO.'
+  - 'El cambio de material de un consumo solo lo aprueba el sistema al terminar los niveles del consumo: un contexto enviado desde el navegador ya no lo habilita.'
+  - 'El avance de las líneas del consumo se muestra con un decimal.'
 - version: '20261130.1'
   fecha: 30/11/2026
   cambios:

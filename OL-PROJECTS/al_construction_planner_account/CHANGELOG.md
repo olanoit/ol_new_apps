@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.7 — 30/11/2026
+
+- Cuenta «Gasto de personal posterior al corte» en Ajustes › Cierre del devengado (sin ella no se podía diferir la asistencia posterior al corte).
+- El Inicio muestra los días de venta con su fecha de corte y cuántas obras están fuera de plazo; los cierres de ingresos anteriores reciben sus días de venta al actualizar.
+
 ## 20261130.6 — 30/11/2026
 
 - La pérdida por contrato oneroso que contabiliza el cierre de ingresos (y su anulación) ya no cuenta como costo de la obra: ni en el costo acumulado del cierre siguiente, ni en el real contable, ni en «Por especialidad».

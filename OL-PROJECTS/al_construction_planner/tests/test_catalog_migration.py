@@ -187,6 +187,24 @@ class TestCatalogMigration(MigrationFixture, TransactionCase):
         # Las demás cuentas por obra de la partida quedan archivadas.
         self.assertFalse(muro_b.parent_id.construction_analytic_own)
 
+    def test_audit_existing_partida_in_other_unit(self):
+        """Revisión del 30-nov: con la partida ya en el catálogo (importada
+        antes del paso) en otra unidad, el grupo crea su variante y no asigna
+        las tareas a la base con la unidad equivocada."""
+        base = self.env['construction.partida'].create({
+            'name': 'Andamios y escaleras', 'uom_id': self.und.id,
+            'specialty_account_id': self.opp.id})
+        wizard = self._wizard()
+        wizard.action_next()
+        wizard.group_ids.filtered(lambda g: g.state == 'review').action_confirm()
+        wizard.action_next()
+        wizard.action_apply()
+        andamio_a, andamio_b = self.tasks_a[0], self.tasks_b[0]
+        self.assertEqual(andamio_a.construction_partida_id, base)
+        variant = andamio_b.construction_partida_id
+        self.assertEqual(variant.base_id, base)
+        self.assertEqual(variant.uom_id, self.mes)
+
     def test_requires_prefix_and_feature(self):
         self.arq.construction_prefix = False
         wizard = self._wizard()

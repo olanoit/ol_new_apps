@@ -394,7 +394,10 @@ class ConstructionAccrualCostClosing(models.Model):
             account = source.account_id if source else self.company_id[
                 'construction_accrual_deferral_expense_id']
             if not account:
-                raise UserError(self.env._('Falta la cuenta de gasto de %s.', row.name))
+                raise UserError(self.env._(
+                    'Falta la cuenta de gasto de %s: configure «Gasto de personal posterior al '
+                    'corte» en Ajustes › Planificación de obra › Cierre del devengado, o '
+                    'desmarque «Diferir» en esa fila.', row.name))
             lines.append({'name': self.env._('Diferido: %s', row.name), 'account_id': account.id,
                           'credit': row.amount,
                           'analytic_distribution': source.analytic_distribution if source
@@ -612,7 +615,9 @@ class ResCompany(models.Model):
         'account.account', string='Gastos por devengar',
         help='Costos con fecha posterior al corte que pasan al periodo siguiente.')
     construction_accrual_deferral_expense_id = fields.Many2one(
-        'account.account', string='Gasto de personal posterior al corte')
+        'account.account', string='Gasto de personal posterior al corte',
+        help='Cuenta de gasto que se acredita al diferir la asistencia posterior al corte '
+             '(paquete 10, CR-96): la planilla del mes llega en un asiento sin la persona.')
 
 
 class ResConfigSettings(models.TransientModel):
@@ -628,3 +633,5 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.construction_accrual_other_credit_id', readonly=False)
     construction_accrual_deferral_account_id = fields.Many2one(
         related='company_id.construction_accrual_deferral_account_id', readonly=False)
+    construction_accrual_deferral_expense_id = fields.Many2one(
+        related='company_id.construction_accrual_deferral_expense_id', readonly=False)

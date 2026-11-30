@@ -273,13 +273,23 @@ class ConstructionAccrualConsumption(models.Model):
                     'value' in move._fields and move.value:
                 unit = abs(move.value) / qty
             else:
-                unit = product.with_company(self.company_id)._get_standard_price_at_date(
-                    move.date) if hasattr(product, '_get_standard_price_at_date') \
-                    else product.standard_price
+                unit = self._accrual_price_at(product, move.date)
             total = on_hand + qty
             average = (on_hand * average + qty * unit) / total if total else unit
             balance[product] = (total, average)
         return {product: average for product, (_qty, average) in balance.items()}
+
+    def _accrual_price_at(self, product, moment):
+        """Costo del producto en la compañía en ``moment``: el último valor
+        de su historial de costos hasta esa fecha o, sin historial, el costo
+        actual. No usa ``_get_standard_price_at_date``, que solo admite
+        productos de costo estándar."""
+        product = product.with_company(self.company_id)
+        if hasattr(product, '_get_last_product_value'):
+            value = product._get_last_product_value(moment).get(product)
+            if value:
+                return value.value
+        return product.standard_price
 
     def _accrual_cost_values(self, product, location_costs):
         """Costo unitario de la línea y su origen (CR-92, punto 2.4)."""
@@ -511,8 +521,7 @@ class ConstructionAccrualConsumption(models.Model):
             record.restart_validation()
             # CR-92, punto 1.2: el cambio sin aprobar se anula y el material
             # vuelve a «sin partida»; al reenviar se arma otro.
-            record.change_ids.filtered(lambda c: c.state == 'draft').with_context(
-                construction_consumption_approving=True).action_cancel()
+            record.change_ids.filtered(lambda c: c.state == 'draft').action_cancel()
         self._accrual_write_state({'state': 'draft', 'return_reason': reason})
         for record in self.sudo():
             record.message_post(body=self.env._('Devuelto al residente: %s', reason))
@@ -528,7 +537,7 @@ class ConstructionAccrualConsumption(models.Model):
             # propia.
             drafts = record.change_ids.filtered(lambda c: c.state == 'draft')
             if drafts:
-                drafts.with_context(construction_consumption_approving=True).action_approve()
+                drafts.action_approve()
             record._accrual_create_moves()
 
     def _accrual_can_return_approved(self):

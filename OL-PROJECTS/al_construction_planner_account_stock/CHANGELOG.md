@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_stock.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.2 — 30/11/2026
+
+- El costo de la ubicación de la obra ya no falla con productos de costo promedio o FIFO.
+- El cambio de material de un consumo solo lo aprueba el sistema al terminar los niveles del consumo: un contexto enviado desde el navegador ya no lo habilita.
+- El avance de las líneas del consumo se muestra con un decimal.
+
 ## 20261130.1 — 30/11/2026
 
 - El cambio de material que nace del consumo se aprueba con los niveles del consumo (coordinador y gerencia); el nivel de gerencia pasa a «Requerimientos de obra: gerencia de operaciones», que también puede devolver un consumo aprobado (paquete 10, CR-92).

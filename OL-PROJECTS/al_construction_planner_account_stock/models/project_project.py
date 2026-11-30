@@ -90,16 +90,12 @@ class ConstructionChangeOrder(models.Model):
         aprobación propia: lo aprueba el último nivel del consumo. Tras la
         aprobación, un reemplazo de material pactado sin la conformidad del
         cliente queda marcado y la gerencia recibe una actividad."""
-        from_consumption = self.filtered('construction_consumption_id')
-        if from_consumption and not self.env.context.get('construction_consumption_approving'):
+        # Solo el sistema (el consumo, con sudo, al terminar sus niveles)
+        # aprueba estos cambios: un contexto enviado por el cliente no basta.
+        if self.filtered('construction_consumption_id') and not self.env.su:
             raise UserError(self.env._(
                 'El cambio de material de un consumo se aprueba con los niveles del consumo.'))
-        if from_consumption:
-            # sudo: el último nivel del consumo ya aprobó; el cambio no pide
-            # otra vez la jefatura de proyectos.
-            result = super(ConstructionChangeOrder, self.sudo()).action_approve()
-        else:
-            result = super().action_approve()
+        result = super().action_approve()
         todo = self.env.ref('mail.mail_activity_data_todo', raise_if_not_found=False)
         group = self.env.ref('al_construction_planner.group_planner_project_head',
                              raise_if_not_found=False)

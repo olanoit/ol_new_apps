@@ -118,7 +118,14 @@ class ConstructionPartidaImportWizard(models.TransientModel):
         if key not in cache:
             Uom = self.env['uom.uom']
             uoms = Uom.search([])
-            cache[key] = uoms.filtered(lambda u: normalize_name(u.name) == key)[:1]
+            found = uoms.filtered(lambda u: normalize_name(u.name) == key)[:1]
+            if not found and name:
+                # La tabla de equivalencias de unidades («und», «GLB», «M2»).
+                # sudo: la tabla de equivalencias es configuración del
+                # planificador; quien administra el catálogo solo la lee.
+                found = self.env['construction.uom.alias'].sudo()._find(
+                    self._text(name), self.env.company).sudo(False)
+            cache[key] = found
         return cache[key]
 
     def _specialty(self, value, cache):
@@ -216,7 +223,14 @@ class ConstructionPartidaImportWizard(models.TransientModel):
             if not partida:
                 partida = Partida.search(company + [('normalized_name', '=', normalize_name(name)),
                                                     ('uom_id', '=', uom.id)], limit=1)
+            if partida and partida.state == 'archived':
+                result['errors'].append(self.env._(
+                    'Fila %(row)s: «%(name)s» está archivada (rechazada o unida); no se '
+                    'cambia.', row=number, name=partida.display_name))
+                return
             if partida:
+                # El estado no se toca: una propuesta se resuelve en su ficha.
+                values.pop('state')
                 partida.write(values)
                 result['updated'] += 1
             else:

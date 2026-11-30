@@ -50,7 +50,10 @@ CATALOG_ROLES = [
 ]
 #: Similitud mínima por defecto para «Parecida» (CR-73 y CR-84).
 DEFAULT_SIMILARITY = 0.85
-ITEM_PREFIX = re.compile(r'^\s*\d[\d.\-]*\s*[-–.:)]?\s*')
+# Ítem al inicio del nombre: con niveles («1.01», «01.02.03», «2.0105») o un
+# número seguido de un separador («3) », «12 - »). Un número suelto es parte
+# del nombre («2 capas de impermeabilizante»).
+ITEM_PREFIX = re.compile(r'^\s*(?:\d+(?:[.\-]\d+)+\.?|\d+\s*[-–.:)])\s*')
 
 
 def normalize_name(name):
@@ -498,8 +501,8 @@ class ConstructionPartida(models.Model):
         if origin_ref:
             previous = self.sudo().search([
                 ('proposed_ref', '=', origin_ref), ('normalized_name', '=', key),
-                ('uom_id', '=', values.get('uom_id'))], limit=1)
-            if previous:
+                ('uom_id', '=', values.get('uom_id'))], order='id desc', limit=1)
+            if previous and previous.state != 'archived':
                 return previous.sudo(False)
         approve = company.construction_catalog_approve_new
         vals = dict(values, company_id=company.id, proposed_by_id=self.env.uid,
@@ -739,7 +742,11 @@ class ProjectTask(models.Model):
     def _construction_ensure_level_account(self):
         """Con la función encendida, la tarea con partida del catálogo usa su
         cuenta y no crea una por obra."""
-        with_catalog = self.filtered(lambda t: t._construction_catalog_record()) \
+        # Solo con el nivel en «Catálogo» o «Mixto»: en «Por obra» la tarea
+        # sigue creando su cuenta, tenga o no partida del catálogo.
+        with_catalog = self.filtered(
+            lambda t: t.construction_level_line_id.analytic_mode in ('catalog', 'mixed')
+            and t._construction_catalog_record()) \
             if self.env['construction.partida']._construction_catalog_active() else self.browse()
         with_catalog._construction_apply_catalog_account()
         return super(ProjectTask, self - with_catalog)._construction_ensure_level_account()

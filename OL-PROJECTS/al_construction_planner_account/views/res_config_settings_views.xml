@@ -20,6 +20,7 @@
                         <div class="row"><label for="construction_accrual_equipment_credit_id" class="col-lg-5"/><field name="construction_accrual_equipment_credit_id" options="{'no_create': True}"/></div>
                         <div class="row"><label for="construction_accrual_other_credit_id" class="col-lg-5"/><field name="construction_accrual_other_credit_id" options="{'no_create': True}"/></div>
                         <div class="row"><label for="construction_accrual_deferral_account_id" class="col-lg-5"/><field name="construction_accrual_deferral_account_id" options="{'no_create': True}"/></div>
+                        <div class="row"><label for="construction_accrual_deferral_expense_id" class="col-lg-5"/><field name="construction_accrual_deferral_expense_id" options="{'no_create': True}"/></div>
                         <div class="row"><label for="construction_postsale_analytic_id" class="col-lg-5"/><field name="construction_postsale_analytic_id" options="{'no_create': True}"/></div>
                     </setting>
                     <setting id="construction_income_accounts" help="Cierre de ingresos por obra (NIIF 15): diario, ingreso por avance, posición del contrato y contrato oneroso. Umbrales del devengado por facturar en días de venta.">

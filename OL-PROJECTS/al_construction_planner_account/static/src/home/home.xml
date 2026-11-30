@@ -55,7 +55,7 @@
                         <div class="card h-100 o_accrual_kpi"><div class="card-body">
                             <small class="text-muted">Devengado por facturar</small>
                             <h4 class="mb-0" t-esc="amount(data.kpis.unbilled)"/>
-                            <small class="text-muted"><t t-esc="data.kpis.unbilled_count"/> obras · <t t-esc="Math.round(data.kpis.unbilled_days)"/> días de venta</small>
+                            <small class="text-muted"><t t-esc="data.kpis.unbilled_count"/> obras · <t t-esc="Math.round(data.kpis.unbilled_days)"/> días<t t-if="data.kpis.unbilled_cutoff"> al <t t-esc="data.kpis.unbilled_cutoff"/></t><t t-if="data.kpis.unbilled_late"> · <span class="text-danger"><t t-esc="data.kpis.unbilled_late"/> fuera de plazo</span></t></small>
                         </div></div>
                     </div>
                     <!-- Por hacer (míos) -->
