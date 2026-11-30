@@ -184,7 +184,8 @@ class ConstructionSiteTimesheet(models.Model):
                 values = list(lines.values())
                 fmt = lambda v: ('%.2f' % v).rstrip('0').rstrip('.') or '0'  # noqa: E731
                 body += Markup(
-                    '<tr><th style="%(s)sleft:0;min-width:200px">%(name)s</th>%(cells)s'
+                    '<tr><th style="%(s)sleft:0;min-width:220px;max-width:220px;overflow:hidden;'
+                    'text-overflow:ellipsis" title="%(name)s">%(name)s</th>%(cells)s'
                     '<td class="text-end" style="%(s)sright:240px">%(hours)s</td>'
                     '<td class="text-end" style="%(s)sright:180px">%(he25)s</td>'
                     '<td class="text-end" style="%(s)sright:120px">%(he35)s</td>'
@@ -200,7 +201,7 @@ class ConstructionSiteTimesheet(models.Model):
             record.person_html = Markup(
                 '<div class="o_construction_timesheet_grid" style="overflow-x:auto;max-width:100%%">'
                 '<table class="table table-sm table-bordered mb-0" style="white-space:nowrap">'
-                '<thead><tr><th style="%(s)sleft:0;min-width:200px">Persona</th>%(head)s%(totals)s'
+                '<thead><tr><th style="%(s)sleft:0;min-width:220px;max-width:220px">Persona</th>%(head)s%(totals)s'
                 '</tr></thead><tbody>%(body)s</tbody></table></div>') % {
                 's': Markup(sticky), 'head': head, 'totals': totals_head, 'body': body}
 

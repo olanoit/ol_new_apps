@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261130.6'
+  fecha: 30/11/2026
+  cambios:
+  - 'La pérdida por contrato oneroso que contabiliza el cierre de ingresos (y su anulación) ya no cuenta como costo de la obra: ni en el costo acumulado del cierre siguiente, ni en el real contable, ni en «Por especialidad».'
 - version: '20261130.5'
   fecha: 30/11/2026
   cambios:

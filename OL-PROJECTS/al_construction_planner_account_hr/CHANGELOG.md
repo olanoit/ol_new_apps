@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_hr.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.2 — 30/11/2026
+
+- En la tabla «Por persona» del tareo, el nombre largo de la persona se corta con «…» y ya no tapa los primeros días.
+
 ## 20261130.1 — 30/11/2026
 
 - Una sola aprobación en pantalla en el tareo de obra (paquete 10, CR-94): sin la franja de la validación por niveles, con «Le toca a» (nivel y usuario), pestaña «Por persona» con los días en columnas y los totales fijos, e «Historial de aprobación».

@@ -258,6 +258,15 @@ El reporte «Costo de personal por obra» lee el reparto por partida (`construct
 - Pruebas nuevas: equipos propios y postventa en el cierre de costos; tiempo del Inicio con 50 obras (menos de 2 s).
 - Documento del paquete 9 al día: estado, diferencias corregidas y tabla final.
 
+### Hallazgo de la verificación en `creval_dev_1`
+
+El asiento del cierre de ingresos carga la pérdida por contrato oneroso a la
+cuenta analítica de la obra. El costo contable la leía como costo: el cálculo
+siguiente la habría sumado al costo acumulado y la provisión se habría
+alimentado de sí misma (en BOSCH, S/ 4.67 millones). El costo contable de la
+obra, el real contable y «Por especialidad» excluyen los asientos del cierre
+de ingresos y sus anulaciones.
+
 ### Diferencias frente al requerimiento
 
 | Punto | Diferencia | Motivo |

@@ -285,9 +285,11 @@ class ConstructionAccrualIncome(models.Model):
         # sudo: el costo de la obra por especialidad se lee de la contabilidad.
         Line_sudo = self.env['account.analytic.line'].sudo()
 
+        from .accrual_cost_period import INCOME_ENTRY_DOMAIN
+
         def grouped(date_from):
             domain = list(project_sudo._construction_analytic_domain(
-                expense, date_from, self.cutoff_date))
+                expense, date_from, self.cutoff_date)) + ['!'] + INCOME_ENTRY_DOMAIN
             if not column:
                 total = Line_sudo._read_group(domain, [], ['amount:sum'])[0][0] or 0.0
                 return {False: -total}
