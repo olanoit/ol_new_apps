@@ -28,8 +28,9 @@ def billing(invoiced, collected=0.0):
                          'advance_received': 125000.0, 'advance_amortized': 38000.0}
 
 
-@tagged('post_install', '-at_install')
-class TestDelivery3(AccrualCommon):
+class IncomeCommon(AccrualCommon):
+    """Obra ZZ-01, contador, jefe de la línea y cuentas del cierre de
+    ingresos (también las usan las pruebas del paquete 10)."""
 
     @classmethod
     def setUpClass(cls):
@@ -42,6 +43,14 @@ class TestDelivery3(AccrualCommon):
         cls.head = new_test_user(
             env, 'zz_jefe_linea', name='Jefe de la línea (test)',
             groups='base.group_user,al_construction_planner.group_planner_project_head')
+        # CR-91: revisa el puesto con «Revisa el cierre de ingresos».
+        cls.job_head = env['hr.job'].create({'name': 'Jefe de la línea ZZ (test)',
+                                             'company_id': cls.company.id})
+        env['hr.employee'].create({'name': cls.head.name, 'user_id': cls.head.id,
+                                   'job_id': cls.job_head.id, 'company_id': cls.company.id})
+        cls.scope_head = env['construction.accrual.scope'].create({
+            'job_id': cls.job_head.id, 'sites': 'all', 'see_qty': True, 'see_cost': True,
+            'see_sale': True, 'review_income': True})
         Account = env['account.account']
 
         def account(code, name, kind):
@@ -88,6 +97,10 @@ class TestDelivery3(AccrualCommon):
     def _line(self, move, field):
         return move.line_ids.filtered(lambda l: l.account_id == self.company[field])
 
+
+@tagged('post_install', '-at_install')
+class TestDelivery3(IncomeCommon):
+
     def test_cr77_income_entry_and_next_period(self):
         self._execute()
         period, income = self._ready()
@@ -132,11 +145,11 @@ class TestDelivery3(AccrualCommon):
     def test_cr77_onerous_and_liability(self):
         self._execute()
         period, income = self._ready()
-        period.progress_ids.filtered(lambda r: r.project_id == self.site).sudo().indicators = {'eac': 1271000.0, 'ev': 0.0, 'cpi': 0.89,
-                                                'executed': {'cost': 0.0}}
+        indicators = {'eac': 1271000.0, 'ev': 0.0, 'cpi': 0.89, 'executed': {'cost': 0.0}}
         # Facturado de más: S/ 520,000 frente a S/ 500,000 devengados.
         with patch(INCOME + '._accrual_invoicing', billing(520000.0)), \
-                patch(INCOME + '._accrual_conformed', lambda self: 520000.0):
+                patch(INCOME + '._accrual_conformed', lambda self: 520000.0), \
+                patch(INCOME + '._accrual_cost_indicators', lambda self, p: indicators):
             move = self._post(income)
         self.assertAlmostEqual(income.contract_liability, 20000.0, places=2)
         self.assertAlmostEqual(

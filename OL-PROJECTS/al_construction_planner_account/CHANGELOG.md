@@ -7,6 +7,14 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.1 — 30/11/2026
+
+- El cierre de ingresos toma el costo contable de la obra a la fecha de corte, con los asientos del cierre de costos del mes: «Pasar al cierre de ingresos» guarda los indicadores de cada obra con ese costo, «Calcular el periodo» lo lee en el momento (con el cierre de costos abierto es vista previa) y «Marcar como revisado» recalcula antes de revisar. El Inicio, la Cuenta del contrato y los reportes muestran la misma cifra.
+- Columna «Revisa el cierre de ingresos» en «Alcance por puesto»: quien la tiene marca como revisado sin necesitar «Hace el cierre».
+- Actividades de paso entre roles: calcular, revisar y contabilizar los cierres de ingresos del periodo; cada una se cierra sola al terminar su paso.
+- «Volver a borrador» del cierre de costos no procede con cierres de ingresos contabilizados, devuelve a borrador los revisados y pide confirmación con la lista de lo que se anula.
+- El real contable repartido entre varias líneas del plan suma el costo contable al céntimo.
+
 ## 20261129.12 — 29/11/2026
 
 - Las cifras de las tarjetas no se filtran por los filtros de las propias tarjetas: si la lista abre con «Por aprobar: yo», las demás tarjetas muestran lo suyo.

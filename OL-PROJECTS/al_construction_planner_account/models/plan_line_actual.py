@@ -74,10 +74,19 @@ class ConstructionResourcePlanLine(models.Model):
                 domain.append((column, '=', account.id))
             amount = -(Line_sudo._read_group(domain, [], ['amount:sum'])[0][0] or 0.0)
             planned = sum(lines.mapped('amount_planned'))
-            for line in lines:
+            assigned = 0.0
+            for index, line in enumerate(lines, 1):
                 share = line.amount_planned / planned if planned else 1.0 / len(lines)
                 actual = line.currency_id.round(amount * share) if line.currency_id else \
                     amount * share
+                if index == len(lines):
+                    # Paquete 10, CR-91, criterio 4: la última línea lleva
+                    # el residuo del redondeo, así el real contable de las
+                    # líneas suma el costo contable de la obra al céntimo.
+                    actual = amount - assigned
+                    if line.currency_id:
+                        actual = line.currency_id.round(actual)
+                assigned += actual
                 # sudo: el real contable lo escribe el sistema en un plan que
                 # puede estar aprobado; no toca cantidades ni costos.
                 line.sudo().with_context(construction_plan_force=PLAN_FORCE).write({

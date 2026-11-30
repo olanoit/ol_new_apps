@@ -7,7 +7,7 @@
             <list create="0" delete="0" decoration-muted="state == 'excluded'" js_class="accrual_dashboard_list">
                 <header>
                     <button name="action_compute" type="object" string="Calcular el periodo"/>
-                    <button name="action_review" type="object" string="Marcar como revisado"/>
+                    <button name="action_review" type="object" string="Marcar como revisado" invisible="not context.get('accrual_can_review')"/>
                     <button name="action_post" type="object" string="Contabilizar seleccionados" class="btn-primary"/>
                     <button name="action_open_exclude" type="object" string="Excluir con motivo"/>
                 </header>
@@ -59,7 +59,8 @@
             <form create="0" delete="0">
                 <header>
                     <button name="action_compute" type="object" string="Recalcular" invisible="state not in ('draft', 'reviewed')"/>
-                    <button name="action_review" type="object" string="Marcar como revisado" invisible="state != 'draft'" groups="al_construction_planner.group_planner_project_head"/>
+                    <button name="action_review" type="object" string="Marcar como revisado" invisible="state != 'draft' or not can_review"/>
+                    <field name="can_review" invisible="1"/>
                     <button name="action_post" type="object" string="Contabilizar" class="btn-primary" invisible="state != 'reviewed'"/>
                     <button name="action_draft" type="object" string="Volver a borrador" invisible="state not in ('reviewed', 'posted', 'excluded')"/>
                     <button name="action_open_exclude" type="object" string="Excluir con motivo" invisible="state in ('posted', 'excluded')"/>
@@ -130,7 +131,21 @@
                                     <field name="exclusion_reason" invisible="not exclusion_reason"/>
                                 </group>
                             </group>
-                            <p class="text-muted">Método de producto (NIIF 15, B15 y B16): avance de cada partida por su precio de venta, por el precio vigente. El asiento sale por diferencia contra la posición del cierre anterior de la obra.</p>
+                            <group string="Cifras de entrada del costo">
+                                <group>
+                                    <field name="cost_read_date"/>
+                                    <field name="cost_cumulative" string="Costo acumulado (AC)"/>
+                                    <field name="cost_target" string="Valor ganado (EV)"/>
+                                    <field name="cost_budget"/>
+                                </group>
+                                <group>
+                                    <field name="cpi" string="CPI = EV ÷ AC"/>
+                                    <field name="cost_estimated" string="Costo estimado = AC + (BAC − EV) ÷ CPI"/>
+                                    <field name="price"/>
+                                    <field name="onerous_provision" string="Provisión = estimado − precio"/>
+                                </group>
+                            </group>
+                            <p class="text-muted">Método de producto (NIIF 15, B15 y B16): avance de cada partida por su precio de venta, por el precio vigente. El asiento sale por diferencia contra la posición del cierre anterior de la obra. El costo acumulado es el costo contable de la obra a la fecha de corte, con los asientos del cierre de costos del mes, leído al calcular y otra vez al marcar como revisado.</p>
                         </page>
                     </notebook>
                 </sheet>

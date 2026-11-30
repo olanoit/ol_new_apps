@@ -21,11 +21,10 @@ Si el costo total estimado supera el precio vigente, la pérdida esperada va a
 una provisión por contrato oneroso (NIC 37, párrafos 66 a 69) que se ajusta
 cada periodo."""
 from odoo import api, fields, models
-from odoo.exceptions import AccessError, UserError
+from odoo.exceptions import UserError
 
 INCOME_STATES = [('draft', 'Borrador'), ('reviewed', 'Revisado'), ('posted', 'Contabilizado'),
                  ('excluded', 'Excluido')]
-REVIEWER_GROUP = 'al_construction_planner.group_planner_project_head'
 CONFIRMED_VALUATIONS = ('confirmed', 'invoiced')
 
 
@@ -64,7 +63,13 @@ class ConstructionAccrualIncome(models.Model):
     contract_liability = fields.Monetary(string='Pasivo del contrato', readonly=True)
     advance_received = fields.Monetary(string='Adelanto recibido', readonly=True)
     advance_pending = fields.Monetary(string='Adelanto por amortizar', readonly=True)
-    cost_cumulative = fields.Monetary(string='Costo devengado acumulado', readonly=True)
+    cost_cumulative = fields.Monetary(
+        string='Costo devengado acumulado', readonly=True,
+        help='Costo contable de la obra a la fecha de corte, con los asientos del cierre de '
+             'costos del mes (el «Real contable»), leído al calcular.')
+    cost_budget = fields.Monetary(string='Presupuesto de costo (BAC)', readonly=True)
+    cost_read_date = fields.Datetime(string='Costo leído el', readonly=True)
+    can_review = fields.Boolean(compute='_compute_can_review')
     cost_target = fields.Monetary(string='Costo meta del avance', readonly=True,
                                   help='Valor ganado: el avance de cada partida por su costo meta.')
     cpi = fields.Float(string='CPI', digits=(16, 2), readonly=True)
@@ -117,6 +122,19 @@ class ConstructionAccrualIncome(models.Model):
                 if record.state not in ('draft', 'reviewed'):
                     raise UserError(self.env._('Vuelva a borrador para ajustar.'))
         return super().write(vals)
+
+    @api.depends_context('uid', 'allowed_company_ids')
+    def _compute_can_review(self):
+        """«Marcar como revisado» lo ve quien tiene «Revisa el cierre de
+        ingresos» en «Alcance por puesto» (CR-91, punto 4)."""
+        Scope = self.env['construction.accrual.scope']
+        by_company = {}
+        for record in self:
+            company = record.company_id
+            if company not in by_company:
+                by_company[company] = bool((Scope._accrual_flags(company=company) or {})
+                                           .get('review_income'))
+            record.can_review = by_company[company]
 
     @api.depends('project_id.name', 'period_id.name')
     def _compute_name(self):
@@ -206,7 +224,11 @@ class ConstructionAccrualIncome(models.Model):
         previous_net = previous.contract_asset + previous.valued_to_bill - \
             previous.contract_liability if previous else 0.0
         booked = project_sudo._construction_accounting_amounts(date_to=cutoff)['income']
-        indicators = progress.indicators or {}
+        # CR-91: el costo sale de la contabilidad en el momento del cálculo,
+        # con los asientos del cierre de costos del mes, no de lo guardado
+        # en el paso 1. Se guarda también en el avance: el Inicio y la
+        # Cuenta del contrato leen esa misma cifra.
+        indicators = self._accrual_cost_indicators(progress)
         eac = indicators.get('eac') or 0.0
         cost_cumulative = (indicators.get('executed') or {}).get('cost') or 0.0
         provision = max(eac - price, 0.0) if price else 0.0
@@ -221,11 +243,22 @@ class ConstructionAccrualIncome(models.Model):
             'advance_received': currency.round(advance_received),
             'advance_pending': currency.round(advance_received - advance_amortized),
             'cost_cumulative': currency.round(cost_cumulative),
+            'cost_budget': currency.round(indicators.get('bac') or 0.0),
+            'cost_read_date': fields.Datetime.now(),
             'cost_target': currency.round(indicators.get('ev') or 0.0),
             'cpi': indicators.get('cpi') or 0.0,
             'cost_estimated': currency.round(eac),
             'onerous_provision': currency.round(provision),
         }
+
+    def _accrual_cost_indicators(self, progress):
+        """Indicadores de la obra a la fecha de corte, leídos ahora de la
+        contabilidad: costo acumulado, valor ganado, CPI y costo estimado
+        (fórmula de ``_construction_indicators``)."""
+        self.ensure_one()
+        if progress.state != 'fixed':
+            progress._accrual_refresh_indicators()
+        return progress.sudo().indicators or {}
 
     def _accrual_controls(self):
         """(estado, notas) de los controles antes de «Revisado» (punto 7)."""
@@ -265,34 +298,56 @@ class ConstructionAccrualIncome(models.Model):
             record = self.sudo().create({'period_id': period.id, 'project_id': project.id})
         return record.sudo(False)
 
+    def _accrual_recompute(self):
+        """Calcula y guarda las cifras y los controles (sin revisar permisos)."""
+        for record in self:
+            record_sudo = record.sudo()
+            values = record_sudo._accrual_amounts()
+            record_sudo.write(dict(values, state='draft', reviewed_by_id=False))
+            control, note = record_sudo._accrual_controls()
+            record_sudo.write({'control': control, 'control_note': note})
+
     def action_compute(self):
-        """«Calcular» / «Recalcular»."""
+        """«Calcular el periodo» / «Recalcular»: lo pulsa quien hace el
+        cierre. Con el cierre de costos abierto calcula como vista previa y
+        el control queda bloqueado."""
         for record in self:
             record.period_id._accrual_check()
             record.period_id._accrual_check_editable()
             if record.state not in ('draft', 'reviewed'):
                 raise UserError(self.env._('El cierre de ingresos de %s ya está contabilizado.',
                                            record.project_id.display_name))
-            values = record._accrual_amounts()
-            record_sudo = record.sudo()
-            record_sudo.write(dict(values, state='draft', reviewed_by_id=False))
-            control, note = record._accrual_controls()
-            record_sudo.write({'control': control, 'control_note': note})
+        self._accrual_recompute()
+        for period in self.period_id:
+            period._accrual_handoff_done('compute')
+            closing = period._accrual_cost_closing(create=False)
+            if closing.state == 'closed' and period._accrual_incomes().filtered(
+                    lambda r: r.state == 'draft'):
+                period._accrual_handoff('review')
         return True
 
     def action_review(self):
-        """El jefe de la línea marca como revisado."""
-        if not self.env.user.has_group(REVIEWER_GROUP):
-            raise AccessError(self.env._('Revisa el cierre de ingresos el jefe de la línea.'))
+        """El jefe de la línea marca como revisado (CR-91, punto 4): lo puede
+        quien tiene «Revisa el cierre de ingresos»; antes de revisar se
+        recalcula con permisos del sistema, así lo revisado tiene siempre el
+        costo final."""
+        for period in self.period_id:
+            period._accrual_check('review_income')
+            period._accrual_check_editable()
         for record in self:
             if record.state != 'draft':
                 raise UserError(self.env._('Solo se revisa un cierre en borrador.'))
-            control, note = record._accrual_controls()
-            if control == 'blocked':
+            record._accrual_recompute()
+            if record.control == 'blocked':
                 raise UserError(self.env._('%(project)s: %(note)s',
-                                           project=record.project_id.display_name, note=note))
-            record.sudo().write({'state': 'reviewed', 'reviewed_by_id': self.env.uid,
-                                 'control': control, 'control_note': note})
+                                           project=record.project_id.display_name,
+                                           note=record.control_note))
+            record.sudo().write({'state': 'reviewed', 'reviewed_by_id': self.env.uid})
+        for period in self.period_id:
+            if not period._accrual_incomes().filtered(lambda r: r.state == 'draft'):
+                period._accrual_handoff_done('review')
+                if period._accrual_incomes().filtered(lambda r: r.state == 'reviewed'):
+                    period._accrual_handoff('post')
         return True
 
     def action_post(self):
@@ -309,6 +364,9 @@ class ConstructionAccrualIncome(models.Model):
                 journal=record.company_id.construction_income_journal_id)
             record.sudo().write({'state': 'posted', 'move_id': move.id})
             record.progress_id.sudo().state = 'fixed'
+        for period in self.period_id:
+            if not period._accrual_incomes().filtered(lambda r: r.state in ('draft', 'reviewed')):
+                period._accrual_handoff_done('post')
         return True
 
     def action_draft(self):
