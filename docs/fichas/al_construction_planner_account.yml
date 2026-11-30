@@ -32,6 +32,14 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261130.1'
+  fecha: 30/11/2026
+  cambios:
+  - 'El cierre de ingresos toma el costo contable de la obra a la fecha de corte, con los asientos del cierre de costos del mes: «Pasar al cierre de ingresos» guarda los indicadores de cada obra con ese costo, «Calcular el periodo» lo lee en el momento (con el cierre de costos abierto es vista previa) y «Marcar como revisado» recalcula antes de revisar. El Inicio, la Cuenta del contrato y los reportes muestran la misma cifra.'
+  - 'Columna «Revisa el cierre de ingresos» en «Alcance por puesto»: quien la tiene marca como revisado sin necesitar «Hace el cierre».'
+  - 'Actividades de paso entre roles: calcular, revisar y contabilizar los cierres de ingresos del periodo; cada una se cierra sola al terminar su paso.'
+  - '«Volver a borrador» del cierre de costos no procede con cierres de ingresos contabilizados, devuelve a borrador los revisados y pide confirmación con la lista de lo que se anula.'
+  - 'El real contable repartido entre varias líneas del plan suma el costo contable al céntimo.'
 - version: '20261129.12'
   fecha: 29/11/2026
   cambios:

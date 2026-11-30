@@ -3,9 +3,50 @@
 periodo (paquete 9, CR-77 y CR-85, punto 6)."""
 from odoo import models
 
+#: Actividades de paso entre roles del cierre de ingresos (paquete 10, CR-91,
+#: punto 7): clave → casilla de «Alcance por puesto» de quien la recibe.
+HANDOFFS = {'compute': 'approve_closing', 'review': 'review_income', 'post': 'approve_closing'}
+
 
 class ConstructionAccrualPeriod(models.Model):
     _inherit = 'construction.accrual.period'
+
+    def _accrual_handoff_summary(self, key):
+        self.ensure_one()
+        if key == 'compute':
+            return self.env._('Calcular los cierres de ingresos de %s', self.name)
+        if key == 'review':
+            return self.env._('Revisar los cierres de ingresos de %s', self.name)
+        return self.env._('Contabilizar los cierres de ingresos de %s', self.name)
+
+    def _accrual_handoff_activities(self, key):
+        self.ensure_one()
+        # sudo: las actividades del periodo son de otros usuarios.
+        return self.env['mail.activity'].sudo().search([
+            ('res_model', '=', self._name), ('res_id', '=', self.id),
+            ('summary', '=', self._accrual_handoff_summary(key))])
+
+    def _accrual_handoff(self, key):
+        """Una actividad por persona del puesto con la casilla del paso, sin
+        repetir la que ya tiene."""
+        self.ensure_one()
+        flag = HANDOFFS[key]
+        users = self.env['construction.accrual.scope']._accrual_users(flag, self.company_id)
+        existing = self._accrual_handoff_activities(key).user_id
+        todo = self.env.ref('mail.mail_activity_data_todo', raise_if_not_found=False)
+        for user in users - existing:
+            # sudo: quien pulsa el botón no siempre puede asignar actividades
+            # a otros en el periodo.
+            self.sudo().activity_schedule(
+                activity_type_id=todo.id if todo else False, user_id=user.id,
+                summary=self._accrual_handoff_summary(key))
+
+    def _accrual_handoff_done(self, *keys):
+        """Cierra solas las actividades de los pasos ya hechos."""
+        for period in self:
+            for key in keys:
+                period._accrual_handoff_activities(key).action_feedback(
+                    feedback=self.env._('Paso hecho.'))
 
     def _accrual_incomes(self):
         self.ensure_one()
@@ -14,7 +55,10 @@ class ConstructionAccrualPeriod(models.Model):
     def _accrual_step_income(self):
         """Lista de cierres de ingresos del periodo, una fila por obra."""
         self.ensure_one()
-        self._accrual_check()
+        # Lo abren quien hace el cierre y quien lo revisa (CR-91).
+        flags = self.env['construction.accrual.scope']._accrual_flags(company=self.company_id)
+        if not flags or not (flags.get('approve_closing') or flags.get('review_income')):
+            self._accrual_check()
         Income = self.env['construction.accrual.income']
         if self.state != 'closed':
             for project in self._accrual_sites():
@@ -23,7 +67,9 @@ class ConstructionAccrualPeriod(models.Model):
                 'name': self.env._('Cierre de ingresos por obra · %s', self.name),
                 'res_model': Income._name, 'view_mode': 'list,form',
                 'views': [(False, 'list'), (False, 'form')],
-                'domain': [('period_id', '=', self.id)], 'context': {'create': False}}
+                'domain': [('period_id', '=', self.id)],
+                'context': {'create': False,
+                            'accrual_can_review': bool(flags.get('review_income'))}}
 
     def _accrual_close_blockers(self):
         """Cada obra tiene su cierre de ingresos contabilizado o excluido con

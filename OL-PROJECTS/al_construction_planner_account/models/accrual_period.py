@@ -39,7 +39,7 @@ SOURCES = ('tareo', 'consumption', 'contracts', 'progress')
 class ConstructionAccrualPeriod(models.Model):
     _name = 'construction.accrual.period'
     _description = 'Periodo de cierre del devengado'
-    _inherit = ['mail.thread']
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'company_id, month desc'
     _check_company_auto = True
 

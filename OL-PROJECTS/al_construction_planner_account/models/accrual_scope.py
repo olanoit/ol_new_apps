@@ -14,7 +14,7 @@ ADMIN_GROUPS = ('base.group_system', 'al_construction_planner.group_planner_mana
 SITE_SCOPES = [('own', 'Sus obras'), ('all', 'Todas')]
 #: Casillas del alcance, en su orden en pantalla.
 FLAGS = ('see_qty', 'see_cost', 'see_sale', 'see_entries', 'approve_tareo',
-         'approve_consumption', 'approve_change', 'approve_closing')
+         'approve_consumption', 'approve_change', 'approve_closing', 'review_income')
 
 
 class ConstructionAccrualScope(models.Model):
@@ -42,6 +42,11 @@ class ConstructionAccrualScope(models.Model):
     approve_change = fields.Boolean(string='Aprueba cambios de material')
     approve_closing = fields.Boolean(
         string='Hace el cierre', help='Calcula, inicia, cierra y reabre el cierre del devengado.')
+    review_income = fields.Boolean(
+        string='Revisa el cierre de ingresos',
+        help='Marca como revisado el cierre de ingresos de cada obra (paquete 10, CR-91). El '
+             'cálculo de la revisión corre con permisos del sistema: no hace falta «Hace el '
+             'cierre».')
     active = fields.Boolean(default=True)
 
     _job_company_unique = models.Constraint(
@@ -95,6 +100,21 @@ class ConstructionAccrualScope(models.Model):
         flags = {flag: scope_sudo[flag] for flag in FLAGS}
         flags.update(sites=scope_sudo.sites, admin=False, scope_id=scope_sudo.id)
         return flags
+
+    @api.model
+    def _accrual_users(self, flag, company=None):
+        """Usuarios de los empleados cuyo puesto tiene ``flag`` en la
+        compañía (para las actividades de paso entre roles, CR-91)."""
+        company = company or self.env.company
+        # sudo: el alcance y el puesto de los empleados no los lee cualquier
+        # usuario interno; solo se buscan los usuarios a quienes avisar.
+        scopes_sudo = self.sudo().search([('company_id', '=', company.id), (flag, '=', True)])
+        if not scopes_sudo:
+            return self.env['res.users']
+        employees_sudo = self.env['hr.employee'].sudo().search([
+            ('company_id', '=', company.id), ('job_id', 'in', scopes_sudo.job_id.ids),
+            ('user_id', '!=', False)])
+        return employees_sudo.user_id.filtered('active').sudo(False)
 
     @api.model
     def _accrual_site_domain(self, flags, user=None):

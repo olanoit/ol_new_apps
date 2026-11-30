@@ -24,3 +24,4 @@ access_accrual_site_sheet_period_user,construction.accrual.site.sheet.period usu
 access_accrual_site_sheet_partida_user,construction.accrual.site.sheet.partida usuario,model_construction_accrual_site_sheet_partida,base.group_user,1,1,1,0
 access_accrual_site_sheet_move_user,construction.accrual.site.sheet.move usuario,model_construction_accrual_site_sheet_move,base.group_user,1,1,1,0
 access_accrual_site_sheet_source_user,construction.accrual.site.sheet.source usuario,model_construction_accrual_site_sheet_source,base.group_user,1,1,1,0
+access_accrual_confirm_wizard_user,construction.accrual.confirm.wizard usuario,model_construction_accrual_confirm_wizard,base.group_user,1,1,1,0

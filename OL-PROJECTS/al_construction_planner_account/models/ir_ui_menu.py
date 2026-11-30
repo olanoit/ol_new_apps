@@ -23,8 +23,8 @@ def _any(*flags):
 #: {menú: quién lo ve según su alcance}. Lo que no está aquí lo ve todo el
 #: que tiene alcance.
 MENU_RULES = {
-    M + 'menu_accrual_closing': _any('approve_closing', 'see_entries'),
-    M + 'menu_planner_costs_closing': _any('approve_closing', 'see_entries'),
+    M + 'menu_accrual_closing': _any('approve_closing', 'see_entries', 'review_income'),
+    M + 'menu_planner_costs_closing': _any('approve_closing', 'see_entries', 'review_income'),
     M + 'menu_accrual_approvals': _any('approve_tareo', 'approve_consumption', 'approve_change'),
     M + 'menu_planner_costs_approvals': _any('approve_tareo', 'approve_consumption',
                                             'approve_change'),

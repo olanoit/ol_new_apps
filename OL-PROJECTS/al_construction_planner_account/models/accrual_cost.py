@@ -404,23 +404,64 @@ class ConstructionAccrualCostClosing(models.Model):
                       'debit': self.company_id.currency_id.round(total)})
         return lines
 
+    def _accrual_draft_incomes(self):
+        """(contabilizados, revisados) del cierre de ingresos del periodo."""
+        incomes = self.env['construction.accrual.income'].sudo().search(
+            [('period_id', '=', self.period_id.id)])
+        return (incomes.filtered(lambda r: r.state == 'posted'),
+                incomes.filtered(lambda r: r.state == 'reviewed'))
+
     def action_draft(self):
-        """«Volver a borrador»: anula los asientos generados."""
+        """«Volver a borrador» (paquete 10, CR-91, punto 6): no procede con
+        cierres de ingresos contabilizados; antes de anular, un diálogo lista
+        lo que se anula. Los cierres de ingresos revisados vuelven a borrador:
+        su costo ya no es el final."""
         self.ensure_one()
         self.period_id._accrual_check()
         self.period_id._accrual_check_editable()
+        posted, reviewed = self._accrual_draft_incomes()
+        if posted:
+            raise UserError(self.env._(
+                'Vuelva a borrador primero los cierres de ingresos contabilizados: %s.',
+                ', '.join(posted.mapped('project_id.display_name'))))
+        if not self.env.context.get('accrual_draft_confirmed'):
+            wizard = self.env['construction.accrual.confirm.wizard'].create({
+                'closing_id': self.id, 'message': self._accrual_draft_summary(reviewed)})
+            return {'type': 'ir.actions.act_window', 'name': self.env._('Volver a borrador'),
+                    'res_model': wizard._name, 'res_id': wizard.id, 'view_mode': 'form',
+                    'views': [(False, 'form')], 'target': 'new'}
         self.period_id._accrual_cancel_moves(self.move_ids)
         self.sudo().write({'state': 'draft', 'move_ids': [(5, 0, 0)]})
         self.sudo().deferral_ids.write({'done': False})
+        reviewed.write({'state': 'draft', 'reviewed_by_id': False})
+        for income in reviewed:
+            income.message_post(body=self.env._(
+                'Vuelve a borrador: el cierre de costos del mes volvió a borrador.'))
+        self.period_id._accrual_handoff_done('compute', 'review', 'post')
         return True
 
+    def _accrual_draft_summary(self, reviewed):
+        """Texto del diálogo de confirmación: qué se anula."""
+        lines = [self.env._('Se anulan los asientos del cierre de costos:')]
+        lines += ['• %s' % move.display_name for move in self.sudo().move_ids
+                  if move.state == 'posted'] or [self.env._('• (sin asientos contabilizados)')]
+        if reviewed:
+            lines.append(self.env._('Vuelven a borrador los cierres de ingresos revisados:'))
+            lines += ['• %s' % name for name in reviewed.mapped('project_id.display_name')]
+        return '\n'.join(lines)
+
     def action_to_income(self):
-        """«Pasar al cierre de ingresos»: el costo de cada obra queda listo."""
+        """«Pasar al cierre de ingresos»: el costo de cada obra queda listo.
+        Con los asientos del mes ya contabilizados, se recalculan y guardan
+        los indicadores de cada obra a la fecha de corte (CR-91, punto 2) y
+        quien hace el cierre recibe la actividad de calcular."""
         self.ensure_one()
         self.period_id._accrual_check()
         if self.state != 'generated':
             raise UserError(self.env._('Genere los asientos antes de pasar al cierre de ingresos.'))
         self.sudo().state = 'closed'
+        self.period_id.sudo().progress_ids._accrual_refresh_indicators()
+        self.period_id._accrual_handoff('compute')
         return True
 
 

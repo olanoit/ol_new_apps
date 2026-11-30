@@ -30,3 +30,19 @@ class ConstructionAccrualReasonWizard(models.TransientModel):
         else:
             self.period_id._accrual_set_cutoff(self.cutoff_date, self.reason)
         return {'type': 'ir.actions.act_window_close'}
+
+
+class ConstructionAccrualConfirmWizard(models.TransientModel):
+    """Confirmación de «Volver a borrador» del cierre de costos (paquete 10,
+    CR-91, punto 6): lista lo que se anula antes de hacerlo."""
+    _name = 'construction.accrual.confirm.wizard'
+    _description = 'Confirmación de volver a borrador el cierre de costos'
+
+    closing_id = fields.Many2one('construction.accrual.cost.closing', required=True,
+                                 ondelete='cascade')
+    message = fields.Text(string='Qué se anula', readonly=True)
+
+    def action_confirm(self):
+        self.ensure_one()
+        self.closing_id.with_context(accrual_draft_confirmed=True).action_draft()
+        return {'type': 'ir.actions.act_window_close'}

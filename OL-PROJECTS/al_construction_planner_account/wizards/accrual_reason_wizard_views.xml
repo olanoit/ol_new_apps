@@ -18,4 +18,19 @@
             </form>
         </field>
     </record>
+
+    <record id="construction_accrual_confirm_wizard_form" model="ir.ui.view">
+        <field name="name">construction.accrual.confirm.wizard.form</field>
+        <field name="model">construction.accrual.confirm.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="closing_id" invisible="1"/>
+                <field name="message" nolabel="1" class="text-break" style="white-space: pre-line;"/>
+                <footer>
+                    <button name="action_confirm" type="object" string="Volver a borrador" class="btn-primary"/>
+                    <button special="cancel" string="Cancelar"/>
+                </footer>
+            </form>
+        </field>
+    </record>
 </odoo>

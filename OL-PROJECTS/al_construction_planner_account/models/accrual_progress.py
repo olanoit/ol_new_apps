@@ -210,6 +210,17 @@ class ConstructionAccrualProgress(models.Model):
         except UserError:
             return {}
 
+    def _accrual_refresh_indicators(self):
+        """Vuelve a calcular y guardar los indicadores a la fecha de corte,
+        con lo contabilizado hasta ese momento (paquete 10, CR-91): al cerrar
+        el cierre de costos del mes y al calcular el cierre de ingresos. Lo
+        fijo no cambia."""
+        for record in self.filtered(lambda r: r.state != 'fixed'):
+            # sudo: los indicadores suman la contabilidad de la obra.
+            record.sudo().indicators = self._accrual_indicators(
+                record.project_id.sudo(), record.cutoff_date)
+        return True
+
     # ------------------------------------------------------------------
     # Acciones
     # ------------------------------------------------------------------
