@@ -70,6 +70,21 @@ class ConstructionAccrualIncome(models.Model):
     cost_budget = fields.Monetary(string='Presupuesto de costo (BAC)', readonly=True)
     cost_read_date = fields.Datetime(string='Costo leído el', readonly=True)
     can_review = fields.Boolean(compute='_compute_can_review')
+    specialty_html = fields.Html(
+        string='Por especialidad', compute='_compute_specialty_html', sanitize=False,
+        help='Costo devengado acumulado y del periodo por especialidad, desde la analítica '
+             'del primer nivel de la obra (paquete 10, CR-97).')
+    sale_daily = fields.Monetary(
+        string='Ingreso previsto por día', readonly=True,
+        help='Ingreso devengado previsto de los 30 días siguientes al corte, según el '
+             'Cronograma valorizado, entre 30; sin programa, lo que falta del precio entre los '
+             'días hasta la fecha fin de la obra (paquete 10, CR-93).')
+    sale_days = fields.Float(
+        string='Días de venta', digits=(16, 1), readonly=True,
+        help='Días de producción programada que representa lo devengado sin facturar, según el '
+             'Cronograma valorizado.')
+    sale_days_late = fields.Boolean(string='Fuera de plazo', readonly=True,
+                                    help='Sin programa y con la fecha fin de la obra vencida.')
     cost_target = fields.Monetary(string='Costo meta del avance', readonly=True,
                                   help='Valor ganado: el avance de cada partida por su costo meta.')
     cpi = fields.Float(string='CPI', digits=(16, 2), readonly=True)
@@ -249,7 +264,112 @@ class ConstructionAccrualIncome(models.Model):
             'cpi': indicators.get('cpi') or 0.0,
             'cost_estimated': currency.round(eac),
             'onerous_provision': currency.round(provision),
+            **self._accrual_sale_pace(cumulative, invoiced, price),
         }
+
+    def _accrual_specialty_rows(self):
+        """[(especialidad, acumulado, periodo)] del costo contable de la obra
+        a la fecha de corte por la cuenta del primer nivel con plan analítico
+        de su plantilla. Lo que no tiene esa cuenta va en «Sin especialidad»;
+        la diferencia con el costo acumulado (las reversiones que el costo «a
+        hoy» suma mientras el cierre siguiente está en borrador) va aparte."""
+        self.ensure_one()
+        project_sudo = self.project_id.sudo()
+        if not project_sudo.account_id:
+            return []
+        template = project_sudo.construction_level_template_id
+        level = template.line_ids.filtered('analytic_plan_id').sorted('sequence')[:1]
+        plan = level.analytic_plan_id
+        column = plan._column_name() if plan else False
+        expense = ('expense', 'expense_direct_cost', 'expense_depreciation')
+        # sudo: el costo de la obra por especialidad se lee de la contabilidad.
+        Line_sudo = self.env['account.analytic.line'].sudo()
+
+        def grouped(date_from):
+            domain = list(project_sudo._construction_analytic_domain(
+                expense, date_from, self.cutoff_date))
+            if not column:
+                total = Line_sudo._read_group(domain, [], ['amount:sum'])[0][0] or 0.0
+                return {False: -total}
+            return {account: -(amount or 0.0) for account, amount in
+                    Line_sudo._read_group(domain, [column], ['amount:sum'])}
+        cumulative = grouped(None)
+        period = grouped(self.period_id.date_from)
+        rows = []
+        for account in sorted(set(cumulative) | set(period),
+                              key=lambda a: (not a, a.display_name if a else '')):
+            name = account.display_name if account else self.env._('Sin especialidad')
+            rows.append((name, cumulative.get(account, 0.0), period.get(account, 0.0)))
+        difference = self.currency_id.round(self.cost_cumulative - sum(r[1] for r in rows))
+        if difference:
+            rows.append((self.env._('Reversiones del cierre siguiente en borrador'),
+                         difference, 0.0))
+        return rows
+
+    @api.depends('cost_cumulative', 'cutoff_date', 'project_id')
+    def _compute_specialty_html(self):
+        """Pestaña «Por especialidad» (CR-97, punto 5). Ingreso y margen por
+        especialidad cuando la venta está asignada a partidas (CR-79); sin
+        asignación, lo dicen las columnas."""
+        from markupsafe import Markup
+        for record in self:
+            rows = record._accrual_specialty_rows() if record.id else []
+            if not rows:
+                record.specialty_html = False
+                continue
+            fmt = record.currency_id.format
+            unassigned = self.env._('Sin asignación de la venta')
+            body = Markup('').join(Markup(
+                '<tr><td>%s</td><td class="text-end">%s</td><td class="text-end">%s</td>'
+                '<td class="text-muted">%s</td><td class="text-muted">%s</td></tr>') % (
+                name, fmt(cumulative), fmt(period), unassigned, unassigned)
+                for name, cumulative, period in rows)
+            total = Markup(
+                '<tr class="fw-bold"><td>%s</td><td class="text-end">%s</td>'
+                '<td class="text-end">%s</td><td></td><td></td></tr>') % (
+                self.env._('Total'), fmt(sum(r[1] for r in rows)), fmt(sum(r[2] for r in rows)))
+            record.specialty_html = Markup(
+                '<table class="table table-sm"><thead><tr><th>%s</th>'
+                '<th class="text-end">%s</th><th class="text-end">%s</th><th>%s</th><th>%s</th>'
+                '</tr></thead><tbody>%s%s</tbody></table>') % (
+                self.env._('Especialidad'), self.env._('Costo devengado acumulado'),
+                self.env._('Costo del periodo'), self.env._('Ingreso'), self.env._('Margen'),
+                body, total)
+
+    def _accrual_revenue_by_day(self):
+        """{día: ingreso devengado previsto} del plan vigente (Cronograma
+        valorizado, reparto diario); vacío sin el puente de ventas."""
+        self.ensure_one()
+        project_sudo = self.project_id.sudo()
+        plan = project_sudo._construction_current_plan()
+        Report = self.env.get('construction.schedule.report')
+        if not plan or Report is None or not project_sudo.construction_sale_order_id:
+            return {}
+        return Report.sudo()._construction_revenue_by_day(project_sudo, plan)[0]
+
+    def _accrual_sale_pace(self, cumulative, invoiced, price):
+        """Días de venta al corte (paquete 10, CR-93): lo devengado sin
+        facturar entre el ingreso previsto por día de los 30 días que siguen
+        al corte. Sin ingreso programado en esos días, el ritmo de lo que
+        falta hasta la fecha fin de la obra; con la fecha fin vencida, «Fuera
+        de plazo»."""
+        self.ensure_one()
+        from datetime import timedelta
+        cutoff = self.cutoff_date
+        unbilled = max(cumulative - invoiced, 0.0)
+        revenue = self._accrual_revenue_by_day()
+        window = sum(value for day, value in revenue.items()
+                     if cutoff < day <= cutoff + timedelta(days=30))
+        daily, late = window / 30.0, False
+        if not daily:
+            end = self.project_id.sudo()._construction_income_period()[1] \
+                if hasattr(self.project_id, '_construction_income_period') else False
+            if end and end > cutoff:
+                daily = max(price - cumulative, 0.0) / (end - cutoff).days
+            elif end:
+                late = True
+        return {'sale_daily': daily, 'sale_days': unbilled / daily if daily else 0.0,
+                'sale_days_late': late}
 
     def _accrual_cost_indicators(self, progress):
         """Indicadores de la obra a la fecha de corte, leídos ahora de la

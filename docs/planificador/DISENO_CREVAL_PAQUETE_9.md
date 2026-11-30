@@ -4,7 +4,7 @@ Fuente: «Requerimiento · paquete 9» versión 3 (29-nov-2026), CR-75 a CR-90.
 Las cifras y los nombres de las obras de ejemplo no se copian: el repositorio
 es público. Manda `ARQUITECTURA_COMUN.md` en lo común.
 
-Estado: **entrega 1 programada (29-nov-2026)**, versión `20261129.1`; entregas 2 y 3 por diseñar.
+Estado (30-nov-2026): **entregas 1, 2 y 3 hechas y desplegadas solo en `creval_dev_1`**; falta la aceptación. Las correcciones de la validación del 30-nov van en el paquete 10 ([`DISENO_CREVAL_PAQUETE_10.md`](DISENO_CREVAL_PAQUETE_10.md)).
 
 ## 1. Revisión de configuración
 
@@ -331,7 +331,7 @@ residente, sobre la tolerancia, conteo pendiente, con cambios de material,
 reportado). En tareo y consumos la columna de estado dice quién aprueba
 ahora, como en las maquetas.
 
-## 6. Diferencias frente al requerimiento (provisionales)
+## 6. Diferencias frente al requerimiento
 
 | Código | Diferencia | Motivo |
 |---|---|---|
@@ -349,20 +349,23 @@ ahora, como en las maquetas.
 | CR-75 | Horas ganadas de una línea de personal propio que no se mide en horas: proporcionales a su valor planificado | Solo importa la proporción entre líneas |
 | CR-75 | La base «Costo directo del periodo» es el costo contable de la obra en el periodo (la analítica), sin el costo de personal que se está calculando | Una sola fuente por cifra |
 | CR-86 | El residente puede hacer también el paso del maestro de obra | En el portal, el papel de residente incluye el de capataz |
-| CR-76 | El cambio de material se aprueba con la aprobación de siempre del cambio de obra (jefatura), no en dos etapas | El requerimiento pide no cambiar su aprobación |
-| CR-76 | Costo del consumo: el costo del producto en la compañía | El costo por ubicación es del kardex, que no cambia |
+| CR-76 | ~~El cambio de material se aprueba con la aprobación de siempre del cambio de obra~~ | **Corregido en el paquete 10 (CR-92)**: se aprueba con los niveles del consumo |
+| CR-76 | ~~Costo del consumo: el costo del producto en la compañía~~ | **Corregido en el paquete 10 (CR-92)**: promedio ponderado móvil de la ubicación de la obra |
 | CR-87 | «Otros costos» son solo los del contador; el resto del costo contable de la obra se ve en sus fuentes | Una cifra no se cuenta dos veces |
-| CR-87 | Los días de asistencia posteriores al corte no se difieren todavía; se difieren los comprobantes | La planilla del mes llega en un asiento sin la persona |
-| CR-87 | Equipos y postventa se leen y se contabilizan, pero sus pruebas quedan para la entrega 3 | Datos de prueba de equipos propios y de un segundo plan analítico |
+| CR-87 | ~~Los días de asistencia posteriores al corte no se difieren todavía~~ | **Corregido en el paquete 10 (CR-96)** |
+| CR-87 | ~~Las pruebas de equipos y postventa quedan para la entrega 3~~ | **Hechas en el paquete 10 (CR-97)** |
 | Portal | Las pantallas del portal se prueban por servicio, no con un recorrido de pantalla | La aplicación del portal no es el cliente web de Odoo; las capturas las cubren |
 | CR-77 | Las pruebas fijan lo facturado y lo conformado con las cifras de los criterios | La lectura de facturas y valorizaciones se separó en dos métodos; la de facturas se verifica en la base de desarrollo |
 | CR-77 | La presentación del adelanto neta de la posición queda informativa | Pendiente de la contadora del proyecto |
 | CR-89 | El indicador «Devengado por facturar» va en la ficha de la obra, no en la cartera del Inicio del planificador | La cartera es del núcleo y del puente de ventas |
 | CR-90 | Las gráficas son de CSS dentro del Inicio, no de la librería de gráficos | Sin dependencias nuevas; los reportes usan las vistas de gráfico nativas |
-| CR-90 | La prueba de tiempo con 50 obras no se automatizó | En la base de desarrollo, el Inicio carga en 0.03 s con 4 obras |
+| CR-90 | ~~La prueba de tiempo con 50 obras no se automatizó~~ | **Hecha en el paquete 10 (CR-97)**: menos de 2 s con 50 obras |
+| CR-77 | ~~El cierre de ingresos tomaba el costo guardado en el paso 1~~ | **Defecto corregido en el paquete 10 (CR-91)** |
+| CR-77 | ~~Sin la pestaña «Por especialidad»~~ | **Hecha en el paquete 10 (CR-97)**; ingreso y margen por especialidad esperan la asignación de la venta (CR-79) |
+| CR-89 | ~~Días de venta con el ritmo plano del contrato~~ | **Corregido en el paquete 10 (CR-93)**: ritmo programado del Cronograma valorizado |
 | CR-86 | El residente aprueba el tareo desde su mosaico; «Mi día» lleva el contador que abre la pantalla | La bandeja de «Mi día» no tiene ganchos para sumar pestañas |
 
-## 7. Pruebas previstas (entrega 1)
+## 7. Pruebas (entregas 1, 2 y 3)
 
 Base `test_pe_creval` (tiene `hr`, `account`, el puente de Ventas, asistencia
 y portal). Usuarios sin administrador: contador, coordinador, planificador,
@@ -373,3 +376,38 @@ cuenta; validado después de cerrar que entra al periodo siguiente; Inicio con
 alcance «sus obras» y sin venta; prueba de aislamiento (sin el puente, las
 pruebas del puente de Ventas dan lo mismo); recorrido de pantalla del Inicio y
 del periodo.
+
+Entregas 2 y 3 (`al_construction_planner_account*/tests`): tareo con horas,
+extras, cadena de aprobación y devolución; costo de personal aprobado más
+calculado, reparto por cuadrilla y horas ganadas, distribución de la
+coordinación y publicación; consumo calculado, motivos, dañados, aprobación
+en grupo y movimientos, reemplazo con y sin conformidad, conteo físico;
+devengo de contratas; cierre de costos con reclasificación, otros costos,
+diferimiento e indicadores sin las reversiones; cierre de ingresos con
+asiento por diferencia, contrato oneroso, pasivo, controles y cierre del
+periodo; cuenta del contrato; real contable; Inicio; tarjetas de las listas;
+recorrido de pantalla del Inicio y del periodo. El paquete 10 suma equipos
+propios, postventa y el tiempo del Inicio con 50 obras.
+
+## 8. Tabla final por código
+
+| Código | Commits | Pruebas | Diferencias |
+|---|---|---|---|
+| CR-83 | `fba47316` | `test_accrual_delivery1` | Sección 6 |
+| CR-85 | `fba47316`, `5c2a0e1e` | `test_accrual_delivery1`, `test_delivery3` | Sección 6 |
+| CR-88 | `fba47316` | `test_accrual_delivery1` | Sección 6 |
+| CR-90 | `fba47316`, `ae84307a`, `560a9e0d`, `26845323` | `test_accrual_delivery1`, `test_delivery3` | Sección 6 |
+| CR-86 | `db620add`, `6e1a5e64` | `test_timesheet_labor` | Sección 6 |
+| CR-75 | `db620add` | `test_timesheet_labor` | Sección 6 |
+| CR-78 | `83f4564e` | puente de contratas | — |
+| CR-76 | `7d3a7e62`, `ec7732df` | `test_consumption` | Sección 6 (corregidas en el paquete 10) |
+| CR-87 | `5659aedc`, `943abed2` | `test_cost_closing` | Sección 6 |
+| Portal | `6ce9ab02`, `21190eba` | puente del portal | Sección 6 |
+| CR-77 | `26845323` | `test_delivery3` | Sección 6 |
+| CR-89 | `26845323` | `test_delivery3` | Sección 6 |
+| CR-82 | `26845323`, `66cbe060` | `test_delivery3` | — |
+| Tarjetas | `1c4dfd65`, `751712c5` | `test_delivery3`, `test_consumption`, `test_timesheet_labor` | — |
+
+Versiones al cierre del paquete 9: `al_construction_planner_account`
+20261129.12, `_hr` 20261129.6, `_stock` 20261129.6, `_subcontract`
+20261129.2, `_portal` 20261129.2.

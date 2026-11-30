@@ -228,7 +228,9 @@ class ConstructionChangeOrder(models.Model):
     def action_approve(self):
         """Aprueba el cambio: sus líneas entran al plan vigente con origen
         «Cambio» y su costo se suma al presupuesto analítico del plan."""
-        if not self.env.user.has_groups(PROJECT_HEAD_GROUPS):
+        # El sistema (env.su) aprueba el cambio que otra aprobación ya
+        # autorizó (paquete 10, CR-92: el de material de un consumo).
+        if not self.env.su and not self.env.user.has_groups(PROJECT_HEAD_GROUPS):
             raise UserError(self.env._('Solo la jefatura de proyectos aprueba cambios.'))
         for change in self:
             if change.state != 'draft':

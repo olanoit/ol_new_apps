@@ -113,6 +113,12 @@ class TestPackage10Income(IncomeCommon):
             if name in spec and field.type == 'many2one':
                 spec[name] = {'fields': {'display_name': {}}}
         income.with_user(self.head).web_read(spec)
+        # CR-97, punto 5: «Por especialidad» suma el costo acumulado; los
+        # asientos solo con la obra van en «Sin especialidad».
+        rows = income._accrual_specialty_rows()
+        self.assertAlmostEqual(sum(r[1] for r in rows), income.cost_cumulative, places=2)
+        self.assertIn('Sin especialidad', [r[0] for r in rows])
+        self.assertIn('Sin asignación de la venta', str(income.specialty_html))
         # Una sola cifra: la Cuenta del contrato lee el mismo costo.
         action = self.site.with_user(self.accountant).action_construction_accrual_sheet()
         sheet = self.env[action['res_model']].browse(action['res_id'])
@@ -245,3 +251,29 @@ class TestPackage10IncomeTour(AccrualFixture, HttpCase):
         self.start_tour('/odoo/action-al_construction_planner_account.'
                         'action_construction_accrual_contract_accounts',
                         'al_construction_planner_account_income_cost', login='zz_contador')
+
+
+@tagged('post_install', '-at_install')
+class TestPackage10HomeTime(IncomeCommon):
+    """CR-97, punto 3: el Inicio con 50 obras ZZ abre en menos de 2 segundos
+    (lee lo guardado, no recalcula)."""
+
+    def test_cr97_home_with_50_sites(self):
+        import time
+        sites = self.site
+        for index in range(49):
+            site, _p = self._make_site('ZZ-%02d (test tiempo)' % (index + 2),
+                                       [('Partida %s' % index, 10000.0, 10.0)],
+                                       user=self.coordinator)
+            sites |= site
+        period = self.Period._accrual_new(self.company, date(2026, 11, 1))
+        period.with_user(self.accountant).action_compute_progress()
+        self.assertEqual(len(period._accrual_sites() & sites), 50)
+        Home = self.env['construction.accrual.home'].with_user(self.accountant)
+        Home.get_data()  # caché de vistas y permisos
+        self.env.invalidate_all()
+        start = time.perf_counter()
+        data = Home.get_data()
+        elapsed = time.perf_counter() - start
+        self.assertGreaterEqual(len(data['works']), 50)
+        self.assertLess(elapsed, 2.0, 'El Inicio tardó %.2f s con 50 obras' % elapsed)

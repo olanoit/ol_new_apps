@@ -24,6 +24,7 @@
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
                 <field name="state" column_invisible="1"/>
                 <field name="approval_label" widget="badge" decoration-success="state in ('approved', 'applied')" decoration-warning="state == 'to_approve'" decoration-info="state in ('draft', 'sent')"/>
+                <field name="approval_turn" optional="show"/>
             </list>
         </field>
     </record>
@@ -44,7 +45,10 @@
                 <field name="validation_status" invisible="1"/>
                 <field name="can_review" invisible="1"/>
                 <sheet>
-                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <span class="badge text-bg-warning fs-6" invisible="state != 'to_approve'"><field name="approval_turn"/></span>
+                    </div>
                     <group>
                         <group>
                             <field name="project_id"/>
@@ -64,7 +68,10 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Días" name="days">
+                        <page string="Por persona" name="persons">
+                            <field name="person_html" nolabel="1"/>
+                        </page>
+                        <page string="Detalle por día" name="days">
                             <field name="line_ids">
                                 <list decoration-warning="alert" decoration-info="reason">
                                     <field name="employee_id"/>
@@ -89,6 +96,19 @@
                                     <field name="task_id"/>
                                     <field name="plan_line_id"/>
                                     <field name="hours" sum="Total"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Historial de aprobación" name="approval_history">
+                            <field name="review_ids" readonly="1">
+                                <list>
+                                    <field name="sequence" optional="hide"/>
+                                    <field name="name" string="Nivel"/>
+                                    <field name="todo_by" string="Le toca a"/>
+                                    <field name="status" string="Estado"/>
+                                    <field name="done_by" string="Aprobó o devolvió"/>
+                                    <field name="reviewed_date" string="Cuándo"/>
+                                    <field name="comment" string="Motivo"/>
                                 </list>
                             </field>
                         </page>

@@ -48,7 +48,10 @@ class ConstructionSiteTimesheet(models.Model):
     _state_from = ['to_approve']
     _state_to = ['approved']
     _cancel_state = 'cancel'
-    _tier_validation_manual_config = False
+    # Paquete 10, CR-94: un solo juego de botones («Aprobar» y «Devolver»);
+    # OCA no agrega su franja ni sus botones. Los niveles siguen decidiendo
+    # quién aprueba y en qué orden.
+    _tier_validation_manual_config = True
 
     name = fields.Char(string='Tareo', compute='_compute_name', store=True)
     project_id = fields.Many2one('project.project', string='Obra', required=True, index=True,
@@ -88,6 +91,11 @@ class ConstructionSiteTimesheet(models.Model):
     approval_label = fields.Char(string='Situación', compute='_compute_approval_label',
                                  help='Estado y, en aprobación, quién debe aprobar ahora.')
 
+    approval_turn = fields.Char(
+        string='Le toca a', compute='_compute_approval_label',
+        help='Nivel pendiente de la validación por niveles y quién lo aprueba (paquete 10, '
+             'CR-94).')
+
     @api.depends('state', 'review_ids.status', 'review_ids.sequence')
     def _compute_approval_label(self):
         labels = dict(self._fields['state'].selection)
@@ -102,9 +110,99 @@ class ConstructionSiteTimesheet(models.Model):
                 name = pending.definition_id.name or ''
                 who = name.split(':', 1)[-1].strip() if name else ''
                 label = self.env._('Por aprobar: %s', who) if who else label
+            turn = ''
+            if record.state == 'to_approve':
+                users = pending.reviewer_ids[:2]
+                turn = ' · '.join(filter(None, [label, ', '.join(users.mapped('name'))]))
             record.approval_label = label
+            record.approval_turn = turn
 
     period_label = fields.Char(string='Periodo de planilla', compute='_compute_period_label')
+    person_html = fields.Html(
+        string='Por persona', compute='_compute_person_html', sanitize=False,
+        help='Una fila por persona y los días del periodo en columnas, con los totales y el '
+             'reparto por partida (paquete 10, CR-94).')
+
+    @api.depends('line_ids', 'partida_ids', 'date_from', 'date_to')
+    def _compute_person_html(self):
+        """Tabla «Por persona»: la persona fija a la izquierda y los totales
+        fijos a la derecha; con periodo mensual solo se desplazan los días.
+        La celda muestra las horas normales, «F» si es falta y «P» si es
+        permiso; la tardanza y el descuento van en su título."""
+        from markupsafe import Markup, escape
+        sticky = 'position:sticky;background:var(--o-view-background-color,#fff);z-index:1;'
+        for record in self:
+            if not (record.date_from and record.date_to) or not record.line_ids:
+                record.person_html = False
+                continue
+            days = [record.date_from + timedelta(days=i)
+                    for i in range((record.date_to - record.date_from).days + 1)]
+            by_person = {}
+            for line in record.line_ids:
+                by_person.setdefault(line.employee_id, {})[line.date] = line
+            partidas = {}
+            for row in record.partida_ids:
+                partidas.setdefault(row.employee_id, []).append(
+                    '%s %s h' % (row.plan_line_id.task_id.name or row.plan_line_id.display_name,
+                                 ('%.1f' % row.hours).rstrip('0').rstrip('.')))
+            head = Markup('').join(
+                Markup('<th class="text-center" style="min-width:44px">%s</th>') % day.strftime(
+                    '%d') for day in days)
+            totals_head = Markup(
+                '<th class="text-end" style="%(s)sright:240px">Normales</th>'
+                '<th class="text-end" style="%(s)sright:180px">HE 25 %%</th>'
+                '<th class="text-end" style="%(s)sright:120px">HE 35 %%</th>'
+                '<th class="text-end" style="%(s)sright:60px">Faltas</th>'
+                '<th style="%(s)sright:0;min-width:60px">Partidas</th>') % {'s': Markup(sticky)}
+            body = Markup('')
+            for employee in sorted(by_person, key=lambda e: e.name or ''):
+                lines = by_person[employee]
+                cells = Markup('')
+                for day in days:
+                    line = lines.get(day)
+                    if not line:
+                        cells += Markup('<td class="text-center text-muted">·</td>')
+                        continue
+                    text = 'F' if line.absence else 'P' if line.permission else \
+                        ('%.2f' % line.hours).rstrip('0').rstrip('.') or '0'
+                    title = []
+                    if line.tardiness:
+                        title.append(self.env._('Tardanza %s h', line.tardiness))
+                    if line.discount:
+                        title.append(self.env._('Descuento %s h', line.discount))
+                    if line.computed_hours:
+                        title.append(self.env._('Marcación %s h', line.computed_hours))
+                    if line.reason:
+                        title.append(self.env._('Corregido: %s', line.reason))
+                    css = 'text-center'
+                    if line.alert:
+                        css += ' bg-warning-subtle'
+                    elif line.reason:
+                        css += ' bg-info-subtle'
+                    cells += Markup('<td class="%s" title="%s">%s</td>') % (
+                        css, ' · '.join(title), text)
+                values = list(lines.values())
+                fmt = lambda v: ('%.2f' % v).rstrip('0').rstrip('.') or '0'  # noqa: E731
+                body += Markup(
+                    '<tr><th style="%(s)sleft:0;min-width:200px">%(name)s</th>%(cells)s'
+                    '<td class="text-end" style="%(s)sright:240px">%(hours)s</td>'
+                    '<td class="text-end" style="%(s)sright:180px">%(he25)s</td>'
+                    '<td class="text-end" style="%(s)sright:120px">%(he35)s</td>'
+                    '<td class="text-end" style="%(s)sright:60px">%(absence)s</td>'
+                    '<td style="%(s)sright:0;min-width:60px" title="%(partidas)s">%(count)s</td></tr>') % {
+                    's': Markup(sticky), 'name': employee.name, 'cells': cells,
+                    'hours': fmt(sum(l.hours for l in values)),
+                    'he25': fmt(sum(l.he25 for l in values)),
+                    'he35': fmt(sum(l.he35 for l in values)),
+                    'absence': sum(1 for l in values if l.absence),
+                    'partidas': '\n'.join(partidas.get(employee, [])),
+                    'count': len(partidas.get(employee, [])) or '—'}
+            record.person_html = Markup(
+                '<div class="o_construction_timesheet_grid" style="overflow-x:auto;max-width:100%%">'
+                '<table class="table table-sm table-bordered mb-0" style="white-space:nowrap">'
+                '<thead><tr><th style="%(s)sleft:0;min-width:200px">Persona</th>%(head)s%(totals)s'
+                '</tr></thead><tbody>%(body)s</tbody></table></div>') % {
+                's': Markup(sticky), 'head': head, 'totals': totals_head, 'body': body}
 
     def _compute_period_label(self):
         for record in self:

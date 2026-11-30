@@ -51,12 +51,11 @@ class ProjectProject(models.Model):
             [('project_id', '=', self.id), ('state', 'in', ('draft', 'reviewed', 'posted'))],
             order='cutoff_date desc', limit=1)
 
-    def _construction_accrual_unbilled_days(self, amount, price):
+    def _construction_accrual_unbilled_days(self, income):
+        """(días de venta, fuera de plazo) guardados en el cierre de
+        ingresos (paquete 10, CR-93: una sola fuente)."""
         self.ensure_one()
-        start, end = self.date_start, self.date
-        days = (end - start).days if start and end and end > start else 0
-        daily = price / days if days and price else 0.0
-        return amount / daily if daily else 0.0
+        return income.sale_days, income.sale_days_late
 
     def _compute_construction_accrual_unbilled(self):
         for project in self:
@@ -67,10 +66,10 @@ class ProjectProject(models.Model):
                 continue
             amount = income.income_cumulative - income.invoiced
             company = income.company_id
-            days = project._construction_accrual_unbilled_days(amount, income.price)
+            days, late = project._construction_accrual_unbilled_days(income)
             project.construction_accrual_unbilled = amount
             project.construction_accrual_unbilled_light = (
-                'red' if days >= company.construction_unbilled_days_red else
+                'red' if late or days >= company.construction_unbilled_days_red else
                 'amber' if days >= company.construction_unbilled_days_amber else 'green')
 
     def action_construction_accrual_sheet(self, tab=None):
@@ -94,7 +93,12 @@ class ConstructionAccrualSiteSheet(models.TransientModel):
     invoiced = fields.Monetary(string='Facturado acumulado', readonly=True)
     unbilled = fields.Monetary(string='Devengado por facturar', readonly=True)
     unbilled_pct = fields.Float(string='% del precio', readonly=True)
-    unbilled_days = fields.Float(string='Días de venta', digits=(16, 1), readonly=True)
+    unbilled_days = fields.Float(
+        string='Días de venta', digits=(16, 1), readonly=True,
+        help='Días de producción programada que representa lo devengado sin facturar, según el '
+             'Cronograma valorizado, a la fecha de corte del último cierre.')
+    unbilled_late = fields.Boolean(string='Fuera de plazo', readonly=True)
+    unbilled_cutoff = fields.Date(string='Corte de los días', readonly=True)
     advance_pending = fields.Monetary(string='Adelanto por amortizar', readonly=True)
     target_next = fields.Monetary(string='Meta de valorización del mes siguiente', readonly=True)
     progress = fields.Float(string='Avance al corte', readonly=True)
@@ -149,8 +153,8 @@ class ConstructionAccrualSiteSheet(models.TransientModel):
                 price=last.price, income_cumulative=last.income_cumulative,
                 invoiced=last.invoiced, unbilled=unbilled,
                 unbilled_pct=unbilled / last.price * 100 if last.price else 0.0,
-                unbilled_days=project_sudo._construction_accrual_unbilled_days(unbilled,
-                                                                              last.price),
+                unbilled_days=last.sale_days, unbilled_late=last.sale_days_late,
+                unbilled_cutoff=last.cutoff_date,
                 advance_pending=last.advance_pending, target_next=target)
             values['period_line_ids'] = [(0, 0, {
                 'cutoff_date': income.cutoff_date, 'period_name': income.period_id.name,

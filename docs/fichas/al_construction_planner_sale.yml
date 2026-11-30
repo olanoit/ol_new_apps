@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261130.2'
+  fecha: 30/11/2026
+  cambios:
+  - 'El ingreso previsto por día del Cronograma valorizado queda en un método propio, que usan el cronograma y los días de venta de «Costos de obra». El sistema puede aprobar el cambio de obra que otra aprobación ya autorizó (el cambio de material de un consumo).'
 - version: '20261130.1'
   fecha: 30/11/2026
   cambios:

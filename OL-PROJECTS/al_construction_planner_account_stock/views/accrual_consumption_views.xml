@@ -21,6 +21,7 @@
                 <field name="currency_id" column_invisible="1"/>
                 <field name="state" column_invisible="1"/>
                 <field name="approval_label" widget="badge" decoration-success="state == 'approved'" decoration-warning="state == 'to_approve'" decoration-info="state == 'draft'"/>
+                <field name="approval_turn" optional="show"/>
             </list>
         </field>
     </record>
@@ -43,7 +44,10 @@
                     Este reemplazo no tiene la conformidad del cliente. Puede aprobarlo: la gerencia recibirá un aviso.
                 </div>
                 <sheet>
-                    <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                        <span class="badge text-bg-warning fs-6" invisible="state != 'to_approve'"><field name="approval_turn"/></span>
+                    </div>
                     <group>
                         <group>
                             <field name="project_id"/>
@@ -68,13 +72,40 @@
                     </group>
                     <notebook>
                         <page string="Materiales por partida" name="lines">
-                            <field name="line_ids">
+                            <div class="mb-2">
+                                <field name="show_all_lines" invisible="1"/>
+                                <button name="action_toggle_lines" type="object" class="btn-link p-0" icon="fa-filter" string="Solo con movimiento (ver todas)" invisible="show_all_lines"/>
+                                <button name="action_toggle_lines" type="object" class="btn-link p-0" icon="fa-filter" string="Todas las líneas (ver solo con movimiento)" invisible="not show_all_lines"/>
+                            </div>
+                            <field name="line_move_ids" invisible="show_all_lines">
                                 <list decoration-warning="over_tolerance" decoration-muted="unplanned and treatment == 'foreign'">
                                     <field name="task_id"/>
                                     <field name="product_id"/>
                                     <field name="uom_id" optional="show"/>
                                     <field name="qty_planned"/>
-                                    <field name="progress" widget="percentage"/>
+                                    <field name="progress" widget="percentage" digits="[16, 3]"/>
+                                    <field name="qty_previous" optional="show"/>
+                                    <field name="qty_calculated"/>
+                                    <field name="qty_reported"/>
+                                    <field name="difference"/>
+                                    <field name="reason"/>
+                                    <field name="cost" optional="show"/>
+                                    <field name="cost_source" optional="show"/>
+                                    <field name="amount_reported" sum="Total"/>
+                                    <field name="treatment" optional="show"/>
+                                    <field name="change_id" optional="show"/>
+                                    <field name="unplanned" column_invisible="1"/>
+                                    <field name="over_tolerance" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                            <field name="line_ids" invisible="not show_all_lines">
+                                <list decoration-warning="over_tolerance" decoration-muted="unplanned and treatment == 'foreign'">
+                                    <field name="task_id"/>
+                                    <field name="product_id"/>
+                                    <field name="uom_id" optional="show"/>
+                                    <field name="qty_planned"/>
+                                    <field name="progress" widget="percentage" digits="[16, 3]"/>
                                     <field name="qty_previous" optional="show"/>
                                     <field name="qty_calculated"/>
                                     <field name="qty_reported"/>
@@ -83,6 +114,8 @@
                                     <field name="reason"/>
                                     <field name="qty_counted" optional="hide"/>
                                     <field name="qty_by_count" optional="hide"/>
+                                    <field name="cost" optional="show"/>
+                                    <field name="cost_source" optional="show"/>
                                     <field name="amount_reported" sum="Total"/>
                                     <field name="unplanned" optional="show"/>
                                     <field name="treatment" optional="show"/>
@@ -95,6 +128,19 @@
                         </page>
                         <page string="Cambios de material" name="changes" invisible="not change_ids">
                             <field name="change_ids"/>
+                        </page>
+                        <page string="Historial de aprobación" name="approval_history">
+                            <field name="review_ids" readonly="1">
+                                <list>
+                                    <field name="sequence" optional="hide"/>
+                                    <field name="name" string="Nivel"/>
+                                    <field name="todo_by" string="Le toca a"/>
+                                    <field name="status" string="Estado"/>
+                                    <field name="done_by" string="Aprobó o devolvió"/>
+                                    <field name="reviewed_date" string="Cuándo"/>
+                                    <field name="comment" string="Motivo"/>
+                                </list>
+                            </field>
                         </page>
                     </notebook>
                 </sheet>
@@ -202,6 +248,16 @@
                 </div>
                 <div class="alert alert-info mb-0" role="alert" invisible="not construction_without_conformity">
                     Aprobado sin conformidad del cliente.
+                </div>
+            </xpath>
+            <!-- Paquete 10, CR-92: el cambio de un consumo se aprueba con los
+                 niveles del consumo; no muestra «Aprobar». -->
+            <xpath expr="//header/button[@name='action_approve']" position="attributes">
+                <attribute name="invisible">state != 'draft' or construction_consumption_id</attribute>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-secondary mb-0" role="alert" invisible="not construction_consumption_id or state != 'draft'">
+                    Este cambio se aprueba con los niveles de su consumo de obra.
                 </div>
             </xpath>
             <xpath expr="//sheet/group/group[1]" position="inside">

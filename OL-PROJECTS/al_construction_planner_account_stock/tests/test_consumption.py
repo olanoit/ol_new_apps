@@ -13,8 +13,9 @@ from odoo.addons.al_construction_planner.models.common import PLAN_FORCE
 from odoo.addons.al_construction_planner_account.tests.common import AccrualCommon
 
 
-@tagged('post_install', '-at_install')
-class TestConsumption(AccrualCommon):
+class ConsumptionCommon(AccrualCommon):
+    """Obras, materiales, existencias y personas del consumo (también las
+    usan las pruebas del paquete 10)."""
 
     @classmethod
     def setUpClass(cls):
@@ -84,9 +85,14 @@ class TestConsumption(AccrualCommon):
                                      name='Residente (test)')
         env['construction.portal.member'].create({'project_id': cls.site.id,
                                                   'user_id': cls.resident.id, 'role': 'resident'})
+        # Paquete 10, CR-92: el nivel de gerencia del consumo es el grupo de
+        # su definición (con Requerimientos de obra, la gerencia de
+        # operaciones).
+        management = env.ref('al_construction_planner_account_stock.tier_consumption_management')
         cls.manager = new_test_user(
             env, 'zz_gerente', name='Gerencia (test)',
             groups='base.group_user,al_construction_planner.group_planner_project_head')
+        cls.manager.group_ids = [Command.link(management.reviewer_group_id.id)]
         cls.Period = env['construction.accrual.period']
 
     def _period(self):
@@ -103,6 +109,11 @@ class TestConsumption(AccrualCommon):
             'period_id': october.id, 'project_id': self.site.id, 'state': 'approved',
             'line_ids': [Command.create({'task_id': self.p['Tabique tipo 1'][0].id,
                                          'product_id': self.board.id, 'qty_reported': 175})]})
+
+
+
+@tagged('post_install', '-at_install')
+class TestConsumption(ConsumptionCommon):
 
     def test_cr76_calculated_reasons_and_damaged(self):
         self._previous_board()
@@ -224,7 +235,12 @@ class TestConsumption(AccrualCommon):
         self.assertEqual(sorted(change.line_ids.mapped('qty')), [-100.0, 40.0])
         self.assertTrue(change.construction_conformity_warning)
         self.assertTrue(report.conformity_warning)
-        change.with_user(self.manager).action_approve()
+        # Paquete 10, CR-92: el cambio se aprueba con los niveles del consumo.
+        with self.assertRaises(UserError):
+            change.with_user(self.manager).action_approve()
+        report.with_user(self.coordinator).action_approve()
+        report.with_user(self.manager).action_approve()
+        self.assertEqual(change.state, 'approved')
         self.assertTrue(change.construction_without_conformity)
         self.assertTrue(change.activity_ids)
 
