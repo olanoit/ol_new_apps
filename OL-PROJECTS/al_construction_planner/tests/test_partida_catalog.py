@@ -268,3 +268,11 @@ class TestPartidaCatalog(PartidaCatalogCommon):
         with self.assertRaises(UserError):
             self.env['construction.partida.import.wizard'].with_user(self.estimator).create(
                 {'file': base64.b64encode(stream.getvalue())}).action_import()
+
+    def test_variant_suffix_from_unit_alias(self):
+        """El sufijo de la variante es la equivalencia más corta de la unidad
+        («Unidades» escrita «und» → UND)."""
+        units = self.env['uom.uom'].create({'name': 'Unidades ZZ', 'relative_factor': 1.0})
+        for name in ('UNID', 'und'):
+            self.env['construction.uom.alias'].create({'name': name, 'uom_id': units.id})
+        self.assertEqual(self.tipo3._construction_variant(units).code, 'ARQ-0002-UND')

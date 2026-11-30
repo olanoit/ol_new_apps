@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.2 — 30/11/2026
+
+- El sufijo de una variante de unidad es la forma escrita más corta de la unidad en la tabla de equivalencias («und» → ARQ-0001-UND), no el nombre largo de la unidad.
+
 ## 20261130.1 — 30/11/2026
 
 - Catálogo de partidas (paquete 10, CR-84), con la función «Catálogo de partidas» del perfil: partidas comunes a todas las obras con código por especialidad (ARQ-0001), sub-especialidades (ARQ-S01), una unidad por partida y variantes de unidad (ARQ-0001-UND), alias por cliente y su cuenta analítica, que crea y mantiene el sistema.
