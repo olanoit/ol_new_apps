@@ -8,6 +8,13 @@ from odoo import api, models
 from .res_company import FEATURE_GROUP
 
 
+
+#: Apuntes de los asientos del cierre de ingresos y de su anulación.
+INCOME_ENTRY_DOMAIN = [
+    '|', ('move_line_id.move_id.construction_accrual_source', '=', 'income'),
+    '&', ('move_line_id.move_id.construction_accrual_source', '=', 'cancel'),
+    ('move_line_id.move_id.reversed_entry_id.construction_accrual_source', '=', 'income')]
+
 class ConstructionAccrualPeriod(models.Model):
     _inherit = 'construction.accrual.period'
 
@@ -98,6 +105,14 @@ class ProjectProject(models.Model):
         # La reversión abona el gasto (importe analítico positivo): se resta
         # de lo que bajó el costo.
         amounts['cost'] += added
+        # Paquete 10: la pérdida por contrato oneroso del cierre de ingresos
+        # (y su anulación) no es costo de la obra; si contara, la provisión
+        # se alimentaría de sí misma en el cálculo siguiente.
+        provision = Line_sudo._read_group(
+            list(self._construction_analytic_domain(
+                ('expense', 'expense_direct_cost', 'expense_depreciation'), date_from, date_to))
+            + INCOME_ENTRY_DOMAIN, [], ['amount:sum'])[0][0] or 0.0
+        amounts['cost'] += provision
         return amounts
 
 

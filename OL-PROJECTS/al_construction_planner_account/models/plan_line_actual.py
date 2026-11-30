@@ -17,6 +17,8 @@ from .res_company import FEATURE_GROUP
 EXPENSE_TYPES = ('expense', 'expense_direct_cost', 'expense_depreciation')
 
 
+from .accrual_cost_period import INCOME_ENTRY_DOMAIN
+
 class ConstructionResourcePlanLine(models.Model):
     _inherit = 'construction.resource.plan.line'
 
@@ -68,7 +70,10 @@ class ConstructionResourcePlanLine(models.Model):
         Line_sudo = self.env['account.analytic.line'].sudo()
         now = fields.Datetime.now()
         for key, lines in groups.items():
-            domain = [('general_account_id.account_type', 'in', EXPENSE_TYPES)]
+            # Paquete 10: sin la pérdida por contrato oneroso del cierre de
+            # ingresos (no es costo de la obra).
+            domain = [('general_account_id.account_type', 'in', EXPENSE_TYPES), '!',
+                      *INCOME_ENTRY_DOMAIN]
             for account in Analytic.browse(list(key)).exists():
                 column = account.plan_id._column_name() if account.plan_id else 'account_id'
                 domain.append((column, '=', account.id))

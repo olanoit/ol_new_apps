@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.6 — 30/11/2026
+
+- La pérdida por contrato oneroso que contabiliza el cierre de ingresos (y su anulación) ya no cuenta como costo de la obra: ni en el costo acumulado del cierre siguiente, ni en el real contable, ni en «Por especialidad».
+
 ## 20261130.5 — 30/11/2026
 
 - Días de venta con el ritmo programado del Cronograma valorizado (paquete 10, CR-93): lo devengado sin facturar entre el ingreso previsto por día de los 30 días siguientes al corte; sin programa, el ritmo de lo que falta hasta la fecha fin; con la fecha vencida, «Fuera de plazo». Se guardan en el cierre de ingresos y se muestran con su corte («12 días al 30/11»); el Inicio pondera por importe.

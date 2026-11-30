@@ -187,6 +187,16 @@ class TestPackage10Income(IncomeCommon):
             income.with_user(self.head).action_review()
         self.assertEqual(income.state, 'reviewed')
 
+    def test_onerous_provision_is_not_site_cost(self):
+        """La pérdida por contrato oneroso del cierre de ingresos va a la
+        analítica de la obra, pero no es costo: no entra al costo contable ni a
+        la pestaña «Por especialidad»."""
+        before = self.site._construction_accounting_amounts(date_to=date(2026, 11, 30))['cost']
+        move = self._cost_entry(21000.0, date(2026, 11, 28))
+        move.sudo().construction_accrual_source = 'income'
+        after = self.site._construction_accounting_amounts(date_to=date(2026, 11, 30))['cost']
+        self.assertAlmostEqual(after, before, places=2)
+
     def test_cr91_accounting_actual_rounding(self):
         """Criterio 4: el real contable repartido entre varias líneas del
         plan suma el costo contable al céntimo (S/ 100 entre tres líneas
