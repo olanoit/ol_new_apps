@@ -9,6 +9,30 @@
                 <button name="action_l10n_pe_request_missing_xml" string="Pedir XML a proveedores"
                         type="object" groups="account.group_account_user"
                         invisible="not count_only_sire"/>
+                <button name="action_l10n_pe_download_missing_xml" string="Descargar XML de SUNAT"
+                        type="object" groups="account.group_account_invoice"
+                        invisible="not count_only_sire"
+                        help="Descarga de SUNAT el XML de los comprobantes «Solo en SIRE» y crea cada compra (hasta 10 por pulsación)."/>
+            </xpath>
+            <xpath expr="//field[@name='diff_line_ids']/list/field[@name='diff_detail']" position="after">
+                <field name="l10n_pe_xml_state" widget="badge" optional="show"
+                       decoration-success="l10n_pe_xml_state == 'done'"
+                       decoration-danger="l10n_pe_xml_state == 'error'"/>
+                <field name="l10n_pe_xml_move_id" optional="show"/>
+                <field name="l10n_pe_xml_message" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_move_form_download_xml" model="ir.ui.view">
+        <field name="name">account.move.form.l10n_pe.download.xml</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_l10n_pe_download_xml_from_sunat" string="Descargar XML de SUNAT"
+                        type="object" groups="account.group_account_invoice"
+                        invisible="move_type not in ('in_invoice', 'in_refund') or not l10n_latam_use_documents"/>
             </xpath>
         </field>
     </record>

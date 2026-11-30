@@ -92,12 +92,34 @@ Diseño original:
 Valor: cubre las funciones 1 (por la vía legal del correo), 2, 7 y 8 sin
 guardar la clave SOL principal.
 
-### Fase B — conector a un intermediario (opcional)
+### Fase B — descarga del XML desde SUNAT (HECHA, experimental)
 
-Conexión configurable, con el mismo patrón de `l10n_pe.api.connection`
-(como Decolecta), para descargar XML/CDR/PDF de los comprobantes que faltan
-según el SIRE. El cliente contrata el proveedor; nosotros no guardamos su
-clave SOL si el proveedor la custodia.
+Revisión de la competencia (30/11/2026): la descarga del XML de un
+comprobante recibido usa la API de SUNAT `consultacpe` en
+`api-cpe.sunat.gob.pe`, sin intermediario. Lo confirmado en código abierto:
+el token es el OAuth2 del SIRE (`clientessol`, grant `password`) con el scope
+`https://api-cpe.sunat.gob.pe`, y la aplicación necesita el recurso
+`consultacpe` habilitado. **La ruta exacta no está publicada**: el único
+proveedor que la describe la vende.
+
+Implementado en `al_l10n_pe_edi_purchase_import_sire` (20261130.1):
+
+- botón **Descargar XML de SUNAT** en el periodo del RCE (líneas «Solo en
+  SIRE», de 10 en 10, con estado por línea) y en la factura de proveedor;
+- ruta en el parámetro del sistema
+  `al_l10n_pe_edi_purchase_import_sire.consultacpe_url` (por defecto
+  `…/consultacpe/comprobantes/{emisor}-{tipo}-{serie}-{numero}-{origen}/02`),
+  solo hacia `*.sunat.gob.pe`;
+- respuesta binaria o en base64 dentro de un JSON, ZIP (XML + CDR) o XML;
+  reintento ante el 500 intermitente;
+- probado con SUNAT simulado (7 pruebas).
+
+**Pendiente:** confirmar la ruta, el `origen` y el formato con las
+credenciales de una compañía real, con `sondeo_consultacpe.py` (solo
+consultas GET). Si difieren, se cambia el parámetro o `_l10n_pe_cpe_files`.
+
+Alternativa si el servicio no se confirma: un intermediario de pago (json.pe,
+`POST /sunat/xml`, respuesta `data.xml_base64`) detrás de la misma interfaz.
 
 ### Fase C — robot del portal SOL (solo con decisión expresa)
 

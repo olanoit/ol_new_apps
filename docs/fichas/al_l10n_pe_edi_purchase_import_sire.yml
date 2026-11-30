@@ -1,7 +1,8 @@
-titulo: Pedir el XML de lo que solo está en el SIRE
+titulo: El XML de lo que solo está en el SIRE
 subtitulo: >-
-  Desde la propuesta del RCE, una actividad por proveedor con los
-  comprobantes que SUNAT conoce y aún no están en Odoo.
+  Desde la propuesta del RCE, pida el XML a cada proveedor o descárguelo de
+  SUNAT y cree la compra, para los comprobantes que SUNAT conoce y aún no
+  están en Odoo.
 categoria: Localización Perú · Compras
 etiquetas: [SUNAT, SIRE, RCE, XML, Compras]
 
@@ -18,6 +19,11 @@ destacados:
     titulo: RUC sin contacto
     texto: >-
       Los proveedores que aún no están en Odoo se informan aparte.
+  - icono: "↓"
+    titulo: Descarga de SUNAT
+    texto: >-
+      Con las credenciales del SIRE, el XML se descarga de SUNAT y la compra
+      se crea sola; también desde la factura de proveedor. Experimental.
   - icono: "⟳"
     titulo: Sin repetir
     texto: >-
@@ -39,6 +45,20 @@ contexto:
     desde el XML.
 
 flujos:
+  - id: descargar_xml
+    titulo: Descarga desde SUNAT
+    mermaid: |
+      flowchart TD
+        A[Líneas «Solo en SIRE»<br/>pendientes, hasta 10] --> B[Token del SIRE<br/>con alcance api-cpe]
+        B --> C[Consulta del comprobante<br/>en SUNAT]
+        C --> D{¿Respuesta?}
+        D -- "Error 500" --> C
+        D -- "401, 404 u otro" --> E[Línea en error<br/>con el motivo]
+        D -- XML o ZIP --> F[Importación del XML]
+        F --> G{¿Compra creada?}
+        G -- "No: ya registrada<br/>u otro adquirente" --> E
+        G -- Sí --> H[Línea importada<br/>con su compra]
+    pie: Cada consulta se reintenta hasta tres veces ante el error 500.
   - id: pedir_xml
     titulo: De la comparación al XML
     mermaid: |
@@ -53,6 +73,7 @@ flujos:
         H --> I[El proveedor envía el XML<br/>y se crea el comprobante]
 
 pasos:
+  - seccion: Pedir el XML al proveedor
   - titulo: Pedir el XML
     ruta: Perú ▸ SUNAT ▸ SIRE ▸ Compras (RCE) ▸ Pedir XML a proveedores
     texto: >-
@@ -63,13 +84,67 @@ pasos:
       - Si el diario de compras no tiene alias de correo, el aviso pide configurarlo.
       - El aviso lista hasta 15 RUC que no tienen contacto en Odoo.
 
+  - seccion: Descargar el XML de SUNAT
+    texto: >-
+      Experimental: SUNAT no publica este servicio y la ruta aún no se ha
+      probado con credenciales reales.
+  - titulo: Descargar desde el periodo
+    ruta: Perú ▸ SUNAT ▸ SIRE ▸ Compras (RCE) ▸ Descargar XML de SUNAT
+    texto: >-
+      Descarga el XML de los comprobantes «Solo en SIRE» y crea cada compra
+      con la importación de XML, hasta 10 por pulsación. En la pestaña
+      **Diferencias**, cada línea muestra **XML de SUNAT** (Importado o
+      Error), la **Compra importada** y el **Resultado de la descarga**.
+    puntos:
+      - "Las líneas importadas no se vuelven a descargar; las que dieron error, sí."
+      - "Si el comprobante ya está registrado o es de otro adquirente, la línea queda en error y no se crea un borrador vacío."
+      - "SUNAT responde con error de forma intermitente: cada consulta se reintenta hasta tres veces."
+  - titulo: Descargar desde la factura de proveedor
+    ruta: Contabilidad ▸ Proveedores ▸ Facturas ▸ Descargar XML de SUNAT
+    texto: >-
+      Con el proveedor, el tipo de documento y la serie-número cargados,
+      adjunta el XML (y el CDR si viene en el ZIP). Si la factura es un
+      borrador sin líneas, la llena con el XML.
+
 configuracion:
   - "Instale el SIRE y la importación de comprobantes desde el XML: el puente se instala solo."
   - Configure el alias de correo del diario de compras.
+  - "Para descargar de SUNAT: credenciales de la API en Ajustes del SIRE y el recurso `consultacpe` habilitado en la aplicación de la API de SUNAT."
+
+campos_intro: >-
+  Lo que agrega el módulo en la propuesta del RCE.
+campos:
+  - grupo: Líneas de diferencias del RCE
+    ruta: Perú ▸ SUNAT ▸ SIRE ▸ Compras (RCE) ▸ pestaña Diferencias
+    campos:
+      - [XML de SUNAT, Resultado de la descarga de la línea., Vacío, "Importado: no se vuelve a descargar"]
+      - [Compra importada, Compra creada desde el XML descargado., Vacío, Enlace a la compra]
+      - [Resultado de la descarga, Motivo del error., Vacío, "—"]
+  - grupo: Parámetros del sistema
+    ruta: Ajustes ▸ Técnico ▸ Parámetros del sistema
+    campos:
+      - [al_l10n_pe_edi_purchase_import_sire.consultacpe_url, "Ruta del servicio, con {emisor}, {tipo}, {serie}, {numero} y {origen}.", "…/consultacpe/comprobantes/{emisor}-{tipo}-{serie}-{numero}-{origen}/02", "Solo se aceptan rutas https de sunat.gob.pe"]
+      - [al_l10n_pe_edi_purchase_import_sire.consultacpe_origin, Rol de quien consulta., "2", "Valor de {origen}"]
+
+faq:
+  - pregunta: ¿La descarga de SUNAT funciona ya?
+    respuesta: >-
+      Está probada con SUNAT simulado. El token es el mismo del SIRE con el
+      alcance de api-cpe; la ruta del servicio no está publicada por SUNAT y
+      se confirma con las credenciales de una compañía real. Si cambia, se
+      ajusta en el parámetro del sistema, sin actualizar el módulo.
+  - pregunta: ¿Qué pasa con el error 401?
+    respuesta: >-
+      La aplicación de la API de SUNAT no tiene habilitado el recurso
+      `consultacpe`. Hay que habilitarlo en la aplicación y volver a intentar.
 
 relacionados: [al_l10n_pe_edi_purchase_import, al_l10n_pe_sire]
 
 novedades:
+  - version: '20261130.1'
+    fecha: 30/11/2026
+    cambios:
+      - "Botón «Descargar XML de SUNAT» en el periodo del RCE y en la factura de proveedor (experimental: probado con SUNAT simulado)."
   - version: '20261129.1'
     fecha: 29/11/2026
     cambios:
