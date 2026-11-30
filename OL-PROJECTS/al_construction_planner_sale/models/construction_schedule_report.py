@@ -142,18 +142,11 @@ class ConstructionScheduleReport(models.Model):
         return weekly
 
     @api.model
-    def _construction_plan_amounts(self, project, plan):
-        """Escenario plan: {'weekly': {concepto: {semana: monto}}, 'extra':
-        [(concepto, semana, monto, marca)]} con el fondo de garantía y el
-        adelanto."""
-        currency = (project.company_id or plan.company_id).currency_id
-        cache = {}
-        weekly = {}
-        extra = []
-        cost_by_day = project._construction_planned_by_day({False: plan.line_ids}, cache)[False]
-        weekly['cost'] = self._construction_weekly(project, cost_by_day)
-        if not project.construction_sale_order_id:
-            return {'weekly': weekly, 'extra': extra}
+    def _construction_revenue_by_day(self, project, plan, cache=None):
+        """({día: ingreso devengado previsto}, precio total): el precio de
+        cada partida repartido según su avance previsto en el plan. Lo usan
+        el cronograma (por semana) y los días de venta (paquete 10, CR-93)."""
+        cache = {} if cache is None else cache
         lines_by_partida = project._construction_lines_by_partida(plan)
         planned = project._construction_planned_by_day(lines_by_partida, cache)
         end = project._construction_income_period()[1] or fields.Date.context_today(self)
@@ -167,6 +160,22 @@ class ConstructionScheduleReport(models.Model):
             total_price += price
             for day, amount in by_day.items():
                 revenue_by_day[day] += price * amount / total
+        return revenue_by_day, total_price
+
+    @api.model
+    def _construction_plan_amounts(self, project, plan):
+        """Escenario plan: {'weekly': {concepto: {semana: monto}}, 'extra':
+        [(concepto, semana, monto, marca)]} con el fondo de garantía y el
+        adelanto."""
+        currency = (project.company_id or plan.company_id).currency_id
+        cache = {}
+        weekly = {}
+        extra = []
+        cost_by_day = project._construction_planned_by_day({False: plan.line_ids}, cache)[False]
+        weekly['cost'] = self._construction_weekly(project, cost_by_day)
+        if not project.construction_sale_order_id:
+            return {'weekly': weekly, 'extra': extra}
+        revenue_by_day, total_price = self._construction_revenue_by_day(project, plan, cache)
         weekly['revenue'] = self._construction_weekly(project, revenue_by_day, total_price)
         forecast = project._construction_get_valuation_forecast()
         week = lambda day: project._construction_period(day)[0]

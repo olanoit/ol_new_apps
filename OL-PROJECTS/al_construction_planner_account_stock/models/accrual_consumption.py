@@ -45,7 +45,10 @@ class ConstructionAccrualConsumption(models.Model):
     _state_from = ['to_approve']
     _state_to = ['approved']
     _cancel_state = 'cancel'
-    _tier_validation_manual_config = False
+    # Paquete 10, CR-94: un solo juego de botones («Aprobar» y «Devolver»);
+    # OCA no agrega su franja ni sus botones. Los niveles siguen decidiendo
+    # quién aprueba y en qué orden.
+    _tier_validation_manual_config = True
 
     name = fields.Char(compute='_compute_name', store=True)
     period_id = fields.Many2one('construction.accrual.period', string='Periodo', required=True,
@@ -73,6 +76,13 @@ class ConstructionAccrualConsumption(models.Model):
     amount_difference = fields.Monetary(string='Diferencia', compute='_compute_amounts',
                                         store=True)
     count_requested = fields.Boolean(string='Conteo pedido', readonly=True)
+    line_move_ids = fields.One2many(
+        'construction.accrual.consumption.line', 'consumption_id', string='Con movimiento',
+        domain=[('has_movement', '=', True)], readonly=True)
+    show_all_lines = fields.Boolean(
+        string='Todas las líneas',
+        help='Apagado (por defecto): solo las líneas con calculado, reportado o existencia '
+             '(paquete 10, CR-94).')
     change_ids = fields.One2many('construction.change.order', 'construction_consumption_id',
                                  string='Cambios de material', readonly=True)
     change_count = fields.Integer(string='Cambios de material', compute='_compute_amounts',
@@ -88,6 +98,11 @@ class ConstructionAccrualConsumption(models.Model):
     approval_label = fields.Char(string='Situación', compute='_compute_approval_label',
                                  help='Estado y, en aprobación, quién debe aprobar ahora.')
 
+    approval_turn = fields.Char(
+        string='Le toca a', compute='_compute_approval_label',
+        help='Nivel pendiente de la validación por niveles y quién lo aprueba (paquete 10, '
+             'CR-94).')
+
     @api.depends('state', 'review_ids.status', 'review_ids.sequence')
     def _compute_approval_label(self):
         labels = dict(self._fields['state'].selection)
@@ -102,7 +117,12 @@ class ConstructionAccrualConsumption(models.Model):
                 name = pending.definition_id.name or ''
                 who = name.split(':', 1)[-1].strip() if name else ''
                 label = self.env._('Por aprobar: %s', who) if who else label
+            turn = ''
+            if record.state == 'to_approve':
+                users = pending.reviewer_ids[:2]
+                turn = ' · '.join(filter(None, [label, ', '.join(users.mapped('name'))]))
             record.approval_label = label
+            record.approval_turn = turn
 
     over_tolerance = fields.Boolean(string='Sobre la tolerancia', compute='_compute_over_tolerance',
                                     search='_search_over_tolerance')
@@ -209,6 +229,65 @@ class ConstructionAccrualConsumption(models.Model):
             result[quant.product_id] += quant.quantity
         return result
 
+    def _accrual_location_costs(self):
+        """Paquete 10, CR-92: {producto: costo promedio ponderado móvil} de
+        la ubicación de la obra y sus hijas (sin «Dañados») hasta el corte.
+
+        Cada entrada recalcula el promedio: una transferencia interna con el
+        costo del producto en la fecha del movimiento (Odoo 19 no valoriza las
+        transferencias internas) y una compra recibida en la obra con su
+        valor entre su cantidad. Las salidas salen al promedio y no lo
+        cambian. Solo se lee el inventario: su valorización no cambia."""
+        self.ensure_one()
+        site = self.location_id
+        if not site:
+            return {}
+        project_sudo = self.project_id.sudo()
+        damaged = project_sudo._construction_damaged_location() \
+            if hasattr(project_sudo, '_construction_damaged_location') else False
+        inside_ids = set(self.env['stock.location'].sudo().search(
+            [('id', 'child_of', site.id)]).ids)
+        if damaged:
+            inside_ids -= set(self.env['stock.location'].sudo().search(
+                [('id', 'child_of', damaged.id)]).ids)
+        moment = self.company_id._construction_site_datetime(self.cutoff_date, end=True) \
+            if hasattr(self.company_id, '_construction_site_datetime') else self.cutoff_date
+        # sudo: el costo lo lee el sistema; el residente no entra a Inventario.
+        moves = self.env['stock.move'].sudo().search([
+            ('state', '=', 'done'), ('date', '<=', moment), '|',
+            ('location_dest_id', 'in', list(inside_ids)),
+            ('location_id', 'in', list(inside_ids))], order='date, id')
+        balance = {}
+        for move in moves:
+            entering = move.location_dest_id.id in inside_ids
+            leaving = move.location_id.id in inside_ids
+            if entering == leaving:
+                continue
+            product = move.product_id
+            qty = move.product_uom._compute_quantity(move.quantity, product.uom_id)
+            on_hand, average = balance.get(product, (0.0, 0.0))
+            if leaving:
+                balance[product] = (max(on_hand - qty, 0.0), average)
+                continue
+            if move.picking_type_id.code == 'incoming' and move.quantity and \
+                    'value' in move._fields and move.value:
+                unit = abs(move.value) / qty
+            else:
+                unit = product.with_company(self.company_id)._get_standard_price_at_date(
+                    move.date) if hasattr(product, '_get_standard_price_at_date') \
+                    else product.standard_price
+            total = on_hand + qty
+            average = (on_hand * average + qty * unit) / total if total else unit
+            balance[product] = (total, average)
+        return {product: average for product, (_qty, average) in balance.items()}
+
+    def _accrual_cost_values(self, product, location_costs):
+        """Costo unitario de la línea y su origen (CR-92, punto 2.4)."""
+        if product in location_costs:
+            return {'cost': location_costs[product], 'cost_source': 'location'}
+        return {'cost': product.with_company(self.company_id).sudo().standard_price,
+                'cost_source': 'company'}
+
     def _accrual_progress_map(self):
         """{línea del plan: avance al corte} del avance al corte del periodo."""
         self.ensure_one()
@@ -260,6 +339,7 @@ class ConstructionAccrualConsumption(models.Model):
             stock = record._accrual_site_stock()
             previous = record._accrual_previous()
             kept = {(line.task_id.id, line.product_id.id) for line in record.line_ids}
+            location_costs = record._accrual_location_costs()
             groups = defaultdict(lambda: self.env['construction.resource.plan.line'])
             for plan_line in plan.line_ids:
                 if record._accrual_projectable(plan_line):
@@ -282,7 +362,7 @@ class ConstructionAccrualConsumption(models.Model):
                     'uom_id': (plan_lines[:1].product_uom_id or product.uom_id).id,
                     'qty_planned': planned, 'progress': ratio, 'qty_previous': consumed,
                     'qty_calculated': calculated, 'qty_reported': calculated,
-                    'cost': product.sudo().standard_price,
+                    **record._accrual_cost_values(product, location_costs),
                 })
             # Material sin partida: existencias que no tienen línea en el plan.
             planned_products = {product for (_task, product) in groups}
@@ -293,7 +373,7 @@ class ConstructionAccrualConsumption(models.Model):
                 rows.append({
                     'consumption_id': record.id, 'product_id': product.id,
                     'uom_id': product.uom_id.id, 'qty_stock': qty, 'unplanned': True,
-                    'cost': product.sudo().standard_price,
+                    **record._accrual_cost_values(product, location_costs),
                 })
             Line_sudo.create(rows)
 
@@ -396,6 +476,14 @@ class ConstructionAccrualConsumption(models.Model):
                 lambda r: r.sequence in record._get_sequences_to_approve(self.env.user)))
         return True
 
+    def action_toggle_lines(self):
+        """Filtro «Solo con movimiento» de la ficha (CR-94, punto 5)."""
+        for record in self:
+            # sudo: es una preferencia de la vista; no cambia el reporte.
+            record.sudo().with_context(skip_validation_check=True).show_all_lines = \
+                not record.show_all_lines
+        return True
+
     def action_open_return(self):
         wizard = self.env['construction.consumption.return.wizard'].create(
             {'consumption_ids': [(6, 0, self.ids)]})
@@ -411,7 +499,7 @@ class ConstructionAccrualConsumption(models.Model):
             raise UserError(self.env._('Escriba el motivo de la devolución.'))
         for record in self:
             if record.state == 'approved':
-                if not self.env.user.has_group('al_construction_planner.group_planner_project_head'):
+                if not record._accrual_can_return_approved():
                     raise AccessError(self.env._('Devuelve un reporte aprobado la gerencia.'))
                 record.period_id._accrual_check_editable()
                 record._accrual_undo_moves()
@@ -421,6 +509,10 @@ class ConstructionAccrualConsumption(models.Model):
                 raise AccessError(self.env._('No le toca devolver el reporte %s.', record.name))
         for record in self.sudo():
             record.restart_validation()
+            # CR-92, punto 1.2: el cambio sin aprobar se anula y el material
+            # vuelve a «sin partida»; al reenviar se arma otro.
+            record.change_ids.filtered(lambda c: c.state == 'draft').with_context(
+                construction_consumption_approving=True).action_cancel()
         self._accrual_write_state({'state': 'draft', 'return_reason': reason})
         for record in self.sudo():
             record.message_post(body=self.env._('Devuelto al residente: %s', reason))
@@ -431,7 +523,24 @@ class ConstructionAccrualConsumption(models.Model):
         self.with_context(al_construction_approving=True)._accrual_write_state(
             {'state': 'approved'})
         for record in self.sudo():
+            # Paquete 10, CR-92: el cambio de material que nace del consumo
+            # queda aprobado con el último nivel del consumo, sin aprobación
+            # propia.
+            drafts = record.change_ids.filtered(lambda c: c.state == 'draft')
+            if drafts:
+                drafts.with_context(construction_consumption_approving=True).action_approve()
             record._accrual_create_moves()
+
+    def _accrual_can_return_approved(self):
+        """Devuelve un consumo aprobado el grupo del nivel de gerencia del
+        consumo (o la jefatura de proyectos)."""
+        user = self.env.user
+        if user.has_group('al_construction_planner.group_planner_project_head'):
+            return True
+        tier = self.env.ref('al_construction_planner_account_stock.tier_consumption_management',
+                            raise_if_not_found=False)
+        group = tier.sudo().reviewer_group_id if tier else False
+        return bool(group) and group in user.all_group_ids
 
     def _validate_tier(self, tiers=False):
         res = super()._validate_tier(tiers)
@@ -502,22 +611,32 @@ class ConstructionAccrualConsumption(models.Model):
             quants.action_apply_inventory()
 
     def _accrual_undo_moves(self):
-        """Devuelve a la obra lo consumido por un reporte aprobado."""
+        """Devuelve a la obra lo consumido por un reporte aprobado: una
+        transferencia inversa, de la ubicación de consumo a la de la obra, con
+        las mismas cantidades y analítica. El asistente de devolución de Odoo
+        19 no devuelve movimientos hacia una ubicación de inventario (paquete
+        10: «Devolver» un consumo aprobado fallaba)."""
         self.ensure_one()
         picking = self.picking_id.sudo()
         if not picking or picking.state != 'done':
             return
-        wizard = self.env['stock.return.picking'].sudo().with_context(
-            active_id=picking.id, active_model='stock.picking').create({'picking_id': picking.id})
-        for line in wizard.product_return_moves:
-            line.quantity = line.move_id.quantity
-        action = wizard.action_create_returns()
-        returned = self.env['stock.picking'].sudo().browse(action['res_id'])
-        returned.action_assign()
+        # sudo: el inventario lo mueve el sistema al devolver el reporte.
+        returned = picking.copy({
+            'location_id': picking.location_dest_id.id,
+            'location_dest_id': picking.location_id.id,
+            'origin': self.env._('Devolución de %s', picking.name),
+            'move_ids': [(0, 0, {
+                'product_id': move.product_id.id, 'product_uom': move.product_uom.id,
+                'product_uom_qty': move.quantity, 'location_id': move.location_dest_id.id,
+                'location_dest_id': move.location_id.id, 'company_id': move.company_id.id,
+                'analytic_distribution': move.analytic_distribution,
+            }) for move in picking.move_ids if move.state == 'done' and move.quantity],
+        })
+        returned.action_confirm()
         for move in returned.move_ids:
             move.quantity = move.product_uom_qty
             move.picked = True
-        returned.button_validate()
+        returned.with_context(skip_backorder=True, cancel_backorder=True).button_validate()
         self.sudo().picking_id = False
 
     def action_request_count(self):
@@ -568,6 +687,14 @@ class ConstructionAccrualConsumptionLine(models.Model):
     qty_reported = fields.Float(string='Reportado', digits='Product Unit')
     qty_stock = fields.Float(string='Existencia', digits='Product Unit')
     cost = fields.Float(string='Costo unitario', digits='Product Price')
+    has_movement = fields.Boolean(
+        string='Con movimiento', compute='_compute_has_movement', store=True,
+        help='Tiene calculado, reportado o existencia.')
+    cost_source = fields.Selection(
+        [('location', 'Ubicación de la obra'), ('company', 'Costo de la compañía')],
+        string='Origen del costo',
+        help='Ubicación de la obra: promedio ponderado móvil de las entradas a la ubicación hasta '
+             'el corte. Costo de la compañía: el material no tuvo entradas en la ubicación.')
     difference = fields.Float(string='Diferencia', compute='_compute_difference', store=True,
                               digits='Product Unit')
     difference_pct = fields.Float(string='Diferencia (%)', compute='_compute_difference',
@@ -602,6 +729,11 @@ class ConstructionAccrualConsumptionLine(models.Model):
                 100.0 if line.difference else 0.0)
             line.over_tolerance = not line.unplanned and \
                 abs(line.difference_pct) > (line.consumption_id.tolerance or 0.0) + 1e-9
+
+    @api.depends('qty_calculated', 'qty_reported', 'qty_stock')
+    def _compute_has_movement(self):
+        for line in self:
+            line.has_movement = bool(line.qty_calculated or line.qty_reported or line.qty_stock)
 
     @api.depends('qty_planned', 'qty_calculated', 'qty_reported', 'cost')
     def _compute_amounts(self):

@@ -35,6 +35,7 @@
                                     <field name="project_id"/>
                                     <field name="hours_approved" sum="Total"/>
                                     <field name="hours_calculated" sum="Total" decoration-warning="hours_calculated &gt; 0"/>
+                                    <field name="hours_origin" widget="badge" decoration-success="hours_origin == 'approved'" decoration-warning="hours_origin != 'approved'"/>
                                     <field name="cost_hour"/>
                                     <field name="cost_source" optional="show"/>
                                     <field name="crew_hours"/>
@@ -129,19 +130,6 @@
         <field name="res_model">construction.accrual.fixed.share</field>
         <field name="view_mode">list</field>
     </record>
-    <record id="construction_accrual_labor_line_pivot" model="ir.ui.view">
-        <field name="name">construction.accrual.labor.line.pivot</field>
-        <field name="model">construction.accrual.labor.line</field>
-        <field name="arch" type="xml">
-            <pivot string="Costo de personal por obra">
-                <field name="project_id" type="row"/>
-                <field name="job_id" type="row"/>
-                <field name="hours_approved" type="measure"/>
-                <field name="hours_calculated" type="measure"/>
-                <field name="amount" type="measure"/>
-            </pivot>
-        </field>
-    </record>
     <record id="construction_accrual_labor_line_list" model="ir.ui.view">
         <field name="name">construction.accrual.labor.line.list</field>
         <field name="model">construction.accrual.labor.line</field>
@@ -153,15 +141,66 @@
                 <field name="job_id"/>
                 <field name="hours_approved" sum="Total"/>
                 <field name="hours_calculated" sum="Total"/>
+                <field name="hours_origin"/>
                 <field name="cost_hour"/>
                 <field name="amount" sum="Total"/>
                 <field name="currency_id" column_invisible="1"/>
             </list>
         </field>
     </record>
+
+    <!-- Paquete 10, CR-96: el reporte lee el reparto por partida. -->
+    <record id="construction_accrual_labor_partida_pivot" model="ir.ui.view">
+        <field name="name">construction.accrual.labor.partida.pivot</field>
+        <field name="model">construction.accrual.labor.partida</field>
+        <field name="arch" type="xml">
+            <pivot string="Costo de personal por obra">
+                <field name="project_id" type="row"/>
+                <field name="partida_label" type="row"/>
+                <field name="source" type="col"/>
+                <field name="hours" type="measure"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="construction_accrual_labor_partida_list" model="ir.ui.view">
+        <field name="name">construction.accrual.labor.partida.list</field>
+        <field name="model">construction.accrual.labor.partida</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" default_group_by="project_id">
+                <field name="period_id"/>
+                <field name="project_id"/>
+                <field name="partida_label"/>
+                <field name="employee_id" optional="show"/>
+                <field name="hours" sum="Total"/>
+                <field name="amount" sum="Total"/>
+                <field name="source"/>
+                <field name="hours_origin"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+    <record id="construction_accrual_labor_partida_search" model="ir.ui.view">
+        <field name="name">construction.accrual.labor.partida.search</field>
+        <field name="model">construction.accrual.labor.partida</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="project_id"/>
+                <field name="partida_label"/>
+                <field name="employee_id"/>
+                <field name="period_id"/>
+                <filter name="calculated" string="Calculadas por el sistema" domain="[('hours_origin', '!=', 'approved')]"/>
+                <filter name="without_partida" string="Obra sin partida" domain="[('task_id', '=', False)]"/>
+                <group>
+                    <filter name="group_period" string="Periodo" context="{'group_by': 'period_id'}"/>
+                    <filter name="group_employee" string="Persona" context="{'group_by': 'employee_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
     <record id="action_construction_accrual_labor_report" model="ir.actions.act_window">
         <field name="name">Costo de personal por obra</field>
-        <field name="res_model">construction.accrual.labor.line</field>
+        <field name="res_model">construction.accrual.labor.partida</field>
         <field name="view_mode">pivot,list</field>
         <field name="context">{'create': False}</field>
     </record>

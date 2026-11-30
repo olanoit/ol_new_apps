@@ -106,3 +106,37 @@ class TestCostClosing(AccrualCommon):
         reversal._post(soft=False)
         cost = self.site._construction_accounting_amounts(date_to=date(2026, 12, 5))['cost']
         self.assertAlmostEqual(cost, 1000.0)
+
+    def test_cr97_equipment_and_postsale(self):
+        """Paquete 10, CR-97 (criterios 1 y 5 del CR-87): el uso de equipos
+        propios del periodo y los apuntes de «Postventa y garantía» entran al
+        cierre de costos con su fuente."""
+        plan = self.site._construction_current_plan()
+        product = self.env['product.product'].create({
+            'name': 'Mezcladora propia ZZ (test)', 'type': 'service'})
+        from odoo.addons.al_construction_planner.models.common import PLAN_FORCE
+        line = self.env['construction.resource.plan.line'].with_context(
+            construction_plan_force=PLAN_FORCE).create({
+                'plan_id': plan.id, 'task_id': self.p['Tabique tipo 1'][0].id,
+                'resource_type': 'equipment' if 'equipment' in dict(
+                    self.env['construction.resource.plan.line']._fields['resource_type']
+                    .selection) else 'material',
+                'stage': 'installation', 'product_id': product.id,
+                'product_uom_id': self.env.ref('uom.product_uom_hour').id,
+                'qty_planned': 100, 'price_unit_planned': 12.5})
+        self.env['construction.equipment.usage'].create({
+            'plan_line_id': line.id, 'date': date(2026, 11, 10), 'qty': 8})
+        postsale_plan = self.env['account.analytic.plan'].create({'name': 'Postventa ZZ (test)'})
+        postsale = self.env['account.analytic.account'].create({
+            'name': 'Postventa y garantía ZZ (test)', 'plan_id': postsale_plan.id})
+        self.company.construction_postsale_analytic_id = postsale
+        key = '%s,%s' % (self.site.account_id.id, postsale.id)
+        self._entry(date(2026, 11, 12), 350.0, {key: 100})
+        closing = self.period._accrual_cost_closing()
+        closing.with_user(self.accountant).action_bring_costs()
+        lines = closing.line_ids.filtered(lambda l: l.project_id == self.site)
+        equipment = lines.filtered(lambda l: l.source == 'equipment')
+        self.assertAlmostEqual(sum(equipment.mapped('amount')), 100.0, places=2)
+        self.assertEqual(equipment.task_id, self.p['Tabique tipo 1'][0])
+        postsale_lines = lines.filtered(lambda l: l.source == 'postsale')
+        self.assertAlmostEqual(sum(postsale_lines.mapped('amount')), 350.0, places=2)

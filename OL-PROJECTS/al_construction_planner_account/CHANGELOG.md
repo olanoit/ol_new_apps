@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.5 — 30/11/2026
+
+- Días de venta con el ritmo programado del Cronograma valorizado (paquete 10, CR-93): lo devengado sin facturar entre el ingreso previsto por día de los 30 días siguientes al corte; sin programa, el ritmo de lo que falta hasta la fecha fin; con la fecha vencida, «Fuera de plazo». Se guardan en el cierre de ingresos y se muestran con su corte («12 días al 30/11»); el Inicio pondera por importe.
+- Pestaña «Por especialidad» en el cierre de ingresos (CR-97): costo devengado acumulado y del periodo por especialidad.
+- El costo de equipos propios y de postventa en el cierre de costos tiene sus pruebas, y el Inicio, una prueba de tiempo con 50 obras.
+
 ## 20261130.4 — 30/11/2026
 
 - Columna «Administra el catálogo de partidas» en «Alcance por puesto»: da y quita el permiso del catálogo a los usuarios del puesto (paquete 10, CR-84).

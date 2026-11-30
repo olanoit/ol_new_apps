@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.2 — 30/11/2026
+
+- El ingreso previsto por día del Cronograma valorizado queda en un método propio, que usan el cronograma y los días de venta de «Costos de obra». El sistema puede aprobar el cambio de obra que otra aprobación ya autorizó (el cambio de material de un consumo).
+
 ## 20261130.1 — 30/11/2026
 
 - Catálogo de partidas en la cotización (paquete 10, CR-84): la línea guarda la partida del catálogo y su coincidencia; el libro de APU y presupuesto la busca por código, nombre, alias del cliente o parecido, propone las que faltan, usa la variante de la unidad y guarda los alias. La descripción para el cliente va en la línea. El campo «Partida» de mobiliario no cambia.

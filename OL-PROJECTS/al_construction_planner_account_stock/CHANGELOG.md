@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_stock.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.1 — 30/11/2026
+
+- El cambio de material que nace del consumo se aprueba con los niveles del consumo (coordinador y gerencia); el nivel de gerencia pasa a «Requerimientos de obra: gerencia de operaciones», que también puede devolver un consumo aprobado (paquete 10, CR-92).
+- El consumo calculado se valoriza al costo promedio ponderado móvil de la ubicación de la obra, con su origen en la línea («Ubicación de la obra» o «Costo de la compañía»).
+- Devolver un consumo aprobado devuelve el material a la obra con una transferencia inversa (antes fallaba).
+- Una sola aprobación en pantalla, con «Le toca a», historial, avance con un decimal y filtro «Solo con movimiento» (CR-94).
+
 ## 20261129.6 — 29/11/2026
 
 - Tarjetas sobre la lista «Consumos de obra» (por aprobar: yo, con el residente, sobre la tolerancia, conteo pendiente, con cambios de material e importe reportado); la columna de estado dice quién aprueba ahora y hay filtros por tolerancia, conteo y cambios de material.

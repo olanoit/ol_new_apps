@@ -121,6 +121,9 @@
                                 </list>
                             </field>
                         </page>
+                        <page string="Por especialidad" name="specialty">
+                            <field name="specialty_html" nolabel="1"/>
+                        </page>
                         <page string="Respaldo del cálculo" name="support">
                             <group>
                                 <group>
@@ -224,7 +227,7 @@
                             <field name="income_cumulative"/>
                             <field name="invoiced"/>
                             <label for="unbilled"/>
-                            <div class="o_row"><field name="unbilled"/> · <field name="unbilled_pct" class="oe_inline"/> % · <field name="unbilled_days" class="oe_inline"/> días de venta</div>
+                            <div class="o_row"><field name="unbilled"/> · <field name="unbilled_pct" class="oe_inline"/> % · <span invisible="unbilled_late"><field name="unbilled_days" class="oe_inline"/> días al <field name="unbilled_cutoff" class="oe_inline" options="{'format': 'dd/MM'}"/></span><span class="text-danger fw-bold" invisible="not unbilled_late">Fuera de plazo</span><field name="unbilled_late" invisible="1"/></div>
                             <field name="advance_pending"/>
                             <field name="target_next"/>
                         </group>

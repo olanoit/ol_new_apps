@@ -289,3 +289,74 @@ class TestTimesheetLabor(AccrualCommon):
             lambda m: m.construction_accrual_source == 'cancel')
         self.assertEqual((counter.state, counter.date), ('posted', date(2026, 11, 28)))
         self.assertEqual(reversal.state, 'cancel')
+
+    # ------------------------------------------------------------------
+    # Paquete 10, CR-94
+    # ------------------------------------------------------------------
+    def test_cr94_single_approval_and_person_table(self):
+        """Sin la franja de OCA; turno con el usuario; una fila por persona
+        con los 7 días en columnas; historial de aprobación."""
+        helper = self.env['hr.employee'].create({'name': 'Ayudante ZZ (test)',
+                                                 'company_id': self.company.id})
+        self._mark(helper, date(2026, 11, 24), 8.5)
+        timesheet = self._week()
+        timesheet._accrual_build() if hasattr(timesheet, '_accrual_build') else None
+        Timesheet = self.env['construction.site.timesheet'].with_user(self.coordinator)
+        arch = Timesheet.get_views([(False, 'form')])['views']['form']['arch']
+        for oca in ('validate_tier', 'reject_tier', 'request_validation'):
+            self.assertNotIn(oca, arch)
+        self.assertIn('approval_turn', arch)
+        timesheet.with_user(self.foreman).action_send()
+        timesheet.with_user(self.resident).action_resident_approve()
+        timesheet.invalidate_recordset(['approval_label', 'approval_turn'])
+        self.assertEqual(timesheet.approval_label, 'Por aprobar: coordinador de la obra')
+        self.assertEqual(timesheet.approval_turn,
+                         'Por aprobar: coordinador de la obra · %s' % self.coordinator.name)
+        html = timesheet.with_user(self.coordinator).person_html
+        persons = {line.employee_id for line in timesheet.line_ids}
+        self.assertEqual(str(html).count('<tr><th'), len(persons) + 1)  # + encabezado
+        for day in range(23, 30):
+            self.assertIn('>%02d</th>' % day, str(html))
+        self.assertIn('Normales', str(html))
+        timesheet.with_user(self.coordinator).action_approve()
+        review = timesheet.review_ids.filtered(lambda r: r.status == 'approved')
+        self.assertEqual(review.done_by, self.coordinator)
+        # Mensual: 30 columnas de días en noviembre.
+        timesheet.sudo().with_context(skip_validation_check=True).write(
+            {'date_from': date(2026, 11, 1), 'date_to': date(2026, 11, 30)})
+        html = str(timesheet.person_html)
+        self.assertEqual(html.count('<th class="text-center" style="min-width:44px">'), 30)
+        self.assertIn('position:sticky', html)
+
+    # ------------------------------------------------------------------
+    # Paquete 10, CR-96
+    # ------------------------------------------------------------------
+    def test_cr96_origin_report_and_deferral(self):
+        """Criterio 2: las horas son «Calculadas por el sistema» sin tareo
+        aprobado. Criterio 3: corte 28/11, 8.5 h del 30/11 a S/ 25.00 la hora:
+        S/ 212.50 se difieren y vuelven al gasto el 01/12."""
+        self._mark(self.worker, date(2026, 11, 27), 8.5)
+        self._mark(self.worker, date(2026, 11, 30), 8.5)
+        period = self._period()
+        labor = period._accrual_labor()
+        labor.with_user(self.accountant).action_compute()
+        line = labor.line_ids.filtered(lambda l: l.employee_id == self.worker)
+        self.assertEqual(line.hours_origin, 'calculated')
+        # El reporte lee el reparto por partida, con «Obra sin partida».
+        action = self.env.ref(
+            'al_construction_planner_account_hr.action_construction_accrual_labor_report')
+        self.assertEqual(action.res_model, 'construction.accrual.labor.partida')
+        parts = self.env['construction.accrual.labor.partida'].with_user(self.accountant).search(
+            [('period_id', '=', period.id)])
+        self.assertTrue(parts)
+        self.assertEqual(set(parts.mapped('hours_origin')), {'calculated'})
+        self.assertAlmostEqual(sum(parts.mapped('amount')), line.amount, places=2)
+        for part in parts.filtered(lambda p: not p.task_id):
+            self.assertEqual(part.partida_label, 'Obra sin partida')
+        # Diferimiento de la asistencia posterior al corte.
+        closing = period._accrual_cost_closing()
+        closing._accrual_find_deferrals()
+        row = closing.deferral_ids.filtered(lambda d: 'Asistencia posterior al corte' in d.name)
+        self.assertEqual(len(row), 1)
+        self.assertAlmostEqual(row.amount, 212.50, places=2)
+        self.assertTrue(row.selected)

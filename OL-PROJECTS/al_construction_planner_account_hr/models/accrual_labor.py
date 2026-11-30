@@ -37,6 +37,8 @@ COST_SOURCES = [('payroll', 'Planilla del mes'), ('previous', 'Periodo anterior'
 PARTIDA_SOURCES = [('crew', 'Tareo de la cuadrilla'), ('earned', 'Horas ganadas'),
                    ('site', 'Obra sin partida')]
 PAYSLIP_DONE = ('validated', 'paid', 'done')
+HOURS_ORIGINS = [('approved', 'Aprobadas'), ('calculated', 'Calculadas por el sistema'),
+                 ('mixed', 'Aprobadas y calculadas')]
 
 
 class ConstructionAccrualLabor(models.Model):
@@ -513,6 +515,10 @@ class ConstructionAccrualLaborLine(models.Model):
     hours_total = fields.Float(string='Horas', compute='_compute_amounts', store=True)
     cost_hour = fields.Float(string='Costo por hora', digits=(16, 4))
     cost_source = fields.Selection(COST_SOURCES, string='Origen del costo')
+    hours_origin = fields.Selection(
+        HOURS_ORIGINS, string='Origen de las horas', compute='_compute_amounts', store=True,
+        help='Aprobadas: del tareo aprobado. Calculadas por el sistema: de la asistencia sin '
+             'tareo aprobado (paquete 10, CR-96).')
     crew_hours = fields.Float(string='Tareo de cuadrilla', compute='_compute_split', store=True)
     earned_hours = fields.Float(string='Horas ganadas', compute='_compute_split', store=True)
     unassigned_hours = fields.Float(string='Sin asignar', compute='_compute_split', store=True)
@@ -532,6 +538,8 @@ class ConstructionAccrualLaborLine(models.Model):
             line.amount_approved = currency.round(line.hours_approved * line.cost_hour)
             line.amount_calculated = currency.round(line.hours_calculated * line.cost_hour)
             line.amount = line.amount_approved + line.amount_calculated
+            line.hours_origin = 'mixed' if line.hours_approved and line.hours_calculated else \
+                'calculated' if line.hours_calculated else 'approved'
 
     @api.depends('partida_ids.hours', 'partida_ids.source')
     def _compute_split(self):
@@ -584,7 +592,18 @@ class ConstructionAccrualLaborPartida(models.Model):
     task_id = fields.Many2one(related='plan_line_id.task_id', string='Partida', store=True)
     hours = fields.Float(string='Horas', digits=(16, 2))
     amount = fields.Monetary(string='Costo')
-    source = fields.Selection(PARTIDA_SOURCES, string='Origen')
+    source = fields.Selection(PARTIDA_SOURCES, string='Origen del reparto')
+    # Paquete 10, CR-96: el reporte «Costo de personal por obra» lee el
+    # reparto por partida.
+    period_id = fields.Many2one(related='line_id.labor_id.period_id', string='Periodo',
+                                store=True)
+    hours_origin = fields.Selection(related='line_id.hours_origin', store=True)
+    partida_label = fields.Char(string='Partida', compute='_compute_partida_label', store=True)
+
+    @api.depends('task_id', 'task_id.name')
+    def _compute_partida_label(self):
+        for part in self:
+            part.partida_label = part.task_id.name or self.env._('Obra sin partida')
 
     def _accrual_distribution(self):
         """Distribución analítica de la partida (la de su línea del plan) o,

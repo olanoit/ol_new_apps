@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_hr.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.1 — 30/11/2026
+
+- Una sola aprobación en pantalla en el tareo de obra (paquete 10, CR-94): sin la franja de la validación por niveles, con «Le toca a» (nivel y usuario), pestaña «Por persona» con los días en columnas y los totales fijos, e «Historial de aprobación».
+- Reporte «Costo de personal por obra» por obra y partida, con el origen del reparto y de las horas («Aprobadas» o «Calculadas por el sistema») (CR-96).
+- La asistencia posterior al corte se difiere al mes siguiente al costo por hora de cada persona, en «Costos posteriores al corte» del cierre de costos (CR-96).
+
 ## 20261129.6 — 29/11/2026
 
 - Tarjetas sobre la lista «Tareo de obra» (por enviar, con el residente, por aprobar: yo, por aplicar, vencidos, con alertas); la columna de estado dice quién aprueba ahora («Por aprobar: coordinador de la obra») y el periodo se lee «Semana 23–29/11».

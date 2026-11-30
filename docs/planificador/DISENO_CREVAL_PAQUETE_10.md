@@ -1,14 +1,14 @@
 # Paquete 10 de CREVAL · Correcciones del costo devengado y catálogo de partidas
 
-Estado: **entrega 1 (CR-91) hecha y desplegada; entrega 2 (CR-84 y CR-73)
-hecha en el repositorio, sin desplegar**. Entregas 3 a 5 por hacer, en el
-orden del requerimiento:
+Estado: **entregas 1 (CR-91) y 2 (CR-84 y CR-73) hechas y desplegadas en
+`creval_dev_1`; entrega 3 (CR-92, CR-93, CR-94, CR-96 y CR-97) hecha en el
+repositorio**. Entregas 4 y 5 por hacer, en el orden del requerimiento:
 
 | Entrega | Requerimientos | Estado |
 |---|---|---|
 | 1 | CR-91 (bloqueante) | Hecha (ver la tabla final) |
-| 2 | CR-84 y CR-73: catálogo, alias, importación y paso al catálogo | Hecha (sección 8), sin desplegar |
-| 3 | CR-92, CR-93, CR-94, CR-96 y CR-97 | Por diseñar |
+| 2 | CR-84 y CR-73: catálogo, alias, importación y paso al catálogo | Hecha y desplegada (sección 8) |
+| 3 | CR-92, CR-93, CR-94, CR-96 y CR-97 | Hecha (sección 9) |
 | 4 | CR-95 | Por diseñar |
 | 5 | CR-79 | Por diseñar |
 
@@ -229,3 +229,55 @@ Destino 9/79 de los asientos publicados: la reasignación cambia la cuenta anal�
 Usuarios: presupuestador, administrador del catálogo y del planificador, ninguno con derechos de administrador.
 
 Regresión (30-nov-2026): núcleo, venta, hoja, suite, mobiliario y los cinco módulos del paquete 9, 942 pruebas; 4 fallas de la hoja que esperaban la plantilla 4 (o el nombre del plan de antes del paquete 1.25) se ajustaron y pasan.
+
+## 9. Entrega 3 · CR-92, CR-93, CR-94, CR-96 y CR-97
+
+### CR-92 · Cambio de material con los niveles del consumo y costo de la ubicación
+
+- El cambio de obra con `construction_consumption_id` no muestra «Aprobar» y su `action_approve` no procede fuera del consumo. Al terminar la validación por niveles del consumo (`_write_approved`), el sistema aprueba sus cambios en borrador (las líneas entran al plan). Con «Consumo de obra: gerencia» archivada, aprueba el coordinador solo; con el dominio `[('change_ids', '!=', False)]` en esa definición, la gerencia aprueba solo los consumos con cambio.
+- Devolver el consumo anula sus cambios en borrador y el material vuelve a «sin partida»; al reenviar se arma un cambio nuevo.
+- Devuelve un consumo aprobado el grupo de la definición «Consumo de obra: gerencia» (o la jefatura de proyectos). La definición pasa a «Requerimientos de obra: gerencia de operaciones» con una migración y el gancho de instalación, solo si sigue en la jefatura (es `noupdate`).
+- Costo: promedio ponderado móvil de la ubicación de la obra y sus hijas (sin «Dañados») hasta el corte. Transferencia interna: el costo del producto en la fecha del movimiento; compra recibida en la obra: su valor entre su cantidad. Sin entradas, el costo de la compañía. La línea muestra el costo y su origen; el cambio de obra toma el mismo costo.
+- «Devolver» un consumo aprobado fallaba: el asistente de devolución de Odoo 19 no devuelve movimientos hacia una ubicación de inventario. Ahora es una transferencia inversa de la ubicación de consumo a la obra.
+
+### CR-93 · Días de venta
+
+El cierre de ingresos guarda el ingreso previsto por día (`sale_daily`), los días (`sale_days`) y «Fuera de plazo». El ingreso previsto sale del reparto diario del Cronograma valorizado (`_construction_revenue_by_day`, método nuevo del puente de ventas que también usa el cronograma). La Cuenta del contrato muestra «N días al dd/mm»; el Inicio divide la suma de lo devengado sin facturar entre la suma de los ingresos previstos por día. Los umbrales no cambian.
+
+### CR-94 · Una sola aprobación en pantalla
+
+Tareo y consumo con `_tier_validation_manual_config = True`. Campo «Le toca a» (nivel pendiente y su usuario) en la ficha y en la lista; pestaña «Historial de aprobación» con los niveles de la validación. Tareo: pestaña «Por persona» con una fila por persona, los días en columnas, la persona y los totales (Normales, HE 25 %, HE 35 %, Faltas, Partidas) fijos y desplazamiento de los días; «F» falta y «P» permiso; la tardanza, el descuento, la marcación y la corrección van en el título de la celda. Consumo: avance con un decimal y filtro «Solo con movimiento» por defecto.
+
+### CR-96 · Costo de personal por partida y diferimiento
+
+El reporte «Costo de personal por obra» lee el reparto por partida (`construction.accrual.labor.partida`): filas por obra y partida («Obra sin partida» sin partida), columnas por origen del reparto, horas e importe, y la persona al abrir. La línea por persona y el reparto dicen si las horas son «Aprobadas», «Calculadas por el sistema» o ambas. La asistencia posterior al corte dentro del mes, al costo por hora de cada persona, entra como fila de «Costos posteriores al corte» del cierre de costos y se difiere con el mecanismo del paquete 9 (gastos por devengar al último día del mes, reversión el día 1), contra la cuenta «Gasto de personal posterior al corte» de los parámetros del cierre.
+
+### CR-97 · Pruebas, entregables y «Por especialidad»
+
+- Pestaña «Por especialidad» del cierre de ingresos: costo acumulado y del periodo por la cuenta del primer nivel con plan analítico de la plantilla, «Sin especialidad» para lo demás y, aparte, las reversiones que el costo «a hoy» suma. Ingreso y margen dicen «Sin asignación de la venta» hasta el CR-79.
+- Pruebas nuevas: equipos propios y postventa en el cierre de costos; tiempo del Inicio con 50 obras (menos de 2 s).
+- Documento del paquete 9 al día: estado, diferencias corregidas y tabla final.
+
+### Diferencias frente al requerimiento
+
+| Punto | Diferencia | Motivo |
+|---|---|---|
+| CR-92, 2.2 | El costo de una transferencia interna es el del producto en la fecha del movimiento (historial de costos de Odoo), no `stock.move.standard_price` | En Odoo 19 ese campo es el costo actual del producto, no el de la fecha |
+| CR-93, 1 | El plan es el vigente al calcular, no el vigente a la fecha de corte | Los planes reemplazados no guardan su vigencia por fecha |
+| CR-94, 4 | La celda del día no abre la corrección: la corrección sigue en la pestaña «Detalle por día» | La tabla «Por persona» es una vista de lectura; una tabla editable necesita un componente propio |
+| CR-94, 5 | Las líneas del consumo van ordenadas por partida, no agrupadas | Las listas dentro de una ficha no se agrupan en Odoo |
+| CR-96, 3 | La cuenta de gasto que se acredita al diferir la asistencia es «Gasto de personal posterior al corte» de los parámetros del cierre | La planilla del mes llega en un asiento sin la persona |
+| CR-97, 3 | Falta el recorrido de pantalla del portal (tareo, consumo del mes y conteo físico) | El portal no es el cliente web de Odoo; queda para la entrega de capturas |
+| CR-97, 2 | Las capturas por criterio de los CR-75 a CR-90 se toman al desplegar esta entrega | Necesitan la base de desarrollo |
+
+### Pruebas
+
+| Prueba | Criterios |
+|---|---|
+| `al_construction_planner_account_stock/tests/test_package10_consumption.py` (5) | CR-92: 1 a 7; CR-94 del consumo |
+| `al_construction_planner_account/tests/test_package10_sale_days.py` (2) | CR-93: 1 a 4 |
+| `al_construction_planner_account_hr/tests/test_timesheet_labor.py` (2 nuevas) | CR-94 del tareo; CR-96: 2 y 3 |
+| `al_construction_planner_account/tests/test_cost_closing.py` (1 nueva) | CR-97: equipos y postventa |
+| `al_construction_planner_account/tests/test_package10_income.py` (1 nueva y «Por especialidad») | CR-97: tiempo del Inicio y pestaña por especialidad |
+
+Regresión (30-nov-2026): ventas, suite y los cinco módulos del paquete 9, 718 pruebas, 0 fallos.

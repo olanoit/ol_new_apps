@@ -73,14 +73,14 @@ class ConstructionAccrualHome(models.AbstractModel):
                                       ('project_id', 'in', sites.ids),
                                       ('state', '!=', 'excluded')])
         income = sum(incomes.mapped('income_period')) if flags['see_sale'] else None
-        unbilled, count, days = 0.0, 0, []
+        unbilled, count, daily = 0.0, 0, 0.0
         for project in sites:
             last = project.sudo()._construction_accrual_last_income()
             if last and last.income_cumulative > last.invoiced:
                 amount = last.income_cumulative - last.invoiced
                 unbilled += amount
                 count += 1
-                days.append(project.sudo()._construction_accrual_unbilled_days(amount, last.price))
+                daily += last.sale_daily
         return {
             'cost': cost,
             'cost_previous': cost_previous,
@@ -90,7 +90,9 @@ class ConstructionAccrualHome(models.AbstractModel):
             'margin': (income - cost) / income if income and cost is not None else None,
             'unbilled': unbilled if flags['see_sale'] else None,
             'unbilled_count': count,
-            'unbilled_days': sum(days) / len(days) if days else 0.0,
+            # Paquete 10, CR-93: lo devengado sin facturar de las obras entre
+            # la suma de sus ingresos previstos por día (no un promedio).
+            'unbilled_days': unbilled / daily if daily else 0.0,
         }
 
     @api.model
