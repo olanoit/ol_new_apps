@@ -43,8 +43,13 @@ class ConstructionAccrualPeriod(models.Model):
     move_count = fields.Integer(compute='_compute_move_count')
 
     def _compute_move_count(self):
+        # sudo: solo se cuentan; el jefe de la línea que revisa el cierre de
+        # ingresos abre el periodo sin acceso a Contabilidad (paquete 10,
+        # CR-91). Los asientos los abre quien ve Contabilidad.
+        Move_sudo = self.env['account.move'].sudo()
         for period in self:
-            period.move_count = len(period.move_ids)
+            period.move_count = Move_sudo.search_count(
+                [('construction_accrual_period_id', '=', period.id)]) if period.id else 0
 
     def _accrual_reversal_date(self):
         """Primer día del mes contable siguiente al de la fecha de corte."""

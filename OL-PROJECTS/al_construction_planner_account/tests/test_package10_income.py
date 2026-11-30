@@ -101,6 +101,14 @@ class TestPackage10Income(IncomeCommon):
             income.with_user(self.accountant).action_post()
         self.assertEqual(income.state, 'posted')
         self.assertFalse(period.sudo().activity_ids)
+        # El jefe de la línea abre la ficha contabilizada sin error de acceso.
+        Income_head = self.env['construction.accrual.income'].with_user(self.head)
+        spec = {name: {} for name in Income_head.get_views([(False, 'form')])['models'][
+            Income_head._name]['fields']}
+        for name, field in Income_head._fields.items():
+            if name in spec and field.type == 'many2one':
+                spec[name] = {'fields': {'display_name': {}}}
+        income.with_user(self.head).web_read(spec)
         # Una sola cifra: la Cuenta del contrato lee el mismo costo.
         action = self.site.with_user(self.accountant).action_construction_accrual_sheet()
         sheet = self.env[action['res_model']].browse(action['res_id'])
@@ -159,7 +167,11 @@ class TestPackage10Income(IncomeCommon):
             self.assertIn(self.head, period.sudo().activity_ids.user_id)
             with self.assertRaises(AccessError):
                 income.with_user(other).action_review()
-            # El jefe de la línea abre el paso 7 sin «Hace el cierre».
+            # El jefe de la línea abre el periodo (sin acceso a Contabilidad)
+            # y el paso 7 sin «Hace el cierre».
+            Period_head = self.env['construction.accrual.period'].with_user(self.head)
+            views = Period_head.get_views([(False, 'form')])
+            period.with_user(self.head).read(list(views['models'][Period_head._name]['fields']))
             step = period.with_user(self.head)._accrual_step_income()
             self.assertTrue(step['context']['accrual_can_review'])
             income.with_user(self.head).action_review()
