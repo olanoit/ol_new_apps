@@ -173,6 +173,11 @@ class ProductProduct(models.Model):
         [band for band in REMNANT_BANDS if band[0] in VARIANT_BANDS], string='Banda',
         compute='_compute_construction_remnant_band', store=True)
 
+    def action_construction_create_remnant(self):
+        """El formulario de la variante hereda el de la plantilla y muestra
+        el mismo botón: se delega a la plantilla."""
+        return self.product_tmpl_id.action_construction_create_remnant()
+
     @api.depends('product_template_attribute_value_ids')
     def _compute_construction_remnant_band(self):
         attribute = self.env.ref(
