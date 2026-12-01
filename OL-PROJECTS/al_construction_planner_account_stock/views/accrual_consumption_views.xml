@@ -64,6 +64,8 @@
                             <field name="amount_difference" decoration-warning="amount_difference != 0"/>
                             <field name="sent_by_id" invisible="not sent_by_id"/>
                             <field name="return_reason" invisible="not return_reason"/>
+                            <field name="returned_by_id" invisible="not return_reason"/>
+                            <field name="returned_date" invisible="not return_reason"/>
                             <field name="picking_id" invisible="not picking_id"/>
                             <field name="currency_id" invisible="1"/>
                             <field name="count_requested" invisible="1"/>

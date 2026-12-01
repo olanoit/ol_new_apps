@@ -58,10 +58,12 @@ class ConstructionPartida(models.Model):
 
     def _construction_replace_with(self, target):
         """Al unir una propuesta, las líneas de cotización pasan a ``target``."""
-        super()._construction_replace_with(target)
+        log = super()._construction_replace_with(target)
         lines = self.env['sale.order.line'].sudo().search(
             [('construction_catalog_partida_id', 'in', self.ids)])
+        self._construction_log_moved(lines, 'construction_catalog_partida_id')
         lines.write({'construction_catalog_partida_id': target.id})
+        return log
 
 
 class ProjectTask(models.Model):

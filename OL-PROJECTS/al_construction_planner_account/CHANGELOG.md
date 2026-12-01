@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.3 — 01/12/2026
+
+- CR-84, punto 7: «Administra el catálogo de partidas» no se le quita a quien lo tiene por su puesto en otra compañía.
+
 ## 20261201.2 — 01/12/2026
 
 - CR-79: pestaña «Por partida» del cierre de ingresos con ingreso, costo devengado acumulado y margen por partida del catálogo cuando la venta está asignada y confirmada.

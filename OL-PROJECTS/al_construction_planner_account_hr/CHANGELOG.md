@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_hr.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.2 — 01/12/2026
+
+- CR-94, punto 3: el tareo guarda quién lo devolvió y cuándo, junto al motivo.
+
 ## 20261201.1 — 01/12/2026
 
 - Costo de personal: un tareo aprobado que pasa la fecha de corte cubre hasta el corte; antes sus días se contaban como aprobados y también como calculados (horas dobles). Prueba del CR-96 con RR. HH., asiento de diferimiento y paso a «Aprobadas».

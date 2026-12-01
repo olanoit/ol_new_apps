@@ -222,7 +222,7 @@ PARTIDA_LIST = [('partida_catalog', 'Partida (nombre · und · código)'),
                 ('specialty_catalog', 'Especialidad del catálogo'),
                 ('subspecialty_catalog', 'Sub-especialidad del catálogo'),
                 ('uom', 'Und del catálogo'), ('client_description', 'Descripción sugerida'),
-                ('state', 'Estado del catálogo')]
+                ('state', 'Estado del catálogo'), ('apu_pick', 'APU base')]
 # Código de los dos primeros niveles del ítem, con la regla de
 # ``budget_code_levels`` (con puntos o compacto, dos dígitos por nivel).
 _LEVEL1 = 'IFERROR(LEFT({item}{r},FIND(".",{item}{r})-1),{item}{r})'
@@ -1458,13 +1458,15 @@ class ProjectProject(models.Model):
             common = [partida.specialty_account_id.name or '', partida.group_id.name or '',
                       partida.uom_id.name or '']
             state = dict(partida._fields['state'].selection)[partida.state]
-            rows.append([label] + common + [partida.name, state])
+            recipe = partida.recipe_id
+            apu = '%s · %s' % (recipe.name, recipe.code) if recipe.code else ''
+            rows.append([label] + common + [partida.name, state, apu])
             for alias in partida.alias_ids:
                 if alias.partner_id and commercial and alias.partner_id != commercial:
                     continue
                 if alias.partner_id and not commercial:
                     continue
-                rows.append(['%s → %s' % (alias.name, label)] + common + [alias.name, state])
+                rows.append(['%s → %s' % (alias.name, label)] + common + [alias.name, state, apu])
         return rows[:PRODUCT_LIST_ROWS - 1]
 
     @api.model

@@ -24,6 +24,7 @@ export const PARTIDA_LIST_KEYS = [
     "uom",
     "client_description",
     "state",
+    "apu_pick",
 ];
 
 export class ConstructionPartidaPickPlugin extends UIPlugin {
@@ -60,6 +61,24 @@ export class ConstructionPartidaPickPlugin extends UIPlugin {
         return this.partidas;
     }
 
+    /** ¿La pestaña APU tiene ``pick`` («nombre · código») para elegir? */
+    hasApu(pick) {
+        const getters = this.getters;
+        const sheetId = getters.getSheetIdByName("APU");
+        if (!sheetId) {
+            return false;
+        }
+        const code = String(pick).split(" · ").pop().trim();
+        for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
+            for (let col = 0; col < Math.min(getters.getNumberCols(sheetId), 3); col++) {
+                if (String(getters.getEvaluatedCell({ sheetId, col, row }).value ?? "").trim() === code) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     handle(cmd) {
         if (cmd.type !== "UPDATE_CELL" || this.filling) {
             return;
@@ -90,8 +109,12 @@ export class ConstructionPartidaPickPlugin extends UIPlugin {
                     return;
                 }
                 const current = getters.getCell({ sheetId: cmd.sheetId, col, row: cmd.row })?.content;
-                // La descripción para el cliente no se pisa si ya la escribió.
-                if (key === "client_description" && current) {
+                // La descripción para el cliente y el APU no se pisan si ya
+                // están escritos; el APU base solo si la hoja lo tiene en APU.
+                if ((key === "client_description" || key === "apu_pick") && current) {
+                    return;
+                }
+                if (key === "apu_pick" && (!values[index] || !this.hasApu(values[index]))) {
                     return;
                 }
                 this.dispatch("UPDATE_CELL", {

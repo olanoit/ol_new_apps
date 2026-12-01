@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261201.4'
+  fecha: 01/12/2026
+  cambios:
+  - 'CR-84, punto 8.2: al elegir la partida, la hoja propone su análisis base (columna «APU base» de LISTAS) si está en la pestaña APU.'
 - version: '20261201.3'
   fecha: 01/12/2026
   cambios:

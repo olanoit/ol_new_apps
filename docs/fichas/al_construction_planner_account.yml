@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261201.3'
+  fecha: 01/12/2026
+  cambios:
+  - 'CR-84, punto 7: «Administra el catálogo de partidas» no se le quita a quien lo tiene por su puesto en otra compañía.'
 - version: '20261201.2'
   fecha: 01/12/2026
   cambios:
