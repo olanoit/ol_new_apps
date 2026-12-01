@@ -90,3 +90,4 @@ from . import test_package_124
 from . import test_creval_package8
 from . import test_package_125
 from . import test_package10_catalog_sale
+from . import test_package10_subpartidas

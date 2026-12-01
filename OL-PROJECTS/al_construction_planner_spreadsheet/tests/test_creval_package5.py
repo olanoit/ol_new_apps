@@ -385,6 +385,16 @@ class TestCrevalPackage5(TestBudgetBook):
         self.assertIn('Supera el umbral', control['G3'])
         self.assertEqual(control['L2'], '0.05')
         self.assertIn('$L$2', control['G3'])
+        # Paquete 10, CR-84, punto 11: subpartidas de la obra en PLAN y su
+        # aviso en CONTROL.
+        headers = [plan.get('%s1' % chr(65 + i)) for i in range(18)]
+        for header in ('Partida madre (calc.)', 'Origen (calc.)'):
+            self.assertIn(header, headers)
+        origin = chr(65 + headers.index('Origen (calc.)'))
+        self.assertIn('"Fuera de la venta"', plan['%s2' % origin])
+        mother = chr(65 + headers.index('Partida madre (calc.)'))
+        self.assertIn('Las subpartidas suman', control['G3'])
+        self.assertIn('PLAN!$%s$2' % mother, control['G3'])
         # CR-46, punto 3: el plan de Odoo, que escribe «Actualizar CONTROL».
         self.assertEqual(control['H2'], 'Costo en el plan de Odoo')
         self.assertEqual(control['I3'], '=IF(OR($A3="",H3=""),"",D3-H3)')
@@ -561,3 +571,22 @@ class TestCrevalPackage5PlanBringTour(TestBudgetBook, HttpCase):
         wizard.action_preview()
         wizard.action_import()
         self.start_tour('/odoo', 'al_construction_plan_bring', login='admin')
+
+
+@tagged('post_install', '-at_install')
+class TestPackage10PlanSubpartidaTour(TestBudgetBook, HttpCase):
+
+    def test_insert_subpartida_and_control(self):
+        """Paquete 10, CR-84, punto 11 y criterio 7, en el navegador:
+        «Insertar subpartida» en PLAN y el aviso de CONTROL."""
+        self._send(self._book()).action_import()
+        self.project.construction_sale_order_id = self.order
+        self.project.action_construction_open_plan_sheet()
+        plan = self.env['documents.document'].search(
+            [('construction_project_id', '=', self.project.id),
+             ('construction_budget_role', '=', 'plan')])
+        plan.name = 'Planificación de obra (subpartidas, test)'
+        admin = self.env.ref('base.user_admin')
+        admin.write({'company_ids': [(4, self.order.company_id.id)],
+                     'company_id': self.order.company_id.id})
+        self.start_tour('/odoo', 'al_construction_plan_subpartida', login='admin')

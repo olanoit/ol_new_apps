@@ -1,0 +1,101 @@
+# -*- coding: utf-8 -*-
+"""Paquete 10 de CREVAL, CR-84, punto 11 y criterio 7: subpartidas de la obra
+desde la pestaña PLAN de la hoja de planificación."""
+import base64
+from io import BytesIO
+
+from odoo.tests import tagged
+from odoo.tests.common import TransactionCase
+
+from .test_budget_book_creval import TestBudgetBook
+
+
+@tagged('post_install', '-at_install')
+class TestPackage10Subpartidas(TransactionCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        env = cls.env
+        env.ref('product.decimal_price').digits = 4
+        env['tier.definition'].search([('model', '=', 'construction.resource.plan')]).active = False
+        cls.stage = env['construction.stage'].create({
+            'name': 'Muros (test libro)', 'code': 'book_test_stage', 'sequence': 930})
+        template = env['construction.level.template'].create({
+            'name': 'Con subpartida (test)', 'line_ids': [
+                (0, 0, {'sequence': 1, 'name': 'Especialidad', 'role': 'group'}),
+                (0, 0, {'sequence': 2, 'name': 'Sub-especialidad', 'role': 'group'}),
+                (0, 0, {'sequence': 3, 'name': 'Partida', 'role': 'space'}),
+                (0, 0, {'sequence': 4, 'name': 'Subpartida 1', 'role': 'furniture'})]})
+        cls.project = env['project.project'].create({
+            'name': 'OBR-10 Subpartidas (test)', 'is_construction_site': True,
+            'construction_level_template_id': template.id, 'allow_billable': True,
+            'construction_apu_source': 'excel'})
+        if not cls.project.account_id:
+            cls.project._create_analytic_account()
+        cls.customer = env['res.partner'].create({'name': 'Cliente subpartidas (test)'})
+        cls.order = env['sale.order'].create({'partner_id': cls.customer.id,
+                                              'project_id': cls.project.id})
+
+    def _book(self, children):
+        from openpyxl import load_workbook
+        book = load_workbook(BytesIO(base64.b64decode(TestBudgetBook._book(self))))
+        book.remove(book['PLAN'])
+        sheet = book.create_sheet('PLAN')
+        sheet.append(['Ítem', 'Partida', 'Modalidad final', 'Contratista sugerido', 'Inicio',
+                      'Fin', 'Frente o ambiente', 'Metrado de obra'])
+        sheet.append(['01.01', 'Muro del eje A', None, None, None, None, None, None])
+        for item, name, qty in children:
+            sheet.append([item, name, None, None, None, None, None, qty])
+        output = BytesIO()
+        book.save(output)
+        return base64.b64encode(output.getvalue())
+
+    def _send(self, children):
+        wizard = self.env['construction.budget.book.wizard'].create({
+            'sale_order_id': self.order.id, 'target': 'plan', 'file': self._book(children),
+            'filename': 'obr10.xlsx'})
+        wizard.action_preview()
+        html = wizard.preview_html or ''
+        wizard.accept_warnings = True
+        wizard.action_import()
+        return html
+
+    def test_subpartidas_from_plan(self):
+        html = self._send([('01.01.01', 'Muro A · tramo 1', 60), ('01.01.02', 'Muro A · tramo 2', 40)])
+        self.assertNotIn('subpartidas suman', html)
+        Task = self.env['project.task']
+        parent = Task.search([('project_id', '=', self.project.id),
+                              ('sale_line_id.construction_budget_item', '=', '01.01'),
+                              ('construction_item', 'in', (False, '01.01'))])
+        children = Task.search([('parent_id', '=', parent.id)], order='construction_item')
+        self.assertEqual(children.mapped('construction_item'), ['01.01.01', '01.01.02'])
+        self.assertEqual(children.mapped('construction_qty'), [60.0, 40.0])
+        self.assertEqual(children[0].name, '01.01.01 Muro A · tramo 1')
+        self.assertEqual(children.construction_level_line_id.name, 'Subpartida 1')
+        self.assertTrue(all(children.mapped('construction_execution_template_id')))
+        plan = self.env['construction.resource.plan'].search(
+            [('project_id', '=', self.project.id)])
+        # El costo de la partida sale de sus subpartidas, sin duplicarse.
+        self.assertFalse(plan.line_ids.filtered(lambda l: l.task_id == parent))
+        self.assertTrue(plan.line_ids.filtered(lambda l: l.task_id == children[0]))
+        other = Task.search([('project_id', '=', self.project.id),
+                             ('sale_line_id.construction_budget_item', '=', '01.02')])
+        self.assertTrue(plan.line_ids.filtered(lambda l: l.task_id == other))
+        # Un segundo envío no duplica subpartidas ni confunde la partida.
+        self._send([('01.01.01', 'Muro A · tramo 1', 60), ('01.01.02', 'Muro A · tramo 2', 40)])
+        self.assertEqual(len(Task.search([('parent_id', '=', parent.id)])), 2)
+        self.assertFalse(plan.line_ids.filtered(lambda l: l.task_id == parent))
+        qty = sum(plan.line_ids.filtered(
+            lambda l: l.task_id in children and l.resource_type == 'material').mapped(
+            'qty_planned'))
+        self.assertAlmostEqual(qty, 54 * 100, places=2)
+
+    def test_subpartidas_warning(self):
+        """Criterio 7: 200 + 100 de 340 → aviso (aquí 60 + 30 de 100)."""
+        wizard = self.env['construction.budget.book.wizard'].create({
+            'sale_order_id': self.order.id, 'target': 'plan',
+            'file': self._book([('01.01.01', 'Tramo 1', 60), ('01.01.02', 'Tramo 2', 30)]),
+            'filename': 'obr10.xlsx'})
+        wizard.action_preview()
+        self.assertIn('las subpartidas suman 90.00 de 100.00', wizard.preview_html)

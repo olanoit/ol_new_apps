@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261130.2'
+  fecha: 30/11/2026
+  cambios:
+  - 'Hoja de planificación de obra (paquete 10, CR-84): «Insertar subpartida» con clic derecho y en el menú «Planificación de obra» deja debajo de la partida una fila con su ítem («02.01.01») y sus fórmulas; PLAN muestra la partida madre, el origen de cada fila (Venta, Obra o Fuera de la venta) y la partida del catálogo; CONTROL avisa cuando el metrado de las subpartidas no suma el de la partida.'
 - version: '20261130.1'
   fecha: 30/11/2026
   cambios:
