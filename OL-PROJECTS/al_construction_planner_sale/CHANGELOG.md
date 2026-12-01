@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.8 — 01/12/2026
+
+- CR-84, punto 2: la pestaña «Usada en» de la partida del catálogo lista también las líneas de cotización (para Ventas).
+
 ## 20261201.7 — 01/12/2026
 
 - La unión y la separación de partidas registran y devuelven las líneas de venta y el reparto del contrato.

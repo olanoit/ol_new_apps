@@ -319,7 +319,7 @@ Diferencias y pendientes que la revisión encontró y siguen abiertos:
 | CR-84, 9 | Hecho el 01-dic: lista «Partidas parecidas» en la revisión del asistente (aceptar, otra partida o proponer) |
 | CR-84, 14 | Hecho el 01-dic: con la función apagada, las columnas del catálogo quedan ocultas y sin lista (misma plantilla 5) |
 | CR-84, 7 | Hecho el 01-dic: la unión mueve la analítica y guarda lo que movió; «Separar como partida» lo devuelve |
-| CR-84, 2 | La pestaña «Usada en» lista las tareas; las cotizaciones se ven desde la orden |
+| CR-84, 2 | Hecho el 01-dic: «Usada en» lista las tareas y las líneas de cotización |
 | CR-73, 6 | Hecho el 01-dic: la plantilla de niveles tiene historial (cambios de analítica de sus niveles y el mensaje del paso al catálogo) |
 | CR-73 | Volver a «Por obra» después del paso al catálogo no tiene asistente: se hace restaurando el respaldo tomado antes del paso (paso 2 del despliegue). Rendimiento del agrupado con miles de cuentas sin medir. La regresión de mobiliario con el «Rubro» y el catálogo encendido se hizo el 01-dic |
 | CR-94, 3 | Hecho el 01-dic: «Devuelto por» y «Devuelto el» junto al motivo, en el tareo y el consumo |
