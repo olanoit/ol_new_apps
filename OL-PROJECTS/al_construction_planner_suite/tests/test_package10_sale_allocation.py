@@ -53,6 +53,8 @@ class TestPackage10SaleAllocation(TestPackage10CatalogSale, HttpCase):
         self.assertEqual(len(contract.sale_price_line_ids), len(lines))
         first = contract.sale_price_line_ids.filtered(lambda p: p.item == '02.01')
         self.assertEqual(first.partida_id, self.tipo3)
+        # El ítem va en su columna, no repetido en la descripción.
+        self.assertEqual(first.name, 'Tabique acústico')
         self.assertEqual(first.sale_line_id, self._line('02.01'))
         self.assertAlmostEqual(first.amount, 340 * 50, places=2)
         self.assertEqual(first.origin, 'Venta')
@@ -125,6 +127,9 @@ class TestPackage10SaleAllocation(TestPackage10CatalogSale, HttpCase):
         exact = self._lump_sum('Tabique tipo 1', 1000.0)
         alias = self._lump_sum('Tabique acústico', 2000.0)
         other = self._lump_sum('Suma alzada del piso 3', 3000.0)
+        # Una línea del presupuesto con su ítem delante de la descripción.
+        itemized = self._lump_sum('09.01 Tablero eléctrico', 500.0)
+        itemized.construction_budget_item = '09.01'
         self.order.action_confirm()
         contract = self._contract().with_user(self.estimator)
         Allocation = self.env['construction.contract.sale.allocation'].with_user(
@@ -136,6 +141,7 @@ class TestPackage10SaleAllocation(TestPackage10CatalogSale, HttpCase):
         self.assertEqual(prices[alias].allocation_ids.partida_id, self.tipo3)
         self.assertTrue(prices[alias].allocation_ids.suggested)
         self.assertEqual(prices[alias].allocated_pct, 100.0)
+        self.assertEqual(prices[itemized].allocation_ids.partida_id, self.tablero)
         self.assertFalse(prices[other].allocation_ids.partida_id)
         with self.assertRaises(UserError) as error:
             Allocation.action_confirm_allocation()

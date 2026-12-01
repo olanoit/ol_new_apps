@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.2 — 01/12/2026
+
+- CR-79: la línea de precio del contrato guarda la descripción sin el ítem delante, para que «Sugerir por descripción» encuentre la partida en los presupuestos importados.
+
 ## 20261201.1 — 01/12/2026
 
 - Paquete 10, CR-79: con la función «Catálogo de partidas», el contrato de obra toma sus líneas de precio de la orden de venta (y de los cambios cobrables) y la pantalla «Asignación de la venta a las partidas» reparte cada línea por porcentaje, con «Sugerir por descripción» y «Confirmar asignación».

@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261201.2'
+  fecha: 01/12/2026
+  cambios:
+  - 'CR-79: la línea de precio del contrato guarda la descripción sin el ítem delante, para que «Sugerir por descripción» encuentre la partida en los presupuestos importados.'
 - version: '20261201.1'
   fecha: 01/12/2026
   cambios:
