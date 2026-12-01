@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261201.2'
+  fecha: 01/12/2026
+  cambios:
+  - 'CR-84, puntos 8 y 11.1: clic derecho › «Insertar fila de partida» en PRESUPUESTO (fórmulas, lista y colores); la partida propuesta en violeta, su especialidad, sub-especialidad y unidad en amarillo (gris si vienen del catálogo) y la descripción para el cliente en amarillo; «Traer de Odoo» actualiza las filas propuestas con el código definitivo o la partida a la que se unieron; en PLAN, el ítem y la partida que bajan de la venta van en gris.'
 - version: '20261201.1'
   fecha: 01/12/2026
   cambios:
