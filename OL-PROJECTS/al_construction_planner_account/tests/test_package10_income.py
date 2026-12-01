@@ -119,6 +119,17 @@ class TestPackage10Income(IncomeCommon):
         self.assertAlmostEqual(sum(r[1] for r in rows), income.cost_cumulative, places=2)
         self.assertIn('Sin especialidad', [r[0] for r in rows])
         self.assertIn('Sin asignación de la venta', str(income.specialty_html))
+        # CR-79, punto 4: con la venta asignada, el ingreso acumulado se
+        # reparte por especialidad y la tabla muestra ingreso y margen.
+        from unittest.mock import patch
+        none = self.env['account.analytic.account']
+        with patch.object(type(income), '_accrual_revenue_shares', lambda self: {none: 1.0}):
+            assigned = income._accrual_specialty_rows()
+            self.assertAlmostEqual(sum(r[3] for r in assigned), income.income_cumulative,
+                                   places=2)
+            income.invalidate_recordset(['specialty_html'])
+            self.assertNotIn('Sin asignación de la venta', str(income.specialty_html))
+        income.invalidate_recordset(['specialty_html'])
         # Una sola cifra: la Cuenta del contrato lee el mismo costo.
         action = self.site.with_user(self.accountant).action_construction_accrual_sheet()
         sheet = self.env[action['res_model']].browse(action['res_id'])

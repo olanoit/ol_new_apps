@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.1 — 01/12/2026
+
+- Paquete 10, CR-79: con la función «Catálogo de partidas», el contrato de obra toma sus líneas de precio de la orden de venta (y de los cambios cobrables) y la pantalla «Asignación de la venta a las partidas» reparte cada línea por porcentaje, con «Sugerir por descripción» y «Confirmar asignación».
+
 ## 20261130.4 — 30/11/2026
 
 - El envío de la hoja de planificación crea las subpartidas de la obra: una tarea por fila debajo de su partida, con su ítem, su metrado y el análisis de precios unitarios de la partida; el costo de la partida sale de sus subpartidas. La revisión avisa si el metrado de las subpartidas no suma el de la partida.

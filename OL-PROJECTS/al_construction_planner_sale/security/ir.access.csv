@@ -55,3 +55,15 @@ access_construction_valuation_target_user,construction.valuation.target user,con
 access_construction_valuation_target_manager,construction.valuation.target manager,construction.valuation.target,al_construction_planner.group_planner_manager,crud,
 rule_construction_valuation_target_company,Meta de valorización: compañías del usuario,construction.valuation.target,,crud,"[('company_id', 'in', company_ids)]"
 rule_construction_valuation_invoiced_company,Facturado por partida: compañías del usuario,construction.valuation.invoiced,,crud,"[('company_id', 'in', company_ids)]"
+access_construction_contract_sale_price_user,construction.contract.sale.price user,construction.contract.sale.price,al_construction_planner.group_planner_user,r,
+access_construction_contract_sale_price_viewer,construction.contract.sale.price plan_viewer,construction.contract.sale.price,al_construction_planner.group_planner_plan_viewer,r,
+access_construction_contract_sale_price_sale,construction.contract.sale.price sale,construction.contract.sale.price,sales_team.group_sale_salesman,r,
+access_construction_contract_sale_price_manager,construction.contract.sale.price manager,construction.contract.sale.price,al_construction_planner.group_planner_manager,crud,
+access_construction_contract_sale_allocation_user,construction.contract.sale.allocation user,construction.contract.sale.allocation,al_construction_planner.group_planner_user,r,
+access_construction_contract_sale_allocation_viewer,construction.contract.sale.allocation plan_viewer,construction.contract.sale.allocation,al_construction_planner.group_planner_plan_viewer,r,
+access_construction_contract_sale_allocation_sale,construction.contract.sale.allocation sale,construction.contract.sale.allocation,sales_team.group_sale_salesman,crud,
+access_construction_contract_sale_allocation_planner,construction.contract.sale.allocation planner,construction.contract.sale.allocation,al_construction_planner.group_planner_plan_planner,crud,
+access_construction_contract_sale_allocation_revenue,construction.contract.sale.allocation revenue,construction.contract.sale.allocation,al_construction_planner.group_planner_revenue,crud,
+access_construction_contract_sale_allocation_manager,construction.contract.sale.allocation manager,construction.contract.sale.allocation,al_construction_planner.group_planner_manager,crud,
+rule_construction_contract_sale_price_company,Línea de precio de la venta: compañías del usuario,construction.contract.sale.price,,crud,"[('company_id', 'in', company_ids)]"
+rule_construction_contract_sale_allocation_company,Asignación de la venta a las partidas: compañías del usuario,construction.contract.sale.allocation,,crud,"[('company_id', 'in', company_ids)]"

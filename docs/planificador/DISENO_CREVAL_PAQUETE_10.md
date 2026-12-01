@@ -398,3 +398,35 @@ Hallazgo al verificar en `creval_dev_1`: quien no tiene acceso a Contabilidad
 costos del mes, el costo de personal ni el devengo de contratas, porque la
 ficha leía sus asientos. La pestaña «Asientos» de las tres fichas es ahora de
 quien tiene Contabilidad.
+
+## 14. Entrega 5 · CR-79: contrato desde la venta y asignación a las partidas
+
+Vive en el puente de ventas (`al_construction_planner_sale`,
+`models/construction_contract_sale_price.py`) y se enciende con la función
+«Catálogo de partidas» del perfil, sin condiciones por vertical.
+
+- **Modelos nuevos.** `construction.contract.sale.price` (una línea de precio
+  por línea de la orden: ítem, producto, partida del catálogo, cantidad, precio,
+  importe y origen) y `construction.contract.sale.allocation` (reparto por
+  porcentaje a partidas del catálogo, con su especialidad). Las líneas por
+  tipología (`construction.contract.price`) y los hitos no se tocan.
+- **Cuándo se llenan.** Al nacer el contrato en borrador con la confirmación de
+  la venta, al agregar un cambio cobrable su línea a la orden (origen = el
+  cambio) y con «Actualizar desde la venta» en el contrato (para los contratos
+  que ya existían). La actualización no pierde el reparto hecho.
+- **Reparto.** Línea con partida del catálogo: 100 % directo. Sin partida: fila
+  vacía en ámbar; «Sugerir por descripción» usa la misma búsqueda del catálogo
+  (nombre, alias del cliente y unidad) y solo propone partidas aprobadas.
+  «Confirmar asignación» exige 100 % por línea y nombra las que no cumplen.
+  Cambiar el reparto después lo devuelve a «Por confirmar».
+- **Quién.** Reparten Ventas (presupuestos), el planificador del plan, ingresos
+  y la administración del planificador; no necesitan escribir en el contrato.
+- **Uso.** El cierre de ingresos reparte el ingreso acumulado de la obra por
+  especialidad en la proporción del precio asignado y confirmado, y muestra el
+  margen contra el costo devengado. El ingreso NIIF de la obra no depende del
+  reparto.
+
+Pendiente de esta entrega: el margen por partida (hoy la lista del reparto se
+agrupa por partida y especialidad, sin el costo al lado), la marca «Fuera de la
+venta» de las partidas agregadas en la hoja de planificación y la prueba
+automática del cambio cobrable como línea con origen.

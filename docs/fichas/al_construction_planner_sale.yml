@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261201.1'
+  fecha: 01/12/2026
+  cambios:
+  - 'Paquete 10, CR-79: con la función «Catálogo de partidas», el contrato de obra toma sus líneas de precio de la orden de venta (y de los cambios cobrables) y la pantalla «Asignación de la venta a las partidas» reparte cada línea por porcentaje, con «Sugerir por descripción» y «Confirmar asignación».'
 - version: '20261130.4'
   fecha: 30/11/2026
   cambios:
