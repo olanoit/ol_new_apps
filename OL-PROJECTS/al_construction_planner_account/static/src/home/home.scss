@@ -101,12 +101,17 @@ $accrual-amber: #F5B942;
     tr > :nth-last-child(1) { right: 0; width: 80px !important; min-width: 80px; }
     tr > :nth-last-child(2) { right: 80px; }
     tr > :nth-last-child(3) { right: 200px; }
+    // La fila de totales no tiene la celda del botón.
+    tfoot tr > :nth-last-child(1) { right: 80px; width: auto !important; min-width: 0; }
+    tfoot tr > :nth-last-child(2) { right: 200px; }
+    tfoot tr > :nth-last-child(3) { position: static !important; }
 }
 
 // CR-95, d: los botones de «Estado por obra» van pegados a su celda y la
 // etiqueta se lee completa («Calculado al 30/11»).
 .o_accrual_site_status {
     .o_list_button { padding-left: 0 !important; }
+    th[data-name="project_id"] { width: 240px !important; }
     th[data-name$="_label"] { width: 128px !important; }
     th[data-name="income_state"] { width: 112px !important; }
     td.o_badge_cell .badge { max-width: none; }
