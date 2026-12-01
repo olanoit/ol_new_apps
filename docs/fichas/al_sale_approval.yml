@@ -56,6 +56,10 @@ pasos:
       pasar la orden.
 
 novedades:
+- version: '20261201.1'
+  fecha: 01/12/2026
+  cambios:
+  - 'Gancho _sale_approval_check_request antes de crear la solicitud de aprobación (lo usa el planificador de obra para validar el código de obra).'
   - version: '20261027.3'
     fecha: 27/10/2026
     cambios:

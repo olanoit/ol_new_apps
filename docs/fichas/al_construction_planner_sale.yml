@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261201.9'
+  fecha: 01/12/2026
+  cambios:
+  - 'Paquete 11: una venta enlazada a una obra (por «Proyecto» o como orden del contrato) no crea otra obra; la venta que crea obra exige código (Referencia del cliente), nombre de la obra y un código no usado por otra obra activa, al confirmar y al solicitar aprobación.'
 - version: '20261201.8'
   fecha: 01/12/2026
   cambios:

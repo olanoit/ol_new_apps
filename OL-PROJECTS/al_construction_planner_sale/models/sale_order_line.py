@@ -28,6 +28,23 @@ class SaleOrderLine(models.Model):
             values['analytic_distribution'] = False
         return values
 
+    def _timesheet_service_generation(self):
+        """Paquete 11 de CREVAL, CR-99: en una venta enlazada a una obra (su
+        «Proyecto» es una obra o la venta es la «Orden de venta del contrato»
+        de una), las líneas de un servicio «Crea una obra» quedan en esa obra
+        y no nace otra. Sin enlace, Odoo crea una sola obra para la venta."""
+        for order in self.order_id:
+            site = order._construction_linked_site()
+            if not site:
+                continue
+            lines = self.filtered(lambda l, o=order: l.order_id == o and not l.project_id
+                                  and l.product_id.construction_creates_site)
+            if lines:
+                # sudo: quien confirma es de Ventas y puede no escribir en
+                # Proyecto; solo se fija la obra de sus líneas.
+                lines.sudo().project_id = site
+        return super()._timesheet_service_generation()
+
     def _timesheet_create_project_prepare_values(self):
         """Servicio que crea una obra: el proyecto nace marcado como obra y
         con esta venta como orden de venta del contrato."""

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from odoo import fields, models
+from odoo.exceptions import UserError
 
 
 class SaleOrder(models.Model):
@@ -20,11 +21,74 @@ class SaleOrder(models.Model):
             self.env['project.project'].sudo().search_count(
                 [('construction_sale_order_id', '=', self.id)], limit=1))
 
+    def _construction_linked_site(self):
+        """Obra a la que la venta ya está enlazada (CR-99): su «Proyecto» si
+        es una obra o la obra de la que es «Orden de venta del contrato»."""
+        self.ensure_one()
+        # sudo: quien vende puede no leer Proyecto; solo se busca la obra.
+        order_sudo = self.sudo()
+        if order_sudo.project_id.is_construction_site:
+            return order_sudo.project_id
+        return self.env['project.project'].sudo().search(
+            [('construction_sale_order_id', '=', self.id), ('is_construction_site', '=', True)],
+            limit=1)
+
+    def _construction_creates_site(self):
+        """CR-100, punto 1: la venta crea obra si tiene una línea de un
+        servicio «Crea una obra» y no está enlazada a una obra."""
+        self.ensure_one()
+        return bool(self.order_line.filtered(
+            lambda l: not l.display_type and l.product_id.construction_creates_site)) \
+            and not self._construction_linked_site()
+
+    def _construction_check_site_code(self):
+        """Paquete 11 de CREVAL, CR-100: la venta que crea obra necesita el
+        código (Referencia del cliente), el nombre de la obra y un código que
+        no use otra obra activa de la compañía. Un solo aviso con todo."""
+        for order in self:
+            if not order._construction_creates_site():
+                continue
+            problems = []
+            code = (order.client_order_ref or '').strip()
+            if not code:
+                problems.append(self.env._('Complete la Referencia del cliente (código de obra).'))
+            if not (order.construction_site_name or '').strip():
+                problems.append(self.env._('Complete el Nombre de la obra.'))
+            Project_sudo = self.env['project.project'].sudo()
+            if code and 'construction_code' in Project_sudo._fields:
+                # sudo: la unicidad se mira en todas las obras de la compañía,
+                # aunque el vendedor no las vea.
+                sites = Project_sudo.search([
+                    ('is_construction_site', '=', True), ('company_id', 'in',
+                                                          (order.company_id.id, False)),
+                    ('construction_code', '=ilike', code)])
+                same = sites.filtered(
+                    lambda p: (p.construction_code or '').strip().lower() == code.lower())[:1]
+                if same:
+                    problems.append(self.env._(
+                        'El código de obra %(code)s ya lo usa la obra «%(site)s». Use otro código '
+                        'o elija esa obra en Proyecto (pestaña «Otra información»).',
+                        code=code, site=same.display_name))
+            if problems:
+                raise UserError('\n'.join(
+                    [self.env._('No se puede crear la obra de %s:', order.name)]
+                    + ['• %s' % problem for problem in problems]))
+
+    def _sale_approval_check_request(self):
+        """CR-100, punto 2: también al «Solicitar aprobación»
+        (al_sale_approval), antes de crear la solicitud."""
+        self._construction_check_site_code()
+        parent = getattr(super(), '_sale_approval_check_request', None)
+        if parent:
+            parent()
+
     def action_confirm(self):
         """CREVAL, paquete 5, CR-44, punto 5 (decisión D2 del 02-nov): al
         confirmar la cotización de una obra sin contrato de obra, nace su
         contrato en borrador con cliente, obra y orden. Si ya tiene uno, no se
-        crea otro."""
+        crea otro. Paquete 11, CR-100: antes, el código y el nombre de la
+        obra."""
+        self._construction_check_site_code()
         res = super().action_confirm()
         for order in self.filtered(lambda o: o.state == 'sale'):
             # CREVAL 8, CR-66: primero el vínculo de la obra; el contrato y la

@@ -72,8 +72,14 @@ class SaleOrder(models.Model):
                     '(«Solicitar aprobación») antes de confirmarse.', order=order.name))
         return super().action_confirm()
 
+    def _sale_approval_check_request(self):
+        """Gancho: comprobaciones de otros módulos antes de crear la
+        solicitud (p. ej. el código de obra del planificador)."""
+        self.ensure_one()
+
     def action_request_sale_approval(self):
         self.ensure_one()
+        self._sale_approval_check_request()
         category = self.company_id.sale_approval_category_id
         if not category:
             raise UserError(_('Elija la categoría de aprobación de ventas en Ajustes ▸ Ventas.'))
