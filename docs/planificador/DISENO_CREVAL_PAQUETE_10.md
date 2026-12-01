@@ -208,8 +208,8 @@ Destino 9/79 de los asientos publicados: la reasignación cambia la cuenta anal�
 | Punto | Diferencia | Motivo |
 |---|---|---|
 | CR-84, 8 | Las columnas del catálogo van al final de PRESUPUESTO (fuera del grupo plegable, junto a «Especialidad» con el grupo cerrado), no después del ítem | Ponerlas después del ítem mueve las letras de todas las fórmulas de las hojas ya creadas; el rediseño de las hojas es de un paquete posterior |
-| CR-84, 8.3 | Sin colores violeta y amarillo por fila; la propuesta se avisa en ERRORES y en la revisión | Mismo motivo; se hará con el rediseño |
-| CR-84, 11 | La hoja de planificación (subpartidas con clic derecho, CONTROL de metrado, columnas «Partida del catálogo» y «Origen», «Fuera de la venta») queda para la entrega siguiente | Tamaño de la entrega; el servidor ya baja partida e ítem a la tarea |
+| CR-84, 8.3 | Resuelto el 01-dic: colores de propuesta (violeta) y de las celdas a completar (amarillo) o del catálogo (gris) por formato condicional | — |
+| CR-84, 11 | Resuelto el 30-nov y el 01-dic (subpartidas, CONTROL, «Partida del catálogo», «Origen», «Fuera de la venta» y lo vendido en gris); la hoja no protege celdas: el envío conserva lo vendido y avisa | La hoja de cálculo de Odoo no tiene celdas protegidas |
 | CR-84, 10 | Los reportes internos agrupan por la cuenta analítica del catálogo (el plan de Partida), no por un campo nuevo; la variante no suma dentro de su base en el reporte nativo | Las cuentas analíticas de Odoo 19 no tienen jerarquía |
 | CR-84, 4 | Una variante de unidad que falta se crea aprobada | Su base ya está aprobada; el código es el de la base con el sufijo |
 | CR-73, 3 | La especialidad principal propuesta es la más frecuente entre las cuentas del grupo; el nombre, el más frecuente | Como pide el requerimiento |
