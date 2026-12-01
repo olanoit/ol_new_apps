@@ -89,6 +89,11 @@ class ConstructionAccrualConsumption(models.Model):
                                   store=True)
     picking_id = fields.Many2one('stock.picking', string='Consumo en inventario', readonly=True)
     return_reason = fields.Text(string='Motivo de la última devolución', readonly=True)
+    # Paquete 10, CR-94, punto 3: la validación por niveles borra sus
+    # revisiones al devolver; quién devolvió y cuándo quedan aquí.
+    returned_by_id = fields.Many2one('res.users', string='Devuelto por', readonly=True,
+                                     copy=False)
+    returned_date = fields.Datetime(string='Devuelto el', readonly=True, copy=False)
     sent_by_id = fields.Many2one('res.users', string='Conformidad de', readonly=True)
     conformity_warning = fields.Boolean(compute='_compute_conformity_warning')
 
@@ -526,7 +531,7 @@ class ConstructionAccrualConsumption(models.Model):
             # CR-92, punto 1.2: el cambio sin aprobar se anula y el material
             # vuelve a «sin partida»; al reenviar se arma otro.
             record.change_ids.filtered(lambda c: c.state == 'draft').action_cancel()
-        self._accrual_write_state({'state': 'draft', 'return_reason': reason})
+        self._accrual_write_state({'state': 'draft', 'return_reason': reason, 'returned_by_id': self.env.uid, 'returned_date': fields.Datetime.now()})
         for record in self.sudo():
             record.message_post(body=self.env._('Devuelto al residente: %s', reason))
         return True

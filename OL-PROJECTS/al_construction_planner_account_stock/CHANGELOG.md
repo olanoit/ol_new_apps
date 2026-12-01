@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_stock.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.3 — 01/12/2026
+
+- CR-94, punto 3: el consumo guarda quién lo devolvió y cuándo, junto al motivo.
+
 ## 20261201.2 — 01/12/2026
 
 - CR-92, punto 1.2: al devolver un consumo aprobado, su cambio de material se registra al revés con un cambio neto aprobado por el sistema y el material vuelve a «sin partida»; al reenviar, nace un cambio nuevo.

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.2 — 01/12/2026
+
+- CR-84, punto 7: la unión guarda lo que movió y «Separar como partida» lo devuelve (la partida unida vuelve a su estado, con sus tareas, líneas de venta, contratos y analítica).
+
 ## 20261201.1 — 01/12/2026
 
 - CR-84, punto 7: al unir una partida, su analítica (líneas de plan, apuntes contables y analíticos) pasa a la cuenta de la partida destino.

@@ -166,6 +166,17 @@ class ResCompany(models.Model):
             managed = employees.user_id
             to_add = wanted - group_sudo.user_ids
             to_remove = (managed - wanted) & group_sudo.user_ids
+            if to_remove:
+                # El grupo vale para toda la base: no se le quita a quien lo
+                # tiene por su puesto en otra compañía (paquete 10, CR-84, 7).
+                others = self.env['hr.employee'].sudo().search([
+                    ('user_id', 'in', to_remove.ids), ('company_id', '!=', company.id)])
+                other_jobs = Scope_sudo.search([
+                    ('company_id', 'in', others.company_id.ids),
+                    ('manage_catalog', '=', True)])
+                keep = others.filtered(lambda e: other_jobs.filtered(
+                    lambda s, e=e: s.company_id == e.company_id and s.job_id == e.job_id)).user_id
+                to_remove -= keep
             if to_add or to_remove:
                 group_sudo.write({'user_ids': [(4, u.id) for u in to_add]
                                   + [(3, u.id) for u in to_remove]})

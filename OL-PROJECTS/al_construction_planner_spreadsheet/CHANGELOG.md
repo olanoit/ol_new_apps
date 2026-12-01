@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.4 — 01/12/2026
+
+- CR-84, punto 8.2: al elegir la partida, la hoja propone su análisis base (columna «APU base» de LISTAS) si está en la pestaña APU.
+
 ## 20261201.3 — 01/12/2026
 
 - Permiso del presupuestador para confirmar las partidas parecidas al importar (CR-84, punto 9).

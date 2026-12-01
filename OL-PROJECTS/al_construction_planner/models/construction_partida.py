@@ -219,6 +219,10 @@ class ConstructionPartida(models.Model):
         selection='_selection_proposed_ref', string='Documento de origen', readonly=True)
     merged_into_id = fields.Many2one('construction.partida', string='Unida a', readonly=True,
                                      check_company=True)
+    # Paquete 10, CR-84, punto 7: lo que la unión movió, para que «Separar
+    # como partida» lo devuelva. {modelo: {'field': campo, 'ids': [...]},
+    # 'analytic': {modelo: [...]}, 'state': estado previo}.
+    merge_log = fields.Json(string='Registro de la unión', readonly=True, copy=False)
     rejection_reason = fields.Text(string='Motivo del rechazo', readonly=True)
     alias_ids = fields.One2many('construction.partida.alias', 'partida_id', string='Alias')
     alias_count = fields.Integer(compute='_compute_alias_count')
@@ -569,8 +573,11 @@ class ConstructionPartida(models.Model):
             self.env['construction.partida.alias'].sudo().create({
                 'partida_id': destination.id, 'name': partida.name,
                 'partner_id': partner.id if partner else False, 'origin': 'merge'})
-            partida._construction_replace_with(destination)
-            partida.sudo().write({'state': 'archived', 'merged_into_id': destination.id})
+            previous = partida.state
+            log = partida.with_context(construction_merge_log={})._construction_replace_with(
+                destination)
+            partida.sudo().write({'state': 'archived', 'merged_into_id': destination.id,
+                                  'merge_log': dict(log or {}, state=previous)})
             partida._construction_close_activities(self.env._('Unida a %s.',
                                                               destination.display_name))
             partida._construction_tell_proposer(self.env._(
@@ -615,14 +622,53 @@ class ConstructionPartida(models.Model):
         tareas; los puentes (venta) mueven lo suyo con ``super()``."""
         tasks = self.env['project.task'].sudo().search(
             [('construction_partida_id', 'in', self.ids)])
+        self._construction_log_moved(tasks, 'construction_partida_id')
         tasks.write({'construction_partida_id': target.id})
         tasks._construction_apply_catalog_account()
         # Paquete 10, CR-84, punto 7: la analítica de la partida unida (planes,
         # apuntes contables y analíticos) pasa a la cuenta de ``target``.
         for partida in self:
             partida._construction_move_analytic(target)
+        return self.env.context.get('construction_merge_log')
 
-    def _construction_move_analytic(self, target):
+    def _construction_log_moved(self, records, field):
+        """Anota en el registro de la unión (contexto) los ``records`` cuyo
+        ``field`` pasa a la partida destino."""
+        log = self.env.context.get('construction_merge_log')
+        if log is None or not records:
+            return
+        entry = log.setdefault(records._name, {'field': field, 'ids': []})
+        entry['ids'] += records.ids
+
+    def _construction_undo_merge(self, target):
+        """Devuelve a esta partida (archivada por la unión) lo que la unión
+        movió a ``target``, según su registro."""
+        self.ensure_one()
+        log = dict(self.merge_log or {})
+        # sudo: la separación la decide quien administra el catálogo; los
+        # registros movidos son de otras áreas.
+        self_sudo = self.sudo()
+        self_sudo.write({'state': log.get('state') or 'proposed', 'merged_into_id': False,
+                         'merge_log': False})
+        self_sudo.analytic_account_id.active = True
+        for model, entry in log.items():
+            if model in ('state', 'analytic') or model not in self.env:
+                continue
+            records = self.env[model].sudo().browse(entry['ids']).exists().filtered(
+                lambda r, f=entry['field']: r[f] == target)
+            records.with_context(construction_allocation_confirm=True).write(
+                {entry['field']: self.id})
+            if model == 'project.task':
+                records._construction_apply_catalog_account()
+        if log.get('analytic'):
+            target._construction_move_analytic(self, only=log['analytic'])
+
+    def _construction_log_analytic(self, records):
+        log = self.env.context.get('construction_merge_log')
+        if log is not None and records:
+            log.setdefault('analytic', {}).setdefault(records._name, []).extend(records.ids)
+
+    def _construction_move_analytic(self, target, only=None):
         """Cambia la cuenta analítica de esta partida por la de ``target`` en
         las distribuciones (líneas de plan y apuntes contables) y en los
         apuntes analíticos que quedan. Sin cuenta en alguna de las dos, no hace
@@ -645,12 +691,19 @@ class ConstructionPartida(models.Model):
         for model in ('construction.resource.plan.line', 'account.move.line'):
             Model = self.env[model].sudo().with_context(construction_plan_force=PLAN_FORCE,
                                                         check_move_validity=False)
-            for record in Model.search([('analytic_distribution', 'in', [old.id])]):
+            records = Model.search([('analytic_distribution', 'in', [old.id])])
+            if only is not None:
+                records = records.filtered(lambda r, m=model: r.id in only.get(m, []))
+            for record in records:
                 record.analytic_distribution = swap(record.analytic_distribution)
+            self._construction_log_analytic(records)
         column = old.plan_id._column_name() if old.plan_id else 'account_id'
         if column == (new.plan_id._column_name() if new.plan_id else 'account_id'):
-            self.env['account.analytic.line'].sudo().search(
-                [(column, '=', old.id)]).write({column: new.id})
+            lines = self.env['account.analytic.line'].sudo().search([(column, '=', old.id)])
+            if only is not None:
+                lines = lines.filtered(lambda r: r.id in only.get('account.analytic.line', []))
+            lines.write({column: new.id})
+            self._construction_log_analytic(lines)
         self.message_post(body=self.env._(
             'Analítica movida de %(old)s a %(new)s al unir la partida.',
             old=old.display_name, new=new.display_name))
@@ -701,12 +754,25 @@ class ConstructionPartidaAlias(models.Model):
     origin = fields.Selection(ALIAS_ORIGINS, string='Origen', required=True, default='manual')
 
     def action_split(self):
-        """«Separar como partida»: deshace una unión equivocada; el alias
-        vuelve a ser una partida propuesta."""
+        """«Separar como partida»: deshace una unión equivocada. Si el alias
+        viene de una unión con registro, la partida unida vuelve a su estado
+        anterior y recupera lo que la unión movió (tareas, líneas de venta,
+        contratos y analítica); si no, el alias pasa a ser una partida
+        propuesta nueva."""
         Partida = self.env['construction.partida']
         Partida._construction_check_admin()
         for alias in self:
             partida = alias.partida_id
+            original = Partida.sudo().search([
+                ('merged_into_id', '=', partida.id), ('name', '=', alias.name),
+                ('state', '=', 'archived'), ('merge_log', '!=', False)], limit=1) \
+                if alias.origin == 'merge' else Partida
+            if original:
+                original._construction_undo_merge(partida)
+                partida.message_post(body=self.env._(
+                    'Unión deshecha: %s vuelve a ser una partida con lo que se le había movido.',
+                    original.display_name))
+                continue
             Partida.sudo().create({
                 'name': alias.name, 'uom_id': partida.uom_id.id,
                 'specialty_account_id': partida.specialty_account_id.id,

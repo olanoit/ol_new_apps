@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261201.2'
+  fecha: 01/12/2026
+  cambios:
+  - 'CR-84, punto 7: la unión guarda lo que movió y «Separar como partida» lo devuelve (la partida unida vuelve a su estado, con sus tareas, líneas de venta, contratos y analítica).'
 - version: '20261201.1'
   fecha: 01/12/2026
   cambios:

@@ -64,6 +64,8 @@
                             <field name="he35_total"/>
                             <field name="absence_total"/>
                             <field name="return_reason" invisible="not return_reason"/>
+                            <field name="returned_by_id" invisible="not return_reason"/>
+                            <field name="returned_date" invisible="not return_reason"/>
                             <field name="tareaje_id" invisible="not tareaje_id"/>
                         </group>
                     </group>

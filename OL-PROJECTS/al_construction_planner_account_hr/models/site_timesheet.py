@@ -79,6 +79,11 @@ class ConstructionSiteTimesheet(models.Model):
     absence_total = fields.Integer(string='Faltas', compute='_compute_totals', store=True)
     alert_count = fields.Integer(string='Alertas', compute='_compute_totals', store=True)
     return_reason = fields.Text(string='Motivo de la última devolución', readonly=True)
+    # Paquete 10, CR-94, punto 3: la validación por niveles borra sus
+    # revisiones al devolver; quién devolvió y cuándo quedan aquí.
+    returned_by_id = fields.Many2one('res.users', string='Devuelto por', readonly=True,
+                                     copy=False)
+    returned_date = fields.Datetime(string='Devuelto el', readonly=True, copy=False)
     sent_by_id = fields.Many2one('res.users', string='Enviado por', readonly=True)
     resident_by_id = fields.Many2one('res.users', string='Aprobado por el residente',
                                      readonly=True)
@@ -540,7 +545,7 @@ class ConstructionSiteTimesheet(models.Model):
         for record in self:
             if record.state not in from_states:
                 raise UserError(self.env._('El tareo %s no se puede devolver ahora.', record.name))
-        self._accrual_write_state({'state': to_state, 'return_reason': reason})
+        self._accrual_write_state({'state': to_state, 'return_reason': reason, 'returned_by_id': self.env.uid, 'returned_date': fields.Datetime.now()})
         for record in self.sudo():
             record.message_post(body=self.env._('Devuelto: %s', reason))
         return True

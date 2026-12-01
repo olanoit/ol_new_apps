@@ -410,11 +410,13 @@ class ConstructionPartida(models.Model):
     def _construction_replace_with(self, target):
         """Al unir una propuesta, las líneas de precio y el reparto del
         contrato pasan a ``target``."""
-        super()._construction_replace_with(target)
+        log = super()._construction_replace_with(target)
         for model in ('construction.contract.sale.price',
                       'construction.contract.sale.allocation'):
             # sudo: la unión la hace quien administra el catálogo, que no
             # siempre administra contratos; solo cambia la partida.
             records_sudo = self.env[model].sudo().search([('partida_id', 'in', self.ids)])
+            self._construction_log_moved(records_sudo, 'partida_id')
             records_sudo.with_context(construction_allocation_confirm=True).write(
                 {'partida_id': target.id})
+        return log
