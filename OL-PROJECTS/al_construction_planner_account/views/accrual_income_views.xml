@@ -124,6 +124,9 @@
                         <page string="Por especialidad" name="specialty">
                             <field name="specialty_html" nolabel="1"/>
                         </page>
+                        <page string="Por partida" name="partida" invisible="not partida_html">
+                            <field name="partida_html" nolabel="1"/>
+                        </page>
                         <page string="Respaldo del cálculo" name="support">
                             <group>
                                 <group>

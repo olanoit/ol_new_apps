@@ -121,7 +121,6 @@ class TestPackage10Income(IncomeCommon):
         self.assertIn('Sin asignación de la venta', str(income.specialty_html))
         # CR-79, punto 4: con la venta asignada, el ingreso acumulado se
         # reparte por especialidad y la tabla muestra ingreso y margen.
-        from unittest.mock import patch
         none = self.env['account.analytic.account']
         with patch.object(type(income), '_accrual_revenue_shares', lambda self: {none: 1.0}):
             assigned = income._accrual_specialty_rows()
@@ -130,6 +129,25 @@ class TestPackage10Income(IncomeCommon):
             income.invalidate_recordset(['specialty_html'])
             self.assertNotIn('Sin asignación de la venta', str(income.specialty_html))
         income.invalidate_recordset(['specialty_html'])
+        # CR-79, punto 4: margen por partida con la venta asignada.
+        if 'construction.partida' in self.env:
+            specialty = self.env['account.analytic.account'].create({
+                'name': 'Especialidad (test)', 'construction_prefix': 'ZZE',
+                'plan_id': self.env['account.analytic.plan'].create({'name': 'Esp. (test)'}).id})
+            partida = self.env['construction.partida'].create({
+                'name': 'Partida ZZ (test)', 'uom_id': self.env.ref('uom.product_uom_unit').id,
+                'specialty_account_id': specialty.id})
+
+            def shares(self, by='specialty'):
+                return {partida: 1.0} if by == 'partida' else {}
+            with patch.object(type(income), '_accrual_revenue_shares', shares):
+                rows = income._accrual_partida_rows()
+                self.assertEqual(rows[0][0], partida)
+                self.assertAlmostEqual(rows[0][1], income.income_cumulative, places=2)
+                income.invalidate_recordset(['partida_html'])
+                self.assertIn('Partida ZZ (test)', str(income.partida_html))
+            income.invalidate_recordset(['partida_html'])
+            self.assertFalse(income.partida_html)
         # Una sola cifra: la Cuenta del contrato lee el mismo costo.
         action = self.site.with_user(self.accountant).action_construction_accrual_sheet()
         sheet = self.env[action['res_model']].browse(action['res_id'])

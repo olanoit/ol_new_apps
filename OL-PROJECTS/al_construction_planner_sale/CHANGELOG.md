@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.3 — 01/12/2026
+
+- CR-79: la parte del precio asignado también se da por partida del catálogo (la usa el margen por partida del cierre de ingresos); prueba del cambio cobrable como línea de precio con su origen.
+
 ## 20261201.2 — 01/12/2026
 
 - CR-79: la línea de precio del contrato guarda la descripción sin el ítem delante, para que «Sugerir por descripción» encuentre la partida en los presupuestos importados.

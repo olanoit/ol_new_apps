@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.2 — 01/12/2026
+
+- CR-79: pestaña «Por partida» del cierre de ingresos con ingreso, costo devengado acumulado y margen por partida del catálogo cuando la venta está asignada y confirmada.
+
 ## 20261201.1 — 01/12/2026
 
 - Paquete 10, CR-79: «Por especialidad» del cierre de ingresos muestra ingreso y margen cuando la venta está asignada a partidas y confirmada.

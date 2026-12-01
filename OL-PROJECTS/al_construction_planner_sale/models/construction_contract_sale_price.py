@@ -168,10 +168,11 @@ class ConstructionContractSaleAllocation(models.Model):
         return {'type': 'ir.actions.client', 'tag': 'soft_reload'}
 
     @api.model
-    def _construction_revenue_shares(self, project):
+    def _construction_revenue_shares(self, project, by='specialty'):
         """{cuenta de la especialidad: parte del precio} de la venta asignada
-        y confirmada de la obra (CR-79, punto 4); vacío sin asignación
-        confirmada. La usa el cierre de ingresos, pestaña «Por especialidad»."""
+        y confirmada de la obra (CR-79, punto 4); con ``by='partida'``,
+        {partida del catálogo: parte}. Vacío sin asignación confirmada. La usa
+        el cierre de ingresos («Por especialidad» y «Por partida»)."""
         # sudo: el cierre de ingresos lee el reparto aunque el contador no
         # administre contratos.
         contracts_sudo = self.env['construction.contract'].sudo().search(
@@ -179,7 +180,9 @@ class ConstructionContractSaleAllocation(models.Model):
              ('sale_allocation_state', '=', 'confirmed')])
         amounts = defaultdict(float)
         for allocation_sudo in contracts_sudo.sale_allocation_ids:
-            amounts[allocation_sudo.specialty_account_id] += allocation_sudo.amount
+            key = allocation_sudo.partida_id if by == 'partida' \
+                else allocation_sudo.specialty_account_id
+            amounts[key] += allocation_sudo.amount
         total = sum(amounts.values())
         if not total:
             return {}
