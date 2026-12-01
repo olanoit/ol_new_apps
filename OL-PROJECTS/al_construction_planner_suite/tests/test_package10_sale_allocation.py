@@ -147,6 +147,33 @@ class TestPackage10SaleAllocation(TestPackage10CatalogSale, HttpCase):
             Allocation.action_confirm_allocation()
         self.assertIn('Suma alzada del piso 3', str(error.exception))
 
+    def test_billable_change_adds_price_line(self):
+        """Punto 1: el cambio cobrable se suma al contrato como línea de
+        precio con su origen, sin perder el reparto ya hecho."""
+        self._send(self._rows()[:1])
+        self.order.action_confirm()
+        contract = self._contract()
+        before = len(contract.sale_price_line_ids)
+        self.env.company.construction_change_product_id = self.product
+        task = self.env['project.task'].create({'name': 'Nivel ZZ10 (test)',
+                                                'project_id': self.project.id})
+        change = self.env['construction.change.order'].create({
+            'project_id': self.project.id, 'kind': 'additional',
+            'reason': 'Pedido del cliente (test)',
+            'line_ids': [(0, 0, {
+                'task_id': task.id, 'resource_type': 'material', 'product_id': self.product.id,
+                'qty': 2, 'price_unit': 50.0, 'sale_price_unit': 80.0})]})
+        line = change._construction_add_sale_line()
+        self.assertTrue(line)
+        price = contract.sale_price_line_ids.filtered(lambda p: p.sale_line_id == line)
+        self.assertEqual(len(contract.sale_price_line_ids), before + 1)
+        self.assertEqual(price.origin, change.name)
+        self.assertAlmostEqual(price.amount, change.amount_sale, places=2)
+        self.assertEqual(price.allocated_pct, 0.0)
+        self.assertEqual(contract.sale_allocation_state, 'pending')
+        first = contract.sale_price_line_ids.filtered(lambda p: p.item == '02.01')
+        self.assertEqual(first.allocated_pct, 100.0)
+
     def test_tour_allocation(self):
         """Pantalla: el presupuestador abre el contrato, pulsa «Asignar a
         partidas», «Sugerir por descripción» y «Confirmar asignación»."""

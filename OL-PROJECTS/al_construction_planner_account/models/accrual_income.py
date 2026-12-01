@@ -70,6 +70,10 @@ class ConstructionAccrualIncome(models.Model):
     cost_budget = fields.Monetary(string='Presupuesto de costo (BAC)', readonly=True)
     cost_read_date = fields.Datetime(string='Costo leído el', readonly=True)
     can_review = fields.Boolean(compute='_compute_can_review')
+    partida_html = fields.Html(
+        string='Por partida', compute='_compute_partida_html', sanitize=False,
+        help='Ingreso, costo y margen por partida del catálogo con la venta asignada a '
+             'partidas (paquete 10, CR-79).')
     specialty_html = fields.Html(
         string='Por especialidad', compute='_compute_specialty_html', sanitize=False,
         help='Costo devengado acumulado y del periodo por especialidad, desde la analítica '
@@ -314,14 +318,83 @@ class ConstructionAccrualIncome(models.Model):
                          difference, 0.0, 0.0 if shares else None))
         return rows
 
-    def _accrual_revenue_shares(self):
-        """{cuenta de la especialidad: parte del precio} de la venta asignada
-        a partidas; vacío sin el puente de ventas o sin asignación confirmada."""
+    def _accrual_revenue_shares(self, by='specialty'):
+        """{cuenta de la especialidad (o partida): parte del precio} de la
+        venta asignada a partidas; vacío sin el puente de ventas o sin
+        asignación confirmada."""
         self.ensure_one()
         Allocation = self.env.get('construction.contract.sale.allocation')
         if Allocation is None:
             return {}
-        return Allocation._construction_revenue_shares(self.project_id)
+        return Allocation._construction_revenue_shares(self.project_id, by=by)
+
+    def _accrual_partida_rows(self):
+        """[(partida, ingreso, costo acumulado)] de la obra al corte (CR-79,
+        punto 4: margen por partida). El ingreso es el acumulado de la obra en
+        la proporción del precio asignado a cada partida; el costo, el de los
+        apuntes con la cuenta de la partida del catálogo (plan del nivel
+        «Partida»). Vacío sin asignación confirmada."""
+        self.ensure_one()
+        shares = self._accrual_revenue_shares(by='partida')
+        if not shares:
+            return []
+        project_sudo = self.project_id.sudo()
+        costs = {}
+        Partida = self.env.get('construction.partida')
+        plan = Partida._construction_catalog_plan('partida', self.company_id) \
+            if Partida is not None else False
+        if plan and project_sudo.account_id:
+            from .accrual_cost_period import INCOME_ENTRY_DOMAIN
+            column = plan._column_name()
+            # sudo: el costo por partida se lee de la contabilidad.
+            Line_sudo = self.env['account.analytic.line'].sudo()
+            domain = list(project_sudo._construction_analytic_domain(
+                ('expense', 'expense_direct_cost', 'expense_depreciation'), None,
+                self.cutoff_date)) + ['!'] + INCOME_ENTRY_DOMAIN
+            costs = {account: -(amount or 0.0) for account, amount in
+                     Line_sudo._read_group(domain, [column], ['amount:sum']) if account}
+        rows = []
+        for partida, share in sorted(shares.items(), key=lambda i: i[0].code or ''):
+            income = self.currency_id.round(self.income_cumulative * share)
+            cost = costs.get(partida.sudo().analytic_account_id, 0.0) if plan else None
+            rows.append((partida, income, cost))
+        return rows
+
+    @api.depends('income_cumulative', 'cutoff_date', 'project_id')
+    def _compute_partida_html(self):
+        """Pestaña «Por partida» (CR-79, punto 4): ingreso, costo y margen por
+        partida del catálogo con la venta asignada y confirmada."""
+        from markupsafe import Markup
+        for record in self:
+            rows = record._accrual_partida_rows() if record.id else []
+            if not rows:
+                record.partida_html = False
+                continue
+            fmt = record.currency_id.format
+            no_plan = self.env._('Sin plan de partida')
+
+            def cost_cells(income, cost):
+                if cost is None:
+                    return Markup('<td class="text-muted">%s</td><td class="text-muted">%s</td>') % (
+                        no_plan, no_plan)
+                return Markup('<td class="text-end">%s</td><td class="text-end">%s</td>') % (
+                    fmt(cost), fmt(income - cost))
+            body = Markup('').join(Markup(
+                '<tr><td>%s</td><td>%s</td><td class="text-end">%s</td>%s</tr>') % (
+                partida.code or '', partida.name, fmt(income), cost_cells(income, cost))
+                for partida, income, cost in rows)
+            has_cost = rows[0][2] is not None
+            income_total = sum(r[1] for r in rows)
+            cost_total = sum(r[2] or 0.0 for r in rows)
+            total = Markup('<tr class="fw-bold"><td></td><td>%s</td><td class="text-end">%s</td>%s</tr>') % (
+                self.env._('Total'), fmt(income_total),
+                cost_cells(income_total, cost_total if has_cost else None))
+            record.partida_html = Markup(
+                '<table class="table table-sm"><thead><tr><th>%s</th><th>%s</th>'
+                '<th class="text-end">%s</th><th class="text-end">%s</th>'
+                '<th class="text-end">%s</th></tr></thead><tbody>%s%s</tbody></table>') % (
+                self.env._('Código'), self.env._('Partida'), self.env._('Ingreso'),
+                self.env._('Costo devengado acumulado'), self.env._('Margen'), body, total)
 
     @api.depends('cost_cumulative', 'income_cumulative', 'cutoff_date', 'project_id')
     def _compute_specialty_html(self):

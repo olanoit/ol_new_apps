@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261201.3'
+  fecha: 01/12/2026
+  cambios:
+  - 'CR-79: la parte del precio asignado también se da por partida del catálogo (la usa el margen por partida del cierre de ingresos); prueba del cambio cobrable como línea de precio con su origen.'
 - version: '20261201.2'
   fecha: 01/12/2026
   cambios:

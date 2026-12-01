@@ -426,7 +426,11 @@ Vive en el puente de ventas (`al_construction_planner_sale`,
   margen contra el costo devengado. El ingreso NIIF de la obra no depende del
   reparto.
 
-Pendiente de esta entrega: el margen por partida (hoy la lista del reparto se
-agrupa por partida y especialidad, sin el costo al lado), la marca «Fuera de la
-venta» de las partidas agregadas en la hoja de planificación y la prueba
-automática del cambio cobrable como línea con origen.
+- **Margen por partida.** Pestaña «Por partida» del cierre de ingresos: el
+  ingreso acumulado en la proporción del precio asignado a cada partida, el
+  costo devengado acumulado de los apuntes con la cuenta de la partida (plan
+  del nivel «Partida» de la plantilla de la compañía) y el margen. Sin ese plan,
+  el costo dice «Sin plan de partida».
+
+Pendiente de esta entrega: la marca «Fuera de la venta» de las partidas
+agregadas en la hoja de planificación.
