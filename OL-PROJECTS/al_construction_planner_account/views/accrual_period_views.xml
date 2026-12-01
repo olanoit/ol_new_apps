@@ -77,10 +77,10 @@
                             </field>
                         </page>
                         <page string="Estado por obra" name="sites">
-                            <field name="site_status_ids" nolabel="1">
+                            <field name="site_status_ids" nolabel="1" class="o_accrual_site_status">
                                 <!-- Paquete 10, CR-95, d: punto de color con texto corto y
                                      un botón por celda que abre el paso de esa obra. -->
-                                <list create="0" delete="0" class="o_accrual_site_status">
+                                <list create="0" delete="0">
                                     <field name="project_id"/>
                                     <field name="tareo_label" string="Tareo" widget="badge" decoration-success="tareo_state == 'approved'" decoration-warning="tareo_state == 'calculated'" decoration-muted="tareo_state == 'none'"/>
                                     <button name="action_open_tareo" type="object" icon="fa-external-link" title="Abrir el tareo de la obra" invisible="tareo_state == 'none'"/>
@@ -90,7 +90,7 @@
                                     <button name="action_open_contracts" type="object" icon="fa-external-link" title="Abrir las contratas de la obra" invisible="contracts_state == 'none'"/>
                                     <field name="progress_label" string="Avance" widget="badge" decoration-success="progress_state == 'approved'" decoration-warning="progress_state == 'calculated'" decoration-muted="progress_state == 'none'"/>
                                     <button name="action_open_progress" type="object" icon="fa-external-link" title="Abrir el avance al corte de la obra" invisible="not progress_id"/>
-                                    <field name="income_state" string="Cierre de ingresos" widget="badge" decoration-success="income_state == 'posted'" decoration-muted="income_state != 'posted'"/>
+                                    <field name="income_state" string="Ingresos" widget="badge" decoration-success="income_state == 'posted'" decoration-muted="income_state != 'posted'"/>
                                     <button name="action_open_income" type="object" icon="fa-external-link" title="Abrir el cierre de ingresos de la obra"/>
                                     <field name="tareo_state" column_invisible="1"/>
                                     <field name="consumption_state" column_invisible="1"/>

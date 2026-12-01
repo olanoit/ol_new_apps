@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261130.9'
+  fecha: 01/12/2026
+  cambios:
+  - '«Estado por obra» con textos cortos y la columna «Ingresos»; el estilo de las listas del cierre de costos y del estado por obra ya se aplica dentro de la ficha.'
 - version: '20261130.8'
   fecha: 01/12/2026
   cambios:

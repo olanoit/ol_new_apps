@@ -28,6 +28,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
   `al_construction_portal` y `al_hr_pe_attendance`. Licencia LGPL-3.
 novedades:
+- version: '20261130.4'
+  fecha: 01/12/2026
+  cambios:
+  - 'Texto corto en «Estado por obra»: «Calculado · …» en lugar de «Calculado por el sistema · …».'
 - version: '20261130.3'
   fecha: 01/12/2026
   cambios:
