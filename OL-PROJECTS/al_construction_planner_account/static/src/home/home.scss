@@ -102,7 +102,11 @@ $accrual-amber: #F5B942;
     tr > :nth-last-child(2) { right: 80px; }
     tr > :nth-last-child(3) { right: 200px; }
     // La fila de totales no tiene la celda del botón.
-    tfoot tr > :nth-last-child(1) { right: 80px; width: auto !important; min-width: 0; }
+    tfoot tr > :nth-last-child(1) {
+        right: 80px; width: auto !important; min-width: 0;
+        // Tapa el hueco de la columna del botón.
+        box-shadow: 80px 0 0 var(--o-view-background-color, #fff);
+    }
     tfoot tr > :nth-last-child(2) { right: 200px; }
     tfoot tr > :nth-last-child(3) { position: static !important; }
 }
