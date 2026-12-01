@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261130.4'
+  fecha: 30/11/2026
+  cambios:
+  - 'El envío de la hoja de planificación crea las subpartidas de la obra: una tarea por fila debajo de su partida, con su ítem, su metrado y el análisis de precios unitarios de la partida; el costo de la partida sale de sus subpartidas. La revisión avisa si el metrado de las subpartidas no suma el de la partida.'
 - version: '20261130.3'
   fecha: 30/11/2026
   cambios:

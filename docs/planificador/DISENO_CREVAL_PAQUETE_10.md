@@ -314,7 +314,8 @@ Diferencias y pendientes que la revisión encontró y siguen abiertos:
 
 | Punto | Pendiente |
 |---|---|
-| CR-84, 8 y 11 | Hoja de presupuesto: «Insertar fila», actualizar las filas propuestas con «Traer de Odoo», análisis base y colores. Hoja de planificación completa |
+| CR-84, 8 | Hoja de presupuesto: «Insertar fila», actualizar las filas propuestas con «Traer de Odoo», análisis base y colores |
+| CR-84, 11.1 y 11.5 | Hoja de planificación: bloquear en la hoja los niveles que bajan de la venta y agregar con la lista una partida «Fuera de la venta» (hoy la fila se marca así, pero el envío no la crea) |
 | CR-84, 9 | La parecida se acepta con un aviso al enviar; no hay paso propio para confirmarla una por una |
 | CR-84, 14 | La plantilla 5 agrega las columnas del catálogo a toda hoja de presupuesto nueva, también con la función apagada (quedan vacías) |
 | CR-84, 7 | Unir una partida ya aprobada mueve tareas y líneas de venta, no la analítica de planes y apuntes; «Separar como partida» no devuelve lo que la unión movió |
@@ -342,3 +343,29 @@ Diferencias y pendientes que la revisión encontró y siguen abiertos:
 | CR-97 | `671d447c` | Faltan capturas del paquete 9 y recorrido del portal | `test_cost_closing`, `test_package10_income` |
 | CR-95 | — | Por hacer (entrega 4) | — |
 | CR-79 | — | Por hacer (entrega 5) | — |
+
+## 12. Subpartidas de la obra en la hoja de planificación (CR-84, punto 11)
+
+- **Hoja**: «Insertar subpartida» (clic derecho en la celda o en la fila, y
+  Planificación de obra › Insertar subpartida) inserta debajo de la partida
+  una fila con el ítem siguiente («02.01.01», «02.01.02»…) y las fórmulas de
+  la fila, y la fila correspondiente en CONTROL. PLAN suma tres columnas
+  calculadas: «Partida madre», «Origen» (Venta, Obra o Fuera de la venta) y
+  «Partida del catálogo» (la de la partida o la de su madre). El ítem se
+  escribe como texto, para que «01.01.01» no se lea como fecha.
+- **CONTROL**: la fila de una subpartida dice «Subpartida»; la de su partida
+  avisa «Las subpartidas suman 300.00 de 340.00 m2» cuando no cuadran (el
+  metrado de la partida es el de obra o, si está vacío, el vendido).
+- **Envío** (`_apply_subpartidas`): cada fila de PLAN que no está en
+  PRESUPUESTO y cuelga de una partida vendida crea (o actualiza, por su ítem)
+  una tarea hija en el nivel siguiente de la plantilla, con el metrado, la
+  modalidad y las fechas de la fila y el análisis de precios unitarios de la
+  partida. La partida deja de generar líneas propias y pierde su receta en la
+  tarea (la línea de venta conserva el análisis vendido): su costo es el de
+  sus subpartidas. La subpartida no está en el catálogo: en «Mixto» tiene su
+  cuenta por obra en su nivel y, por la ruta, la de su partida.
+- La partida madre se calcula con `SUBSTITUTE` y `FIND`: `TEXTAFTER` con
+  índice negativo no devuelve el último tramo de un ítem con ceros («01»).
+- Pruebas: `test_package10_subpartidas` (servidor, criterio 7) y el recorrido
+  `al_construction_plan_subpartida` (navegador: insertar dos subpartidas,
+  filas de CONTROL, aviso con 60 + 30 de 100 y sin aviso con 60 + 40).

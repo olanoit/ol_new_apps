@@ -292,6 +292,11 @@ FOOTER_ROLES = [('overhead', 'Gastos generales %'), ('contingency', 'Imprevistos
                 ('profit', 'Utilidad %'), ('discount', 'Descuento %')]
 PLAN_COLUMNS = ['Ítem', 'Partida', 'Modalidad final', 'Contratista sugerido', 'Inicio', 'Fin',
                 'Frente o ambiente']
+# Paquete 10, CR-84, punto 11: columnas calculadas de PLAN para las
+# subpartidas de la obra (las lee el complemento «Insertar subpartida»).
+PLAN_MOTHER_HEADER = 'Partida madre (calc.)'
+PLAN_ORIGIN_HEADER = 'Origen (calc.)'
+PLAN_CATALOG_HEADER = 'Partida del catálogo (calc.)'
 LISTS = {
     'Tipo de insumo': ['Material', 'Mano de obra', 'Equipo', 'Subcontrato', 'Herramienta %MO',
                        'Servicio'],
@@ -1006,6 +1011,27 @@ class ProjectProject(models.Model):
             ('Metrado de obra', None, DATA_STYLE),
             ('Estado (calc.)', None, CALC_STYLE),
         ]
+        # Paquete 10 de CREVAL, CR-84, punto 11: la partida madre de una
+        # subpartida de la obra («02.01» de «02.01.01»), el origen de la fila
+        # (venta, obra o fuera de la venta) y la partida del catálogo.
+        items = 'PRESUPUESTO!$%s$2:$%s$%s' % (p['item'], p['item'], last)
+        # Lo que va antes del último punto del ítem (la posición del último
+        # punto sale de sustituirlo por una marca).
+        parent = ('IFERROR(LEFT($A{r}&"",FIND("§",SUBSTITUTE($A{r}&"",".","§",'
+                  'LEN($A{r}&"")-LEN(SUBSTITUTE($A{r}&"",".",""))))-1),"")')
+        mother = _col(base + len(columns))
+        columns += [
+            (PLAN_MOTHER_HEADER, '=IF(OR($A{r}="",COUNTIF(%s,$A{r}&"")>0),"",IF(COUNTIF(%s,%s)>0,'
+             '%s,""))' % (items, items, parent, parent), CALC_STYLE),
+            (PLAN_ORIGIN_HEADER, '=IF($A{r}="","",IF(COUNTIF(%s,$A{r}&"")>0,"Venta",IF($%s{r}<>"",'
+             '"Obra","Fuera de la venta")))' % (items, mother), CALC_STYLE),
+        ]
+        if 'partida_catalog' in p:
+            columns.append((
+                PLAN_CATALOG_HEADER, '=IF($A{r}="","",IFERROR(XLOOKUP(IF($%s{r}<>"",$%s{r},'
+                '$A{r}&""),%s,PRESUPUESTO!$%s$2:$%s$%s),""))' % (
+                    mother, mother, items, p['partida_catalog'], p['partida_catalog'], last),
+                CALC_STYLE))
         letters = {header: _col(base + index) for index, (header, _f, _s) in
                    enumerate(columns)}
         sold_qty, site_qty = letters['Metrado vendido (calc.)'], letters['Metrado de obra']
@@ -1050,6 +1076,8 @@ class ProjectProject(models.Model):
         p = presupuesto_letters()
         site = _col(len(PLAN_COLUMNS) + 3)
         sold_qty = _col(len(PLAN_COLUMNS) + 1)
+        unit = _col(len(PLAN_COLUMNS))
+        mother = _col(len(PLAN_COLUMNS) + 5)
         look = lambda key: 'IFERROR(VALUE(XLOOKUP(PLAN!$A{r}&"",PRESUPUESTO!$%s$2:$%s$%s,' \
             'PRESUPUESTO!$%s$2:$%s$%s)),0)' % (p['item'], p['item'], last, p[key], p[key], last)
         threshold = (company.construction_budget_control_pct or 5.0) / 100.0
@@ -1074,11 +1102,21 @@ class ProjectProject(models.Model):
                     '{r}', str(r)).replace('{s}', site),
                 'E%s' % row: '=IF($A%s="","",D%s-C%s)' % (row, row, row),
                 'F%s' % row: '=IF(OR($A%s="",C%s=0),"",E%s/C%s)' % (row, row, row, row),
-                'G%s' % row: ('=IF($A{w}="","",IF(ABS(IFERROR(F{w},0))<0.005,"Igual",IF(F{w}<=$L$2,'
-                              '"Más de lo vendido","Supera el umbral")))').replace('{w}', str(row)),
+                # CR-84, criterio 7: la subpartida se marca, y la partida avisa
+                # si el metrado de sus subpartidas no suma el suyo.
+                'G%s' % row: (
+                    '=IF($A{w}="","",IF(PLAN!${m}{r}<>"","Subpartida",IF(AND(COUNTIF({mr},$A{w})>0,'
+                    'ABS(SUMIF({mr},$A{w},{sr})-{qty})>0.005),"Las subpartidas suman "&TEXT(SUMIF('
+                    '{mr},$A{w},{sr}),"0.00")&" de "&TEXT({qty},"0.00")&" "&PLAN!${u}{r},'
+                    'IF(ABS(IFERROR(F{w},0))<0.005,"Igual",IF(F{w}<=$L$2,'
+                    '"Más de lo vendido","Supera el umbral")))))').replace(
+                    '{qty}', 'IFERROR(VALUE(IF(PLAN!${s}{r}="",PLAN!${v}{r},PLAN!${s}{r})),0)'
+                ).replace('{mr}', 'PLAN!${m}$2:${m}$%s' % last).replace(
+                    '{sr}', 'PLAN!${s}$2:${s}$%s' % last).replace('{w}', str(row)).replace(
+                    '{r}', str(r)).replace('{s}', site).replace('{v}', sold_qty).replace(
+                    '{m}', mother).replace('{u}', unit),
                 'I%s' % row: '=IF(OR($A%s="",H%s=""),"",D%s-H%s)' % (row, row, row, row),
             })
-        del sold_qty
         return {
             'id': 'sheet_control_budget', 'name': 'CONTROL', 'colNumber': 12,
             'rowNumber': last + 10, 'cells': cells, 'styles': styles,
@@ -1089,7 +1127,8 @@ class ProjectProject(models.Model):
             'conditionalFormats': [{
                 'id': 'control_over', 'ranges': ['G3:G%s' % (last + 1)], 'stopIfTrue': False,
                 'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
-                         'values': ['=G3="Supera el umbral"'], 'style': {'fillColor': '#F6E1E4'}}}],
+                         'values': ['=OR(G3="Supera el umbral",LEFT(G3,15)="Las subpartidas")'],
+                         'style': {'fillColor': '#F6E1E4'}}}],
         }
 
     @api.model
@@ -1549,7 +1588,7 @@ class ProjectProject(models.Model):
                     plan_cells['%s%s' % (_col(i), number)] = cell_text(value)
         plan_styles = {'%s1' % _col(i): DATA_STYLE for i in range(len(PLAN_COLUMNS))}
         plan_conditional = self._construction_plan_columns(plan_cells, plan_styles, last, company)
-        sheets.append({'id': 'sheet_plan', 'name': 'PLAN', 'colNumber': 14,
+        sheets.append({'id': 'sheet_plan', 'name': 'PLAN', 'colNumber': 18,
                        'rowNumber': rows + 50, 'cells': plan_cells,
                        'styles': plan_styles, 'conditionalFormats': plan_conditional,
                        # El ítem como texto: «01.01» no se vuelve 1.01 y se

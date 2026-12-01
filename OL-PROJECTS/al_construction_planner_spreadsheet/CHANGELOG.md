@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.2 — 30/11/2026
+
+- Hoja de planificación de obra (paquete 10, CR-84): «Insertar subpartida» con clic derecho y en el menú «Planificación de obra» deja debajo de la partida una fila con su ítem («02.01.01») y sus fórmulas; PLAN muestra la partida madre, el origen de cada fila (Venta, Obra o Fuera de la venta) y la partida del catálogo; CONTROL avisa cuando el metrado de las subpartidas no suma el de la partida.
+
 ## 20261130.1 — 30/11/2026
 
 - Hoja de presupuesto, plantilla 5 (paquete 10, CR-84): columnas «Partida (catálogo): escriba el nombre», «Descripción para el cliente», «Código (catálogo)» y «Guardar como alias», con la lista de partidas y alias del catálogo en LISTAS que renueva «Traer de Odoo»; al elegir, la hoja llena especialidad, sub-especialidad y unidad. «Traer la venta» espera a que se resuelvan las partidas propuestas.
