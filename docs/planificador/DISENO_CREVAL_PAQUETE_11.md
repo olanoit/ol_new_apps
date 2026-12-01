@@ -75,7 +75,7 @@ ajustadas). Por pedido del usuario no se corrió la regresión completa.
 | Punto | Diferencia | Motivo |
 |---|---|---|
 | Pruebas | No se comprobó que el criterio 2 falle con el commit `6c7c64a` | Pedido del usuario: sin regresión; la prueba nueva cubre el caso 4 |
-| Capturas | Las capturas por criterio en `creval_dev_1` las toma el usuario al validar | Validación del usuario |
+| Capturas | Tomadas el 01-dic en `creval_dev_1` (201 a 216, en `~/capturas_paquete_11`), con el vendedor «Vendedor P11 (PRUEBA ALTA)» (solo Ventas) y un usuario de revisión. Ventas de prueba S00042 a S00050 | — |
 | Registro de la suite | Solo de las 12 pruebas del paquete | Sin regresión completa |
 | CR-100, decisión | Las obras archivadas no cuentan para la unicidad | Propuesta [P] del requerimiento, aceptada el 01-dic |
 
