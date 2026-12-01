@@ -85,26 +85,26 @@ $accrual-amber: #F5B942;
     // la hoja de estilos.
     th[data-name="project_id"] { width: 220px !important; min-width: 220px; }
     td[name="project_id"] { white-space: normal !important; }
-    td[name="amount_total"], th[data-name="amount_total"],
-    td[name="amount_calculated"], th[data-name="amount_calculated"] {
-        position: sticky;
-        background-color: var(--o-view-background-color, #fff);
-        z-index: 1;
-    }
     th[data-name="amount_total"], th[data-name="amount_calculated"] {
         width: 120px !important;
         min-width: 120px;
         max-width: 120px;
     }
-    td[name="amount_calculated"], th[data-name="amount_calculated"] { right: 0; }
-    td[name="amount_total"], th[data-name="amount_total"] { right: 120px; }
-    tfoot td:nth-last-child(1), tfoot td:nth-last-child(2) {
-        position: sticky;
-        background-color: var(--o-view-background-color, #fff);
+    // «Total» y «Calculado por el sistema»: las dos últimas celdas de cada
+    // fila (encabezado, cuerpo y totales), fijas a la derecha.
+    tr > :nth-last-child(1), tr > :nth-last-child(2) {
+        position: sticky !important;
+        background-color: var(--o-view-background-color, #fff) !important;
+        z-index: 2;
     }
-    tfoot td:nth-last-child(1) { right: 0; }
-    tfoot td:nth-last-child(2) { right: 120px; }
+    tr > :nth-last-child(1) { right: 0; }
+    tr > :nth-last-child(2) { right: 120px; }
 }
 
-// CR-95, d: los botones de «Estado por obra» van pegados a su celda.
-.o_accrual_site_status .o_list_button { padding-left: 0 !important; }
+// CR-95, d: los botones de «Estado por obra» van pegados a su celda y la
+// etiqueta se lee completa («Calculado al 30/11»).
+.o_accrual_site_status {
+    .o_list_button { padding-left: 0 !important; }
+    th[data-name$="_label"], th[data-name="income_state"] { width: 150px !important; }
+    td.o_badge_cell .badge { max-width: none; }
+}
