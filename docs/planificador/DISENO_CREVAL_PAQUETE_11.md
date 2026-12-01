@@ -91,6 +91,11 @@ entregado» (manual); archivados los servicios de prueba «Obra (PRUEBA ALTA)» 
 «Partida (PRUEBA ALTA)». Decisión aceptada: las obras archivadas no cuentan
 para la unicidad del código.
 
+Producción (`creval_main_1`), 01-dic-2026: módulos actualizados (núcleo
+20261201.3, venta 20261201.10, hoja 20261201.4) y «Partida de presupuesto»
+configurada igual (antes facturaba «según lo pedido»). `al_sale_approval` no
+está instalado allí: el aviso del código sale al confirmar.
+
 ## 7. Tabla final por código
 
 | Código | Commit | Versión | Pruebas | Diferencias |
