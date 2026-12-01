@@ -37,8 +37,36 @@ class ConstructionLevelTemplateLine(models.Model):
              'con código «obra-código de la tarea».')
 
 
+    # Paquete 10, CR-73, punto 6: la plantilla guarda en su historial los
+    # cambios de la analítica de sus niveles.
+    _TRACKED_ANALYTIC = ('analytic_plan_id', 'analytic_mode', 'construction_catalog_role')
+
+    def write(self, vals):
+        tracked = [name for name in self._TRACKED_ANALYTIC if name in vals and name in self._fields]
+        before = {line: {name: line[name] for name in tracked} for line in self} if tracked else {}
+        res = super().write(vals)
+        for line, old in before.items():
+            changes = []
+            for name in tracked:
+                field = line._fields[name]
+                new = line[name]
+                if old[name] == new:
+                    continue
+                def label(value, field=field, line=line):
+                    if field.type == 'selection':
+                        return dict(field._description_selection(line.env)).get(value, value or '—')
+                    return value.display_name if value else '—'
+                changes.append('%s: %s → %s' % (field.string, label(old[name]), label(new)))
+            if changes and line.template_id:
+                # sudo: el historial de la plantilla lo escribe el sistema.
+                line.template_id.sudo().message_post(body=line.env._(
+                    'Nivel %(level)s: %(changes)s', level=line.name, changes='; '.join(changes)))
+        return res
+
+
 class ConstructionLevelTemplate(models.Model):
-    _inherit = 'construction.level.template'
+    _name = 'construction.level.template'
+    _inherit = ['construction.level.template', 'mail.thread']
 
     def action_construction_apply_analytics(self):
         """Aplica la analítica por nivel a las obras ya cargadas con estas

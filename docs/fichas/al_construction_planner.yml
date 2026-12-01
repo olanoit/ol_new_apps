@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261201.3'
+  fecha: 01/12/2026
+  cambios:
+  - 'CR-73, punto 6: la plantilla de niveles tiene historial; los cambios del plan analítico, el modo y el nivel del catálogo de cada nivel quedan registrados, junto al mensaje del paso al catálogo.'
 - version: '20261201.2'
   fecha: 01/12/2026
   cambios:
