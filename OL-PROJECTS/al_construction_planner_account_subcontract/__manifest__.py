@@ -22,7 +22,7 @@ orden de compra.
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_account_subcontract/static/description/icon.png',
-    'version': '20261130.1',
+    'version': '20261130.2',
     'license': 'LGPL-3',
     'depends': ['al_construction_planner_account', 'al_construction_planner_subcontract'],
     'data': [

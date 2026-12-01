@@ -55,7 +55,7 @@ class ConstructionAccrualPeriod(models.Model):
             values.update(consumption_state='approved', consumption_label=self.env._('Aprobado'))
         else:
             values.update(consumption_state='calculated', consumption_label=self.env._(
-                'Calculado por el sistema · %s', dict(report._fields['state'].selection)[
+                'Calculado · %s', dict(report._fields['state'].selection)[
                     report.state].lower()))
         return values
 

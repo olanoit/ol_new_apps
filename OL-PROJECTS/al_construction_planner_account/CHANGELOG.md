@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.9 — 01/12/2026
+
+- «Estado por obra» con textos cortos y la columna «Ingresos»; el estilo de las listas del cierre de costos y del estado por obra ya se aplica dentro de la ficha.
+
 ## 20261130.8 — 01/12/2026
 
 - Usabilidad (paquete 10, CR-95): en el Inicio, los contadores de «Por hacer» se ven completos y «Devengado, facturado y cobrado» va en líneas acumuladas por periodo.

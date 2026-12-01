@@ -62,7 +62,8 @@ $accrual-amber: #F5B942;
 // cifras) y «Devengado, facturado y cobrado» va en líneas acumuladas.
 .o_accrual_home {
     .o_accrual_todo_label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .o_accrual_count { flex-shrink: 0; white-space: nowrap; min-width: 2.2rem; margin-left: 0.5rem; }
+    .o_accrual_count { flex-shrink: 0; white-space: nowrap; min-width: 2.2rem; margin-left: 0.5rem;
+                       align-self: flex-start; line-height: 1.4; }
     .o_accrual_lines { height: 130px; }
     .o_accrual_axis { stroke: $o-gray-300; stroke-width: 1; }
     .o_accrual_polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
