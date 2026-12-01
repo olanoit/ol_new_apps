@@ -25,6 +25,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account` y
   `al_construction_planner_subcontract`. Licencia LGPL-3.
 novedades:
+- version: '20261130.3'
+  fecha: 01/12/2026
+  cambios:
+  - 'En el devengo de contratas, la pestaña «Asientos» solo la ve quien tiene Contabilidad: sin ella, la ficha ya no da error de acceso a quien no la tiene.'
 - version: '20261130.2'
   fecha: 01/12/2026
   cambios:
