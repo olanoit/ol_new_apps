@@ -282,6 +282,16 @@ class TestPackage10IncomeTour(AccrualFixture, HttpCase):
         super().setUpClass()
         cls._accrual_setup()
 
+    def test_tour_settings_block(self):
+        """CR-95, i: el menú «Parámetros del cierre» abre el bloque del
+        cierre del devengado."""
+        action = self.env.ref(
+            'al_construction_planner_account.action_construction_accrual_settings_block')
+        menu = self.env.ref('al_construction_planner_account.menu_accrual_settings')
+        self.assertEqual(menu.action, action)
+        self.start_tour(action.url, 'al_construction_planner_account_settings_block',
+                        login='admin')
+
     def test_tour_contract_account_cost(self):
         site, partidas = self._make_site('ZZ-COSTO (test)', [('Tabique', 1000.0, 10.0)],
                                          overhead=200.0)

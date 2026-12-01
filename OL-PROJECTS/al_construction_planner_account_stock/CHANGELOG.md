@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_stock.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.5 — 01/12/2026
+
+- «Estado por obra»: «Calculado al 30/11».
+
 ## 20261130.4 — 01/12/2026
 
 - Texto corto en «Estado por obra»: «Calculado · …» en lugar de «Calculado por el sistema · …».

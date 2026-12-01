@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261130.11'
+  fecha: 01/12/2026
+  cambios:
+  - 'En el cierre de costos, la columna de la obra mide 220 px y «Total» y «Calculado» quedan fijos sin solaparse; recorrido de pantalla de «Parámetros del cierre».'
 - version: '20261130.10'
   fecha: 01/12/2026
   cambios:
