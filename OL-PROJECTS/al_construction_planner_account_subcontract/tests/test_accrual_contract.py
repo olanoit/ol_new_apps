@@ -4,6 +4,8 @@ derechos de administrador. Datos ficticios sobre la obra de demostración del
 puente de contratas (tabique a S/ 38.20 el m²)."""
 from datetime import date
 
+from freezegun import freeze_time
+
 from odoo import Command
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import new_test_user, tagged
@@ -78,6 +80,9 @@ class TestAccrualContract(ContractTermsCommon):
         wall = accrual.line_ids.filtered(lambda l: l.task_id == self.partida)
         return order, settlement, period, accrual, wall
 
+    # La reversión del 01/12 queda programada: la prueba no depende del día
+    # en que se corre.
+    @freeze_time('2026-11-30')
     def test_cr78_valuation_plus_later_progress(self):
         _order, _settlement, period, accrual, wall = self._setup_order()
         self.assertAlmostEqual(wall.amount_valued, 340 * PRICE, places=2)

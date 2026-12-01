@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_subcontract.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.1 — 01/12/2026
+
+- «Estado por obra» abre el devengo de contratas de la obra del periodo (paquete 10, CR-95).
+
 ## 20261129.2 — 29/11/2026
 
 - Las contratas llegan al cierre de costos del mes, con el avance posterior como calculado.

@@ -13,6 +13,7 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { formatFloat } from "@web/core/utils/numbers";
 import { formatDate, deserializeDate } from "@web/core/l10n/dates";
+import { _t } from "@web/core/l10n/translation";
 
 const HOME = "construction.accrual.home";
 
@@ -43,10 +44,35 @@ export class ConstructionAccrualHome extends Component {
         return Math.max(2, Math.round((120 * total(col)) / max));
     }
 
-    lineWidth(value) {
+    /** Series de «Devengado, facturado y cobrado» (paquete 10, CR-95, b). */
+    get billingSeries() {
+        return [
+            { key: "income", label: _t("Devengado") },
+            { key: "invoiced", label: _t("Facturado") },
+            { key: "collected", label: _t("Cobrado") },
+        ];
+    }
+
+    /** Puntos de la serie en el lienzo de 300 × 120 (un periodo: al centro). */
+    billingDots(key) {
         const rows = this.state.data.charts.billing || [];
         const max = Math.max(1, ...rows.map((r) => Math.max(r.income || 0, r.invoiced || 0, r.collected || 0)));
-        return Math.round((60 * (value || 0)) / max);
+        const step = rows.length > 1 ? 280 / (rows.length - 1) : 0;
+        return rows.map((row, index) => ({
+            x: Math.round(rows.length > 1 ? 10 + index * step : 150),
+            y: Math.round(118 - (108 * (row[key] || 0)) / max),
+            value: row[key] || 0,
+            label: row.label,
+        }));
+    }
+
+    billingPoints(key) {
+        return this.billingDots(key).map((dot) => `${dot.x},${dot.y}`).join(" ");
+    }
+
+    billingLast(key) {
+        const rows = this.state.data.charts.billing || [];
+        return rows.length ? rows[rows.length - 1][key] || 0 : 0;
     }
 
     async load() {

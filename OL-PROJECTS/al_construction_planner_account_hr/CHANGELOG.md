@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_hr.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.3 — 01/12/2026
+
+- «Estado por obra» abre los tareos de la obra del periodo; «Porcentaje fijo por obra» explica qué pasa sin filas (paquete 10, CR-95).
+
 ## 20261130.2 — 30/11/2026
 
 - En la tabla «Por persona» del tareo, el nombre largo de la persona se corta con «…» y ya no tapa los primeros días.

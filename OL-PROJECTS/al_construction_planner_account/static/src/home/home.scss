@@ -57,3 +57,42 @@ $accrual-amber: #F5B942;
     }
     .o_accrual_origin { background-color: rgba($accrual-amber, 0.25); color: inherit; }
 }
+
+// Paquete 10, CR-95: el contador de «Por hacer» se ve completo (hasta cinco
+// cifras) y «Devengado, facturado y cobrado» va en líneas acumuladas.
+.o_accrual_home {
+    .o_accrual_todo_label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .o_accrual_count { flex-shrink: 0; white-space: nowrap; min-width: 2.2rem; margin-left: 0.5rem; }
+    .o_accrual_lines { height: 130px; }
+    .o_accrual_axis { stroke: $o-gray-300; stroke-width: 1; }
+    .o_accrual_polyline { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+    .o_accrual_stroke_income { stroke: $accrual-purple; }
+    .o_accrual_stroke_invoiced { stroke: $accrual-amber; }
+    .o_accrual_stroke_collected { stroke: $o-gray-500; }
+    .o_accrual_fill_income { fill: $accrual-purple; }
+    .o_accrual_fill_invoiced { fill: $accrual-amber; }
+    .o_accrual_fill_collected { fill: $o-gray-500; }
+    .o_accrual_fill_bg_income { background-color: $accrual-purple; }
+    .o_accrual_fill_bg_invoiced { background-color: $accrual-amber; }
+    .o_accrual_fill_bg_collected { background-color: $o-gray-500; }
+}
+
+// Paquete 10, CR-95, g: en el cierre de costos, la obra con salto de línea
+// y «Total» y «Calculado por el sistema» fijos a la derecha.
+.o_accrual_cost_sites {
+    td[name="project_id"], th[data-name="project_id"] {
+        min-width: 220px;
+        white-space: normal !important;
+    }
+    td[name="amount_total"], th[data-name="amount_total"],
+    td[name="amount_calculated"], th[data-name="amount_calculated"] {
+        position: sticky;
+        background-color: var(--o-view-background-color, #fff);
+        z-index: 1;
+    }
+    td[name="amount_calculated"], th[data-name="amount_calculated"] { right: 0; min-width: 130px; }
+    td[name="amount_total"], th[data-name="amount_total"] { right: 130px; min-width: 110px; }
+}
+
+// CR-95, d: los botones de «Estado por obra» van pegados a su celda.
+.o_accrual_site_status .o_list_button { padding-left: 0 !important; }

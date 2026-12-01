@@ -45,7 +45,7 @@
         <menuitem id="menu_accrual_scope" name="Alcance por puesto" sequence="10"
                   action="action_construction_accrual_scope"/>
         <menuitem id="menu_accrual_settings" name="Parámetros del cierre" sequence="30"
-                  action="action_construction_accrual_settings"
+                  action="action_construction_accrual_settings_block"
                   groups="base.group_system"/>
     </menuitem>
 

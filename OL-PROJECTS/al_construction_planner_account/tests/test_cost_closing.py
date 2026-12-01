@@ -3,6 +3,8 @@
 derechos de administrador. Datos ficticios."""
 from datetime import date
 
+from freezegun import freeze_time
+
 from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -52,6 +54,9 @@ class TestCostClosing(AccrualCommon):
         move.action_post()
         return move
 
+    # La reversión del 01/12 queda programada: la prueba no depende del día
+    # en que se corre.
+    @freeze_time('2026-11-30')
     def test_cr87_reclass_other_and_deferral(self):
         # Un apunte de S/ 2,000 del seguro de la obra con «Administración».
         insurance = self._entry(date(2026, 11, 15), 2000.0, {str(self.admin_account.id): 100})
@@ -89,6 +94,9 @@ class TestCostClosing(AccrualCommon):
         step = self.period.step_ids.filtered(lambda s: s.code == 'cost_closing')
         self.assertEqual(step.state, 'done')
 
+    # La reversión del 01/12 queda programada: la prueba no depende del día
+    # en que se corre.
+    @freeze_time('2026-11-30')
     def test_cr87_indicators_ignore_reversals(self):
         closing = self.period._accrual_cost_closing()
         closing.with_user(self.accountant).write({'other_ids': [Command.create({

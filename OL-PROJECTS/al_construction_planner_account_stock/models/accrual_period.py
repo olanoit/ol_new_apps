@@ -104,3 +104,20 @@ class ConstructionAccrualHome(models.AbstractModel):
                 'El cierre mensual de almacén ya está hecho al %s',
                 format_date(self.env, period.cutoff_date))
         return data
+
+
+class ConstructionAccrualSiteStatus(models.Model):
+    _inherit = 'construction.accrual.site.status'
+
+    def _accrual_status_action(self, kind):
+        """Paquete 10, CR-95, d: la celda «Consumo» abre el consumo de la
+        obra en el periodo."""
+        if kind != 'consumption':
+            return super()._accrual_status_action(kind)
+        report = self.env['construction.accrual.consumption'].search(
+            [('period_id', '=', self.period_id.id), ('project_id', '=', self.project_id.id)],
+            limit=1)
+        if not report:
+            return False
+        return {'type': 'ir.actions.act_window', 'res_model': report._name, 'res_id': report.id,
+                'view_mode': 'form', 'views': [(False, 'form')], 'target': 'current'}

@@ -39,4 +39,12 @@
         <field name="target">current</field>
         <field name="context">{'module': 'al_construction_planner'}</field>
     </record>
+
+    <!-- Paquete 10, CR-95, i: abre los Ajustes en el bloque «Cierre del
+         devengado» (el ancla es el identificador de su primer ajuste). -->
+    <record id="action_construction_accrual_settings_block" model="ir.actions.act_url">
+        <field name="name">Parámetros del cierre</field>
+        <field name="url">/odoo/action-al_construction_planner.action_construction_planner_settings#construction_accrual_cutoff_day</field>
+        <field name="target">self</field>
+    </record>
 </odoo>

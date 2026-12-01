@@ -55,11 +55,18 @@ export class AccrualListDashboard extends Component {
         }
         this.domainKey = key;
         const known = this.cardFilters.size;
-        let cards = await this.orm.call(list.resModel, "retrieve_accrual_dashboard", [this.cardsDomain()]);
+        // Las tarjetas de importe siguen la búsqueda activa (el dominio de la
+        // lista); las de conteo, la lista sin los filtros de las tarjetas.
+        const fetch = () =>
+            this.orm.call(list.resModel, "retrieve_accrual_dashboard", [
+                this.cardsDomain(),
+                (list && list.domain) || [],
+            ]);
+        let cards = await fetch();
         this.cardFilters = new Set(cards.map((card) => card.filter).filter(Boolean));
         if (!known && this.cardFilters.size) {
             // Primera carga: recién se conocen los filtros de las tarjetas.
-            cards = await this.orm.call(list.resModel, "retrieve_accrual_dashboard", [this.cardsDomain()]);
+            cards = await fetch();
         }
         this.state.cards = cards;
     }

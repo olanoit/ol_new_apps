@@ -26,7 +26,7 @@
                         </group>
                     </group>
                     <field name="site_ids" readonly="1">
-                        <list decoration-warning="amount_calculated &gt; 0">
+                        <list decoration-warning="amount_calculated &gt; 0" class="o_accrual_cost_sites">
                             <field name="project_id"/>
                             <field name="amount_labor" sum="Total"/>
                             <field name="amount_materials" sum="Total"/>

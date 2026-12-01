@@ -100,3 +100,24 @@ class ConstructionAccrualHome(models.AbstractModel):
                     self.env._('Tareos por aplicar'), 'construction.site.timesheet',
                     [('project_id', 'in', sites.ids), ('state', '=', 'approved')])
         return result
+
+
+class ConstructionAccrualSiteStatus(models.Model):
+    _inherit = 'construction.accrual.site.status'
+
+    def _accrual_status_action(self, kind):
+        """Paquete 10, CR-95, d: la celda «Tareo» abre los tareos de la obra
+        que tocan el periodo."""
+        if kind != 'tareo':
+            return super()._accrual_status_action(kind)
+        period = self.period_id
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._('Tareo de obra · %s', self.project_id.display_name),
+            'res_model': 'construction.site.timesheet', 'view_mode': 'list,form',
+            'views': [(False, 'list'), (False, 'form')],
+            'domain': [('project_id', '=', self.project_id.id),
+                       ('date_from', '<=', period.cutoff_date),
+                       ('date_to', '>=', period.date_from)],
+            'context': {'create': False},
+        }
