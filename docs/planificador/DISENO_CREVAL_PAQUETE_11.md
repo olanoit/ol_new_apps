@@ -49,6 +49,16 @@ falta, con los textos del requerimiento. El código se compara sin mayúsculas
 ni espacios al inicio y al final, contra las obras activas de la compañía (las
 archivadas no cuentan, como propone el requerimiento).
 
+## 3 bis. Hallazgo al capturar: aviso nativo de órdenes duplicadas
+
+Odoo avisa en la cotización las órdenes del mismo cliente con la misma
+«Referencia del cliente» (`_fetch_duplicate_orders`, con SQL y sin reglas de
+acceso). Con el código de obra en esa referencia, un vendedor que solo ve sus
+documentos no podía abrir su cotización si el código ya estaba en la venta de
+otro vendedor: error de acceso al leer el aviso. El puente filtra el aviso a
+las órdenes que el usuario puede leer; el código repetido lo sigue avisando
+la validación del CR-100. Prueba en la suite.
+
 ## 4. Pruebas
 
 `al_construction_planner_suite/tests/test_package11_sale_creates_site.py`, con

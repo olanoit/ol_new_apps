@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.10 — 01/12/2026
+
+- El aviso nativo de órdenes duplicadas (misma Referencia del cliente) muestra solo las que el vendedor puede leer: antes, un vendedor que solo ve lo suyo no podía abrir su cotización si el código de obra estaba en la venta de otro.
+
 ## 20261201.9 — 01/12/2026
 
 - Paquete 11: una venta enlazada a una obra (por «Proyecto» o como orden del contrato) no crea otra obra; la venta que crea obra exige código (Referencia del cliente), nombre de la obra y un código no usado por otra obra activa, al confirmar y al solicitar aprobación.
