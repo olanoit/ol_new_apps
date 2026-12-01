@@ -90,21 +90,24 @@ $accrual-amber: #F5B942;
         min-width: 120px;
         max-width: 120px;
     }
-    // «Total» y «Calculado por el sistema»: las dos últimas celdas de cada
-    // fila (encabezado, cuerpo y totales), fijas a la derecha.
-    tr > :nth-last-child(1), tr > :nth-last-child(2) {
+    // «Total», «Calculado por el sistema» y el botón «Detalle»: las tres
+    // últimas celdas de cada fila (encabezado, cuerpo y totales), fijas a
+    // la derecha.
+    tr > :nth-last-child(1), tr > :nth-last-child(2), tr > :nth-last-child(3) {
         position: sticky !important;
         background-color: var(--o-view-background-color, #fff) !important;
         z-index: 2;
     }
-    tr > :nth-last-child(1) { right: 0; }
-    tr > :nth-last-child(2) { right: 120px; }
+    tr > :nth-last-child(1) { right: 0; width: 80px !important; min-width: 80px; }
+    tr > :nth-last-child(2) { right: 80px; }
+    tr > :nth-last-child(3) { right: 200px; }
 }
 
 // CR-95, d: los botones de «Estado por obra» van pegados a su celda y la
 // etiqueta se lee completa («Calculado al 30/11»).
 .o_accrual_site_status {
     .o_list_button { padding-left: 0 !important; }
-    th[data-name$="_label"], th[data-name="income_state"] { width: 150px !important; }
+    th[data-name$="_label"] { width: 128px !important; }
+    th[data-name="income_state"] { width: 112px !important; }
     td.o_badge_cell .badge { max-width: none; }
 }
