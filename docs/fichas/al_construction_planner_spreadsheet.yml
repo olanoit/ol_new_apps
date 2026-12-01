@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261201.3'
+  fecha: 01/12/2026
+  cambios:
+  - 'Permiso del presupuestador para confirmar las partidas parecidas al importar (CR-84, punto 9).'
 - version: '20261201.2'
   fecha: 01/12/2026
   cambios:

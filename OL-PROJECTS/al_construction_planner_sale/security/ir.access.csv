@@ -67,3 +67,4 @@ access_construction_contract_sale_allocation_revenue,construction.contract.sale.
 access_construction_contract_sale_allocation_manager,construction.contract.sale.allocation manager,construction.contract.sale.allocation,al_construction_planner.group_planner_manager,crud,
 rule_construction_contract_sale_price_company,Línea de precio de la venta: compañías del usuario,construction.contract.sale.price,,crud,"[('company_id', 'in', company_ids)]"
 rule_construction_contract_sale_allocation_company,Asignación de la venta a las partidas: compañías del usuario,construction.contract.sale.allocation,,crud,"[('company_id', 'in', company_ids)]"
+access_construction_budget_book_similar_planner,construction.budget.book.similar planner,construction.budget.book.similar,al_construction_planner.group_planner_plan_planner,crud,

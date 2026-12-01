@@ -316,14 +316,14 @@ Diferencias y pendientes que la revisión encontró y siguen abiertos:
 |---|---|
 | CR-84, 8 | Hecho el 01-dic, salvo el análisis base: «Insertar fila de partida», colores de propuesta y catálogo, «Traer de Odoo» actualiza las propuestas (sin pruebas automáticas; valida el usuario en `creval_dev_1`) |
 | CR-84, 11.1 | Hecho el 01-dic a medias: la hoja de Odoo no protege celdas; lo vendido va en gris en PLAN y el envío conserva lo vendido y avisa si se cambió el nombre. 11.5 hecho (sección 14) |
-| CR-84, 9 | La parecida se acepta con un aviso al enviar; no hay paso propio para confirmarla una por una |
+| CR-84, 9 | Hecho el 01-dic: lista «Partidas parecidas» en la revisión del asistente (aceptar, otra partida o proponer) |
 | CR-84, 14 | Hecho el 01-dic: con la función apagada, las columnas del catálogo quedan ocultas y sin lista (misma plantilla 5) |
-| CR-84, 7 | Unir una partida ya aprobada mueve tareas y líneas de venta, no la analítica de planes y apuntes; «Separar como partida» no devuelve lo que la unión movió |
+| CR-84, 7 | La unión mueve ya la analítica (01-dic). «Separar como partida» sigue sin devolver lo que la unión movió |
 | CR-84, 2 | La pestaña «Usada en» lista las tareas; las cotizaciones se ven desde la orden |
 | CR-73, 6 | El registro queda en los planes; la plantilla de niveles no tiene historial |
 | CR-73 | Volver a «Por obra»; rendimiento del agrupado con miles de cuentas (sin medir). La regresión de mobiliario con el «Rubro» y el catálogo encendido se hizo el 01-dic (CR-84, punto 15) |
 | CR-94, 3 | La validación por niveles borra sus revisiones al devolver: quién devolvió y el motivo quedan en el historial de mensajes, no en la pestaña |
-| CR-92, 1.2 | Devolver un consumo ya aprobado no revierte su cambio de material, que ya entró al plan |
+| CR-92, 1.2 | Hecho el 01-dic: cambio neto inverso aprobado por el sistema al devolver un consumo aprobado |
 | CR-92, 1.6 | Hecho el 01-dic: ayuda «Aprobación del consumo de obra» en «Parámetros del cierre», con enlace a la validación por niveles |
 | CR-96 | Hecho el 01-dic: prueba con RR. HH., asiento de diferimiento (30/11 y reversión 01/12) y paso a «Aprobadas». La prueba encontró horas dobles cuando el tareo aprobado pasa la fecha de corte; corregido |
 | CR-84, 7 | El permiso del catálogo es un grupo de toda la base: con varias compañías lo quita a quien no tiene el puesto en la compañía que se guarda |
@@ -432,6 +432,9 @@ Vive en el puente de ventas (`al_construction_planner_sale`,
   del nivel «Partida» de la plantilla de la compañía) y el margen. Sin ese plan,
   el costo dice «Sin plan de partida».
 
+- **Validación.** Por pedido del usuario (01-dic), los cambios de esta tarde
+  (hojas, parecidas, unión con analítica, reversión del consumo aprobado) se
+  desplegaron en `creval_dev_1` sin regresión automática: los valida el usuario.
 - **Fuera de la venta (CR-84, punto 11.5).** Al enviar la hoja de
   planificación, cada fila de PLAN que no está en PRESUPUESTO, no cuelga de una
   partida vendida y no es un título entra a la obra como tarea con la marca

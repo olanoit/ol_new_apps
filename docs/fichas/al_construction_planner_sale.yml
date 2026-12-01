@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261201.6'
+  fecha: 01/12/2026
+  cambios:
+  - 'CR-84, punto 9: «Importar libro de APU y presupuesto» lista las partidas parecidas para confirmarlas una por una (aceptar y guardar el alias, elegir otra partida o proponerla nueva).'
 - version: '20261201.5'
   fecha: 01/12/2026
   cambios:

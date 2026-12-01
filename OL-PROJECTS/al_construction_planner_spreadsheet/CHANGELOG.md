@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.3 — 01/12/2026
+
+- Permiso del presupuestador para confirmar las partidas parecidas al importar (CR-84, punto 9).
+
 ## 20261201.2 — 01/12/2026
 
 - CR-84, puntos 8 y 11.1: clic derecho › «Insertar fila de partida» en PRESUPUESTO (fórmulas, lista y colores); la partida propuesta en violeta, su especialidad, sub-especialidad y unidad en amarillo (gris si vienen del catálogo) y la descripción para el cliente en amarillo; «Traer de Odoo» actualiza las filas propuestas con el código definitivo o la partida a la que se unieron; en PLAN, el ítem y la partida que bajan de la venta van en gris.
