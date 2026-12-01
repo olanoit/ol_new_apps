@@ -19,3 +19,18 @@ registry.category("web_tour.tours").add("al_construction_planner_account_income_
         },
     ],
 });
+
+// Paquete 10, CR-95, i: «Parámetros del cierre» abre los Ajustes en el bloque
+// «Cierre del devengado» (el ancla es su primer ajuste).
+registry.category("web_tour.tours").add("al_construction_planner_account_settings_block", {
+    steps: () => [
+        {
+            trigger: ".o_setting_box#construction_accrual_cutoff_day",
+            content: "El bloque «Cierre del devengado» está a la vista",
+        },
+        {
+            trigger: ".o_setting_box#construction_accrual_cost_accounts label:contains('Gasto de personal posterior al corte')",
+            content: "La cuenta del diferimiento de la asistencia está en los parámetros",
+        },
+    ],
+});

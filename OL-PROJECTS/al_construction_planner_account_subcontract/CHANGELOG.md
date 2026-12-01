@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_subcontract.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.4 — 01/12/2026
+
+- «Estado por obra»: «Valorizado al 23/11» o «Calculado al 30/11».
+
 ## 20261130.3 — 01/12/2026
 
 - En el devengo de contratas, la pestaña «Asientos» solo la ve quien tiene Contabilidad: sin ella, la ficha ya no da error de acceso a quien no la tiene.

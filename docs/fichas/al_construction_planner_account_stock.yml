@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
   `al_construction_portal` y `al_l10n_pe_stock_consumption`. Licencia LGPL-3.
 novedades:
+- version: '20261130.5'
+  fecha: 01/12/2026
+  cambios:
+  - '«Estado por obra»: «Calculado al 30/11».'
 - version: '20261130.4'
   fecha: 01/12/2026
   cambios:

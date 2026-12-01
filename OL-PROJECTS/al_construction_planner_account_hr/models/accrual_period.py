@@ -56,13 +56,13 @@ class ConstructionAccrualPeriod(models.Model):
             return {'tareo_state': 'approved', 'tareo_label': self.env._('Aprobado')}
         if last:
             return {'tareo_state': 'calculated', 'tareo_label': self.env._(
-                'Calculado · aprobado al %s',
+                'Aprobado al %s',
                 format_date(self.env, last.date_to, date_format='dd/MM'))}
         if Timesheet_sudo.search_count([('project_id', '=', project.id),
                                         ('date_from', '<=', self.cutoff_date),
                                         ('date_to', '>=', self.date_from)]):
             return {'tareo_state': 'calculated',
-                    'tareo_label': self.env._('Calculado · sin tareo aprobado')}
+                    'tareo_label': self.env._('Calculado al %s', format_date(self.env, self.cutoff_date, date_format='dd/MM'))}
         return {}
 
 

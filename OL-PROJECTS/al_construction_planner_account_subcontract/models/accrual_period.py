@@ -38,9 +38,9 @@ class ConstructionAccrualPeriod(models.Model):
             return values
         last = max(lines.mapped('last_valuation_cutoff'), default=False)
         if any(lines.mapped('amount_after')):
-            label = self.env._('Calculado · valorizado al %s',
+            label = self.env._('Valorizado al %s',
                                format_date(self.env, last, date_format='dd/MM')) if last \
-                else self.env._('Calculado · sin valorización aprobada')
+                else self.env._('Calculado al %s', format_date(self.env, self.cutoff_date, date_format='dd/MM'))
             values.update(contracts_state='calculated', contracts_label=label)
         else:
             values.update(contracts_state='approved', contracts_label=self.env._('Aprobado'))

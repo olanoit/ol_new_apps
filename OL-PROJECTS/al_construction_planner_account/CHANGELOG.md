@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.11 — 01/12/2026
+
+- En el cierre de costos, la columna de la obra mide 220 px y «Total» y «Calculado» quedan fijos sin solaparse; recorrido de pantalla de «Parámetros del cierre».
+
 ## 20261130.10 — 01/12/2026
 
 - En el cierre de costos, la pestaña «Asientos» solo la ve quien tiene Contabilidad: sin ella, la ficha ya no da error de acceso a quien no la tiene.
