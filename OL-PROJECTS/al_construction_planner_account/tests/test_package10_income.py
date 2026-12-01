@@ -215,6 +215,27 @@ class TestPackage10Income(IncomeCommon):
         self.assertEqual((action['res_model'], action['res_id']), (income._name, income.id))
         self.assertFalse(self.env['construction.accrual.progress']._fields['progress'].aggregator)
 
+    def test_cost_closing_opens_without_accounting(self):
+        """El administrador del planificador, sin acceso a Contabilidad, abre
+        el cierre de costos del mes (la pestaña «Asientos» es de quien tiene
+        Contabilidad)."""
+        manager = new_test_user(
+            self.env, 'zz_admin_planificador', name='Administrador del planificador (test)',
+            groups='base.group_user,al_construction_planner.group_planner_manager')
+        period, _income = self._ready()
+        closing = period._accrual_cost_closing()
+        self._cost_entry(100.0, period.cutoff_date)
+        closing.sudo().move_ids = [(6, 0, self.env['account.move'].search(
+            [('journal_id', '=', self.company.construction_accrual_journal_id.id)], limit=1).ids)]
+        Closing = self.env[closing._name].with_user(manager)
+        import re
+        arch = Closing.get_views([(False, 'form')])['views']['form']['arch']
+        self.assertNotIn('name="move_ids"', arch)
+        # Los campos de la ficha (los de las listas internas no son del cierre).
+        names = {name for name in re.findall(r'<field name="(\w+)"', arch)
+                 if name in Closing._fields}
+        closing.with_user(manager).read(sorted(names))
+
     def test_onerous_provision_is_not_site_cost(self):
         """La pérdida por contrato oneroso del cierre de ingresos va a la
         analítica de la obra, pero no es costo: no entra al costo contable ni a

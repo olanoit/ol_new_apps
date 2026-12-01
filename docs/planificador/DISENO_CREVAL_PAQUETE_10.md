@@ -392,3 +392,9 @@ fila agrupada queda vacía, que es la segunda opción del requerimiento.
 Tres pruebas del paquete 9 suponían que el 01/12/2026 era una fecha futura
 (la reversión del devengado quedaba programada). Ahora fijan la fecha del
 sistema y no dependen del día en que se corren.
+
+Hallazgo al verificar en `creval_dev_1`: quien no tiene acceso a Contabilidad
+(por ejemplo, el administrador del planificador) no podía abrir el cierre de
+costos del mes, el costo de personal ni el devengo de contratas, porque la
+ficha leía sus asientos. La pestaña «Asientos» de las tres fichas es ahora de
+quien tiene Contabilidad.

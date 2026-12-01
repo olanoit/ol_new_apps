@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261130.10'
+  fecha: 01/12/2026
+  cambios:
+  - 'En el cierre de costos, la pestaña «Asientos» solo la ve quien tiene Contabilidad: sin ella, la ficha ya no da error de acceso a quien no la tiene.'
 - version: '20261130.9'
   fecha: 01/12/2026
   cambios:

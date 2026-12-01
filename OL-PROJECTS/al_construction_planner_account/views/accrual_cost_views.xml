@@ -73,7 +73,7 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Asientos" name="moves">
+                        <page string="Asientos" name="moves" groups="account.group_account_invoice,account.group_account_readonly">
                             <field name="move_ids" readonly="1"/>
                         </page>
                     </notebook>
