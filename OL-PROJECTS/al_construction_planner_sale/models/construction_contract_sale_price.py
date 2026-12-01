@@ -215,6 +215,10 @@ class ConstructionContract(models.Model):
         change = self.env['construction.change.order'].sudo().search(
             [('sale_line_id', '=', line_sudo.id)], limit=1)
         name = (line_sudo.name or line_sudo.product_id.display_name or '').splitlines()[0]
+        item = line_sudo.construction_budget_item or ''
+        # La descripción de la orden empieza por el ítem: aquí va aparte.
+        if item and name.startswith(item + ' ') and name[len(item):].strip():
+            name = name[len(item):].strip()
         return {
             'sale_line_id': line_sudo.id, 'sequence': line_sudo.sequence,
             'item': line_sudo.construction_budget_item or False, 'name': name,

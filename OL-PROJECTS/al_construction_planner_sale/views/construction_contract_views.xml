@@ -250,8 +250,8 @@
                 <field name="line_state" column_invisible="True"/>
                 <field name="price_line_id" options="{'no_create': True, 'no_open': True}"/>
                 <field name="line_amount"/>
-                <field name="partida_id" options="{'no_create': True}"/>
-                <field name="specialty_account_id"/>
+                <field name="partida_id" options="{'no_create': True}" width="260px"/>
+                <field name="specialty_account_id" width="180px"/>
                 <field name="pct" sum="%"/>
                 <field name="amount" sum="Importe asignado"/>
                 <field name="line_state_label" string="Estado" widget="badge"
