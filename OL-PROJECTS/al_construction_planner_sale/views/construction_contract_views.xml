@@ -165,6 +165,19 @@
                                     <field name="currency_id" column_invisible="True"/>
                                 </list>
                             </field>
+                            <div invisible="not out_of_sale_task_ids">
+                                <h4 class="mt-3">Partidas fuera de la venta</h4>
+                                <p class="text-muted">Las agregó la obra en la hoja de planificación. Si corresponde,
+                                    asígneles parte de una línea de la venta con «Asignar a partidas».</p>
+                                <field name="out_of_sale_task_ids" readonly="1" nolabel="1">
+                                    <list>
+                                        <field name="construction_item"/>
+                                        <field name="name"/>
+                                        <field name="construction_partida_id"/>
+                                        <field name="construction_qty"/>
+                                    </list>
+                                </field>
+                            </div>
                         </page>
                         <page string="Condiciones" name="conditions">
                             <group>
@@ -252,6 +265,7 @@
                 <field name="line_amount"/>
                 <field name="partida_id" options="{'no_create': True}" width="260px"/>
                 <field name="specialty_account_id" width="180px"/>
+                <field name="out_of_sale" string="Fuera de la venta" widget="boolean" optional="show"/>
                 <field name="pct" sum="%"/>
                 <field name="amount" sum="Importe asignado"/>
                 <field name="line_state_label" string="Estado" widget="badge"

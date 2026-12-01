@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261201.1'
+  fecha: 01/12/2026
+  cambios:
+  - 'CR-84, punto 14: con la función «Catálogo de partidas» apagada, las columnas del catálogo de PRESUPUESTO quedan ocultas y sin lista.'
 - version: '20261130.2'
   fecha: 30/11/2026
   cambios:

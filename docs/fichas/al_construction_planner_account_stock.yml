@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
   `al_construction_portal` y `al_l10n_pe_stock_consumption`. Licencia LGPL-3.
 novedades:
+- version: '20261201.1'
+  fecha: 01/12/2026
+  cambios:
+  - 'CR-92, punto 1.6: «Parámetros del cierre» explica cómo dejar una sola etapa en la aprobación del consumo (archivar la gerencia o darle el dominio de los consumos con cambio) y abre la validación por niveles.'
 - version: '20261130.5'
   fecha: 01/12/2026
   cambios:

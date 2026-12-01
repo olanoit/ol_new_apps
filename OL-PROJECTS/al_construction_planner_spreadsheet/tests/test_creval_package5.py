@@ -105,6 +105,32 @@ class TestCrevalPackage5(TestBudgetBook):
             self.order, self.project)
         return data, {sheet['name']: sheet for sheet in data['sheets']}
 
+    def test_catalog_columns_follow_the_feature(self):
+        """Paquete 10, CR-84, punto 14: sin la función «Catálogo de
+        partidas», las columnas del catálogo de PRESUPUESTO quedan ocultas;
+        con ella, se ven y llevan la lista de partidas."""
+        from odoo.addons.al_construction_planner_spreadsheet.models.project_project import (
+            PRESUPUESTO_CATALOG_COLUMNS, presupuesto_columns,
+        )
+        feature = self.env.ref('al_construction_planner.group_planner_feature_partida_catalog')
+        employee = self.env.ref('base.group_user').sudo()
+        keys = [key for key, _h, _t in presupuesto_columns()]
+        catalog = [str(keys.index(key)) for key, _h, _t in PRESUPUESTO_CATALOG_COLUMNS]
+
+        def hidden(sheets):
+            cols = sheets['PRESUPUESTO']['cols']
+            return [index for index in catalog if cols[index].get('isHidden')]
+        employee._remove_group(feature)
+        _data, sheets = self._sheets()
+        self.assertEqual(hidden(sheets), catalog)
+        self.assertNotIn('PRESUPUESTO_partida_catalog',
+                         [rule['id'] for rule in sheets['PRESUPUESTO']['dataValidationRules']])
+        employee._apply_group(feature)
+        _data, sheets = self._sheets()
+        self.assertEqual(hidden(sheets), [])
+        self.assertIn('PRESUPUESTO_partida_catalog',
+                      [rule['id'] for rule in sheets['PRESUPUESTO']['dataValidationRules']])
+
     def test_start_first_and_hidden_lists(self):
         data, sheets = self._sheets()
         self.assertEqual(data['sheets'][0]['name'], 'INICIO')

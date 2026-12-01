@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.4 — 01/12/2026
+
+- CR-84, punto 11.5: al enviar la hoja de planificación, la partida de PLAN que no estaba en la venta entra a la obra junto a sus hermanas vendidas con la marca «Fuera de la venta» y la partida del catálogo reconocida por nombre o alias; el contrato la lista y la asignación de la venta la marca.
+
 ## 20261201.3 — 01/12/2026
 
 - CR-79: la parte del precio asignado también se da por partida del catálogo (la usa el margen por partida del cierre de ingresos); prueba del cambio cobrable como línea de precio con su origen.

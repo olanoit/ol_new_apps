@@ -62,3 +62,13 @@ class ConstructionPartida(models.Model):
         lines = self.env['sale.order.line'].sudo().search(
             [('construction_catalog_partida_id', 'in', self.ids)])
         lines.write({'construction_catalog_partida_id': target.id})
+
+
+class ProjectTask(models.Model):
+    _inherit = 'project.task'
+
+    construction_out_of_sale = fields.Boolean(
+        string='Fuera de la venta', copy=False,
+        help='Partida que la obra agregó en la hoja de planificación y no estaba en la venta '
+             '(paquete 10, CR-84, punto 11.5). Aparece en la asignación de la venta a las '
+             'partidas.')

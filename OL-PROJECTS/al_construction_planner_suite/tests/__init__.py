@@ -92,3 +92,4 @@ from . import test_package_125
 from . import test_package10_catalog_sale
 from . import test_package10_subpartidas
 from . import test_package10_sale_allocation
+from . import test_package10_furniture_catalog

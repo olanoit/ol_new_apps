@@ -87,11 +87,27 @@ class ConstructionContractSaleAllocation(models.Model):
     amount = fields.Monetary(string='Importe asignado', compute='_compute_amount', store=True,
                              currency_field='currency_id')
     suggested = fields.Boolean(string='Sugerida', readonly=True, copy=False)
+    out_of_sale = fields.Boolean(
+        string='Fuera de la venta', compute='_compute_out_of_sale',
+        help='La partida la agregó la obra y no estaba en la venta (CR-84, punto 11.5).')
     line_pct = fields.Float(related='price_line_id.allocated_pct', string='% de la línea')
     line_state = fields.Selection(
         [('complete', 'Completa'), ('partial', 'Incompleta')], string='Estado',
         compute='_compute_line_state')
     line_state_label = fields.Char(string='Estado de la línea', compute='_compute_line_state')
+
+    @api.depends('partida_id', 'project_id')
+    def _compute_out_of_sale(self):
+        outside = {}
+        for record in self:
+            project = record.project_id
+            if project.id not in outside:
+                # sudo: se lee qué partidas agregó la obra; quien reparte no
+                # siempre lee las tareas de la obra.
+                outside[project.id] = set(self.env['project.task'].sudo().search(
+                    [('project_id', '=', project.id), ('construction_out_of_sale', '=', True)]
+                ).construction_partida_id.ids) if project else set()
+            record.out_of_sale = record.partida_id.id in outside[project.id]
 
     @api.depends('pct', 'price_line_id.amount')
     def _compute_amount(self):
@@ -200,9 +216,22 @@ class ConstructionContract(models.Model):
     sale_allocation_state = fields.Selection(
         [('none', 'Sin líneas'), ('pending', 'Por confirmar'), ('confirmed', 'Confirmada')],
         string='Asignación a partidas', default='none', copy=False, tracking=True)
+    out_of_sale_task_ids = fields.Many2many(
+        'project.task', string='Partidas fuera de la venta',
+        compute='_compute_out_of_sale_task_ids',
+        help='Partidas que la obra agregó en la hoja de planificación (paquete 10, CR-84, '
+             'punto 11.5). Se les puede asignar parte de una línea de la venta.')
     sale_price_total = fields.Monetary(
         string='Importe de la venta', compute='_compute_sale_price_total',
         currency_field='currency_id')
+
+    @api.depends('project_id')
+    def _compute_out_of_sale_task_ids(self):
+        Task = self.env['project.task']
+        for contract in self:
+            contract.out_of_sale_task_ids = Task.search(
+                [('project_id', '=', contract.project_id.id),
+                 ('construction_out_of_sale', '=', True)]) if contract.project_id else Task
 
     @api.depends('sale_price_line_ids.amount')
     def _compute_sale_price_total(self):
