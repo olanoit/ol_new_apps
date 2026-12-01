@@ -297,18 +297,33 @@ class ConstructionAccrualIncome(models.Model):
                     Line_sudo._read_group(domain, [column], ['amount:sum'])}
         cumulative = grouped(None)
         period = grouped(self.period_id.date_from)
+        # Paquete 10, CR-79, punto 4: con la venta asignada a partidas y
+        # confirmada, el ingreso acumulado de la obra se reparte por
+        # especialidad en la proporción del precio asignado.
+        shares = self._accrual_revenue_shares()
         rows = []
-        for account in sorted(set(cumulative) | set(period),
+        for account in sorted(set(cumulative) | set(period) | set(shares),
                               key=lambda a: (not a, a.display_name if a else '')):
             name = account.display_name if account else self.env._('Sin especialidad')
-            rows.append((name, cumulative.get(account, 0.0), period.get(account, 0.0)))
+            income = self.currency_id.round(self.income_cumulative * shares[account]) \
+                if account in shares else (0.0 if shares else None)
+            rows.append((name, cumulative.get(account, 0.0), period.get(account, 0.0), income))
         difference = self.currency_id.round(self.cost_cumulative - sum(r[1] for r in rows))
         if difference:
             rows.append((self.env._('Reversiones del cierre siguiente en borrador'),
-                         difference, 0.0))
+                         difference, 0.0, 0.0 if shares else None))
         return rows
 
-    @api.depends('cost_cumulative', 'cutoff_date', 'project_id')
+    def _accrual_revenue_shares(self):
+        """{cuenta de la especialidad: parte del precio} de la venta asignada
+        a partidas; vacío sin el puente de ventas o sin asignación confirmada."""
+        self.ensure_one()
+        Allocation = self.env.get('construction.contract.sale.allocation')
+        if Allocation is None:
+            return {}
+        return Allocation._construction_revenue_shares(self.project_id)
+
+    @api.depends('cost_cumulative', 'income_cumulative', 'cutoff_date', 'project_id')
     def _compute_specialty_html(self):
         """Pestaña «Por especialidad» (CR-97, punto 5). Ingreso y margen por
         especialidad cuando la venta está asignada a partidas (CR-79); sin
@@ -321,18 +336,29 @@ class ConstructionAccrualIncome(models.Model):
                 continue
             fmt = record.currency_id.format
             unassigned = self.env._('Sin asignación de la venta')
+            assigned = any(row[3] is not None for row in rows)
+
+            def cells(income, cost):
+                if income is None:
+                    return Markup('<td class="text-muted">%s</td><td class="text-muted">%s</td>') % (
+                        unassigned, unassigned)
+                return Markup('<td class="text-end">%s</td><td class="text-end">%s</td>') % (
+                    fmt(income), fmt(income - cost))
             body = Markup('').join(Markup(
-                '<tr><td>%s</td><td class="text-end">%s</td><td class="text-end">%s</td>'
-                '<td class="text-muted">%s</td><td class="text-muted">%s</td></tr>') % (
-                name, fmt(cumulative), fmt(period), unassigned, unassigned)
-                for name, cumulative, period in rows)
+                '<tr><td>%s</td><td class="text-end">%s</td><td class="text-end">%s</td>%s</tr>') % (
+                name, fmt(cumulative), fmt(period), cells(income, cumulative))
+                for name, cumulative, period, income in rows)
+            total_cost = sum(r[1] for r in rows)
+            total_income = sum(r[3] or 0.0 for r in rows)
             total = Markup(
                 '<tr class="fw-bold"><td>%s</td><td class="text-end">%s</td>'
-                '<td class="text-end">%s</td><td></td><td></td></tr>') % (
-                self.env._('Total'), fmt(sum(r[1] for r in rows)), fmt(sum(r[2] for r in rows)))
+                '<td class="text-end">%s</td>%s</tr>') % (
+                self.env._('Total'), fmt(total_cost), fmt(sum(r[2] for r in rows)),
+                cells(total_income, total_cost) if assigned else Markup('<td></td><td></td>'))
             record.specialty_html = Markup(
                 '<table class="table table-sm"><thead><tr><th>%s</th>'
-                '<th class="text-end">%s</th><th class="text-end">%s</th><th>%s</th><th>%s</th>'
+                '<th class="text-end">%s</th><th class="text-end">%s</th>'
+                '<th class="text-end">%s</th><th class="text-end">%s</th>'
                 '</tr></thead><tbody>%s%s</tbody></table>') % (
                 self.env._('Especialidad'), self.env._('Costo devengado acumulado'),
                 self.env._('Costo del periodo'), self.env._('Ingreso'), self.env._('Margen'),

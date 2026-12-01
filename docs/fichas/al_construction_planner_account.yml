@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261201.1'
+  fecha: 01/12/2026
+  cambios:
+  - 'Paquete 10, CR-79: «Por especialidad» del cierre de ingresos muestra ingreso y margen cuando la venta está asignada a partidas y confirmada.'
 - version: '20261130.11'
   fecha: 01/12/2026
   cambios:

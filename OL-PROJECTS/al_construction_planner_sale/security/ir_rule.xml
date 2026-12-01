@@ -92,5 +92,17 @@
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
         </record>
 
+    <record id="rule_construction_contract_sale_price_company" model="ir.rule">
+            <field name="name">Línea de precio de la venta: compañías del usuario</field>
+            <field name="model_id" ref="model_construction_contract_sale_price"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+    <record id="rule_construction_contract_sale_allocation_company" model="ir.rule">
+            <field name="name">Asignación de la venta a las partidas: compañías del usuario</field>
+            <field name="model_id" ref="model_construction_contract_sale_allocation"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
     </data>
 </odoo>

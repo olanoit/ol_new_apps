@@ -82,6 +82,9 @@
                             invisible="state in ('closed', 'cancel')"/>
                     <button name="action_prepare_valuation" type="object" string="Valorizar hitos"
                             class="btn-primary" invisible="state != 'active'"/>
+                    <button name="action_open_sale_allocation" type="object" string="Asignar a partidas"
+                            groups="al_construction_planner.group_planner_feature_partida_catalog"
+                            invisible="not sale_order_id or state == 'cancel'"/>
                     <button name="action_close" type="object" string="Cerrar" invisible="state != 'active'"/>
                     <button name="action_cancel" type="object" string="Anular"
                             invisible="state not in ('draft', 'active')"/>
@@ -130,6 +133,35 @@
                                     <field name="unit_price"/>
                                     <field name="sale_line_id" options="{'no_create': True}"/>
                                     <field name="milestone_template_id" options="{'no_create': True}"/>
+                                    <field name="currency_id" column_invisible="True"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Líneas de precio de la venta" name="sale_prices"
+                              groups="al_construction_planner.group_planner_feature_partida_catalog"
+                              invisible="not sale_order_id">
+                            <div class="d-flex align-items-center gap-3 mb-2">
+                                <button name="action_sync_sale_prices" type="object"
+                                        string="Actualizar desde la venta" class="btn-secondary"
+                                        invisible="state == 'cancel'"/>
+                                <span>Asignación a partidas:</span>
+                                <field name="sale_allocation_state" widget="badge" nolabel="1"
+                                       decoration-success="sale_allocation_state == 'confirmed'"
+                                       decoration-warning="sale_allocation_state == 'pending'"/>
+                            </div>
+                            <field name="sale_price_line_ids" readonly="1">
+                                <list>
+                                    <field name="item"/>
+                                    <field name="name"/>
+                                    <field name="product_id" optional="hide"/>
+                                    <field name="partida_id"/>
+                                    <field name="quantity"/>
+                                    <field name="price_unit"/>
+                                    <field name="amount" sum="Total"/>
+                                    <field name="origin"/>
+                                    <field name="allocated_pct" string="% asignado"
+                                           decoration-success="allocated_pct == 100"
+                                           decoration-warning="allocated_pct != 100"/>
                                     <field name="currency_id" column_invisible="True"/>
                                 </list>
                             </field>
@@ -197,6 +229,68 @@
                     <filter string="Alcance" name="group_scope" context="{'group_by': 'scope'}"/>
                 </group>
             </search>
+        </field>
+    </record>
+
+    <!-- Paquete 10, CR-79: «Asignación de la venta a las partidas». -->
+    <record id="view_construction_contract_sale_allocation_list" model="ir.ui.view">
+        <field name="name">construction.contract.sale.allocation.list</field>
+        <field name="model">construction.contract.sale.allocation</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" default_order="price_line_id, id"
+                  decoration-muted="not pct">
+                <header>
+                    <button name="action_confirm_allocation" type="object"
+                            string="Confirmar asignación" class="btn-primary" display="always"/>
+                    <button name="action_suggest" type="object" string="Sugerir por descripción"
+                            display="always"/>
+                </header>
+                <field name="contract_id" column_invisible="True"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="line_state" column_invisible="True"/>
+                <field name="price_line_id" options="{'no_create': True, 'no_open': True}"/>
+                <field name="line_amount"/>
+                <field name="partida_id" options="{'no_create': True}"/>
+                <field name="specialty_account_id"/>
+                <field name="pct" sum="%"/>
+                <field name="amount" sum="Importe asignado"/>
+                <field name="line_state_label" string="Estado" widget="badge"
+                       decoration-success="line_state == 'complete'"
+                       decoration-warning="line_state == 'partial'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_construction_contract_sale_allocation_search" model="ir.ui.view">
+        <field name="name">construction.contract.sale.allocation.search</field>
+        <field name="model">construction.contract.sale.allocation</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="price_line_id"/>
+                <field name="partida_id"/>
+                <field name="specialty_account_id"/>
+                <field name="project_id"/>
+                <filter name="pending" string="Sin partida" domain="[('partida_id', '=', False)]"/>
+                <group>
+                    <filter name="group_specialty" string="Especialidad"
+                            context="{'group_by': 'specialty_account_id'}"/>
+                    <filter name="group_partida" string="Partida"
+                            context="{'group_by': 'partida_id'}"/>
+                    <filter name="group_line" string="Línea de la venta"
+                            context="{'group_by': 'price_line_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_construction_contract_sale_allocation" model="ir.actions.act_window">
+        <field name="name">Asignación de la venta a las partidas</field>
+        <field name="res_model">construction.contract.sale.allocation</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_construction_contract_sale_allocation_list"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin líneas de la venta</p>
+            <p>Abra esta pantalla desde el contrato de obra, con «Asignar a partidas».</p>
         </field>
     </record>
 
