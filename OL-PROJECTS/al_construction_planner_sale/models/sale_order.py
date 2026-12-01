@@ -21,6 +21,21 @@ class SaleOrder(models.Model):
             self.env['project.project'].sudo().search_count(
                 [('construction_sale_order_id', '=', self.id)], limit=1))
 
+    def _fetch_duplicate_orders(self):
+        """Paquete 11, CR-100: Odoo busca las órdenes con la misma
+        Referencia del cliente con SQL, sin reglas de acceso. Un vendedor que
+        solo ve sus documentos no podía abrir la cotización cuando el código
+        de obra ya estaba en la venta de otro vendedor (error de acceso al
+        leer el aviso de duplicadas). El aviso muestra solo las que puede
+        leer; el código repetido lo avisa la validación de la obra."""
+        result = super()._fetch_duplicate_orders()
+        if self.env.su or not result:
+            return result
+        ids = {order_id for duplicates in result.values() for order_id in duplicates}
+        readable = set(self.browse(list(ids))._filtered_access('read').ids)
+        return {order: [i for i in duplicates if i in readable]
+                for order, duplicates in result.items()}
+
     def _construction_linked_site(self):
         """Obra a la que la venta ya está enlazada (CR-99): su «Proyecto» si
         es una obra o la obra de la que es «Orden de venta del contrato»."""

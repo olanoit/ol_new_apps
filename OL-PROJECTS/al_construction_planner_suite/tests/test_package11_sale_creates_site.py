@@ -138,3 +138,16 @@ class TestPackage11SaleCreatesSite(TransactionCase):
         order = self._new_order(project_id=self.site_project.id)
         order.action_confirm()
         self.assertEqual(order.state, 'sale')
+
+    def test_seller_opens_quotation_with_code_of_another_seller(self):
+        """Odoo avisa las órdenes con la misma Referencia del cliente; el
+        vendedor que solo ve lo suyo abre su cotización aunque el código esté
+        en la venta de otro vendedor (antes, error de acceso)."""
+        other = new_test_user(self.env, 'p11_otro_vendedor', name='Otro vendedor P11 (test)',
+                              groups='base.group_user,sales_team.group_sale_salesman')
+        self.env['sale.order'].with_user(other).create({
+            'partner_id': self.partner.id, 'client_order_ref': 'P11-09-26'})
+        mine = self._new_order('P11-09-26', 'Mía')
+        mine.invalidate_recordset(['duplicated_order_ids'])
+        self.assertFalse(mine.duplicated_order_ids)
+        mine.read(['duplicated_order_ids', 'name'])
