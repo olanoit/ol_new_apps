@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261201.5'
+  fecha: 01/12/2026
+  cambios:
+  - 'CR-84, punto 11.1: al enviar la hoja de planificación, las partidas de la venta conservan lo vendido y el envío avisa si su nombre se cambió en PLAN.'
 - version: '20261201.4'
   fecha: 01/12/2026
   cambios:

@@ -314,8 +314,8 @@ Diferencias y pendientes que la revisión encontró y siguen abiertos:
 
 | Punto | Pendiente |
 |---|---|
-| CR-84, 8 | Hoja de presupuesto: «Insertar fila», actualizar las filas propuestas con «Traer de Odoo», análisis base y colores |
-| CR-84, 11.1 | Hoja de planificación: bloquear en la hoja los niveles que bajan de la venta (11.5, «Fuera de la venta», hecho el 01-dic: ver sección 14) |
+| CR-84, 8 | Hecho el 01-dic, salvo el análisis base: «Insertar fila de partida», colores de propuesta y catálogo, «Traer de Odoo» actualiza las propuestas (sin pruebas automáticas; valida el usuario en `creval_dev_1`) |
+| CR-84, 11.1 | Hecho el 01-dic a medias: la hoja de Odoo no protege celdas; lo vendido va en gris en PLAN y el envío conserva lo vendido y avisa si se cambió el nombre. 11.5 hecho (sección 14) |
 | CR-84, 9 | La parecida se acepta con un aviso al enviar; no hay paso propio para confirmarla una por una |
 | CR-84, 14 | Hecho el 01-dic: con la función apagada, las columnas del catálogo quedan ocultas y sin lista (misma plantilla 5) |
 | CR-84, 7 | Unir una partida ya aprobada mueve tareas y líneas de venta, no la analítica de planes y apuntes; «Separar como partida» no devuelve lo que la unión movió |

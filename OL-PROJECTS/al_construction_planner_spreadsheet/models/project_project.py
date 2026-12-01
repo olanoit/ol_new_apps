@@ -834,7 +834,22 @@ class ProjectProject(models.Model):
                     task.construction_execution_template_id or
                     line.construction_execution_template_id)
                 apu = recipe.code or ''
-                rows['PRESUPUESTO'].append({
+                # Paquete 10, CR-84, punto 8.3: la partida del catálogo de la
+                # línea, con su código vigente: «Traer de Odoo» actualiza así
+                # las filas propuestas (código definitivo o la partida a la que
+                # se unieron).
+                catalog = {}
+                partida = line['construction_catalog_partida_id'] \
+                    if 'construction_catalog_partida_id' in line._fields else False
+                if partida:
+                    catalog = {
+                        'partida_catalog': ' · '.join(filter(None, [
+                            partida.name, partida.uom_id.name, partida.code])),
+                        'client_description': name,
+                        'specialty_catalog': partida.specialty_account_id.name or '',
+                        'subspecialty_catalog': partida.group_id.name or '',
+                    }
+                rows['PRESUPUESTO'].append(dict({
                     'item': item, 'specialty': section, 'subspecialty': subsection,
                     'name': name, 'apu': apu,
                     # CR-41: el APU por nombre, con el código al final.
@@ -856,7 +871,7 @@ class ProjectProject(models.Model):
                     # Paquete 1.16, M116-05: catálogo de los dos primeros niveles.
                     'specialty_catalog': (line.construction_budget_catalog or ['', ''])[0] or '',
                     'subspecialty_catalog': ((line.construction_budget_catalog or ['', ''])
-                                             + [''])[1] or ''})
+                                             + [''])[1] or ''}, **catalog))
                 # CREVAL, paquete 5, CR-45: lo vendido llega a PLAN aunque la
                 # obra aún no tenga su partida.
                 if task or item:
@@ -1060,11 +1075,22 @@ class ProjectProject(models.Model):
             for row in range(2, last + 1):
                 cells['%s%s' % (letter, row)] = text.replace('{r}', str(row))
         state_letter = letters['Estado (calc.)']
-        return [{'id': 'plan_state', 'ranges': ['%s2:%s%s' % (state_letter, state_letter, last)],
-                 'stopIfTrue': False,
-                 'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
-                          'values': ['=AND(%s2<>"",%s2<>"OK")' % (state_letter, state_letter)],
-                          'style': {'fillColor': '#FCE5CD'}}}]
+        formats = [{'id': 'plan_state', 'ranges': ['%s2:%s%s' % (state_letter, state_letter, last)],
+                    'stopIfTrue': False,
+                    'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
+                             'values': ['=AND(%s2<>"",%s2<>"OK")' % (state_letter, state_letter)],
+                             'style': {'fillColor': '#FCE5CD'}}}]
+        # Paquete 10, CR-84, punto 11.1: el ítem y la partida que bajan de la
+        # venta van en gris (no se cambian aquí: el envío conserva lo vendido
+        # y avisa); las de la obra y las de fuera de la venta, en blanco.
+        origin = letters.get(PLAN_ORIGIN_HEADER)
+        if origin:
+            formats.append({
+                'id': 'plan_sold', 'ranges': ['A2:B%s' % last], 'stopIfTrue': False,
+                'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
+                         'values': ['=$%s2="Venta"' % origin],
+                         'style': {'fillColor': '#EEEEEE', 'textColor': '#555555'}}})
+        return formats
 
     @api.model
     def _construction_budget_control_sheet(self, last, company):
@@ -1302,6 +1328,37 @@ class ProjectProject(models.Model):
             for index, key in enumerate(keys):
                 if key in dict((k, h) for k, h, _t in PRESUPUESTO_CATALOG_COLUMNS):
                     cols[str(index)]['isHidden'] = True
+        # CR-84, puntos 8.3 y 8.4: la partida propuesta (escrita fuera de la
+        # lista o con código provisional) en violeta; su especialidad,
+        # sub-especialidad y unidad en amarillo para completar, y en gris si
+        # vienen del catálogo; la descripción para el cliente en amarillo.
+        catalog_formats = []
+        if partida_col:
+            pick, code = p['partida_catalog'], p['catalog_code']
+            proposal = '=AND($%s2<>"",OR($%s2="",LEFT($%s2,5)="PROP-"))' % (pick, code, code)
+            from_catalog = '=AND($%s2<>"",$%s2<>"",LEFT($%s2,5)<>"PROP-")' % (pick, code, code)
+            filled = [p[key] for key in ('specialty_catalog', 'subspecialty_catalog', 'uom')
+                      if key in p]
+            catalog_formats = [
+                {'id': 'PRESUPUESTO_proposal', 'stopIfTrue': False,
+                 'ranges': ['%s2:%s%s' % (pick, pick, last), '%s2:%s%s' % (code, code, last)],
+                 'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
+                          'values': [proposal], 'style': {'fillColor': '#E6D9F2'}}},
+                {'id': 'PRESUPUESTO_proposal_fill', 'stopIfTrue': False,
+                 'ranges': ['%s2:%s%s' % (col, col, last) for col in filled],
+                 'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
+                          'values': [proposal], 'style': {'fillColor': '#FFF2CC'}}},
+                {'id': 'PRESUPUESTO_catalog_fill', 'stopIfTrue': False,
+                 'ranges': ['%s2:%s%s' % (col, col, last) for col in filled],
+                 'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
+                          'values': [from_catalog], 'style': {'fillColor': '#EEEEEE'}}},
+                {'id': 'PRESUPUESTO_client_description', 'stopIfTrue': False,
+                 'ranges': ['%s2:%s%s' % (p['client_description'], p['client_description'],
+                                          last)],
+                 'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
+                          'values': ['=$%s2<>""' % p['name']],
+                          'style': {'fillColor': '#FFF2CC'}}},
+            ]
         return {
             'id': 'sheet_presupuesto', 'name': 'PRESUPUESTO',
             'colNumber': max(26, len(columns)), 'rowNumber': rows + 50,
@@ -1323,7 +1380,7 @@ class ProjectProject(models.Model):
                           'values': ['=AND(%s2<>"",%s2<>"OK",%s2<>"Título")' % (
                               state, state, state)],
                           'style': {'fillColor': '#F6E1E4'}}},
-            ],
+            ] + catalog_formats,
             'cols': cols,
             'dataValidationRules': [
                 {'id': 'PRESUPUESTO_mode', 'isBlocking': True,

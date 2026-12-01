@@ -19,7 +19,7 @@ export const ORIGIN_HEADER = "Origen (calc.)";
 export const MOTHER_HEADER = "Partida madre (calc.)";
 
 /** Columna (0…) del encabezado ``header`` en la fila 1, o -1. */
-function headerColumn(getters, sheetId, header) {
+export function headerColumn(getters, sheetId, header) {
     for (let col = 0; col < getters.getNumberCols(sheetId); col++) {
         if (getters.getCell({ sheetId, col, row: 0 })?.content === header) {
             return col;
@@ -65,7 +65,7 @@ function planSheet(env) {
 }
 
 /** Inserta una fila después de ``row`` y le escribe las fórmulas de ``row``. */
-function insertRowWithFormulas(model, sheetId, row, rows) {
+export function insertRowWithFormulas(model, sheetId, row, rows) {
     const getters = model.getters;
     const formulas = [];
     for (let col = 0; col < getters.getNumberCols(sheetId); col++) {

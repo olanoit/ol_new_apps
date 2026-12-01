@@ -555,6 +555,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         warnings += self._check_level_names(book)
         warnings += self._resolve_catalog(book)
         warnings += self._check_subpartidas(book)
+        warnings += self._check_plan_sold_rows(book)
         unnumbered = [p for p in book['partidas'] if not p['item']]
         if unnumbered:
             warnings.append(self.env._('%s partidas sin número de ítem.', len(unnumbered)))
@@ -968,6 +969,30 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 task.construction_execution_mode = row['mode']
             tasks |= task
         return tasks, warnings
+
+    def _check_plan_sold_rows(self, book):
+        """Paquete 10, CR-84, punto 11.1: en la hoja de planificación, las
+        filas que bajan de la venta (especialidad, sub-especialidad y partida)
+        no se cambian; el envío conserva lo vendido y avisa si su nombre se
+        escribió distinto en PLAN."""
+        if self.target != 'plan' or not book.get('plan'):
+            return []
+        by_item = {p['item']: p for p in book['partidas'] if p['item']}
+        changed = []
+        for item, row in book['plan'].items():
+            partida = by_item.get(item)
+            name = (row.get('name') or '').strip()
+            if not partida or not name:
+                continue
+            if name.startswith(item + ' '):
+                name = name[len(item):].strip()
+            if norm(name) != norm(partida['name']):
+                changed.append(item)
+        if not changed:
+            return []
+        return [self.env._(
+            'Partidas de la venta con otro nombre en PLAN (se conserva el de la venta; '
+            'cámbielo en la cotización): %s.', ', '.join(sorted(changed)[:20]))]
 
     def _check_subpartidas(self, book):
         """Aviso de CONTROL: el metrado de las subpartidas no suma el de su
