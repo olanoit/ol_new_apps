@@ -99,3 +99,40 @@ class TestPackage10Subpartidas(TransactionCase):
             'filename': 'obr10.xlsx'})
         wizard.action_preview()
         self.assertIn('las subpartidas suman 90.00 de 100.00', wizard.preview_html)
+
+    def test_out_of_sale_partida(self):
+        """CR-84, punto 11.5: una partida de PLAN que no estaba en la venta
+        entra a la obra con la marca «Fuera de la venta», junto a sus hermanas
+        vendidas, y con la partida del catálogo que se reconoce por nombre."""
+        env = self.env
+        env.ref('base.group_user').sudo()._apply_group(
+            env.ref('al_construction_planner.group_planner_feature_partida_catalog'))
+        plan = env['account.analytic.plan'].create({'name': 'Especialidad fuera (test)'})
+        specialty = env['account.analytic.account'].create({
+            'name': 'Obras provisionales (test)', 'plan_id': plan.id, 'construction_prefix': 'OPT'})
+        partida = env['construction.partida'].create({
+            'name': 'Cerco perimétrico de obra', 'uom_id': env.ref('uom.product_uom_unit').id,
+            'specialty_account_id': specialty.id})
+        self._send([('01.05', 'Cerco perimétrico de obra', 25),
+                    ('07.01', 'Partida sin título vendido', 3)])
+        Task = env['project.task']
+        outside = Task.search([('project_id', '=', self.project.id),
+                               ('construction_out_of_sale', '=', True)])
+        self.assertEqual(outside.mapped('construction_item'), ['01.05'])
+        self.assertEqual(outside.construction_qty, 25.0)
+        self.assertEqual(outside.construction_partida_id, partida)
+        sibling = Task.search([('project_id', '=', self.project.id),
+                               ('sale_line_id.construction_budget_item', '=', '01.01'),
+                               ('construction_item', 'in', (False, '01.01'))])
+        self.assertEqual(outside.parent_id, sibling.parent_id)
+        self.assertEqual(outside.construction_level_line_id, sibling.construction_level_line_id)
+        self.assertFalse(outside.sale_line_id)
+        # Sin partida vendida con su mismo título no se agrega (lo avisa).
+        self.assertFalse(Task.search([('project_id', '=', self.project.id),
+                                      ('construction_item', '=', '07.01')]))
+        # Un segundo envío no la duplica.
+        self._send([('01.05', 'Cerco perimétrico de obra', 30)])
+        again = Task.search([('project_id', '=', self.project.id),
+                             ('construction_out_of_sale', '=', True)])
+        self.assertEqual(again, outside)
+        self.assertEqual(again.construction_qty, 30.0)

@@ -315,17 +315,17 @@ Diferencias y pendientes que la revisión encontró y siguen abiertos:
 | Punto | Pendiente |
 |---|---|
 | CR-84, 8 | Hoja de presupuesto: «Insertar fila», actualizar las filas propuestas con «Traer de Odoo», análisis base y colores |
-| CR-84, 11.1 y 11.5 | Hoja de planificación: bloquear en la hoja los niveles que bajan de la venta y agregar con la lista una partida «Fuera de la venta» (hoy la fila se marca así, pero el envío no la crea) |
+| CR-84, 11.1 | Hoja de planificación: bloquear en la hoja los niveles que bajan de la venta (11.5, «Fuera de la venta», hecho el 01-dic: ver sección 14) |
 | CR-84, 9 | La parecida se acepta con un aviso al enviar; no hay paso propio para confirmarla una por una |
-| CR-84, 14 | La plantilla 5 agrega las columnas del catálogo a toda hoja de presupuesto nueva, también con la función apagada (quedan vacías) |
+| CR-84, 14 | Hecho el 01-dic: con la función apagada, las columnas del catálogo quedan ocultas y sin lista (misma plantilla 5) |
 | CR-84, 7 | Unir una partida ya aprobada mueve tareas y líneas de venta, no la analítica de planes y apuntes; «Separar como partida» no devuelve lo que la unión movió |
 | CR-84, 2 | La pestaña «Usada en» lista las tareas; las cotizaciones se ven desde la orden |
 | CR-73, 6 | El registro queda en los planes; la plantilla de niveles no tiene historial |
-| CR-73 | Volver a «Por obra»; prueba de regresión de mobiliario con la cuenta «Rubro»; rendimiento del agrupado con miles de cuentas (sin medir) |
+| CR-73 | Volver a «Por obra»; rendimiento del agrupado con miles de cuentas (sin medir). La regresión de mobiliario con el «Rubro» y el catálogo encendido se hizo el 01-dic (CR-84, punto 15) |
 | CR-94, 3 | La validación por niveles borra sus revisiones al devolver: quién devolvió y el motivo quedan en el historial de mensajes, no en la pestaña |
 | CR-92, 1.2 | Devolver un consumo ya aprobado no revierte su cambio de material, que ya entró al plan |
-| CR-92, 1.6 | Falta el texto de ayuda de la etapa única en «Parámetros del cierre» |
-| CR-96 | Prueba con usuario de RR. HH., del asiento de diferimiento y del paso a «Aprobadas» |
+| CR-92, 1.6 | Hecho el 01-dic: ayuda «Aprobación del consumo de obra» en «Parámetros del cierre», con enlace a la validación por niveles |
+| CR-96 | Hecho el 01-dic: prueba con RR. HH., asiento de diferimiento (30/11 y reversión 01/12) y paso a «Aprobadas». La prueba encontró horas dobles cuando el tareo aprobado pasa la fecha de corte; corregido |
 | CR-84, 7 | El permiso del catálogo es un grupo de toda la base: con varias compañías lo quita a quien no tiene el puesto en la compañía que se guarda |
 | Entregables | Recorridos de pantalla del tareo, el consumo, el reporte de personal, las hojas y el portal; prueba del PDF con alias; capturas junto a la maqueta y las del paquete 9 |
 
@@ -432,5 +432,13 @@ Vive en el puente de ventas (`al_construction_planner_sale`,
   del nivel «Partida» de la plantilla de la compañía) y el margen. Sin ese plan,
   el costo dice «Sin plan de partida».
 
-Pendiente de esta entrega: la marca «Fuera de la venta» de las partidas
-agregadas en la hoja de planificación.
+- **Fuera de la venta (CR-84, punto 11.5).** Al enviar la hoja de
+  planificación, cada fila de PLAN que no está en PRESUPUESTO, no cuelga de una
+  partida vendida y no es un título entra a la obra como tarea con la marca
+  «Fuera de la venta» (`construction_out_of_sale`), en el mismo título y nivel
+  que sus hermanas vendidas, con su metrado y la partida del catálogo que se
+  reconoce por nombre o alias exacto (si no, el envío lo avisa). Sin una
+  hermana vendida con el mismo título no se agrega y se avisa. El contrato las
+  lista bajo sus líneas de precio y la asignación marca la partida elegida que
+  es de fuera de la venta. No llevan línea de venta ni receta: sus recursos los
+  agrega el planificador.

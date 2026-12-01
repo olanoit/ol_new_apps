@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 10, CR-92, punto 1.6: cómo se deja una sola etapa en la
+         aprobación del consumo (sin casilla nueva). -->
+    <record id="res_config_settings_view_form_accrual_consumption" model="ir.ui.view">
+        <field name="name">res.config.settings.form.accrual.consumption</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="al_construction_planner_account.res_config_settings_view_form_accrual"/>
+        <field name="arch" type="xml">
+            <setting id="construction_accrual_journal" position="after">
+                <setting id="construction_accrual_consumption_tiers"
+                         string="Aprobación del consumo de obra"
+                         help="Dos niveles: coordinador de la obra y gerencia de operaciones. El cambio de material que nace del consumo se aprueba con ellos, sin aprobación propia.">
+                    <div class="text-muted">
+                        Para una sola etapa, en la validación por niveles:
+                        <ul class="mb-1">
+                            <li>archive «Consumo de obra: gerencia» y aprueba solo el coordinador; o</li>
+                            <li>ponga en esa definición el dominio <code>[('change_ids', '!=', False)]</code>
+                                y la gerencia aprueba solo los consumos que traen cambio de material.</li>
+                        </ul>
+                    </div>
+                    <button name="%(base_tier_validation.tier_definition_action)d" type="action"
+                            string="Validación por niveles" class="btn-link" icon="oi-arrow-right"
+                            context="{'search_default_name': 'Consumo de obra', 'search_default_all': 1}"/>
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>

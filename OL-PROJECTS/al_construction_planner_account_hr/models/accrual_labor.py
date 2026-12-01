@@ -121,12 +121,16 @@ class ConstructionAccrualLabor(models.Model):
         hours, until = defaultdict(float), {}
         for line in lines:
             hours[line.employee_id.id] += line.hours + line.he25 + line.he35
+        # Paquete 10, CR-96: un tareo aprobado que pasa la fecha de corte (la
+        # semana del 23 al 29 con corte el 28) cubre hasta el corte; sin esto,
+        # sus días se contaban como aprobados y también como calculados.
         last = self.env['construction.site.timesheet'].sudo().search([
             ('project_id', '=', project.id), ('state', 'in', APPROVED_STATES),
-            ('date_to', '<=', period.cutoff_date)], order='date_to desc', limit=1)
+            ('date_from', '<=', period.cutoff_date)], order='date_to desc', limit=1)
+        last_date = min(last.date_to, period.cutoff_date) if last else False
         for line in lines:
-            until[line.employee_id.id] = last.date_to or line.date
-        return hours, until, last.date_to
+            until[line.employee_id.id] = last_date or line.date
+        return hours, until, last_date
 
     def _accrual_month_cost(self, employee):
         """(costo del mes, horas del mes) del trabajador en la planilla y las

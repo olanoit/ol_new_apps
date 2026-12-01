@@ -365,3 +365,44 @@ class TestTimesheetLabor(AccrualCommon):
         self.assertEqual(len(row), 1)
         self.assertAlmostEqual(row.amount, 212.50, places=2)
         self.assertTrue(row.selected)
+        # El asiento del diferimiento: a gastos por devengar el 30/11 y de
+        # vuelta al gasto el 01/12, generado por el contador (sin derechos de
+        # administrador).
+        Account = self.env['account.account']
+        expense = Account.create({'name': 'Gasto de personal ZZ (test)', 'code': '6219961',
+                                  'account_type': 'expense'})
+        deferred = Account.create({'name': 'Gastos por devengar ZZ (test)', 'code': '1899961',
+                                   'account_type': 'asset_current'})
+        self.company.write({
+            'construction_accrual_deferral_account_id': deferred.id,
+            'construction_accrual_deferral_expense_id': expense.id,
+            'construction_accrual_journal_id': self.env['account.journal'].create({
+                'name': 'Cierre del devengado CR-96 (test)', 'code': 'ZZ96', 'type': 'general',
+                'company_id': self.company.id}).id})
+        lines = closing.with_user(self.accountant)._accrual_deferral_lines()
+        move = period.with_user(self.accountant)._accrual_create_move(
+            'deferral', lines, 'Diferimiento CR-96 (test)', reverse=True,
+            date=closing._accrual_entry_date('deferral'))
+        self.assertEqual(move.date, date(2026, 11, 30))
+        self.assertEqual(move.state, 'posted')
+        debit = move.line_ids.filtered(lambda l: l.account_id == deferred)
+        credit = move.line_ids.filtered(lambda l: l.account_id == expense)
+        self.assertAlmostEqual(debit.debit, 212.50, places=2)
+        self.assertAlmostEqual(credit.credit, 212.50, places=2)
+        reversal = self.env['account.move'].search([('reversed_entry_id', '=', move.id)])
+        self.assertEqual(reversal.date, date(2026, 12, 1))
+        # Criterio 2: con el tareo de la semana aprobado por el coordinador y
+        # por RR. HH., al recalcular las horas son «Aprobadas».
+        timesheet = self.env['construction.site.timesheet']._accrual_get_or_create(
+            self.site, date(2026, 11, 25))
+        timesheet.with_user(self.foreman).action_send()
+        timesheet.with_user(self.resident).action_resident_approve()
+        timesheet.with_user(self.coordinator).action_approve()
+        timesheet.with_user(self.hr_user).action_approve()
+        self.assertEqual(timesheet.state, 'approved')
+        labor.with_user(self.accountant).action_compute()
+        line = labor.line_ids.filtered(lambda l: l.employee_id == self.worker)
+        self.assertEqual(line.hours_origin, 'approved')
+        parts = self.env['construction.accrual.labor.partida'].with_user(self.accountant).search(
+            [('period_id', '=', period.id)])
+        self.assertEqual(set(parts.mapped('hours_origin')), {'approved'})

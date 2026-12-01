@@ -1294,6 +1294,14 @@ class ProjectProject(models.Model):
         partida_col = _col(self._construction_partida_list_start()) \
             if 'partida_catalog' in keys and self.env['construction.partida'] \
             ._construction_catalog_active() else False
+        # CR-84, punto 14: con la función «Catálogo de partidas» apagada, la
+        # hoja funciona como antes: las columnas del catálogo quedan ocultas
+        # (la plantilla es la misma; se ven si la función se enciende y la
+        # hoja se rehace).
+        if not partida_col:
+            for index, key in enumerate(keys):
+                if key in dict((k, h) for k, h, _t in PRESUPUESTO_CATALOG_COLUMNS):
+                    cols[str(index)]['isHidden'] = True
         return {
             'id': 'sheet_presupuesto', 'name': 'PRESUPUESTO',
             'colNumber': max(26, len(columns)), 'rowNumber': rows + 50,

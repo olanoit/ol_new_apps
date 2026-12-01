@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_stock.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.1 — 01/12/2026
+
+- CR-92, punto 1.6: «Parámetros del cierre» explica cómo dejar una sola etapa en la aprobación del consumo (archivar la gerencia o darle el dominio de los consumos con cambio) y abre la validación por niveles.
+
 ## 20261130.5 — 01/12/2026
 
 - «Estado por obra»: «Calculado al 30/11».
