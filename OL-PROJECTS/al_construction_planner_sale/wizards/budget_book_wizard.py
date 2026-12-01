@@ -230,6 +230,10 @@ class ConstructionBudgetBookWizard(models.TransientModel):
     state = fields.Selection(
         [('upload', 'Archivo'), ('preview', 'Revisión'), ('done', 'Hecho')], default='upload')
     preview_html = fields.Html(string='Revisión', readonly=True, sanitize=False)
+    # Paquete 10, CR-84, punto 9: las partidas parecidas se confirman una por
+    # una antes de enviar.
+    similar_ids = fields.One2many('construction.budget.book.similar', 'wizard_id',
+                                  string='Partidas parecidas')
     accept_warnings = fields.Boolean(string='Acepto los avisos')
     can_send = fields.Boolean(readonly=True, help='La revisión no encontró errores.')
     has_warnings = fields.Boolean(readonly=True)
@@ -820,7 +824,35 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     'Partida %(row)s: «%(name)s» no está en el catálogo; entra como partida '
                     'propuesta, pendiente de aprobación.', row=label,
                     name=partida.get('partida_catalog') or partida['name']))
+        self._construction_sync_similar(book)
         return warnings
+
+    def _construction_sync_similar(self, book):
+        """CR-84, punto 9: una fila por partida parecida en «Partidas
+        parecidas». La primera revisión las propone aceptadas; lo que el
+        presupuestador decide (otra partida o proponerla nueva) se aplica al
+        enviar."""
+        Similar = self.env['construction.budget.book.similar']
+        existing = {(line.item or '', line.name): line for line in self.similar_ids}
+        keep = Similar
+        for partida in book['partidas']:
+            if partida.get('catalog_match') != 'similar' or not partida.get('catalog_partida'):
+                continue
+            key = (partida['item'] or '', partida['name'])
+            line = existing.get(key)
+            if not line:
+                line = Similar.create({
+                    'wizard_id': self.id, 'item': partida['item'] or False,
+                    'name': partida['name'],
+                    'uom_name': partida['uom'].name if partida['uom'] else False,
+                    'suggested_id': partida['catalog_partida'],
+                    'partida_id': partida['catalog_partida']})
+            keep |= line
+            if line.decision == 'propose':
+                partida['catalog_partida'], partida['catalog_match'] = False, 'none'
+            elif line.partida_id:
+                partida['catalog_partida'] = line.partida_id.id
+        (self.similar_ids - keep).unlink()
 
     def _catalog_specialty(self, partida):
         """Especialidad principal de una propuesta: la columna del catálogo o
@@ -1791,3 +1823,25 @@ class SaleOrder(models.Model):
             'Importar libro de APU y presupuesto'),
             'res_model': 'construction.budget.book.wizard', 'view_mode': 'form',
             'target': 'new', 'context': {'default_sale_order_id': self.id}}
+
+
+class ConstructionBudgetBookSimilar(models.TransientModel):
+    """Paquete 10, CR-84, punto 9: una partida del presupuesto del cliente que
+    se parece a una del catálogo. Se acepta (el nombre del cliente queda como
+    alias de la partida para ese cliente), se cambia por otra partida o se
+    propone como nueva."""
+    _name = 'construction.budget.book.similar'
+    _description = 'Partida parecida del presupuesto'
+    _order = 'item, id'
+
+    wizard_id = fields.Many2one('construction.budget.book.wizard', required=True,
+                                ondelete='cascade')
+    item = fields.Char(string='Ítem', readonly=True)
+    name = fields.Char(string='Nombre del cliente', readonly=True)
+    uom_name = fields.Char(string='Unidad', readonly=True)
+    suggested_id = fields.Many2one('construction.partida', string='Parecida a', readonly=True)
+    partida_id = fields.Many2one('construction.partida', string='Partida del catálogo',
+                                 domain="[('state', '=', 'approved')]")
+    decision = fields.Selection(
+        [('accept', 'Aceptar (guardar como alias)'), ('propose', 'Proponer partida nueva')],
+        string='Decisión', default='accept', required=True)

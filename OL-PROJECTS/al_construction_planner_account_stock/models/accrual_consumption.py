@@ -513,6 +513,10 @@ class ConstructionAccrualConsumption(models.Model):
                     raise AccessError(self.env._('Devuelve un reporte aprobado la gerencia.'))
                 record.period_id._accrual_check_editable()
                 record._accrual_undo_moves()
+                # Paquete 10, CR-92, punto 1.2: su cambio de material ya entró
+                # al plan; se registra al revés (otro cambio, aprobado por el
+                # sistema) y el material vuelve a «sin partida».
+                record._accrual_revert_changes()
             elif record.state != 'to_approve':
                 raise UserError(self.env._('El reporte %s no está en aprobación.', record.name))
             elif not record.can_review:
@@ -526,6 +530,36 @@ class ConstructionAccrualConsumption(models.Model):
         for record in self.sudo():
             record.message_post(body=self.env._('Devuelto al residente: %s', reason))
         return True
+
+    def _accrual_revert_changes(self):
+        """Por cada cambio aprobado del consumo, un cambio neto con las
+        cantidades al revés, aprobado por el sistema (mismo camino que la
+        aprobación: plan y presupuesto analítico). Las líneas del consumo
+        quedan sin cambio para armar uno nuevo al reenviar."""
+        self.ensure_one()
+        # sudo: lo hace el sistema al devolver; quien devuelve ya pasó la
+        # comprobación de la gerencia.
+        record_sudo = self.sudo()
+        Change_sudo = self.env['construction.change.order'].sudo()
+        for change_sudo in record_sudo.change_ids.filtered(lambda c: c.state == 'approved'):
+            vals = [(0, 0, {
+                'task_id': line.task_id.id, 'resource_type': line.resource_type,
+                'product_id': line.product_id.id, 'product_uom_id': line.product_uom_id.id,
+                'qty': -line.qty, 'price_unit': line.price_unit})
+                for line in change_sudo.line_ids]
+            if not vals:
+                continue
+            inverse_sudo = Change_sudo.create({
+                'project_id': change_sudo.project_id.id, 'kind': 'net',
+                'requested_by': 'internal',
+                'reason': self.env._('Reversión de %(change)s: se devolvió el consumo %(name)s',
+                                     change=change_sudo.name, name=record_sudo.name),
+                'line_ids': vals})
+            inverse_sudo.action_approve()
+            change_sudo.message_post(body=self.env._(
+                'Revertido con %(inverse)s al devolver el consumo %(name)s.',
+                inverse=inverse_sudo.name, name=record_sudo.name))
+        record_sudo.line_ids.filtered('change_id').write({'change_id': False})
 
     def _write_approved(self):
         self.invalidate_recordset(['need_validation', 'review_ids', 'validation_status'])

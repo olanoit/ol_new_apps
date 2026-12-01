@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
   `al_construction_portal` y `al_l10n_pe_stock_consumption`. Licencia LGPL-3.
 novedades:
+- version: '20261201.2'
+  fecha: 01/12/2026
+  cambios:
+  - 'CR-92, punto 1.2: al devolver un consumo aprobado, su cambio de material se registra al revés con un cambio neto aprobado por el sistema y el material vuelve a «sin partida»; al reenviar, nace un cambio nuevo.'
 - version: '20261201.1'
   fecha: 01/12/2026
   cambios:

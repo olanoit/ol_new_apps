@@ -32,6 +32,8 @@ from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.fields import Domain
 
+from .common import PLAN_FORCE
+
 FEATURE_GROUP = 'al_construction_planner.group_planner_feature_partida_catalog'
 ADMIN_GROUP = 'al_construction_planner.group_planner_catalog_admin'
 MANAGER_GROUP = 'al_construction_planner.group_planner_manager'
@@ -615,6 +617,43 @@ class ConstructionPartida(models.Model):
             [('construction_partida_id', 'in', self.ids)])
         tasks.write({'construction_partida_id': target.id})
         tasks._construction_apply_catalog_account()
+        # Paquete 10, CR-84, punto 7: la analítica de la partida unida (planes,
+        # apuntes contables y analíticos) pasa a la cuenta de ``target``.
+        for partida in self:
+            partida._construction_move_analytic(target)
+
+    def _construction_move_analytic(self, target):
+        """Cambia la cuenta analítica de esta partida por la de ``target`` en
+        las distribuciones (líneas de plan y apuntes contables) y en los
+        apuntes analíticos que quedan. Sin cuenta en alguna de las dos, no hace
+        nada."""
+        self.ensure_one()
+        old, new = self.analytic_account_id, target.analytic_account_id
+        if not old or not new or old == new:
+            return
+        old_key, new_key = str(old.id), str(new.id)
+
+        def swap(distribution):
+            result = {}
+            for key, value in (distribution or {}).items():
+                ids = [new_key if part == old_key else part for part in key.split(',')]
+                key = ','.join(dict.fromkeys(ids))
+                result[key] = result.get(key, 0.0) + value
+            return result
+        # sudo: la unión la decide quien administra el catálogo; la analítica
+        # de planes y asientos la cambia el sistema, sin tocar importes.
+        for model in ('construction.resource.plan.line', 'account.move.line'):
+            Model = self.env[model].sudo().with_context(construction_plan_force=PLAN_FORCE,
+                                                        check_move_validity=False)
+            for record in Model.search([('analytic_distribution', 'in', [old.id])]):
+                record.analytic_distribution = swap(record.analytic_distribution)
+        column = old.plan_id._column_name() if old.plan_id else 'account_id'
+        if column == (new.plan_id._column_name() if new.plan_id else 'account_id'):
+            self.env['account.analytic.line'].sudo().search(
+                [(column, '=', old.id)]).write({column: new.id})
+        self.message_post(body=self.env._(
+            'Analítica movida de %(old)s a %(new)s al unir la partida.',
+            old=old.display_name, new=new.display_name))
 
     # ------------------------------------------------------------------
     # Acciones de pantalla

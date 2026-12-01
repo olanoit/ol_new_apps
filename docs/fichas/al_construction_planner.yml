@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261201.1'
+  fecha: 01/12/2026
+  cambios:
+  - 'CR-84, punto 7: al unir una partida, su analítica (líneas de plan, apuntes contables y analíticos) pasa a la cuenta de la partida destino.'
 - version: '20261130.3'
   fecha: 30/11/2026
   cambios:

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.6 — 01/12/2026
+
+- CR-84, punto 9: «Importar libro de APU y presupuesto» lista las partidas parecidas para confirmarlas una por una (aceptar y guardar el alias, elegir otra partida o proponerla nueva).
+
 ## 20261201.5 — 01/12/2026
 
 - CR-84, punto 11.1: al enviar la hoja de planificación, las partidas de la venta conservan lo vendido y el envío avisa si su nombre se cambió en PLAN.
