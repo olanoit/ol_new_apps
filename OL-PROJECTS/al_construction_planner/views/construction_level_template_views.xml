@@ -70,6 +70,7 @@
                         disciplina, área…) van arriba y el último es el que agrupa las unidades.
                     </p>
                 </sheet>
+                <chatter/>
             </form>
         </field>
     </record>

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.3 — 01/12/2026
+
+- CR-73, punto 6: la plantilla de niveles tiene historial; los cambios del plan analítico, el modo y el nivel del catálogo de cada nivel quedan registrados, junto al mensaje del paso al catálogo.
+
 ## 20261201.2 — 01/12/2026
 
 - CR-84, punto 7: la unión guarda lo que movió y «Separar como partida» lo devuelve (la partida unida vuelve a su estado, con sus tareas, líneas de venta, contratos y analítica).
