@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261201.9 — 01/12/2026
+
+- Paquete 11: una venta enlazada a una obra (por «Proyecto» o como orden del contrato) no crea otra obra; la venta que crea obra exige código (Referencia del cliente), nombre de la obra y un código no usado por otra obra activa, al confirmar y al solicitar aprobación.
+
 ## 20261201.8 — 01/12/2026
 
 - CR-84, punto 2: la pestaña «Usada en» de la partida del catálogo lista también las líneas de cotización (para Ventas).

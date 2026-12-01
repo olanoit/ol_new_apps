@@ -73,8 +73,10 @@ class TestFeedback(PlannerCommon):
         service = self.env['product.product'].create({
             'name': 'Muebles de cocina (test)', 'type': 'service',
             'service_tracking': 'project_only', 'construction_creates_site': True})
+        # Paquete 11, CR-100: la venta que crea obra lleva código y nombre.
         order = self.env['sale.order'].create({
-            'partner_id': self.contractor.id,
+            'partner_id': self.contractor.id, 'client_order_ref': 'FB-01-26',
+            'construction_site_name': 'Cocinas (test)',
             'order_line': [(0, 0, {'product_id': service.id, 'price_unit': 1000.0})]})
         order.action_confirm()
         project = order.order_line.project_id

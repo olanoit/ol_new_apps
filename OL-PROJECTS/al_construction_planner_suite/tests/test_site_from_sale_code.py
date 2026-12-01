@@ -34,10 +34,12 @@ class TestSiteFromSaleCode(TransactionCase):
                          ('ROOFG-04-25', 'ROOF GARDEN'))
         self.assertEqual(project.construction_location_id.name, 'ROOFG-04-25')
 
-    def test_site_without_site_name_uses_code(self):
-        project = self._confirm(client_order_ref='HQ9-01-26')
-        self.assertEqual(project.name, 'HQ9-01-26 HQ9-01-26')
-        self.assertEqual(project.construction_code, 'HQ9-01-26')
+    def test_site_without_site_name_is_refused(self):
+        """Paquete 11, CR-100: sin «Nombre de la obra» la venta no crea la
+        obra (antes la obra se llamaba con el código dos veces)."""
+        with self.assertRaises(UserError) as error:
+            self._confirm(client_order_ref='HQ9-01-26')
+        self.assertIn('Complete el Nombre de la obra.', str(error.exception))
 
     def test_stage_requires_evidence_photo(self):
         project = self.env['project.project'].create({'name': 'Tareo (test)'})
