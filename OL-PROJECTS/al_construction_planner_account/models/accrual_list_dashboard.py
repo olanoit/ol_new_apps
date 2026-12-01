@@ -20,13 +20,26 @@ class ConstructionAccrualDashboardMixin(models.AbstractModel):
     _description = 'Tarjetas sobre las listas de Costos de obra'
 
     @api.model
-    def retrieve_accrual_dashboard(self, domain=None):
-        """[{'key', 'label', 'value', 'kind', 'tone', 'filter'}] de la lista."""
+    def retrieve_accrual_dashboard(self, domain=None, search_domain=None):
+        """[{'key', 'label', 'value', 'kind', 'tone', 'filter'}] de la lista.
+
+        ``domain`` es el de la lista sin los filtros de las tarjetas: con él
+        se cuentan las tarjetas de conteo, que así no se filtran a sí mismas.
+        ``search_domain`` es el de la lista tal como se ve: las tarjetas de
+        importe lo siguen (paquete 10, CR-95, f), para que el importe de la
+        tarjeta sea el total de la lista filtrada."""
         if not self.env.user._is_internal():
             raise AccessDenied()
         self.check_access('read')
         flags = self.env['construction.accrual.scope']._accrual_flags() or {}
-        return self._accrual_dashboard_cards(list(domain or []), flags)
+        cards = self._accrual_dashboard_cards(list(domain or []), flags)
+        if search_domain is not None and list(search_domain) != list(domain or []):
+            seen = {card['key']: card for card in
+                    self._accrual_dashboard_cards(list(search_domain), flags)}
+            for card in cards:
+                if card['kind'] == 'amount' and card['key'] in seen:
+                    card['value'] = seen[card['key']]['value']
+        return cards
 
     @api.model
     def _accrual_dashboard_cards(self, domain, flags):

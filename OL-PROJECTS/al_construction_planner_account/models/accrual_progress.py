@@ -42,7 +42,10 @@ class ConstructionAccrualProgress(models.Model):
     cutoff_date = fields.Date(related='period_id.cutoff_date', string='Fecha de corte')
     date_from = fields.Date(related='period_id.date_from', string='Desde')
     state = fields.Selection(PROGRESS_STATES, string='Estado', default='draft', readonly=True)
+    # Paquete 10, CR-95, e: el avance de obras distintas no se suma en la
+    # fila agrupada.
     progress = fields.Float(string='Avance al corte', digits=(16, 6), readonly=True,
+                            aggregator=None,
                             help='Σ (avance de cada partida × su precio) ÷ Σ precio de las '
                                  'partidas.')
     progress_previous = fields.Float(string='Avance anterior', digits=(16, 6), readonly=True)

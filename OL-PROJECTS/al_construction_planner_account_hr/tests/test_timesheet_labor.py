@@ -4,6 +4,8 @@ devengado (CR-75), con usuarios sin derechos de administrador. Datos
 ficticios (los [E] del requerimiento)."""
 from datetime import date, datetime
 
+from freezegun import freeze_time
+
 from odoo import Command
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import new_test_user, tagged
@@ -234,6 +236,9 @@ class TestTimesheetLabor(AccrualCommon):
         site = closing.site_ids.filtered(lambda s: s.project_id == self.site)
         self.assertAlmostEqual(site.amount_labor, 4800.0, places=2)
 
+    # La reversión del 01/12 queda programada: la prueba no depende del día
+    # en que se corre.
+    @freeze_time('2026-11-30')
     def test_cr75_coordination_distribution_and_publish(self):
         other_a, _pa = self._make_site('ZZ-02 (test)', [('Pintura', 50000.0, 100.0)])
         other_b, _pb = self._make_site('ZZ-03 (test)', [('Contrapiso', 20000.0, 100.0)])

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_stock.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.3 — 01/12/2026
+
+- «Estado por obra» abre el consumo de la obra del periodo (paquete 10, CR-95).
+
 ## 20261130.2 — 30/11/2026
 
 - El costo de la ubicación de la obra ya no falla con productos de costo promedio o FIFO.

@@ -64,27 +64,38 @@
                                     <field name="code"/>
                                     <field name="state" widget="badge" decoration-success="state == 'done'" decoration-warning="state == 'running'"/>
                                     <field name="approved_count"/>
-                                    <field name="calculated_count"/>
+                                    <field name="calculated_count" string="Calculado"/>
                                     <field name="available" column_invisible="1"/>
                                     <field name="button_label" column_invisible="1"/>
-                                    <button name="action_run" type="object" string="Ejecutar" class="btn-link" invisible="not available or parent.state == 'closed'"/>
+                                    <!-- Paquete 10, CR-95, c: el botón dice lo que hace el paso
+                                         (los textos de button_label). -->
+                                    <button name="action_run" type="object" string="Calcular" class="btn-link" invisible="code != 'progress' or not available or parent.state == 'closed'"/>
+                                    <button name="action_run" type="object" string="Generar" class="btn-link" invisible="code != 'destinations' or not available or parent.state == 'closed'"/>
+                                    <button name="action_run" type="object" string="Cerrar" class="btn-link" invisible="code != 'close' or not available or parent.state == 'closed'"/>
+                                    <button name="action_run" type="object" string="Abrir" class="btn-link" invisible="code in ('progress', 'destinations', 'close') or not available or parent.state == 'closed'"/>
                                 </list>
                             </field>
                         </page>
                         <page string="Estado por obra" name="sites">
                             <field name="site_status_ids" nolabel="1">
-                                <list create="0" delete="0">
+                                <!-- Paquete 10, CR-95, d: punto de color con texto corto y
+                                     un botón por celda que abre el paso de esa obra. -->
+                                <list create="0" delete="0" class="o_accrual_site_status">
                                     <field name="project_id"/>
-                                    <field name="tareo_label" string="Tareo" decoration-success="tareo_state == 'approved'" decoration-warning="tareo_state == 'calculated'" decoration-muted="tareo_state == 'none'"/>
-                                    <field name="consumption_label" string="Consumo" decoration-success="consumption_state == 'approved'" decoration-warning="consumption_state == 'calculated'" decoration-muted="consumption_state == 'none'"/>
-                                    <field name="contracts_label" string="Contratas" decoration-success="contracts_state == 'approved'" decoration-warning="contracts_state == 'calculated'" decoration-muted="contracts_state == 'none'"/>
-                                    <field name="progress_label" string="Avance" decoration-success="progress_state == 'approved'" decoration-warning="progress_state == 'calculated'" decoration-muted="progress_state == 'none'"/>
-                                    <field name="income_state" string="Cierre de ingresos"/>
+                                    <field name="tareo_label" string="Tareo" widget="badge" decoration-success="tareo_state == 'approved'" decoration-warning="tareo_state == 'calculated'" decoration-muted="tareo_state == 'none'"/>
+                                    <button name="action_open_tareo" type="object" icon="fa-external-link" title="Abrir el tareo de la obra" invisible="tareo_state == 'none'"/>
+                                    <field name="consumption_label" string="Consumo" widget="badge" decoration-success="consumption_state == 'approved'" decoration-warning="consumption_state == 'calculated'" decoration-muted="consumption_state == 'none'"/>
+                                    <button name="action_open_consumption" type="object" icon="fa-external-link" title="Abrir el consumo de la obra" invisible="consumption_state == 'none'"/>
+                                    <field name="contracts_label" string="Contratas" widget="badge" decoration-success="contracts_state == 'approved'" decoration-warning="contracts_state == 'calculated'" decoration-muted="contracts_state == 'none'"/>
+                                    <button name="action_open_contracts" type="object" icon="fa-external-link" title="Abrir las contratas de la obra" invisible="contracts_state == 'none'"/>
+                                    <field name="progress_label" string="Avance" widget="badge" decoration-success="progress_state == 'approved'" decoration-warning="progress_state == 'calculated'" decoration-muted="progress_state == 'none'"/>
+                                    <button name="action_open_progress" type="object" icon="fa-external-link" title="Abrir el avance al corte de la obra" invisible="not progress_id"/>
+                                    <field name="income_state" string="Cierre de ingresos" widget="badge" decoration-success="income_state == 'posted'" decoration-muted="income_state != 'posted'"/>
+                                    <button name="action_open_income" type="object" icon="fa-external-link" title="Abrir el cierre de ingresos de la obra"/>
                                     <field name="tareo_state" column_invisible="1"/>
                                     <field name="consumption_state" column_invisible="1"/>
                                     <field name="contracts_state" column_invisible="1"/>
                                     <field name="progress_state" column_invisible="1"/>
-                                    <button name="action_open_progress" type="object" string="Abrir" class="btn-link" invisible="not progress_id"/>
                                     <field name="progress_id" column_invisible="1"/>
                                 </list>
                             </field>

@@ -187,6 +187,34 @@ class TestPackage10Income(IncomeCommon):
             income.with_user(self.head).action_review()
         self.assertEqual(income.state, 'reviewed')
 
+    def test_cr95_cards_report_and_status(self):
+        """CR-95: la tarjeta de importe sigue la búsqueda activa (f); el
+        reporte tiene las tres series (h); la celda de «Estado por obra» abre
+        el cierre de ingresos de la obra (d); el avance no se suma (e)."""
+        self._execute()
+        period, income = self._ready()
+        invoicing, conformed = self._patches()
+        with invoicing, conformed:
+            income.with_user(self.accountant).action_compute()
+        Income = self.env['construction.accrual.income'].with_user(self.accountant)
+        base = [('id', '=', income.id)]
+        cards = {c['key']: c for c in Income.retrieve_accrual_dashboard(
+            base, base + [('id', '=', 0)])}
+        self.assertEqual(cards['sites']['value'], 1)       # conteo: sin el filtro
+        self.assertFalse(cards['income']['value'])         # importe: la lista filtrada
+        cards = {c['key']: c for c in Income.retrieve_accrual_dashboard(base, base)}
+        self.assertAlmostEqual(cards['income']['value'], income.income_period, places=2)
+        Billing = self.env['construction.accrual.income.billing'].with_user(self.accountant)
+        rows = Billing.search([('income_id', '=', income.id)])
+        self.assertEqual(sorted(rows.mapped('kind')), ['1_income', '2_invoiced', '3_collected'])
+        self.assertAlmostEqual(rows.filtered(lambda r: r.kind == '1_income').amount,
+                               income.income_cumulative, places=2)
+        period._accrual_refresh_status()
+        status = period.site_status_ids.filtered(lambda s: s.project_id == self.site)
+        action = status.with_user(self.accountant).action_open_income()
+        self.assertEqual((action['res_model'], action['res_id']), (income._name, income.id))
+        self.assertFalse(self.env['construction.accrual.progress']._fields['progress'].aggregator)
+
     def test_onerous_provision_is_not_site_cost(self):
         """La pérdida por contrato oneroso del cierre de ingresos va a la
         analítica de la obra, pero no es costo: no entra al costo contable ni a

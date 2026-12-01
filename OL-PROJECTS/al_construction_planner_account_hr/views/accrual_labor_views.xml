@@ -129,6 +129,10 @@
         <field name="name">Porcentaje fijo por obra</field>
         <field name="res_model">construction.accrual.fixed.share</field>
         <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Sin porcentajes fijos</p>
+            <p>Sin filas, cada obra reparte la coordinación por su costo directo.</p>
+        </field>
     </record>
     <record id="construction_accrual_labor_line_list" model="ir.ui.view">
         <field name="name">construction.accrual.labor.line.list</field>

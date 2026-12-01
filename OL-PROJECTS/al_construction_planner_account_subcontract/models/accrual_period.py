@@ -77,3 +77,24 @@ class ConstructionAccrualHome(models.AbstractModel):
                 [('period_id', '=', period.id), ('state', '=', 'draft'),
                  ('line_ids', '!=', False)])
         return result
+
+
+class ConstructionAccrualSiteStatus(models.Model):
+    _inherit = 'construction.accrual.site.status'
+
+    def _accrual_status_action(self, kind):
+        """Paquete 10, CR-95, d: la celda «Contratas» abre el devengo de
+        contratas de la obra en el periodo."""
+        if kind != 'contracts':
+            return super()._accrual_status_action(kind)
+        record = self.period_id._accrual_contracts(create=False)
+        if not record:
+            return False
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._('Devengo de contratas · %s', self.project_id.display_name),
+            'res_model': 'construction.accrual.contract.line', 'view_mode': 'list',
+            'views': [(False, 'list')],
+            'domain': [('accrual_id', '=', record.id), ('project_id', '=', self.project_id.id)],
+            'context': {'create': False},
+        }

@@ -106,3 +106,18 @@ class ConstructionAccrualPeriodStep(models.Model):
         done = incomes.filtered(lambda r: r.state in ('posted', 'excluded'))
         return {'state': 'done' if len(done) == len(incomes) else 'running',
                 'approved': len(done), 'calculated': len(incomes - done)}
+
+
+class ConstructionAccrualSiteStatus(models.Model):
+    _inherit = 'construction.accrual.site.status'
+
+    def _accrual_status_action(self, kind):
+        if kind != 'income':
+            return super()._accrual_status_action(kind)
+        income = self.env['construction.accrual.income'].search(
+            [('period_id', '=', self.period_id.id), ('project_id', '=', self.project_id.id)],
+            limit=1)
+        if not income:
+            return False
+        return {'type': 'ir.actions.act_window', 'res_model': income._name, 'res_id': income.id,
+                'view_mode': 'form', 'views': [(False, 'form')], 'target': 'current'}

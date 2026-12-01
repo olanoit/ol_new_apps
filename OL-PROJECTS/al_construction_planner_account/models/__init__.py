@@ -14,3 +14,4 @@ from . import accrual_income_period
 from . import accrual_site_sheet
 from . import plan_line_actual
 from . import ir_ui_menu
+from . import accrual_income_billing

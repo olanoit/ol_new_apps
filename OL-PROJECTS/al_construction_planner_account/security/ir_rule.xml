@@ -61,6 +61,11 @@
         <field name="model_id" ref="model_construction_accrual_income"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
+    <record id="rule_accrual_income_billing_company" model="ir.rule">
+        <field name="name">Devengado, facturado y cobrado: compañías del usuario</field>
+        <field name="model_id" ref="model_construction_accrual_income_billing"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
     <record id="rule_accrual_income_adjustment_company" model="ir.rule">
         <field name="name">Ajuste del cierre de ingresos: compañías del usuario</field>
         <field name="model_id" ref="model_construction_accrual_income_adjustment"/>

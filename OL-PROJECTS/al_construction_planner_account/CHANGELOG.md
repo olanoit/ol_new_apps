@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261130.8 — 01/12/2026
+
+- Usabilidad (paquete 10, CR-95): en el Inicio, los contadores de «Por hacer» se ven completos y «Devengado, facturado y cobrado» va en líneas acumuladas por periodo.
+- En el periodo, cada paso dice lo que hace su botón (Calcular, Abrir, Generar, Cerrar) y «Estado por obra» muestra cada celda con color y un botón que abre ese paso de la obra.
+- «Avance al corte» con un decimal y sin sumar porcentajes de obras distintas; en el cierre de costos, la obra con salto de línea y «Total» y «Calculado» fijos a la derecha.
+- El reporte «Devengado, facturado y cobrado» abre con las tres series; las tarjetas de importe de las listas siguen la búsqueda activa; «Parámetros del cierre» abre directo en su bloque.
+
 ## 20261130.7 — 30/11/2026
 
 - Cuenta «Gasto de personal posterior al corte» en Ajustes › Cierre del devengado (sin ella no se podía diferir la asistencia posterior al corte).

@@ -450,6 +450,32 @@ class ConstructionAccrualSiteStatus(models.Model):
         [('posted', 'Contabilizado'), ('excluded', 'Excluido'), ('none', 'Sin cierre')],
         string='Cierre de ingresos', default='none')
 
+    def _accrual_status_action(self, kind):
+        """Acción que abre el paso ``kind`` (tareo, consumption, contracts,
+        income) de la obra de la fila. Cada puente da la suya con
+        ``super()`` (paquete 10, CR-95, d)."""
+        self.ensure_one()
+        return False
+
+    def _accrual_status_open(self, kind):
+        self.ensure_one()
+        action = self._accrual_status_action(kind)
+        if not action:
+            raise UserError(self.env._('La obra todavía no tiene ese paso en el periodo.'))
+        return action
+
+    def action_open_tareo(self):
+        return self._accrual_status_open('tareo')
+
+    def action_open_consumption(self):
+        return self._accrual_status_open('consumption')
+
+    def action_open_contracts(self):
+        return self._accrual_status_open('contracts')
+
+    def action_open_income(self):
+        return self._accrual_status_open('income')
+
     def action_open_progress(self):
         self.ensure_one()
         if not self.progress_id:

@@ -9,7 +9,7 @@ repositorio**. Entregas 4 y 5 por hacer, en el orden del requerimiento:
 | 1 | CR-91 (bloqueante) | Hecha (ver la tabla final) |
 | 2 | CR-84 y CR-73: catálogo, alias, importación y paso al catálogo | Hecha y desplegada (sección 8) |
 | 3 | CR-92, CR-93, CR-94, CR-96 y CR-97 | Hecha (sección 9) |
-| 4 | CR-95 | Por diseñar |
+| 4 | CR-95 | Hecha (sección 13) |
 | 5 | CR-79 | Por diseñar |
 
 Manda sobre lo común [`ARQUITECTURA_COMUN.md`](ARQUITECTURA_COMUN.md). El
@@ -341,7 +341,7 @@ Diferencias y pendientes que la revisión encontró y siguen abiertos:
 | CR-94 | `671d447c`, `b2edf872` | Hecho con las diferencias declaradas; falta el recorrido de pantalla | `test_timesheet_labor`, `test_package10_consumption` |
 | CR-96 | `671d447c` y correcciones de la revisión | Hecho; faltan pruebas de la sección 10 | `test_timesheet_labor` |
 | CR-97 | `671d447c` | Faltan capturas del paquete 9 y recorrido del portal | `test_cost_closing`, `test_package10_income` |
-| CR-95 | — | Por hacer (entrega 4) | — |
+| CR-95 | (entrega 4, 01-dic-2026) | Hecho, con las diferencias de la sección 13 | `test_package10_income` (`test_cr95_cards_report_and_status`), recorrido del Inicio y del periodo |
 | CR-79 | — | Por hacer (entrega 5) | — |
 
 ## 12. Subpartidas de la obra en la hoja de planificación (CR-84, punto 11)
@@ -369,3 +369,26 @@ Diferencias y pendientes que la revisión encontró y siguen abiertos:
 - Pruebas: `test_package10_subpartidas` (servidor, criterio 7) y el recorrido
   `al_construction_plan_subpartida` (navegador: insertar dos subpartidas,
   filas de CONTROL, aviso con 60 + 30 de 100 y sin aviso con 60 + 40).
+
+## 13. Entrega 4 · CR-95 · Usabilidad
+
+| # | Pantalla | Cómo queda |
+|---|---|---|
+| a | Inicio, «Por hacer (míos)» | El contador no se encoge ni se corta; se corta el texto del pendiente |
+| b | Inicio, «Devengado, facturado y cobrado» | Tres líneas acumuladas por periodo (SVG dentro del Inicio, sin dependencias) con su leyenda y el último valor |
+| c | Periodo, «Pasos del cierre» | Un botón por texto de `button_label` (Calcular, Generar, Cerrar, Abrir); la columna se llama «Calculado» |
+| d | Periodo, «Estado por obra» | Cada estado como etiqueta de color con su texto y un botón al lado que abre ese paso de la obra (`_accrual_status_action`, que cada puente completa con `super()`) |
+| e | Avance al corte | Un decimal; el avance no se suma en la fila agrupada (`aggregator=None`) |
+| f | Tarjetas de las listas | Las de importe se calculan con la búsqueda activa (`search_domain`); las de conteo, como antes |
+| g | Cierre de costos | Obra con salto de línea y 220 px mínimos; «Total» y «Calculado por el sistema» fijos a la derecha |
+| h | Reporte «Devengado, facturado y cobrado» | Modelo de lectura `construction.accrual.income.billing` (una fila por cierre y concepto): el gráfico de líneas muestra las tres series |
+| i | Parámetros del cierre | Abre los Ajustes con el ancla del bloque «Cierre del devengado» |
+| j | Porcentaje fijo por obra | Mensaje de ayuda cuando no hay filas |
+
+Diferencias: en (d) la celda no es el enlace; lo es el botón pegado a ella
+(una lista dentro de una ficha no admite celdas con acción propia). En (e) la
+fila agrupada queda vacía, que es la segunda opción del requerimiento.
+
+Tres pruebas del paquete 9 suponían que el 01/12/2026 era una fecha futura
+(la reversión del devengado quedaba programada). Ahora fijan la fecha del
+sistema y no dependen del día en que se corren.

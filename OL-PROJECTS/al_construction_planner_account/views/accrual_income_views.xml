@@ -192,11 +192,50 @@
         <field name="context">{'create': False}</field>
     </record>
 
+    <!-- Paquete 10, CR-95, h: las tres series juntas, en líneas. -->
+    <record id="construction_accrual_income_billing_graph" model="ir.ui.view">
+        <field name="name">construction.accrual.income.billing.graph</field>
+        <field name="model">construction.accrual.income.billing</field>
+        <field name="arch" type="xml">
+            <graph string="Devengado, facturado y cobrado" type="line" stacked="0">
+                <field name="period_id"/>
+                <field name="kind"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+    <record id="construction_accrual_income_billing_pivot" model="ir.ui.view">
+        <field name="name">construction.accrual.income.billing.pivot</field>
+        <field name="model">construction.accrual.income.billing</field>
+        <field name="arch" type="xml">
+            <pivot string="Devengado, facturado y cobrado">
+                <field name="project_id" type="row"/>
+                <field name="period_id" type="col"/>
+                <field name="kind" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="construction_accrual_income_billing_search" model="ir.ui.view">
+        <field name="name">construction.accrual.income.billing.search</field>
+        <field name="model">construction.accrual.income.billing</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="project_id"/>
+                <field name="period_id"/>
+                <group>
+                    <filter name="group_project" string="Obra" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_period" string="Periodo" context="{'group_by': 'period_id'}"/>
+                    <filter name="group_kind" string="Concepto" context="{'group_by': 'kind'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
     <record id="action_construction_accrual_income_billing" model="ir.actions.act_window">
         <field name="name">Devengado, facturado y cobrado</field>
-        <field name="res_model">construction.accrual.income</field>
-        <field name="view_mode">graph,list,form</field>
-        <field name="domain">[('state', '!=', 'excluded')]</field>
+        <field name="res_model">construction.accrual.income.billing</field>
+        <field name="view_mode">graph,pivot</field>
+        <field name="domain">[]</field>
         <field name="context">{'create': False}</field>
     </record>
 

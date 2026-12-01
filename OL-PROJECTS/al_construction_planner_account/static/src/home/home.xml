@@ -68,7 +68,7 @@
                                     <li t-foreach="data.todo" t-as="row" t-key="row.key"
                                         class="d-flex justify-content-between py-1 border-bottom o_accrual_todo_row"
                                         role="button" t-on-click="() => this.openTodo(row)">
-                                        <span t-esc="row.label"/>
+                                        <span class="o_accrual_todo_label" t-esc="row.label"/>
                                         <span class="badge rounded-pill o_accrual_count" t-esc="row.count"/>
                                     </li>
                                 </ul>
@@ -92,20 +92,25 @@
                             </div>
                         </div></div>
                     </div>
-                    <div t-if="data.charts.billing" class="col-12 col-lg-3">
+                    <div t-if="data.charts.billing" class="col-12 col-lg-3 o_accrual_billing_col">
                         <div class="card h-100 o_accrual_chart_billing"><div class="card-body">
                             <h6>Devengado, facturado y cobrado</h6>
-                            <table class="table table-sm mb-0">
-                                <thead><tr><th>Periodo</th><th class="text-end">Devengado</th><th class="text-end">Facturado</th><th class="text-end">Cobrado</th></tr></thead>
-                                <tbody>
-                                    <tr t-foreach="data.charts.billing" t-as="row" t-key="row.label">
-                                        <td t-esc="row.label"/>
-                                        <td class="text-end"><span class="o_accrual_line o_accrual_line_income" t-att-style="'width:' + lineWidth(row.income) + 'px'"/><t t-esc="amount(row.income)"/></td>
-                                        <td class="text-end"><span class="o_accrual_line o_accrual_line_invoiced" t-att-style="'width:' + lineWidth(row.invoiced) + 'px'"/><t t-esc="amount(row.invoiced)"/></td>
-                                        <td class="text-end"><span class="o_accrual_line o_accrual_line_collected" t-att-style="'width:' + lineWidth(row.collected) + 'px'"/><t t-esc="amount(row.collected)"/></td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                            <!-- Paquete 10, CR-95, b: líneas acumuladas por periodo. -->
+                            <svg class="o_accrual_lines w-100" viewBox="0 0 300 130" preserveAspectRatio="none" role="img" aria-label="Devengado, facturado y cobrado acumulados por periodo">
+                                <line x1="0" y1="120" x2="300" y2="120" class="o_accrual_axis"/>
+                                <t t-foreach="billingSeries" t-as="serie" t-key="serie.key">
+                                    <polyline t-att-points="billingPoints(serie.key)" t-att-class="'o_accrual_polyline o_accrual_stroke_' + serie.key"/>
+                                    <circle t-foreach="billingDots(serie.key)" t-as="dot" t-key="dot.x" t-att-cx="dot.x" t-att-cy="dot.y" r="3" t-att-class="'o_accrual_fill_' + serie.key">
+                                        <title><t t-esc="dot.label"/> · <t t-esc="serie.label"/>: <t t-esc="amount(dot.value)"/></title>
+                                    </circle>
+                                </t>
+                            </svg>
+                            <div class="d-flex justify-content-between small text-muted">
+                                <span t-foreach="data.charts.billing" t-as="row" t-key="row.label" t-esc="row.label"/>
+                            </div>
+                            <div class="o_accrual_legend small mt-1">
+                                <span t-foreach="billingSeries" t-as="serie" t-key="serie.key"><i t-att-class="'o_accrual_fill_bg_' + serie.key"/> <t t-esc="serie.label"/> <b t-esc="amount(billingLast(serie.key))"/></span>
+                            </div>
                         </div></div>
                     </div>
                     <div t-if="data.charts.approved_vs_calculated and data.charts.approved_vs_calculated.pct !== null" class="col-12 col-lg-2">
