@@ -67,13 +67,19 @@ ajustadas). Por pedido del usuario no se corrió la regresión completa.
 | Pruebas | No se comprobó que el criterio 2 falle con el commit `6c7c64a` | Pedido del usuario: sin regresión; la prueba nueva cubre el caso 4 |
 | Capturas | Las capturas por criterio en `creval_dev_1` las toma el usuario al validar | Validación del usuario |
 | Registro de la suite | Solo de las 12 pruebas del paquete | Sin regresión completa |
-| CR-100, decisión pendiente | Las obras archivadas no cuentan para la unicidad | Propuesta [P] del requerimiento |
+| CR-100, decisión | Las obras archivadas no cuentan para la unicidad | Propuesta [P] del requerimiento, aceptada el 01-dic |
 
 ## 6. Configuración después de instalar
 
 - «Partida de presupuesto» (PARTIDA-PPTO): seguimiento «Proyecto», «Crea una
   obra» y política «según lo entregado» (manual).
 - El servicio «Obra» deja de hacer falta y se archiva.
+
+Hecho en `creval_dev_1` el 01-dic-2026 (aceptado por el usuario): «Partida de
+presupuesto» con seguimiento «Proyecto», «Crea una obra» y «según lo
+entregado» (manual); archivados los servicios de prueba «Obra (PRUEBA ALTA)» y
+«Partida (PRUEBA ALTA)». Decisión aceptada: las obras archivadas no cuentan
+para la unicidad del código.
 
 ## 7. Tabla final por código
 
