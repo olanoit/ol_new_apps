@@ -5,6 +5,7 @@ holgura de 20 m² → 110 ofertados; costo del APU 58.04 y holgura de 5.00 →
 63.04; costo real 5,223.60, costo ofertado 6,934.40 y reserva 1,710.80."""
 from odoo import Command
 from odoo.tests import tagged
+from odoo.tools import float_round
 
 from .test_income import IncomeCommon
 
@@ -25,7 +26,9 @@ class TestQuotationLayers(IncomeCommon):
         line = order.order_line
         self.assertAlmostEqual(line.product_uom_qty, 110.0)
         self.assertAlmostEqual(line.construction_cost_offered, 63.04)
-        self.assertAlmostEqual(line.price_unit, 69.344, places=3)
+        # Paquete 12, CR-102: con los decimales de «Product Price».
+        digits = self.env['decimal.precision'].precision_get('Product Price')
+        self.assertEqual(line.price_unit, float_round(69.344, precision_digits=digits))
         self.assertAlmostEqual(line.construction_amount_real, 5223.60)
         self.assertAlmostEqual(line.construction_amount_offered, 6934.40)
         self.assertAlmostEqual(order.construction_amount_reserve, 1710.80)

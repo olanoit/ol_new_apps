@@ -1,0 +1,314 @@
+$ .venv/bin/python odoo-bin -c cfg/my/pe.cfg -d test_pe_creval -u al_construction_planner_sale,al_construction_planner_suite --test-enable --test-tags /al_construction_planner_sale,/al_construction_planner_suite:TestPackage12LevelSaleLine,/al_construction_planner_suite:TestPackage11SaleCreatesSite,/al_construction_planner_suite:TestBudgetBook,/al_construction_planner_suite:TestCrevalPackage8,/al_construction_planner_suite:TestPackage10Subpartidas,/al_construction_planner_suite:TestQuotationLayers,/al_construction_planner_suite:TestPackage4Creval,/al_construction_planner_suite:TestPackage116Stage2b --stop-after-init --workers=0 --http-port=18069 --gevent-port=18072 --db-filter=^test_pe_creval$
+2026-12-02 10:03:30,970 1323228 WARNING ? odoo.tools.config: option log_db reads 'False' in the config file at /home/och/odoo/ce19/cfg/my/pe.cfg but isn't a boolean option, skip 
+2026-12-02 10:03:30,970 1323228 WARNING ? odoo.tools.config: unknown option 'osv_memory_age_limit' in the config file at /home/och/odoo/ce19/cfg/my/pe.cfg, option stored as-is, without parsing 
+2026-12-02 10:03:30,970 1323228 WARNING ? odoo.tools.config: option osv_memory_count_limit reads 'False' in the config file at /home/och/odoo/ce19/cfg/my/pe.cfg but isn't a boolean option, skip 
+2026-12-02 10:03:30,970 1323228 WARNING ? odoo.tools.config: unknown option 'translate_modules' in the config file at /home/och/odoo/ce19/cfg/my/pe.cfg, option stored as-is, without parsing 
+2026-12-02 10:03:30,970 1323228 WARNING ? odoo.tools.config: unknown option 'demo' in the config file at /home/och/odoo/ce19/cfg/my/pe.cfg, option stored as-is, without parsing 
+2026-12-02 10:03:30,970 1323228 WARNING ? odoo.tools.config: missing --http-interface/http_interface, using 0.0.0.0 by default, will change to 127.0.0.1 in 20.0 
+2026-12-02 10:03:30,970 1323228 INFO ? odoo: Odoo version 19.0 
+2026-12-02 10:03:30,970 1323228 INFO ? odoo: Using configuration file at /home/och/odoo/ce19/cfg/my/pe.cfg 
+2026-12-02 10:03:30,970 1323228 INFO ? odoo: addons paths: _NamespacePath(['/home/och/odoo/ce19/odoo/addons', '/home/och/.local/share/Odoo/addons/19.0', '/home/och/odoo/ce19/addons', '/home/och/odoo/ce19/apps/tools', '/home/och/odoo/ce19/ee19', '/home/och/odoo/ce19/myodoo/ol_new_apps/OL-ACCOUNTING', '/home/och/odoo/ce19/myodoo/ol_new_apps/OL-INVOICING', '/home/och/odoo/ce19/myodoo/ol_new_apps/OL-PAYROLL', '/home/och/odoo/ce19/myodoo/ol_new_apps/OL-POS', '/home/och/odoo/ce19/myodoo/ol_new_apps/OL-INVENTORY', '/home/och/odoo/ce19/myodoo/ol_new_apps/OL-PROJECTS', '/home/och/odoo/ce19/myodoo/ol_new_apps/OL-INDUSTRIES', '/home/och/odoo/ce19/myodoo/ol_new_apps/OL-HEALTH', '/home/och/odoo/ce19/myodoo/ol_new_apps/OL-TOOLS', '/home/och/odoo/ce19/myodoo/ol_new_apps/OL-THIRD-PARTY']) 
+2026-12-02 10:03:30,971 1323228 INFO ? odoo: database: odoo@localhost:5432 
+2026-12-02 10:03:31,427 1323228 INFO ? odoo.service.server: HTTP service (werkzeug) running on och-pc:18069 
+2026-12-02 10:03:31,458 1323228 INFO test_pe_creval odoo.tests.common: Importing test framework 
+2026-12-02 10:03:31,529 1323228 INFO test_pe_creval odoo.modules.loading: loading 1 modules... 
+2026-12-02 10:03:31,536 1323228 INFO test_pe_creval odoo.modules.loading: 1 modules loaded in 0.01s, 0 queries (+0 extra) 
+2026-12-02 10:03:31,579 1323228 INFO test_pe_creval odoo.modules.loading: updating modules list 
+2026-12-02 10:03:31,584 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: ALLOW access to module.update_list on [] to user __system__ #1 via n/a 
+2026-12-02 10:03:36,390 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: ALLOW access to module.button_upgrade on ['Planificación de obra: valorización e ingresos (AL)', 'Planificación de obra: todos los puentes (AL)'] to user __system__ #1 via n/a 
+2026-12-02 10:03:36,391 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: ALLOW access to module.update_list on ['Planificación de obra: valorización e ingresos (AL)', 'Planificación de obra: todos los puentes (AL)'] to user __system__ #1 via n/a 
+2026-12-02 10:03:41,951 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: ALLOW access to module.button_install on [] to user __system__ #1 via n/a 
+2026-12-02 10:03:42,072 1323228 INFO test_pe_creval odoo.modules.loading: loading 304 modules... 
+2026-12-02 10:03:43,696 1323228 INFO test_pe_creval odoo.modules.loading: Loading module al_construction_planner_sale (269/304) 
+2026-12-02 10:03:44,541 1323228 INFO test_pe_creval odoo.registry: module al_construction_planner_sale: creating or updating database tables 
+2026-12-02 10:03:44,843 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:03:44,843 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_furniture_type_id, construction_module_type) of project.task() have the same label: Tipo de módulo. [Modules: al_construction_planner_furniture and al_construction_planner_furniture] 
+2026-12-02 10:03:45,248 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/security/ir.model.access.csv 
+2026-12-02 10:03:46,251 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/security/ir_rule.xml 
+2026-12-02 10:03:46,274 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/data/ir_sequence_data.xml 
+2026-12-02 10:03:46,280 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/data/ir_cron_data.xml 
+2026-12-02 10:03:46,286 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/data/mail_message_subtype_data.xml 
+2026-12-02 10:03:46,291 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/data/construction_milestone_template_data.xml 
+2026-12-02 10:03:46,327 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/report/construction_valuation_report.xml 
+2026-12-02 10:03:46,362 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/wizards/valuation_wizard_views.xml 
+2026-12-02 10:03:46,441 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_ui_view: An alert (class alert-*) must have an alert, alertdialog or status role or an alert-link class. Please use alert and alertdialog only for what expects to stop any activity to be read immediately.
+View error context:
+{'file': '/home/och/odoo/ce19/myodoo/ol_new_apps/OL-PROJECTS/al_construction_planner_sale/wizards/valuation_wizard_views.xml',
+ 'line': 5,
+ 'name': 'construction.valuation.invoice.wizard.form',
+ 'view': ir.ui.view(3655,),
+ 'view.model': 'construction.valuation.invoice.wizard',
+ 'view.parent': ir.ui.view(),
+ 'xmlid': 'construction_valuation_invoice_wizard_view_form'} 
+2026-12-02 10:03:46,442 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/views/construction_income_views.xml 
+2026-12-02 10:03:46,786 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/views/construction_schedule_report_views.xml 
+2026-12-02 10:03:46,853 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/views/construction_contract_views.xml 
+2026-12-02 10:03:47,042 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/views/construction_change_views.xml 
+2026-12-02 10:03:47,250 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/views/construction_valuation_target_views.xml 
+2026-12-02 10:03:47,280 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/views/sale_order_views.xml 
+2026-12-02 10:03:47,440 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/views/project_views.xml 
+2026-12-02 10:03:47,616 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/views/res_config_settings_views.xml 
+2026-12-02 10:03:47,890 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/views/menus.xml 
+2026-12-02 10:03:47,994 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/views/construction_board_views.xml 
+2026-12-02 10:03:48,054 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/views/budget_import_views.xml 
+2026-12-02 10:03:48,213 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_ui_view: A <i> with fa class (fa fa-cog fa-spin me-1) must have title in its tag, parents, descendants or have text
+View error context:
+{'file': '/home/och/odoo/ce19/myodoo/ol_new_apps/OL-PROJECTS/al_construction_planner_sale/views/budget_import_views.xml',
+ 'line': 9,
+ 'name': 'construction.resource.plan.form.reserve',
+ 'view': ir.ui.view(2989,),
+ 'view.model': 'construction.resource.plan',
+ 'view.parent': ir.ui.view(2224,),
+ 'xmlid': 'construction_resource_plan_view_form_reserve'} 
+2026-12-02 10:03:48,227 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_ui_view: A <i> with fa class (fa fa-cog fa-spin me-1) must have title in its tag, parents, descendants or have text
+View error context:
+{'file': '/home/och/odoo/ce19/myodoo/ol_new_apps/OL-PROJECTS/al_construction_planner_sale/views/budget_import_views.xml',
+ 'line': 9,
+ 'name': 'construction.resource.plan.form.reserve',
+ 'view': ir.ui.view(2989,),
+ 'view.model': 'construction.resource.plan',
+ 'view.parent': ir.ui.view(2224,),
+ 'xmlid': 'construction_resource_plan_view_form_reserve'} 
+2026-12-02 10:03:48,233 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale/wizards/budget_book_wizard_views.xml 
+2026-12-02 10:03:48,378 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: module al_construction_planner_sale: loading translation file /home/och/odoo/ce19/myodoo/ol_new_apps/OL-PROJECTS/al_construction_planner_sale/i18n/es.po for language es_PE 
+2026-12-02 10:03:48,443 1323228 INFO test_pe_creval odoo.modules.loading: Module al_construction_planner_sale loaded in 4.75s, 1821 queries (+1821 other) 
+2026-12-02 10:03:48,501 1323228 INFO test_pe_creval odoo.modules.loading: Loading module al_construction_planner_account (282/304) 
+2026-12-02 10:03:49,095 1323228 INFO test_pe_creval odoo.registry: module al_construction_planner_account: creating or updating database tables 
+2026-12-02 10:03:49,458 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:03:49,459 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (progress, progress_id) of construction.accrual.income() have the same label: Avance al corte. [Modules: al_construction_planner_account and al_construction_planner_account] 
+2026-12-02 10:03:49,954 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account/security/security.xml 
+2026-12-02 10:03:49,961 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account/security/ir.model.access.csv 
+2026-12-02 10:03:50,033 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account/security/ir_rule.xml 
+2026-12-02 10:03:50,149 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account/wizards/accrual_reason_wizard_views.xml 
+2026-12-02 10:03:50,208 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account/views/accrual_period_views.xml 
+2026-12-02 10:03:50,299 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account/views/accrual_progress_views.xml 
+2026-12-02 10:03:50,365 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account/views/accrual_scope_views.xml 
+2026-12-02 10:03:50,398 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account/views/accrual_cost_views.xml 
+2026-12-02 10:03:50,486 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account/views/accrual_income_views.xml 
+2026-12-02 10:03:50,901 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account/views/vertical_profile_views.xml 
+2026-12-02 10:03:50,942 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account/views/res_config_settings_views.xml 
+2026-12-02 10:03:51,314 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account/views/menus.xml 
+2026-12-02 10:03:51,816 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: module al_construction_planner_account: no translation for language es_PE 
+2026-12-02 10:03:51,862 1323228 INFO test_pe_creval odoo.modules.loading: Module al_construction_planner_account loaded in 3.36s, 1379 queries (+1379 other) 
+2026-12-02 10:03:51,868 1323228 INFO test_pe_creval odoo.modules.loading: Loading module al_construction_planner_sale_furniture (284/304) 
+2026-12-02 10:03:52,035 1323228 INFO test_pe_creval odoo.registry: module al_construction_planner_sale_furniture: creating or updating database tables 
+2026-12-02 10:03:52,072 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:03:52,266 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_sale_furniture/views/sale_order_views.xml 
+2026-12-02 10:03:52,457 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: module al_construction_planner_sale_furniture: no translation for language es_PE 
+2026-12-02 10:03:52,470 1323228 INFO test_pe_creval odoo.modules.loading: Module al_construction_planner_sale_furniture loaded in 0.60s, 149 queries (+149 other) 
+2026-12-02 10:03:52,470 1323228 INFO test_pe_creval odoo.modules.loading: Loading module al_construction_planner_spreadsheet (285/304) 
+2026-12-02 10:03:52,594 1323228 INFO test_pe_creval odoo.registry: module al_construction_planner_spreadsheet: creating or updating database tables 
+2026-12-02 10:03:52,662 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:03:52,994 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_spreadsheet/security/budget_groups.xml 
+2026-12-02 10:03:53,038 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_spreadsheet/security/ir.model.access.csv 
+2026-12-02 10:03:53,065 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_spreadsheet/views/project_views.xml 
+2026-12-02 10:03:53,437 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_spreadsheet/views/construction_vertical_profile_views.xml 
+2026-12-02 10:03:53,480 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: module al_construction_planner_spreadsheet: no translation for language es_PE 
+2026-12-02 10:03:53,548 1323228 INFO test_pe_creval odoo.modules.loading: Module al_construction_planner_spreadsheet loaded in 1.08s, 313 queries (+313 other) 
+2026-12-02 10:03:53,549 1323228 INFO test_pe_creval odoo.modules.loading: Loading module al_construction_planner_subcontract_sale (286/304) 
+2026-12-02 10:03:53,614 1323228 INFO test_pe_creval odoo.registry: module al_construction_planner_subcontract_sale: creating or updating database tables 
+2026-12-02 10:03:53,806 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_subcontract_sale/views/construction_change_views.xml 
+2026-12-02 10:03:53,880 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: module al_construction_planner_subcontract_sale: no translation for language es_PE 
+2026-12-02 10:03:53,896 1323228 INFO test_pe_creval odoo.modules.loading: Module al_construction_planner_subcontract_sale loaded in 0.35s, 93 queries (+93 other) 
+2026-12-02 10:03:53,916 1323228 INFO test_pe_creval odoo.modules.loading: Loading module al_construction_planner_account_subcontract (291/304) 
+2026-12-02 10:03:54,225 1323228 INFO test_pe_creval odoo.registry: module al_construction_planner_account_subcontract: creating or updating database tables 
+2026-12-02 10:03:54,536 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_subcontract/security/ir.model.access.csv 
+2026-12-02 10:03:54,552 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_subcontract/security/ir_rule.xml 
+2026-12-02 10:03:54,571 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_subcontract/views/accrual_contract_views.xml 
+2026-12-02 10:03:54,900 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: module al_construction_planner_account_subcontract: no translation for language es_PE 
+2026-12-02 10:03:54,912 1323228 INFO test_pe_creval odoo.modules.loading: Module al_construction_planner_account_subcontract loaded in 1.00s, 289 queries (+289 other) 
+2026-12-02 10:03:54,918 1323228 INFO test_pe_creval odoo.modules.loading: Loading module al_construction_planner_spreadsheet_furniture (293/304) 
+2026-12-02 10:03:55,143 1323228 INFO test_pe_creval odoo.registry: module al_construction_planner_spreadsheet_furniture: creating or updating database tables 
+2026-12-02 10:03:55,416 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:03:55,998 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_spreadsheet_furniture/security/ir.model.access.csv 
+2026-12-02 10:03:56,032 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_spreadsheet_furniture/security/ir_rule.xml 
+2026-12-02 10:03:56,039 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_spreadsheet_furniture/views/construction_sheet_parameter_views.xml 
+2026-12-02 10:03:56,250 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_spreadsheet_furniture/report/sale_sheet_quotation_report.xml 
+2026-12-02 10:03:56,306 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_spreadsheet_furniture/data/sale_sheet_mail_data.xml 
+2026-12-02 10:03:56,313 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_spreadsheet_furniture/data/profile_data.xml 
+2026-12-02 10:03:56,321 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_spreadsheet_furniture/wizards/sheet_import_wizard_views.xml 
+2026-12-02 10:03:56,396 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_spreadsheet_furniture/views/res_config_settings_views.xml 
+2026-12-02 10:03:56,997 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: module al_construction_planner_spreadsheet_furniture: no translation for language es_PE 
+2026-12-02 10:03:57,064 1323228 INFO test_pe_creval odoo.modules.loading: Module al_construction_planner_spreadsheet_furniture loaded in 2.15s, 548 queries (+548 other) 
+2026-12-02 10:03:57,124 1323228 INFO test_pe_creval odoo.modules.loading: Loading module al_construction_planner_suite (297/304) 
+2026-12-02 10:03:57,839 1323228 INFO test_pe_creval odoo.modules.loading: Module al_construction_planner_suite: loading demo 
+2026-12-02 10:03:57,840 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_suite/demo/planner_demo.xml 
+2026-12-02 10:03:57,858 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: module al_construction_planner_suite: no translation for language es_PE 
+2026-12-02 10:03:57,886 1323228 INFO test_pe_creval odoo.modules.loading: Module al_construction_planner_suite loaded in 0.76s, 20 queries (+20 other) 
+2026-12-02 10:03:57,914 1323228 INFO test_pe_creval odoo.modules.loading: Loading module al_construction_planner_account_hr (299/304) 
+2026-12-02 10:03:58,432 1323228 INFO test_pe_creval odoo.registry: module al_construction_planner_account_hr: creating or updating database tables 
+2026-12-02 10:03:58,624 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (partida_label, task_id) of construction.accrual.labor.partida() have the same label: Partida. [Modules: al_construction_planner_account_hr and al_construction_planner_account_hr] 
+2026-12-02 10:03:58,624 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:03:58,977 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_hr/security/ir.model.access.csv 
+2026-12-02 10:03:59,012 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_hr/security/ir_rule.xml 
+2026-12-02 10:03:59,050 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_hr/data/tier_definition_data.xml 
+2026-12-02 10:03:59,055 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_hr/wizards/wizard_views.xml 
+2026-12-02 10:03:59,103 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_hr/views/site_timesheet_views.xml 
+2026-12-02 10:03:59,158 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_hr/views/accrual_labor_views.xml 
+2026-12-02 10:03:59,264 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_hr/views/res_config_settings_views.xml 
+2026-12-02 10:03:59,571 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_hr/views/menus.xml 
+2026-12-02 10:03:59,622 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: module al_construction_planner_account_hr: no translation for language es_PE 
+2026-12-02 10:03:59,644 1323228 INFO test_pe_creval odoo.modules.loading: Module al_construction_planner_account_hr loaded in 1.73s, 634 queries (+634 other) 
+2026-12-02 10:03:59,644 1323228 INFO test_pe_creval odoo.modules.loading: Loading module al_construction_planner_account_stock (300/304) 
+2026-12-02 10:03:59,824 1323228 INFO test_pe_creval odoo.registry: module al_construction_planner_account_stock: creating or updating database tables 
+2026-12-02 10:03:59,967 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:03:59,968 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (change_count, change_ids) of construction.accrual.consumption() have the same label: Cambios de material. [Modules: al_construction_planner_account_stock and al_construction_planner_account_stock] 
+2026-12-02 10:04:00,262 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_stock/security/ir.model.access.csv 
+2026-12-02 10:04:00,277 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_stock/security/ir_rule.xml 
+2026-12-02 10:04:00,293 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_stock/data/tier_definition_data.xml 
+2026-12-02 10:04:00,298 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_stock/views/accrual_consumption_views.xml 
+2026-12-02 10:04:00,785 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_stock/views/menus.xml 
+2026-12-02 10:04:00,826 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_stock/views/res_config_settings_views.xml 
+2026-12-02 10:04:01,125 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: module al_construction_planner_account_stock: no translation for language es_PE 
+2026-12-02 10:04:01,168 1323228 INFO test_pe_creval odoo.modules.loading: Module al_construction_planner_account_stock loaded in 1.52s, 641 queries (+641 other) 
+2026-12-02 10:04:01,174 1323228 INFO test_pe_creval odoo.modules.loading: Loading module al_construction_portal_sale (303/304) 
+2026-12-02 10:04:01,276 1323228 INFO test_pe_creval odoo.registry: module al_construction_portal_sale: creating or updating database tables 
+2026-12-02 10:04:01,447 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_portal_sale/report/change_record_report.xml 
+2026-12-02 10:04:01,464 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_portal_sale/views/construction_change_views.xml 
+2026-12-02 10:04:01,538 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: module al_construction_portal_sale: no translation for language es_PE 
+2026-12-02 10:04:01,558 1323228 INFO test_pe_creval odoo.modules.loading: Module al_construction_portal_sale loaded in 0.38s, 94 queries (+94 other) 
+2026-12-02 10:04:01,558 1323228 INFO test_pe_creval odoo.modules.loading: Loading module al_construction_planner_account_portal (304/304) 
+2026-12-02 10:04:01,611 1323228 INFO test_pe_creval odoo.registry: module al_construction_planner_account_portal: creating or updating database tables 
+2026-12-02 10:04:01,770 1323228 INFO test_pe_creval odoo.modules.loading: loading al_construction_planner_account_portal/views/portal_app_templates.xml 
+2026-12-02 10:04:01,804 1323228 INFO test_pe_creval odoo.addons.base.models.ir_module: module al_construction_planner_account_portal: no translation for language es_PE 
+2026-12-02 10:04:01,814 1323228 INFO test_pe_creval odoo.modules.loading: Module al_construction_planner_account_portal loaded in 0.26s, 42 queries (+42 other) 
+2026-12-02 10:04:01,814 1323228 INFO test_pe_creval odoo.modules.loading: 304 modules loaded in 19.74s, 6023 queries (+6023 extra) 
+2026-12-02 10:04:03,386 1323228 INFO test_pe_creval odoo.registry: verifying fields for every extended model 
+2026-12-02 10:04:03,516 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_furniture_type_id, construction_module_type) of project.task() have the same label: Tipo de módulo. [Modules: al_construction_planner_furniture and al_construction_planner_furniture] 
+2026-12-02 10:04:03,517 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:04:06,180 1323228 INFO test_pe_creval odoo.modules.loading: Modules loaded. 
+2026-12-02 10:04:06,218 1323228 INFO test_pe_creval odoo.registry: Registry changed, signaling through the database 
+2026-12-02 10:04:06,220 1323228 INFO test_pe_creval odoo.registry: Registry loaded in 34.791s 
+2026-12-02 10:04:06,220 1323228 INFO test_pe_creval odoo.service.server: Starting post tests 
+2026-12-02 10:04:06,242 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_sale.tests.test_advance_analytic_creval: Starting TestAdvanceAnalytic.test_down_payment_without_analytic ... 
+2026-12-02 10:04:07,725 1323228 INFO test_pe_creval odoo.addons.base.models.ir_attachment: filestore gc 1 checked, 0 removed 
+2026-12-02 10:04:07,992 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_sale.tests.test_budget_import_creval: Starting TestBudgetImport.test_import_and_levels ... 
+2026-12-02 10:04:08,693 1323228 INFO test_pe_creval odoo.addons.base.models.ir_attachment: filestore gc 1 checked, 1 removed 
+2026-12-02 10:04:08,707 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_sale.tests.test_company_rules: Starting TestCompanyRules.test_models_have_company_rule ... 
+2026-12-02 10:04:08,714 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_sale.tests.test_company_rules: Starting TestCompanyRules.test_target_of_another_company_is_not_visible ... 
+2026-12-02 10:04:10,710 1323228 INFO test_pe_creval odoo.addons.auth_signup.models.res_users: Signup email sent for user <metas_una_compania> to <m.m@example.com> 
+2026-12-02 10:04:10,826 1323228 INFO test_pe_creval odoo.addons.base.models.ir_attachment: filestore gc 1 checked, 1 removed 
+2026-12-02 10:04:11,159 1323228 INFO test_pe_creval odoo.addons.auth_signup.models.res_users: Signup email sent for user <plan_ingresos_122> to <p.p@example.com> 
+2026-12-02 10:04:11,934 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_sale.tests.test_package_122_annex: Starting TestPackage122Annex.test_d1_does_not_close_a_real_difference ... 
+2026-12-02 10:04:12,306 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_sale.tests.test_package_122_annex: Starting TestPackage122Annex.test_d1_last_cent_factor_rounded ... 
+2026-12-02 10:04:12,977 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_sale.tests.test_package_122_annex: Starting TestPackage122Annex.test_d1_last_cent_factor_rounded_down ... 
+2026-12-02 10:04:14,075 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_sale.tests.test_package_122_annex: Starting TestPackage122Annex.test_d2_additional_after_a_valuation ... 
+2026-12-02 10:04:15,280 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_sale.tests.test_package_122_annex: Starting TestPackage122Annex.test_d2_deductive_removes_a_unit ... 
+2026-12-02 10:04:16,207 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_sale.tests.test_package_122_annex: Starting TestPackage122Annex.test_d2_deductive_splits_in_negative ... 
+2026-12-02 10:04:17,063 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_sale.tests.test_package_122_annex: Starting TestPackage122Annex.test_d2_example_two_lines_advance_together ... 
+2026-12-02 10:04:17,637 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_sale.tests.test_package_122_annex: Starting TestPackage122Annex.test_d2_line_without_partida_is_not_split ... 
+2026-12-02 10:04:18,062 1323228 INFO test_pe_creval odoo.models.unlink: User #21511 deleted construction.unit.milestone records with IDs: [3923, 3924, 3925, 3926, 3927, 3928, 3929, 3930, 3931, 3932] 
+2026-12-02 10:04:18,096 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_sale.tests.test_package_122_annex: Starting TestPackage122Annex.test_d2_new_typology_goes_whole_to_the_additional ... 
+2026-12-02 10:04:18,708 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_sale.tests.test_package_122_annex: Starting TestPackage122Annex.test_d2_one_line_regenerates_as_before ... 
+2026-12-02 10:04:19,133 1323228 INFO test_pe_creval odoo.models.unlink: User #21511 deleted construction.unit.milestone records with IDs: [3955, 3956, 3957, 3958, 3959, 3960, 3961, 3962, 3963, 3964] 
+2026-12-02 10:04:19,171 1323228 INFO test_pe_creval odoo.addons.base.models.ir_attachment: filestore gc 2 checked, 2 removed 
+2026-12-02 10:04:19,405 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_budget_book_creval: Starting TestBudgetBook.test_budget_and_plan ... 
+2026-12-02 10:04:20,831 1323228 INFO test_pe_creval odoo.models.unlink: User #1 deleted construction.execution.template.line records with IDs: [8522, 8523, 8524] 
+2026-12-02 10:04:21,135 1323228 INFO test_pe_creval odoo.models.unlink: User #1 deleted construction.resource.plan.line records with IDs: [444654, 444655, 444656, 444651, 444652, 444653] 
+2026-12-02 10:04:21,364 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_budget_book_creval: Starting TestBudgetBook.test_confirmed_order_keeps_its_offer ... 
+2026-12-02 10:04:22,110 1323228 INFO test_pe_creval odoo.models.unlink: User #1 deleted construction.execution.template.line records with IDs: [8528, 8529, 8530] 
+2026-12-02 10:04:22,639 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_budget_book_creval: Starting TestBudgetBook.test_errors_block ... 
+2026-12-02 10:04:22,838 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_budget_book_creval: Starting TestBudgetBook.test_footer_recalculated_on_sending ... 
+2026-12-02 10:04:23,354 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_budget_book_creval: Starting TestBudgetBook.test_odoo_unit_names_are_valid ... 
+2026-12-02 10:04:23,502 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_budget_book_creval: Starting TestBudgetBook.test_partida_without_apu_needs_its_cost ... 
+2026-12-02 10:04:24,171 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_budget_book_creval: Starting TestBudgetBook.test_preview_lists_each_partida ... 
+2026-12-02 10:04:24,725 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_budget_book_creval: Starting TestBudgetBook.test_quote_without_site_keeps_its_recipes ... 
+2026-12-02 10:04:25,337 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_budget_book_creval: Starting TestBudgetBook.test_template ... 
+2026-12-02 10:04:25,367 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_budget_book_creval: Starting TestBudgetBook.test_zero_direct_cost_blocks_sending ... 
+2026-12-02 10:04:25,494 1323228 INFO test_pe_creval odoo.addons.base.models.ir_attachment: filestore gc 13 checked, 13 removed 
+2026-12-02 10:04:26,171 1323228 INFO test_pe_creval odoo.addons.auth_signup.models.res_users: Signup email sent for user <ventas_p8> to <v.v@example.com> 
+2026-12-02 10:04:26,492 1323228 INFO test_pe_creval odoo.addons.auth_signup.models.res_users: Signup email sent for user <planificador_p8> to <p.p@example.com> 
+2026-12-02 10:04:26,601 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_creval_package8: Starting TestCrevalPackage8.test_cr66_confirm_links_the_contract_order ... 
+2026-12-02 10:04:27,273 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_creval_package8: Starting TestCrevalPackage8.test_cr66_current_order_is_not_replaced ... 
+2026-12-02 10:04:27,921 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_creval_package8: Starting TestCrevalPackage8.test_cr66_other_orders_do_not_change ... 
+2026-12-02 10:04:28,112 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_creval_package8: Starting TestCrevalPackage8.test_cr67_plan_dates_reach_the_task_on_the_same_day ... 
+2026-12-02 10:04:28,816 1323228 INFO test_pe_creval odoo.models.unlink: User #21513 deleted construction.execution.template.line records with IDs: [8555, 8556, 8557] 
+2026-12-02 10:04:29,634 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_creval_package8: Starting TestCrevalPackage8.test_cr67_site_calendar_gives_the_hours ... 
+2026-12-02 10:04:29,690 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_creval_package8: Starting TestCrevalPackage8.test_cr67_site_hours_in_the_company_timezone ... 
+2026-12-02 10:04:29,763 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_creval_package8: Starting TestCrevalPackage8.test_cr68_stages_and_titles_follow_plan ... 
+2026-12-02 10:04:30,659 1323228 INFO test_pe_creval odoo.models.unlink: User #21513 deleted construction.execution.template.line records with IDs: [8561, 8562, 8563] 
+2026-12-02 10:04:32,602 1323228 INFO test_pe_creval odoo.models.unlink: User #1 deleted construction.execution.template.line records with IDs: [8564, 8565, 8566] 
+2026-12-02 10:04:33,061 1323228 INFO test_pe_creval odoo.models.unlink: User #1 deleted construction.resource.plan.line records with IDs: [444678, 444679, 444680, 444675, 444676, 444677] 
+2026-12-02 10:04:33,480 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_creval_package8: Starting TestCrevalPackage8.test_cr68_stages_share_the_site_days ... 
+2026-12-02 10:04:35,098 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_creval_package8: Starting TestCrevalPackage8.test_cr70_request_wizard_groups_by_template_levels ... 
+2026-12-02 10:04:36,379 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_creval_package8: Starting TestCrevalPackage8.test_cr70_schedule_stages_use_the_template_names ... 
+2026-12-02 10:04:36,436 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_creval_package8: Starting TestCrevalPackage8.test_cr70_task_level_shows_the_template_name ... 
+2026-12-02 10:04:37,498 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_creval_package8: Starting TestCrevalPackage8.test_cr71_plan_list_from_the_menu ... 
+2026-12-02 10:04:38,682 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_creval_package8: Starting TestCrevalPackage8.test_cr71_whole_project_follows_the_selection ... 
+2026-12-02 10:04:40,381 1323228 INFO test_pe_creval odoo.addons.base.models.ir_attachment: filestore gc 14 checked, 14 removed 
+2026-12-02 10:04:40,646 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package10_subpartidas: Starting TestPackage10Subpartidas.test_out_of_sale_partida ... 
+2026-12-02 10:04:41,236 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:04:41,479 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:04:43,679 1323228 INFO test_pe_creval odoo.models.unlink: User #1 deleted construction.execution.template.line records with IDs: [8585, 8586, 8587] 
+2026-12-02 10:04:43,914 1323228 INFO test_pe_creval odoo.models.unlink: User #1 deleted construction.resource.plan.line records with IDs: [444720, 444721, 444722, 444717, 444718, 444719] 
+2026-12-02 10:04:44,075 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package10_subpartidas: Starting TestPackage10Subpartidas.test_subpartidas_from_plan ... 
+2026-12-02 10:04:45,359 1323228 INFO test_pe_creval odoo.models.unlink: User #1 deleted construction.execution.template.line records with IDs: [8591, 8592, 8593] 
+2026-12-02 10:04:45,747 1323228 INFO test_pe_creval odoo.models.unlink: User #1 deleted construction.resource.plan.line records with IDs: [444735, 444736, 444737, 444729, 444730, 444731, 444732, 444733, 444734] 
+2026-12-02 10:04:45,931 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package10_subpartidas: Starting TestPackage10Subpartidas.test_subpartidas_warning ... 
+2026-12-02 10:04:46,657 1323228 INFO test_pe_creval odoo.addons.base.models.ir_attachment: filestore gc 5 checked, 5 removed 
+2026-12-02 10:04:47,454 1323228 INFO test_pe_creval odoo.addons.auth_signup.models.res_users: Signup email sent for user <p11_vendedor> to <p.p@example.com> 
+2026-12-02 10:04:47,978 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package11_sale_creates_site: Starting TestPackage11SaleCreatesSite.test_architecture_creates_its_project ... 
+2026-12-02 10:04:48,574 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package11_sale_creates_site: Starting TestPackage11SaleCreatesSite.test_linked_sale_does_not_create_site ... 
+2026-12-02 10:04:48,966 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package11_sale_creates_site: Starting TestPackage11SaleCreatesSite.test_linked_sale_without_reference ... 
+2026-12-02 10:04:49,315 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package11_sale_creates_site: Starting TestPackage11SaleCreatesSite.test_new_site_from_three_partidas ... 
+2026-12-02 10:04:50,023 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package11_sale_creates_site: Starting TestPackage11SaleCreatesSite.test_reconfirm_does_not_create_site ... 
+2026-12-02 10:04:50,339 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package11_sale_creates_site: Starting TestPackage11SaleCreatesSite.test_repeated_code ... 
+2026-12-02 10:04:50,715 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package11_sale_creates_site: Starting TestPackage11SaleCreatesSite.test_seller_opens_quotation_with_code_of_another_seller ... 
+2026-12-02 10:04:51,108 1323228 INFO test_pe_creval odoo.addons.auth_signup.models.res_users: Signup email sent for user <p11_otro_vendedor> to <p.p@example.com> 
+2026-12-02 10:04:51,329 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package11_sale_creates_site: Starting TestPackage11SaleCreatesSite.test_two_problems_one_warning ... 
+2026-12-02 10:04:51,500 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package11_sale_creates_site: Starting TestPackage11SaleCreatesSite.test_without_reference ... 
+2026-12-02 10:04:51,712 1323228 INFO test_pe_creval odoo.addons.base.models.ir_attachment: filestore gc 2 checked, 2 removed 
+2026-12-02 10:04:52,111 1323228 INFO test_pe_creval odoo.addons.auth_signup.models.res_users: Signup email sent for user <p12_vendedor_planificador> to <p.p@example.com> 
+2026-12-02 10:04:52,217 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package12_level_sale_line: Starting TestPackage12LevelSaleLine.test_any_level_sale_creates_site ... 
+2026-12-02 10:04:52,902 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package12_level_sale_line: Starting TestPackage12LevelSaleLine.test_fixed_levels ... 
+2026-12-02 10:04:53,472 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package12_level_sale_line: Starting TestPackage12LevelSaleLine.test_linked_sale_to_existing_site ... 
+2026-12-02 10:04:54,242 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package12_level_sale_line: Starting TestPackage12LevelSaleLine.test_manual_level_node ... 
+2026-12-02 10:04:54,698 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package12_level_sale_line: Starting TestPackage12LevelSaleLine.test_price_four_digits_round_globally ... 
+2026-12-02 10:04:54,947 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package12_level_sale_line: Starting TestPackage12LevelSaleLine.test_price_four_digits_usd_round_globally ... 
+2026-12-02 10:04:55,218 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package12_level_sale_line: Starting TestPackage12LevelSaleLine.test_price_two_digits_round_per_line_usd ... 
+2026-12-02 10:04:55,464 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package12_level_sale_line: Starting TestPackage12LevelSaleLine.test_site_loaded_before_package ... 
+2026-12-02 10:04:56,311 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package12_level_sale_line: Starting TestPackage12LevelSaleLine.test_subpartida_keeps_parent_line ... 
+2026-12-02 10:04:57,128 1323228 INFO test_pe_creval odoo.addons.base.models.ir_attachment: filestore gc 1 checked, 1 removed 
+2026-12-02 10:04:57,369 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package4_creval: Starting TestPackage4Creval.test_cr27_direct_cost_rounded_like_the_quotation ... 
+2026-12-02 10:04:58,413 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package4_creval: Starting TestPackage4Creval.test_cr27_template_formula_rounds ... 
+2026-12-02 10:04:58,415 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package4_creval: Starting TestPackage4Creval.test_cr29_broken_formula_is_reported ... 
+2026-12-02 10:04:58,524 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package4_creval: Starting TestPackage4Creval.test_cr29_contract_mode_needs_its_activity ... 
+2026-12-02 10:04:58,725 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package4_creval: Starting TestPackage4Creval.test_cr29_missing_column_gives_one_error ... 
+2026-12-02 10:04:58,842 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package4_creval: Starting TestPackage4Creval.test_cr30_one_node_per_code ... 
+2026-12-02 10:05:00,229 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package4_creval: Starting TestPackage4Creval.test_cr31_client_supply_from_the_sheet ... 
+2026-12-02 10:05:00,688 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package4_creval: Starting TestPackage4Creval.test_cr35_current_stage_by_name ... 
+2026-12-02 10:05:00,700 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package4_creval: Starting TestPackage4Creval.test_cr37_level_number_is_hidden ... 
+2026-12-02 10:05:00,705 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package4_creval: Starting TestPackage4Creval.test_cr37_terms_without_modules ... 
+2026-12-02 10:05:00,745 1323228 INFO test_pe_creval odoo.addons.base.models.ir_attachment: filestore gc 7 checked, 7 removed 
+2026-12-02 10:05:02,976 1323228 INFO test_pe_creval odoo.addons.auth_signup.models.res_users: Signup email sent for user <plan_planificador> to <p.p@example.com> 
+2026-12-02 10:05:03,312 1323228 INFO test_pe_creval odoo.addons.auth_signup.models.res_users: Signup email sent for user <plan_capataz> to <p.p@example.com> 
+2026-12-02 10:05:04,656 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:05:04,898 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:05:06,919 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:05:07,488 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:05:09,337 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:05:09,589 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:05:10,812 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:05:11,096 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:05:12,347 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:05:12,599 1323228 WARNING test_pe_creval odoo.addons.base.models.ir_model: Two fields (construction_physical_progress, construction_board_progress) of project.project() have the same label: Avance físico. [Modules: al_construction_planner_sale and al_construction_planner] 
+2026-12-02 10:05:13,684 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package_116_stage2b: Starting TestPackage116Stage2b.test_apply_analytics_to_loaded_sites ... 
+2026-12-02 10:05:13,995 1323228 INFO test_pe_creval odoo.models.unlink: User #1 deleted budget.line records with IDs: [8977] 
+2026-12-02 10:05:14,035 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package_116_stage2b: Starting TestPackage116Stage2b.test_control_plans_sum_matching_lines ... 
+2026-12-02 10:05:14,273 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package_116_stage2b: Starting TestPackage116Stage2b.test_level_accounts ... 
+2026-12-02 10:05:14,341 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package_116_stage2b: Starting TestPackage116Stage2b.test_plan_line_takes_path_accounts ... 
+2026-12-02 10:05:14,410 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_package_116_stage2b: Starting TestPackage116Stage2b.test_send_takes_catalog_accounts ... 
+2026-12-02 10:05:15,527 1323228 INFO test_pe_creval odoo.addons.base.models.ir_attachment: filestore gc 2 checked, 2 removed 
+2026-12-02 10:05:16,125 1323228 INFO test_pe_creval odoo.addons.auth_signup.models.res_users: Signup email sent for user <ing_supervisor> to <i.i@example.com> 
+2026-12-02 10:05:16,451 1323228 INFO test_pe_creval odoo.addons.auth_signup.models.res_users: Signup email sent for user <ing_jefatura> to <i.i@example.com> 
+2026-12-02 10:05:16,737 1323228 INFO test_pe_creval odoo.addons.auth_signup.models.res_users: Signup email sent for user <ing_proyectos> to <i.i@example.com> 
+2026-12-02 10:05:17,011 1323228 INFO test_pe_creval odoo.addons.auth_signup.models.res_users: Signup email sent for user <ing_finanzas> to <i.i@example.com> 
+2026-12-02 10:05:17,777 1323228 INFO test_pe_creval odoo.addons.al_construction_planner_suite.tests.test_quotation_layers_creval: Starting TestQuotationLayers.test_layers ... 
+2026-12-02 10:05:17,933 1323228 INFO test_pe_creval odoo.addons.base.models.ir_attachment: filestore gc 4 checked, 4 removed 
+2026-12-02 10:05:17,943 1323228 INFO test_pe_creval odoo.service.server: 74 post-tests in 71.72s, 31548 queries 
+2026-12-02 10:05:17,944 1323228 INFO test_pe_creval odoo.tests.stats: al_construction_planner_sale: 22 tests 12.94s 4961 queries 
+2026-12-02 10:05:17,944 1323228 INFO test_pe_creval odoo.tests.stats: al_construction_planner_suite: 76 tests 58.75s 26587 queries 
+2026-12-02 10:05:17,944 1323228 INFO test_pe_creval odoo.tests.result: 0 failed, 0 error(s) of 74 tests when loading database 'test_pe_creval' 
+2026-12-02 10:05:17,944 1323228 INFO test_pe_creval odoo.service.server: Initiating shutdown 
+2026-12-02 10:05:17,944 1323228 INFO test_pe_creval odoo.service.server: Hit CTRL-C again or send a second signal to force the shutdown. 
+2026-12-02 10:05:17,994 1323228 INFO test_pe_creval odoo.sql_db: ConnectionPool(read/write;used=0/count=0/max=24): Closed 1 connections  
