@@ -368,6 +368,7 @@ class SaleOrder(models.Model):
             task = cache[key]
             if account and not task.construction_analytic_account_id:
                 task.construction_analytic_account_id = account
+            task._construction_clear_level_sale_line()
             return task
 
         created = Task
@@ -426,6 +427,7 @@ class SaleOrder(models.Model):
                     limit=1) or Task.create({
                         'name': name, 'project_id': project.id, 'parent_id': parent.id,
                         'construction_level_line_id': level.id, 'user_ids': False})
+                cache[key]._construction_clear_level_sale_line()
             return cache[key]
 
         created = Task

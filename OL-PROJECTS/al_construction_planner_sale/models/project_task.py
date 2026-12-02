@@ -1,0 +1,63 @@
+# -*- coding: utf-8 -*-
+"""Paquete 12 de CREVAL, CR-101: los nodos de nivel de la obra no heredan su
+línea de venta.
+
+Odoo (sale_project) da a una tarea sin línea de venta la de su padre o la del
+proyecto. En una obra que nace de sus partidas (paquete 11, CR-99) el
+proyecto lleva como «Línea de venta» la primera partida, y los nodos de nivel
+(especialidad, sub-especialidad…) la heredaban: el envío del libro los tomaba
+por esa partida. Un nodo de nivel que no lleva APU ni cuelga de uno no hereda;
+la partida recibe la suya al enviar, y sus subpartidas la heredan de ella."""
+from odoo import api, models
+
+
+class ProjectTask(models.Model):
+    _inherit = 'project.task'
+
+    def _construction_is_level_node(self):
+        """Nodo que solo agrupa: tiene nivel de plantilla, no lleva APU y
+        ninguno de sus padres lo lleva."""
+        self.ensure_one()
+        if not self.construction_level_line_id or self.construction_has_apu:
+            return False
+        node, seen = self.parent_id, set()
+        while node and node.id not in seen:
+            seen.add(node.id)
+            if node.construction_has_apu:
+                return False
+            node = node.parent_id
+        return True
+
+    def _construction_clear_level_sale_line(self):
+        """CR-101: el nodo de nivel de una obra cargada antes del paquete 12
+        suelta la línea de venta que heredó del proyecto."""
+        for task in self.filtered('sale_line_id'):
+            if task._construction_is_level_node():
+                task.sale_line_id = False
+
+    @api.depends('construction_has_apu', 'construction_level_line_id')
+    def _compute_sale_line(self):
+        level_nodes = self.filtered(
+            lambda t: not t.sale_line_id and t._construction_is_level_node())
+        super(ProjectTask, self - level_nodes)._compute_sale_line()
+        level_nodes.sale_line_id = False
+
+    @api.model
+    def _construction_partida_by_line(self, project, lines):
+        """Nodo de la partida de cada línea de venta de la obra.
+
+        Una subpartida hereda la línea de venta de su partida (Proyectos): la
+        partida es la tarea más alta entre las que llevan esa línea. CR-101,
+        punto 3: si alguna lleva APU, solo cuentan esas, para que un nodo de
+        nivel con la línea (obras cargadas antes del paquete 12) no se tome
+        por la partida."""
+        tasks = self.search([('project_id', '=', project.id),
+                             ('sale_line_id', 'in', lines.ids)], order='id')
+        by_line = {}
+        for line in lines:
+            pool = tasks.filtered(lambda t: t.sale_line_id == line)
+            pool = pool.filtered('construction_has_apu') or pool
+            top = pool.filtered(lambda t: t.parent_id not in pool)
+            if top:
+                by_line[line] = top[0]
+        return by_line

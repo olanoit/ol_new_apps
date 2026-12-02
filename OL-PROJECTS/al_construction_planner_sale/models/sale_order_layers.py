@@ -5,6 +5,7 @@ el costo ofertado (con holguras de metrado y de costo) y el precio (costo
 ofertado más margen). El plan se genera con el metrado real y el costo del
 APU; la diferencia queda como reserva por holguras."""
 from odoo import api, fields, models
+from odoo.tools import float_round
 
 CONTRACT_TYPES = [
     ('lump_sum', 'Suma alzada'),
@@ -123,14 +124,19 @@ class SaleOrderLine(models.Model):
         if not self.construction_qty_real:
             return {}
         offered = self._construction_cost_offered()
+        # Paquete 12 de CREVAL, CR-102: precio y costo con los decimales de
+        # «Product Price». Sin redondear, con «Redondear globalmente» el
+        # total sin impuestos no coincidía con la suma de las líneas.
+        digits = self.env['decimal.precision'].precision_get('Product Price')
         values = {
             'product_uom_qty': self.construction_qty_real
             * (1 + self.construction_qty_slack_pct / 100.0) + self.construction_qty_slack,
-            'price_unit': offered * (1 + self.construction_margin_pct / 100.0)
-            + self.construction_margin_amount,
+            'price_unit': float_round(offered * (1 + self.construction_margin_pct / 100.0)
+                                      + self.construction_margin_amount,
+                                      precision_digits=digits),
         }
         if 'purchase_price' in self._fields:
-            values['purchase_price'] = offered
+            values['purchase_price'] = float_round(offered, precision_digits=digits)
         return values
 
     @api.onchange(*LAYER_FIELDS)

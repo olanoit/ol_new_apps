@@ -190,7 +190,7 @@ esa misma regla.
    `al_construction_planner_mrp/models/plan_exceed_wizard.py` y
    `al_construction_planner_budget/models/plan_exceed_wizard.py`.
 2. **Un reemplazo sin `super()` se documenta en este archivo, con su alcance.**
-   Hoy hay dos:
+   Hoy hay tres:
    - El cálculo de la cantidad comprada del requerimiento de compra
      (`al_construction_material_request/models/purchase_request.py`). Corrige el
      reparto de OCA cuando una línea de OC consolida varias solicitudes, y afecta a
@@ -205,6 +205,12 @@ esa misma regla.
      tableros de la base. Programa las mismas celdas; si un rango dependiente ya
      estaba pendiente en parte, recorre también sus dependientes, así que puede
      calcular de más, nunca de menos.
+   - `project.task._compute_sale_line` (sale_project) en
+     `al_construction_planner_sale/models/project_task.py` (paquete 12 de
+     CREVAL, CR-101): para los nodos de nivel de una obra (con nivel de
+     plantilla, sin APU y sin padre con APU) no se llama a `super()` y quedan
+     sin línea de venta; el resto de tareas, incluidas partidas y subpartidas,
+     usa el cálculo de Odoo.
 3. **El código que corre en cada movimiento de stock, cada transferencia o cada
    apunte analítico filtra primero lo que es de obra y sale enseguida si no lo
    es.** La suite atiende también ventas, farmacia y punto de venta.
@@ -291,6 +297,7 @@ esa misma regla.
 | 30-nov-2026 | Paquete 10 de CREVAL, entrega 3: el cambio de obra que nace de un consumo no tiene aprobación propia; lo aprueba el sistema (`env.su`) cuando el consumo termina su validación por niveles, y `action_approve` del cambio admite esa llamada. El tareo y el consumo usan `_tier_validation_manual_config = True`: un solo juego de botones propios, la validación por niveles sigue decidiendo quién y en qué orden. El costo del consumo se lee del promedio ponderado móvil de las entradas a la ubicación de la obra (Odoo 19 no valoriza las transferencias internas y `stock.move.standard_price` es el costo actual: se usa el costo del producto en la fecha del movimiento). El ingreso previsto por día del Cronograma valorizado es un método del puente de ventas (`_construction_revenue_by_day`) | Construcción (CREVAL) | Común (puentes de contabilidad, venta) |
 | 01-dic-2026 | Paquete 10 de CREVAL, CR-79: las líneas de precio del contrato desde la venta y su reparto a partidas son modelos propios del puente de ventas (`construction.contract.sale.price`, `construction.contract.sale.allocation`), encendidos con la función «Catálogo de partidas»; las líneas por tipología no cambian. El cierre de ingresos lee el reparto por `env.get(...)`, sin depender del puente. |
 | 01-dic-2026 | Paquete 11 de CREVAL: la venta enlazada a una obra no crea otra (`_timesheet_service_generation` fija la obra en las líneas «Crea una obra» antes de `super()`); la venta que crea obra exige código y nombre únicos al confirmar y al solicitar aprobación (gancho neutro `_sale_approval_check_request` en `al_sale_approval`). |
+| 02-dic-2026 | Paquete 12 de CREVAL: los nodos de nivel de una obra no llevan línea de venta (ni la heredan de la obra ni de su padre); la partida es el nodo con APU más alto con su línea (`project.task._construction_partida_by_line`). El precio y el costo que salen de las capas de la cotización se redondean a «Product Price». Con «Redondear globalmente» el total sin impuestos sigue la regla de Odoo (Σ cantidad × precio), que puede diferir en céntimos de la suma de subtotales | Construcción (CREVAL) | Común (puente de ventas) |
 
 ## 9. Conflictos abiertos
 

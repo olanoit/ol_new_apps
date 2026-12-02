@@ -1605,11 +1605,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             order.project_id = project
         order.action_construction_create_levels()
         Task = self.env['project.task']
-        # Una subpartida hereda la línea de venta de su partida (Proyectos):
-        # la partida es la tarea cuyo padre no tiene esa misma línea.
-        by_line = {task.sale_line_id: task for task in Task.search([
-            ('project_id', '=', project.id), ('sale_line_id', 'in', lines.ids)])
-            if task.parent_id.sale_line_id != task.sale_line_id}
+        by_line = Task._construction_partida_by_line(project, lines)
         partida_by_line = {}
         for line in lines:
             item = line.construction_budget_item
