@@ -109,9 +109,30 @@ capas y analítica 1.16: 74 pruebas, 0 fallos) y `suite_hoja_paquete5.log`
 | CR-101, punto 4 | La obra conserva su «Línea de venta» | Sección 2, punto 4 |
 | CR-101, criterio 3 | Sin el libro de la obra en dólares en la base: verificado con su venta | El libro no estaba adjunto en `creval_sta_1` |
 
-## 6. Tabla final por código
+## 6. Verificación en `creval_sta_1` y despliegue
+
+02-dic-2026, con `odoo shell` en una transacción que se deshizo al final (la
+base no cambió). Con el libro de la obra en soles adjunto en su venta:
+
+| Criterio | Resultado |
+|---|---|
+| CR-101, 1 | Venta nueva desde el libro, confirmada (la obra nace con «Línea de venta»): «Presupuesto y plan» crea 28 nodos y el plan en borrador con 15 líneas y el costo del libro, sin tocar la obra; mensaje «Plan … · v1 · …: 15 partidas con su receta.» |
+| CR-101, 2 | 0 de 13 nodos de nivel con línea de venta; las 15 partidas con la suya |
+| CR-101, 3 | Obra en dólares: 80 partidas, una por línea de venta, y su plan con 80 líneas |
+| CR-101, 4 | La obra ya cargada con el arreglo manual vuelve a importar: mismos nodos (28) y mismo plan en borrador con 15 líneas |
+| CR-102, 1 | Venta en dólares recalculada: total a 0.01 de la suma de sus líneas (antes 0.02); ver sección 5 |
+| CR-102, 2 | Venta en soles: total igual al de antes y a la suma de sus líneas |
+| CR-102, 3 | Precios con 4 decimales como máximo (antes hasta 6) |
+
+Capturas: no se tomaron (pendientes de la validación del usuario).
+
+Desplegado el 02-dic-2026 (`al_construction_planner_sale` 20261202.11) en
+`creval_dev_1`, `creval_sta_1` y producción (`creval_main_1`, respaldo previo
+completo), sin errores.
+
+## 7. Tabla final por código
 
 | Código | Commit | Versión | Pruebas | Diferencias |
 |---|---|---|---|---|
-| CR-101 | ver `git log` (paquete 12) | `al_construction_planner_sale` 20261202.11 | 7 | Sección 5 |
-| CR-102 | ídem | ídem | 3 + 1 ajustada | Sección 5 |
+| CR-101 | 2ac8fe54 | `al_construction_planner_sale` 20261202.11 | 7 | Sección 5 |
+| CR-102 | 2ac8fe54 | ídem | 3 + 1 ajustada | Sección 5 |
