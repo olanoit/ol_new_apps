@@ -121,7 +121,7 @@ registry.category("web_tour.tours").add("al_construction_package126_load", {
         { trigger: ".o_rw_quick input[aria-label='Buscar material']", run: key("Enter") },
         { trigger: ".o_rw_quick input[aria-label=Cantidad]", run: "edit 1.50 && press Enter" },
         { trigger: ".o_rw_node:contains(Dpto 301):contains(1 mat.)" },
-        { trigger: ".o_rw_foot:contains(Cargado en 1 niveles)" },
+        { trigger: ".o_rw_foot:contains(Cargado en 1 nivel)" },
         { trigger: ".o_rw_row .o_rw_link:contains(Quitar)", run: "click" },
         { trigger: ".o_rw_node:contains(Dpto 301):contains(vacío)" },
     ],

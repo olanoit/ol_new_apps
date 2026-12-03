@@ -173,6 +173,29 @@ cuatro reglas de costo con su cuadre, 2,000 piezas y el exceso con los dos motor
 Se cambió en `test_package_125.py` el texto de la actividad («Revisar y pedir
 material»).
 
-Pendiente: capturas por criterio, la carga del archivo de prueba del requerimiento
-(no se tiene la plantilla v1.0 original), el escaneo con una tablet real y el
-exceso con una ruta de Aprobaciones.
+### Verificación en newallcenter-dev1 (03-dic-2026)
+
+Con usuarios de prueba, uno por rol, y la ruta de Aprobaciones de la base: un
+requerimiento de 14 muebles desde el pedido hasta el almacén, otro con «Costeo
+por medida» y otro sin plan, en una obra de prueba. Capturas por criterio
+junto a la pantalla del prototipo, fuera del repositorio. Los costos cuadran:
+lo entregado por el corte es igual a lo consumido.
+
+Defectos que encontró la verificación y sus pruebas:
+
+| Defecto | Corrección | Prueba |
+|---|---|---|
+| Al cargar el menú sin caché, el jefe de planta no podía leer la acción de inicio y Odoo no abría | Se lee con `sudo` | `test_package_126_stage1` (sin caché) |
+| Con Aprobaciones y exceso pendiente, el corte no iniciaba | Solo se bloquea terminarlo (M126-03) | `test_excess_pending_cuts_but_does_not_finish` |
+| Con «Piezas cortadas» fuera de Existencias y la ruta «de existencias o, si no hay, otra regla», la salida dejaba stock negativo | El traslado se enlaza con la salida del corte | `test_pieces_leave_from_where_the_cut_leaves_them` |
+| Con costeo por medida, los productos-pieza sin ruta no viajaban, y un tránsito bajo la planta de corte se saltaba la guía | Toman las rutas de su paquete; el enlace solo aplica a ubicaciones internas | `test_piece_costing` |
+| Con costeo por medida, el tiempo previsto era por pieza | Es por mueble | — |
+| La obra del despiece escrita con su código daba aviso | Se compara con código y nombre | — |
+| El total de planchas al pie y en la ventana difería si un retazo cubría la fracción | Siempre planchas enteras: el almacén cubre después | — |
+| Textos («Almacén ALMACEN…», plurales), orden de departamentos y 8 filas en la tablet | Corregidos | Recorridos de pantalla |
+
+Condiciones vistas: un mueble cuya lista de materiales no está por etapas frena el
+pedido para corte con su nombre; un retazo de la banda R10 es merma y no crea retazo.
+
+Pendiente: la plantilla oficial v1.0 del despiece (se probó con un archivo propio
+de sus columnas) y el escaneo con una tablet real.
