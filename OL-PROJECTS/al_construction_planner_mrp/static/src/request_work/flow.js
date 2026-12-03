@@ -74,7 +74,8 @@ class RequestScreen extends Component {
             }
             groups.get(unit.group).push(unit);
         }
-        return [...groups].map(([name, units]) => ({ name, units }));
+        return [...groups].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }))
+            .map(([name, units]) => ({ name, units }));
     }
     get units() {
         return this.state.data.units;

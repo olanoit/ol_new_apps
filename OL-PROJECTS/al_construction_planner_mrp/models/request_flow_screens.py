@@ -223,7 +223,8 @@ class ConstructionManufacturingRequest(models.Model):
         expected = self.breakdown_remnants
         boards = order._construction_cut_boards()
         return self._screen(
-            self.env._('Planta de corte · %s', order.picking_type_id.warehouse_id.name), [
+            self.env._('Planta de corte · %s', self._warehouse_name(
+                order.picking_type_id.warehouse_id)), [
                 [self._moment_label(order.construction_cut_started) or '—',
                  self.env._('Corte iniciado')],
                 [self._day_label(order.construction_date_confirmed), self.env._('Necesario')]],
@@ -240,7 +241,8 @@ class ConstructionManufacturingRequest(models.Model):
                 [self.env._('Canto'), '%s m' % formatLang(self.env, edges, digits=0)],
                 [self._noun(2).capitalize(), str(len(units))],
                 [self.env._('Previsto'), '%g h' % round(minutes / 60, 1)]],
-            groups=[{'name': name, 'units': names} for name, names in groups.items()],
+            groups=[{'name': name, 'units': sorted(names)}
+                    for name, names in sorted(groups.items())],
             events=[{'id': e.id, 'name': e.name, 'detail': ' · '.join(filter(None, [
                 self._moment_label(e.date), e.detail, e.role]))} for e in self.sudo().event_ids],
             pauses=self._pauses(workorders),
@@ -281,7 +283,7 @@ class ConstructionManufacturingRequest(models.Model):
         self._check_screen()
         units = self.sudo().unit_ids
         received = units.filtered(lambda u: u.state not in ('waiting', 'cut'))
-        warehouse = self._cut_picking_type().warehouse_id.name
+        warehouse = self._warehouse_label('cut')
         pending = len(units) - len(received)
         rows = []
         for unit in units:

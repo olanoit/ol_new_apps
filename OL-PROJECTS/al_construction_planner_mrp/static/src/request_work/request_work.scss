@@ -145,8 +145,16 @@ $rw-error: #a3212f;
 
     // Tablet
     &.o_rw_tablet { font-size: 15px; }
+    // 1280 × 800: cabecera, barra y 8 filas.
+    &.o_rw_tablet &_head { padding: 6px 24px; }
+    &.o_rw_tablet &_meta { gap: 2px 16px; }
+    &.o_rw_tablet &_meta &_link { margin: -7px 0; }
+    &.o_rw_tablet &_title { margin: 0 0 4px; }
+    &.o_rw_tablet &_steps { padding: 5px 24px; }
+    &.o_rw_tablet &_pbar { margin-bottom: 6px; }
+    &.o_rw_tablet &_panel { padding-top: 8px; }
     &_pick { display: grid; grid-template-columns: 44px 30px minmax(0, 1fr) 200px 150px 70px; gap: 12px;
-        align-items: center; padding: 6px 14px; border-top: 1px solid #eef0f2; min-height: 58px;
+        align-items: center; padding: 5px 14px; border-top: 1px solid #eef0f2; min-height: 58px;
         &.o_rw_done { background: #f3faf5; }
         &.o_rw_short { background: #fff1cc; }
         small { display: block; font-size: 12.5px; color: $rw-muted; } }
