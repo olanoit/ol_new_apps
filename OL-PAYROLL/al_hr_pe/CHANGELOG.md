@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261203.42 — 03/12/2026
+
+- Asignación familiar: la parte que ya va dentro de las vacaciones liquidadas se descuenta de la del mes; antes se pagaba dos veces.
+
 ## 20261203.41 — 03/12/2026
 
 - Ingreso o cese a mitad de mes: los días fuera de contrato se cuentan por calendario; antes el básico salía con días de más.

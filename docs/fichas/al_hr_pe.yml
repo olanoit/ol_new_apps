@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261203.42'
+    fecha: 03/12/2026
+    cambios:
+      - "Asignación familiar: la parte que ya va dentro de las vacaciones liquidadas se descuenta de la del mes; antes se pagaba dos veces."
   - version: '20261203.41'
     fecha: 03/12/2026
     cambios:

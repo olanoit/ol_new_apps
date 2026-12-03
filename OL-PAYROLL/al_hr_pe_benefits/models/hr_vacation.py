@@ -564,6 +564,11 @@ class HrVacation(models.Model):
                 slip, inp_venta_vacation, sum(sale.mapped('total_vacation')))
             self._set_input_amount(
                 slip, inp_ade_vacation, sum(employee_lines.mapped('total')))
+            # Parte de la remuneración vacacional que es asignación familiar:
+            # la regla AF la descuenta de la del mes.
+            slip.l10n_pe_vacation_allowance = custom_round(sum(
+                line.household_allowance / 30.0 * line.accrued_vacation
+                for line in rest), 2)
             if not fifth_exported:
                 self._set_input_amount(
                     slip, inp_fifth, sum(employee_lines.mapped('quinta')))

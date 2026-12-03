@@ -414,9 +414,10 @@ class HrLiquidation(models.Model):
                 admission_date, cessation_date)
 
             wage = version.wage
-            household_allowance = sum(month_slip.line_ids.filtered(
-                lambda line: line.salary_rule_id
-                == param.household_allowance_sr_id).mapped('total'))
+            # La que corresponde al mes, no la línea de la boleta: con goce de
+            # vacaciones o subsidio esa línea sale reducida.
+            household_allowance = month_slip.family_allowance \
+                if month_slip.l10n_pe_family_allowance_ok else 0.0
 
             # Meses calendario y días desde la fecha de cómputo hasta el
             # cese (como ``get_months_days_difference`` pero sin sumar los

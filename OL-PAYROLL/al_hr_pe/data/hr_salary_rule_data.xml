@@ -224,6 +224,9 @@ if payslip.l10n_pe_family_allowance_ok and version.l10n_pe_labor_regime != 'prac
         result=0
     else:
         result = payslip.family_allowance
+        if inputs['VAC'].amount &gt; 0:
+            # ya pagada dentro de la remuneración vacacional
+            result = max(0, result - payslip.l10n_pe_vacation_allowance)
 else:
     result = 0
             </field>

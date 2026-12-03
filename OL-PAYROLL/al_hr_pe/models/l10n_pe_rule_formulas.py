@@ -84,6 +84,13 @@ def _chain(xmlid, transform):
 # incluye la asignación familiar; con 30 días de vacaciones se perdía.
 _chain('salary_rule_AF', lambda code: code.replace(
     "worked_days['DVAC'].number_of_days ==30 or ", ''))
+# La parte que ya va en la remuneración vacacional liquidada no se paga otra vez.
+_chain('salary_rule_AF', lambda code: code.replace(
+    "        result = payslip.family_allowance\n",
+    "        result = payslip.family_allowance\n"
+    "        if inputs['VAC'].amount > 0:\n"
+    "            # ya pagada dentro de la remuneración vacacional\n"
+    "            result = max(0, result - payslip.l10n_pe_vacation_allowance)\n"))
 # La edad se mide al cierre del periodo de la boleta, no a la fecha de la
 # versión del contrato.
 _chain('salary_rule_SEGI', lambda code: code.replace(
