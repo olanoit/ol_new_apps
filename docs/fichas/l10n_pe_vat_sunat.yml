@@ -450,6 +450,12 @@ faq:
       anterior.
 
 novedades:
+  - version: '20261203.28'
+    fecha: 03/12/2026
+    cambios:
+      - "La validación de RUC y DNI se activa sola al crear una compañía peruana o al pasarla a Perú; antes quedaba apagada. Las compañías existentes no cambian."
+      - "«Actualizar desde API» completa la ficha RUC con el «Endpoint ficha RUC» de la conexión (Decolecta «ruc/full»), aunque esa conexión ya haya dado los datos básicos; si el plan no lo incluye, quedan los datos básicos."
+      - "ApiInti llena condición, ubigeo y distrito; apiperu.dev y Factiliza, agente de retención y buen contribuyente; el nombre por DNI lleva siempre los apellidos delante."
   - version: '20261129.27'
     fecha: 29/11/2026
     cambios:

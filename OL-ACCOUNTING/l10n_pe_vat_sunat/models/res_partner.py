@@ -509,13 +509,21 @@ class ResPartner(models.Model):
 
         if not missing():
             return vals, extra, {}
-        others = company._get_pe_api_connections('ruc', all_connections=True) - after
+        available = company._get_pe_api_connections('ruc', all_connections=True).filtered(
+            lambda c: not c._is_paused())
+        # Primero las que tienen la consulta completa, aunque ya hayan dado
+        # los datos básicos; después, las que aún no se consultaron.
+        full = available.filtered(
+            lambda c: c.engine == 'rest_json' and c.endpoint_ruc_full)
         errors = []
-        for connection in others.filtered(lambda c: not c._is_paused()):
+        for connection in full + (available - full - after):
+            is_full = connection in full
             try:
-                more_vals, more_extra = connection.run(document, 'ruc', quick=False)
+                more_vals, more_extra = connection.with_context(
+                    l10n_pe_ruc_full=is_full).run(document, 'ruc', quick=False)
             except (http_service.HttpError, UserError, ValueError) as exc:
-                if not http_service.is_not_found(exc):
+                # Que el plan no incluya la consulta completa no es una caída.
+                if not is_full and not http_service.is_not_found(exc):
                     connection._record_health(False, exc)
                 errors.append('%s: %s' % (connection.name, exc))
                 _logger.info('[%s] Ficha RUC %s no disponible: %s', connection.name, document, exc)

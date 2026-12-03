@@ -15,11 +15,9 @@ class ResCompany(models.Model):
     # Activación de validaciones automáticas.
     l10n_pe_ruc_validation = fields.Boolean(
         string='Validación de RUC',
-        default=lambda self: (self.country_id.code or '') == 'PE',
     )
     l10n_pe_dni_validation = fields.Boolean(
         string='Validación de DNI',
-        default=lambda self: (self.country_id.code or '') == 'PE',
     )
 
     # Configuración completa de APIs (One2many).
@@ -33,6 +31,36 @@ class ResCompany(models.Model):
              "de espera, plan vencido), se consulta la siguiente por prioridad, y así "
              "sucesivamente. Si una responde que el documento no existe, no se pregunta "
              "a las demás. Desactivado: solo se usa la conexión activa de mayor prioridad.")
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Una compañía peruana nace con la consulta activada. El valor por
+        defecto del campo no sirve: se calcula antes de conocer el país."""
+        companies = super().create(vals_list)
+        for company, vals in zip(companies, vals_list):
+            company._l10n_pe_enable_validation(vals)
+        return companies
+
+    def write(self, vals):
+        # ``country_id`` es un relacionado del contacto: se compara antes y
+        # después para activar la consulta solo al pasar a Perú.
+        others = self.filtered(lambda c: c.country_id.code != 'PE') \
+            if 'country_id' in vals else self.browse()
+        res = super().write(vals)
+        for company in others:
+            company._l10n_pe_enable_validation(vals)
+        return res
+
+    def _l10n_pe_enable_validation(self, vals=()):
+        """Activa la consulta de RUC y DNI si la compañía es peruana, salvo lo
+        que venga indicado en ``vals``."""
+        self.ensure_one()
+        if self.country_id.code != 'PE':
+            return
+        values = {name: True for name in ('l10n_pe_ruc_validation', 'l10n_pe_dni_validation')
+                  if name not in vals}
+        if values:
+            self.write(values)
 
     @api.onchange('country_id')
     def _onchange_country_id_pe_validation(self):
@@ -185,8 +213,12 @@ DEFAULT_CONNECTIONS = [
             {'for_document': 'ruc', 'sequence': 30, 'source_path': 'condicion', 'field': 'sunat_condition'},
             {'for_document': 'ruc', 'sequence': 40, 'source_path': 'direccion', 'field': 'street'},
             {'for_document': 'ruc', 'sequence': 50, 'source_path': 'direccion_completa', 'field': 'street'},
+            {'for_document': 'ruc', 'sequence': 52, 'source_path': 'es_buen_contribuyente',
+             'field': 'is_good_taxpayer'},
+            {'for_document': 'ruc', 'sequence': 54, 'source_path': 'es_agente_de_retencion',
+             'field': 'is_retention_agent'},
             {'for_document': 'dni', 'sequence': 60,
-             'source_path': '{nombres} {apellido_paterno} {apellido_materno}',
+             'source_path': '{apellido_paterno} {apellido_materno} {nombres}',
              'field': 'name', 'transform': 'title'},
         ],
     },
@@ -245,7 +277,7 @@ DEFAULT_CONNECTIONS = [
             {'for_document': 'ruc', 'sequence': 30, 'source_path': 'condicion', 'field': 'sunat_condition'},
             {'for_document': 'ruc', 'sequence': 40, 'source_path': 'direccion', 'field': 'street'},
             {'for_document': 'dni', 'sequence': 50,
-             'source_path': '{nombres} {apellidoPaterno} {apellidoMaterno}',
+             'source_path': '{apellidoPaterno} {apellidoMaterno} {nombres}',
              'field': 'name', 'transform': 'title'},
         ],
     },
@@ -263,6 +295,7 @@ DEFAULT_CONNECTIONS = [
         'enabled': True,
         'base_url': 'https://api.decolecta.com',
         'endpoint_ruc': '/v1/sunat/ruc?numero={doc}',
+        'endpoint_ruc_full': '/v1/sunat/ruc/full?numero={doc}',
         'endpoint_dni': '/v1/reniec/dni?numero={doc}',
         'auth_type': 'bearer',
         'data_root': '',
@@ -313,6 +346,7 @@ DEFAULT_CONNECTIONS = [
         'auth_type': 'bearer',
         'success_path': 'success',
         'data_root': 'data',
+        'ubigeo_path': 'ubigeo',
         'district_path': 'distrito',
         'province_path': 'provincia',
         'department_path': 'departamento',
@@ -320,6 +354,8 @@ DEFAULT_CONNECTIONS = [
             {'for_document': 'ruc', 'sequence': 10, 'source_path': 'razonSocial', 'field': 'name'},
             {'for_document': 'ruc', 'sequence': 20, 'source_path': 'estado', 'field': 'state'},
             {'for_document': 'ruc', 'sequence': 30, 'source_path': 'condicion', 'field': 'sunat_condition'},
+            # La documentación dice «condicion»; la API envía «condicionDomicilio».
+            {'for_document': 'ruc', 'sequence': 35, 'source_path': 'condicionDomicilio', 'field': 'sunat_condition'},
             {'for_document': 'ruc', 'sequence': 40, 'source_path': 'direccion', 'field': 'street'},
             {'for_document': 'dni', 'sequence': 60,
              'source_path': '{apellidoPaterno} {apellidoMaterno} {nombres}',
@@ -352,6 +388,10 @@ DEFAULT_CONNECTIONS = [
             {'for_document': 'ruc', 'sequence': 20, 'source_path': 'estado', 'field': 'state'},
             {'for_document': 'ruc', 'sequence': 30, 'source_path': 'condicion', 'field': 'sunat_condition'},
             {'for_document': 'ruc', 'sequence': 40, 'source_path': 'direccion', 'field': 'street'},
+            {'for_document': 'ruc', 'sequence': 52, 'source_path': 'es_buen_contribuyente',
+             'field': 'is_good_taxpayer'},
+            {'for_document': 'ruc', 'sequence': 54, 'source_path': 'es_agente_de_retencion',
+             'field': 'is_retention_agent'},
             {'for_document': 'dni', 'sequence': 60,
              'source_path': '{apellido_paterno} {apellido_materno} {nombres}',
              'field': 'name', 'transform': 'title'},
