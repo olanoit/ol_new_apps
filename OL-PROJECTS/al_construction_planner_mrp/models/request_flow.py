@@ -367,7 +367,8 @@ class ConstructionManufacturingRequest(models.Model):
         remnants = order.move_finished_ids.filtered('construction_fixed_cost')
         self._log_event(
             self.env._('Corte terminado'),
-            self.env._('%s retazos devueltos', int(sum(remnants.mapped('quantity'))))
+            (self.env._('1 retazo devuelto') if sum(remnants.mapped('quantity')) == 1
+             else self.env._('%s retazos devueltos', int(sum(remnants.mapped('quantity')))))
             if remnants else '', self.env._('jefe de planta'))
         warehouse = order.picking_type_id.warehouse_id
         users = warehouse.construction_pieces_keeper_id or warehouse.construction_keeper_id \
@@ -785,6 +786,7 @@ class ConstructionManufacturingRequest(models.Model):
             if assembly.state != 'draft':
                 move._adjust_procure_method()
                 move._action_confirm(merge=False)
+                self._link_pieces_to_cut(order, move)
         return order
 
     def _after_complement(self, order):

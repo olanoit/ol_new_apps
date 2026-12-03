@@ -215,9 +215,14 @@ class MrpProduction(models.Model):
             construction_skip_recipe_authorization=SKIP_RECIPE_AUTHORIZATION)).action_confirm()
         approvals._construction_refresh_versus()
         for production in approvals.filtered(lambda p: p._construction_excess_pending()):
-            production.message_post(body=self.env._(
-                'Excede lo presupuestado en %(amount)s (%(pct)s %%): no empieza hasta que se '
-                'apruebe el exceso.',
+            # El corte global empieza; lo que espera es terminarlo (1.26).
+            text = self.env._(
+                'Excede lo presupuestado en %(amount)s (%(pct)s %%): no se termina hasta que se '
+                'apruebe el exceso.') if production.construction_is_global_cut \
+                or production.construction_is_complement else self.env._(
+                    'Excede lo presupuestado en %(amount)s (%(pct)s %%): no empieza hasta que '
+                    'se apruebe el exceso.')
+            production.message_post(body=text % dict(
                 amount=formatLang(self.env, production.construction_excess_amount,
                                   currency_obj=production.company_id.currency_id),
                 pct=formatLang(self.env, production.construction_excess_pct, digits=2)))

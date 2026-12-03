@@ -208,13 +208,14 @@ export class DispatchDialog extends Component {
     }
     get guides() {
         const parts = [];
+        const noun = (n) => n === 1 ? _t("1 mueble") : _t("%s muebles", n);
         if (this.count("assembly")) {
-            parts.push(_t("una a %(where)s (%(count)s muebles)", {
-                where: this.props.data.assembly_warehouse, count: this.count("assembly") }));
+            parts.push(_t("una a %(where)s (%(count)s)", {
+                where: this.props.data.assembly_warehouse, count: noun(this.count("assembly")) }));
         }
         if (this.count("site")) {
-            parts.push(_t("una a la obra %(where)s (%(count)s muebles)", {
-                where: this.props.data.site, count: this.count("site") }));
+            parts.push(_t("una a la obra %(where)s (%(count)s)", {
+                where: this.props.data.site, count: noun(this.count("site")) }));
         }
         return parts.length ? _t("Salidas con guía: %s.", parts.join(_t(" y ")))
             : _t("Marca al menos un mueble para despachar.");
