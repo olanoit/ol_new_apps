@@ -681,9 +681,11 @@ class IrUiMenu(models.Model):
         if self.env.company.construction_global_order \
                 and self.env.user.has_group(PLANT_MANAGER_GROUP):
             root = self.env.ref('mrp.menu_mrp_root', raise_if_not_found=False)
-            action = self.env.ref('al_construction_planner_mrp.action_construction_request_home')
+            # sudo: un usuario no lee las acciones de cliente; solo se toma su id y su ruta.
+            action_sudo = self.env.ref(
+                'al_construction_planner_mrp.action_construction_request_home').sudo()
             if root and root.id in menus:
                 menus[root.id].update({
-                    'actionID': action.id, 'actionModel': 'ir.actions.client',
-                    'actionPath': action.path})
+                    'actionID': action_sudo.id, 'actionModel': 'ir.actions.client',
+                    'actionPath': action_sudo.path})
         return menus
