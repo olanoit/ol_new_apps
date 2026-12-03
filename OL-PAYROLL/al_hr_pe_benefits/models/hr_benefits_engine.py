@@ -4,8 +4,8 @@
 Portado de ``hr_social_benefits/models/hr_main_parameter.py`` (v18) con
 paridad de fórmulas:
 
-* Remuneración computable = sueldo + asignación familiar (10 % RMV vía
-  ``family_allowance``) + promedios de variables (regla de las 3
+* Remuneración computable = sueldo + asignación familiar (10 % de la
+  RMV del periodo, ``family_allowance`` de la boleta) + promedios de variables (regla de las 3
   apariciones en 6 meses) + 1/6 de gratificación (solo CTS).
 * CTS: computable/12 por mes (÷24 pequeña empresa); semestres tipo
   '11' (may-oct, depósito noviembre) y '05' (nov-abr, depósito mayo).
@@ -667,7 +667,9 @@ class HrMainParameter(models.Model):
             # Asignación familiar con el mismo criterio que la boleta
             # (derechohabientes por edad, Ley 25129), no el campo manual
             # ``children``.
-            household_allowance = param.family_allowance \
+            # De la boleta: RMV vigente al cierre de su periodo, no la RMV
+            # actual de los parámetros (un semestre pasado se recalcula igual).
+            household_allowance = month_slip.family_allowance \
                 if month_slip.l10n_pe_family_allowance_ok else 0.0
             employee_all_slips = slips_by_employee.get(employee, Payslip)
             admission_payslip_date = \

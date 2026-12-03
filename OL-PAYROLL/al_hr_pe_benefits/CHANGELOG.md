@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_benefits.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261203.25 — 03/12/2026
+
+- CTS, gratificaciones, provisiones, récord vacacional y tope de utilidades calculan la asignación familiar con la RMV vigente en la fecha (tabla «RMV»), como la boleta; antes usaban la de los parámetros y recalcular un periodo anterior al aumento aplicaba la RMV nueva.
+
 ## 20261027.24 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.

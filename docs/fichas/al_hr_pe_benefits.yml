@@ -803,6 +803,10 @@ faq:
       en microempresa solo se provisionan vacaciones.
 
 novedades:
+  - version: '20261203.25'
+    fecha: 03/12/2026
+    cambios:
+      - "CTS, gratificaciones, provisiones, récord vacacional y tope de utilidades calculan la asignación familiar con la RMV vigente en la fecha (tabla «RMV»), como la boleta; antes usaban la de los parámetros y recalcular un periodo anterior al aumento aplicaba la RMV nueva."
   - version: '20261027.24'
     fecha: 27/10/2026
     cambios:

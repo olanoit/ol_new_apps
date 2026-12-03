@@ -135,7 +135,7 @@ class HrProvisiones(models.Model):
                 'basico': version.wage,
                 # Mismo criterio que la regla AF de la boleta
                 # (derechohabientes por edad, Ley 25129).
-                'asignacion': param.family_allowance
+                'asignacion': slip.family_allowance
                 if slip.l10n_pe_family_allowance_ok else 0.0,
                 'commission': averages['commission'],
                 'bonus': averages['bonus'],

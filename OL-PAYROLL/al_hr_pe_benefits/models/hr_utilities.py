@@ -240,7 +240,7 @@ class HrUtilities(models.Model):
         la asignación familiar si corresponde en esa fecha."""
         amount = version.wage or 0.0
         if employee._l10n_pe_has_family_allowance(on_date):
-            amount += param.family_allowance
+            amount += param._l10n_pe_family_allowance_at(on_date)
         return amount
 
     def _distribute(self):

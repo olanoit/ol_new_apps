@@ -12,8 +12,8 @@ wizard de recálculo). Cambios v19:
   compañía ni empleado — borraba los saldos de TODAS las compañías y de
   todos los empleados. Aquí sólo se borran los registros ``normal`` de
   los empleados que se recalculan y de la compañía activa.
-* Asignación familiar desde ``hr.main.parameter.family_allowance``
-  (10 % RMV, Ley 25129) — nunca el literal 102.5 del v18.
+* Asignación familiar con la RMV vigente a la fecha del cálculo
+  (10 %, Ley 25129) — nunca el literal 102.5 del v18.
 * Devengue trunco del año vacacional en curso a 2.5 días/mes con los
   helpers ``get_months_days_difference``/``get_months_of_30_days``.
 """
@@ -128,14 +128,15 @@ class HrVacationRest(models.Model):
             else:
                 start_date = version.contract_date_start
 
-            # Asignación familiar de Parámetros Principales (10 % RMV),
-            # nunca hardcodeada.
+            # Asignación familiar: 10 % de la RMV vigente a la fecha del
+            # cálculo (la del cese si ya cesó).
             end_calculation_date = min(
                 today, version.contract_date_end or today)
             compute_af = getattr(param, 'compute_af_vac', True)
             # Mismo criterio que la boleta: derechohabientes por edad
             # (Ley 25129), no el campo manual ``children``.
-            family_allowance = param.family_allowance \
+            family_allowance = param._l10n_pe_family_allowance_at(
+                end_calculation_date) \
                 if compute_af and employee._l10n_pe_has_family_allowance(
                     end_calculation_date) else 0.0
             contract_amount = version.wage + family_allowance

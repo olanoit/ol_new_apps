@@ -8,6 +8,8 @@ las fórmulas legales, no números mágicos.
 """
 from datetime import date
 
+from freezegun import freeze_time
+
 from odoo.tests import tagged
 
 from .test_fase3_benefits import BenefitsCaseBase
@@ -131,3 +133,104 @@ class TestFase4Benefits(BenefitsCaseBase):
         self.assertAlmostEqual(util.distribution, 10000.0, places=2)
         # Único trabajador → se lleva todo el reparto
         self.assertAlmostEqual(line.total_utilities, 10000.0, places=2)
+
+
+@tagged('post_install', '-at_install')
+class TestFamilyAllowanceByDate(BenefitsCaseBase):
+    """Los beneficios toman la RMV de la fecha (S/ 1 130 hasta setiembre y
+    S/ 1 230 desde octubre de 2026), no la del parámetro: cada caso deja en
+    el parámetro la RMV contraria."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.employee.version_id.children = 1
+        # La boleta cerrada congela el derecho a la asignación: la de junio
+        # (base de la gratificación de julio) se rehace con el hijo.
+        june_run = cls.runs[(2026, 6)]
+        june_run.slip_ids.action_payslip_draft()
+        june_run.slip_ids.unlink()
+        for month, last in [(6, 30), (7, 31), (8, 31), (9, 30), (10, 31)]:
+            run = cls.runs.get((2026, month)) or cls.env['hr.payslip.run'].create({
+                'name': 'Lote 2026-%02d' % month,
+                'date_start': date(2026, month, 1),
+                'date_end': date(2026, month, last),
+                'company_id': cls.company.id,
+                'periodo_id': cls.env['hr.period'].search([
+                    ('code', '=', '2026%02d' % month),
+                    ('company_id', '=', cls.company.id)], limit=1).id,
+            })
+            slip = cls.env['hr.payslip'].create({
+                'name': 'Boleta 2026-%02d' % month,
+                'employee_id': cls.employee.id,
+                'struct_id': cls.structure.id,
+                'date_from': date(2026, month, 1),
+                'date_to': date(2026, month, last),
+                'payslip_run_id': run.id,
+            })
+            slip.compute_sheet()
+            slip.action_payslip_done()
+            cls.runs[(2026, month)] = run
+
+    def _line(self, record):
+        record.action_process()
+        return record.line_ids.filtered(
+            lambda line: line.employee_id == self.employee)
+
+    def _cts(self):
+        return self._line(self.env['hr.cts'].create({
+            'company_id': self.company.id, 'year': 2026, 'type': '11',
+            'payslip_run_id': self.runs[(2026, 10)].id,
+            'deposit_date': date(2026, 11, 15)}))
+
+    def test_cts_november_uses_new_rmv(self):
+        self.param.rmv = 1130.0
+        self.assertAlmostEqual(self._cts().household_allowance, 123.0)
+
+    def test_july_gratification_keeps_old_rmv(self):
+        """Recalcular julio después del aumento no le aplica la RMV nueva."""
+        self.param.rmv = 1230.0
+        line = self._line(self.env['hr.gratification'].create({
+            'company_id': self.company.id, 'year': 2026, 'type': '07',
+            'payslip_run_id': self.runs[(2026, 7)].id,
+            'deposit_date': date(2026, 7, 15)}))
+        self.assertAlmostEqual(line.household_allowance, 113.0)
+
+    def test_provision_by_period(self):
+        for month, rmv, expected in [(7, 1230.0, 113.0), (10, 1130.0, 123.0)]:
+            self.param.rmv = rmv
+            provision = self.env['hr.provisiones'].create({
+                'company_id': self.company.id,
+                'payslip_run_id': self.runs[(2026, month)].id})
+            provision.action_process()
+            self.assertAlmostEqual(
+                provision.cts_lines.filtered(
+                    lambda l: l.employee_id == self.employee).asignacion,
+                expected)
+
+    def test_utilities_cap_by_date(self):
+        self.param.rmv = 1230.0
+        remuneration = self.env['hr.utilities']._closing_remuneration
+        version = self.employee.version_id
+        for on_date, expected in [(date(2025, 12, 31), 113.0),
+                                  (date(2026, 12, 31), 123.0)]:
+            self.assertAlmostEqual(
+                remuneration(self.employee, version, self.param, on_date),
+                self.wage + expected)
+
+    def test_vacation_rest_by_date(self):
+        Rest = self.env['hr.vacation.rest']
+        for day, rmv, expected in [('2026-08-31', 1230.0, 113.0),
+                                   ('2026-11-30', 1130.0, 123.0)]:
+            self.param.rmv = rmv
+            with freeze_time(day):
+                Rest.get_vacation_employee(self.employee, False)
+            rest = Rest.search([('employee_id', '=', self.employee.id),
+                                ('date_from', '=', date(2025, 1, 1))], limit=1)
+            self.assertAlmostEqual(rest.amount, self.wage + expected, places=2)
+
+    def test_parameter_is_the_fallback(self):
+        """Sin RMV en la tabla para la fecha, vale la del parámetro."""
+        self.param.rmv = 930.0
+        self.assertAlmostEqual(
+            self.param._l10n_pe_family_allowance_at(date(2020, 1, 31)), 93.0)
