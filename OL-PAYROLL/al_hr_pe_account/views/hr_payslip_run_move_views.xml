@@ -58,6 +58,7 @@
                     <group>
                         <group string="Asiento de planilla por lote">
                             <field name="move_journal_id"/>
+                            <field name="move_batch_only"/>
                             <field name="move_partner_id"/>
                             <field name="detail_analytic"/>
                             <field name="move_split_by_cost_center" invisible="not detail_analytic"/>

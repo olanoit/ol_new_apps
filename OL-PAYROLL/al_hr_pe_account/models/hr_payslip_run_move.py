@@ -12,7 +12,7 @@ primero"): al validar boletas, ``action_payslip_done`` genera asientos
 usando ``account_debit``/``account_credit`` (company_dependent) de cada
 regla y el diario de la estructura (``struct_id.journal_id``). Ese flujo
 queda intacto. El asiento de lote peruano es **opt-in**: la compañía que
-lo use deja el diario de la estructura vacío (el nativo no genera nada)
+lo use activa «Contabilizar solo por lote» (el nativo no genera nada)
 y lanza el asistente «Asiento de planilla por lote», que aporta lo que
 el nativo no da:
 
@@ -424,8 +424,8 @@ class HrPayslipRun(models.Model):
         if posted_slips:
             raise UserError(self.env._(
                 'Las boletas %(slips)s ya tienen asiento contable (generado por la '
-                'nómina estándar: quite el diario de su estructura salarial para '
-                'usar el asiento peruano del lote).',
+                'nómina estándar: active «Contabilizar solo por lote» en Ajustes '
+                'de Nómina para usar el asiento peruano del lote).',
                 slips=', '.join(posted_slips[:10].mapped('employee_id.name'))))
         param = self.env['hr.main.parameter'].get_main_parameter(
             self.company_id)

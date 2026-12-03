@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261203.16 — 03/12/2026
+
+- «Contabilizar solo por lote» (Ajustes ▸ Nómina): pone el diario del asiento en las estructuras salariales peruanas, con lo que desaparece el aviso de diario sin configurar en las boletas, y evita el asiento estándar al validar. Se activa solo donde ya se contabilizaba así.
+
 ## 20261104.15 — 04/11/2026
 
 - Reparto por centro de costo: se reparte solo por el plan de los centros; las claves de otros planes viajan con cada parte y lo que no suma 100 % queda sin centro de costo.
