@@ -149,7 +149,7 @@ dirección, estado y condición. La ficha completa la traen:
 | Fuente | Qué trae | Requisito |
 |---|---|---|
 | **SUNAT (oficial)** | Toda la ficha, actividades, locales y representantes | El portal de SUNAT solo responde a direcciones de internet del Perú: desde un servidor en el extranjero responde «403» |
-| **Decolecta** con `ruc/full` | Tipo de contribuyente, sistemas de emisión y contabilidad, comercio exterior y actividad principal | Un plan que incluya la consulta completa y el endpoint `/v1/sunat/ruc/full?numero={doc}` en la conexión |
+| **Decolecta** con `ruc/full` | Tipo de contribuyente, sistemas de emisión y contabilidad, comercio exterior y actividad principal | Un plan que incluya la consulta completa; la conexión ya trae `/v1/sunat/ruc/full?numero={doc}` en **Endpoint ficha RUC** |
 
 Al hacer clic en **Actualizar desde API**, si la primera conexión que responde
 no trae la ficha, la consulta sigue con las demás conexiones activas y

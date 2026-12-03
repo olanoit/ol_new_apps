@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/l10n_pe_vat_sunat.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261203.28 — 03/12/2026
+
+- La validación de RUC y DNI se activa sola al crear una compañía peruana o al pasarla a Perú; antes quedaba apagada. Las compañías existentes no cambian.
+- «Actualizar desde API» completa la ficha RUC con el «Endpoint ficha RUC» de la conexión (Decolecta «ruc/full»), aunque esa conexión ya haya dado los datos básicos; si el plan no lo incluye, quedan los datos básicos.
+- ApiInti llena condición, ubigeo y distrito; apiperu.dev y Factiliza, agente de retención y buen contribuyente; el nombre por DNI lleva siempre los apellidos delante.
+
 ## 20261129.27 — 29/11/2026
 
 - Contacto: «Buen contribuyente» y «Agente de retención» pasan a la pestaña SUNAT, con su etiqueta, en la sección «Regímenes del IGV»; junto al RUC se veían como casillas sueltas sin nombre.

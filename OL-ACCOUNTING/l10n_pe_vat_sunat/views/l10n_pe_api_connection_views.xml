@@ -80,6 +80,7 @@
                             <field name="endpoint_ruc"
                                    invisible="document_type == 'dni'"
                                    placeholder="/ruc/{doc}"/>
+                            <field name="endpoint_ruc_full" placeholder="/v1/sunat/ruc/full?numero={doc}" invisible="document_type == 'dni'"/>
                             <field name="endpoint_dni"
                                    invisible="document_type == 'ruc'"
                                    placeholder="/dni/{doc}"/>

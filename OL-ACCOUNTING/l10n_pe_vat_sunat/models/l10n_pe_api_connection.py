@@ -91,6 +91,11 @@ class L10nPeApiConnection(models.Model):
         string='Endpoint RUC',
         help="Ruta relativa; usa {doc} como marcador del número. "
              "Ej.: '/ruc/{doc}' o '/v1/ruc?numero={doc}'.")
+    endpoint_ruc_full = fields.Char(
+        string='Endpoint ficha RUC',
+        help="Consulta completa del proveedor, si la tiene. «Actualizar desde API» la "
+             "usa solo para completar la ficha RUC; si el plan no la incluye, quedan los "
+             "datos básicos. Usa {doc}.")
     endpoint_dni = fields.Char(string='Endpoint DNI', help="Usa {doc}.")
     http_method = fields.Selection(
         [('get', 'GET'), ('post', 'POST')], string='Método HTTP', default='get', required=True)
@@ -353,6 +358,8 @@ class L10nPeApiConnection(models.Model):
         # autenticar la consulta sin exponerlo al usuario que la lanza.
         token = self.sudo().token
         endpoint = self.endpoint_dni if doc_type == 'dni' else self.endpoint_ruc
+        if doc_type == 'ruc' and self.env.context.get('l10n_pe_ruc_full'):
+            endpoint = self.endpoint_ruc_full or endpoint
         if not self.base_url or not endpoint:
             raise ValueError(
                 _('La conexión "%s" no tiene URL base o endpoint configurado.',
