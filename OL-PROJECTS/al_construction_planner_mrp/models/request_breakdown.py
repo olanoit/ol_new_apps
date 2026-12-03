@@ -302,7 +302,8 @@ class ConstructionManufacturingRequest(models.Model):
                  .search([('sheet', '=', 'pieces')])}
         result, errors, warnings, seen = [], [], [], {}
         area_rows, site_rows = [], set()
-        site = norm(self._site_label())
+        # La obra puede venir con su código, con su nombre o con los dos.
+        site, label = norm(self.sudo().project_id.name), norm(self._site_label())
         for line, row in rows:
             missing = [f for f in ('material', 'piece_ref') if row.get(f) in (None, '')]
             values = {}
@@ -330,7 +331,8 @@ class ConstructionManufacturingRequest(models.Model):
             computed = values['length'] * values['width'] / 1e6
             if area and abs(area - computed) / computed > AREA_WARNING_RATIO:
                 area_rows.append(line)
-            if row.get('site') and site not in norm(row['site']) and norm(row['site']) not in site:
+            if row.get('site') and label not in norm(row['site']) \
+                    and norm(row['site']) not in site:
                 site_rows.add(str(row['site']))
             apartment, furniture = str(row.get('apartment') or ''), str(row.get('furniture') or '')
             result.append({
@@ -345,9 +347,11 @@ class ConstructionManufacturingRequest(models.Model):
                 'groove': str(row.get('groove') or ''),
                 'drilling': str(row.get('drilling') or '')})
         if area_rows:
-            warnings.append(self._issue(self.env._(
-                '%s filas tienen área distinta de largo × ancho en más de 2 %%; se usa largo × '
-                'ancho.', len(area_rows)), area_rows))
+            warnings.append(self._issue(
+                self.env._('1 fila tiene área distinta de largo × ancho en más de 2 %; se usa '
+                           'largo × ancho.') if len(area_rows) == 1 else self.env._(
+                    '%s filas tienen área distinta de largo × ancho en más de 2 %%; se usa '
+                    'largo × ancho.', len(area_rows)), area_rows))
         for text in sorted(site_rows):
             warnings.append(self._issue(self.env._(
                 'La obra del archivo dice «%s»; se toma la del requerimiento.', text)))
@@ -449,7 +453,8 @@ class ConstructionManufacturingRequest(models.Model):
             'remnants': data['summary']['remnants'], 'waste': data['summary']['waste'],
             'errors': data['errors'], 'warnings': warnings,
             'unmatched': list(unmatched.values()),
-            'options': [{'id': s.id, 'name': self._space_path(s)} for s in spaces],
+            'options': [{'id': s.id, 'name': self._space_path(s)} for s in spaces.sorted(
+                lambda s: (s.construction_apartment_task_id.name or '', s.name or ''))],
             'can_next': not data['errors'] and not unmatched and bool(matched),
         }
 

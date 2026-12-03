@@ -408,6 +408,8 @@ class TestPackage126Stage1(TestStageChainV110):
         root = self.env.ref('mrp.menu_mrp_root').id
         action = self.env.ref('al_construction_planner_mrp.action_construction_request_home')
         Menu = self.env['ir.ui.menu']
+        # Sin caché: el usuario no puede leer las acciones de cliente.
+        self.env.invalidate_all()
         self.assertEqual(
             Menu.with_user(self.manager).load_web_menus(False)[root]['actionID'], action.id)
         self.assertNotEqual(

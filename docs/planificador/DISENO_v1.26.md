@@ -146,7 +146,6 @@ una llamada directa de otro usuario se rechaza (lo prueban las pruebas).
 | M126-13, 4 | Con «Por pieza», lo de solo corte llega y se despacha como sus piezas | Sus piezas son los productos que entrega el corte |
 | M126-14 | En solo corte el valor de inventario del mueble no sube | Ver sección 3 |
 | M126-14, 4 | Lo ya entregado se avisa; la devolución se hace en la entrega nativa | Sin asistente propio |
-| creval-dev | No se corrió | Esa base no tiene instalado `al_construction_planner_mrp` |
 
 ## 7. Configuración para encenderlo
 
@@ -174,6 +173,6 @@ cuatro reglas de costo con su cuadre, 2,000 piezas y el exceso con los dos motor
 Se cambió en `test_package_125.py` el texto de la actividad («Revisar y pedir
 material»).
 
-Pendiente: capturas por criterio, la carga de el archivo de prueba del requerimiento
+Pendiente: capturas por criterio, la carga del archivo de prueba del requerimiento
 (no se tiene la plantilla v1.0 original), el escaneo con una tablet real y el
 exceso con una ruta de Aprobaciones.
