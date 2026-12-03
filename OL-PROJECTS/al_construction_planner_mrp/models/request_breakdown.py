@@ -777,6 +777,12 @@ class ConstructionManufacturingRequest(models.Model):
                    for row in rows}, categ)
         for piece in self.piece_ids:
             piece.piece_product_id = created[(project, piece.piece_ref)]
+        # La pieza viaja como el paquete que reemplaza: con sus rutas.
+        packages = self._assembly_orders().move_raw_ids.filtered(
+            'bom_line_id.construction_intermediate').product_id
+        routes = packages.route_ids | packages.categ_id.total_route_ids
+        if routes and not categ.total_route_ids:
+            self.piece_ids.piece_product_id.product_tmpl_id.route_ids = routes
         self.piece_ids.mapped(lambda p: p.edge_l1_id | p.edge_l2_id | p.edge_a1_id | p.edge_a2_id
                               ).product_tmpl_id.piece_is_edge_banding = True
 

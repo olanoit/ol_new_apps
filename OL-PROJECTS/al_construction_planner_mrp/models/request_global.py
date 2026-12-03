@@ -378,6 +378,8 @@ class ConstructionManufacturingRequest(models.Model):
         request._confirm_assembly(assembly, date)
         assembly.move_raw_ids.filtered(
             lambda m: m.construction_supply_stage == 'pieces')._construction_release_supply()
+        request._link_pieces_to_cut(cut, assembly.move_raw_ids.filtered(
+            lambda m: m.construction_supply_stage == 'pieces'))
         request.write({
             'cut_requested_date': fields.Datetime.now(), 'cut_requested_by': self.env.user.id,
             'date_cut': date})
@@ -449,8 +451,8 @@ class ConstructionManufacturingRequest(models.Model):
             return
         self.env['mrp.workorder'].create({
             'name': stage.name, 'production_id': cut.id, 'workcenter_id': workcenter.id,
-            'duration_expected': stage.production_time_cycle * sum(
-                qty for qty, _spaces in outputs.values())})
+            'duration_expected': stage.production_time_cycle * len(
+                set().union(*(spaces.ids for _qty, spaces in outputs.values())))})
 
     def _confirm_assembly(self, orders, date):
         """Confirma las órdenes de armado con sus dos partes en espera."""
@@ -465,6 +467,24 @@ class ConstructionManufacturingRequest(models.Model):
             orders.construction_date_confirmed = date
         drafts.with_context(construction_request_confirm=REQUEST_CONFIRM,
                             construction_exceed_checked=EXCEED_CHECKED).action_confirm()
+
+    def _link_pieces_to_cut(self, cut, raw_moves):
+        """El traslado más lejano de cada pieza sale de donde la deja el corte.
+        Con una ruta «de existencias o, si no hay, otra regla» Odoo no enlaza
+        la salida con la orden que la produce."""
+        for raw in raw_moves:
+            levels = self._levels(raw)
+            for move in levels[-1] if levels else raw.browse():
+                output = cut.move_finished_ids.filtered(
+                    lambda m: m.product_id == move.product_id
+                    and m.state not in ('done', 'cancel'))[:1]
+                if not output or move.move_orig_ids or move.state in ('done', 'cancel'):
+                    continue
+                move._do_unreserve()
+                move.write({'location_id': output.location_dest_id.id,
+                            'procure_method': 'make_to_order'})
+                output.move_dest_ids = [Command.link(move.id)]
+                move._recompute_state()
 
     def _request_cut_excess(self, cut):
         """Una solicitud por pedido. Con la aplicación Aprobaciones, la de su

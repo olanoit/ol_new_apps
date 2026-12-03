@@ -156,6 +156,27 @@ class Package126Flow(TestPackage126Stage1):
 @tagged('post_install', '-at_install')
 class TestPackage126Flow(Package126Flow):
 
+    def test_pieces_leave_from_where_the_cut_leaves_them(self):
+        """«Piezas cortadas» fuera de Existencias y ruta «de existencias o,
+        si no hay, otra regla»: nada sale de otra ubicación ni en negativo."""
+        self.pieces_location.location_id = self.wh_cut.view_location_id
+        rules = self.wh_asm.resupply_route_ids.rule_ids
+        rules.filtered(lambda r: r.location_src_id == self.wh_cut.lot_stock_id
+                       ).procure_method = 'mts_else_mto'
+        self._cut()
+        self._dispatch()
+        products = self.request.global_cut_id.move_finished_ids.product_id
+        quants = self.env['stock.quant'].search([('product_id', 'in', products.ids)])
+        self.assertFalse(quants.filtered(
+            lambda q: q.quantity < 0 and q.location_id.usage in ('internal', 'transit')))
+        self.assertFalse(quants.filtered(
+            lambda q: q.location_id == self.pieces_location and q.quantity))
+        self._arrive()
+        self._request_assembly()
+        self._assemble_all()
+        self.assertEqual(set(self.request.unit_ids.filtered('needs_assembly').mapped('state')),
+                         {'assembled'})
+
     # ------------------------------------------------------------------
     # M126-06
     # ------------------------------------------------------------------

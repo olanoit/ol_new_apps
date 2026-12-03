@@ -448,14 +448,14 @@
                 <b>Para armar · siempre a <t t-esc="props.data.assembly_warehouse"/></b>
                 <div class="o_rw_contract">
                     <button type="button" class="o_rw_check" role="checkbox" t-att-aria-checked="state.assemblyOn ? 'true' : 'false'" aria-label="Para armar" t-on-click="() => state.assemblyOn = !state.assemblyOn"><span t-esc="state.assemblyOn ? '✓' : ''"/></button>
-                    <span><b><t t-esc="state.assembly.length"/> muebles · <t t-esc="packages(state.assembly)"/> bultos</b><small t-esc="state.assembly.map((u) => u.name + ' ' + u.group).join(' · ')"/></span>
+                    <span><b><t t-esc="state.assembly.length"/> <t t-esc="state.assembly.length === 1 ? 'mueble' : 'muebles'"/> · <t t-esc="packages(state.assembly)"/> <t t-esc="packages(state.assembly) === 1 ? 'bulto' : 'bultos'"/></b><small t-esc="state.assembly.map((u) => u.name + ' ' + u.group).join(' · ')"/></span>
                     <span class="badge text-bg-light" t-esc="props.data.assembly_warehouse"/>
                 </div>
             </t>
             <b t-if="state.solo.length">Solo corte · elige el destino</b>
             <div t-foreach="state.solo" t-as="unit" t-key="unit.id" class="o_rw_contract o_rw_solo">
                 <button type="button" class="o_rw_check" role="checkbox" t-att-aria-checked="unit.on ? 'true' : 'false'" t-att-aria-label="unit.name" t-on-click="() => unit.on = !unit.on"><span t-esc="unit.on ? '✓' : ''"/></button>
-                <span><b><t t-esc="unit.name"/> · <t t-esc="unit.group"/></b><small><t t-esc="unit.typology"/> · <t t-esc="unit.packages"/> bultos</small></span>
+                <span><b><t t-esc="unit.name"/> · <t t-esc="unit.group"/></b><small><t t-esc="unit.typology"/> · <t t-esc="unit.packages"/> <t t-esc="unit.packages === 1 ? 'bulto' : 'bultos'"/></small></span>
                 <span class="o_rw_seg"><button type="button" t-att-class="{'o_rw_on': unit.destination === 'assembly'}" t-on-click="() => unit.destination = 'assembly'" t-esc="props.data.assembly_warehouse"/><button type="button" t-att-class="{'o_rw_on': unit.destination === 'site'}" t-on-click="() => unit.destination = 'site'">Obra</button></span>
             </div>
             <b>Transporte</b>

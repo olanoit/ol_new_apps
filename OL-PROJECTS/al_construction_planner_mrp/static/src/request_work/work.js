@@ -309,7 +309,8 @@ export class RequestWork extends Component {
             .reduce((total, l) => total + value(l), 0);
         const items = [];
         if (this.loadMode) {
-            items.push([_t("Cargado en"), _t("%s niveles", new Set(lines.map((l) => l.task_key)).size)]);
+            items.push([_t("Cargado en"), ((n) => n === 1 ? _t("1 nivel") : _t("%s niveles", n))(
+                new Set(lines.map((l) => l.task_key)).size)]);
         }
         const boards = {};
         for (const line of lines.filter((l) => l.kind === "board")) {
