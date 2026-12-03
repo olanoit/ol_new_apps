@@ -545,6 +545,8 @@ class TestFase7MultipaymentOrigen(TransactionCase):
         self.slip.struct_id = estructura
         self.slip.compute_sheet()
         self.slip.action_payslip_done()
+        # Aunque el neto nativo estuviera en cero, manda la regla.
+        self.slip.net_wage = 0.0
 
         journal = self.env['account.journal'].create({
             'name': 'Banco neto', 'type': 'bank', 'code': 'BNET',
@@ -560,9 +562,6 @@ class TestFase7MultipaymentOrigen(TransactionCase):
         })
         linea = list(pago._iter_origin_lines())[0]
         self.assertAlmostEqual(linea['amount'], 1234.56, places=2)
-        self.assertNotAlmostEqual(
-            linea['amount'], self.slip.net_wage, places=2,
-            msg='debe usarse la regla peruana, no el neto nativo')
 
     def test_lineas_origen_del_lote(self):
         # Solo se pagan boletas cerradas (ver test_borrador_no_se_paga).

@@ -14,3 +14,4 @@ from . import test_state_readonly
 from . import test_review_core
 from . import test_rev2_core
 from . import test_dashboard_note
+from . import test_payslip_totals

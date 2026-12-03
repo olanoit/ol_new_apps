@@ -347,6 +347,48 @@ class HrPayslip(models.Model):
             return days
         return super()._round_days(work_entry_type, days)
 
+    def _get_worked_day_lines_values(self, version, work_entries_vals):
+        res = super()._get_worked_day_lines_values(version, work_entries_vals)
+        if self.struct_id.country_id.code == 'PE':
+            self._l10n_pe_count_whole_days(res, version, work_entries_vals)
+        return res
+
+    def _l10n_pe_count_whole_days(self, lines, version, work_entries_vals):
+        """Días por fecha y no por horas: el nativo divide las horas entre
+        la jornada media, así que el sábado de cinco horas contaba medio día.
+        Cada fecha vale un día, repartido entre sus conceptos según las horas
+        (media jornada de permiso = medio día). Si un concepto tiene varias
+        líneas (opciones de categoría), sus días se reparten por horas."""
+        by_date = defaultdict(lambda: defaultdict(float))
+        for vals in work_entries_vals:
+            day = vals.get('date')
+            entry_type = vals.get('work_entry_type_id')
+            hours = vals.get('duration') or 0.0
+            vals_version = vals.get('version_id')
+            vals_version = getattr(vals_version, 'id', vals_version)
+            if not day or not entry_type or hours <= 0 or entry_type.is_extra_hours:
+                continue
+            if vals_version and vals_version != version.id:
+                continue
+            if not self.date_from <= day <= self.date_to:
+                continue
+            by_date[day][entry_type.id] += hours
+        days = defaultdict(float)
+        for entries in by_date.values():
+            total = sum(entries.values())
+            for type_id, hours in entries.items():
+                days[type_id] += hours / total
+        hours_by_type = defaultdict(float)
+        for vals in lines:
+            hours_by_type[vals.get('work_entry_type_id')] += vals.get('number_of_hours') or 0.0
+        for vals in lines:
+            type_id = vals.get('work_entry_type_id')
+            if type_id not in days:
+                continue
+            share = (vals.get('number_of_hours') or 0.0) / hours_by_type[type_id] \
+                if hours_by_type[type_id] else 1.0
+            vals['number_of_days'] = round(days[type_id] * share, 2)
+
     def _get_worked_day_lines(self, versions, work_entries_vals, check_out_of_version=True):
         """Las fórmulas PE acceden por código (``worked_days['FAL']``…)
         y esperan que TODOS los conceptos peruanos tengan línea aunque

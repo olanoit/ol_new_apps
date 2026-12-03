@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_benefits.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261203.26 — 03/12/2026
+
+- CTS, gratificaciones, vacaciones, utilidades, quincena, quinta, liquidación, adelantos, préstamos y subsidios solo se vuelcan a boletas en borrador. Antes cambiaban el importe de una boleta validada sin recalcularla y quedaban como exportados.
+
 ## 20261203.25 — 03/12/2026
 
 - CTS, gratificaciones, provisiones, récord vacacional y tope de utilidades calculan la asignación familiar con la RMV vigente en la fecha (tabla «RMV»), como la boleta; antes usaban la de los parámetros y recalcular un periodo anterior al aumento aplicaba la RMV nueva.
