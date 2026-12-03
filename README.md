@@ -222,10 +222,10 @@ módulo | versión | licencia | resumen
 
 módulo | versión | licencia | resumen
 --- | --- | --- | ---
-[al_hr_pe](OL-PAYROLL/al_hr_pe/) | 20261129.38 | OPL-1 | Localización peruana de nómina: tablas PLAME/AFP, campos laborales en hr.version, reglas salariales SUNAT y exportadores PLAME/AFPNet.
+[al_hr_pe](OL-PAYROLL/al_hr_pe/) | 20261203.39 | OPL-1 | Localización peruana de nómina: tablas PLAME/AFP, campos laborales en hr.version, reglas salariales SUNAT y exportadores PLAME/AFPNet.
 [al_hr_pe_account](OL-PAYROLL/al_hr_pe_account/) | 20261104.15 | OPL-1 | Asientos de planilla y beneficios sociales con distribución analítica opcional por compañía.
 [al_hr_pe_attendance](OL-PAYROLL/al_hr_pe_attendance/) | 20261031.24 | OPL-1 | Capa peruana sobre planning EE: régimen atípico, monitor de asistencia, tareaje y horas extra.
-[al_hr_pe_benefits](OL-PAYROLL/al_hr_pe_benefits/) | 20261102.29 | OPL-1 | CTS, gratificaciones, liquidaciones, renta 5ta, provisiones, subsidios, utilidades, vacaciones, préstamos y quincena.
+[al_hr_pe_benefits](OL-PAYROLL/al_hr_pe_benefits/) | 20261203.25 | OPL-1 | CTS, gratificaciones, liquidaciones, renta 5ta, provisiones, subsidios, utilidades, vacaciones, préstamos y quincena.
 [al_hr_pe_construction](OL-PAYROLL/al_hr_pe_construction/) | 20261101.30 | OPL-1 | Régimen de construcción civil: tabla salarial por convenio, categorías, BUC, BAE, bonificaciones por condiciones de trabajo, obras y CONAFOVICER.
 [al_hr_pe_import](OL-PAYROLL/al_hr_pe_import/) | 20261101.12 | OPL-1 | Framework de importación Excel (openpyxl) con lotes, progreso en vivo y reporte de errores por fila para toda la suite de planillas Perú.
 [al_hr_pe_public_holidays](OL-PAYROLL/al_hr_pe_public_holidays/) | 20261031.13 | OPL-1 | Calendario completo de 10 años de días festivos de Peru, listo para Odoo HR. Festivos nacionales y religiosos — aplicados automáticamente al resource.calendar como ausencias.
@@ -270,11 +270,11 @@ módulo | versión | licencia | resumen
 [al_construction_planner_account_stock](OL-PROJECTS/al_construction_planner_account_stock/) | 20261201.3 | LGPL-3 | Reporte de consumo de obra por partida: calculado por el avance al corte, reportado por el residente, aprobado por el coordinador y la gerencia y movido a la ubicación de consumo.
 [al_construction_planner_account_subcontract](OL-PROJECTS/al_construction_planner_account_subcontract/) | 20261130.4 | LGPL-3 | Devengo de las contratas al corte: valorizaciones aprobadas más el avance validado posterior, menos lo facturado.
 [al_construction_planner_approvals](OL-PROJECTS/al_construction_planner_approvals/) | 20261104.12 | LGPL-3 | Plan de recursos y requerimiento de obra aprobados en la aplicación Aprobaciones, con tabla de rutas por tramos y aprobadores por grupo.
-[al_construction_planner_approvals_mrp](OL-PROJECTS/al_construction_planner_approvals_mrp/) | 20261203.10 | LGPL-3 | Exceso de la orden de fabricación frente a lo presupuestado: el jefe de producción lo aprueba dentro de su margen y, por encima, va a Aprobaciones.
+[al_construction_planner_approvals_mrp](OL-PROJECTS/al_construction_planner_approvals_mrp/) | 20261203.11 | LGPL-3 | Exceso de la orden de fabricación frente a lo presupuestado: el jefe de producción lo aprueba dentro de su margen y, por encima, va a Aprobaciones.
 [al_construction_planner_budget](OL-PROJECTS/al_construction_planner_budget/) | 20261101.9 | LGPL-3 | Presupuesto analítico al aprobar el plan y control de la OC contra el presupuesto.
 [al_construction_planner_crew](OL-PROJECTS/al_construction_planner_crew/) | 20261111.10 | LGPL-3 | Asignar cuadrilla con turnos de Planificación, en horas o en días con costo diario por puesto, y horas de la hoja de horas como real.
 [al_construction_planner_furniture](OL-PROJECTS/al_construction_planner_furniture/) | 20261203.35 | LGPL-3 | Tipologías de mueble con módulos, piezas, método de unión y lista de materiales, productos por módulo, receta real y despacho a obra, e importación del maestro, del ETO y de la proyección de materiales.
-[al_construction_planner_mrp](OL-PROJECTS/al_construction_planner_mrp/) | 20261203.27 | LGPL-3 | Órdenes de fabricación desde el plan, etapa de consumo en la lista de materiales y espera del metrado.
+[al_construction_planner_mrp](OL-PROJECTS/al_construction_planner_mrp/) | 20261203.29 | LGPL-3 | Órdenes de fabricación desde el plan, etapa de consumo en la lista de materiales y espera del metrado.
 [al_construction_planner_mrp_request](OL-PROJECTS/al_construction_planner_mrp_request/) | 20261102.7 | LGPL-3 | Planchas enteras y retazo en el despacho del requerimiento, despacho a la preproducción de la planta y reposición a planta.
 [al_construction_planner_production](OL-PROJECTS/al_construction_planner_production/) | 20261102.8 | LGPL-3 | Accesorios de armado pedidos desde la orden y presupuestado, requerido y consumido en la orden y en el planificador.
 [al_construction_planner_purchase](OL-PROJECTS/al_construction_planner_purchase/) | 20261128.34 | LGPL-3 | Compra masiva, requerimiento de obra, abastecimiento de la obra, precios de compra, crear producto y material extra.

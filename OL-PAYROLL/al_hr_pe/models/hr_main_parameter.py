@@ -98,6 +98,13 @@ class HrMainParameter(models.Model):
         for param in self:
             param.family_allowance = param.rmv * 0.10
 
+    def _l10n_pe_family_allowance_at(self, on_date):
+        """Asignación familiar (10 % de la RMV, Ley 25129) vigente a
+        ``on_date``; la RMV del parámetro solo si la tabla no la cubre."""
+        self.ensure_one()
+        rmv = self.env['hr.rule.parameter']._l10n_pe_get_rmv(on_date) or self.rmv
+        return round(rmv * 0.10, 2)
+
     @api.model
     def get_main_parameter(self, company=None):
         """Configuración principal de la compañía (una por compañía).

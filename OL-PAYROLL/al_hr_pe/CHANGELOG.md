@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261203.39 — 03/12/2026
+
+- Parámetros principales: la asignación familiar a una fecha sale de la tabla «RMV»; el valor del parámetro queda solo como respaldo.
+
 ## 20261129.38 — 29/11/2026
 
 - Nota del tablero de Nómina: al actualizar dejaba fuera beneficios sociales, pagos y contabilidad y documentos aunque sus módulos estuvieran instalados; ahora los incluye y la nota se vuelve a armar sola.

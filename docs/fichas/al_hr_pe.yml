@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261203.39'
+    fecha: 03/12/2026
+    cambios:
+      - "Parámetros principales: la asignación familiar a una fecha sale de la tabla «RMV»; el valor del parámetro queda solo como respaldo."
   - version: '20261129.38'
     fecha: 29/11/2026
     cambios:

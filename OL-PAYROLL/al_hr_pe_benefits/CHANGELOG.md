@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_benefits.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261203.25 — 03/12/2026
+
+- CTS, gratificaciones, provisiones, récord vacacional y tope de utilidades calculan la asignación familiar con la RMV vigente en la fecha (tabla «RMV»), como la boleta; antes usaban la de los parámetros y recalcular un periodo anterior al aumento aplicaba la RMV nueva.
+
 ## 20261102.29 — 02/11/2026
 
 - Multicompañía: lo que se enlaza en sus registros y asistentes (obras, documentos, empleados, diarios…) se valida en el servidor contra la compañía del registro, el campo Compañía queda de solo lectura en sus vistas y sus ajustes por compañía llevan el ícono de Odoo «valores por compañía».
