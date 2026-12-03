@@ -264,7 +264,7 @@ export class RequestWork extends Component {
         }
         if (family.kind === "board") {
             const total = this.isRoot && !this.loadMode
-                ? rows.reduce((s, r) => s + (r.remnant ? Math.floor(r.qty) : wholeSheets(r.qty)), 0)
+                ? rows.reduce((s, r) => s + wholeSheets(r.qty), 0)
                 : rows.reduce((s, r) => s + r.qty, 0);
             return _t("%s planchas", formatQty(total, this.isRoot && !this.loadMode ? 0 : 2));
         }
@@ -316,9 +316,8 @@ export class RequestWork extends Component {
             boards[line.product_id] = (boards[line.product_id] || 0) + line.qty;
         }
         if (Object.keys(boards).length) {
-            const remnant = new Set(lines.filter((l) => l.remnant).map((l) => l.product_id));
-            const total = Object.entries(boards).reduce((s, [id, qty]) =>
-                s + (remnant.has(Number(id)) ? Math.floor(qty) : wholeSheets(qty)), 0);
+            // El pedido sale en planchas enteras: el retazo lo cubre después el almacén.
+            const total = Object.values(boards).reduce((s, qty) => s + wholeSheets(qty), 0);
             items.push([_t("Tableros"), _t("%s planchas", total)]);
         }
         if (lines.some((l) => l.kind === "edge")) {

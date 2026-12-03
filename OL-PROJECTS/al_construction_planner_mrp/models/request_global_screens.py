@@ -85,7 +85,12 @@ class ConstructionManufacturingRequest(models.Model):
             picking_type = self._cut_picking_type()
         else:
             picking_type = self._assembly_orders()[:1].picking_type_id
-        return picking_type.warehouse_id.name or ''
+        return self._warehouse_name(picking_type.warehouse_id)
+
+    def _warehouse_name(self, warehouse):
+        """El nombre sin «Almacén», que las pantallas ya dicen."""
+        name = warehouse.name or ''
+        return re.sub(r'^almac[eé]n( de)?\s+', '', name, flags=re.IGNORECASE) or name
 
     # ------------------------------------------------------------------
     # Estado, de los documentos
@@ -561,7 +566,7 @@ class StockPicking(models.Model):
         for picking in pickings:
             request = picking.construction_mrp_request_id
             result.append({'id': picking.id, 'title': request._title(),
-                           'warehouse': picking.picking_type_id.warehouse_id.name,
+                           'warehouse': request._warehouse_name(picking.picking_type_id.warehouse_id),
                            'day': request._day_label(request.date_cut)})
         return result
 
@@ -594,7 +599,7 @@ class StockPicking(models.Model):
                     length=lot.construction_length_mm)
             rows.append(data)
         rows.sort(key=lambda row: (row['location_order'], row['name']))
-        warehouse = self.picking_type_id.warehouse_id.name
+        warehouse = request._warehouse_name(self.picking_type_id.warehouse_id)
         return {
             'id': self.id, 'state': self.state, 'title': request._title(),
             'request_id': request.id, 'step': request._step(), 'can_edit': self._can_prepare(),

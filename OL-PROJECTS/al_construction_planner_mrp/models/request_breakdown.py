@@ -655,7 +655,8 @@ class ConstructionManufacturingRequest(models.Model):
             'spaces': len({load.data['assignments'][r['key']] for r in kept}),
             'noun': self._noun(2), 'rule': self._rule_text(rule),
             'costing': self.env._('encendido') if rule == 'piece' else self.env._('apagado'),
-            'picking_type': '%s · %s' % (picking_type.name, picking_type.warehouse_id.name),
+            'picking_type': '%s · %s' % (
+                picking_type.name, self._warehouse_name(picking_type.warehouse_id)),
             'requested': bool(self.cut_requested_date),
         }
 

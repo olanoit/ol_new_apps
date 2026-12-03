@@ -346,7 +346,11 @@ class MrpProduction(models.Model):
     # Sin empezar con el exceso pendiente
     # ------------------------------------------------------------------
     def _construction_check_can_start(self):
-        pending = self.filtered(lambda p: p._construction_excess_pending())
+        # El corte global del requerimiento se corta con el exceso pendiente:
+        # lo que espera la aprobación es terminarlo (paquete 1.26, M126-03).
+        pending = self.filtered(
+            lambda p: not p.construction_is_global_cut and not p.construction_is_complement
+            and p._construction_excess_pending())
         if pending:
             raise UserError(self.env._(
                 '%s tiene un exceso sobre lo presupuestado pendiente de aprobación: no puede '

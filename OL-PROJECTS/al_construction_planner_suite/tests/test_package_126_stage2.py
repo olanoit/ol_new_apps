@@ -183,6 +183,20 @@ class TestPackage126Flow(Package126Flow):
             lambda a: a.summary == 'Iniciar corte'))
         self.assertEqual(self.request._step(), 3)
 
+    def test_excess_pending_cuts_but_does_not_finish(self):
+        self.company.construction_approval_engine = 'approvals'
+        self.env['construction.approval.route'].search([]).active = False
+        self.as_manager.action_material_set(self._line(self.board).id, 20)
+        cut = self._order_cut()
+        self.assertEqual(cut.construction_exceed_state, 'exceeded')
+        self.as_manager.action_cut_start()
+        self.assertTrue(self.as_manager.get_cut_data()['running'])
+        with self.assertRaisesRegex(UserError, 'espera la aprobación'):
+            self.as_manager.action_cut_finish()
+        cut._construction_excess_approved('Merma alta', approver=self.project_head)
+        self.as_manager.action_cut_finish()
+        self.assertEqual(cut.state, 'done')
+
     def test_finish_with_remnants(self):
         self.board.uom_id = self.env['uom.uom'].create({
             'name': 'Plancha 2.15x2.44 (test126)', 'relative_factor': 5.246,
