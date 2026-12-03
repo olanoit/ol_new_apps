@@ -1,0 +1,689 @@
+# -*- coding: utf-8 -*-
+"""Datos de las pantallas del paquete 1.26: inicio, vista de trabajo, ventanas
+de pedido y preparación del almacén. Todo en palabras: sin códigos de orden,
+de producto ni de ubicación."""
+import re
+from collections import defaultdict
+
+from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError
+from odoo.fields import Domain
+from odoo.tools.misc import format_date, formatLang
+
+from .global_order_config import PLANT_MANAGER_GROUP
+
+HOME_TAG = 'al_construction_request_home'
+WORK_TAG = 'al_construction_request_work'
+PREPARE_TAG = 'al_construction_request_prepare'
+HOME_COLUMNS = ['order', 'wait', 'cut', 'dispatch', 'assembly']
+SEARCH_LIMIT = 6
+
+
+class ConstructionManufacturingRequest(models.Model):
+    _inherit = 'construction.manufacturing.request'
+
+    # ------------------------------------------------------------------
+    # Palabras
+    # ------------------------------------------------------------------
+    def _day_label(self, date):
+        if not date:
+            return ''
+        return format_date(self.env, date, date_format='EEE dd/MM').replace('.', '')
+
+    def _moment_label(self, moment):
+        if not moment:
+            return ''
+        local = fields.Datetime.context_timestamp(self, moment)
+        if local.date() == fields.Date.context_today(self):
+            return self.env._('hoy %s', local.strftime('%H:%M'))
+        return '%s %s' % (self._day_label(local.date()), local.strftime('%H:%M'))
+
+    def _site_label(self):
+        # Solo el nombre de la obra: la planta puede no leer su ficha.
+        project_sudo = self.sudo().project_id
+        code = getattr(project_sudo, 'construction_code', False) or ''
+        name = project_sudo.name or ''
+        if code and name.startswith(code):
+            name = name[len(code):].strip(' -·') or name
+        return name
+
+    def _floors_label(self, floors):
+        names = floors.sorted('name').mapped('name')
+        if len(names) < 2:
+            return names[0] if names else ''
+        numbers = [re.findall(r'\d+', name) for name in names]
+        if all(len(found) == 1 for found in numbers):
+            values = sorted(int(found[0]) for found in numbers)
+            if len(values) > 2 and values == list(range(values[0], values[-1] + 1)):
+                return self.env._('Pisos %(first)s a %(last)s', first=values[0], last=values[-1])
+            names = [str(value) for value in values]
+            return self.env._('Pisos %(first)s y %(last)s', first=', '.join(names[:-1]),
+                              last=names[-1])
+        return self.env._('%(first)s y %(last)s', first=', '.join(names[:-1]), last=names[-1])
+
+    def _title(self):
+        floors = self.sudo().space_task_ids.construction_floor_task_id
+        return ' · '.join(filter(None, [self._site_label(), self._floors_label(floors)]))
+
+    def _unit_label(self, product, family_kind, qty):
+        one = abs(qty - 1.0) < 1e-9
+        if family_kind == 'board':
+            return self.env._('plancha') if one else self.env._('planchas')
+        if family_kind == 'edge':
+            return 'm'
+        return self.env._('unid.')
+
+    def _noun(self, count):
+        """«muebles» en mobiliario; el nombre del nivel en otra vertical."""
+        if self.sudo().space_task_ids.construction_typology_id:
+            return self.env._('mueble') if count == 1 else self.env._('muebles')
+        name = (self.sudo().space_task_ids[:1].construction_level_name or '').lower()
+        return (name or self.env._('nivel')) + ('' if count == 1 else 's')
+
+    def _warehouse_label(self, stage):
+        if stage == 'cut':
+            picking_type = self._cut_picking_type()
+        else:
+            picking_type = self._assembly_orders()[:1].picking_type_id
+        return picking_type.warehouse_id.name or ''
+
+    # ------------------------------------------------------------------
+    # Estado, de los documentos
+    # ------------------------------------------------------------------
+    def _stage_state(self, stage):
+        if not self._stage_requested(stage):
+            return 'todo'
+        pickings = self.sudo()._stage_pickings(stage).filtered(lambda p: p.state != 'cancel')
+        if not pickings:
+            return 'ordered'
+        done = pickings.filtered(lambda p: p.state == 'done')
+        if done == pickings:
+            return 'delivered'
+        return 'partial' if done else 'ordered'
+
+    def _step(self):
+        """0 a 5: pedir, entregar, cortar, despachar, armar, en almacén."""
+        self.ensure_one()
+        request = self.sudo()
+        cut = request.global_cut_id
+        if not cut:
+            return 0
+        if cut.state != 'done':
+            pickings = request._stage_pickings('cut').filtered(
+                lambda p: p.state != 'cancel'
+                and not p.move_ids.construction_source_production_id)
+            pending = pickings.filtered(lambda p: p.state != 'done')
+            return 1 if pending and cut.state not in ('progress', 'to_close') else 2
+        states = set(request.unit_ids.mapped('state'))
+        if states and states <= {'stock', 'site'}:
+            return 5
+        if states & {'waiting', 'cut', 'received', 'dispatched'} and not states & {
+                'assembling', 'assembled', 'stock'}:
+            return 3
+        return 4 if states else 3
+
+    def _check_screen(self):
+        self.ensure_one()
+        self.check_access('read')
+        self._check_global()
+
+    def _can_edit(self):
+        return self.env.user.has_group(PLANT_MANAGER_GROUP)
+
+    # ------------------------------------------------------------------
+    # Pantalla 1 · inicio
+    # ------------------------------------------------------------------
+    @api.model
+    def get_home_data(self, mine=True, opened=True):
+        self.check_access('read')
+        domain = Domain('is_global', '=', True) & Domain('state', '!=', 'cancel')
+        if opened:
+            domain &= Domain('state', '!=', 'done')
+        if mine:
+            domain &= Domain('production_head_ids', 'in', self.env.uid) \
+                | Domain('production_head_ids', '=', False)
+        columns = {key: [] for key in HOME_COLUMNS}
+        for request in self.search(domain, limit=200):
+            step = request._step()
+            if step > 4 and opened:
+                continue
+            columns[HOME_COLUMNS[min(step, 4)]].append(request._home_card(step))
+        return {
+            'columns': columns, 'mine': mine, 'opened': opened,
+            'is_manager': self.env.user.has_group(PLANT_MANAGER_GROUP),
+            'use_global': self.env.company.construction_global_order,
+            'legacy_action': 'al_construction_planner_mrp.action_construction_manufacturing_request',
+        }
+
+    def _home_card(self, step):
+        alerts = []
+        if step == 0:
+            if not self._stage_lines('cut'):
+                alerts.append(self.env._('Sin plan: cargar material'))
+            excess = len(self._excess_rows('cut'))
+            if excess:
+                alerts.append(self.env._('1 material sobre el plan') if excess == 1 else
+                              self.env._('%s materiales sobre el plan', excess))
+        assembly = self._assembly_orders()
+        if step and assembly and not self.assembly_requested_date:
+            alerts.append(self.env._('Armado aún sin pedir material'))
+            if any(not partner for partner, _spaces in self._assembly_contracts()):
+                alerts.append(self.env._('Falta contrata'))
+        units = self.sudo().unit_ids.filtered('needs_assembly')
+        done = len(units.filtered(lambda u: u.state in ('assembled', 'stock')))
+        count = len(self.space_task_ids)
+        if not step and self.company_id.construction_use_breakdown and not self.breakdown_date:
+            alerts.append(self.env._('Despiece por cargar'))
+        detail = [self.env._('%(count)s %(noun)s', count=count, noun=self._noun(count))]
+        needed = self.date_cut or self._needed_date()
+        cut_sudo = self.sudo().global_cut_id
+        started = cut_sudo.construction_cut_started if step == 2 else False
+        if started:
+            detail.append(self.env._('cortando desde %s', self._moment_label(started)))
+        elif needed:
+            detail.append(self.env._('se necesita el %s', self._day_label(needed)))
+        labels = {
+            0: self.env._('Pedir para corte') if self._stage_lines('cut')
+            else self.env._('Cargar material'),
+            1: self.env._('Ver pedido'),
+            2: self.env._('Terminar corte') if started else self.env._('Iniciar corte'),
+            3: self.env._('Ver piezas'), 4: self.env._('Ver armado')}
+        return {
+            'id': self.id, 'title': self._title(), 'detail': ' · '.join(detail),
+            'alerts': alerts, 'screen': {2: 'cut', 4: 'assembly'}.get(step, 'work'),
+            'button': labels.get(step, ''),
+            'progress': round(100 * done / len(units)) if step == 4 and units else None,
+        }
+
+    # ------------------------------------------------------------------
+    # Pantallas 2 y 3 · vista de trabajo
+    # ------------------------------------------------------------------
+    def get_work_data(self):
+        self._check_screen()
+        can_edit = self._can_edit()
+        data = {
+            'id': self.id, 'header': self._header_data(), 'step': self._step(),
+            'tree': self._tree_data(), 'can_edit': can_edit,
+            'can_cancel': bool(can_edit and self.global_cut_id
+                               and self._stage_state('cut') == 'ordered'
+                               and self._step() == 1),
+            'stages': {'cut': self._stage_data('cut')},
+            'breakdown': self._breakdown_data(), 'progress': self._progress_data(),
+            'can_complement': bool(can_edit and self.cut_requested_date),
+            'excess_approval': bool(
+                any(p._construction_global_excess_pending()
+                    for p in (self.global_cut_id | self.complement_ids).sudo())
+                and self.env.user.has_group(
+                    'al_construction_planner.group_planner_project_head')),
+        }
+        if self._assembly_orders():
+            data['stages']['assembly'] = self._stage_data('assembly')
+        return data
+
+    def _header_data(self):
+        request = self.sudo()
+        spaces = request.space_task_ids
+        apartments = spaces.construction_apartment_task_id
+        count = len(spaces)
+        meta = [[str(count), self._noun(count) + (
+            ' ' + self.env._('en %s departamentos', len(apartments))
+            if len(apartments) > 1 else '')]]
+        needed = self.date_cut or self._needed_date()
+        if needed:
+            meta.append([self._day_label(needed), self.env._('Se necesita el')])
+        cut, assembly = self._warehouse_label('cut'), self._warehouse_label('assembly')
+        if cut:
+            meta.append([cut, self.env._('Corte en')])
+        if assembly:
+            meta.append([assembly, self.env._('Armado en')])
+        return {
+            'context': self.env._(
+                'Requerimiento de fabricación %(name)s · pedido por %(user)s el %(day)s',
+                name=self.name, user=request.user_id.name,
+                day=self._day_label(fields.Datetime.context_timestamp(self, self.date).date())),
+            'title': self._title(), 'meta': meta,
+        }
+
+    def _tree_data(self):
+        """Nodos en orden, con su nivel visual: raíz, agrupadores y muebles."""
+        request = self.sudo()
+        spaces = request.space_task_ids
+        floors = spaces.construction_floor_task_id
+        assembly = request._assembly_spaces()
+        types = spaces._construction_space_types()
+        ancestors = {}
+        for space in spaces:
+            chain, node = [], space.parent_id
+            while node:
+                chain.insert(0, node)
+                node = node.parent_id
+            ancestors[space] = chain
+        # La raíz es el tramo que comparten todos: el piso, o uno virtual.
+        common = []
+        for level in zip(*ancestors.values()):
+            if len(set(level)) > 1:
+                break
+            common.append(level[0])
+        root_task = floors if len(floors) == 1 else self.env['project.task']
+        if not root_task and not floors and common:
+            root_task = common[-1]
+        depth = common.index(root_task) + 1 if root_task in common else len(
+            [node for node in common if node not in floors])
+        count = len(spaces)
+        pieces = {space.id: int(qty) for space, qty in self.env['construction.breakdown.piece']
+                  .sudo()._read_group([('request_id', '=', self.id)], ['task_id'], ['qty:sum'])}
+        states = {unit.task_id.id: unit.state for unit in request.unit_ids}
+        nodes = [{
+            'key': 'root', 'task_id': False, 'parent': False, 'level': 1, 'kind': 'floor',
+            'name': self._floors_label(floors) or root_task.name or self._site_label(),
+            'sub': '', 'count': '%s %s' % (count, self._noun(count)), 'space': False,
+            'spaces': spaces.ids,
+        }]
+        by_key = {'root': nodes[0]}
+        for space in spaces.sorted(lambda s: [(n.sequence, n.name or '') for n in ancestors[s]]
+                                   + [(s.sequence, s.name or '')]):
+            parent = 'root'
+            for offset, node in enumerate(ancestors[space][depth:]):
+                key = str(node.id)
+                if key not in by_key:
+                    by_key[key] = {
+                        'key': key, 'task_id': node.id, 'parent': parent, 'level': 2 + offset,
+                        'kind': 'apartment', 'name': node.name, 'sub': '', 'space': False,
+                        'spaces': [], 'count': ''}
+                    nodes.append(by_key[key])
+                by_key[key]['spaces'].append(space.id)
+                by_key[key]['count'] = str(len(by_key[key]['spaces']))
+                parent = key
+            typology = space.construction_typology_id
+            work = self.env._('corte y armado') if space in assembly else self.env._('solo corte')
+            nodes.append({
+                'key': str(space.id), 'task_id': space.id, 'parent': parent,
+                'level': by_key[parent]['level'] + 1, 'kind': types.get(
+                    space.id, (False, ''))[0] or 'space',
+                'name': space.name, 'space': True, 'spaces': [space.id], 'count': '',
+                'sub': ' · '.join(filter(None, [typology.code or typology.name, work])),
+                'assembly': space in assembly,
+                'measured': self._measured_label(space),
+                'pieces': pieces.get(space.id, 0), 'state': states.get(space.id, False),
+                'group': by_key[parent]['name'] if parent != 'root' else '',
+            })
+        return nodes
+
+    def _product_data(self, product, family):
+        template = product.product_tmpl_id
+        return {
+            'product_id': product.id, 'name': template.construction_plant_name or product.name,
+            'detail': template.construction_plant_detail or '',
+            'color': template.construction_swatch_color or '#eceef1',
+            'family': family.id, 'kind': family.kind or 'accessory',
+            'decimals': 2 if family.kind == 'board' else 0,
+        }
+
+    def _stage_data(self, stage):
+        lines = self._stage_lines(stage).sudo()
+        plan_qty = self._plan_qty(stage)
+        products = lines.product_id
+        for by_product in plan_qty.values():
+            for product in by_product:
+                products |= product
+        families = self.env['construction.material.family'].sudo()._by_product(products)
+        order = {family.id: index for index, family in enumerate(
+            self.env['construction.material.family'].sudo().search([]))}
+        excess = {product.id for product, *_rest in self._excess_rows(stage)} \
+            if not self._stage_requested(stage) else set()
+        plan_total = defaultdict(float)
+        for by_product in plan_qty.values():
+            for product, qty in by_product.items():
+                plan_total[product] += qty
+        rows = []
+        for line in lines:
+            row = self._product_data(line.product_id, families[line.product_id])
+            plan = plan_total.get(line.product_id, 0.0)
+            row.update({
+                'id': line.id, 'qty': line.qty, 'plan': plan,
+                'task_key': str(line.task_id.id) if line.task_id else 'root',
+                'over': line.product_id.id in excess and not line.task_id,
+                'remnant': bool(row['kind'] == 'board' and self._remnant_covers(line)),
+                'unit': self._unit_label(line.product_id, row['kind'], 2)})
+            rows.append(row)
+        plan_rows = [{
+            'space': space.id, 'product_id': product.id, 'qty': qty,
+        } for space, by_product in plan_qty.items() for product, qty in by_product.items()]
+        infos = {product.id: dict(self._product_data(product, families[product]),
+                                  unit=self._unit_label(product, families[product].kind, 2))
+                 for product in products}
+        return {
+            'key': stage, 'state': self._stage_state(stage),
+            'requested': self._stage_requested(stage), 'has_plan': bool(plan_qty),
+            'warehouse': self._warehouse_label(stage), 'lines': rows, 'plan': plan_rows,
+            'products': infos,
+            'families': [{'id': family.id, 'name': family.name, 'kind': family.kind}
+                         for family in sorted(set(families.values()),
+                                              key=lambda f: order.get(f.id, 99))],
+            'excess': len(excess), 'tolerance': self.sudo().plan_id.exceed_tolerance,
+        }
+
+    def _remnant_covers(self, line):
+        """Un retazo libre del tablero alcanza para la fracción."""
+        product = line.product_id
+        fraction = line.qty - int(line.qty)
+        area = product.construction_sheet_area_m2
+        if not product.construction_remnant_tmpl_id or not area or fraction <= 1e-6:
+            return False
+        quants = self.env['stock.quant'].sudo().search([
+            ('product_id', 'in', product.construction_remnant_tmpl_id.product_variant_ids.ids),
+            ('location_id.usage', '=', 'internal'), ('company_id', '=', self.company_id.id),
+            ('quantity', '>', 0)])
+        return any(q.lot_id.construction_area_m2 >= fraction * area
+                   and q.quantity - q.reserved_quantity > 0 for q in quants)
+
+    def search_material(self, stage, term):
+        """M126-02, punto 5: hasta 6 productos, con el stock de la etapa."""
+        self._check_screen()
+        self._check_plant_manager()
+        term = (term or '').strip()
+        if len(term) < 3:
+            return []
+        Product = self.env['product.product'].with_company(self.company_id)
+        domain = Domain('type', '=', 'consu')
+        for word in term.split():
+            domain &= Domain('construction_plant_name', 'ilike', word) \
+                | Domain('name', 'ilike', word) | Domain('default_code', 'ilike', word)
+        kinds = ('board', 'edge') if stage == 'cut' and self._stage_codes('assembly') else (
+            'accessory',) if stage == 'assembly' else ('board', 'edge', 'accessory')
+        found = Product.search(domain, limit=80)
+        families = self.env['construction.material.family'].sudo()._by_product(found)
+        warehouse = (self._cut_picking_type() if stage == 'cut'
+                     else self._assembly_orders()[:1].picking_type_id).warehouse_id
+        result = []
+        for product in found:
+            if (families[product].kind or 'accessory') not in kinds \
+                    or product.construction_is_remnant:
+                continue
+            data = self._product_data(product, families[product])
+            stock = product.sudo().with_context(warehouse_id=warehouse.id).qty_available
+            data['unit'] = self._unit_label(product, data['kind'], 2)
+            data['stock'] = self.env._(
+                '%(qty)s %(unit)s en almacén', qty=formatLang(self.env, stock, digits=0),
+                unit=self._unit_label(product, data['kind'], stock))
+            result.append(data)
+            if len(result) == SEARCH_LIMIT:
+                break
+        return result
+
+    # ------------------------------------------------------------------
+    # Pantallas 4 y 5 · ventanas de pedido
+    # ------------------------------------------------------------------
+    def get_cut_dialog_data(self):
+        self._check_screen()
+        self._check_plant_manager()
+        totals = self._stage_totals('cut')
+        families = self.env['construction.material.family'].sudo()._by_product(totals)
+        boards = sum(product._construction_whole_qty(qty, self.company_id)
+                     for product, qty in totals.items() if families[product].kind == 'board')
+        edges = sum(qty for product, qty in totals.items() if families[product].kind == 'edge')
+        parts = []
+        if boards:
+            parts.append('%s %s' % (formatLang(self.env, boards, digits=0),
+                                    self.env._('plancha') if boards == 1
+                                    else self.env._('planchas')))
+        if edges:
+            parts.append(self.env._('%s m de canto', formatLang(self.env, edges, digits=0)))
+        needed = self._needed_date()
+        count, assembly = len(self.space_task_ids), len(self._assembly_spaces())
+        # «12 %» sobre el plan, con quién aprueba.
+        excess = [self.env._(
+            '%(name)s va %(pct)s %% sobre el plan (%(qty)s contra %(plan)s). El pedido sale '
+            'igual; la jefatura de proyectos lo aprueba antes de terminar el corte.',
+            name=product.construction_plant_name or product.name,
+            pct=formatLang(self.env, (qty - plan) / plan * 100, digits=0),
+            qty=formatLang(self.env, qty, digits=2), plan=formatLang(self.env, plan, digits=2))
+            if plan else self.env._(
+                '%s no está en el plan. El pedido sale igual; la jefatura de proyectos lo '
+                'aprueba antes de terminar el corte.',
+                product.construction_plant_name or product.name)
+            for product, qty, plan in self._excess_rows('cut')]
+        return {
+            'title': self._title(),
+            'date': fields.Date.to_string(needed or fields.Date.context_today(self)),
+            'needed': self._day_label(needed), 'total': ' · '.join(parts),
+            'materials': len(totals), 'warehouse': self._warehouse_label('cut'),
+            'breakdown': bool(self.breakdown_date),
+            'blocked': bool(self.company_id.construction_use_breakdown
+                            and self.company_id.construction_breakdown_required
+                            and not self.breakdown_date),
+            'spaces': count, 'noun': self._noun(count), 'assembly': assembly,
+            'cut_only': count - assembly, 'assembly_warehouse': self._warehouse_label('assembly'),
+            'excess': excess,
+        }
+
+    def get_assembly_dialog_data(self):
+        self._check_screen()
+        self._check_plant_manager()
+        totals = self._stage_totals('assembly')
+        top = sorted(totals.items(), key=lambda item: -item[1])[:4]
+        groups = []
+        for partner, spaces in self._assembly_contracts():
+            labels = defaultdict(list)
+            for space in spaces.sudo():
+                labels[space.name].append(
+                    space.construction_apartment_task_id.name or
+                    space.construction_floor_task_id.name or '')
+            groups.append({
+                'partner_id': partner.id, 'name': partner.name or '', 'space_ids': spaces.ids,
+                'spaces': ' · '.join('%s %s' % (name, ', '.join(filter(None, where)))
+                                     for name, where in sorted(labels.items()))})
+        # Las contratas de las obras de la compañía, para elegir.
+        partners = self.env['construction.resource.plan.line'].sudo().search([
+            ('company_id', '=', self.company_id.id), ('resource_type', '=', 'contract'),
+            ('partner_id', '!=', False)]).partner_id if 'company_id' in self.env[
+                'construction.resource.plan.line']._fields else self.env['res.partner']
+        if not partners:
+            partners = self.env['res.partner'].sudo().search(
+                [('is_company', '=', True)], limit=80)
+        return {
+            'title': self._title(), 'products': len(totals),
+            'spaces': len(self._assembly_spaces()), 'noun': self._noun(2),
+            'warehouse': self._warehouse_label('assembly'),
+            'date': fields.Date.to_string(
+                self.date_cut or self._needed_date() or fields.Date.context_today(self)),
+            'top': ', '.join('%s %s' % (
+                formatLang(self.env, qty, digits=0),
+                product.construction_plant_name or product.name) for product, qty in top),
+            'groups': groups,
+            'partners': [{'id': p.id, 'name': p.name} for p in partners.sorted('name')],
+        }
+
+    # ------------------------------------------------------------------
+    # Acciones
+    # ------------------------------------------------------------------
+    def action_open_work(self):
+        self.ensure_one()
+        return {'type': 'ir.actions.client', 'tag': WORK_TAG, 'name': self._title(),
+                'context': {'active_id': self.id}, 'params': {'request_id': self.id}}
+
+    def get_native_action(self):
+        """«Ver en Odoo»: el formulario nativo."""
+        self.ensure_one()
+        return {'type': 'ir.actions.act_window', 'res_model': self._name, 'res_id': self.id,
+                'views': [(False, 'form')], 'target': 'current'}
+
+
+class StockPicking(models.Model):
+    _inherit = 'stock.picking'
+
+    construction_is_cut_delivery = fields.Boolean(
+        compute='_compute_construction_is_cut_delivery',
+        search='_search_construction_is_cut_delivery')
+
+    @api.depends('move_ids.construction_supply_stage')
+    def _compute_construction_is_cut_delivery(self):
+        for picking in self:
+            picking.construction_is_cut_delivery = any(
+                stage == 'cut' for stage in picking.move_ids.mapped('construction_supply_stage'))
+
+    def _search_construction_is_cut_delivery(self, operator, value):
+        if operator != 'in':
+            return NotImplemented
+        return [('move_ids.construction_supply_stage', '=', 'cut')]
+
+    def _check_cut_delivery(self):
+        self.ensure_one()
+        self.check_access('read')
+        if not self.construction_is_cut_delivery:
+            raise UserError(self.env._('No es una entrega de material para corte.'))
+
+    def _check_keeper(self):
+        self._check_cut_delivery()
+        # El jefe de planta ve la preparación; la hace el almacén. Los usuarios
+        # de Fabricación llevan Inventario, por eso se pregunta por el almacenero.
+        user = self.env.user
+        keeper = self.picking_type_id.warehouse_id.construction_keeper_id
+        if not user.has_group('stock.group_stock_user') or (
+                user.has_group(PLANT_MANAGER_GROUP) and keeper and keeper != user
+                and not user.has_group('stock.group_stock_manager')):
+            raise AccessError(self.env._('El material lo entrega el almacén.'))
+
+    def action_open_prepare(self):
+        self._check_cut_delivery()
+        return {'type': 'ir.actions.client', 'tag': PREPARE_TAG,
+                'name': self.env._('Preparar material'),
+                'context': {'active_id': self.id}, 'params': {'picking_id': self.id}}
+
+    @api.model
+    def get_prepare_list(self):
+        """Entregas de material para corte por preparar."""
+        pickings = self.search([
+            ('picking_type_id.company_id', 'in', self.env.companies.ids),
+            ('move_ids.construction_supply_stage', '=', 'cut'),
+            ('state', 'not in', ('done', 'cancel', 'draft'))], order='scheduled_date, id')
+        result = []
+        for picking in pickings:
+            request = picking.construction_mrp_request_id
+            result.append({'id': picking.id, 'title': request._title(),
+                           'warehouse': picking.picking_type_id.warehouse_id.name,
+                           'day': request._day_label(request.date_cut)})
+        return result
+
+    def get_prepare_data(self):
+        self._check_cut_delivery()
+        request = self.construction_mrp_request_id
+        moves = self.move_ids.filtered(lambda m: m.state != 'cancel')
+        families = self.env['construction.material.family'].sudo()._by_product(moves.product_id)
+        rows = []
+        for move in moves:
+            family = families[move.product_id]
+            data = request._product_data(move.product_id, family)
+            location = move.move_line_ids.location_id[:1] or move.location_id
+            qty = move.product_uom_qty
+            remnant = move.product_id.construction_is_remnant
+            lot = move.move_line_ids.lot_id[:1]
+            if remnant:
+                data['name'] = move.product_id.name
+            data.update({
+                'id': move.id, 'demand': qty,
+                'qty': move.quantity if move.picked else qty, 'done': move.picked,
+                'location': location._construction_plant_name(),
+                'location_order': location.complete_name or '',
+                'remnant': remnant,
+                'unit': self.env._('retazo %s', lot.name or '') if remnant
+                else request._unit_label(move.product_id, family.kind, qty)})
+            if remnant and lot:
+                data['location'] = self.env._(
+                    'Retazos · %(width)s × %(length)s', width=lot.construction_width_mm,
+                    length=lot.construction_length_mm)
+            rows.append(data)
+        rows.sort(key=lambda row: (row['location_order'], row['name']))
+        warehouse = self.picking_type_id.warehouse_id.name
+        return {
+            'id': self.id, 'state': self.state, 'title': request._title(),
+            'request_id': request.id, 'step': request._step(), 'can_edit': self._can_prepare(),
+            'context': self.env._('Almacén %s · pedido de producción', warehouse),
+            'meta': [
+                [request._moment_label(request.cut_requested_date), self.env._('pedido')],
+                [request._day_label(request.date_cut), self.env._('para el')],
+                [self.env._('Corte'), self.env._('va a')]],
+            'rows': rows,
+            'families': [{'id': f.id, 'name': f.name, 'kind': f.kind}
+                         for f in self.env['construction.material.family'].sudo().search([])
+                         if f in families.values()],
+        }
+
+    def _can_prepare(self):
+        try:
+            self._check_keeper()
+        except (AccessError, UserError):
+            return False
+        return self.state not in ('done', 'cancel')
+
+    def action_prepare_move(self, move_id, done, qty=None):
+        """Marca una fila; con «Falta», la cantidad que se entrega."""
+        self._check_keeper()
+        move = self.move_ids.filtered(lambda m: m.id == move_id and m.state not in (
+            'done', 'cancel'))
+        if not move:
+            raise UserError(self.env._('El material ya no está en esta entrega.'))
+        qty = move.product_uom_qty if qty is None else float(qty)
+        if qty < 0 or move.product_uom.compare(qty, move.product_uom_qty) > 0:
+            raise UserError(self.env._('Se entrega entre 0 y lo pedido.'))
+        if done:
+            move.quantity = qty
+            move.picked = True
+        else:
+            move.picked = False
+        return True
+
+    def action_deliver_to_cut(self):
+        """Valida la entrega. Lo que faltó queda en una entrega pendiente, con
+        aviso al jefe de planta."""
+        self._check_keeper()
+        pending = self.move_ids.filtered(lambda m: m.state not in ('done', 'cancel')
+                                         and not m.picked)
+        if pending:
+            raise UserError(self.env._('Faltan %(pending)s de %(total)s.', pending=len(pending),
+                                       total=len(self.move_ids)))
+        request = self.construction_mrp_request_id
+        short = self.move_ids.filtered(
+            lambda m: m.product_uom.compare(m.quantity, m.product_uom_qty) < 0)
+        names = [self.env._(
+            '%(name)s: %(qty)s de %(demand)s',
+            name=m.product_id.construction_plant_name or m.product_id.name,
+            qty=formatLang(self.env, m.quantity, digits=2),
+            demand=formatLang(self.env, m.product_uom_qty, digits=2)) for m in short]
+        result = self.with_context(skip_backorder=True).button_validate()
+        if self.state != 'done':
+            return result
+        managers = request.sudo()._plant_managers()
+        if names:
+            request._schedule('material_short', managers, note=' · '.join(names))
+        request._schedule('start_cut', managers)
+        # El aviso lo cierra su paso, aunque sea de otra persona.
+        self.sudo().activity_feedback(['al_construction_planner_mrp.mail_activity_prepare_material'])
+        if names:
+            request._notify_keeper('cut')
+        request._log_event(self.env._('Entregó el material para corte.'))
+        return True
+
+    def get_formview_action(self, access_uid=None):
+        if len(self) == 1 and self.construction_is_cut_delivery and self._can_prepare() \
+                and not self.env.context.get('construction_native'):
+            return self.action_open_prepare()
+        return super().get_formview_action(access_uid)
+
+
+class IrUiMenu(models.Model):
+    _inherit = 'ir.ui.menu'
+
+    @api.model
+    def load_web_menus(self, debug):
+        """Manufactura abre en los requerimientos para el jefe de planta."""
+        menus = super().load_web_menus(debug)
+        if self.env.company.construction_global_order \
+                and self.env.user.has_group(PLANT_MANAGER_GROUP):
+            root = self.env.ref('mrp.menu_mrp_root', raise_if_not_found=False)
+            action = self.env.ref('al_construction_planner_mrp.action_construction_request_home')
+            if root and root.id in menus:
+                menus[root.id].update({
+                    'actionID': action.id, 'actionModel': 'ir.actions.client',
+                    'actionPath': action.path})
+        return menus

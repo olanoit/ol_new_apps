@@ -4,5 +4,16 @@
     <menuitem id="menu_planner_productions" name="&#xD3;rdenes de fabricaci&#xF3;n" parent="al_construction_planner.menu_planner_supply" action="action_planner_productions" sequence="30" groups="mrp.group_mrp_user"/>
     <!-- M125-01, punto 10. -->
     <menuitem id="menu_planner_manufacturing_requests" name="Requerimientos de fabricaci&#xF3;n" parent="al_construction_planner.menu_planner_supply" action="action_construction_manufacturing_request" sequence="29" groups="mrp.group_mrp_user,al_construction_planner.group_planner_user"/>
-    <menuitem id="menu_mrp_manufacturing_requests" name="Requerimientos de fabricaci&#xF3;n" parent="mrp.menu_mrp_manufacturing" action="action_construction_manufacturing_request" sequence="11" groups="mrp.group_mrp_user"/>
+    <menuitem id="menu_mrp_manufacturing_requests" name="Requerimientos de fabricaci&#xF3;n" parent="mrp.menu_mrp_manufacturing" action="action_construction_request_home" sequence="1" groups="mrp.group_mrp_user"/>
+    <!-- Paquete 1.26. -->
+    <menuitem id="menu_stock_prepare_material" name="Preparar material" parent="stock.menu_stock_warehouse_mgmt" action="action_construction_request_prepare" sequence="2" groups="stock.group_stock_user"/>
+    <menuitem id="menu_mrp_material_families" name="Familias de material" parent="mrp.menu_mrp_configuration" action="action_construction_material_family" sequence="60" groups="mrp.group_mrp_manager"/>
+    <menuitem id="menu_mrp_request_cut" name="Corte" parent="mrp.menu_mrp_manufacturing" action="action_construction_request_cut" sequence="2" groups="group_plant_manager"/>
+    <menuitem id="menu_mrp_request_assembly" name="Armado" parent="mrp.menu_mrp_manufacturing" action="action_construction_request_assembly" sequence="3" groups="group_plant_manager,group_assembly_supervisor"/>
+    <menuitem id="menu_stock_request_pieces" name="Piezas cortadas" parent="stock.menu_stock_warehouse_mgmt" action="action_construction_request_pieces" sequence="2" groups="stock.group_stock_user"/>
+    <menuitem id="menu_stock_request_arrival" name="Llegada de piezas" parent="stock.menu_stock_warehouse_mgmt" action="action_construction_request_arrival" sequence="2" groups="stock.group_stock_user"/>
+    <menuitem id="menu_stock_request_finished" name="Muebles terminados" parent="stock.menu_stock_warehouse_mgmt" action="action_construction_request_finished" sequence="2" groups="stock.group_stock_user"/>
+    <menuitem id="menu_mrp_cut_cost" name="Costo del corte por mueble" parent="mrp.menu_mrp_reporting" action="action_construction_cut_cost" sequence="60" groups="mrp.group_mrp_manager,group_plant_manager"/>
+    <menuitem id="menu_mrp_breakdown_column" name="Formato de carga del despiece" parent="mrp.menu_mrp_configuration" action="action_construction_breakdown_column" sequence="61" groups="mrp.group_mrp_manager"/>
+    <menuitem id="menu_mrp_breakdown_equivalence" name="Equivalencias de material" parent="mrp.menu_mrp_configuration" action="action_construction_breakdown_equivalence" sequence="62" groups="mrp.group_mrp_manager"/>
 </odoo>

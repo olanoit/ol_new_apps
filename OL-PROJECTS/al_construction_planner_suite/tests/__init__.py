@@ -89,6 +89,8 @@ from . import test_sale_guards
 from . import test_package_124
 from . import test_creval_package8
 from . import test_package_125
+from . import test_package_126_stage1
+from . import test_package_126_stage2
 from . import test_package10_catalog_sale
 from . import test_package10_subpartidas
 from . import test_package10_sale_allocation
