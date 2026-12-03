@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 1.26: pantallas propias del requerimiento de fabricación. -->
+    <record id="action_construction_request_home" model="ir.actions.client">
+        <field name="name">Requerimientos de fabricación</field>
+        <field name="tag">al_construction_request_home</field>
+        <field name="path">requerimientos-fabricacion</field>
+    </record>
+    <record id="action_construction_request_prepare" model="ir.actions.client">
+        <field name="name">Preparar material</field>
+        <field name="tag">al_construction_request_prepare</field>
+        <field name="path">preparar-material</field>
+    </record>
+
+    <record id="action_construction_request_cut" model="ir.actions.client">
+        <field name="name">Corte</field><field name="tag">al_construction_request_cut</field><field name="path">corte</field>
+    </record>
+    <record id="action_construction_request_pieces" model="ir.actions.client">
+        <field name="name">Piezas cortadas</field><field name="tag">al_construction_request_pieces</field><field name="path">piezas-cortadas</field>
+    </record>
+    <record id="action_construction_request_arrival" model="ir.actions.client">
+        <field name="name">Llegada de piezas</field><field name="tag">al_construction_request_arrival</field><field name="path">llegada-piezas</field>
+    </record>
+    <record id="action_construction_request_assembly" model="ir.actions.client">
+        <field name="name">Armado</field><field name="tag">al_construction_request_assembly</field><field name="path">armado</field>
+    </record>
+    <record id="action_construction_request_finished" model="ir.actions.client">
+        <field name="name">Muebles terminados</field><field name="tag">al_construction_request_finished</field><field name="path">muebles-terminados</field>
+    </record>
+    <record id="construction_manufacturing_request_view_form_global" model="ir.ui.view">
+        <field name="name">construction.manufacturing.request.form.global</field>
+        <field name="model">construction.manufacturing.request</field>
+        <field name="inherit_id" ref="construction_manufacturing_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_cancel']" position="before">
+                <button name="action_open_work" type="object" string="Vista de trabajo"
+                        class="btn-primary" invisible="not is_global or state == 'cancel'"/>
+                <field name="has_incident" invisible="1"/>
+                <button name="action_open_complement" type="object" string="Pedir reposición" invisible="not has_incident" groups="al_construction_planner_mrp.group_plant_manager"/>
+                <button name="action_open_cut" type="object" string="Corte" invisible="not global_cut_id" groups="al_construction_planner_mrp.group_plant_manager"/>
+                <button name="action_open_pieces" type="object" string="Piezas cortadas" invisible="not global_cut_id" groups="stock.group_stock_user"/>
+                <button name="action_open_arrival" type="object" string="Llegada de piezas" invisible="not global_cut_id" groups="stock.group_stock_user"/>
+                <button name="action_open_assembly" type="object" string="Armado" invisible="not global_cut_id" groups="al_construction_planner_mrp.group_plant_manager,al_construction_planner_mrp.group_assembly_supervisor"/>
+                <button name="action_open_finished" type="object" string="Terminados" invisible="not global_cut_id" groups="stock.group_stock_user"/>
+            </xpath>
+            <field name="picking_type_id" position="after">
+                <field name="is_global" invisible="1"/>
+                <field name="global_cut_id" invisible="not global_cut_id"/>
+                <field name="date_cut" invisible="not date_cut"/>
+                <field name="date_assembly" invisible="not date_assembly"/>
+                <field name="currency_id" invisible="1"/>
+                <field name="cut_cost_difference" invisible="not cut_cost_difference"
+                       groups="mrp.group_mrp_manager,al_construction_planner.group_planner_amounts"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="stock_picking_view_form_prepare" model="ir.ui.view">
+        <field name="name">stock.picking.form.construction.prepare</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="construction_is_cut_delivery" invisible="1"/>
+                <button name="action_open_prepare" type="object" string="Preparar material"
+                        invisible="not construction_is_cut_delivery or state in ('done', 'cancel')"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="construction_material_family_view_list" model="ir.ui.view">
+        <field name="name">construction.material.family.list</field>
+        <field name="model">construction.material.family</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="kind"/>
+                <field name="categ_ids" widget="many2many_tags"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_construction_material_family" model="ir.actions.act_window">
+        <field name="name">Familias de material</field>
+        <field name="res_model">construction.material.family</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <record id="product_template_view_form_plant" model="ir.ui.view">
+        <field name="name">product.template.form.construction.plant</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='general_information']//field[@name='categ_id']" position="after">
+                <field name="construction_plant_name" groups="mrp.group_mrp_user"/>
+                <field name="construction_plant_detail" groups="mrp.group_mrp_user"/>
+                <field name="construction_swatch_color" widget="color" groups="mrp.group_mrp_user"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="stock_location_view_form_plant" model="ir.ui.view">
+        <field name="name">stock.location.form.construction.plant</field>
+        <field name="model">stock.location</field>
+        <field name="inherit_id" ref="stock.view_location_form"/>
+        <field name="arch" type="xml">
+            <field name="usage" position="after">
+                <field name="construction_short_name"/>
+            </field>
+        </field>
+    </record>
+    <record id="stock_warehouse_view_form_plant" model="ir.ui.view">
+        <field name="name">stock.warehouse.form.construction.plant</field>
+        <field name="model">stock.warehouse</field>
+        <field name="inherit_id" ref="stock.view_warehouse"/>
+        <field name="arch" type="xml">
+            <field name="code" position="after">
+                <field name="construction_keeper_id"/>
+                <field name="construction_pieces_keeper_id"/>
+                <field name="construction_pieces_location_id"/>
+            </field>
+        </field>
+    </record>
+    <record id="res_config_settings_view_form_global_order" model="ir.ui.view">
+        <field name="name">res.config.settings.form.global.order</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="res_config_settings_view_form_whole_sheet"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='construction_production_date_block']" position="inside">
+                <setting id="construction_global_order" company_dependent="1"
+                         help="El material de cada requerimiento nuevo se pide por etapa, en un solo bloque, con una sola orden de corte y una entrega. Los requerimientos ya creados no cambian.">
+                    <field name="construction_global_order"/>
+                    <div class="content-group mt-2" invisible="not construction_global_order">
+                        <div class="row"><label for="construction_urgent_picking_type_id" class="col-lg-5 o_light_label"/><field name="construction_urgent_picking_type_id"/></div>
+                        <div class="row"><label for="construction_use_breakdown" class="col-lg-5 o_light_label"/><field name="construction_use_breakdown"/></div>
+                        <div invisible="not construction_use_breakdown">
+                            <div class="row"><label for="construction_breakdown_required" class="col-lg-5 o_light_label"/><field name="construction_breakdown_required"/></div>
+                            <div class="row"><label for="construction_breakdown_suggest" class="col-lg-5 o_light_label"/><field name="construction_breakdown_suggest"/></div>
+                            <div class="row"><label for="construction_breakdown_min" class="col-lg-5 o_light_label"/><field name="construction_breakdown_min"/></div>
+                            <div class="row"><label for="construction_breakdown_categ_id" class="col-lg-5 o_light_label"/><field name="construction_breakdown_categ_id"/></div>
+                        </div>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+    <record id="construction_request_unit_view_list" model="ir.ui.view">
+        <field name="name">construction.manufacturing.request.unit.list</field>
+        <field name="model">construction.manufacturing.request.unit</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" default_order="request_id desc, id">
+                <field name="request_id"/><field name="project_id" optional="hide"/>
+                <field name="name"/><field name="cost_rule"/>
+                <field name="area_m2" sum="Área"/><field name="edge_m" sum="Canto"/>
+                <field name="cost_share" sum="Participación"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="cost" sum="Costo"/><field name="cost_complement" sum="Complementarios" optional="show"/>
+                <field name="state" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="construction_request_unit_view_search" model="ir.ui.view">
+        <field name="name">construction.manufacturing.request.unit.search</field>
+        <field name="model">construction.manufacturing.request.unit</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="request_id"/><field name="project_id"/><field name="task_id"/>
+                <group><filter name="group_request" string="Requerimiento" context="{'group_by': 'request_id'}"/>
+                <filter name="group_rule" string="Regla" context="{'group_by': 'cost_rule'}"/></group>
+            </search>
+        </field>
+    </record>
+    <record id="action_construction_cut_cost" model="ir.actions.act_window">
+        <field name="name">Costo del corte por mueble</field>
+        <field name="res_model">construction.manufacturing.request.unit</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('cost_rule', '!=', False)]</field>
+        <field name="context">{'search_default_group_request': 1}</field>
+    </record>
+    <record id="construction_breakdown_column_view_list" model="ir.ui.view">
+        <field name="name">construction.breakdown.column.list</field>
+        <field name="model">construction.breakdown.column</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0" delete="0"><field name="sheet" readonly="1"/><field name="field_key"/><field name="name"/></list>
+        </field>
+    </record>
+    <record id="action_construction_breakdown_column" model="ir.actions.act_window">
+        <field name="name">Formato de carga del despiece</field>
+        <field name="res_model">construction.breakdown.column</field><field name="view_mode">list</field>
+    </record>
+    <record id="action_construction_breakdown_equivalence" model="ir.actions.act_window">
+        <field name="name">Equivalencias de material por obra</field>
+        <field name="res_model">construction.breakdown.equivalence</field><field name="view_mode">list</field>
+    </record>
+    <record id="project_project_view_form_production" model="ir.ui.view">
+        <field name="name">project.project.form.production</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project_project_view_form_mrp_request"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_view_construction_mrp_requests']" position="after">
+                <button name="action_construction_open_production" type="object" icon="fa-cogs" class="btn-secondary" string="Producción" invisible="not construction_mrp_request_count" groups="al_construction_planner.group_planner_user"/>
+            </xpath>
+        </field>
+    </record>
+    <!-- Etiqueta de bulto, hoja de la contrata y lista de preparación. -->
+    <record id="paperformat_package_label" model="report.paperformat">
+        <field name="name">Etiqueta de bulto 100 × 50</field>
+        <field name="format">custom</field><field name="page_height">50</field><field name="page_width">100</field>
+        <field name="orientation">Portrait</field><field name="margin_top">2</field><field name="margin_bottom">2</field>
+        <field name="margin_left">3</field><field name="margin_right">3</field><field name="header_spacing">0</field><field name="dpi">96</field>
+    </record>
+    <record id="action_report_package_label" model="ir.actions.report">
+        <field name="name">Etiquetas de bulto</field>
+        <field name="model">construction.manufacturing.request.unit</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">al_construction_planner_mrp.report_package_label</field>
+        <field name="paperformat_id" ref="paperformat_package_label"/>
+    </record>
+    <record id="action_report_contract_sheet" model="ir.actions.report">
+        <field name="name">Hoja de la contrata</field>
+        <field name="model">construction.manufacturing.request.contract</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">al_construction_planner_mrp.report_contract_sheet</field>
+    </record>
+    <record id="action_report_prepare_list" model="ir.actions.report">
+        <field name="name">Lista de preparación</field>
+        <field name="model">stock.picking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">al_construction_planner_mrp.report_prepare_list</field>
+    </record>
+    <template id="report_package_label">
+        <t t-call="web.basic_layout">
+            <div class="article">
+                <div t-foreach="docs._label_values()" t-as="label" style="page-break-after: always; font-size: 14px; line-height: 1.2; position: relative; height: 44mm; overflow: hidden">
+                    <div style="position: absolute; right: 0; top: 0"><img t-att-src="'/report/barcode/?barcode_type=QR&amp;value=%s&amp;width=130&amp;height=130' % label['code'].replace('|', '%7C')" style="width: 28mm; height: 28mm"/></div>
+                    <div t-out="label['title']" style="width: 62mm"/>
+                    <div style="font-size: 16px; width: 62mm"><t t-out="label['apartment']"/></div>
+                    <div style="font-size: 16px; font-weight: bold; width: 62mm" t-out="label['name']"/>
+                    <div><b t-out="label['package']"/> · <t t-out="label['destination']"/></div>
+                </div>
+            </div>
+        </t>
+    </template>
+    <template id="report_contract_sheet">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="doc"><t t-call="web.basic_layout">
+            <t t-set="sheet" t-value="doc._sheet_values()"/>
+            <div class="article">
+                <h3 t-out="sheet['title']"/>
+                <p>Contrata: <b t-field="doc.partner_id.name"/> · Fecha: <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"/></p>
+                <table class="table table-sm"><thead><tr><th>Mueble</th><th>Departamento</th><th>Tipología</th><th>Terminado</th></tr></thead>
+                    <tbody><tr t-foreach="sheet['units']" t-as="unit"><td t-out="unit['name']"/><td t-out="unit['group']"/><td t-out="unit['typology']"/><td>☐</td></tr></tbody></table>
+                <table class="table table-sm"><thead><tr><th>Accesorio</th><th class="text-end">Cantidad</th></tr></thead>
+                    <tbody><tr t-foreach="sheet['accessories']" t-as="row"><td t-out="row['name']"/><td class="text-end" t-out="row['qty']"/></tr></tbody></table>
+                <div class="row" style="margin-top: 80px"><div class="col-6 text-center">______________________<br/>Entregó · Almacén</div><div class="col-6 text-center">______________________<br/>Recibió · Contrata</div></div>
+            </div>
+        </t></t></t>
+    </template>
+    <template id="report_prepare_list">
+        <t t-call="web.html_container"><t t-foreach="docs" t-as="doc"><t t-call="web.basic_layout">
+            <t t-set="sheet" t-value="doc.get_prepare_data()"/>
+            <div class="article">
+                <h3 t-out="sheet['title']"/><p t-out="sheet['context']"/>
+                <table class="table table-sm"><thead><tr><th/><th>Material</th><th>Ubicación</th><th class="text-end">Cantidad</th></tr></thead>
+                    <tbody><tr t-foreach="sheet['rows']" t-as="row"><td>☐</td><td><t t-out="row['name']"/> <small t-out="row['detail']"/></td><td t-out="row['location']"/><td class="text-end"><t t-out="'%g' % row['demand']"/> <t t-out="row['unit']"/></td></tr></tbody></table>
+            </div>
+        </t></t></t>
+    </template>
+</odoo>

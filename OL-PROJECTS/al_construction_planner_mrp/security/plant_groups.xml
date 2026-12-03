@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 1.26: pide el material del requerimiento y sigue la planta. -->
+    <record id="group_plant_manager" model="res.groups">
+        <field name="name">Jefe de planta de producción</field>
+        <field name="implied_ids" eval="[Command.link(ref('mrp.group_mrp_user'))]"/>
+    </record>
+    <record id="group_assembly_supervisor" model="res.groups">
+        <field name="name">Supervisor de armado</field>
+        <field name="implied_ids" eval="[Command.link(ref('mrp.group_mrp_user'))]"/>
+    </record>
+</odoo>

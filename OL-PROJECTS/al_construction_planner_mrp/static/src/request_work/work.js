@@ -1,0 +1,485 @@
+/** @odoo-module **/
+
+/** M126-01 y M126-02 · Vista de trabajo del requerimiento (pantallas 2 y 3). */
+import { Component, onWillStart, useRef, useState } from "@odoo/owl";
+import { registry } from "@web/core/registry";
+import { KeepLast } from "@web/core/utils/concurrency";
+import { useService } from "@web/core/utils/hooks";
+import { _t } from "@web/core/l10n/translation";
+import { BreakdownDialog, ComplementDialog } from "./breakdown";
+import { AssemblyDialog, ConfirmCancelCut, CutDialog } from "./dialogs";
+import {
+    REQUEST, RwStepper, RwSteps, formatQty, nodeIcon, parseQty, wholeSheets,
+} from "./common";
+
+const SHOWN = 8;
+const STATES = {
+    todo: _t("por pedir"), ordered: _t("pedido"), delivered: _t("entregado"), partial: _t("parcial"),
+};
+
+export class RequestWork extends Component {
+    static template = "al_construction_planner_mrp.RequestWork";
+    static components = { RwStepper, RwSteps };
+    static props = ["*"];
+
+    setup() {
+        this.orm = useService("orm");
+        this.action = useService("action");
+        this.dialog = useService("dialog");
+        this.notification = useService("notification");
+        this.search = useRef("search");
+        this.qty = useRef("qty");
+        this.keepLast = new KeepLast();
+        const action = this.props.action;
+        this.requestId = action.params?.request_id || action.context?.active_id
+            || this.props.state?.request_id;
+        this.nodeIcon = nodeIcon;
+        this.state = useState({
+            data: null, stage: "cut", node: "root", menu: false, adding: false, more: {},
+            changed: {}, term: "", found: [], index: 0, product: null, qty: "",
+            tab: "material", pieces: null, morePieces: false, progress: false,
+        });
+        this.complement = action.params?.complement || false;
+        onWillStart(() => this.load());
+    }
+    async load() {
+        if (!this.requestId) {
+            await this.action.doAction("al_construction_planner_mrp.action_construction_request_home",
+                { clearBreadcrumbs: true });
+            return;
+        }
+        this.props.updateActionState?.({ request_id: this.requestId });
+        this.state.data = await this.orm.call(REQUEST, "get_work_data", [this.requestId]);
+        if (this.state.data.progress && this.state.progress === false && !this.loaded) {
+            // Después del pedido para corte se abre en el avance (M126-11).
+            this.state.progress = true;
+        }
+        this.loaded = true;
+        if (this.complement) {
+            this.complement = false;
+            this.openComplement();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Lo elegido
+    // ------------------------------------------------------------------
+    get stages() {
+        return [["cut", _t("Para corte"), _t("Tableros y cantos")],
+            ["assembly", _t("Para armado"), _t("Accesorios y herrajes")]]
+            .filter(([key]) => this.state.data.stages[key])
+            .map(([key, label, what]) => ({
+                key, label,
+                text: [what, this.state.data.stages[key].warehouse,
+                    key === "cut" && this.breakdown.use ? (this.breakdown.loaded
+                        ? _t("despiece cargado") : _t("despiece por cargar")) : "",
+                    STATES[this.state.data.stages[key].state]].filter(Boolean).join(" · "),
+            }));
+    }
+    get stage() {
+        return this.state.data.stages[this.state.stage];
+    }
+    get node() {
+        return this.state.data.tree.find((n) => n.key === this.state.node);
+    }
+    get isRoot() {
+        return this.state.node === "root";
+    }
+    get editable() {
+        return this.state.data.can_edit && !this.stage.requested;
+    }
+    /** Sin material del plan en la etapa se carga por nivel (M126-02). */
+    get loadMode() {
+        return !this.stage.has_plan;
+    }
+    get panelTitle() {
+        const node = this.node;
+        if (this.isRoot) {
+            return this.loadMode ? node.name : _t("Todo el %s", node.name);
+        }
+        return node.group ? `${node.name} · ${node.group}` : node.name;
+    }
+    get panelText() {
+        if (this.loadMode) {
+            return this.node.space
+                ? _t("Lo que cargues aquí es solo para este nivel.")
+                : _t("Lo que cargues aquí es para todo el nivel. Para un mueble, tócalo a la izquierda.");
+        }
+        if (!this.isRoot) {
+            return _t("Material del plan para lo seleccionado. El pedido se hace para todo el piso.");
+        }
+        return this.state.stage === "cut"
+            ? _t("Material de corte de todo el requerimiento: un solo despacho para el piso.")
+            : _t("Material de armado de todo el requerimiento: un solo pedido al almacén. Se puede pedir en cualquier momento.");
+    }
+    selectStage(key) {
+        this.state.stage = key;
+        this.resetQuick();
+    }
+    selectNode(key) {
+        this.state.node = key;
+        this.resetQuick();
+        this.state.morePieces = false;
+        this.loadPieces();
+    }
+    // ------------------------------------------------------------------
+    // Piezas (M126-13) y avance (M126-11)
+    // ------------------------------------------------------------------
+    get breakdown() {
+        return this.state.data.breakdown;
+    }
+    get hasPieces() {
+        return this.breakdown.loaded && !this.isRoot && this.state.stage === "cut";
+    }
+    get showPieces() {
+        return this.hasPieces && this.state.tab === "pieces";
+    }
+    async setTab(tab) {
+        this.state.tab = tab;
+        await this.loadPieces();
+    }
+    async loadPieces() {
+        this.state.pieces = this.showPieces ? await this.keepLast.add(this.orm.call(
+            REQUEST, "get_pieces", [this.requestId, this.node.spaces])) : null;
+    }
+    get pieceRows() {
+        return this.state.morePieces ? this.state.pieces.rows : this.state.pieces.rows.slice(0, 8);
+    }
+    nodeSub(node) {
+        if (node.key === "root") {
+            if (this.state.progress && this.state.data.progress) {
+                return this.state.data.progress.summary;
+            }
+            if (!this.breakdown.use) {
+                return node.sub;
+            }
+            return this.breakdown.loaded ? _t("despiece cargado %s", this.breakdown.loaded)
+                : _t("despiece por cargar");
+        }
+        if (node.space && this.breakdown.loaded && node.measured) {
+            return [node.sub.split(" · ")[0], node.measured].join(" · ");
+        }
+        return node.sub;
+    }
+    nodePieces(node) {
+        if (!this.breakdown.loaded) {
+            return "";
+        }
+        const total = this.state.data.tree.filter((n) => n.space && node.spaces.includes(n.task_id))
+            .reduce((sum, n) => sum + n.pieces, 0);
+        return node.space ? String(total) : _t("%s piezas", total);
+    }
+    nodeState(node) {
+        return node.space && this.state.data.progress
+            ? this.state.data.progress.states[node.task_id] : null;
+    }
+    openBreakdown() {
+        this.dialog.add(BreakdownDialog, {
+            requestId: this.requestId, title: this.state.data.header.title,
+            onDone: async (result) => {
+                await this.load();
+                if (result.less.length) {
+                    this.notification.add(result.less.map((r) => `${r.name}: ${formatQty(r.qty, 2)} ${r.unit}`
+                        + (r.returned ? _t(" (devolver al almacén)") : "")).join(", "),
+                    { title: _t("El despiece nuevo pide menos material"), type: "info", sticky: true });
+                }
+                if (result.extra.length) {
+                    this.openComplement({ reason: "breakdown", materials: result.extra });
+                }
+            },
+        });
+    }
+    openComplement(props = {}) {
+        this.state.menu = false;
+        const bad = this.state.data.tree.filter((n) => ["incomplete", "damaged"].includes(n.state));
+        this.dialog.add(ComplementDialog, {
+            requestId: this.requestId, onDone: () => this.load(),
+            ...(bad.length && !props.reason ? { reason: "damaged" } : {}), ...props,
+        });
+    }
+    openScreen(tag) {
+        return this.action.doAction({ type: "ir.actions.client", tag,
+            context: { active_id: this.requestId }, params: { request_id: this.requestId } });
+    }
+    get nextScreen() {
+        return {
+            2: [_t("Ver corte"), "al_construction_request_cut"],
+            3: [_t("Ver piezas"), "al_construction_request_pieces"],
+            4: [_t("Ver armado"), "al_construction_request_assembly"],
+        }[this.state.data.step];
+    }
+    nodeStyle(node) {
+        return `padding-left: ${[10, 10, 24, 44][node.level] ?? 44 + 14 * (node.level - 3)}px`;
+    }
+    nodeCount(node) {
+        if (!this.loadMode) {
+            return null;
+        }
+        return this.stage.lines.filter((l) => l.task_key === node.key).length;
+    }
+
+    // ------------------------------------------------------------------
+    // Filas
+    // ------------------------------------------------------------------
+    get families() {
+        const rows = this.rows;
+        return this.stage.families.map((family) => {
+            const own = rows.filter((r) => r.family === family.id)
+                .sort((a, b) => b.qty - a.qty);
+            const limit = family.kind === "accessory" && !this.state.more[family.id]
+                ? SHOWN : own.length;
+            return { ...family, all: own, rows: own.slice(0, limit),
+                hidden: own.length - Math.min(limit, own.length), total: this.familyTotal(family, own) };
+        }).filter((family) => family.all.length);
+    }
+    get rows() {
+        if (this.loadMode) {
+            return this.stage.lines.filter((l) => l.task_key === this.state.node);
+        }
+        if (this.isRoot) {
+            return this.stage.lines.filter((l) => l.task_key === "root");
+        }
+        const spaces = new Set(this.node.spaces);
+        const totals = {};
+        for (const row of this.stage.plan) {
+            if (spaces.has(row.space)) {
+                totals[row.product_id] = (totals[row.product_id] || 0) + row.qty;
+            }
+        }
+        return Object.entries(totals).map(([id, qty]) => ({
+            ...this.stage.products[id], id: `p${id}`, qty, plan: qty }));
+    }
+    get childRows() {
+        if (!this.loadMode || this.node.space) {
+            return [];
+        }
+        const below = this.state.data.tree.filter((n) => n.key !== this.state.node
+            && n.spaces.every((id) => this.node.spaces.includes(id)));
+        return below.flatMap((n) => this.stage.lines.filter((l) => l.task_key === n.key)
+            .map((l) => ({ ...l, node: n })));
+    }
+    familyTotal(family, rows) {
+        if (family.kind === "accessory") {
+            return rows.length === 1 ? _t("1 producto") : _t("%s productos", rows.length);
+        }
+        if (family.kind === "board") {
+            const total = this.isRoot && !this.loadMode
+                ? rows.reduce((s, r) => s + (r.remnant ? Math.floor(r.qty) : wholeSheets(r.qty)), 0)
+                : rows.reduce((s, r) => s + r.qty, 0);
+            return _t("%s planchas", formatQty(total, this.isRoot && !this.loadMode ? 0 : 2));
+        }
+        return `${formatQty(rows.reduce((s, r) => s + r.qty, 0), 0)} m`;
+    }
+    format(qty, decimals) {
+        return formatQty(qty, decimals);
+    }
+    barWidth(row) {
+        return Math.min(row.plan ? row.qty / row.plan : 1.25, 1.25) / 1.25 * 100;
+    }
+    isOver(row) {
+        return row.plan
+            ? (row.qty - row.plan) / row.plan * 100 > (this.stage.tolerance || 0) + 1e-6
+            : row.qty > 0;
+    }
+    planText(row) {
+        if (!row.plan) {
+            return _t("fuera del plan");
+        }
+        if (!row.qty) {
+            return this.breakdown.loaded ? _t("no viene en el despiece") : _t("plan %s", formatQty(row.plan, row.decimals));
+        }
+        if (this.isOver(row)) {
+            return _t("+%s % sobre plan", formatQty((row.qty - row.plan) / row.plan * 100, 0));
+        }
+        return _t("plan %s", formatQty(row.plan, row.decimals));
+    }
+    sheetText(row) {
+        if (row.kind !== "board") {
+            return "";
+        }
+        if (row.remnant) {
+            return _t("sale de retazo");
+        }
+        const sheets = wholeSheets(row.qty);
+        return sheets === 1 ? _t("sale 1 plancha") : _t("salen %s planchas", sheets);
+    }
+    get footer() {
+        const lines = this.stage.lines;
+        const sum = (kind, value) => lines.filter((l) => l.kind === kind)
+            .reduce((total, l) => total + value(l), 0);
+        const items = [];
+        if (this.loadMode) {
+            items.push([_t("Cargado en"), _t("%s niveles", new Set(lines.map((l) => l.task_key)).size)]);
+        }
+        const boards = {};
+        for (const line of lines.filter((l) => l.kind === "board")) {
+            boards[line.product_id] = (boards[line.product_id] || 0) + line.qty;
+        }
+        if (Object.keys(boards).length) {
+            const remnant = new Set(lines.filter((l) => l.remnant).map((l) => l.product_id));
+            const total = Object.entries(boards).reduce((s, [id, qty]) =>
+                s + (remnant.has(Number(id)) ? Math.floor(qty) : wholeSheets(qty)), 0);
+            items.push([_t("Tableros"), _t("%s planchas", total)]);
+        }
+        if (lines.some((l) => l.kind === "edge")) {
+            items.push([_t("Cantos"), `${formatQty(sum("edge", (l) => l.qty), 0)} m`]);
+        }
+        const accessories = new Set(lines.filter((l) => l.kind === "accessory").map((l) => l.product_id));
+        if (accessories.size) {
+            items.push([_t("Accesorios"), _t("%s productos", accessories.size)]);
+        }
+        if (this.state.stage === "assembly") {
+            items.push([_t("Para armar"), String(this.state.data.tree.filter((n) => n.assembly).length)]);
+        }
+        const over = this.overCount;
+        if (over) {
+            items.push([_t("Sobre el plan"), String(over), true]);
+        }
+        return items;
+    }
+    get overCount() {
+        return this.loadMode ? 0 : this.stage.lines.filter((l) => this.isOver(l)).length;
+    }
+    get mainLabel() {
+        return this.state.stage === "cut"
+            ? _t("Pedir material para corte") : _t("Pedir material para armado");
+    }
+    get why() {
+        if (this.stage.requested) {
+            return _t("Ya se pidió");
+        }
+        const over = this.overCount;
+        if (over && !this.blocked) {
+            return over === 1 ? _t("1 material va sobre el plan: lo aprueba Jefatura")
+                : _t("%s materiales van sobre el plan: lo aprueba Jefatura", over);
+        }
+        if (this.state.stage === "cut") {
+            if (this.blocked) {
+                return _t("Falta cargar el despiece");
+            }
+            if (this.breakdown.loaded) {
+                return _t("Despiece cargado");
+            }
+            return this.loadMode ? _t("Sin receta: el material se carga a mano")
+                : _t("Sin despiece: se pide con el plan");
+        }
+        return "";
+    }
+    get blocked() {
+        return this.state.stage === "cut" && this.breakdown.use && this.breakdown.required
+            && !this.breakdown.loaded;
+    }
+    get canRequest() {
+        return this.editable && !this.blocked && this.stage.lines.some((l) => l.qty > 0);
+    }
+
+    // ------------------------------------------------------------------
+    // Cambios
+    // ------------------------------------------------------------------
+    async setQty(row, value) {
+        const line = this.stage.lines.find((l) => l.id === row.id);
+        const known = line.qty;
+        line.qty = value;
+        delete this.state.changed[line.id];
+        try {
+            const result = await this.orm.silent.call(
+                REQUEST, "action_material_set", [this.requestId, line.id, value, known]);
+            if (result.changed_at) {
+                line.qty = result.qty;
+                this.state.changed[line.id] = _t("Lo cambió otra persona a las %s", result.changed_at);
+            }
+        } catch (error) {
+            line.qty = known;
+            throw error;
+        }
+    }
+    async remove(row) {
+        await this.orm.call(REQUEST, "action_material_remove", [this.requestId, row.id]);
+        await this.load();
+    }
+    resetQuick() {
+        Object.assign(this.state, { adding: false, term: "", found: [], index: 0, product: null, qty: "" });
+    }
+    startAdding() {
+        this.state.adding = true;
+        setTimeout(() => this.search.el?.focus());
+    }
+    async onSearch(ev) {
+        this.state.term = ev.target.value;
+        this.state.product = null;
+        this.state.found = [];
+        if (this.state.term.trim().length < 3) {
+            return;
+        }
+        this.state.found = await this.keepLast.add(this.orm.silent.call(
+            REQUEST, "search_material", [this.requestId, this.state.stage, this.state.term]));
+        this.state.index = 0;
+    }
+    onSearchKey(ev) {
+        const last = this.state.found.length - 1;
+        if (ev.key === "ArrowDown") {
+            this.state.index = Math.min(this.state.index + 1, last);
+        } else if (ev.key === "ArrowUp") {
+            this.state.index = Math.max(this.state.index - 1, 0);
+        } else if (ev.key === "Enter" && this.state.found[this.state.index]) {
+            this.choose(this.state.found[this.state.index]);
+        } else if (ev.key === "Escape") {
+            this.state.found = [];
+        } else {
+            return;
+        }
+        ev.preventDefault();
+    }
+    choose(product) {
+        this.state.product = product;
+        this.state.term = product.name;
+        this.state.found = [];
+        setTimeout(() => this.qty.el?.focus());
+    }
+    onQtyKey(ev) {
+        if (ev.key === "Enter") {
+            ev.preventDefault();
+            this.state.qty = ev.target.value;
+            return this.add();
+        }
+    }
+    async add() {
+        const qty = parseQty(this.state.qty);
+        if (!this.state.product || !(qty > 0)) {
+            return;
+        }
+        const product = this.state.product;
+        const result = await this.orm.call(REQUEST, "action_material_add",
+            [this.requestId, this.state.stage, product.product_id, qty, this.node.task_id && this.loadMode
+                && !this.isRoot ? this.node.task_id : false]);
+        if (result.added) {
+            this.notification.add(_t("%s ya estaba en este nivel: se sumó.", product.name), { type: "info" });
+        }
+        const adding = this.state.adding;
+        this.resetQuick();
+        this.state.adding = adding;
+        await this.load();
+        setTimeout(() => this.search.el?.focus());
+    }
+
+    // ------------------------------------------------------------------
+    // Pedidos
+    // ------------------------------------------------------------------
+    openRequest() {
+        this.dialog.add(this.state.stage === "cut" ? CutDialog : AssemblyDialog, {
+            requestId: this.requestId, onDone: () => this.load(),
+        });
+    }
+    cancelCut() {
+        this.state.menu = false;
+        this.dialog.add(ConfirmCancelCut, { requestId: this.requestId, onDone: () => this.load() });
+    }
+    async approveExcess() {
+        await this.orm.call(REQUEST, "action_approve_cut_excess", [this.requestId]);
+        await this.load();
+    }
+    async openNative() {
+        this.action.doAction(await this.orm.call(REQUEST, "get_native_action", [this.requestId]));
+    }
+}
+registry.category("actions").add("al_construction_request_work", RequestWork);

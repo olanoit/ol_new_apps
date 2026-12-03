@@ -5,7 +5,7 @@ por pieza. La orden de corte se arma aparte. Todo o nada: con un error no se
 importa ninguna fila."""
 import io
 
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools.misc import formatLang
 
@@ -144,6 +144,42 @@ class MrpPieceImportWizard(models.TransientModel):
                     'vuelva a importar.', edge.display_name))
         return errors, materials
 
+    @api.model
+    def _create_piece_products(self, rows, materials, categ):
+        """{(obra, pieza): producto}: crea o actualiza el producto-pieza de
+        cada fila. Lo usa también el despiece del planificador de obra."""
+        return {key: product for key, (product, _new) in self._sync_piece_products(
+            rows, materials, categ).items()}
+
+    @api.model
+    def _sync_piece_products(self, rows, materials, categ):
+        Product = self.env['product.product']
+        unit = self.env.ref('uom.product_uom_unit')
+        codes = ['%s-%s' % (row['project'], row['piece']) for row in rows]
+        existing = {p.default_code: p for p in Product.search([('default_code', 'in', codes)])}
+        result = {}
+        for code, row in zip(codes, rows):
+            values = {
+                'piece_is_cut': True,
+                'piece_area_m2': row['area'],
+                'piece_edge_ml': row['edge_ml'],
+                'piece_project_ref': row['project'],
+                'piece_material_id': materials[row['material']].id,
+                'categ_id': categ.id,
+            }
+            piece = existing.get(code)
+            if piece:
+                piece.write(values)
+                result[(row['project'], row['piece'])] = (piece, False)
+                continue
+            name = self.env._('Pieza %(project)s %(piece)s', project=row['project'],
+                              piece=row['piece'])
+            if row['length'] and row['width']:
+                name += ' %gx%g' % (row['length'], row['width'])
+            result[(row['project'], row['piece'])] = (Product.create(dict(
+                values, name=name, default_code=code, is_storable=True, uom_id=unit.id)), True)
+        return result
+
     def action_import(self):
         self.ensure_one()
         rows, errors, warnings = self._read_rows()
@@ -153,31 +189,9 @@ class MrpPieceImportWizard(models.TransientModel):
             raise UserError(self.env._(
                 'El archivo tiene %(count)s error(es) y no se importó nada:\n%(errors)s',
                 count=len(errors), errors='\n'.join('- %s' % error for error in errors[:40])))
-        Product = self.env['product.product']
-        unit = self.env.ref('uom.product_uom_unit')
-        created = updated = 0
-        for row in rows:
-            code = '%s-%s' % (row['project'], row['piece'])
-            values = {
-                'piece_is_cut': True,
-                'piece_area_m2': row['area'],
-                'piece_edge_ml': row['edge_ml'],
-                'piece_project_ref': row['project'],
-                'piece_material_id': materials[row['material']].id,
-                'categ_id': self.categ_id.id,
-            }
-            piece = Product.search([('default_code', '=', code)], limit=1)
-            if piece:
-                piece.write(values)
-                updated += 1
-                continue
-            name = self.env._('Pieza %(project)s %(piece)s', project=row['project'],
-                              piece=row['piece'])
-            if row['length'] and row['width']:
-                name += ' %gx%g' % (row['length'], row['width'])
-            Product.create(dict(values, name=name, default_code=code, is_storable=True,
-                                uom_id=unit.id))
-            created += 1
+        result = self._sync_piece_products(rows, materials, self.categ_id)
+        created = sum(1 for _product, is_new in result.values() if is_new)
+        updated = len(result) - created
         lines = [
             self.env._('Importación terminada.'),
             self.env._('Piezas creadas: %(created)s · actualizadas: %(updated)s',

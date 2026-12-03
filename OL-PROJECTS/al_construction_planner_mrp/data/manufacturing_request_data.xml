@@ -14,8 +14,8 @@
     </data>
     <!-- M125-03: una actividad por requerimiento para el jefe de producción. -->
     <record id="mail_activity_manufacturing_request_review" model="mail.activity.type">
-        <field name="name">Revisar y confirmar órdenes</field>
-        <field name="summary">Revisar y confirmar las órdenes del requerimiento</field>
+        <field name="name">Revisar y pedir material</field>
+        <field name="summary">Revisar y pedir material</field>
         <field name="res_model">construction.manufacturing.request</field>
         <field name="icon">fa-calendar-check-o</field>
         <field name="delay_count">0</field>

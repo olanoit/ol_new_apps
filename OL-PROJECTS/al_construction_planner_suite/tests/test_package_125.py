@@ -227,7 +227,7 @@ class TestPackage125(PlannerCommon):
         activity = self._review_activities(request)
         self.assertEqual(len(activity), 1)
         self.assertEqual(activity.user_id, self.production_head)
-        self.assertEqual(activity.summary, 'Revisar y confirmar las órdenes del requerimiento')
+        self.assertEqual(activity.summary, 'Revisar y pedir material')
         self.assertIn(first.name, activity.note)
         self.assertIn(second.name, activity.note)
         self.assertFalse(self._review_activities(request.production_ids, DATE_REVIEW))
