@@ -963,7 +963,7 @@ if version.l10n_pe_labor_regime != 'practicante':
     # Base mínima: la RMV (D.S. 009-97-SA, art. 6), también con EPS. Sin
     # remuneración en el mes (subsidio o licencia sin goce todo el mes) no
     # hay aporte.
-    base = max(AESSALUD, payslip.rmv) if AESSALUD &gt; 0 else 0
+    base = max(AESSALUD, payslip._l10n_pe_health_min_base()) if AESSALUD &gt; 0 else 0
     # EPS por el código de la tabla 32 del T-Registro, no por el nombre.
     if version.social_insurance_id.l10n_pe_tregistro_code == '01':
         result = base * version.social_insurance_id.percent/100
@@ -988,7 +988,7 @@ else:
 if version.social_insurance_id.l10n_pe_tregistro_code == '01':
     # base mínima: la RMV (D.S. 009-97-SA, art. 6); sin remuneración en el
     # mes no hay aporte
-    result = (max(AESSALUD, payslip.rmv) if AESSALUD &gt; 0 else 0) * 0.0225
+    result = (max(AESSALUD, payslip._l10n_pe_health_min_base()) if AESSALUD &gt; 0 else 0) * 0.0225
 else:
     result = 0
             </field>

@@ -84,13 +84,6 @@ def _chain(xmlid, transform):
 # incluye la asignación familiar; con 30 días de vacaciones se perdía.
 _chain('salary_rule_AF', lambda code: code.replace(
     "worked_days['DVAC'].number_of_days ==30 or ", ''))
-# La parte que ya va en la remuneración vacacional liquidada no se paga otra vez.
-_chain('salary_rule_AF', lambda code: code.replace(
-    "        result = payslip.family_allowance\n",
-    "        result = payslip.family_allowance\n"
-    "        if inputs['VAC'].amount > 0:\n"
-    "            # ya pagada dentro de la remuneración vacacional\n"
-    "            result = max(0, result - payslip.l10n_pe_vacation_allowance)\n"))
 # La edad se mide al cierre del periodo de la boleta, no a la fecha de la
 # versión del contrato.
 _chain('salary_rule_SEGI', lambda code: code.replace(
@@ -307,3 +300,21 @@ _chain('salary_rule_REAQ', lambda code: (
     "# La indemnización vacacional (INDVAC) es inafecta a 5ta (LIR, art. 18\n"
     "# inc. c): llega al neto pero no a la renta.\n"
     "result = BONI_EX+UTIL"))
+
+
+# ----------------------------------------------------------------------
+# Traído de 19.0 (diciembre de 2026): va al final para aplicarse sobre las
+# fórmulas de Odoo 20 de arriba.
+# ----------------------------------------------------------------------
+# La parte que ya va en la remuneración vacacional liquidada no se paga otra vez.
+_chain('salary_rule_AF', lambda code: code.replace(
+    "        result = payslip.family_allowance\n",
+    "        result = payslip.family_allowance\n"
+    "        if inputs['VAC'].amount > 0:\n"
+    "            # ya pagada dentro de la remuneración vacacional\n"
+    "            result = max(0, result - payslip.l10n_pe_vacation_allowance)\n"))
+# La base mínima es proporcional a los días no subsidiados del mes
+# (D.S. 009-97-SA, art. 33; Informe 008-2022-SUNAT/7T0000).
+for _xmlid in ('salary_rule_ESSALUD', 'salary_rule_EPS225'):
+    _chain(_xmlid, lambda code: code.replace(
+        'payslip.rmv', 'payslip._l10n_pe_health_min_base()'))

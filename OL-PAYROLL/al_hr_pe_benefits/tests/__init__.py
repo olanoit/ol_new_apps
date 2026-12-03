@@ -15,3 +15,4 @@ from . import test_rev2_util_5ta
 from . import test_rev2_subsidies
 from . import test_rev2_vac_liq
 from . import test_export_open_slips
+from . import test_subsidies_rules
