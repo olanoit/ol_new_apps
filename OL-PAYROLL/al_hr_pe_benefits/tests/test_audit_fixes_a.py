@@ -8,6 +8,8 @@ regla legal concreta que el cálculo anterior incumplía.
 """
 from calendar import monthrange
 from datetime import date
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -317,6 +319,76 @@ class TestAuditFixesA(BenefitsCaseBase):
             lambda line: line.cessation_date == date(2026, 5, 10)
             and line.compute_date <= date(2025, 11, 1))
         self.assertEqual(len(winter), 1)
+
+    def _truncated(self, start, stop):
+        liquidation = self.env['hr.liquidation'].new(
+            {'company_id': self.company.id})
+        return liquidation._l10n_pe_truncated_period(
+            self.param, self.employee, start, stop)
+
+    def test_truncated_period_by_date(self):
+        """Récord trunco de fecha a fecha: un mes es un mes aunque cruce
+        febrero o un mes de 31 días."""
+        for start, stop, expected in (
+                (date(2026, 2, 10), date(2026, 3, 9), (1, 0, 0)),
+                (date(2026, 1, 1), date(2026, 5, 10), (4, 10, 0)),
+                (date(2026, 1, 16), date(2026, 5, 20), (4, 5, 0)),
+                (date(2026, 1, 1), date(2026, 6, 30), (6, 0, 0))):
+            # la versión arranca en 2025: el mes del aniversario está entero
+            with self.subTest(start=start, stop=stop):
+                if stop == date(2026, 6, 30):
+                    self.assertEqual(self._truncated(start, stop), expected)
+                    continue
+                with patch.object(
+                        type(self.param), '_l10n_pe_month_computable_days',
+                        lambda self_, worked: (31, 0, 0)):
+                    self.assertEqual(self._truncated(start, stop), expected)
+
+    def test_truncated_period_discounts_uncounted_days(self):
+        """Los días sin cómputo (p. ej. licencia sin goce) se restan y un
+        mes sin boleta no cuenta."""
+        slip = self.runs[(2026, 3)].slip_ids
+        line = slip.worked_days_line_ids.filtered(
+            lambda wd: wd.code == 'DLAB')[:1]
+        line.number_of_days -= 5
+        self.assertEqual(
+            self._truncated(date(2026, 1, 1), date(2026, 6, 30)), (5, 25, 0))
+        self.assertEqual(
+            self._truncated(date(2025, 10, 1), date(2026, 6, 30)), (7, 25, 0))
+
+    def test_vacation_family_allowance_paid_once(self):
+        """La asignación familiar incluida en las vacaciones liquidadas se
+        resta de la de la boleta; un VAC escrito a mano no la reduce."""
+        slip = self.env['hr.payslip'].create({
+            'name': 'Boleta de julio', 'employee_id': self.employee.id,
+            'struct_id': self.structure.id,
+            'date_from': date(2026, 7, 1), 'date_to': date(2026, 7, 31),
+            'payslip_run_id': self.batch_jun.id,
+        })
+        slip.l10n_pe_family_allowance_ok = True
+        allowance = slip.family_allowance
+        self.assertGreater(allowance, 0)
+        vacation = self.env['hr.vacation'].create({
+            'company_id': self.company.id, 'year': 2026,
+            'payslip_run_id': self.batch_jun.id,
+        })
+        line = self.env['hr.vacation.line'].create({
+            'vacation_id': vacation.id, 'employee_id': self.employee.id,
+            'version_id': self.employee.version_id.id,
+            'wage': self.wage, 'household_allowance': allowance,
+            'accrued_vacation': 6,
+            'total_vacation': (self.wage + allowance) / 30 * 6,
+        })
+        vacation.set_amounts(line, SimpleNamespace(slip_ids=slip))
+        slip.compute_sheet()
+        af = slip.line_ids.filtered(lambda rule: rule.code == 'AF')
+        self.assertAlmostEqual(af.total, allowance * 24 / 30, places=2)
+        # venta de vacaciones: es adicional, no reduce la del mes
+        line.vacation_kind = 'sale'
+        vacation.set_amounts(line, SimpleNamespace(slip_ids=slip))
+        slip.compute_sheet()
+        af = slip.line_ids.filtered(lambda rule: rule.code == 'AF')
+        self.assertAlmostEqual(af.total, allowance, places=2)
 
     def test_liquidation_exports_vacation_indemnity(self):
         """La indemnización vacacional va a la boleta por INDVAC y suma

@@ -296,6 +296,56 @@ class HrLiquidation(models.Model):
             and (include_less_than_four
                  or not slip.version_id.l10n_pe_less_than_four))
 
+    def _l10n_pe_truncated_period(self, param, employee, date_from, date_to):
+        """(meses, días, faltas) del récord trunco, de fecha a fecha.
+
+        Dozavos por mes y treintavos por día (D.Leg. 713, art. 22): del 10
+        de febrero al 9 de marzo hay un mes, y no 19 + 9 días. Se restan los
+        días sin cómputo de las boletas (licencia sin goce, mes sin boleta);
+        las faltas se devuelven aparte, para descontarlas una sola vez.
+        """
+        span = relativedelta(date_to + relativedelta(days=1), date_from)
+        total = (span.years * 12 + span.months) * 30 + span.days
+        slips = self.env['hr.payslip'].search([
+            ('employee_id', '=', employee.id),
+            ('company_id', '=', self.company_id.id),
+            ('payslip_run_id', '!=', False),
+            ('fortnightly_id', '=', False),
+            ('state', '!=', 'cancel'),
+            ('date_to', '>=', date_from.replace(day=1)),
+            ('date_from', '<=', date_to),
+        ])
+        lacks = missing = 0.0
+        month_start = date_from.replace(day=1)
+        while month_start <= date_to:
+            month_end = month_start + relativedelta(day=31)
+            worked_days = slips.filtered(
+                lambda slip: month_start <= slip.date_to <= month_end
+            ).worked_days_line_ids
+            counted, month_lacks, _medical = \
+                param._l10n_pe_month_computable_days(worked_days)
+            lacks += month_lacks
+            first = max(month_start, date_from)
+            last = min(month_end, date_to)
+            expected = (last - first).days + 1
+            # Días del mes anteriores al último aniversario: son del récord
+            # ya cumplido (la boleta del ingreso no los trae).
+            previous = 0
+            if first > month_start and any(
+                    slip.version_id.contract_date_start
+                    and slip.version_id.contract_date_start < first
+                    for slip in slips
+                    if month_start <= slip.date_to <= month_end):
+                previous = (first - month_start).days
+            uncounted = max(0.0, expected - max(0.0, counted - previous))
+            if uncounted >= (month_end - month_start).days + 1:
+                uncounted = 30
+            missing += uncounted
+            month_start += relativedelta(months=1)
+        total = max(0.0, total - missing)
+        months = int(total // 30)
+        return months, total - months * 30, lacks
+
     def get_vacation_lines(self):
         """Genera las líneas de vacaciones truncas del lote de cese.
 
@@ -327,39 +377,16 @@ class HrLiquidation(models.Model):
             # «Vac. devengadas»), no truncas.
             compute_date = self._last_anniversary(
                 admission_date, cessation_date)
-            dias_fracc = compute_date.day - 1
             if (cessation_date - admission_date).days <= 365:
                 compute_date = admission_date
-                dias_fracc = 0
 
             wage = version.wage
-            household_allowance = sum(month_slip.line_ids.filtered(
-                lambda line: line.salary_rule_id
-                == param.household_allowance_sr_id).mapped('total'))
-
-            # Meses/días/faltas desde la fecha de cómputo hasta el cese.
-            months = days = lacks = 0
-            compute_payslip_date = \
-                date(compute_date.year, compute_date.month, 1)
-            lots = Run.search([
-                ('date_end', '>=', compute_payslip_date),
-                ('date_end', '<=', month_slip.date_to),
-                ('company_id', '=', self.company_id.id),
-            ])
-            for lot in lots:
-                worked_days = lot.slip_ids.filtered(
-                    lambda slip: slip.employee_id == employee
-                ).mapped('worked_days_line_ids')
-                # Las faltas cuentan para el mes y se descuentan una vez.
-                counted, lot_lacks, _medical = \
-                    param._l10n_pe_month_computable_days(worked_days)
-                if lot.date_start < compute_date <= lot.date_end:
-                    counted -= dias_fracc
-                if counted >= (lot.date_end - lot.date_start).days + 1:
-                    months += 1
-                else:
-                    days += counted
-                lacks += lot_lacks
+            # La que corresponde al mes, no la línea de la boleta: con goce de
+            # vacaciones o subsidio esa línea sale reducida.
+            household_allowance = month_slip.family_allowance \
+                if month_slip.l10n_pe_family_allowance_ok else 0.0
+            months, days, lacks = self._l10n_pe_truncated_period(
+                param, employee, compute_date, cessation_date)
 
             # Ventana de conceptos variables: 6 meses previos al cese
             # (el mes de cese solo computa si termina en fin de mes).
@@ -405,8 +432,6 @@ class HrLiquidation(models.Model):
                 extra_hours_lines)
             computable_remuneration = (wage + household_allowance
                                        + commission + bonus + extra_hours)
-            if days >= 30:
-                days, months = param.get_months_of_30_days(days, months)
             if version.l10n_pe_labor_regime == 'general':
                 amount_per_month = computable_remuneration / 12
             else:

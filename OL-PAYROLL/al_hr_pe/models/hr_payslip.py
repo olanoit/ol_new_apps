@@ -35,6 +35,12 @@ class HrPayslip(models.Model):
     family_allowance = fields.Float(
         string='Asignación familiar', compute='_compute_l10n_pe_snapshot',
         store=True, readonly=False)
+    l10n_pe_vacation_allowance = fields.Float(
+        string='Asignación familiar en vacaciones', copy=False, readonly=True,
+        help='Parte de la asignación familiar del mes que ya va dentro de la '
+             'remuneración vacacional liquidada (concepto VAC): se descuenta '
+             'de la asignación familiar de la boleta para no pagarla dos '
+             'veces.')
     membership_id = fields.Many2one(
         related='version_id.membership_id', string='Afiliación', store=True)
     l10n_pe_retirement_fund = fields.Float(

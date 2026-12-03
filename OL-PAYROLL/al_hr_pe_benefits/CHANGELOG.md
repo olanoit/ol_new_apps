@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_benefits.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261203.27 — 03/12/2026
+
+- Vacaciones: al exportar, la boleta recibe la parte de asignación familiar incluida en el goce, para no pagarla dos veces.
+- Vacaciones truncas: meses y días de fecha a fecha, menos los días sin cómputo; antes se sumaban los días de cada mes y febrero o los meses de 31 días daban de menos o de más.
+- Vacaciones truncas: la asignación familiar es la que corresponde al mes, aunque la línea de la boleta salga reducida.
+
 ## 20261203.26 — 03/12/2026
 
 - CTS, gratificaciones, vacaciones, utilidades, quincena, quinta, liquidación, adelantos, préstamos y subsidios solo se vuelcan a boletas en borrador. Antes cambiaban el importe de una boleta validada sin recalcularla y quedaban como exportados.

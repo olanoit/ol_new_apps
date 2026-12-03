@@ -477,7 +477,7 @@ class HrVacation(models.Model):
         inp_ade_vacation = self.env.ref('al_hr_pe.input_type_ADE_VAC')
         inp_fifth = self.env.ref('al_hr_pe.input_type_QUINTA')
 
-        total_vacation = total_venta_vacation = 0.0
+        total_vacation = total_venta_vacation = total_allowance = 0.0
         total_ade_vaca = total_quinta = 0.0
         previous_employee = self.env['hr.employee']
         for line in lines.sorted(key=lambda l: l.employee_id.id):
@@ -485,7 +485,12 @@ class HrVacation(models.Model):
                 lambda s: s.employee_id == line.employee_id)[:1]
             if not slip:
                 continue
+            # Parte de la remuneración vacacional que es asignación familiar.
+            allowance = line.household_allowance / 30.0 \
+                * line.accrued_vacation \
+                if line.vacation_kind == 'rest' else 0.0
             if line.employee_id == previous_employee:
+                total_allowance += allowance
                 if line.vacation_kind == 'rest':
                     total_vacation += line.total_vacation
                 else:
@@ -493,6 +498,7 @@ class HrVacation(models.Model):
                 total_ade_vaca += line.total
                 total_quinta += line.quinta
             else:
+                total_allowance = allowance
                 if line.vacation_kind == 'rest':
                     total_vacation = line.total_vacation
                     total_venta_vacation = 0.0
@@ -506,6 +512,7 @@ class HrVacation(models.Model):
                 slip, inp_venta_vacation, total_venta_vacation)
             self._set_input_amount(slip, inp_ade_vacation, total_ade_vaca)
             self._set_input_amount(slip, inp_fifth, total_quinta)
+            slip.l10n_pe_vacation_allowance = custom_round(total_allowance, 2)
             previous_employee = line.employee_id
 
 

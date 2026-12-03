@@ -803,6 +803,12 @@ faq:
       en microempresa solo se provisionan vacaciones.
 
 novedades:
+  - version: '20261203.27'
+    fecha: 03/12/2026
+    cambios:
+      - "Vacaciones: al exportar, la boleta recibe la parte de asignación familiar incluida en el goce, para no pagarla dos veces."
+      - "Vacaciones truncas: meses y días de fecha a fecha, menos los días sin cómputo; antes se sumaban los días de cada mes y febrero o los meses de 31 días daban de menos o de más."
+      - "Vacaciones truncas: la asignación familiar es la que corresponde al mes, aunque la línea de la boleta salga reducida."
   - version: '20261203.26'
     fecha: 03/12/2026
     cambios:
