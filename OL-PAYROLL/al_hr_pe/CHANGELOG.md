@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261203.41 — 03/12/2026
+
+- Ingreso o cese a mitad de mes: los días fuera de contrato se cuentan por calendario; antes el básico salía con días de más.
+- El descanso semanal o feriado dentro de unas vacaciones u otra suspensión cuenta como día de la ausencia y no se paga además como descanso.
+
 ## 20261203.40 — 03/12/2026
 
 - Básico, bruto, neto y costo del empleador salen en la lista de recibos, los lotes y los análisis nativos; antes quedaban en cero porque Odoo busca otros códigos de regla. Los recibos ya calculados se completan al actualizar.

@@ -91,6 +91,67 @@ class TestPayslipTotals(TestFase2Engine):
         self.assertEqual(days['DLAB'], 25.5)
         self.assertEqual(days['DOM'], 5)
 
+    def _leave(self, date_from, date_to):
+        """Vacaciones: entradas DVAC en los días laborables y su suspensión."""
+        self.employee.version_id.resource_calendar_id = self.calendar
+        self.employee.generate_work_entries(date(2026, 3, 1), date(2026, 3, 31))
+        self.env['hr.work.entry'].search([
+            ('employee_id', '=', self.employee.id),
+            ('date', '>=', date_from), ('date', '<=', date_to),
+        ]).work_entry_type_id = self.env.ref('al_hr_pe.wd_DVAC')
+        period = self.env['hr.period'].search([
+            ('company_id', '=', self.company.id), ('date_start', '=', date(2026, 3, 1)),
+        ], limit=1) or self.env['hr.period'].create({
+            'code': '202603', 'name': 'Marzo 2026', 'company_id': self.company.id,
+            'date_start': date(2026, 3, 1), 'date_end': date(2026, 3, 31)})
+        self.env['hr.work.suspension'].create({
+            'employee_id': self.employee.id, 'version_id': self.employee.version_id.id,
+            'periodo_id': period.id, 'company_id': self.company.id,
+            'suspension_type_id': self.env.ref('al_hr_pe.suspension_23').id,
+            'date_from': date_from, 'date_to': date_to,
+            'days': (date_to - date_from).days + 1})
+
+    def test_cessation_counts_calendar_days(self):
+        version = self.employee.version_id
+        version.resource_calendar_id = self.calendar
+        version.contract_date_end = date(2026, 3, 20)
+        slip = self._compute_slip()
+        days = self._days(slip)
+        # Del 1 al 20 de marzo: 15 días de lunes a viernes, 2 sábados y 3 domingos.
+        self.assertEqual((days['DLAB'], days['DOM'], days['OUT']), (17, 3, 11))
+        self.assertAlmostEqual(self._totals(slip)['BAS'], 2000.0, 2)
+
+    def test_hiring_counts_calendar_days(self):
+        version = self.employee.version_id
+        version.resource_calendar_id = self.calendar
+        version.contract_date_start = date(2026, 3, 17)
+        version.date_version = date(2026, 3, 17)
+        slip = self._compute_slip()
+        days = self._days(slip)
+        # Del 17 al 31: 11 días de lunes a viernes, 2 sábados y 2 domingos.
+        self.assertEqual((days['DLAB'], days['DOM'], days['OUT']), (13, 2, 16))
+        self.assertAlmostEqual(self._totals(slip)['BAS'], 1500.0, 2)
+
+    def test_cessation_at_month_end(self):
+        version = self.employee.version_id
+        version.resource_calendar_id = self.calendar
+        version.contract_date_end = date(2026, 3, 28)
+        slip = self._compute_slip()
+        self.assertEqual(self._days(slip)['OUT'], 3)
+        self.assertAlmostEqual(self._totals(slip)['BAS'], 2800.0, 2)
+
+    def test_rest_day_inside_vacation_is_vacation(self):
+        self._leave(date(2026, 3, 9), date(2026, 3, 15))
+        slip = self._compute_slip()
+        days = self._days(slip)
+        self.assertEqual((days['DLAB'], days['DVAC'], days['DOM']), (20, 7, 4))
+        self.assertAlmostEqual(self._totals(slip)['BAS'], 2300.0, 2)
+
+    def test_rest_day_outside_vacation_stays(self):
+        self._leave(date(2026, 3, 9), date(2026, 3, 14))
+        days = self._days(self._compute_slip())
+        self.assertEqual((days['DLAB'], days['DVAC'], days['DOM']), (20, 6, 5))
+
 
 # La clase base se importa solo para heredar: sus pruebas ya corren aparte.
 for _name in [name for name in dir(TestFase2Engine) if name.startswith('test_')]:
