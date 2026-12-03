@@ -36,7 +36,8 @@ from odoo.addons.al_hr_pe.models.display_name import pe_join
 from odoo.exceptions import UserError
 
 from odoo.addons.al_hr_pe.tools import custom_round
-from .hr_benefits_engine import ensure_draft, ensure_line_draft
+from .hr_benefits_engine import (
+    ensure_draft, ensure_line_draft, ensure_slips_open)
 from .hr_benefits_engine import compute_has_history, compute_locked
 
 LABOR_REGIMES_WITH_VACATION = ('general', 'small', 'micro')
@@ -311,6 +312,8 @@ class HrVacation(models.Model):
     def action_export_to_payslips(self):
         self.ensure_one()
         ensure_draft(self)
+        ensure_slips_open(self.payslip_run_id.slip_ids.filtered(
+            lambda slip: slip.employee_id in self.line_ids.employee_id))
         self.set_amounts(self.line_ids, self.payslip_run_id)
         self.state = 'exported'
         return self._notify(self.env._('Se exportó exitosamente.'))

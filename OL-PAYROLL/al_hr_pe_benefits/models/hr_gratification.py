@@ -25,7 +25,7 @@ from odoo.addons.al_hr_pe.models.display_name import pe_join
 
 from odoo.addons.al_hr_pe.tools import custom_round
 from .hr_benefits_engine import (
-    ensure_draft, ensure_line_draft, notify_success)
+    ensure_draft, ensure_line_draft, ensure_slips_open, notify_success)
 from .hr_benefits_engine import compute_has_history, compute_locked
 
 
@@ -150,6 +150,8 @@ class HrGratification(models.Model):
         param = self.env['hr.main.parameter'].get_main_parameter(
             self.company_id)
         param.check_gratification_values()
+        ensure_slips_open(self.payslip_run_id.slip_ids.filtered(
+            lambda slip: slip.employee_id in self.line_ids.employee_id))
         self.set_amounts(self.line_ids, self.payslip_run_id, param)
         self.state = 'exported'
         return notify_success(self.env._('Se exportó exitosamente.'))

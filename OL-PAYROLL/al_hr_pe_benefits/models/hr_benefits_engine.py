@@ -56,6 +56,22 @@ def ensure_draft(records):
                 for record in closed)))
 
 
+def ensure_slips_open(slips):
+    """Los importes solo se vuelcan a boletas en borrador.
+
+    En una boleta validada o pagada el input cambiaba sin recalcular las
+    líneas: el beneficio quedaba «exportado» y nunca llegaba al neto.
+    """
+    closed = slips.filtered(lambda slip: slip.state in ('validated', 'paid'))
+    if closed:
+        names = closed.mapped('employee_id.name')
+        raise UserError(slips.env._(
+            'Hay %(count)s boletas ya validadas o pagadas (%(names)s). '
+            'Vuélvalas a borrador o elija un lote de nómina abierto.',
+            count=len(closed),
+            names=', '.join(names[:5]) + ('…' if len(names) > 5 else '')))
+
+
 def ensure_line_draft(lines, *header_fields):
     """``ensure_draft`` sobre la cabecera (lote o liquidación) de cada
     línea."""

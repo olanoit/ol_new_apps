@@ -184,6 +184,70 @@ class HrPayslip(models.Model):
                 localdict['worked_days'])
         return localdict
 
+    # Códigos de los totales peruanos que alimentan los importes nativos
+    # (lista de recibos, lotes, análisis); el primero con línea manda.
+    _L10N_PE_WAGE_CODES = {
+        'basic_wage': ('BAS', 'BAS_AQ'),
+        'gross_wage': ('TINGR', 'TINGR_AQ'),
+        'net_wage': ('NETO', 'NETO_AQ'),
+    }
+
+    @api.depends('line_ids.total', 'line_ids.category_id', 'struct_id.country_id')
+    def _compute_basic_net(self):
+        """El nativo busca BASIC, GROSS y NET; las estructuras peruanas usan
+        sus propios códigos y los importes quedaban en cero."""
+        super()._compute_basic_net()
+        self.filtered(
+            lambda slip: slip.state in ('draft', 'validated'))._l10n_pe_set_wages()
+
+    def _l10n_pe_set_wages(self):
+        employer = self.env.ref('al_hr_pe.APOR_EMP', raise_if_not_found=False)
+        for slip in self.filtered(
+                lambda slip: slip.struct_id.country_id.code == 'PE'):
+            totals = defaultdict(float)
+            for line in slip.line_ids:
+                totals[line.code] += line.total
+            vals = {}
+            for field, codes in self._L10N_PE_WAGE_CODES.items():
+                code = next((code for code in codes if code in totals), None)
+                if code:
+                    vals[field] = totals[code]
+            if not slip.struct_id.rule_ids.filtered(
+                    'appears_on_employee_cost_dashboard') and 'gross_wage' in vals:
+                vals['employer_cost'] = vals['gross_wage'] + sum(
+                    line.total for line in slip.line_ids
+                    if employer and line.category_id == employer)
+            if vals:
+                slip.write(vals)
+
+    def _get_worked_day_lines_values(self, domain=None):
+        res = super()._get_worked_day_lines_values(domain=domain)
+        if self.struct_id.country_id.code == 'PE':
+            self._l10n_pe_count_whole_days(res, domain=domain)
+        return res
+
+    def _l10n_pe_count_whole_days(self, lines, domain=None):
+        """Días por fecha y no por horas: el nativo divide las horas entre
+        la jornada media, así que el sábado de cinco horas contaba medio día.
+        Cada fecha vale un día, repartido entre sus conceptos según las horas
+        (media jornada de permiso = medio día)."""
+        groups = self.env['hr.work.entry']._read_group(
+            self.version_id._get_work_hours_domain(
+                self.date_from, self.date_to, domain=domain),
+            ['date:day', 'work_entry_type_id'], ['duration:sum'])
+        by_date = defaultdict(list)
+        for day, entry_type, hours in groups:
+            if entry_type and hours and not entry_type.is_extra_hours:
+                by_date[day].append((entry_type.id, hours))
+        days = defaultdict(float)
+        for entries in by_date.values():
+            total = sum(hours for _type, hours in entries)
+            for type_id, hours in entries:
+                days[type_id] += hours / total
+        for vals in lines:
+            if vals.get('work_entry_type_id') in days:
+                vals['number_of_days'] = round(days[vals['work_entry_type_id']], 2)
+
     def _get_worked_day_lines(self, domain=None, check_out_of_version=True):
         """Las fórmulas PE acceden por código (``worked_days['FAL']``…)
         y esperan que TODOS los conceptos peruanos tengan línea aunque

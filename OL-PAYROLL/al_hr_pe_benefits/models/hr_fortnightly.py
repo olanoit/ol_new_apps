@@ -39,7 +39,7 @@ from odoo.exceptions import UserError
 
 from odoo.addons.al_hr_pe.tools import custom_round
 
-from .hr_benefits_engine import notify_success
+from .hr_benefits_engine import ensure_slips_open, notify_success
 
 
 class HrFortnightly(models.Model):
@@ -171,6 +171,8 @@ class HrFortnightly(models.Model):
         param = self.env['hr.main.parameter'].get_main_parameter(
             self.company_id)
         self._check_configuration(param)
+        ensure_slips_open(self.payslip_run_id.slip_ids.filtered(
+            lambda slip: slip.employee_id in self.slip_ids.employee_id))
         self.set_amounts(self.slip_ids, self.payslip_run_id, param)
         self.state = 'exported'
         self.slip_ids.filtered(
@@ -329,6 +331,7 @@ class HrPayslip(models.Model):
     def import_advance_quin(self):
         """Vuelca a la boleta quincenal los adelantos ``not payed`` de
         tipo quincena del rango y los marca ``paid out``."""
+        ensure_slips_open(self)
         log = ''
         for slip in self:
             param = self.env['hr.main.parameter'].get_main_parameter(
@@ -363,6 +366,7 @@ class HrPayslip(models.Model):
     def import_loan_quin(self):
         """Vuelca a la boleta quincenal las cuotas ``not payed`` de
         préstamos de tipo quincena del rango y las marca ``paid out``."""
+        ensure_slips_open(self)
         log = ''
         for slip in self:
             param = self.env['hr.main.parameter'].get_main_parameter(

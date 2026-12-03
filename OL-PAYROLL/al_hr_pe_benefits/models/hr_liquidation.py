@@ -36,7 +36,7 @@ from odoo.addons.al_hr_pe.models.display_name import pe_join
 
 from odoo.addons.al_hr_pe.tools import custom_round
 from .hr_benefits_engine import (
-    ensure_draft, ensure_line_draft, notify_success)
+    ensure_draft, ensure_line_draft, ensure_slips_open, notify_success)
 from .hr_benefits_engine import compute_locked
 
 
@@ -216,6 +216,12 @@ class HrLiquidation(models.Model):
             self.company_id)
         param.check_liquidation_values()
         lot = self.payslip_run_id
+        employees = (self.gratification_line_ids.employee_id
+                     | self.cts_line_ids.employee_id
+                     | self.vacation_line_ids.employee_id
+                     | self.liq_ext_concept_ids.employee_id)
+        ensure_slips_open(lot.slip_ids.filtered(
+            lambda slip: slip.employee_id in employees))
 
         def employee_slip(employee):
             return lot.slip_ids.filtered(

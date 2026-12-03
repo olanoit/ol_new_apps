@@ -12,3 +12,4 @@ from . import test_payroll_form_pages
 from . import test_main_parameter_settings
 from . import test_state_readonly
 from . import test_dashboard_note
+from . import test_payslip_totals

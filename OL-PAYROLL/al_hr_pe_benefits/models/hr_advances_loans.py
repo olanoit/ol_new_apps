@@ -33,7 +33,7 @@ from odoo.addons.al_hr_pe.models.display_name import pe_join
 from odoo.exceptions import UserError
 
 from odoo.addons.al_hr_pe.tools import custom_round
-from .hr_benefits_engine import notify_success
+from .hr_benefits_engine import ensure_slips_open, notify_success
 
 SPECIAL_ADVANCE_FIELDS = ('grat_advance_id', 'cts_advance_id',
                           'liqui_advance_id', 'vaca_advance_id',
@@ -291,6 +291,7 @@ class HrPayslip(models.Model):
         especiales (BBSS + quincena); esos importes ya pagados en el
         periodo se suman como regularización (paridad v18). Marca los
         adelantos importados como ``paid out``."""
+        ensure_slips_open(self)
         log = ''
         for slip in self:
             param = self.env['hr.main.parameter'].get_main_parameter(
@@ -351,6 +352,7 @@ class HrPayslip(models.Model):
     def import_loans(self):
         """Análogo a :meth:`import_advances` para cuotas de préstamo
         (`hr.loan.line`) con vencimiento en el rango de la boleta."""
+        ensure_slips_open(self)
         log = ''
         for slip in self:
             param = self.env['hr.main.parameter'].get_main_parameter(

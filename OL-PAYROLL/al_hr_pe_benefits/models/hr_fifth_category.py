@@ -35,7 +35,7 @@ from odoo.addons.al_hr_pe.models.display_name import pe_join
 from odoo.exceptions import UserError
 
 from odoo.addons.al_hr_pe.tools import custom_round
-from .hr_benefits_engine import notify_success
+from .hr_benefits_engine import ensure_slips_open, notify_success
 from .hr_benefits_engine import compute_locked
 
 
@@ -291,6 +291,7 @@ class HrFifthCategory(models.Model):
             self.company_id)
         param.check_fifth_values()
         input_type = param.fifth_category_input_id
+        ensure_slips_open(self.line_ids.slip_id)
         for line in self.line_ids:
             slip = line.slip_id
             amount = custom_round(line.monthly_ret + line.ext_ret, 2)

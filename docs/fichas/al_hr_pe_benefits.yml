@@ -803,6 +803,10 @@ faq:
       en microempresa solo se provisionan vacaciones.
 
 novedades:
+  - version: '20261203.26'
+    fecha: 03/12/2026
+    cambios:
+      - "CTS, gratificaciones, vacaciones, utilidades, quincena, quinta, liquidación, adelantos, préstamos y subsidios solo se vuelcan a boletas en borrador. Antes cambiaban el importe de una boleta validada sin recalcularla y quedaban como exportados."
   - version: '20261203.25'
     fecha: 03/12/2026
     cambios:

@@ -1,0 +1,99 @@
+# -*- coding: utf-8 -*-
+"""Importes nativos del recibo peruano y días contados por fecha."""
+import importlib.util
+from datetime import date
+
+from odoo.tests import tagged
+from odoo.tools import file_path
+
+from .test_fase2_engine import TestFase2Engine
+
+
+@tagged('post_install', '-at_install')
+class TestPayslipTotals(TestFase2Engine):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.calendar = cls.env['resource.calendar'].create({
+            'name': 'Lunes a sábado', 'company_id': cls.company.id, 'tz': 'America/Lima',
+            'attendance_ids': [(5, 0, 0)] + [(0, 0, {
+                'name': 'Turno', 'dayofweek': str(day), 'hour_from': hour_from,
+                'hour_to': hour_to, 'day_period': period})
+                for day in range(6)
+                for hour_from, hour_to, period in (
+                    [(8, 13, 'morning'), (14, 17, 'afternoon')] if day < 5
+                    else [(8, 13, 'morning')])],
+        })
+
+    def _totals(self, slip):
+        return {line.code: line.total for line in slip.line_ids}
+
+    def _days(self, slip):
+        return {line.code: line.number_of_days for line in slip.worked_days_line_ids}
+
+    def test_native_amounts(self):
+        slip = self._compute_slip()
+        totals = self._totals(slip)
+        self.assertGreater(slip.net_wage, 0)
+        self.assertAlmostEqual(slip.basic_wage, totals['BAS'], 2)
+        self.assertAlmostEqual(slip.gross_wage, totals['TINGR'], 2)
+        self.assertAlmostEqual(slip.net_wage, totals['NETO'], 2)
+        self.assertAlmostEqual(slip.employer_cost, totals['TINGR'] + totals['ESSALUD'], 2)
+
+    def test_native_amounts_follow_the_recompute(self):
+        slip = self._compute_slip()
+        before = slip.net_wage
+        self.employee.version_id.wage = 4000.0
+        slip.compute_sheet()
+        self.assertGreater(slip.net_wage, before)
+        self.assertAlmostEqual(slip.net_wage, self._totals(slip)['NETO'], 2)
+
+    def test_migration_fills_validated_slips(self):
+        slip = self._compute_slip()
+        slip.action_payslip_done()
+        net = slip.net_wage
+        self.env.flush_all()
+        self.env.cr.execute(
+            'UPDATE hr_payslip SET net_wage = 0, gross_wage = 0 WHERE id = %s', [slip.id])
+        self.env.invalidate_all()
+        path = file_path('al_hr_pe/migrations/19.0.20261203.40/post-migrate.py')
+        spec = importlib.util.spec_from_file_location('post_migrate_40', path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        module.migrate(self.env.cr, '19.0.20261203.39')
+        self.env.invalidate_all()
+        self.assertAlmostEqual(slip.net_wage, net, 2)
+        self.assertEqual(slip.state, 'validated')
+
+    def test_short_saturday_is_a_whole_day(self):
+        self.employee.version_id.resource_calendar_id = self.calendar
+        slip = self._compute_slip()
+        days = self._days(slip)
+        # Marzo de 2026: 22 días de lunes a viernes y 4 sábados.
+        self.assertEqual(days['DLAB'], 26)
+        self.assertEqual(days['DOM'], 5)
+        dlab = slip.worked_days_line_ids.filtered(lambda line: line.code == 'DLAB')
+        self.assertEqual(dlab.number_of_hours, 22 * 8 + 4 * 5)
+        self.assertAlmostEqual(self._totals(slip)['BAS'], 3000.0, 2)
+
+    def test_half_day_is_split(self):
+        self.employee.version_id.resource_calendar_id = self.calendar
+        self.employee.generate_work_entries(date(2026, 3, 1), date(2026, 3, 31))
+        entry = self.env['hr.work.entry'].search([
+            ('employee_id', '=', self.employee.id), ('date', '=', date(2026, 3, 10))])
+        self.assertEqual(sum(entry.mapped('duration')), 8)
+        entry[:1].duration = 4
+        entry[1:].unlink()
+        entry[:1].copy({'duration': 4, 'work_entry_type_id': self.env.ref('al_hr_pe.wd_FAL').id})
+        days = self._days(self._compute_slip())
+        self.assertEqual(days['FAL'], 0.5)
+        self.assertEqual(days['DLAB'], 25.5)
+        self.assertEqual(days['DOM'], 5)
+
+
+# La clase base se importa solo para heredar: sus pruebas ya corren aparte.
+for _name in [name for name in dir(TestFase2Engine) if name.startswith('test_')]:
+    if _name not in TestPayslipTotals.__dict__:
+        setattr(TestPayslipTotals, _name, None)
+del TestFase2Engine

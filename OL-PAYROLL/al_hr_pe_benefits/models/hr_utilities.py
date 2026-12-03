@@ -31,7 +31,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 from odoo.addons.al_hr_pe.tools import custom_round
-from .hr_benefits_engine import notify_success
+from .hr_benefits_engine import ensure_slips_open, notify_success
 from .hr_benefits_engine import compute_locked
 
 
@@ -190,6 +190,8 @@ class HrUtilities(models.Model):
         param = self.env['hr.main.parameter'].get_main_parameter(
             self.company_id)
         self._check_configuration(param)
+        ensure_slips_open(self.payslip_run_id.slip_ids.filtered(
+            lambda slip: slip.employee_id in self.utilities_line_ids.employee_id))
         input_utilities = getattr(param, 'hr_input_for_results')
         for line in self.utilities_line_ids:
             slip = self.payslip_run_id.slip_ids.filtered(

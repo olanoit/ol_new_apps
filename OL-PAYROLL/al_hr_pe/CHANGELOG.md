@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261203.40 — 03/12/2026
+
+- Básico, bruto, neto y costo del empleador salen en la lista de recibos, los lotes y los análisis nativos; antes quedaban en cero porque Odoo busca otros códigos de regla. Los recibos ya calculados se completan al actualizar.
+- Los días se cuentan por fecha: un sábado de jornada corta vale un día laborado, no medio; media jornada de permiso sigue valiendo medio día.
+
 ## 20261203.39 — 03/12/2026
 
 - Parámetros principales: la asignación familiar a una fecha sale de la tabla «RMV»; el valor del parámetro queda solo como respaldo.

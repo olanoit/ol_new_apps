@@ -41,7 +41,7 @@ from odoo.addons.al_hr_pe.models.display_name import pe_join, pe_range
 from odoo.exceptions import UserError
 
 from odoo.addons.al_hr_pe.tools import custom_round
-from .hr_benefits_engine import notify_success
+from .hr_benefits_engine import ensure_slips_open, notify_success
 from .hr_benefits_engine import compute_locked
 
 ILLNESS_SUSPENSION_CODE = '21'    # T21-21: enfermedad
@@ -615,6 +615,7 @@ class HrPayslip(models.Model):
     def import_subsidies(self):
         """Vuelca los subsidios ``not payed`` del periodo de la boleta a
         los inputs de maternidad/enfermedad y los marca ``paid out``."""
+        ensure_slips_open(self)
         log = ''
         for slip in self:
             param = self.env['hr.main.parameter'].get_main_parameter(

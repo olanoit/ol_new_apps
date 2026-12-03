@@ -168,6 +168,7 @@ class TestAuditFixesB(BenefitsCaseBase):
         self.assertAlmostEqual(line.ext_ret, round(tax_ext - tax, 2),
                                places=2)
         self.assertGreater(line.ext_ret, 0.0)
+        june.action_payslip_draft()
         fifth.action_export_to_payslips()
         exported = june.input_line_ids.filtered(
             lambda inp: inp.input_type_id == quinta_input)
@@ -372,7 +373,9 @@ class TestAuditFixesB(BenefitsCaseBase):
             'amount': 200.0,
             'discount_date': date(2026, 6, 15),
         })
-        self._slip(2026, 6).import_advances()
+        slip = self._slip(2026, 6)
+        slip.action_payslip_draft()
+        slip.import_advances()
         self.assertEqual(advance.state, 'not payed')
 
     def test_adelantos_reimportados_se_suman(self):
@@ -387,6 +390,7 @@ class TestAuditFixesB(BenefitsCaseBase):
             'name': 'Adelanto', 'company_id': self.company.id,
             'input_id': input_type.id})
         slip = self._slip(2026, 6)
+        slip.action_payslip_draft()
 
         def advance(amount):
             return self.env['hr.advance'].create({
