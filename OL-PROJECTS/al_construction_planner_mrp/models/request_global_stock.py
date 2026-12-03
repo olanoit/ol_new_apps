@@ -131,7 +131,9 @@ class StockRule(models.Model):
             procurement.values.get('production_group_id') or False)
         request_sudo = group_sudo.production_ids.construction_mrp_request_id
         warehouse = request_sudo.global_cut_id.picking_type_id.warehouse_id
+        # El tránsito también puede colgar de la planta de corte: ahí manda la ruta.
         return bool(request_sudo.cut_by_piece and warehouse
+                    and procurement.location_id.usage == 'internal'
                     and procurement.location_id.warehouse_id == warehouse
                     and self._construction_supply_from_global(procurement))
 

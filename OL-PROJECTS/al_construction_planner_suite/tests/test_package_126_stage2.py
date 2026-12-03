@@ -597,7 +597,8 @@ class TestPackage126Flow(Package126Flow):
             self.skipTest('sin al_mrp_piece_costing')
         self._setup_breakdown()
         self.wh_cut.manu_type_id.piece_costing_default = True
-        categ = self.package_categ.copy({'name': 'Piezas (test)'})
+        # Categoría sin rutas: la pieza toma las de su paquete.
+        categ = self.package_categ.copy({'name': 'Piezas (test)', 'route_ids': False})
         self.company.construction_breakdown_categ_id = categ
         self._apply_breakdown()
         pieces = self.request.piece_ids.piece_product_id
@@ -617,6 +618,9 @@ class TestPackage126Flow(Package126Flow):
         total = sum(cut.move_raw_ids.mapped('value')) + sum(
             wo._cal_cost() for wo in cut.workorder_ids)
         self.assertAlmostEqual(sum(self.request.unit_ids.mapped('cost')), total, 1)
+        chain = self.request._levels(self.request._piece_moves(
+            self.request._assembly_orders()[:1])[:1])
+        self.assertEqual(len(chain), 3, 'salida, recepción y entrega a producción')
         self._dispatch(site=False)
         self._arrive()
         self._assemble_all()
