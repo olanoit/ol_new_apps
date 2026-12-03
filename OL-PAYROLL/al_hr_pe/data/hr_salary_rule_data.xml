@@ -865,12 +865,12 @@ result = BAS_M+AF+TOT_EXT+BONR+COMP_VAC+VAC+VATRU+COMI
 if version.l10n_pe_labor_regime != 'practicante':
     if version.social_insurance_id.name == 'EPS':
         # base mínima: la RMV (D.S. 009-97-SA, art. 6), también con EPS
-        result = max(AESSALUD, payslip.rmv) * version.social_insurance_id.percent/100
+        result = max(AESSALUD, payslip._l10n_pe_health_min_base()) * version.social_insurance_id.percent/100
     else:
-        if AESSALUD > payslip.rmv:
+        if AESSALUD > payslip._l10n_pe_health_min_base():
             result = AESSALUD * 0.09
         else:
-            result = payslip.rmv * 0.09
+            result = payslip._l10n_pe_health_min_base() * 0.09
 else:
     result = 0
             </field>
@@ -887,7 +887,7 @@ else:
             <field name="amount_python_compute">
 if version.social_insurance_id.name == 'EPS':
     # base mínima: la RMV (D.S. 009-97-SA, art. 6)
-    result = max(AESSALUD, payslip.rmv) * 0.0225
+    result = max(AESSALUD, payslip._l10n_pe_health_min_base()) * 0.0225
 else:
     result = 0
             </field>

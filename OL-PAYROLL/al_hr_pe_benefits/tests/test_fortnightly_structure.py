@@ -74,3 +74,27 @@ class TestFortnightlyStructure(BenefitsCaseBase):
         advance = monthly.input_line_ids.filtered(
             lambda i: i.input_type_id == self.param.fortnightly_input_id)
         self.assertAlmostEqual(sum(advance.mapped('amount')), self.wage * 0.5)
+
+    def test_percentage_prorated_by_contract(self):
+        """Ingreso el 11/03: 5 de los 15 días de la quincena."""
+        self.param.write({'fortnightly_type': 'percentage', 'tasa': 0.5,
+                          'compute_afiliacion': False})
+        self.employee.version_id.contract_date_start = date(2026, 3, 11)
+        fortnightly = self._fortnightly()
+        fortnightly.action_generate_payslips()
+        slip = fortnightly.slip_ids.filtered(
+            lambda s: s.employee_id == self.employee)
+        self.assertAlmostEqual(
+            self._line(slip, 'NETO_AQ'), self.wage * 0.5 * 5 / 15, places=2)
+
+    def test_percentage_prorated_on_termination(self):
+        """Cese el 05/03: 5 de los 15 días de la quincena."""
+        self.param.write({'fortnightly_type': 'percentage', 'tasa': 0.5,
+                          'compute_afiliacion': False})
+        self.employee.version_id.contract_date_end = date(2026, 3, 5)
+        fortnightly = self._fortnightly()
+        fortnightly.action_generate_payslips()
+        slip = fortnightly.slip_ids.filtered(
+            lambda s: s.employee_id == self.employee)
+        self.assertAlmostEqual(
+            self._line(slip, 'NETO_AQ'), self.wage * 0.5 * 5 / 15, places=2)

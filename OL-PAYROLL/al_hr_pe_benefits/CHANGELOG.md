@@ -7,6 +7,14 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_benefits.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261203.28 — 03/12/2026
+
+- Subsidios: los 20 días del empleador suman los descansos anteriores del mismo mes (códigos 20 y 21).
+- Subsidios: el promedio es el de los 12 meses previos al inicio real del descanso, aunque cruce de mes.
+- Subsidios: importar por segunda vez ya no pisa el primer importe, y avisa si la boleta no tiene los días subsidiados.
+- Subsidios: la regla de otros ingresos es opcional.
+- Quincena: el porcentaje se prorratea si el trabajador ingresa o cesa dentro de la quincena.
+
 ## 20261203.27 — 03/12/2026
 
 - Vacaciones: al exportar, la boleta recibe la parte de asignación familiar incluida en el goce, para no pagarla dos veces.

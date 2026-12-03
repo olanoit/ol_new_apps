@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261203.43'
+    fecha: 03/12/2026
+    cambios:
+      - "EsSalud y EPS: la base mínima es proporcional a los días no subsidiados del mes; con el mes completo subsidiado no hay aporte."
   - version: '20261203.42'
     fecha: 03/12/2026
     cambios:

@@ -99,6 +99,11 @@ L10N_PE_AUDIT_RULES['salary_rule_EPS225'] = (
     "if version.social_insurance_id.name == 'EPS':\n    # base mínima: la RMV (D.S. 009-97-SA, art. 6)\n"
     "    result = max(AESSALUD, payslip.rmv) * 0.0225\nelse:\n    result = 0",
 )
+# La base mínima es proporcional a los días no subsidiados del mes
+# (D.S. 009-97-SA, art. 33; Informe 008-2022-SUNAT/7T0000).
+for _xmlid in ('salary_rule_ESSALUD', 'salary_rule_EPS225'):
+    _chain(_xmlid, lambda code: code.replace(
+        'payslip.rmv', 'payslip._l10n_pe_health_min_base()'))
 # Sobretasa nocturna mínima (D.S. 007-2002-TR, art. 8): entra en el básico
 # del mes para que la tomen todas las bases afectas.
 L10N_PE_AUDIT_RULES['salary_rule_BAS_M'] = (

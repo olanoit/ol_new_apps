@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from calendar import monthrange
 from collections import defaultdict
 from datetime import timedelta
 from types import SimpleNamespace
@@ -119,6 +120,21 @@ class HrPayslip(models.Model):
                 p.date_start <= d_from and p.date_end >= d_to)
             slip.periodo_id = min(periods, key=lambda p: p.duration_days) \
                 if periods else False
+
+    def _l10n_pe_health_min_base(self):
+        """Base mínima de EsSalud: la RMV en proporción a los días no
+        subsidiados del mes (D.S. 009-97-SA, art. 33)."""
+        self.ensure_one()
+        subsidized = sum(self.worked_days_line_ids.filtered(
+            lambda line: line.code in ('SENF', 'SMAR')
+        ).mapped('number_of_days'))
+        if not subsidized or not self.date_to:
+            return self.rmv
+        month_days = monthrange(self.date_to.year, self.date_to.month)[1]
+        # El mes comercial se puede registrar con 30 días subsidiados.
+        if subsidized >= min(month_days, 30):
+            return 0.0
+        return self.rmv * (month_days - subsidized) / month_days
 
     @api.depends('version_id', 'company_id', 'date_from', 'date_to',
                  'version_id.membership_id', 'version_id.l10n_pe_commission_type',

@@ -287,7 +287,14 @@ class HrPayslip(models.Model):
                 lambda wd: wd.code in self.PAID_DAY_CODES
             ).mapped('number_of_days'))
             return min(days, 15.0) / 30.0
-        return param.tasa if param else 0.5
+        rate = param.tasa if param else 0.5
+        # Ingreso o cese dentro de la quincena: solo la parte con contrato.
+        start = max(filter(None, (
+            self.date_from, self.version_id.contract_date_start)))
+        end = min(filter(None, (
+            self.date_to, self.version_id.contract_date_end)))
+        total_days = (self.date_to - self.date_from).days + 1
+        return rate * max((end - start).days + 1, 0) / total_days
 
     def _l10n_pe_fortnightly_basic(self):
         self.ensure_one()

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261203.43 — 03/12/2026
+
+- EsSalud y EPS: la base mínima es proporcional a los días no subsidiados del mes; con el mes completo subsidiado no hay aporte.
+
 ## 20261203.42 — 03/12/2026
 
 - Asignación familiar: la parte que ya va dentro de las vacaciones liquidadas se descuenta de la del mes; antes se pagaba dos veces.

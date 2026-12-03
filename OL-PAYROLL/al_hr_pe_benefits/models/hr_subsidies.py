@@ -44,6 +44,7 @@ from odoo.addons.al_hr_pe.tools import custom_round
 from .hr_benefits_engine import ensure_slips_open, notify_success
 from .hr_benefits_engine import compute_locked
 
+EMPLOYER_ILLNESS_CODE = '20'      # T21-20: primeros 20 días
 ILLNESS_SUSPENSION_CODE = '21'    # T21-21: enfermedad
 MATERNITY_SUSPENSION_CODE = '22'  # T21-22: maternidad
 EMPLOYER_ILLNESS_DAYS = 20        # primeros 20 días a cargo del empleador
@@ -386,15 +387,15 @@ class HrSubsidies(models.Model):
             ('household_allowance_sr_id', 'R.S. asignación familiar'),
             ('commission_sr_ids', 'R.S. comisiones'),
             ('extra_hours_sr_id', 'R.S. sobretiempo'),
-            ('otros_sr_ids', 'R.S. otros ingresos'),
             ('lack_sr_ids', 'R.S. descuentos por inasistencias'),
             ('maternidad_input_id', 'Input maternidad'),
             ('enfermedad_input_id', 'Input enfermedad'),
         ])
 
     def _get_dmed_history(self):
-        """Días DMED por periodo en boletas BASE del año de la
-        contingencia (sustituye al SQL ``_get_sql_wd_dmed`` v18).
+        """Días de enfermedad del año previos a la contingencia, por
+        periodo (sustituye al SQL ``_get_sql_wd_dmed`` v18): DMED y SENF
+        de las boletas BASE y, en el propio mes, los descansos anteriores.
 
         Solo boletas cerradas y anteriores al mes de la contingencia: la
         del propio mes (o posteriores) puede traer el DMED de esta misma
@@ -414,20 +415,57 @@ class HrSubsidies(models.Model):
         history = []
         for slip in slips:
             days = sum(slip.worked_days_line_ids.filtered(
-                lambda line: line.work_entry_type_id.code == 'DMED'
+                lambda line: line.work_entry_type_id.code in ('DMED', 'SENF')
             ).mapped('number_of_days'))
             if days:
                 history.append((slip.periodo_id, days))
+        # La boleta del propio mes no se lee: los descansos anteriores de
+        # ese mes salen de sus suspensiones.
+        for rest in self._get_illness_suspensions([
+                ('date_from', '>=', self.date_start.replace(day=1)),
+                ('date_to', '<', self.date_start)]):
+            history.append((
+                rest.periodo_id, (rest.date_to - rest.date_from).days + 1))
         return history
+
+    def _get_illness_suspensions(self, domain):
+        self.ensure_one()
+        return self.env['hr.work.suspension'].search([
+            ('employee_id', '=', self.employee_id.id),
+            ('company_id', '=', self.company_id.id),
+            ('suspension_type_id.code', 'in',
+             (EMPLOYER_ILLNESS_CODE, ILLNESS_SUSPENSION_CODE)),
+        ] + domain)
+
+    def _get_contingency_start(self):
+        """Inicio real de la contingencia: las ausencias se parten por mes
+        (y en 20/21), así que se retrocede por las suspensiones contiguas.
+        El promedio es el de los 12 meses previos a ese inicio."""
+        self.ensure_one()
+        codes = (MATERNITY_SUSPENSION_CODE,) if self.type == 'maternity' \
+            else (EMPLOYER_ILLNESS_CODE, ILLNESS_SUSPENSION_CODE)
+        start = self.date_start
+        while True:
+            previous = self.env['hr.work.suspension'].search([
+                ('employee_id', '=', self.employee_id.id),
+                ('company_id', '=', self.company_id.id),
+                ('suspension_type_id.code', 'in', codes),
+                ('date_to', '=', start - relativedelta(days=1)),
+                ('date_from', '<', start),
+            ], order='date_from', limit=1)
+            if not previous:
+                return start
+            start = previous.date_from
 
     def _get_salary_history(self, param):
         """Histórico BASE de los 12 meses cerrados previos, agrupado por
         periodo (sustituye al SQL ``_get_sql_salary`` v18)."""
         self.ensure_one()
         base_struct = self.env.ref('al_hr_pe.base_structure')
-        start_ref = self.date_start - relativedelta(months=12)
+        contingency_start = self._get_contingency_start()
+        start_ref = contingency_start - relativedelta(months=12)
         date_from = date(start_ref.year, start_ref.month, 1)
-        end_ref = self.date_start - relativedelta(months=1)
+        end_ref = contingency_start - relativedelta(months=1)
         date_to = date(end_ref.year, end_ref.month, calendar.monthrange(
             end_ref.year, end_ref.month)[1])
         slips = self.env['hr.payslip'].search([
@@ -616,7 +654,7 @@ class HrPayslip(models.Model):
         """Vuelca los subsidios ``not payed`` del periodo de la boleta a
         los inputs de maternidad/enfermedad y los marca ``paid out``."""
         ensure_slips_open(self)
-        log = ''
+        log = warnings = ''
         for slip in self:
             param = self.env['hr.main.parameter'].get_main_parameter(
                 slip.company_id)
@@ -633,17 +671,51 @@ class HrPayslip(models.Model):
             ])
             if not pending:
                 continue
-            for subsidy_type, input_field in (
-                    ('maternity', 'maternidad_input_id'),
-                    ('illness', 'enfermedad_input_id')):
-                lines = pending.filtered(
+            # Con TODO lo del periodo, también lo importado antes: una
+            # segunda importación pisaba el importe de la primera.
+            imported = self.env['hr.subsidies.periodo'].search([
+                ('periodo_id', '=', periodo.id),
+                ('employee_id', '=', slip.employee_id.id),
+                ('company_id', '=', slip.company_id.id),
+                ('validation', '=', 'paid out'),
+            ])
+            for subsidy_type, input_field, day_code in (
+                    ('maternity', 'maternidad_input_id', 'SMAR'),
+                    ('illness', 'enfermedad_input_id', 'SENF')):
+                if subsidy_type not in pending.subsidies_id.mapped('type'):
+                    continue
+                lines = (pending | imported).filtered(
                     lambda p: p.subsidies_id.type == subsidy_type)
+                slip_days = sum(slip.worked_days_line_ids.filtered(
+                    lambda wd: wd.code == day_code).mapped('number_of_days'))
+                subsidy_days = sum(lines.mapped('days'))
+                if slip_days < subsidy_days:
+                    warnings += self.env._(
+                        '%(employee)s: %(days)d días subsidiados, pero la '
+                        'boleta tiene %(slip_days)d días %(code)s. Los demás '
+                        'se pagarían dos veces si siguen como descanso '
+                        'médico o laborados.\n',
+                        employee=slip.employee_id.display_name,
+                        days=subsidy_days, slip_days=slip_days,
+                        code=day_code)
                 if lines:
                     slip._set_pe_input_amount(
                         getattr(param, input_field),
                         sum(lines.mapped('total_sub')))
             pending.turn_paid_out()
             log += '%s\n' % slip.employee_id.display_name
+        if warnings:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'type': 'warning',
+                    'sticky': True,
+                    'message': self.env._(
+                        'Se importaron los subsidios, pero revise los días '
+                        'de estas boletas:\n%(log)s', log=warnings),
+                },
+            }
         if log:
             return notify_success(self.env._(
                 'Se importaron los subsidios de los siguientes '
