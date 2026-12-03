@@ -373,6 +373,7 @@ class HrPayslip(models.Model):
             if not self.date_from <= day <= self.date_to:
                 continue
             by_date[day][entry_type.id] += hours
+        self._l10n_pe_fill_suspension_rest_days(by_date)
         days = defaultdict(float)
         for entries in by_date.values():
             total = sum(entries.values())
@@ -389,6 +390,76 @@ class HrPayslip(models.Model):
                 if hours_by_type[type_id] else 1.0
             vals['number_of_days'] = round(days[type_id] * share, 2)
 
+    def _l10n_pe_fill_suspension_rest_days(self, by_date):
+        """La suspensión (vacaciones, descanso médico…) corre en días
+        calendario: el descanso semanal o feriado que cae dentro es un día de
+        la ausencia, no un descanso pagado aparte. ``by_date``: fecha ->
+        {tipo: horas}."""
+        if not (self.date_from and self.date_to):
+            return
+        WorkEntryType = self.env['hr.work.entry.type']
+        dom = self.env.ref('al_hr_pe.wd_DOM', raise_if_not_found=False)
+        dom_id = dom.id if dom else False
+        suspensions = self.env['hr.work.suspension'].search([
+            ('employee_id', '=', self.employee_id.id),
+            ('company_id', '=', self.company_id.id),
+            ('date_from', '<=', self.date_to),
+            ('date_to', '>=', self.date_from),
+        ])
+        for suspension in suspensions:
+            start = max(suspension.date_from, self.date_from)
+            stop = min(suspension.date_to, self.date_to)
+            dates = [start + timedelta(days=n)
+                     for n in range((stop - start).days + 1)]
+            hours_by_type = defaultdict(float)
+            for day in dates:
+                for type_id, hours in by_date.get(day, {}).items():
+                    if type_id != dom_id and WorkEntryType.browse(type_id).is_leave:
+                        hours_by_type[type_id] += hours
+            if not hours_by_type:
+                # Sin entradas de ausencia no se sabe a qué concepto va.
+                continue
+            leave_type_id = max(hours_by_type, key=hours_by_type.get)
+            for day in dates:
+                if all(type_id == dom_id for type_id in by_date.get(day, {})):
+                    by_date[day] = {leave_type_id: 1.0}
+
+    def _l10n_pe_set_out_of_contract_days(self, lines, versions):
+        """Días calendario fuera del contrato. El nativo los cuenta con la
+        jornada media y solo los laborables, así que el resto pasaba a
+        descanso pagado y el básico del ingreso o cese salía de más."""
+        if not (self.date_from and self.date_to):
+            return
+        out_type = self.env['hr.work.entry.type'].search([
+            ('code', '=', '000.00'),
+            ('country_id', '=', self.struct_id.country_id.id),
+        ], limit=1) or self.env.ref(
+            'hr_work_entry.generic_hr_work_entry_type_out_of_contract',
+            raise_if_not_found=False)
+        if not out_type:
+            return
+        period_days = (self.date_to - self.date_from).days + 1
+        contracted = versions.filtered('contract_date_start').sorted('date_version')
+        if not contracted:
+            out_days = period_days
+        else:
+            start = max(contracted[0].date_start or self.date_from, self.date_from)
+            stop = min(contracted[-1].date_end or self.date_to, self.date_to)
+            out_days = period_days - max(0, (stop - start).days + 1)
+        out_lines = [vals for vals in lines if vals.get('work_entry_type_id') == out_type.id]
+        if out_lines:
+            out_lines[0]['number_of_days'] = out_days
+            for vals in out_lines[1:]:
+                vals['number_of_days'] = 0.0
+        elif out_days:
+            lines.append({
+                'version_id': (contracted or versions)[-1:].id,
+                'sequence': out_type.sequence,
+                'work_entry_type_id': out_type.id,
+                'number_of_days': out_days,
+                'number_of_hours': 0.0,
+            })
+
     def _get_worked_day_lines(self, versions, work_entries_vals, check_out_of_version=True):
         """Las fórmulas PE acceden por código (``worked_days['FAL']``…)
         y esperan que TODOS los conceptos peruanos tengan línea aunque
@@ -398,6 +469,8 @@ class HrPayslip(models.Model):
             versions, work_entries_vals, check_out_of_version=check_out_of_version)
         if self.struct_id.country_id.code != 'PE':
             return res
+        if check_out_of_version:
+            self._l10n_pe_set_out_of_contract_days(res, versions)
         # La asistencia nativa (calendario) se remapea al concepto PE
         # DLAB: v18 pisaba el código del tipo nativo, aquí se sustituye
         # solo en la boleta peruana sin tocar datos de otros países.
