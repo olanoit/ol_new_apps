@@ -7,6 +7,8 @@ class ResConfigSettings(models.TransientModel):
 
     l10n_pe_payroll_move_journal_id = fields.Many2one(
         related='company_id.l10n_pe_main_parameter_id.move_journal_id', readonly=False)
+    l10n_pe_payroll_move_batch_only = fields.Boolean(
+        related='company_id.l10n_pe_main_parameter_id.move_batch_only', readonly=False)
     l10n_pe_payroll_move_partner_id = fields.Many2one(
         related='company_id.l10n_pe_main_parameter_id.move_partner_id', readonly=False)
     l10n_pe_payroll_detail_analytic = fields.Boolean(

@@ -21,6 +21,10 @@
                                 <field name="l10n_pe_payroll_move_partner_id" options="{'no_create': True}"/>
                             </div>
                             <div class="mt8">
+                                <field name="l10n_pe_payroll_move_batch_only"/>
+                                <label for="l10n_pe_payroll_move_batch_only" string="Contabilizar solo por lote" class="o_light_label"/>
+                            </div>
+                            <div>
                                 <field name="l10n_pe_payroll_detail_analytic"/>
                                 <label for="l10n_pe_payroll_detail_analytic" string="Con distribución analítica" class="o_light_label"/>
                             </div>

@@ -31,6 +31,13 @@ class HrMainParameter(models.Model):
              'planilla. El flujo nativo por boleta usa el diario de la '
              'estructura salarial; este diario solo aplica al asiento '
              'de lote peruano.')
+    move_batch_only = fields.Boolean(
+        string='Contabilizar solo por lote', default=False,
+        help='La planilla se contabiliza únicamente con el asiento del lote: '
+             'validar boletas de estructuras peruanas no genera el asiento estándar de Odoo. Las '
+             'estructuras salariales peruanas sin diario de salarios reciben '
+             'el de este asiento. Al desactivarlo, validar boletas vuelve a '
+             'generar el asiento estándar si la estructura tiene diario.')
     move_partner_id = fields.Many2one(
         'res.partner', string='Partner para planillas',
         check_company=True,
@@ -61,6 +68,35 @@ class HrMainParameter(models.Model):
              'cuenta de crédito de la regla, con una línea por AFP. '
              'En v18 eran los códigos fijos COMFI, COMMIX, SEGI y '
              'A_JUB.')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        params = super().create(vals_list)
+        params._l10n_pe_sync_structure_journal()
+        return params
+
+    def write(self, vals):
+        res = super().write(vals)
+        if {'move_batch_only', 'move_journal_id'} & vals.keys():
+            self._l10n_pe_sync_structure_journal()
+        return res
+
+    def _l10n_pe_sync_structure_journal(self):
+        """Pone el diario del lote en las estructuras peruanas sin diario.
+
+        Sin él, cada boleta avisa «diario no configurado en la estructura».
+        Solo con «Contabilizar solo por lote»: en otro caso, poner el diario
+        activaría el asiento estándar al validar. No pisa uno ya elegido.
+        """
+        # sudo: el diario de la estructura es un dato contable y lo puede
+        # disparar el gestor de nómina al guardar los parámetros.
+        structures_sudo = self.env['hr.payroll.structure'].sudo().with_context(
+            active_test=False).search([('country_id.code', '=', 'PE')])
+        for param in self.filtered(
+                lambda p: p.move_batch_only and p.move_journal_id):
+            structures_sudo.with_company(param.company_id).filtered(
+                lambda struct: not struct.journal_id
+            ).journal_id = param.move_journal_id
 
     @api.model
     def check_rounding_difference(self, difference, line_count):

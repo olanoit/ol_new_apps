@@ -65,9 +65,11 @@ cálculo de los beneficios, los [beneficios sociales](benefits.md).
 ![Ajustes de contabilidad de planillas](accounting/payroll-accounting-settings.png)
 
 !!! warning "Importante"
-    Con el asiento por lote, deje **sin diario** la estructura salarial. Si la
-    nómina nativa ya contabilizó las boletas una por una, el asiento por lote
-    se bloquea para no duplicar el gasto.
+    Con el asiento por lote, active **Contabilizar solo por lote** en Ajustes:
+    validar boletas deja de generar el asiento estándar y las estructuras
+    salariales sin diario reciben el de este asiento. Sin esa opción, una
+    estructura con diario contabiliza las boletas al validarlas y el asiento
+    por lote se bloquea para no duplicar el gasto.
 
 Con varias compañías, cada asiento usa las cuentas de la compañía del
 documento: configure cada compañía con ella activa.

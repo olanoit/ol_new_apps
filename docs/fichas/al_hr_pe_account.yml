@@ -589,6 +589,10 @@ faq:
       liquidación no la pierda.
 
 novedades:
+  - version: '20261203.16'
+    fecha: 03/12/2026
+    cambios:
+      - "«Contabilizar solo por lote» (Ajustes ▸ Nómina): pone el diario del asiento en las estructuras salariales peruanas, con lo que desaparece el aviso de diario sin configurar en las boletas, y evita el asiento estándar al validar. Se activa solo donde ya se contabilizaba así."
   - version: '20261104.15'
     fecha: 04/11/2026
     cambios:
