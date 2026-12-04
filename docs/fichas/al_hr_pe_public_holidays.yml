@@ -323,6 +323,10 @@ faq:
       después de instalar el módulo.
 
 novedades:
+  - version: '20261204.13'
+    fecha: 04/12/2026
+    cambios:
+      - "Al aplicar, se respeta el feriado cargado a mano ese día (antes la actualización fallaba porque Odoo no admite dos que se traslapen). Al instalar o actualizar, un feriado que falla por otra configuración se registra en el log y no detiene la actualización."
   - version: '20261204.12'
     fecha: 04/12/2026
     cambios:
