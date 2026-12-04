@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_benefits.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261204.30 — 04/12/2026
+
+- Provisiones: si no se elige la gratificación, la provisión propone la última pagada hasta el fin del lote, para que el sexto de la gratificación entre en la CTS (antes valía 0 sin aviso).
+
 ## 20261204.29 — 04/12/2026
 
 - Liquidación de cese: propone las vacaciones devengadas de los años completos no gozados (descuenta lo gozado y lo vendido, del año más antiguo primero) y la indemnización del art. 23 cuando ya venció el plazo para gozarlas. Solo cuenta los años con boletas en el sistema; los anteriores se siguen capturando a mano.

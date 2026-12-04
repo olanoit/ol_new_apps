@@ -103,6 +103,14 @@ class HrProvisiones(models.Model):
         param = self.env['hr.main.parameter'].get_main_parameter(
             self.company_id)
         lot = self.payslip_run_id
+        if not self.gratificacion_id:
+            # Sin gratificación elegida el sexto de la CTS valdría 0: se
+            # propone la última pagada hasta el fin del lote (en
+            # noviembre, Fiestas Patrias; en diciembre, Navidad).
+            self.gratificacion_id = self.env['hr.gratification'].search([
+                ('company_id', '=', self.company_id.id),
+                ('deposit_date', '<=', lot.date_end),
+            ], order='deposit_date desc', limit=1)
         (self.cts_lines).unlink()
         (self.grati_lines).unlink()
         (self.vaca_lines).unlink()

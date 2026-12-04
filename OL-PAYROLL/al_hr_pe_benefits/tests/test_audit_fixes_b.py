@@ -339,6 +339,41 @@ class TestAuditFixesB(BenefitsCaseBase):
                                4 * sum(vaca.mapped('provisiones_vaca')),
                                places=2)
 
+    def test_provision_cts_propone_la_ultima_gratificacion(self):
+        """Sin gratificación elegida, la provisión toma la última pagada
+        hasta el fin del lote y suma su sexto a la CTS; la que se paga
+        después del lote no cuenta."""
+        december = self.env['hr.gratification'].create({
+            'company_id': self.company.id,
+            'year': 2025,
+            'type': '12',
+            'with_bonus': True,
+            'payslip_run_id': self.runs[(2025, 12)].id,
+            'deposit_date': date(2025, 12, 15),
+        })
+        december.action_process()
+        self.env['hr.gratification'].create({
+            'company_id': self.company.id,
+            'year': 2026,
+            'type': '07',
+            'with_bonus': True,
+            'payslip_run_id': self.batch_jun.id,
+            'deposit_date': date(2026, 7, 15),
+        })
+        prov = self.env['hr.provisiones'].create({
+            'company_id': self.company.id,
+            'payslip_run_id': self.batch.id,
+        })
+        prov.action_process()
+        self.assertEqual(prov.gratificacion_id, december)
+        grati = december.line_ids.filtered(
+            lambda l: l.employee_id == self.employee)
+        cts = prov.cts_lines.filtered(
+            lambda l: l.employee_id == self.employee)
+        self.assertTrue(grati.total_grat)
+        self.assertAlmostEqual(cts.un_sexto_grati,
+                               round(grati.total_grat / 6, 2), places=2)
+
     # ------------------------------------------------------------------
     # Préstamos
     # ------------------------------------------------------------------
