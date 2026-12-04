@@ -133,8 +133,14 @@ class HrCertificateWizard(models.TransientModel):
 
     @api.onchange('employee_id')
     def _onchange_employee_company(self):
+        """Al cambiar de trabajador, sus fechas y su tratamiento
+        reemplazan a los del anterior."""
+        if not self.employee_id:
+            return
         if self.employee_id.company_id:
             self.company_id = self.employee_id.company_id
+        self.date_ini, self.date_fin = self._get_cese_dates(self.employee_id)
+        self.des_empl = self._default_treatment(self.employee_id)
 
     def action_print_certificate(self):
         """Valida los datos y lanza el reporte QWeb-PDF.
@@ -209,8 +215,14 @@ class HrLetterWizard(models.TransientModel):
 
     @api.onchange('employee_id')
     def _onchange_employee_company(self):
+        """Al cambiar de trabajador, su fecha de cese y su tratamiento
+        reemplazan a los del anterior."""
+        if not self.employee_id:
+            return
         if self.employee_id.company_id:
             self.company_id = self.employee_id.company_id
+        self.date_fin = self._get_cese_dates(self.employee_id)[1]
+        self.des_empl = self._default_treatment(self.employee_id)
 
     def action_print_letter(self):
         """Valida los datos y lanza el reporte QWeb-PDF.

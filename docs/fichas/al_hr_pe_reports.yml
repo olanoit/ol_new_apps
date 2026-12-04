@@ -521,6 +521,10 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261204.26'
+    fecha: 04/12/2026
+    cambios:
+      - "Certificado de trabajo y carta de retiro de CTS: al cambiar de trabajador en el asistente se cargan sus fechas de ingreso y cese y su tratamiento; antes se quedaban las del trabajador anterior."
   - version: '20261204.25'
     fecha: 04/12/2026
     cambios:

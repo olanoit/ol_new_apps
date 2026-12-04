@@ -9,7 +9,7 @@
 """
 from datetime import date, datetime, timedelta
 
-from odoo.tests import HttpCase, TransactionCase, tagged
+from odoo.tests import Form, HttpCase, TransactionCase, tagged
 
 
 class _PayslipCase:
@@ -159,3 +159,25 @@ class TestReportsAuditFixes(TransactionCase, _PayslipCase):
                     ['employee_id', 'company_id', 'city'])
             self.assertEqual(values['company_id'], self.company.id, model)
             self.assertEqual(values['city'], 'Arequipa', model)
+
+    def test_certificate_dates_follow_selected_employee(self):
+        """Cambiar de trabajador en el asistente trae sus fechas, no las
+        del trabajador con que se abrió."""
+        other = self.env['hr.employee'].create({
+            'names': 'Luis', 'last_name': 'Quispe', 'm_last_name': 'Rojas',
+            'company_id': self.company.id,
+            'date_version': date(2024, 3, 1),
+            'contract_date_start': date(2024, 3, 1),
+            'wage': 2000.0,
+        })
+        for model in ('hr.certificate.wizard', 'hr.letter.wizard'):
+            # Sin guardar: solo interesa lo que el onchange deja en pantalla.
+            wizard = Form(self.env[model].with_context(
+                default_employee_id=self.employee.id))
+            if model == 'hr.certificate.wizard':
+                self.assertEqual(wizard.date_ini, date(2025, 1, 1))
+            wizard.date_fin = date(2026, 6, 30)
+            wizard.employee_id = other
+            if model == 'hr.certificate.wizard':
+                self.assertEqual(wizard.date_ini, date(2024, 3, 1), model)
+            self.assertFalse(wizard.date_fin, model)
