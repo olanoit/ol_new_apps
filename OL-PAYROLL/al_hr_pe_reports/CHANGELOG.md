@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261204.25 — 04/12/2026
+
+- Boleta: «No laborados» muestra solo faltas y permisos sin goce; las vacaciones y los subsidios ya tienen su columna y antes se contaban también aquí.
+
 ## 20261027.24 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.

@@ -521,6 +521,10 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261204.25'
+    fecha: 04/12/2026
+    cambios:
+      - "Boleta: «No laborados» muestra solo faltas y permisos sin goce; las vacaciones y los subsidios ya tienen su columna y antes se contaban también aquí."
   - version: '20261027.24'
     fecha: 27/10/2026
     cambios:

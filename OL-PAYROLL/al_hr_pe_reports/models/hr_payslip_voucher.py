@@ -177,10 +177,10 @@ class HrPayslip(models.Model):
         dias_laborados = wd_sum(wd_dlab)
         dias_subsidiados = wd_sum(wd_dsub)
         dias_vacaciones = wd_sum(wd_dvac)
-        # Convención v18: «no laborados» agrupa faltas + vacaciones +
-        # subsidios (todo lo que no fue jornada efectiva).
-        dias_no_laborados = (wd_sum(wd_dnlab) + dias_vacaciones
-                             + dias_subsidiados)
+        # Solo faltas y permisos sin goce: vacaciones y subsidiados tienen
+        # su propia columna (v18 los sumaba también aquí y la boleta
+        # parecía contar dos veces los mismos días).
+        dias_no_laborados = wd_sum(wd_dnlab)
         h_ord, m_ord = self._voucher_split_hours(
             wd_sum(wd_dlab, 'number_of_hours'))
         h_ext, m_ext = self._voucher_split_hours(

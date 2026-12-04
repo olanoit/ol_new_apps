@@ -139,6 +139,13 @@ class PeruPublicHoliday(models.Model):
         Leaves = self.env["resource.calendar.leaves"]
         calendars = self.env["resource.calendar"]
         created = updated = 0
+        # Feriados cargados antes de instalar la nómina peruana quedaron
+        # sin tipo (dependencia blanda): sin él la nómina contaba el día
+        # como laborado.
+        default_type = self._default_work_entry_type_id()
+        if default_type:
+            self.filtered(lambda h: not h.work_entry_type_id).write(
+                {"work_entry_type_id": default_type.id})
         for holiday in self:
             holiday_calendars = holiday._target_calendars()
             calendars |= holiday_calendars
