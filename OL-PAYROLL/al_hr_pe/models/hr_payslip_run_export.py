@@ -579,10 +579,18 @@ class HrPayslipRun(models.Model):
             # v18: hr.payslip.line de la regla de remuneración asegurable.
             # (v18 hacía search y accedía a .total: con >1 línea habría
             # reventado; aquí se toma la primera por seguridad.)
+            # Sin parámetro se usa la base de aportes AFP de la boleta
+            # (AAFP): la gratificación y la bonificación del 9 % no son
+            # asegurables y antes la columna salía en 0.
+            if insurable_rule:
+                def is_insurable(line):
+                    return line.salary_rule_id == insurable_rule
+            else:
+                def is_insurable(line):
+                    return line.code == 'AAFP'
             insurable = sum(
-                employee_slip.line_ids.filtered(
-                    lambda l: l.salary_rule_id == insurable_rule)[:1].total
-                for employee_slip in employee_slips) if insurable_rule else 0.0
+                employee_slip.line_ids.filtered(is_insurable)[:1].total
+                for employee_slip in employee_slips)
 
             # Columna H — «¿devenga remuneración?» (lógica v18 literal):
             # con fecha fin de contrato: S si fin ≥ inicio del lote;

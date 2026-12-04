@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261204.44'
+    fecha: 04/12/2026
+    cambios:
+      - "AFPnet: si «R.S. Ingresos afectos AFP» de Parámetros principales está vacío, la remuneración asegurable sale de la base AAFP de la boleta (antes salía en 0)."
   - version: '20261203.43'
     fecha: 03/12/2026
     cambios:
