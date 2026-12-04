@@ -470,6 +470,35 @@ class TestFase2Engine(TransactionCase):
         self.assertEqual(sheet.cell(row=1, column=1).value, 1)
         self.assertIsNone(sheet.cell(row=2, column=1).value)
 
+    def test_afpnet_without_parameter_uses_afp_base(self):
+        """AFPnet: sin la regla en Parámetros principales, la
+        remuneración asegurable es la base AAFP de la boleta."""
+        import io
+        from openpyxl import load_workbook
+        self._set_dni()
+        param = self.env['hr.main.parameter'].get_main_parameter(
+            self.company)
+        param.insurable_remuneration = False
+        run = self.env['hr.payslip.run'].create({
+            'name': 'Lote PE 2026-03 AFPnet base',
+            'date_start': date(2026, 3, 1),
+            'date_end': date(2026, 3, 31),
+            'company_id': self.company.id,
+        })
+        slip = self.env['hr.payslip'].create({
+            'name': 'Boleta', 'employee_id': self.employee.id,
+            'struct_id': self.structure.id, 'payslip_run_id': run.id,
+            'date_from': date(2026, 3, 1), 'date_to': date(2026, 3, 31),
+        })
+        slip.compute_sheet()
+        action = run.action_export_afpnet()
+        attachment_id = int(action['url'].split('/')[3].split('?')[0])
+        attachment = self.env['ir.attachment'].browse(attachment_id)
+        sheet = load_workbook(io.BytesIO(attachment.raw)).active
+        base = self._line(slip, 'AAFP').total
+        self.assertTrue(base)
+        self.assertAlmostEqual(sheet.cell(row=1, column=12).value, base)
+
     def test_indemnity_reaches_net(self):
         """La indemnización (input INDEM) entra en el total de ingresos y
         en el neto, sin tocar las bases de aportes."""

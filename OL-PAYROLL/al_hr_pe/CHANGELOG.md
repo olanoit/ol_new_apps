@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261204.44 — 04/12/2026
+
+- AFPnet: si «R.S. Ingresos afectos AFP» de Parámetros principales está vacío, la remuneración asegurable sale de la base AAFP de la boleta (antes salía en 0).
+
 ## 20261203.43 — 03/12/2026
 
 - EsSalud y EPS: la base mínima es proporcional a los días no subsidiados del mes; con el mes completo subsidiado no hay aporte.
