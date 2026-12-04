@@ -27,7 +27,7 @@ Cambios v19: ``hr.contract`` → ``hr.version``; ``account.fiscal.year``
 Fase 7 y los asientos contables para la Fase 5.
 """
 from calendar import monthrange
-from datetime import date
+from datetime import date, timedelta
 
 from dateutil.relativedelta import relativedelta
 
@@ -38,6 +38,7 @@ from odoo.addons.al_hr_pe.tools import custom_round
 from .hr_benefits_engine import (
     ensure_draft, ensure_line_draft, ensure_slips_open, notify_success)
 from .hr_benefits_engine import compute_locked
+from .hr_vacation import VACATION_SUSPENSION_CODE
 
 
 class HrLiquidation(models.Model):
@@ -442,7 +443,16 @@ class HrLiquidation(models.Model):
             vacation_per_day = custom_round(amount_per_day * days, 2)
             truncated_vacation = custom_round(
                 vacation_per_month + vacation_per_day - amount_per_lack, 2)
-            total_vacation = truncated_vacation
+            # Años completos no gozados: devengadas (y la indemnización
+            # del art. 23 si ya venció el año para gozarlas).
+            pending_days, indemnity_days = self._l10n_pe_accrued_vacation_days(
+                employee, admission_date, compute_date, cessation_date,
+                30 if version.l10n_pe_labor_regime == 'general' else 15)
+            accrued_vacation = custom_round(
+                computable_remuneration / 30 * pending_days, 2)
+            vacation_indemnity = custom_round(
+                computable_remuneration / 30 * indemnity_days, 2)
+            total_vacation = accrued_vacation + truncated_vacation
             deductions = VacationLine._get_pension_deductions(
                 month_slip, total_vacation)
             vals = {
@@ -467,14 +477,80 @@ class HrLiquidation(models.Model):
                 'vacation_per_month': vacation_per_month,
                 'vacation_per_day': vacation_per_day,
                 'truncated_vacation': truncated_vacation,
+                'accrued_vacation': accrued_vacation,
+                'vacation_indemnity': vacation_indemnity,
                 'total_vacation': total_vacation,
                 'total': custom_round(
-                    total_vacation - sum(deductions.values()), 2),
+                    total_vacation - sum(deductions.values())
+                    + vacation_indemnity, 2),
             }
             vals.update(deductions)
             # TODO(fase4-revisar): distribution_id (distribución
             # analítica del contrato v18) sin equivalente en hr.version.
             VacationLine.create(vals)
+
+    def _l10n_pe_accrued_vacation_days(self, employee, admission_date,
+                                       compute_date, cessation_date,
+                                       yearly_days):
+        """Días de vacaciones de años completos no gozados al cese.
+
+        Devuelve ``(días devengados pendientes, días con indemnización)``.
+        Cada año completo de servicios da ``yearly_days`` días que se gozan
+        en el año siguiente; lo gozado (suspensiones T21 código 23 y
+        ventas de vacaciones) se aplica al año más antiguo primero. Si el
+        año para gozarlas terminó antes del cese, los días pendientes
+        también llevan indemnización (D.Leg. 713, art. 23).
+
+        Solo cuentan los años cuyo plazo de goce empieza cuando el
+        trabajador ya tiene boletas en el sistema: de los anteriores no
+        hay registro de lo gozado y se capturan a mano.
+        """
+        self.ensure_one()
+        first_slip = self.env['hr.payslip'].search([
+            ('employee_id', '=', employee.id),
+            ('company_id', '=', self.company_id.id),
+            ('state', '!=', 'cancel'),
+        ], order='date_from', limit=1)
+        if not first_slip:
+            return 0, 0
+        windows = []
+        years = 1
+        while True:
+            window_start = admission_date + relativedelta(years=years)
+            if window_start > compute_date:
+                break
+            if window_start >= first_slip.date_from:
+                windows.append((
+                    window_start,
+                    admission_date + relativedelta(years=years + 1)
+                    - timedelta(days=1)))
+            years += 1
+        if not windows:
+            return 0, 0
+        since = windows[0][0]
+        suspensions = self.env['hr.work.suspension'].search([
+            ('employee_id', '=', employee.id),
+            ('suspension_type_id.code', '=', VACATION_SUSPENSION_CODE),
+            ('date_from', '>=', since),
+            ('date_from', '<=', cessation_date),
+        ])
+        sold = self.env['hr.vacation.line'].search([
+            ('employee_id', '=', employee.id),
+            ('vacation_kind', '=', 'sale'),
+            ('compute_date_ini', '>=', since),
+            ('compute_date_ini', '<=', cessation_date),
+        ])
+        enjoyed = sum(suspensions.mapped('days')) \
+            + sum(sold.mapped('accrued_vacation'))
+        pending = indemnity = 0
+        for __, window_end in windows:
+            taken = min(yearly_days, enjoyed)
+            enjoyed -= taken
+            left = yearly_days - taken
+            pending += left
+            if window_end < cessation_date:
+                indemnity += left
+        return pending, indemnity
 
     def get_extra_concepts_lines(self):
         """Crea una fila de conceptos extra por cesado y fija

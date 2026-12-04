@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_benefits.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261204.29 — 04/12/2026
+
+- Liquidación de cese: propone las vacaciones devengadas de los años completos no gozados (descuenta lo gozado y lo vendido, del año más antiguo primero) y la indemnización del art. 23 cuando ya venció el plazo para gozarlas. Solo cuenta los años con boletas en el sistema; los anteriores se siguen capturando a mano.
+
 ## 20261203.28 — 03/12/2026
 
 - Subsidios: los 20 días del empleador suman los descansos anteriores del mismo mes (códigos 20 y 21).
