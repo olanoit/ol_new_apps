@@ -172,6 +172,22 @@ class TestPeruPublicHolidays(TransactionCase):
             ('calendar_id', '=', calendar.id)])
         self.assertEqual(leave.work_entry_type_id, dom)
 
+    def test_apply_respects_manual_holiday(self):
+        """Si ya hay un feriado cargado a mano ese día, no se crea otro
+        (Odoo no admite dos que se traslapen)."""
+        calendar = self._calendar()
+        holiday = self._holiday()
+        date_from, date_to = holiday._holiday_datetime_range(calendar)
+        manual = self.Leaves.create({
+            'name': 'Feriado manual', 'calendar_id': False,
+            'company_id': self.company.id,
+            'date_from': date_from, 'date_to': date_to})
+        manual.write({'date_from': date_from, 'date_to': date_to})
+        holiday.action_apply_to_calendars()
+        self.assertFalse(self.Leaves.search([
+            ('pe_public_holiday_id', '=', holiday.id),
+            ('calendar_id', '=', calendar.id)]))
+
     def test_apply_is_idempotent(self):
         """Re-aplicar actualiza el descanso; no lo duplica."""
         calendar = self._calendar()

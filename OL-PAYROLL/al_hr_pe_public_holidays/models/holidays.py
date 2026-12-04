@@ -15,12 +15,15 @@ Por eso el tipo de entrada del descanso importa: un feriado **no**
 laborado es día de descanso remunerado (D.Leg. 713, arts. 1 y 5), así que
 por defecto se marca con el concepto PE «DÍAS DE DESCANSO».
 """
+import logging
 from datetime import date, datetime, time
 
 from pytz import UTC, timezone
 
 from odoo import _, api, fields, models
 
+
+_logger = logging.getLogger(__name__)
 
 class PeruPublicHoliday(models.Model):
     _name = "pe.public.holiday"
@@ -183,6 +186,16 @@ class PeruPublicHoliday(models.Model):
                 if existing:
                     existing.write(vals)
                     updated += 1
+                elif Leaves.search_count([
+                    ("resource_id", "=", False),
+                    ("company_id", "=", vals["company_id"]),
+                    ("calendar_id", "in", [cal.id, False]),
+                    ("date_from", "<=", date_to),
+                    ("date_to", ">=", date_from),
+                ], limit=1):
+                    # Ya hay un feriado cargado a mano ese día: Odoo no
+                    # admite dos que se traslapen y el manual se respeta.
+                    continue
                 else:
                     leave = Leaves.create(vals)
                     # hr_holidays (_prepare_public_holidays_values) supone
@@ -243,6 +256,26 @@ class PeruPublicHoliday(models.Model):
         for company in self.env["res.company"].search([]):
             holidays.with_company(company).with_context(
                 allowed_company_ids=company.ids).action_apply_to_calendars()
+
+
+    @api.model
+    def _apply_yearly_holidays_safely(self):
+        """Como el cron, pero cada feriado en su savepoint: al instalar o
+        actualizar, un error de configuración ajeno (p. ej. las hojas de
+        horas de ``project_timesheet_holidays``) no debe abortar."""
+        this_year = date.today().year
+        holidays = self.search([("year", "in", (this_year, this_year + 1))])
+        for company in self.env["res.company"].search([]):
+            scoped = holidays.with_company(company).with_context(
+                allowed_company_ids=company.ids)
+            for holiday in scoped:
+                try:
+                    with self.env.cr.savepoint():
+                        holiday.action_apply_to_calendars()
+                except Exception as error:  # noqa: BLE001 - se registra
+                    _logger.warning(
+                        "Feriado %s (%s) no aplicado en %s: %s",
+                        holiday.name, holiday.date, company.name, error)
 
 
 class ResourceCalendarLeaves(models.Model):

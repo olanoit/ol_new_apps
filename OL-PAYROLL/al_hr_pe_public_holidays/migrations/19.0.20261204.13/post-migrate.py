@@ -7,4 +7,4 @@ from odoo import SUPERUSER_ID, api
 
 def migrate(cr, version):
     env = api.Environment(cr, SUPERUSER_ID, {})
-    env["pe.public.holiday"].cron_apply_yearly_holidays()
+    env["pe.public.holiday"]._apply_yearly_holidays_safely()
