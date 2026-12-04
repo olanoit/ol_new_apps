@@ -37,5 +37,5 @@ módulo | versión | licencia | resumen
 [al_hr_pe_construction](al_hr_pe_construction/) | 20261027.27 | OPL-1 | Régimen de construcción civil: tabla salarial por convenio, categorías, BUC, BAE, bonificaciones por condiciones de trabajo, obras y CONAFOVICER.
 [al_hr_pe_import](al_hr_pe_import/) | 20261027.12 | OPL-1 | Framework de importación Excel (openpyxl) con lotes, progreso en vivo y reporte de errores por fila para toda la suite de planillas Perú.
 [al_hr_pe_public_holidays](al_hr_pe_public_holidays/) | 20261204.14 | OPL-1 | Calendario completo de 10 años de días festivos de Peru, listo para Odoo HR. Festivos nacionales y religiosos — aplicados automáticamente al resource.calendar como ausencias.
-[al_hr_pe_reports](al_hr_pe_reports/) | 20261204.25 | OPL-1 | Boleta de pago, certificados, contratos y archivos TXT de pago masivo bancario.
+[al_hr_pe_reports](al_hr_pe_reports/) | 20261204.26 | OPL-1 | Boleta de pago, certificados, contratos y archivos TXT de pago masivo bancario.
 [//]: # (end addons)
