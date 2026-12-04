@@ -188,6 +188,23 @@ class TestPeruPublicHolidays(TransactionCase):
             ('pe_public_holiday_id', '=', holiday.id),
             ('calendar_id', '=', calendar.id)]))
 
+    def test_consecutive_holidays_in_other_timezone(self):
+        """Dos feriados seguidos en un calendario con otro huso que el
+        usuario se aplican los dos (antes el segundo chocaba con el
+        primero al crearse)."""
+        self.env.user.tz = 'UTC'
+        calendar = self._calendar(tz='Europe/London')
+        first = self._holiday(day=date(2042, 7, 28))
+        second = self._holiday(day=date(2042, 7, 29))
+        (first | second).action_apply_to_calendars()
+        for holiday in (first, second):
+            leave = self.Leaves.search([
+                ('pe_public_holiday_id', '=', holiday.id),
+                ('calendar_id', '=', calendar.id)])
+            self.assertEqual(
+                (leave.date_from, leave.date_to),
+                holiday._holiday_datetime_range(calendar))
+
     def test_apply_is_idempotent(self):
         """Re-aplicar actualiza el descanso; no lo duplica."""
         calendar = self._calendar()
