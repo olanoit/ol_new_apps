@@ -95,6 +95,10 @@
                                 <field name="l10n_pe_payroll_liquidation_payable_account_id" options="{'no_create': True}"/>
                             </div>
                             <div class="row">
+                                <label for="l10n_pe_payroll_liquidation_in_payslip" string="Truncos en el asiento del lote" class="col-lg-5 o_light_label"/>
+                                <field name="l10n_pe_payroll_liquidation_in_payslip"/>
+                            </div>
+                            <div class="row">
                                 <label for="l10n_pe_payroll_liq_concept_in_account_id" string="Conceptos extra (ingreso)" class="col-lg-5 o_light_label"/>
                                 <field name="l10n_pe_payroll_liq_concept_in_account_id" options="{'no_create': True}"/>
                             </div>

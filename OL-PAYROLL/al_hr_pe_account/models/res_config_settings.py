@@ -43,6 +43,8 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.l10n_pe_main_parameter_id.grati_payable_account_id', readonly=False)
     l10n_pe_payroll_liquidation_payable_account_id = fields.Many2one(
         related='company_id.l10n_pe_main_parameter_id.liquidation_payable_account_id', readonly=False)
+    l10n_pe_payroll_liquidation_in_payslip = fields.Boolean(
+        related='company_id.l10n_pe_main_parameter_id.liquidation_in_payslip', readonly=False)
     l10n_pe_payroll_liq_concept_in_account_id = fields.Many2one(
         related='company_id.l10n_pe_main_parameter_id.liq_concept_in_account_id', readonly=False)
     l10n_pe_payroll_liq_concept_out_account_id = fields.Many2one(

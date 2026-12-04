@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261204.17 — 04/12/2026
+
+- Liquidación de cese: con «Truncos en el asiento del lote» (activo por defecto) el asiento solo aplica la provisión acumulada contra el gasto, porque la boleta de cese y el asiento del lote ya registran los truncos, el neto y las retenciones.
+- El botón «Generar asiento» de cada cesado vuelve a abrir el asistente.
+- El asiento de lote toma «con analítica» de los parámetros también cuando el asistente se crea sin abrir el formulario.
+
 ## 20261203.16 — 03/12/2026
 
 - «Contabilizar solo por lote» (Ajustes ▸ Nómina): pone el diario del asiento en las estructuras salariales peruanas, con lo que desaparece el aviso de diario sin configurar en las boletas, y evita el asiento estándar al validar. Se activa solo donde ya se contabilizaba así.

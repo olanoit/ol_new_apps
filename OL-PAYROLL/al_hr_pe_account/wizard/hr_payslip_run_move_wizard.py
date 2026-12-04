@@ -29,6 +29,7 @@ class HrPayslipRunMoveWizard(models.TransientModel):
         related='payslip_run_id.company_id', string='Compañía')
     with_analytic = fields.Boolean(
         string='Con distribución analítica',
+        compute='_compute_with_analytic', store=True, readonly=False,
         help='Por defecto toma el flag «Asiento de lote con analítica» '
              'de los Parámetros Principales; puede forzarse aquí para '
              'previsualizar ambos modos.')
@@ -48,6 +49,16 @@ class HrPayslipRunMoveWizard(models.TransientModel):
 
     cost_center_warning = fields.Char(
         string='Sin centro de costo', compute='_compute_cost_center_warning')
+
+    @api.depends('payslip_run_id')
+    def _compute_with_analytic(self):
+        """Toma el flag de los Parámetros Principales también cuando el
+        asistente se crea sin pasar por el formulario."""
+        for wizard in self:
+            param = self.env['hr.main.parameter'].search(
+                [('company_id', '=', wizard.payslip_run_id.company_id.id)],
+                limit=1) if wizard.payslip_run_id else False
+            wizard.with_analytic = bool(param and param.detail_analytic)
 
     @api.depends('payslip_run_id', 'with_analytic')
     def _compute_cost_center_warning(self):
@@ -69,13 +80,9 @@ class HrPayslipRunMoveWizard(models.TransientModel):
 
     @api.onchange('payslip_run_id')
     def _onchange_payslip_run_id(self):
-        """Toma el flag analítico de la compañía y refresca la vista."""
-        if self.payslip_run_id:
-            param = self.env['hr.main.parameter'].search(
-                [('company_id', '=', self.payslip_run_id.company_id.id)],
-                limit=1)
-            if param:
-                self.with_analytic = param.detail_analytic
+        """Refresca la previsualización (el flag analítico lo calcula
+        ``_compute_with_analytic``)."""
+        self._compute_with_analytic()
         self._pe_refresh_lines()
 
     @api.onchange('with_analytic')

@@ -93,6 +93,16 @@ class HrMainParameter(models.Model):
              'account_credit de las reglas truncas GRA_TRU / BON9_TRU '
              '/ CTS_TRU / VATRU, normalmente la misma 41x).')
 
+    liquidation_in_payslip = fields.Boolean(
+        string='Truncos contabilizados en el asiento del lote',
+        default=True,
+        help='Activo: la liquidación se exporta a la boleta de cese y el '
+             'asiento del lote registra el gasto de los truncos, el neto '
+             'por pagar y las retenciones; el asiento de liquidación solo '
+             'aplica la provisión acumulada contra el gasto. Inactivo: el '
+             'asiento de liquidación registra el gasto, la deuda y las '
+             'retenciones (las reglas truncas no deben tener cuentas).')
+
     # --- Conceptos extra de la liquidación ---------------------------
     liq_concept_in_account_id = fields.Many2one(
         'account.account', string='Conceptos extra ingreso (debe)',

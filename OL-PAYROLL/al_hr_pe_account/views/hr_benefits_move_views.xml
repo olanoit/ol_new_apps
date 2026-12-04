@@ -189,6 +189,7 @@
                             <field name="vaca_haber_account_id"/>
                         </group>
                         <group string="Liquidación de cese">
+                            <field name="liquidation_in_payslip"/>
                             <field name="liquidation_payable_account_id"/>
                             <field name="liq_concept_in_account_id"/>
                             <field name="liq_concept_out_account_id"/>
