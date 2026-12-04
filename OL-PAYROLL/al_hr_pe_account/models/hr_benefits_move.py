@@ -547,11 +547,13 @@ class HrLiquidationMove(models.Model):
         employee = self.employee_id
         param = self.env['hr.main.parameter'].get_main_parameter(
             liquidation.company_id)
-        param.check_benefits_account_values([
+        accounts = [
             'cts_debe_account_id', 'cts_haber_account_id',
             'grati_debe_account_id', 'grati_haber_account_id',
-            'vaca_debe_account_id', 'vaca_haber_account_id',
-            'liquidation_payable_account_id'])
+            'vaca_debe_account_id', 'vaca_haber_account_id']
+        if not param.liquidation_in_payslip:
+            accounts.append('liquidation_payable_account_id')
+        param.check_benefits_account_values(accounts)
         partner_id = self._employee_partner(employee)
         move_lines = []
 
@@ -577,13 +579,31 @@ class HrLiquidationMove(models.Model):
                 move_lines.append(self._make_line(
                     account, name, debit=prov, partner_id=partner_id))
 
+        distribution = param._benefits_analytic_distribution(
+            self.version_id)
+        if param.liquidation_in_payslip:
+            # Los truncos se exportaron a la boleta y el asiento del lote
+            # ya registró su gasto, el neto por pagar y las retenciones:
+            # aquí solo se aplica la provisión acumulada contra ese gasto.
+            for lines, account, name in (
+                    (cts_lines, param.cts_debe_account_id,
+                     self.env._('Provisión de CTS aplicada')),
+                    (grati_lines, param.grati_debe_account_id,
+                     self.env._('Provisión de gratificación aplicada')),
+                    (vaca_lines, param.vaca_debe_account_id,
+                     self.env._('Provisión de vacaciones aplicada'))):
+                prov = _round(sum(lines.mapped('prov_acumulado')))
+                if prov:
+                    move_lines.append(self._make_line(
+                        account, name, credit=prov,
+                        distribution=distribution))
+            return move_lines
+
         # 2) Gasto de los truncos netos de provisión (signo decide
         #    debe/haber, con distribución analítica de la versión).
         # TODO(fase5-revisar): v18 permitía cuentas de gasto distintas
         # para los truncos (reglas GRA_TRU/CTS_TRU/VATRU); v19 reutiliza
         # las cuentas de gasto por concepto de hr.main.parameter.
-        distribution = param._benefits_analytic_distribution(
-            self.version_id)
         for amount, account, name in (
                 (sum(grati_lines.mapped('total'))
                  - sum(grati_lines.mapped('prov_acumulado')),
