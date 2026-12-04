@@ -803,6 +803,10 @@ faq:
       en microempresa solo se provisionan vacaciones.
 
 novedades:
+  - version: '20261204.30'
+    fecha: 04/12/2026
+    cambios:
+      - "Provisiones: si no se elige la gratificación, la provisión propone la última pagada hasta el fin del lote, para que el sexto de la gratificación entre en la CTS (antes valía 0 sin aviso)."
   - version: '20261204.29'
     fecha: 04/12/2026
     cambios:
