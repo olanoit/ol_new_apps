@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_public_holidays.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261204.14 — 04/12/2026
+
+- Feriados seguidos (28 y 29 de julio, Jueves y Viernes Santo) en un calendario con otro huso horario que el usuario: el segundo ya no choca con el primero al crearse.
+
 ## 20261204.13 — 04/12/2026
 
 - Al aplicar, se respeta el feriado cargado a mano ese día (antes la actualización fallaba porque Odoo no admite dos que se traslapen). Al instalar o actualizar, un feriado que falla por otra configuración se registra en el log y no detiene la actualización.

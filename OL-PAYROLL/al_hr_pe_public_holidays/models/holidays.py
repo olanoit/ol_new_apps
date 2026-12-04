@@ -183,7 +183,20 @@ class PeruPublicHoliday(models.Model):
                     # admite dos que se traslapen y el manual se respeta.
                     continue
                 else:
-                    leave = Leaves.create(vals)
+                    create_vals = dict(vals)
+                    if hasattr(Leaves, "_convert_timezone"):
+                        # Se compensa de antemano esa reconversión (ver
+                        # abajo): con las fechas corridas el control de
+                        # traslape de hr_holidays chocaba con el feriado
+                        # del día anterior (28 y 29 de julio).
+                        user_tz = timezone(self.env.user.tz or "UTC")
+                        cal_tz = timezone(cal.tz or "UTC")
+                        if user_tz != cal_tz:
+                            create_vals["date_from"] = Leaves._convert_timezone(
+                                date_from, cal_tz, user_tz)
+                            create_vals["date_to"] = Leaves._convert_timezone(
+                                date_to, cal_tz, user_tz)
+                    leave = Leaves.create(create_vals)
                     # hr_holidays (_prepare_public_holidays_values) supone
                     # que las fechas del create vienen en el huso del
                     # USUARIO y las reconvierte al del calendario. Como
