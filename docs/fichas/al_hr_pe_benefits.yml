@@ -803,6 +803,10 @@ faq:
       en microempresa solo se provisionan vacaciones.
 
 novedades:
+  - version: '20261204.29'
+    fecha: 04/12/2026
+    cambios:
+      - "Liquidación de cese: propone las vacaciones devengadas de los años completos no gozados (descuenta lo gozado y lo vendido, del año más antiguo primero) y la indemnización del art. 23 cuando ya venció el plazo para gozarlas. Solo cuenta los años con boletas en el sistema; los anteriores se siguen capturando a mano."
   - version: '20261203.28'
     fecha: 03/12/2026
     cambios:
