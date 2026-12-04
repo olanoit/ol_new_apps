@@ -155,6 +155,22 @@ class TestPeruPublicHolidays(TransactionCase):
                          'debe ser descanso global, no de un recurso')
         self.assertEqual(leave.name, holiday.name)
 
+    def test_apply_fills_missing_work_entry_type(self):
+        """Un feriado sin tipo (cargado antes que la nómina) toma el de
+        descanso al aplicarse, y su descanso también."""
+        dom = self.env.ref('al_hr_pe.wd_DOM', raise_if_not_found=False)
+        if not dom:
+            self.skipTest('al_hr_pe no instalado: dependencia blanda')
+        calendar = self._calendar()
+        holiday = self._holiday(work_entry_type_id=False)
+        self.assertFalse(holiday.work_entry_type_id)
+        holiday.action_apply_to_calendars()
+        self.assertEqual(holiday.work_entry_type_id, dom)
+        leave = self.Leaves.search([
+            ('pe_public_holiday_id', '=', holiday.id),
+            ('calendar_id', '=', calendar.id)])
+        self.assertEqual(leave.work_entry_type_id, dom)
+
     def test_apply_is_idempotent(self):
         """Re-aplicar actualiza el descanso; no lo duplica."""
         calendar = self._calendar()

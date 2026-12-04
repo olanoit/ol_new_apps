@@ -29,8 +29,9 @@ Este módulo carga automáticamente todos los días festivos oficiales de Peru p
     'category': 'OL-PAYROLL/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_hr_pe_public_holidays/static/description/icon.png',
-    'version': '20261027.11',
+    'version': '20261204.12',
     'license': 'OPL-1',
+    'post_init_hook': 'post_init_hook',
     # hr_work_entry: los descansos del calendario llevan el tipo de entrada
     # de trabajo con el que la nómina computa el feriado.
     'depends': ['hr_holidays', 'hr_work_entry'],

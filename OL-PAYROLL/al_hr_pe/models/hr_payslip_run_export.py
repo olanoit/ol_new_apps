@@ -291,11 +291,17 @@ class HrPayslipRun(models.Model):
             hext = sum(relevant.filtered(
                 lambda wd: wd.work_entry_type_id in ext_types
             ).mapped('number_of_hours'))
-            # v18: horas por día del calendario del contrato.
-            hours_per_day = slip.version_id.resource_calendar_id.hours_per_day
-            dlab = self._l10n_pe_get_dlabs(slip, param)
+            # Horas reales de los días laborados (en una jornada de 45 h
+            # el sábado tiene 5 h: días × 8 declaraba de más). Si las
+            # líneas no traen horas, días × horas por día del calendario.
+            dlab_codes = param.wd_dlab.mapped('code')
+            hours = sum(slip.worked_days_line_ids.filtered(
+                lambda wd: wd.code in dlab_codes).mapped('number_of_hours'))
+            if not hours:
+                hours = self._l10n_pe_get_dlabs(slip, param) \
+                    * slip.version_id.resource_calendar_id.hours_per_day
             acc = totals.setdefault(slip.employee_id, [0.0, 0.0])
-            acc[0] += dlab * hours_per_day
+            acc[0] += hours
             acc[1] += hext
         for employee in sorted(
                 totals, key=lambda e: e.identification_id or ''):

@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261204.45'
+    fecha: 04/12/2026
+    cambios:
+      - "PLAME .jor: declara las horas reales de los días laborados (en la jornada de 45 h el sábado tiene 5 h); antes multiplicaba los días por las horas por día y declaraba de más."
   - version: '20261204.44'
     fecha: 04/12/2026
     cambios:

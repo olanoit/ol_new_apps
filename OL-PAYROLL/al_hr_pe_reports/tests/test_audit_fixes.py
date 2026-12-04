@@ -110,6 +110,20 @@ class TestReportsAuditFixes(TransactionCase, _PayslipCase):
             data = self.slip._get_voucher_report_data()
         self.assertIn('MENOS', data['neto_letras'])
 
+    def test_voucher_vacation_days_not_counted_as_not_worked(self):
+        """Los días de vacaciones van solo en su columna: «No laborados»
+        no los repite."""
+        Param = self.env['hr.main.parameter']
+        if not Param.search([('company_id', '=', self.slip.company_id.id)]):
+            Param.create({'company_id': self.slip.company_id.id})
+        dvac = self.env.ref('al_hr_pe.wd_DVAC')
+        self.slip.worked_days_line_ids = [(0, 0, {
+            'name': 'Vacaciones', 'work_entry_type_id': dvac.id,
+            'number_of_days': 7, 'number_of_hours': 56})]
+        data = self.slip._get_voucher_report_data()
+        self.assertEqual(data['dias_vacaciones'], 7)
+        self.assertEqual(data['dias_no_laborados'], 0)
+
     def test_contract_template_is_sanitized(self):
         """El cuerpo se sanea pero conserva placeholders y estilos."""
         template = self.env['l10n_pe.hr.contract.template'].create({

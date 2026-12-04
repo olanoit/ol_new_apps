@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_public_holidays.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261204.12 — 04/12/2026
+
+- Los feriados se aplican al instalar el módulo (año en curso y siguiente) y al actualizarlo; el cron recién corría el 2 de enero. Los feriados sin tipo de entrada (cargados antes que la nómina peruana, como la Navidad) toman el de descanso al aplicarse.
+
 ## 20261027.11 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.
