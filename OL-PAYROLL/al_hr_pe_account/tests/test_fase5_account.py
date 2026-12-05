@@ -162,6 +162,46 @@ class TestFase5Account(AccountCaseBase):
         ).mapped('credit'))
         self.assertAlmostEqual(payable, expected, places=2)
 
+    def test_asiento_gratificacion_revierte_provisiones(self):
+        """Al abrir el asistente del asiento la gratificación trae sola lo
+        provisionado en el semestre: lo revierte y solo la diferencia va a
+        gasto (sin pulsar «Obtener provisiones»)."""
+        from datetime import date
+        prov = self.env['hr.provisiones'].create({
+            'company_id': self.company.id,
+            'payslip_run_id': self.batch.id,
+        })
+        prov.action_process()
+        provisioned = sum(prov.grati_lines.mapped('total'))
+        self.assertTrue(provisioned)
+        grati = self.env['hr.gratification'].create({
+            'company_id': self.company.id,
+            'year': 2026,
+            'type': '07',
+            'with_bonus': True,
+            'payslip_run_id': self.batch_jun.id,
+            'deposit_date': date(2026, 7, 15),
+        })
+        grati.action_process()
+        self.param.grati_payable_account_id = self.acc_neto
+        action = grati.action_open_move_wizard()
+        self.assertAlmostEqual(
+            sum(grati.line_ids.mapped('prov_acumulado')), provisioned,
+            places=2)
+        ctx = action['context']
+        self.env['hr.benefits.move.wizard'].with_context(**ctx).create({
+            'debit': ctx['default_debit'], 'credit': ctx['default_credit'],
+        }).action_generate_move()
+        lines = grati.account_move_id.line_ids
+        reversed_ = sum(lines.filtered(
+            lambda l: l.account_id == self.acc_grati_haber).mapped('debit'))
+        expense = sum(lines.filtered(
+            lambda l: l.account_id == self.acc_grati_debe).mapped('balance'))
+        self.assertAlmostEqual(reversed_, provisioned, places=2)
+        self.assertAlmostEqual(
+            expense, sum(grati.line_ids.mapped('total')) - provisioned,
+            delta=0.05)
+
     def test_asiento_provision(self):
         """Asiento de provisión mensual: pareja gasto/pasivo por
         concepto, cuadrado (básico/12 CTS y vacaciones, /6 grati)."""

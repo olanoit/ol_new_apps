@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261205.19 — 05/12/2026
+
+- CTS y gratificación: «Generar asiento» trae solo lo provisionado en el semestre, lo revierte y lleva a gasto solo la diferencia. Antes, sin pulsar «Obtener provisiones», el gasto del semestre se duplicaba.
+
 ## 20261205.18 — 05/12/2026
 
 - Asiento del lote: los cargos a una cuenta que se detalla por trabajador (descuentos de AFP, ONP y 5.ª contra remuneraciones por pagar; vacaciones gozadas contra su provisión) llevan el contacto del trabajador. Antes iban al contacto de planillas y el auxiliar por trabajador mostraba el bruto en vez del neto.

@@ -589,6 +589,10 @@ faq:
       liquidación no la pierda.
 
 novedades:
+  - version: '20261205.19'
+    fecha: 05/12/2026
+    cambios:
+      - "CTS y gratificación: «Generar asiento» trae solo lo provisionado en el semestre, lo revierte y lleva a gasto solo la diferencia. Antes, sin pulsar «Obtener provisiones», el gasto del semestre se duplicaba."
   - version: '20261205.18'
     fecha: 05/12/2026
     cambios:

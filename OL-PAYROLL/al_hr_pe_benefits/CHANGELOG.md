@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_benefits.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261205.31 — 05/12/2026
+
+- Provisiones: en diciembre ya no se provisiona gratificación cuando la de Navidad ya se pagó (el 15/12): su asiento cubre el semestre completo y la provisión duplicaba el gasto y dejaba un saldo por pagar que nadie paga.
+
 ## 20261204.30 — 04/12/2026
 
 - Provisiones: si no se elige la gratificación, la provisión propone la última pagada hasta el fin del lote, para que el sexto de la gratificación entre en la CTS (antes valía 0 sin aviso).

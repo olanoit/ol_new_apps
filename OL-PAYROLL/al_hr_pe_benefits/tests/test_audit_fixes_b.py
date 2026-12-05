@@ -368,6 +368,32 @@ class TestAuditFixesB(BenefitsCaseBase):
         self.assertAlmostEqual(cts.un_sexto_grati,
                                round(grati.total_grat / 6, 2), places=2)
 
+    def test_provision_diciembre_sin_gratificacion_ya_pagada(self):
+        """La gratificación de Navidad se paga el 15/12 y su asiento cubre
+        el semestre completo: la provisión de diciembre ya no provisiona
+        gratificación (sí CTS y vacaciones)."""
+        prov = self.env['hr.provisiones'].create({
+            'company_id': self.company.id,
+            'payslip_run_id': self.runs[(2025, 12)].id,
+        })
+        prov.action_process()
+        self.assertTrue(prov.grati_lines.filtered(
+            lambda l: l.employee_id == self.employee))
+        self.env['hr.gratification'].create({
+            'company_id': self.company.id,
+            'year': 2025,
+            'type': '12',
+            'with_bonus': True,
+            'payslip_run_id': self.runs[(2025, 12)].id,
+            'deposit_date': date(2025, 12, 15),
+        }).action_process()
+        prov.action_process()
+        self.assertFalse(prov.grati_lines)
+        self.assertTrue(prov.cts_lines.filtered(
+            lambda l: l.employee_id == self.employee))
+        self.assertTrue(prov.vaca_lines.filtered(
+            lambda l: l.employee_id == self.employee))
+
     # ------------------------------------------------------------------
     # Préstamos
     # ------------------------------------------------------------------

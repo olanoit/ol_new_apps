@@ -217,6 +217,17 @@ class HrCts(models.Model):
     def action_load_provisions(self):
         """Trae a ``prov_acumulado`` lo provisionado en el semestre
         desde ``hr.provisiones`` (ORM; v18 lo hacía con SQL)."""
+        self._load_provisions()
+        return notify_success(self.env._(
+            'Se obtuvo el acumulado de provisiones exitosamente.'))
+
+    def action_open_move_wizard(self):
+        # Sin revertir lo provisionado el gasto del semestre se duplica:
+        # el asiento siempre parte de las provisiones vigentes.
+        self._load_provisions()
+        return super().action_open_move_wizard()
+
+    def _load_provisions(self):
         self.ensure_one()
         date_from, date_to = self._cts_semester_range()
         totals = {
@@ -230,8 +241,6 @@ class HrCts(models.Model):
         }
         for line in self.line_ids:
             line.prov_acumulado = totals.get(line.employee_id.id, 0.0)
-        return notify_success(self.env._(
-            'Se obtuvo el acumulado de provisiones exitosamente.'))
 
     def _get_move_lines(self):
         self.ensure_one()
@@ -311,6 +320,16 @@ class HrGratification(models.Model):
     def action_load_provisions(self):
         """``prov_acumulado`` = provisión + bono provisionados en el
         semestre (ORM sobre ``hr.provisiones.grati.line``)."""
+        self._load_provisions()
+        return notify_success(self.env._(
+            'Se obtuvo el acumulado de provisiones exitosamente.'))
+
+    def action_open_move_wizard(self):
+        # Igual que en la CTS: el asiento revierte lo provisionado.
+        self._load_provisions()
+        return super().action_open_move_wizard()
+
+    def _load_provisions(self):
         self.ensure_one()
         date_from, date_to = self._grati_semester_range()
         totals = {}
@@ -326,8 +345,6 @@ class HrGratification(models.Model):
             totals[employee.id] = (prov or 0.0) + (boni or 0.0)
         for line in self.line_ids:
             line.prov_acumulado = totals.get(line.employee_id.id, 0.0)
-        return notify_success(self.env._(
-            'Se obtuvo el acumulado de provisiones exitosamente.'))
 
     def _get_move_lines(self):
         self.ensure_one()
