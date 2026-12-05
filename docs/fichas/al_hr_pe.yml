@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261205.47'
+    fecha: 05/12/2026
+    cambios:
+      - "La cuenta CTS sigue al contacto de trabajo cuando este cambia (por ejemplo, al darle un usuario al trabajador), como Odoo hace con las cuentas de sueldo, y queda pendiente de validar. Una migración pasa al contacto actual las cuentas CTS que quedaron en uno anterior."
   - version: '20261205.46'
     fecha: 05/12/2026
     cambios:

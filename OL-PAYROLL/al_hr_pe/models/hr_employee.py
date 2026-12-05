@@ -164,8 +164,29 @@ class HrEmployee(models.Model):
         employees._l10n_pe_sync_work_contact_document()
         return employees
 
+    def _l10n_pe_sync_cts_account_partner(self):
+        """La cuenta CTS sigue al contacto de trabajo, como Odoo hace con
+        las cuentas de sueldo al cambiarlo (p. ej., al darle un usuario al
+        trabajador). Si se queda en el contacto anterior, el pago de la CTS
+        no la encuentra. Igual que en Odoo, la cuenta movida pierde la
+        validación para pagos y hay que volver a validarla."""
+        for employee in self:
+            account = employee.cts_bank_account_id
+            contact = employee.work_contact_id
+            if not account or not contact or account.partner_id == contact:
+                continue
+            # sudo: mismo criterio que hr.employee.write nativo, que mueve las
+            # cuentas de sueldo con sudo; quien cambia el contacto de trabajo
+            # no siempre puede escribir en las cuentas bancarias.
+            account_sudo = account.sudo()
+            if account_sudo.allow_out_payment:
+                account_sudo.allow_out_payment = False
+            account_sudo.partner_id = contact
+
     def write(self, vals):
         res = super().write(vals)
+        if 'work_contact_id' in vals:
+            self._l10n_pe_sync_cts_account_partner()
         if any(f in vals for f in ('identification_id', 'work_contact_id',
                                    'l10n_pe_document_type_id')):
             self._l10n_pe_sync_work_contact_document()

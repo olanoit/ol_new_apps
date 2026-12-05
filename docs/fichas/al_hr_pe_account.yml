@@ -589,6 +589,10 @@ faq:
       liquidación no la pierda.
 
 novedades:
+  - version: '20261205.21'
+    fecha: 05/12/2026
+    cambios:
+      - "Pago de la planilla: la cuenta CTS se reconoce por la propia cuenta y no por el contacto, así que también se respeta en asientos que llevan un contacto anterior del trabajador; una línea de CTS sin cuenta CTS queda sin cuenta en lugar de ir a la de sueldo."
   - version: '20261205.20'
     fecha: 05/12/2026
     cambios:

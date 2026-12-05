@@ -21,11 +21,10 @@ class AccountPaymentRegister(models.TransientModel):
         lines = batch_result['lines']
         # sudo: la cuenta CTS es un campo de RR. HH. y el contador que paga
         # no lo lee; solo se usa para filtrar las cuentas del propio pago.
-        employees_sudo = self.env['hr.employee'].sudo().with_context(active_test=False).search(
-            [('work_contact_id', 'in', lines.partner_id.ids)])
-        cts_accounts = employees_sudo.cts_bank_account_id
-        if not cts_accounts:
-            return banks
+        # Se busca por la cuenta y no por el contacto: los asientos antiguos
+        # pueden llevar un contacto anterior del trabajador.
+        cts_accounts = self.env['hr.employee'].sudo().with_context(active_test=False).search(
+            [('cts_bank_account_id', 'in', banks.ids)]).cts_bank_account_id
         company = lines.company_id[:1]
         # sudo: el parámetro de planilla es de nómina; solo se lee su cuenta
         # de CTS por pagar para reconocer las líneas de CTS.

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261205.47 — 05/12/2026
+
+- La cuenta CTS sigue al contacto de trabajo cuando este cambia (por ejemplo, al darle un usuario al trabajador), como Odoo hace con las cuentas de sueldo, y queda pendiente de validar. Una migración pasa al contacto actual las cuentas CTS que quedaron en uno anterior.
+
 ## 20261205.46 — 05/12/2026
 
 - El contacto de trabajo del trabajador lleva su tipo y número de documento, y los sigue al cambiarlos. Lo piden el archivo de pagos del banco y el comprobante de pago; antes el contacto solo tenía el nombre. Al actualizar se completan los contactos existentes.
