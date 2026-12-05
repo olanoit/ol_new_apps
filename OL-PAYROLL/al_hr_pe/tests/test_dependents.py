@@ -297,3 +297,21 @@ class TestDependents(TransactionCase):
         })
         with self.assertRaises(UserError):
             (first | second).action_export_tregistro_xlsx()
+
+    def test_work_contact_carries_the_document(self):
+        """El contacto de trabajo lleva el DNI del trabajador (lo piden el
+        archivo del banco y el comprobante de pago) y lo sigue al cambiar."""
+        contact = self.employee.work_contact_id
+        self.assertEqual(contact.vat, '45678901')
+        self.assertEqual(contact.l10n_latam_identification_type_id, self.dni)
+        self.employee.identification_id = '45678902'
+        self.assertEqual(contact.vat, '45678902')
+
+    def test_work_contact_without_document_type_is_left_alone(self):
+        """Sin tipo de documento el DNI no se copia (el contacto es RUC por
+        defecto y no pasaría la validación): guardar no falla."""
+        employee = self.env['hr.employee'].create({
+            'name': 'Sandoval Ñiquen Jorge', 'company_id': self.company.id,
+            'identification_id': '40112235',
+        })
+        self.assertNotEqual(employee.work_contact_id.vat, '40112235')

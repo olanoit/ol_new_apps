@@ -74,6 +74,11 @@ pasos:
     imagen: screenshots/03-diario.png
 
 novedades:
+  - version: '20261205.7'
+    fecha: 05/12/2026
+    cambios:
+      - "Al pagar varios proveedores a la vez, el pago de un proveedor cuya primera cuenta no está habilitada se crea con su cuenta habilitada en el banco del diario. Antes Odoo revisaba la primera cuenta y omitía el pago sin avisar."
+      - "Con notas de crédito el abono va sin detalle de comprobantes también cuando el pago tiene asiento (la nota se concilia con la factura, no con el pago)."
   - version: '20261027.6'
     fecha: 27/10/2026
     cambios:

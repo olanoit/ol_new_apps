@@ -103,6 +103,33 @@ class HrEmployee(models.Model):
                     'Ya existe un empleado con ese tipo y número de '
                     'documento en la compañía.'))
 
+    def _l10n_pe_sync_work_contact_document(self):
+        """Copia el documento del trabajador a su contacto de trabajo.
+
+        Los pagos de planilla (archivo del banco, comprobante de pago) y los
+        libros identifican al beneficiario por el documento del contacto, que
+        Odoo crea solo con el nombre. Solo se toca un contacto que no
+        comparte otro trabajador.
+        """
+        for employee in self:
+            contact = employee.work_contact_id
+            doc_type = employee.l10n_latam_identification_type_id
+            # Sin tipo de documento no se copia: el contacto nace con el tipo
+            # por defecto (RUC) y un DNI no pasaría su validación.
+            if not contact or not employee.identification_id or not doc_type \
+                    or len(contact.employee_ids) > 1:
+                continue
+            vals = {}
+            if contact.l10n_latam_identification_type_id != doc_type:
+                vals['l10n_latam_identification_type_id'] = doc_type.id
+            if contact.vat != employee.identification_id:
+                vals['vat'] = employee.identification_id
+            if vals:
+                # sudo: un oficial de RR. HH. puede no tener escritura sobre
+                # contactos; solo se copian el tipo y el número de documento.
+                contact_sudo = contact.sudo()
+                contact_sudo.write(vals)
+
     def _l10n_pe_full_name(self):
         self.ensure_one()
         return ' '.join(part for part in (
@@ -127,10 +154,15 @@ class HrEmployee(models.Model):
                     (vals.get('last_name') or '').strip(),
                     (vals.get('m_last_name') or '').strip(),
                     (vals.get('names') or '').strip()) if part)
-        return super().create(vals_list)
+        employees = super().create(vals_list)
+        employees._l10n_pe_sync_work_contact_document()
+        return employees
 
     def write(self, vals):
         res = super().write(vals)
+        if any(f in vals for f in ('identification_id', 'work_contact_id',
+                                   'l10n_latam_identification_type_id')):
+            self._l10n_pe_sync_work_contact_document()
         if any(f in vals for f in ('names', 'last_name', 'm_last_name')) \
                 and 'name' not in vals:
             for employee in self:

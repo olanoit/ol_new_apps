@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261205.46'
+    fecha: 05/12/2026
+    cambios:
+      - "El contacto de trabajo del trabajador lleva su tipo y número de documento, y los sigue al cambiarlos. Lo piden el archivo de pagos del banco y el comprobante de pago; antes el contacto solo tenía el nombre. Al actualizar se completan los contactos existentes."
   - version: '20261204.45'
     fecha: 04/12/2026
     cambios:
