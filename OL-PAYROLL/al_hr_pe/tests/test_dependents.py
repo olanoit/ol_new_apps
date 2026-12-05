@@ -315,3 +315,17 @@ class TestDependents(TransactionCase):
             'identification_id': '40112235',
         })
         self.assertNotEqual(employee.work_contact_id.vat, '40112235')
+
+    def test_cts_account_follows_the_work_contact(self):
+        """Al cambiar el contacto de trabajo (p. ej., al darle un usuario),
+        la cuenta CTS pasa al contacto nuevo como las de sueldo, sin
+        validación para pagos."""
+        old_contact = self.employee.work_contact_id
+        cts = self.env['res.partner.bank'].create({
+            'partner_id': old_contact.id, 'acc_number': '0011-0280-40-0000000001',
+            'allow_out_payment': True})
+        self.employee.cts_bank_account_id = cts
+        new_contact = self.env['res.partner'].create({'name': 'Contacto del usuario'})
+        self.employee.work_contact_id = new_contact
+        self.assertEqual(cts.partner_id, new_contact)
+        self.assertFalse(cts.allow_out_payment)

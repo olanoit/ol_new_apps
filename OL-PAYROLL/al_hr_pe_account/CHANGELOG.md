@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261205.21 — 05/12/2026
+
+- Pago de la planilla: la cuenta CTS se reconoce por la propia cuenta y no por el contacto, así que también se respeta en asientos que llevan un contacto anterior del trabajador; una línea de CTS sin cuenta CTS queda sin cuenta en lugar de ir a la de sueldo.
+
 ## 20261205.20 — 05/12/2026
 
 - Pago de la planilla: la CTS se abona en la cuenta CTS del trabajador y el sueldo, la gratificación y lo demás nunca van a esa cuenta. Antes el pago tomaba la primera cuenta del trabajador, aunque fuera la de CTS. Sin una cuenta del tipo que corresponde, el pago queda sin cuenta y el lote lo señala.
