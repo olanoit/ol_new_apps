@@ -145,6 +145,33 @@ class TestMonthlyTax(TransactionCase):
         march.action_compute()
         self.assertEqual(march.income_tax_to_pay, 150.0, 'RER: 1,5 %')
 
+    def test_net_income_excludes_production_and_destinations(self):
+        """Las cuentas 71 y 79 son de ingreso en Odoo pero no son ventas: no
+        entran en la base del pago a cuenta."""
+        self._invoice('out_invoice', 10000.0, date(YEAR, 10, 10))
+        Account = self.env['account.account']
+        variation = Account.search([('code', '=like', '71%'), ('account_type', 'in', ('income', 'income_other')),
+                                    *Account._check_company_domain(self.company)], limit=1)
+        destination = Account.search([('code', '=like', '79%'), ('account_type', 'in', ('income', 'income_other')),
+                                      *Account._check_company_domain(self.company)], limit=1)
+        expense = Account.search([('account_type', '=', 'expense'),
+                                  *Account._check_company_domain(self.company)], limit=1)
+        if not (variation and destination and expense):
+            self.skipTest('El plan de cuentas no tiene las cuentas 71 y 79 como ingresos')
+        journal = self.env['account.journal'].search([
+            ('type', '=', 'general'), ('company_id', '=', self.company.id)], limit=1)
+        move = self.env['account.move'].create({
+            'move_type': 'entry', 'journal_id': journal.id, 'date': date(YEAR, 10, 31),
+            'line_ids': [
+                (0, 0, {'account_id': expense.id, 'name': 'costo (test 621)', 'debit': 9000.0}),
+                (0, 0, {'account_id': variation.id, 'name': 'variación (test 621)', 'credit': 6000.0}),
+                (0, 0, {'account_id': destination.id, 'name': 'destino (test 621)', 'credit': 3000.0}),
+            ]})
+        move.action_post()
+        october = self._period(10)
+        self.assertAlmostEqual(october.net_income, 10000.0)
+        self.assertEqual(october.income_tax_to_pay, 200.0)
+
     def test_january_uses_previous_coefficient(self):
         self._invoice('out_invoice', 10000.0, date(YEAR, 1, 10))
         january = self._period(1)

@@ -34,6 +34,13 @@ GENERAL_RATE = 0.015
 MYPE_RATE = 0.01
 SPECIAL_RATE = 0.015
 IGV_CODE = '1000'
+# Cuentas de ingreso del Plan Contable General Empresarial que no son
+# ingresos: variación de la producción almacenada (71), producción de activo
+# inmovilizado (72), cargas cubiertas por provisiones (78) y contrapartida de
+# los asientos de destino (79). Odoo las clasifica como ingresos, pero no
+# forman parte de los ingresos netos del art. 85 de la Ley del Impuesto a la
+# Renta.
+NON_REVENUE_GROUPS = ('71', '72', '78', '79')
 
 
 def _round_sol(amount):
@@ -175,11 +182,15 @@ class L10nPeMonthlyTax(models.Model):
         return totals
 
     def _net_income(self, date_from, date_to):
-        """Ingresos netos: saldo acreedor de las cuentas de ingresos."""
+        """Ingresos netos: saldo acreedor de las cuentas de ingresos, sin las
+        de ``NON_REVENUE_GROUPS`` (en una empresa que produce o reparte el
+        gasto con destinos, las cuentas 71 y 79 duplicaban la base)."""
+        domain = self._move_line_domain(date_from, date_to) + [
+            ('account_id.account_type', 'in', ('income', 'income_other'))]
+        for group in NON_REVENUE_GROUPS:
+            domain.append(('account_id.code', 'not =like', group + '%'))
         groups = self.env['account.move.line']._read_group(
-            self._move_line_domain(date_from, date_to) + [
-                ('account_id.account_type', 'in', ('income', 'income_other'))],
-            aggregates=['balance:sum'])
+            domain, aggregates=['balance:sum'])
         return -(groups[0][0] or 0.0) if groups else 0.0
 
     def _received_amount(self, model, date_from, date_to):

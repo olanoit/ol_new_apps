@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_monthly_tax.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261205.6 — 05/12/2026
+
+- El pago a cuenta de renta ya no suma como ingresos la variación de la producción almacenada (71), la producción de activo inmovilizado (72), las cargas cubiertas por provisiones (78) ni las cargas imputables a costos (79): en una empresa que produce, la base salía duplicada.
+
 ## 20261027.5 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.
