@@ -199,3 +199,30 @@ class TestRuleAccounts(AccountCaseBase):
         self.version.analytic_distribution = {str(self.obra_a.id): 100.0}
         self.assertTrue(self.batch._pe_generate_batch_move(
             adjust_account=self.acc_ajuste, with_analytic=True))
+
+    # ------------------------------------------------------------------
+    # Cargos a la cuenta del trabajador
+    # ------------------------------------------------------------------
+    def _employee_debits(self):
+        lines = self.batch._pe_prepare_batch_move_lines()
+        return [line for line in lines
+                if line['account_id'] == self.acc_neto.id and line['debit']]
+
+    def test_deductions_carry_the_employee_partner(self):
+        """Si la cuenta del neto se detalla por trabajador, sus cargos
+        (AFP descontado) también: el auxiliar queda en el neto."""
+        self.rule_neto.employee_move_line = True
+        jub = self.afp_rules.filtered(lambda rule: rule.code == 'A_JUB')
+        jub.account_debit = self.acc_neto
+        debits = self._employee_debits()
+        self.assertTrue(debits)
+        partner = self.employee.work_contact_id.id
+        self.assertEqual({line['partner_id'] for line in debits}, {partner})
+
+    def test_deductions_grouped_when_account_not_detailed(self):
+        self.rule_neto.employee_move_line = False
+        jub = self.afp_rules.filtered(lambda rule: rule.code == 'A_JUB')
+        jub.account_debit = self.acc_neto
+        debits = self._employee_debits()
+        self.assertTrue(debits)
+        self.assertEqual({line['partner_id'] for line in debits}, {False})
