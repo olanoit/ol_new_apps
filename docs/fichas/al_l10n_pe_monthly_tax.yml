@@ -72,6 +72,10 @@ pasos:
     imagen: screenshots/04-regimen.png
 
 novedades:
+  - version: '20261205.6'
+    fecha: 05/12/2026
+    cambios:
+      - "El pago a cuenta de renta ya no suma como ingresos la variación de la producción almacenada (71), la producción de activo inmovilizado (72), las cargas cubiertas por provisiones (78) ni las cargas imputables a costos (79): en una empresa que produce, la base salía duplicada."
   - version: '20261108.6'
     fecha: 08/11/2026
     cambios:
