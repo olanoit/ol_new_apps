@@ -803,6 +803,10 @@ faq:
       en microempresa solo se provisionan vacaciones.
 
 novedades:
+  - version: '20261205.31'
+    fecha: 05/12/2026
+    cambios:
+      - "Provisiones: en diciembre ya no se provisiona gratificación cuando la de Navidad ya se pagó (el 15/12): su asiento cubre el semestre completo y la provisión duplicaba el gasto y dejaba un saldo por pagar que nadie paga."
   - version: '20261204.30'
     fecha: 04/12/2026
     cambios:

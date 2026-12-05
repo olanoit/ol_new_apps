@@ -93,7 +93,8 @@ class HrProvisiones(models.Model):
 
         * microempresa → solo línea de vacaciones;
         * general/pequeña → CTS + vacaciones, y gratificación si el
-          contrato empezó antes del inicio del lote;
+          contrato empezó antes del inicio del lote y la gratificación del
+          semestre aún no se pagó (en diciembre ya se pagó el día 15);
         * ``l10n_pe_less_than_four`` → sin CTS (D.Leg. 650, igual que el
           motor de CTS) ni vacaciones (D.Leg. 713 exige 4 horas diarias);
           la gratificación sí se provisiona (antes se saltaba todo).
@@ -114,6 +115,7 @@ class HrProvisiones(models.Model):
         (self.cts_lines).unlink()
         (self.grati_lines).unlink()
         (self.vaca_lines).unlink()
+        grati_paid = bool(self._semester_gratification_paid())
 
         CtsLine = self.env['hr.provisiones.cts.line']
         GratiLine = self.env['hr.provisiones.grati.line']
@@ -184,7 +186,7 @@ class HrProvisiones(models.Model):
                     if grati_line else 0.0,
                 ))
                 VacaLine.create(common_vals)
-            if version.contract_date_start \
+            if not grati_paid and version.contract_date_start \
                     and version.contract_date_start <= lot.date_start:
                 GratiLine.create(dict(
                     common_vals,
@@ -193,6 +195,24 @@ class HrProvisiones(models.Model):
                     tasa=param._l10n_pe_bonus_rate(version, lot.date_end),
                 ))
         return notify_success(self.env._('Se actualizó exitosamente.'))
+
+    def _semester_gratification_paid(self):
+        """Gratificación del semestre del lote ya pagada al cierre del lote.
+
+        La de Navidad se paga el 15 de diciembre, antes de la provisión de
+        diciembre: su asiento ya llevó a gasto el semestre completo (lo
+        provisionado se revierte y la diferencia va a gasto). Provisionar
+        además diciembre duplicaría el gasto y dejaría un saldo en la cuenta
+        de gratificaciones que nadie paga.
+        """
+        self.ensure_one()
+        lot = self.payslip_run_id
+        return self.env['hr.gratification'].search([
+            ('company_id', '=', self.company_id.id),
+            ('year', '=', lot.date_end.year),
+            ('type', '=', '07' if lot.date_end.month <= 6 else '12'),
+            ('deposit_date', '<=', lot.date_end),
+        ], limit=1)
 
     def action_compute_accumulated(self):
         """Acumulado provisionado por empleado (ORM, sin SQL).
