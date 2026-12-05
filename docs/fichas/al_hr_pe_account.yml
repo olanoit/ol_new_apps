@@ -589,6 +589,10 @@ faq:
       liquidación no la pierda.
 
 novedades:
+  - version: '20261205.22'
+    fecha: 05/12/2026
+    cambios:
+      - "CTS y gratificación: el cargo con que el asiento revierte lo provisionado queda conciliado, por trabajador, con los asientos de provisión del semestre. Si la provisión y el pasivo usan la misma cuenta (4114), antes ese cargo quedaba abierto y el pago lo tomaba como un cobro al trabajador. Una migración concilia los asientos ya contabilizados."
   - version: '20261205.21'
     fecha: 05/12/2026
     cambios:

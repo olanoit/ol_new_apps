@@ -77,6 +77,32 @@ class HrBenefitsMoveMixin(models.AbstractModel):
         'account.move', string='Asiento contable', readonly=True,
         copy=False)
 
+    def _reconcile_reverted_provisions(self, move, accounts, date_from, date_to):
+        """Concilia, por trabajador, el cargo con que ``move`` revierte lo
+        provisionado contra los abonos abiertos de los asientos de provisión
+        del periodo. Si la provisión y el pasivo usan la misma cuenta (p. ej.,
+        4114 para las dos), sin esto el cargo queda abierto y el pago lo
+        toma como un cobro al trabajador. Solo cuentas conciliables y
+        provisiones detalladas por trabajador."""
+        # ``move`` llega con sudo desde el asistente (quien gestiona los
+        # beneficios puede no tener permisos contables); la búsqueda de las
+        # provisiones usa el mismo entorno para poder conciliar sus apuntes.
+        provision_moves = move.env['hr.provisiones'].search([
+            ('company_id', '=', self.company_id.id),
+            ('payslip_run_id.date_end', '>=', date_from),
+            ('payslip_run_id.date_end', '<=', date_to),
+        ]).account_move_id.filtered(lambda m: m.state == 'posted')
+        for account in accounts.filtered('reconcile'):
+            credits = provision_moves.line_ids.filtered(
+                lambda l: l.account_id == account and l.partner_id
+                and l.credit and not l.reconciled)
+            debits = move.line_ids.filtered(
+                lambda l: l.account_id == account and l.partner_id and l.debit)
+            for debit in debits:
+                matched = credits.filtered(lambda l: l.partner_id == debit.partner_id)
+                if matched:
+                    (debit | matched).reconcile()
+
     def action_open_move(self):
         """Abre el ``account.move`` generado para este registro."""
         self.ensure_one()
@@ -206,6 +232,12 @@ class HrCts(models.Model):
     # El mixin no tiene company_id: el chequeo va en el modelo concreto.
     account_move_id = fields.Many2one(check_company=True)
 
+    def _register_benefits_move(self, move):
+        super()._register_benefits_move(move)
+        param = self.env['hr.main.parameter'].get_main_parameter(self.company_id)
+        self._reconcile_reverted_provisions(
+            move, param.cts_haber_account_id, *self._cts_semester_range())
+
     def _cts_semester_range(self):
         """Rango de provisiones del semestre del depósito (v18:
         may-oct para tipo '11', nov-abr para tipo '05')."""
@@ -309,6 +341,13 @@ class HrGratification(models.Model):
 
     # El mixin no tiene company_id: el chequeo va en el modelo concreto.
     account_move_id = fields.Many2one(check_company=True)
+
+    def _register_benefits_move(self, move):
+        super()._register_benefits_move(move)
+        param = self.env['hr.main.parameter'].get_main_parameter(self.company_id)
+        self._reconcile_reverted_provisions(
+            move, param.grati_haber_account_id | param.boni_haber_account_id,
+            *self._grati_semester_range())
 
     def _grati_semester_range(self):
         """Semestre legal: ene-jun (tipo '07') o jul-dic (tipo '12')."""
