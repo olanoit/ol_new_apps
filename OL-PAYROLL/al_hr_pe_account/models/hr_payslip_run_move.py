@@ -118,6 +118,9 @@ class HrPayslipRun(models.Model):
 
         groups = {}
         missing_afp_account = []
+        # Cuentas que alguna regla detalla por trabajador (sus abonos):
+        # son cuentas del trabajador y sus cargos también van con él.
+        detail_accounts = set()
 
         def accumulate(key, amount, **vals):
             group = groups.setdefault(key, dict(vals, amount=0.0))
@@ -160,6 +163,9 @@ class HrPayslipRun(models.Model):
                         accumulate, missing_afp_account, slip, version, rule,
                         part_total, part_distribution,
                         account_debit, account_credit, afp_rules)
+                    if account_credit and rule.employee_move_line \
+                            and rule not in afp_rules:
+                        detail_accounts.add(account_credit.id)
 
         if missing_afp_account:
             raise UserError(self.env._(
@@ -173,6 +179,7 @@ class HrPayslipRun(models.Model):
         # normalización de signos: account.move.line no admite importes
         # negativos, así que un grupo negativo cambia de columna (mismo
         # criterio que el nativo _prepare_slip_lines).
+        groups = self._pe_merge_undetailed_debits(groups, detail_accounts)
         lines = []
         for vals in groups.values():
             amount = custom_round(vals.pop('amount'))
@@ -266,14 +273,22 @@ class HrPayslipRun(models.Model):
         # (v18: sin exclusión de códigos AFP).
         if account_debit:
             line_distribution, dist_key = self._pe_cost_distribution(account_debit, distribution)
+            # Un cargo a una cuenta de balance (descuentos contra la 4111,
+            # vacaciones contra la provisión 4115) es un movimiento de la
+            # cuenta del trabajador: se acumula con su partner y, si esa
+            # cuenta no se detalla por trabajador, se vuelve a juntar en
+            # _pe_merge_undetailed_debits.
+            partner = (slip.employee_id.work_contact_id
+                       if account_debit.internal_group not in ('expense', 'income')
+                       else self.env['res.partner'])
             accumulate(
-                ('debit', rule.id, account_debit.id, dist_key),
+                ('debit', rule.id, account_debit.id, dist_key, partner.id),
                 total,
                 sequence=rule.sequence,
                 salary_rule_id=rule.id,
                 name=rule.name,
                 account_id=account_debit.id,
-                partner_id=False,
+                partner_id=partner.id or False,
                 analytic_distribution=line_distribution,
                 side='debit',
             )
@@ -341,6 +356,23 @@ class HrPayslipRun(models.Model):
                 analytic_distribution=line_distribution,
                 side='credit',
             )
+
+    @staticmethod
+    def _pe_merge_undetailed_debits(groups, detail_accounts):
+        """Junta en una línea por regla los cargos con partner cuya
+        cuenta no se detalla por trabajador (ninguna regla la abona con
+        ``employee_move_line``)."""
+        merged = {}
+        for key, vals in groups.items():
+            if key[0] == 'debit' and vals['partner_id'] \
+                    and vals['account_id'] not in detail_accounts:
+                key = key[:-1] + (False,)
+                if key in merged:
+                    merged[key]['amount'] += vals['amount']
+                    continue
+                vals = dict(vals, partner_id=False)
+            merged[key] = vals
+        return merged
 
     def _pe_slips_without_cost_center(self):
         """Boletas con gasto que no llega a ningún centro de costo."""

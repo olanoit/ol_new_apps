@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261205.18 — 05/12/2026
+
+- Asiento del lote: los cargos a una cuenta que se detalla por trabajador (descuentos de AFP, ONP y 5.ª contra remuneraciones por pagar; vacaciones gozadas contra su provisión) llevan el contacto del trabajador. Antes iban al contacto de planillas y el auxiliar por trabajador mostraba el bruto en vez del neto.
+
 ## 20261204.17 — 04/12/2026
 
 - Liquidación de cese: con «Truncos en el asiento del lote» (activo por defecto) el asiento solo aplica la provisión acumulada contra el gasto, porque la boleta de cese y el asiento del lote ya registran los truncos, el neto y las retenciones.
