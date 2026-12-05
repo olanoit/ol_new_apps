@@ -236,6 +236,26 @@ class TestBatchPayment(TransactionCase):
         payment = self._pay_bills(self._bill(partner, 100.0, partner_bank=ibk_account), self.j_bcp)
         self.assertEqual(payment.partner_bank_id, ibk_account)
 
+    def test_untrusted_first_account_does_not_skip_the_payment(self):
+        """Proveedor cuya primera cuenta (otro banco) no está habilitada y
+        que tiene una habilitada en el banco del diario: pagando varios
+        proveedores a la vez, su pago se crea con la del banco del diario
+        (antes Odoo lo omitía sin avisar)."""
+        partner = self.env['res.partner'].create({
+            'name': 'Proveedor Cuatro (test)', 'is_company': True, 'vat': '20100128056',
+            'l10n_latam_identification_type_id': self.env.ref('l10n_pe.it_RUC').id,
+            'country_id': self.env.ref('base.pe').id})
+        Bank = self.env['res.partner.bank']
+        Bank.create({'partner_id': partner.id, 'bank_id': self.bbva.id,
+                     'acc_number': '0011-0999-0200000001', 'allow_out_payment': False})
+        bcp_account = Bank.create({'partner_id': partner.id, 'bank_id': self.bcp.id,
+                                   'acc_number': '191-0000009-0-09', 'allow_out_payment': True})
+        bills = self._bill(partner, 100.0) | self._bill(self.s1[0], 50.0)
+        payments = self._pay_bills(bills, self.j_bcp)
+        self.assertEqual(len(payments), 2)
+        self.assertEqual(payments.filtered(lambda p: p.partner_id == partner).partner_bank_id,
+                         bcp_account)
+
     def test_group_by_beneficiary(self):
         base = {'doc_type': '6', 'doc_number': '20100070970', 'name': 'X', 'account': '1' * 13,
                 'is_cci': False, 'account_kind': 'checking', 'reference': 'R'}

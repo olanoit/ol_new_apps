@@ -128,6 +128,13 @@ class AccountBatchPayment(models.Model):
                 for partial in line.matched_debit_ids:
                     move = partial.debit_move_id.move_id
                     amounts[move] = amounts.get(move, 0.0) - partial.credit_amount_currency
+            # Odoo concilia la nota de crédito directamente con la factura, no
+            # con el pago: también es un abono con restas.
+            payable = self.env['account.move'].browse([m.id for m in amounts]).line_ids.filtered(
+                lambda l: l.account_id.account_type == 'liability_payable')
+            if (payable.matched_debit_ids.debit_move_id | payable.matched_credit_ids.credit_move_id) \
+                    .move_id.filtered(lambda m: m.move_type == 'in_refund'):
+                return []
         else:
             for move in payment.invoice_ids.filtered(lambda m: m.is_purchase_document(True)):
                 if move.currency_id != payment.currency_id:

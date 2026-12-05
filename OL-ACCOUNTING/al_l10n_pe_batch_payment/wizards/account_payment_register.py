@@ -12,6 +12,18 @@ class AccountPaymentRegister(models.TransientModel):
             wizard.partner_bank_id = wizard.available_partner_bank_ids._origin._l10n_pe_preferred(
                 wizard.partner_bank_id._origin, wizard.journal_id, wizard.currency_id)
 
+    def _get_batch_account(self, batch_result):
+        # Odoo descarta en silencio los pagos cuya cuenta no está habilitada,
+        # y mira la primera del proveedor: tiene que mirar la misma que se
+        # usará para pagar (la del banco del diario, si la hay).
+        account = super()._get_batch_account(batch_result)
+        values = batch_result['payment_values']
+        if values['payment_type'] != 'outbound':
+            return account
+        candidates = self._get_batch_available_partner_banks(batch_result, self.journal_id)
+        return candidates._l10n_pe_preferred(
+            account, self.journal_id, self.env['res.currency'].browse(values['currency_id'])) or account
+
     def _create_payment_vals_from_batch(self, batch_result):
         # Pagos agrupados (varios proveedores): la cuenta de la factura, salvo
         # que el proveedor tenga una en el banco del diario.

@@ -102,6 +102,40 @@ class HrEmployee(models.Model):
                     'Ya existe un empleado con ese tipo y número de '
                     'documento en la compañía.'))
 
+    def _l10n_pe_sync_work_contact_document(self):
+        """Copia el documento del trabajador a su contacto de trabajo.
+
+        Los pagos de planilla (archivo del banco, comprobante de pago) y los
+        libros identifican al beneficiario por el documento del contacto, que
+        Odoo crea solo con el nombre. Solo se toca un contacto que no
+        comparte otro trabajador.
+        """
+        Partner = self.env['res.partner']
+        known = Partner._get_all_additional_identifiers_metadata()
+        for employee in self:
+            contact = employee.work_contact_id
+            number = employee.identification_id
+            code = employee.l10n_pe_document_type_id.code
+            # Sin tipo de documento no se copia: no se sabe qué identificador
+            # del contacto es (en Odoo 20 el RUC es ``vat`` y el resto,
+            # ``additional_identifiers``).
+            if not contact or not number or not code \
+                    or len(contact.employee_ids) > 1:
+                continue
+            vals = {}
+            if code == 'PE_RUC':
+                if contact.vat != number:
+                    vals['vat'] = number
+            elif code in known:
+                identifiers = dict(contact.additional_identifiers or {})
+                if identifiers.get(code) != number:
+                    identifiers[code] = number
+                    vals['additional_identifiers'] = identifiers
+            if vals:
+                # sudo: un oficial de RR. HH. puede no tener escritura sobre
+                # contactos; solo se copia el número de documento.
+                contact.sudo().write(vals)
+
     def _l10n_pe_full_name(self):
         self.ensure_one()
         return ' '.join(part for part in (
@@ -126,10 +160,15 @@ class HrEmployee(models.Model):
                     (vals.get('last_name') or '').strip(),
                     (vals.get('m_last_name') or '').strip(),
                     (vals.get('names') or '').strip()) if part)
-        return super().create(vals_list)
+        employees = super().create(vals_list)
+        employees._l10n_pe_sync_work_contact_document()
+        return employees
 
     def write(self, vals):
         res = super().write(vals)
+        if any(f in vals for f in ('identification_id', 'work_contact_id',
+                                   'l10n_pe_document_type_id')):
+            self._l10n_pe_sync_work_contact_document()
         if any(f in vals for f in ('names', 'last_name', 'm_last_name')) \
                 and 'name' not in vals:
             for employee in self:

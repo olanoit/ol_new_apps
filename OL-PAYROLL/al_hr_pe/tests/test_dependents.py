@@ -303,3 +303,22 @@ class TestDependents(TransactionCase):
         dependent.country_id = self.env.ref('base.pe')
         row = dependent._l10n_pe_alta_row()
         self.assertEqual(row[7], '604')
+
+    def test_work_contact_carries_the_document(self):
+        """El contacto de trabajo lleva el DNI del trabajador (lo piden el
+        archivo del banco y el comprobante de pago) y lo sigue al cambiar."""
+        contact = self.employee.work_contact_id
+        self.assertEqual(contact.additional_identifiers.get('PE_DNI'), '45678901')
+        self.assertEqual(contact.l10n_pe_sunat_id_value, '45678901')
+        self.employee.identification_id = '45678902'
+        self.assertEqual(contact.additional_identifiers.get('PE_DNI'), '45678902')
+
+    def test_work_contact_without_document_type_is_left_alone(self):
+        """Sin tipo de documento el número no se copia (no se sabe qué
+        identificador del contacto es): guardar no falla."""
+        employee = self.env['hr.employee'].create({
+            'name': 'Sandoval Ñiquen Jorge', 'company_id': self.company.id,
+            'identification_id': '40112235',
+        })
+        self.assertNotEqual(employee.work_contact_id.vat, '40112235')
+        self.assertFalse(employee.work_contact_id.additional_identifiers)

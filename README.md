@@ -161,7 +161,7 @@ módulo | versión | licencia | resumen
 [al_l10n_pe_bank_guarantee](OL-ACCOUNTING/al_l10n_pe_bank_guarantee/) | 20261027.2 | OPL-1 | Cartas fianza emitidas por el banco a pedido de la empresa y recibidas de terceros: vigencia, renovación, liberación y ejecución, comisión, línea de crédito, cuentas de orden y avisos (plazo del art. 1898 del Código Civil).
 [al_l10n_pe_bank_loan](OL-ACCOUNTING/al_l10n_pe_bank_loan/) | 20261027.2 | OPL-1 | Préstamos y pagarés con cronograma francés, alemán o al vencimiento (TEA, gracia, desgravamen y comisiones): desembolso, devengo mensual, pago de cuotas, prepago, TCEA, porción corriente y uso de la línea de crédito.
 [al_l10n_pe_bank_statement_import](OL-ACCOUNTING/al_l10n_pe_bank_statement_import/) | 20261027.2 | OPL-1 | Importa los extractos que descargan los bancos peruanos (Excel, Excel en HTML, CSV o TXT) sin mapear columnas: reconoce la tabla por sus encabezados.
-[al_l10n_pe_batch_payment](OL-ACCOUNTING/al_l10n_pe_batch_payment/) | 20261029.7 | OPL-1 | Lotes de pago a proveedores con el archivo TXT de BCP, BBVA, Interbank, Scotiabank y Banco de la Nación: cuenta o CCI del proveedor, controles y totales del archivo.
+[al_l10n_pe_batch_payment](OL-ACCOUNTING/al_l10n_pe_batch_payment/) | 20261205.7 | OPL-1 | Lotes de pago a proveedores con el archivo TXT de BCP, BBVA, Interbank, Scotiabank y Banco de la Nación: cuenta o CCI del proveedor, controles y totales del archivo.
 [al_l10n_pe_cash_closing](OL-ACCOUNTING/al_l10n_pe_cash_closing/) | 20261027.3 | OPL-1 | Cierre diario de cada caja: saldo según libros, cobros y pagos por medio de pago, arqueo por denominación, asiento del faltante o sobrante y bloqueo del día cerrado.
 [al_l10n_pe_cash_forecast](OL-ACCOUNTING/al_l10n_pe_cash_forecast/) | 20261027.3 | OPL-1 | Proyección de cobros y pagos por semana o mes desde los saldos de bancos, las cuentas por cobrar y por pagar, cheques, depósitos a plazo y partidas manuales, con escenario editable y comparación con lo real.
 [al_l10n_pe_cash_fund](OL-ACCOUNTING/al_l10n_pe_cash_fund/) | 20261027.3 | OPL-1 | Entregas a rendir y cajas chicas a cargo de un responsable: aprobación, entrega, rendición con comprobantes y planilla de movilidad, devolución, reembolso o reposición, con sus asientos.
@@ -222,7 +222,7 @@ módulo | versión | licencia | resumen
 
 módulo | versión | licencia | resumen
 --- | --- | --- | ---
-[al_hr_pe](OL-PAYROLL/al_hr_pe/) | 20261204.45 | OPL-1 | Localización peruana de nómina: tablas PLAME/AFP, campos laborales en hr.version, reglas salariales SUNAT y exportadores PLAME/AFPNet.
+[al_hr_pe](OL-PAYROLL/al_hr_pe/) | 20261205.46 | OPL-1 | Localización peruana de nómina: tablas PLAME/AFP, campos laborales en hr.version, reglas salariales SUNAT y exportadores PLAME/AFPNet.
 [al_hr_pe_account](OL-PAYROLL/al_hr_pe_account/) | 20261205.19 | OPL-1 | Asientos de planilla y beneficios sociales con distribución analítica opcional por compañía.
 [al_hr_pe_attendance](OL-PAYROLL/al_hr_pe_attendance/) | 20261031.24 | OPL-1 | Capa peruana sobre planning EE: régimen atípico, monitor de asistencia, tareaje y horas extra.
 [al_hr_pe_benefits](OL-PAYROLL/al_hr_pe_benefits/) | 20261205.31 | OPL-1 | CTS, gratificaciones, liquidaciones, renta 5ta, provisiones, subsidios, utilidades, vacaciones, préstamos y quincena.
