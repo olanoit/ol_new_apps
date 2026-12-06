@@ -86,7 +86,7 @@ class L10nPeLeaseRemeasure(models.TransientModel):
             if not (lease and wizard.date and wizard.remaining_months > 0 and wizard.payment_amount):
                 wizard.update({'carrying_amount': 0.0, 'new_liability': 0.0, 'difference': 0.0})
                 continue
-            carrying = lease._principal_before(wizard.date)
+            carrying = lease._l10n_pe_carrying_before(wizard.date)
             new, _rows = wizard._new_schedule()
             wizard.carrying_amount = carrying
             wizard.new_liability = new
@@ -111,7 +111,7 @@ class L10nPeLeaseRemeasure(models.TransientModel):
             raise UserError(self.env._('Indique las cuotas que faltan.'))
         day_before = date - relativedelta(days=1)
         lease._exchange_difference(day_before)
-        carrying = lease._principal_before(date)
+        carrying = lease._l10n_pe_carrying_before(date)
         new_liability, rows = self._new_schedule()
         difference = lease.currency_id.round(new_liability - carrying)
         rate = lease._company_rate(date)
@@ -227,7 +227,7 @@ class L10nPeLeaseTerminate(models.TransientModel):
     @api.depends('lease_id', 'date')
     def _compute_preview(self):
         for wizard in self:
-            wizard.carrying_amount = wizard.lease_id._principal_before(wizard.date) \
+            wizard.carrying_amount = wizard.lease_id._l10n_pe_carrying_before(wizard.date) \
                 if wizard.lease_id and wizard.date else 0.0
 
     def action_apply(self):
@@ -238,7 +238,7 @@ class L10nPeLeaseTerminate(models.TransientModel):
             raise UserError(self.env._('Indique las cuentas de ganancia y de pérdida.'))
         day_before = date - relativedelta(days=1)
         lease._exchange_difference(day_before)
-        carrying = lease._principal_before(date)
+        carrying = lease._l10n_pe_carrying_before(date)
         carrying_company = lease._to_company(carrying, day_before)
         self._close_loan(lease.loan_id, day_before)
         lease._l10n_pe_drop_accruals(date)

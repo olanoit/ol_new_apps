@@ -121,8 +121,12 @@ class TestLeaseLifecycle(TransactionCase):
         self.assertEqual((accrual.date, reversal.date, reversal.state),
                          (date(2026, 10, 31), date(2026, 11, 30), 'draft'))
         accrual, reversal = pair(date(2026, 10, 1))
-        self.assertEqual((accrual.state, reversal.state, reversal.date), ('posted', 'posted', date(2026, 9, 30)),
-                         'la cuota del 01/10 sale de la tabla anterior: su devengo se extorna el mismo día')
+        self.assertEqual((accrual.state, reversal.state, reversal.date), ('posted', 'posted', date(2026, 9, 30)))
+        self.assertFalse(reversal.line_ids.filtered(lambda l: l.account_id == lease.interest_account_id),
+                         'el interés de setiembre no se extorna: pasa al pasivo que se remide')
+        september = lease.event_ids.filtered(lambda e: e.kind == 'remeasurement')
+        principal = lease._principal_before(date(2026, 10, 1))
+        self.assertGreater(september.old_liability, principal, 'el pasivo remedido incluye el interés devengado')
         self.assertEqual(lease.liability_difference, 0.0)
 
     def test_product_brings_taxes_and_keeps_liability_account(self):
@@ -143,7 +147,7 @@ class TestLeaseLifecycle(TransactionCase):
         lease = self._lease()
         lease.action_confirm()
         old_loan, rou_before = lease.loan_id, lease.asset_id.book_value
-        carrying = lease._principal_before(date(2026, 10, 1))
+        carrying = lease._l10n_pe_carrying_before(date(2026, 10, 1))
         wizard = self.env['l10n_pe.lease.remeasure'].with_context(default_lease_id=lease.id).create({
             'date': date(2026, 10, 1), 'payment_amount': 1100.0, 'remaining_months': 27,
             'annual_rate': 12.0, 'reason': 'Reajuste de la renta'})
@@ -205,7 +209,7 @@ class TestLeaseLifecycle(TransactionCase):
     def test_early_termination(self):
         lease = self._lease()
         lease.action_confirm()
-        carrying = lease._principal_before(date(2026, 10, 1))
+        carrying = lease._l10n_pe_carrying_before(date(2026, 10, 1))
         book_value = lease.asset_id._get_residual_value_at_date(date(2026, 9, 30))
         self.env['l10n_pe.lease.terminate'].with_context(default_lease_id=lease.id).create({
             'date': date(2026, 10, 1), 'reason': 'Mudanza'}).action_apply()
