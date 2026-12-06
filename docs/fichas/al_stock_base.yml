@@ -40,6 +40,10 @@ pasos:
     imagen: screenshots/02-logistica-pe.png
 
 novedades:
+  - version: '20261206.1'
+    fecha: 06/12/2026
+    cambios:
+      - "El cierre de valorización periódico y el reporte de valoración incluyen los productos archivados que aún tienen existencias; antes el cierre daba su inventario por consumido."
   - version: '20261129.8'
     fecha: 29/11/2026
     cambios:

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_stock_base.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261206.1 — 06/12/2026
+
+- El cierre de valorización periódico y el reporte de valoración incluyen los productos archivados que aún tienen existencias; antes el cierre daba su inventario por consumido.
+
 ## 20261129.8 — 29/11/2026
 
 - Inventario › Resumen: el botón de cada tarjeta («Abrir», «N por procesar») sube a la esquina superior derecha, junto al nombre; vale para recepciones, entregas, traslados, fabricación y reparación.
