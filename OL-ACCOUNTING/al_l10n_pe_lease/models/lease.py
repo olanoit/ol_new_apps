@@ -494,7 +494,73 @@ class L10nPeLease(models.Model):
             'line_ids': [Command.create(vals) for vals in company_lines],
         })
         loan.action_confirm()
+        if self.payment_timing == 'advance':
+            self._l10n_pe_create_accruals(lines, company_lines)
         return loan
+
+    @staticmethod
+    def _l10n_pe_accrues(line):
+        """Con pago adelantado, la cuota del día 1 paga el interés del mes
+        anterior, pero el préstamo de Odoo lo registra al cierre del mes de la
+        cuota: ese interés se devenga al cierre del mes anterior."""
+        return bool(line.interest) and line.date.day == 1
+
+    def _l10n_pe_create_accruals(self, lines, company_lines):
+        """Devenga al cierre de cada mes el interés que paga la cuota del día
+        1 siguiente y lo extorna al cierre del mes de la cuota, cuando el
+        préstamo registra la cuota con su interés (NIIF 16 párr. 36)."""
+        self.ensure_one()
+        today = fields.Date.context_today(self)
+        vals_list = []
+        for line, values in zip(lines, company_lines):
+            if not self._l10n_pe_accrues(line):
+                continue
+            label = self.env._('Interés devengado %(name)s cuota %(number)s', name=self.name, number=line.number)
+            for reversal in (False, True):
+                sign = -1 if reversal else 1
+                vals_list.append({
+                    'move_type': 'entry', 'journal_id': self.journal_id.id, 'company_id': self.company_id.id,
+                    'date': _end_of_month(line.date) if reversal else line.date - relativedelta(days=1),
+                    'ref': self.env._('Extorno: %s', label) if reversal else label, 'auto_post': 'at_date',
+                    'l10n_pe_lease_id': self.id, 'l10n_pe_lease_accrual_due': line.date,
+                    'l10n_pe_lease_accrual_reversal': reversal,
+                    'line_ids': [
+                        self._move_line(self.interest_account_id, sign * values['interest'], label,
+                                        sign * line.interest),
+                        self._move_line(self.liability_short_account_id, -sign * values['interest'], label,
+                                        -sign * line.interest)],
+                })
+        moves = self.env['account.move'].create(vals_list)
+        moves.filtered(lambda m: m.date <= today).action_post()
+        return moves
+
+    def _l10n_pe_drop_accruals(self, date):
+        """Remedición o terminación desde ``date``: las cuotas desde esa fecha
+        salen de la tabla y con ellas su devengo. Si el devengo ya está
+        contabilizado y su extorno no, el extorno pasa a la fecha del devengo,
+        porque el préstamo cerrado ya no registrará esa cuota."""
+        self.ensure_one()
+        moves = self.bill_ids.filtered(lambda m: m.l10n_pe_lease_accrual_due and m.l10n_pe_lease_accrual_due >= date)
+        pairs = {}
+        for move in moves:
+            pairs[move.l10n_pe_lease_accrual_due] = pairs.get(move.l10n_pe_lease_accrual_due, move.browse()) | move
+        for pair in pairs.values():
+            accrual = pair.filtered(lambda m: not m.l10n_pe_lease_accrual_reversal)
+            reversal = pair - accrual
+            if accrual.state != 'posted':
+                pair.filtered(lambda m: m.state != 'posted').unlink()
+            elif reversal.state != 'posted':
+                reversal.write({'date': accrual.date})
+                reversal.action_post()
+
+    def _l10n_pe_accrued_interest(self, date):
+        """Interés devengado al ``date`` que aún no registra el préstamo
+        (moneda del contrato)."""
+        self.ensure_one()
+        if self.payment_timing != 'advance':
+            return 0.0
+        return sum(line.interest for line in self.line_ids if self._l10n_pe_accrues(line)
+                   and line.date - relativedelta(days=1) <= date < _end_of_month(line.date))
 
     def action_cancel(self):
         for lease in self:
@@ -564,7 +630,7 @@ class L10nPeLease(models.Model):
         if termination:
             principal = 0.0
             unbilled = sum(due.filtered(lambda l: l.date < termination[0].date).mapped('payment')) - billed
-        return self.currency_id.round(principal + unbilled)
+        return self.currency_id.round(principal + unbilled + self._l10n_pe_accrued_interest(date))
 
     def _principal_before(self, date):
         """Capital pendiente según la tabla justo antes de ``date`` (primer

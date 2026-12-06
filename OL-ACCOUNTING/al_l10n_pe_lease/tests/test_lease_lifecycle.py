@@ -76,6 +76,55 @@ class TestLeaseLifecycle(TransactionCase):
         self.assertGreater(lease.liability_balance, 0.0)
         self.assertEqual(lease.rou_book_value, lease.asset_id.book_value)
 
+    def test_advance_interest_is_accrued_in_its_month(self):
+        """Pago adelantado: la cuota del 01/10 paga el interés de setiembre, que
+        el préstamo registra al 31/10; se devenga al 30/09 y se extorna al 31/10."""
+        lease = self._lease()
+        lease.action_confirm()
+        october = lease.line_ids.filtered(lambda l: l.date == date(2026, 10, 1))
+        self.assertTrue(october.interest)
+        interest = lease.interest_account_id
+
+        def expense(date_from, date_to):
+            moves = lease.loan_id.line_ids.generated_move_ids | lease.bill_ids
+            lines = self.env['account.move.line'].search([
+                ('move_id', 'in', moves.ids), ('account_id', '=', interest.id), ('parent_state', '=', 'posted'),
+                ('date', '>=', date_from), ('date', '<=', date_to)])
+            return lease.company_currency_id.round(sum(lines.mapped('balance')))
+
+        september = lease.line_ids.filtered(lambda l: l.date == date(2026, 9, 1))
+        # Agosto: devengo del 31/08 (interés de agosto, cuota del 01/09) + préstamo
+        # del 31/08 (cuota del 01/08) − extorno del devengo del 31/07.
+        self.assertEqual(expense(date(2026, 8, 1), date(2026, 8, 31)), september.interest)
+        self.assertEqual(expense(date(2026, 9, 1), date(2026, 9, 30)), october.interest,
+                         'el interés de setiembre queda en setiembre')
+        pair = lease.bill_ids.filtered(lambda m: m.l10n_pe_lease_accrual_due == date(2026, 10, 1))
+        accrual = pair.filtered(lambda m: not m.l10n_pe_lease_accrual_reversal)
+        self.assertEqual((accrual.date, accrual.state), (date(2026, 9, 30), 'posted'))
+        self.assertEqual(((pair - accrual).date, (pair - accrual).state), (date(2026, 10, 31), 'draft'))
+        self.assertEqual(lease.liability_difference, 0.0, 'la tabla incluye el interés devengado')
+
+    def test_remeasurement_drops_future_accruals(self):
+        lease = self._lease()
+        lease.action_confirm()
+        self.env['l10n_pe.lease.remeasure'].with_context(default_lease_id=lease.id).create({
+            'date': date(2026, 10, 1), 'payment_amount': 1100.0, 'remaining_months': 27,
+            'annual_rate': 12.0, 'reason': 'Reajuste'}).action_apply()
+
+        def pair(due):
+            moves = lease.bill_ids.filtered(lambda m: m.l10n_pe_lease_accrual_due == due)
+            accrual = moves.filtered(lambda m: not m.l10n_pe_lease_accrual_reversal)
+            return accrual, moves - accrual
+
+        accrual, reversal = pair(date(2026, 11, 1))
+        self.assertEqual(len(accrual), 1, 'solo el devengo de la tabla nueva')
+        self.assertEqual((accrual.date, reversal.date, reversal.state),
+                         (date(2026, 10, 31), date(2026, 11, 30), 'draft'))
+        accrual, reversal = pair(date(2026, 10, 1))
+        self.assertEqual((accrual.state, reversal.state, reversal.date), ('posted', 'posted', date(2026, 9, 30)),
+                         'la cuota del 01/10 sale de la tabla anterior: su devengo se extorna el mismo día')
+        self.assertEqual(lease.liability_difference, 0.0)
+
     def test_product_brings_taxes_and_keeps_liability_account(self):
         tax = self.company.account_purchase_tax_id
         product = self.env['product.product'].create({

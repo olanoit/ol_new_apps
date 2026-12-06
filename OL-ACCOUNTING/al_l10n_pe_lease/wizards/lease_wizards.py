@@ -122,6 +122,7 @@ class L10nPeLeaseRemeasure(models.TransientModel):
 
         # Pasivo: se cierra el préstamo y la tabla sigue con las cuotas nuevas.
         self._close_loan(old_loan, day_before)
+        lease._l10n_pe_drop_accruals(date)
         lease.line_ids.filtered(lambda l: l.date >= date).unlink()
         lease.line_ids = [Command.create(lease._line_vals(row)) for row in rows]
         new_lines = lease.line_ids.filtered(lambda l: l.date >= date)
@@ -240,6 +241,7 @@ class L10nPeLeaseTerminate(models.TransientModel):
         carrying = lease._principal_before(date)
         carrying_company = lease._to_company(carrying, day_before)
         self._close_loan(lease.loan_id, day_before)
+        lease._l10n_pe_drop_accruals(date)
         lease.line_ids.filtered(lambda l: l.date >= date).unlink()
 
         # Derecho de uso: baja al valor en libros (pérdida) ...
