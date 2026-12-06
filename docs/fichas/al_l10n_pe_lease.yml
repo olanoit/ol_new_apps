@@ -265,6 +265,10 @@ campos:
       - [Gasto de alquiler, Contratos exentos, 6352, —]
 
 novedades:
+  - version: '20261206.7'
+    fecha: 06/12/2026
+    cambios:
+      - "Con pago adelantado, el interés de cada mes se devenga al cierre de ese mes y se extorna cuando el préstamo registra la cuota que lo paga: antes quedaba en el mes siguiente. La actualización devenga las cuotas aún no registradas de los contratos en curso."
   - version: '20261101.7'
     fecha: 01/11/2026
     cambios:

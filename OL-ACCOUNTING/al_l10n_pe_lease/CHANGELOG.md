@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_lease.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261206.7 — 06/12/2026
+
+- Con pago adelantado, el interés de cada mes se devenga al cierre de ese mes y se extorna cuando el préstamo registra la cuota que lo paga: antes quedaba en el mes siguiente. La actualización devenga las cuotas aún no registradas de los contratos en curso.
+
 ## 20261101.7 — 01/11/2026
 
 - Remedición y terminación: si falta contabilizar la depreciación de los meses anteriores, el aviso está en español y dice qué asiento falta y desde cuándo se puede registrar la operación. Antes salía el error de Odoo en inglés.
