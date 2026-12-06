@@ -125,7 +125,10 @@ class ResCompany(models.Model):
 
     def _l10n_pe_collection_excluded_accounts(self):
         """Cuentas por cobrar que no son cobranza: anticipos (se aplican a la
-        factura) y detracciones por cobrar (van al Banco de la Nación)."""
+        factura), detracciones por cobrar (van al Banco de la Nación) y las
+        marcadas como no comerciales en el plan de cuentas (préstamos al
+        personal, entregas a rendir, intereses por cobrar...), como hace el
+        informe de antigüedad de saldos de Odoo."""
         self.ensure_one()
         company = self.root_id
         accounts = self.env['account.account']
@@ -135,6 +138,10 @@ class ResCompany(models.Model):
             accounts |= company.l10n_pe_detraction_receivable_account_id
         # La estimación de cobranza dudosa (19) es una cuenta por cobrar en l10n_pe.
         accounts |= company._l10n_pe_collection_account('l10n_pe_collection_provision_account_id')
+        Account = self.env['account.account']
+        accounts |= Account.search([
+            *Account._check_company_domain(self),
+            ('account_type', '=', 'asset_receivable'), ('non_trade', '=', True)])
         return accounts
 
 

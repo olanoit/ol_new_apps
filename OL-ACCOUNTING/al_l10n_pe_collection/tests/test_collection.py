@@ -32,6 +32,31 @@ class TestCollection(CollectionCommon):
         action = self.env['l10n_pe.collection.portfolio'].action_open()
         self.assertIn(row, self.env['l10n_pe.collection.portfolio'].search(action['domain']))
 
+    def test_non_trade_receivables_are_not_collection(self):
+        """Un préstamo al personal o una entrega a rendir (cuentas por cobrar
+        marcadas como no comerciales) no se gestionan en la cobranza."""
+        Account = self.env['account.account']
+        non_trade = Account.create({
+            'name': 'Préstamos al personal (prueba cobranza)', 'code': '141188',
+            'account_type': 'asset_receivable', 'reconcile': True, 'non_trade': True})
+        misc = self.env['account.journal'].search([
+            ('type', '=', 'general'), ('company_id', '=', self.company.id)], limit=1)
+        loan = self.env['account.move'].create({
+            'move_type': 'entry', 'journal_id': misc.id, 'date': self.today,
+            'line_ids': [
+                Command.create({'account_id': non_trade.id, 'partner_id': self.customer.id,
+                                'name': 'Préstamo', 'debit': 300.0}),
+                Command.create({'account_id': self.bank.default_account_id.id,
+                                'name': 'Préstamo', 'credit': 300.0}),
+            ]})
+        loan.action_post()
+        invoice = self._invoice(1000, -10)
+        Portfolio = self.env['l10n_pe.collection.portfolio']
+        Portfolio.flush_model()
+        in_collection = Portfolio.search(Portfolio.action_open()['domain'])
+        self.assertIn(Portfolio.search([('move_id', '=', invoice.id)]), in_collection)
+        self.assertFalse(Portfolio.search([('move_id', '=', loan.id)]) & in_collection)
+
     def test_collector_only_sees_own_portfolio_and_promises(self):
         mine = self._invoice(100, -5)
         theirs = self._invoice(200, -5, partner=self.other_customer)
