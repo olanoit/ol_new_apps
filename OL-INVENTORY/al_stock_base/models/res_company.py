@@ -48,3 +48,10 @@ class ResCompany(models.Model):
         return bool(self.construction_whole_sheet
                     and self['construction_whole_sheet_%s' % scope])
 
+
+    def _get_valuation_product_domain(self):
+        """Los productos archivados con existencias también se valorizan. Odoo
+        solo busca los activos: el cierre de valorización periódico daba por
+        consumido el inventario de un producto archivado (lo llevaba entero a
+        la variación de existencias) y el reporte de valoración lo omitía."""
+        return super()._get_valuation_product_domain() + [('active', 'in', (True, False))]
