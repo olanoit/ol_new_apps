@@ -196,6 +196,10 @@ faq:
       y el vehículo.
 
 novedades:
+  - version: '20261206.1'
+    fecha: 06/12/2026
+    cambios:
+      - "La guía impresa antes de que SUNAT la acepte (desde el menú Imprimir) dice «Borrador sin validez»."
   - version: '20261027.13'
     fecha: 27/10/2026
     cambios:

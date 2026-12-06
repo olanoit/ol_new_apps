@@ -45,6 +45,13 @@
                     doc_title.f="Guía de remisión electrónica remitente"
                     doc_number="o.l10n_latam_document_number"/>
 
+                <!-- Desde el menú Imprimir se puede sacar antes del envío: que no
+                     pase por una guía válida. -->
+                <div t-if="o.l10n_pe_edi_status != 'sent'" class="gre-draft-notice mb-2"
+                     style="border: 1px solid #c0392b; color: #c0392b; padding: 4px; text-align: center; font-weight: bold;">
+                    Borrador sin validez: la guía no ha sido aceptada por SUNAT.
+                </div>
+
                 <!-- INFORMACIÓN DEL TRASLADO -->
                 <table class="pe-doc-table mb-2">
                     <tr class="pe-doc-subheader"><td colspan="4">Información del traslado</td></tr>

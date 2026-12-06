@@ -139,6 +139,14 @@ class TestDeliveryGuideReport(TransactionCase):
         self.assertIn("l10n_pe_edi_status != 'sent'", view.arch_db)
         self.assertNotIn('l10n_pe_edi_ticket_number', view.arch_db)
 
+    def test_unsent_guide_prints_as_draft(self):
+        """El menú Imprimir saca la guía antes del envío: la impresión dice
+        que no tiene validez hasta que SUNAT la acepte."""
+        picking = self._create_picking()
+        self.assertIn('Borrador sin validez', self._render(picking))
+        picking.l10n_pe_edi_status = 'sent'
+        self.assertNotIn('Borrador sin validez', self._render(picking))
+
     def _action_records(self, xmlid):
         from odoo.tools.safe_eval import safe_eval
         action = self.env.ref(xmlid)
