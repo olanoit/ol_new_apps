@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_collection.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261205.14 — 05/12/2026
+
+- La cartera de cobranza deja fuera las cuentas por cobrar marcadas como no comerciales en el plan de cuentas (préstamos al personal, entregas a rendir, intereses por cobrar), como el informe de antigüedad de saldos de Odoo.
+
 ## 20261027.13 — 27/10/2026
 
 - Recupera su ícono original; el isotipo de ALTA queda solo para los módulos que no tenían ícono.

@@ -165,6 +165,10 @@ faq:
       genera el Excel con los datos que se cargan en la central.
 
 novedades:
+  - version: '20261205.14'
+    fecha: 05/12/2026
+    cambios:
+      - "La cartera de cobranza deja fuera las cuentas por cobrar marcadas como no comerciales en el plan de cuentas (préstamos al personal, entregas a rendir, intereses por cobrar), como el informe de antigüedad de saldos de Odoo."
   - version: '20261027.13'
     fecha: 27/10/2026
     cambios:
