@@ -95,6 +95,24 @@ class L10nPeTreasuryPosition(models.Model):
                 receipts += amount
             else:
                 payments_out -= amount
+        # Asientos de banco sin pago (cuota de préstamo, desembolso de
+        # factoring, cobro de una letra, apertura de un depósito) que esperan
+        # al extracto en las cuentas de pendientes del diario.
+        outstanding = journal._l10n_pe_outstanding_account('inbound') \
+            | journal._l10n_pe_outstanding_account('outbound')
+        outstanding -= journal.default_account_id
+        if outstanding:
+            foreign = journal.currency_id and journal.currency_id != company.currency_id
+            lines = self.env['account.move.line'].search([
+                ('journal_id', '=', journal.id), ('account_id', 'in', outstanding.ids),
+                ('parent_state', '=', 'posted'), ('reconciled', '=', False),
+                ('move_id.origin_payment_id', '=', False), ('date', '<=', self.date)])
+            for line in lines:
+                amount = line.amount_residual_currency if foreign else line.amount_residual
+                if amount > 0:
+                    receipts += amount
+                else:
+                    payments_out += amount
         return currency.round(receipts), currency.round(payments_out)
 
     def _l10n_pe_book_balance(self, journal):

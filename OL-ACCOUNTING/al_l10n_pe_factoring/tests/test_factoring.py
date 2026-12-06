@@ -32,7 +32,7 @@ class TestFactoring(FactoringCommon):
         self._wizard(operation, 'disburse', interest_amount=20.0, fee_amount=10.0, expense_amount=5.0)
         self.assertEqual(operation.state, 'disbursed')
         self.assertEqual(operation.net_amount, 865.0)
-        self.assertEqual(self._balance(operation, self.bank_journal.default_account_id), 865.0)
+        self.assertEqual(self._balance(operation, self.bank_outstanding), 865.0)
         self.assertEqual(self._balance(operation, config.interest_account_id), 20.0)
         self.assertEqual(self._balance(operation, config.fee_account_id), 15.0)
         self.assertEqual(self._balance(operation, config.assigned_account_id, self.factor), 100.0,
@@ -42,7 +42,7 @@ class TestFactoring(FactoringCommon):
         self.assertEqual(operation.state, 'done')
         self.assertEqual(operation.line_ids.state, 'collected')
         self.assertEqual(self._balance(operation, config.assigned_account_id), 0.0)
-        self.assertEqual(self._balance(operation, self.bank_journal.default_account_id), 965.0)
+        self.assertEqual(self._balance(operation, self.bank_outstanding), 965.0)
         self.assertTrue(operation.line_ids.assignment_line_id.reconciled)
         self._assert_balanced(operation)
 
@@ -85,7 +85,7 @@ class TestFactoring(FactoringCommon):
         self.assertEqual(operation.interest_pending_amount, 0.0, 'al cerrar se devenga el resto')
         self.assertEqual(self._balance(operation, config.obligation_account_id), 0.0)
         self.assertEqual(self._balance(operation, config.interest_account_id), 30.0)
-        self.assertEqual(self._balance(operation, self.bank_journal.default_account_id), 1970.0,
+        self.assertEqual(self._balance(operation, self.bank_outstanding), 1970.0,
                          'adelanto neto 1570 + retenido 400')
         self._assert_balanced(operation)
 
@@ -103,7 +103,7 @@ class TestFactoring(FactoringCommon):
         self.assertEqual(invoice.payment_state, 'not_paid', 'la factura sigue pendiente')
         self.assertEqual(invoice.amount_residual, 1500.0)
         self.assertEqual(self._balance(operation, config.obligation_account_id), 0.0)
-        self.assertEqual(self._balance(operation, self.bank_journal.default_account_id), -15.0,
+        self.assertEqual(self._balance(operation, self.bank_outstanding), -15.0,
                          'solo cuesta la comisión')
         self._assert_balanced(operation)
 
@@ -164,7 +164,7 @@ class TestFactoring(FactoringCommon):
         operation.action_assign()
         self._wizard(operation, 'disburse', interest_amount=10.0)
         bank = operation.move_ids.line_ids.filtered(
-            lambda l: l.account_id == self.bank_journal.default_account_id)
+            lambda l: l.account_id == self.bank_outstanding)
         self.assertEqual(bank.amount_currency, 890.0)
         self.assertEqual(bank.currency_id, usd)
         self.assertAlmostEqual(bank.balance, 890.0 * 3.75, places=2)
@@ -266,7 +266,7 @@ class TestFactoring(FactoringCommon):
         self.assertEqual(operation.state, 'done')
         self.assertIn(invoice.payment_state, ('paid', 'in_payment'))
         self.assertEqual(self._balance(operation, config.obligation_account_id), 0.0)
-        self.assertEqual(self._balance(operation, self.bank_journal.default_account_id), 2000.0,
+        self.assertEqual(self._balance(operation, self.bank_outstanding), 2000.0,
                          'adelanto 1600 + retenido 400')
         self._assert_balanced(operation)
 
@@ -294,7 +294,7 @@ class TestFactoring(FactoringCommon):
         self._wizard(operation, 'repurchase')
         self.assertEqual(operation.state, 'repurchased')
         self.assertEqual(self._balance(operation, operation._config().obligation_account_id), 0.0)
-        self.assertEqual(self._balance(operation, self.bank_journal.default_account_id), 500.0,
+        self.assertEqual(self._balance(operation, self.bank_outstanding), 500.0,
                          'adelanto 1600 − devolución 1100')
         self.assertEqual(invoice.amount_residual, 1500.0, 'la factura sigue pendiente por lo no cobrado')
 

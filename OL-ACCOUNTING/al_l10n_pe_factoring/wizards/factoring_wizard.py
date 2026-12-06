@@ -246,8 +246,10 @@ class L10nPeFactoringWizard(models.TransientModel):
         getattr(self, '_apply_%s' % self.operation)()
         return {'type': 'ir.actions.act_window_close'}
 
-    def _bank_account(self):
-        return self.bank_journal_id.default_account_id
+    def _bank_account(self, amount):
+        """Pagos o cobros pendientes del banco según el sentido del importe:
+        el asiento espera al extracto, como un pago."""
+        return self.bank_journal_id._l10n_pe_outstanding_account('inbound' if amount > 0 else 'outbound')
 
     def _charges_vals(self, operation, config, label, interest_account=None):
         vals = []
@@ -298,7 +300,7 @@ class L10nPeFactoringWizard(models.TransientModel):
         with_recourse = operation.modality == 'with_recourse'
         deferred = with_recourse and config.deferred_interest_account_id
         label = operation.name
-        vals = [operation._line_vals(self.date, self._bank_account(), self.net_amount,
+        vals = [operation._line_vals(self.date, self._bank_account(self.net_amount), self.net_amount,
                                      self.env._('Desembolso del factor %s', label))]
         vals += self._charges_vals(operation, config, label, interest_account=deferred or None)
         lines = self.line_ids
@@ -372,7 +374,7 @@ class L10nPeFactoringWizard(models.TransientModel):
                                                  self.env._('Retenido liberado %s', label),
                                                  partner=line.assignment_line_id.partner_id, factoring_line=line))
         bank = sum(split[1] for split in splits.values()) - self._charges()
-        vals.insert(0, operation._line_vals(self.date, self._bank_account(), bank,
+        vals.insert(0, operation._line_vals(self.date, self._bank_account(bank), bank,
                                             self.env._('Liquidación del factor %s', operation.name)))
         vals += self._charges_vals(operation, config, operation.name)
         move = operation._post_move(self.bank_journal_id, self.date,
@@ -415,7 +417,7 @@ class L10nPeFactoringWizard(models.TransientModel):
                     self.date, line, remaining, self.env._('Devolución del adelanto %s', line.move_id.name))
         vals += self._charges_vals(operation, config, operation.name)
         bank = -sum(v['amount_currency'] for v in vals if v['currency_id'] == operation.currency_id.id)
-        vals.insert(0, operation._line_vals(self.date, self._bank_account(), bank,
+        vals.insert(0, operation._line_vals(self.date, self._bank_account(bank), bank,
                                             self.env._('Recompra al factor %s', operation.name)))
         move = operation._post_move(self.bank_journal_id, self.date,
                                     self.env._('Recompra de facturas %s', operation.name), vals)
@@ -496,7 +498,7 @@ class L10nPeFactoringWizard(models.TransientModel):
                                                  label, partner=line.assignment_line_id.partner_id,
                                                  factoring_line=line))
         total = sum(split[0] for split in splits.values())
-        vals.insert(0, operation._line_vals(self.date, self._bank_account(), total,
+        vals.insert(0, operation._line_vals(self.date, self._bank_account(total), total,
                                             self.env._('Cobro de facturas cedidas %s', operation.name)))
         move = operation._post_move(self.bank_journal_id, self.date,
                                     self.env._('Cobro recibido por la empresa %s', operation.name), vals)
@@ -541,7 +543,7 @@ class L10nPeFactoringWizard(models.TransientModel):
                 vals.append(operation._line_vals(self.date, config.transfer_account_id, pending, label,
                                                  partner=operation.factor_id, factoring_line=line))
         total = sum(self.line_ids.mapped('transfer_pending_amount'))
-        vals.insert(0, operation._line_vals(self.date, self._bank_account(), -total,
+        vals.insert(0, operation._line_vals(self.date, self._bank_account(-total), -total,
                                             self.env._('Transferencia al factor %s', operation.name)))
         move = operation._post_move(self.bank_journal_id, self.date,
                                     self.env._('Transferencia al factor %s', operation.name), vals)
@@ -568,7 +570,7 @@ class L10nPeFactoringWizard(models.TransientModel):
             vals = []
         else:
             vals = self._charges_vals(operation, config, operation.name)
-            vals.insert(0, operation._line_vals(self.date, self._bank_account(), -self._charges(),
+            vals.insert(0, operation._line_vals(self.date, self._bank_account(-self._charges()), -self._charges(),
                                                 self.env._('Prórroga %s', operation.name)))
         move = operation._post_move(self.bank_journal_id, self.date,
                                     self.env._('Prórroga del vencimiento %s', operation.name), vals) \

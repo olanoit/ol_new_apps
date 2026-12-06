@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_factoring.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261205.12 — 05/12/2026
+
+- El desembolso, la liquidación, la recompra, el cobro, la transferencia y la prórroga registran el movimiento del banco en su cuenta de pagos o cobros pendientes: se concilia con el extracto y el saldo del banco ya no se duplica.
+
 ## 20261027.11 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.

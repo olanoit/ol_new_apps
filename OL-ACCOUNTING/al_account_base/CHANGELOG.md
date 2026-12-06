@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_account_base.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261205.21 — 05/12/2026
+
+- Nuevo cálculo común de la cuenta de pagos o cobros pendientes de un diario de banco, para que los asientos de banco registrados fuera de un pago esperen al extracto como un pago.
+
 ## 20261027.20 — 27/10/2026
 
 - Recupera su ícono original; el isotipo de ALTA queda solo para los módulos que no tenían ícono.
