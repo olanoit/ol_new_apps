@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 from datetime import date
 
+from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import tagged
 
@@ -28,6 +29,27 @@ class TestTreasuryPosition(TreasuryCommon):
         self.assertEqual(line.available, 8500.0 - 500.0 + 2000.0)
         self.assertEqual(line.available_company, line.available)
 
+    def test_bank_entries_without_payment_are_in_transit(self):
+        """Una cuota de préstamo o un desembolso de factoring se registra en la
+        cuenta de pendientes del banco y está en tránsito hasta el extracto."""
+        self._post_entry(self.bank_pen.default_account_id, 10000.0)
+        outbound = self.bank_pen._l10n_pe_outstanding_account('outbound')
+        self.assertNotEqual(outbound, self.bank_pen.default_account_id)
+        expense = self.env['account.account'].search([
+            *self.env['account.account']._check_company_domain(self.company),
+            ('account_type', '=', 'expense')], limit=1)
+        entry = self.env['account.move'].create({
+            'move_type': 'entry', 'journal_id': self.bank_pen.id, 'date': date(2026, 3, 12),
+            'line_ids': [
+                Command.create({'name': 'Cuota', 'account_id': expense.id, 'balance': 700.0}),
+                Command.create({'name': 'Cuota', 'account_id': outbound.id, 'balance': -700.0}),
+            ]})
+        entry.action_post()
+        line = self._position().line_ids
+        self.assertEqual(line.balance, 10000.0)
+        self.assertEqual(line.payments_transit, -700.0)
+        self.assertEqual(line.projected, 9300.0)
+
     def test_restricted_account_not_available(self):
         self._post_entry(self.bank_pen2.default_account_id, 3000.0)
         self.bank_pen2.l10n_pe_forecast_exclude = True
@@ -54,7 +76,7 @@ class TestTreasuryPosition(TreasuryCommon):
         Position._cron_l10n_pe_daily_position()
         Position._cron_l10n_pe_daily_position()
         today = Position.search([('company_id', '=', self.company.id), ('journal_ids', '=', False),
-                                 ('date', '=', date.today())])
+                                 ('date', '=', fields.Date.context_today(Position))])
         self.assertEqual(len(today), 1)
         self.assertIn(self.bank_pen, today.line_ids.journal_id)
 

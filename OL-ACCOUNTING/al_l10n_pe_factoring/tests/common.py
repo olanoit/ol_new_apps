@@ -21,6 +21,13 @@ class FactoringCommon(TransactionCase):
         cls.bank_journal = cls.env['account.journal'].create({
             'name': 'Banco factoring test', 'code': 'BFTS', 'type': 'bank',
             'company_id': cls.company.id})
+        # Los movimientos de banco esperan al extracto en la cuenta de pagos
+        # pendientes del diario, como los pagos de Odoo.
+        cls.bank_outstanding = cls.env['account.account'].create({
+            'name': 'Pendientes del banco (prueba)', 'code': '104191', 'account_type': 'asset_current',
+            'reconcile': True})
+        (cls.bank_journal.inbound_payment_method_line_ids
+         | cls.bank_journal.outbound_payment_method_line_ids).payment_account_id = cls.bank_outstanding
         cls.misc_journal = cls.env['account.journal'].create({
             'name': 'Factoring test', 'code': 'FTS', 'type': 'general',
             'company_id': cls.company.id})

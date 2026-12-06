@@ -19,6 +19,13 @@ class TestTermDeposit(TransactionCase):
         cls.company = cls.env.company
         cls.bank_journal = cls.env['account.journal'].create({
             'name': 'Banco depósitos test', 'code': 'BDTS', 'type': 'bank', 'company_id': cls.company.id})
+        # Los movimientos de banco esperan al extracto en la cuenta de pagos
+        # pendientes del diario, como los pagos de Odoo.
+        cls.bank_outstanding = cls.env['account.account'].create({
+            'name': 'Pendientes del banco (prueba)', 'code': '104193', 'account_type': 'asset_current',
+            'reconcile': True})
+        (cls.bank_journal.inbound_payment_method_line_ids
+         | cls.bank_journal.outbound_payment_method_line_ids).payment_account_id = cls.bank_outstanding
         cls.misc_journal = cls.env['account.journal'].create({
             'name': 'Depósitos test', 'code': 'DTS', 'type': 'general', 'company_id': cls.company.id})
         cls.bank = cls.env['res.partner'].create({'name': 'BANCO DEPÓSITOS SA', 'vat': '20100047218'})
@@ -55,7 +62,7 @@ class TestTermDeposit(TransactionCase):
         deposit.action_open()
         self.assertEqual(deposit.state, 'open')
         self.assertEqual(self._balance(deposit, deposit.deposit_account_id), 100000.0)
-        self.assertEqual(self._balance(deposit, self.bank_journal.default_account_id), -100000.0)
+        self.assertEqual(self._balance(deposit, self.bank_outstanding), -100000.0)
 
     def test_expected_interest_uses_tea_and_day_basis(self):
         deposit = self._deposit()
@@ -105,7 +112,7 @@ class TestTermDeposit(TransactionCase):
         self.assertEqual(deposit.state, 'closed')
         self.assertEqual(self._balance(deposit, deposit.deposit_account_id), 0.0)
         self.assertEqual(self._balance(deposit, deposit.interest_account_id), 0.0)
-        self.assertAlmostEqual(self._balance(deposit, self.bank_journal.default_account_id),
+        self.assertAlmostEqual(self._balance(deposit, self.bank_outstanding),
                                deposit.expected_interest, places=2, msg='vuelve el capital más los intereses')
         self._assert_balanced(deposit)
 
@@ -139,7 +146,7 @@ class TestTermDeposit(TransactionCase):
         new = deposit._l10n_pe_renew(date(2026, 6, 30), term_days=90, rate=5.5)
         self.assertEqual(new.amount, 100000.0)
         self.assertEqual(new.rate, 5.5)
-        self.assertAlmostEqual(self._balance(deposit, self.bank_journal.default_account_id),
+        self.assertAlmostEqual(self._balance(deposit, self.bank_outstanding),
                                -100000.0 + deposit.expected_interest, places=2)
 
     def test_auto_renew_by_cron(self):
@@ -210,7 +217,7 @@ class TestTermDeposit(TransactionCase):
         self.assertTrue(deposit.itf_applies, 'toma el valor de Ajustes')
         self.assertEqual(deposit.itf_open_amount, 5.0, '100 000 × 0,005 %')
         deposit.action_open()
-        bank = self.bank_journal.default_account_id
+        bank = self.bank_outstanding
         self.assertEqual(self._balance(deposit, bank), -100005.0, 'sale el capital más el ITF')
         self.assertEqual(self._balance(deposit, self._itf_account()), 5.0)
         deposit._l10n_pe_close(date(2026, 6, 30))
@@ -240,7 +247,7 @@ class TestTermDeposit(TransactionCase):
         deposit._l10n_pe_close(date(2026, 3, 31), interest_received=1000.0, penalty=150.0)
         income = self._balance(deposit, deposit.income_account_id)
         self.assertEqual(income, -850.0, 'sin cuenta de penalidad, rebaja el ingreso')
-        self.assertAlmostEqual(self._balance(deposit, self.bank_journal.default_account_id), 850.0, places=2)
+        self.assertAlmostEqual(self._balance(deposit, self.bank_outstanding), 850.0, places=2)
         self._assert_balanced(deposit)
 
         penalty_account = self.env['account.account'].search([

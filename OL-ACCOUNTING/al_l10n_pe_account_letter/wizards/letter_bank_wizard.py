@@ -159,9 +159,11 @@ class L10nPeLetterBankWizard(models.TransientModel):
             result[records[-1]] = currency.round(amount - share * (len(records) - 1))
         return result
 
-    def _bank_account(self):
+    def _bank_account(self, direction='inbound'):
+        """Pagos o cobros pendientes del banco: el asiento espera al extracto,
+        como un pago."""
         journal = self._require(self.bank_journal_id, _('el banco'))
-        return journal, journal.default_account_id
+        return journal, journal._l10n_pe_outstanding_account(direction)
 
     def _apply_settle_discount(self):
         company = self.company_id
@@ -239,14 +241,14 @@ class L10nPeLetterBankWizard(models.TransientModel):
             ]
             if letter_line.letter_type == 'discount' and letter_line.discount_move_id:
                 # El banco carga en cuenta la letra que descontó y no cobró.
-                journal, bank_account = self._bank_account()
+                journal, bank_account = self._bank_account('outbound')
                 loan = self._require(company.l10n_pe_letter_loan_account_id,
                                      _('la cuenta de la obligación'))
                 lines += [self._line(loan, amount, _('Cargo del banco por la letra protestada')),
                           self._line(bank_account, -amount, _('Cargo del banco por la letra protestada'))]
             fee = fees[letter_line]
             if fee:
-                journal, bank_account = self._bank_account()
+                journal, bank_account = self._bank_account('outbound')
                 lines += [self._line(self._require(company.l10n_pe_letter_fee_account_id,
                                                    _('la cuenta de gastos bancarios')),
                                      fee, _('Gastos de protesto')),

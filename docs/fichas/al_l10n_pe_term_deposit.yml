@@ -199,6 +199,10 @@ campos:
       - [Afecto al ITF, Por depósito, El de Ajustes, "Desmarcar si la cuenta está exonerada (declaración jurada ante el banco)"]
 
 novedades:
+  - version: '20261205.8'
+    fecha: 05/12/2026
+    cambios:
+      - "La apertura, la renovación, el pago de intereses y la cancelación registran el movimiento del banco en su cuenta de pagos o cobros pendientes: se concilia con el extracto y el saldo del banco ya no se duplica."
   - version: '20261028.7'
     fecha: 28/10/2026
     cambios:

@@ -282,8 +282,10 @@ class L10nPeTermDeposit(models.Model):
                 lambda l: l.account_id == deposit.income_account_id and not l.l10n_pe_term_deposit_interest
             ).write({'l10n_pe_term_deposit_interest': True})
 
-    def _bank_account(self):
-        account = self.journal_id.default_account_id
+    def _bank_account(self, amount):
+        """Pagos o cobros pendientes del banco según el sentido del importe:
+        el asiento espera al extracto, como un pago."""
+        account = self.journal_id._l10n_pe_outstanding_account('inbound' if amount > 0 else 'outbound')
         if not account:
             raise UserError(self.env._('El diario %s no tiene cuenta.', self.journal_id.display_name))
         return account
@@ -319,7 +321,7 @@ class L10nPeTermDeposit(models.Model):
             lines = [
                 deposit._line_vals(deposit.date_start, deposit.deposit_account_id, deposit.amount, label,
                                    partner=deposit.partner_id),
-                deposit._line_vals(deposit.date_start, deposit._bank_account(), -(deposit.amount + itf), label),
+                deposit._line_vals(deposit.date_start, deposit._bank_account(-1), -(deposit.amount + itf), label),
             ]
             if itf:
                 lines.append(deposit._l10n_pe_itf_line(deposit.date_start, itf, label))
@@ -421,7 +423,7 @@ class L10nPeTermDeposit(models.Model):
         label = self.env._('Cancelación %s', self.name)
         income_adjustment = pending - received
         lines = [
-            self._line_vals(date, self._bank_account(), cash - itf, label),
+            self._line_vals(date, self._bank_account(cash - itf), cash - itf, label),
             self._line_vals(date, self.deposit_account_id, -capital, label, partner=self.partner_id),
             self._line_vals(date, self.interest_account_id, -pending, label, partner=self.partner_id),
         ]
@@ -472,7 +474,7 @@ class L10nPeTermDeposit(models.Model):
             self._line_vals(date, self.interest_account_id, -pending, label, partner=self.partner_id),
         ]
         if not capitalize:
-            lines.insert(0, self._line_vals(date, self._bank_account(), pending, label))
+            lines.insert(0, self._line_vals(date, self._bank_account(pending), pending, label))
         move = self._post_move(self.journal_id, date, label, lines)
         new.write({'state': 'open', 'move_ids': [(4, move.id)]})
         self.write({'interest_collected': self.interest_collected + pending, 'released_amount': self.amount,
@@ -497,7 +499,7 @@ class L10nPeTermDeposit(models.Model):
         self._l10n_pe_accrue(date)
         itf = self._l10n_pe_itf(amount) if itf is None else itf
         lines = [
-            self._line_vals(date, self._bank_account(), amount - itf, label),
+            self._line_vals(date, self._bank_account(amount - itf), amount - itf, label),
             self._line_vals(date, self.deposit_account_id, -amount, label, partner=self.partner_id),
         ]
         if itf:

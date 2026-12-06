@@ -38,6 +38,13 @@ class TestLetterV9BankOperations(TestLetterBankFlow):
         cls.bank_journal = cls.env['account.journal'].create({
             'name': 'Banco letras test', 'code': 'BLTS', 'type': 'bank',
             'company_id': company.id})
+        # Los movimientos de banco esperan al extracto en la cuenta de pagos
+        # pendientes del diario, como los pagos de Odoo.
+        cls.bank_outstanding = cls.env['account.account'].create({
+            'name': 'Pendientes del banco (prueba)', 'code': '104192', 'account_type': 'asset_current',
+            'reconcile': True})
+        (cls.bank_journal.inbound_payment_method_line_ids
+         | cls.bank_journal.outbound_payment_method_line_ids).payment_account_id = cls.bank_outstanding
         cls.letter_journal.l10n_pe_letter_type = 'receivable'
 
     def _sent(self, letter_type, letters=2, amount=1000.0):
@@ -70,7 +77,7 @@ class TestLetterV9BankOperations(TestLetterBankFlow):
         self.assertEqual(wizard.net_amount, 965.0)
         move = letter.bank_move_ids
         self.assertEqual(move.state, 'posted')
-        self.assertEqual(self._balance(move, self.bank_journal.default_account_id), 965.0)
+        self.assertEqual(self._balance(move, self.bank_outstanding), 965.0)
         self.assertEqual(self._balance(move, self.interest), 30.0)
         self.assertEqual(self._balance(move, self.fee), 5.0)
         self.assertEqual(self._balance(move, self.loan), -1000.0)
@@ -104,7 +111,7 @@ class TestLetterV9BankOperations(TestLetterBankFlow):
         self.assertEqual(first.adeudado, 500.0)
         move = first.protest_move_id
         self.assertEqual(self._balance(move, self.loan), 500.0, 'el banco carga la letra')
-        self.assertEqual(self._balance(move, self.bank_journal.default_account_id), -512.0)
+        self.assertEqual(self._balance(move, self.bank_outstanding), -512.0)
         self.assertEqual(self._balance(move, self.fee), 12.0)
         protested = move.line_ids.filtered(
             lambda l: l.l10n_pe_letter_line_id == first and l.balance > 0)
@@ -134,7 +141,7 @@ class TestLetterV9BankOperations(TestLetterBankFlow):
         wizard = self._apply(letter, 'collected', fee_amount=7.0)
         self.assertEqual(wizard.net_amount, 993.0)
         self.assertEqual(set(letter.letter_line_ids.mapped('payment_state')), {'paid'})
-        bank = self.bank_journal.default_account_id
+        bank = self.bank_outstanding
         self.assertAlmostEqual(sum(letter.bank_move_ids.line_ids.filtered(
             lambda l: l.account_id == bank).mapped('balance')), 993.0, places=2)
         self.assertAlmostEqual(sum(letter.bank_move_ids.line_ids.filtered(

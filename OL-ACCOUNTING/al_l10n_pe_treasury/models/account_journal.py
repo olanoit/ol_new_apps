@@ -42,18 +42,6 @@ class AccountJournal(models.Model):
         return self.currency_id or self.company_id.currency_id
 
     def _l10n_pe_treasury_outstanding_account(self, direction):
-        """Cuenta en la que un movimiento de banco registrado desde tesorería
-        (cuota de préstamo, comisión de carta fianza) espera al extracto: la de
-        pagos (``outbound``) o cobros (``inbound``) pendientes del primer método
-        del diario; sin ella, la cuenta del banco."""
-        self.ensure_one()
-        lines = self.outbound_payment_method_line_ids if direction == 'outbound' \
-            else self.inbound_payment_method_line_ids
-        account = lines.payment_account_id[:1]
-        if not account:
-            ref = 'account_journal_payment_credit_account_id' if direction == 'outbound' \
-                else 'account_journal_payment_debit_account_id'
-            account = self.env['account.chart.template'].with_context(
-                allowed_company_ids=self.company_id.root_id.ids).ref(ref, raise_if_not_found=False) \
-                or self.env['account.account']
-        return account or self.default_account_id
+        """Cuenta de pagos o cobros pendientes del diario (ver
+        ``_l10n_pe_outstanding_account`` de al_account_base)."""
+        return self._l10n_pe_outstanding_account(direction)

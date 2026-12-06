@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_account_base.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261205.21 — 05/12/2026
+
+- Nuevo cálculo común de la cuenta de pagos o cobros pendientes de un diario de banco, para que los asientos de banco registrados fuera de un pago esperen al extracto como un pago.
+
 ## 20261104.24 — 04/11/2026
 
 - Contactos peruanos: «ID de la empresa» ya no se ofrece en el «+» junto al RUC, porque el RUC tiene su propio campo. Quien ya lo tenía registrado lo conserva.

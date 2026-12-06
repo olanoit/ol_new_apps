@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_term_deposit.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261205.8 — 05/12/2026
+
+- La apertura, la renovación, el pago de intereses y la cancelación registran el movimiento del banco en su cuenta de pagos o cobros pendientes: se concilia con el extracto y el saldo del banco ya no se duplica.
+
 ## 20261028.7 — 28/10/2026
 
 - La tasa y la cuenta del ITF de los depósitos tienen etiqueta propia y ya no se confunden con las del módulo del ITF en los filtros y en Ajustes.

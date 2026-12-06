@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_account_letter.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261205.24 — 05/12/2026
+
+- La liquidación del descuento, el cobro y el protesto registran el movimiento del banco en su cuenta de pagos o cobros pendientes: se concilia con el extracto y el saldo del banco ya no se duplica.
+
 ## 20261027.23 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.
