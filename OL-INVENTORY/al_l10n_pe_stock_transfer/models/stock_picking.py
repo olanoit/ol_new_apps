@@ -238,6 +238,11 @@ class StockPicking(models.Model):
                                           or not self.l10n_pe_edi_document_number):
             errors.append(self.env._('Con importación o exportación indique la declaración aduanera (DAM o DS) '
                                      'y su número en el documento relacionado.'))
+        # SUNAT rechaza la guía con peso bruto total cero; el peso sale de los
+        # productos o del peso de envío.
+        if self.weight <= 0:
+            errors.append(self.env._('Indique el peso bruto total: registre el peso de los productos o el '
+                                     'peso de envío de la transferencia.'))
         return errors
 
     def _l10n_pe_address_type(self, partner):

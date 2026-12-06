@@ -152,6 +152,10 @@ campos:
       - [Propietarios de los bienes, Dueños distintos de la compañía, —, Observaciones de la guía y guía impresa]
 
 novedades:
+  - version: '20261206.1'
+    fecha: 06/12/2026
+    cambios:
+      - "La guía no se envía con peso bruto cero, que SUNAT rechaza: se pide el peso de los productos o el peso de envío."
   - version: '20261027.5'
     fecha: 27/10/2026
     cambios:

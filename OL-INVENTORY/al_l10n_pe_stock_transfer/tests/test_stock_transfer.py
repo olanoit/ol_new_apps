@@ -231,6 +231,20 @@ class TestStockTransfer(TransactionCase):
         tree = etree.fromstring(picking._l10n_pe_edi_create_delivery_guide())
         self.assertEqual(self._text(tree, '//cac:Shipment/cbc:HandlingInstructions'), 'Exhibición en feria')
 
+    def test_guide_requires_gross_weight(self):
+        """Sin peso bruto SUNAT rechaza la guía: se avisa antes de enviarla."""
+        def has_error(picking):
+            picking.l10n_pe_edi_transport_type = '01'
+            return any('peso bruto' in error
+                       for error in picking._l10n_pe_edi_generate_missing_data_error_list())
+
+        self.assertFalse(has_error(self._internal(self.wh_b.lot_stock_id, qty=1.0)))
+        # Producto sin peso configurado y sin peso de envío.
+        self.product.weight = 0.0
+        picking = self._internal(self.wh_b.lot_stock_id, qty=1.0)
+        self.assertEqual(picking.weight, 0.0)
+        self.assertTrue(has_error(picking))
+
     def test_import_requires_customs_declaration(self):
         picking = self._receipt(self._supplier())
         picking.write({'l10n_pe_edi_transport_type': '01', 'l10n_pe_edi_reason_for_transfer': '08'})
