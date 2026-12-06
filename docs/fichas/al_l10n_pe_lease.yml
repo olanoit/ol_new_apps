@@ -265,6 +265,10 @@ campos:
       - [Gasto de alquiler, Contratos exentos, 6352, —]
 
 novedades:
+  - version: '20261206.8'
+    fecha: 06/12/2026
+    cambios:
+      - "La remedición y la terminación anticipada de un contrato pagado por adelantado conservan el interés ya devengado del mes anterior: se suma al pasivo que se remide o se da de baja, en lugar de perderse."
   - version: '20261206.7'
     fecha: 06/12/2026
     cambios:

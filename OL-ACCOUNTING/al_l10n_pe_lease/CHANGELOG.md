@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_lease.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261206.8 — 06/12/2026
+
+- La remedición y la terminación anticipada de un contrato pagado por adelantado conservan el interés ya devengado del mes anterior: se suma al pasivo que se remide o se da de baja, en lugar de perderse.
+
 ## 20261206.7 — 06/12/2026
 
 - Con pago adelantado, el interés de cada mes se devenga al cierre de ese mes y se extorna cuando el préstamo registra la cuota que lo paga: antes quedaba en el mes siguiente. La actualización devenga las cuotas aún no registradas de los contratos en curso.

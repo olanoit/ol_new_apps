@@ -564,22 +564,47 @@ class L10nPeLease(models.Model):
 
     def _l10n_pe_drop_accruals(self, date):
         """Remedición o terminación desde ``date``: las cuotas desde esa fecha
-        salen de la tabla y con ellas su devengo. Si el devengo ya está
-        contabilizado y su extorno no, el extorno pasa a la fecha del devengo,
-        porque el préstamo cerrado ya no registrará esa cuota."""
+        salen de la tabla y su préstamo ya no las registrará.
+
+        El interés que pagaba la cuota de ``date`` ya se devengó (el mes
+        anterior) y sigue siendo pasivo: su extorno pasa a ser el traslado de
+        ese interés al pasivo a largo plazo, el día del devengo, y entra en el
+        pasivo que se remide o se da de baja (``_l10n_pe_carrying_before``).
+        Los devengos de las cuotas posteriores se borran."""
         self.ensure_one()
         moves = self.bill_ids.filtered(lambda m: m.l10n_pe_lease_accrual_due and m.l10n_pe_lease_accrual_due >= date)
         pairs = {}
         for move in moves:
             pairs[move.l10n_pe_lease_accrual_due] = pairs.get(move.l10n_pe_lease_accrual_due, move.browse()) | move
-        for pair in pairs.values():
+        for due, pair in pairs.items():
             accrual = pair.filtered(lambda m: not m.l10n_pe_lease_accrual_reversal)
             reversal = pair - accrual
-            if accrual.state != 'posted':
+            if due == date and accrual and reversal.state == 'draft':
+                interest_lines = reversal.line_ids.filtered(lambda l: l.account_id == self.interest_account_id)
+                reversal.write({
+                    'date': accrual.date, 'auto_post': 'at_date',
+                    'ref': self.env._('Interés devengado de la cuota %s al pasivo', due.strftime('%d/%m/%Y')),
+                    'line_ids': [Command.update(line.id, {'account_id': self.liability_long_account_id.id})
+                                 for line in interest_lines],
+                })
+                if accrual.state == 'posted':
+                    reversal.action_post()
+            elif accrual.state != 'posted':
                 pair.filtered(lambda m: m.state != 'posted').unlink()
             elif reversal.state != 'posted':
                 reversal.write({'date': accrual.date})
                 reversal.action_post()
+
+    def _l10n_pe_carrying_before(self, date):
+        """Pasivo justo antes de ``date`` (primer día de un mes) que se remide
+        o se da de baja: el capital pendiente según la tabla más el interés
+        ya devengado que pagaba la cuota de ese día (pago adelantado)."""
+        self.ensure_one()
+        accrued = 0.0
+        if self.payment_timing == 'advance':
+            accrued = sum(line.interest for line in self.line_ids
+                          if line.date == date and self._l10n_pe_accrues(line))
+        return self.currency_id.round(self._principal_before(date) + accrued)
 
     def _l10n_pe_accrued_interest(self, date):
         """Interés devengado al ``date`` que aún no registra el préstamo
