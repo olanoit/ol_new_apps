@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_stock_transfer.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261206.1 — 06/12/2026
+
+- La guía no se envía con peso bruto cero, que SUNAT rechaza: se pide el peso de los productos o el peso de envío.
+
 ## 20261027.5 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.
