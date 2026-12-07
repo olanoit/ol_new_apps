@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/ol_stock_kardex_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.1 — 07/12/2026
+
+- El consumo de una orden de fabricación sale en el PLE 13.1 como salida a producción (10), no como salida para servicio de producción (27).
+
 ## 20261029.17 — 29/10/2026
 
 - El TXT del PLE 13.1 usa el costo por almacén: saldo inicial, salidas y devoluciones de cliente al promedio de su almacén.

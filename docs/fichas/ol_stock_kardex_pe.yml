@@ -250,6 +250,10 @@ faq:
       del producto o de su categoría.
 
 novedades:
+  - version: '20261207.1'
+    fecha: 07/12/2026
+    cambios:
+      - "El consumo de una orden de fabricación sale en el PLE 13.1 como salida a producción (10), no como salida para servicio de producción (27)."
   - version: '20261029.17'
     fecha: 29/10/2026
     cambios:
