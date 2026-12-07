@@ -396,6 +396,50 @@ class TestKardexPleBridge(TestKardexReport):
         self.assertEqual(wizard._l10n_pe_kardex_operation_type(move, '13'), '13')
 
 
+    def test_48_ajuste_de_inventario_tabla_12(self):
+        """El ajuste de inventario sin transferencia es «28» (ajuste por
+        diferencia de inventario), no «99», en entrada y en salida."""
+        self._build_moves()
+        stock = self.env['stock.warehouse'].search(
+            [('company_id', '=', self.env.company.id)], limit=1).lot_stock_id
+        Quant = self.env['stock.quant'].with_context(inventory_mode=True)
+        moves = self.env['stock.move']
+        for target in (50.0, 45.0):
+            with freeze_time('2024-01-20'):
+                quant = Quant._gather(self.product_kdx, stock)[:1] or Quant.create(
+                    {'product_id': self.product_kdx.id, 'location_id': stock.id})
+                before = self.env['stock.move'].search([]).ids
+                quant.inventory_quantity = quant.quantity + (5.0 if target == 50.0 else -5.0)
+                quant.action_apply_inventory()
+                moves |= self.env['stock.move'].search([('id', 'not in', before)])
+        self.assertEqual(len(moves), 2)
+        wizard, rows = self._ple_rows()
+        i_folio = wizard._l10n_pe_kardex_columns()[3]
+        for move in moves:
+            row = next(r for r in rows if r[1] == str(move.id).zfill(6))
+            self.assertEqual(row[i_folio + 1], '28')
+
+
+    def test_49_desecho_tabla_12(self):
+        """El desecho sin transferencia es «13» (merma), no «99» ni «28»."""
+        self._build_moves()
+        stock = self.env['stock.warehouse'].search(
+            [('company_id', '=', self.env.company.id)], limit=1).lot_stock_id
+        with freeze_time('2024-01-20'):
+            scrap = self.env['stock.scrap'].create({
+                'product_id': self.product_kdx.id,
+                'scrap_qty': 1.0,
+                'location_id': stock.id,
+            })
+            scrap.do_scrap()
+        move = scrap.move_ids
+        self.assertTrue(move)
+        wizard, rows = self._ple_rows()
+        i_folio = wizard._l10n_pe_kardex_columns()[3]
+        row = next(r for r in rows if r[1] == str(move.id).zfill(6))
+        self.assertEqual(row[i_folio + 1], '13')
+
+
 for _name in dir(TestKardexReport):
     if _name.startswith('test_') and _name not in TestKardexPleBridge.__dict__:
         setattr(TestKardexPleBridge, _name, None)
