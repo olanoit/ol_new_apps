@@ -1,0 +1,35 @@
+// Paquete 1.27, M127-06: seis columnas iguales que entran a 1280 px.
+.o_cr_board {
+    --KanbanRecord-width: auto;
+
+    .o_kanban_group {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        width: auto !important;
+        max-width: none !important;
+    }
+    .o_kanban_record {
+        min-width: 0;
+    }
+    .o_cr_title {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .o_cr_figures .o_cr_real {
+        font-size: 1.15rem !important;
+    }
+}
+
+.o_cr_status {
+    font-weight: 600;
+    &.o_cr_status_analysis { background: #e9ecef; color: #495057; }
+    &.o_cr_status_pending { background: #fbe3e1; color: #c0392b; }
+    &.o_cr_status_alert { background: #fdf0d5; color: #b26a00; }
+    &.o_cr_status_approved { background: #e3f4e8; color: #1e7b34; }
+}
+.o_cr_diff {
+    &[data-tone="green"] { color: #1e7b34; }
+    &[data-tone="amber"] { color: #b26a00; }
+    &[data-tone="red"] { color: #c0392b; }
+}

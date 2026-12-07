@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 1.27, M127-06: tablero de requerimientos de fabricación en bloque. -->
+    <record id="construction_request_board_view_kanban" model="ir.ui.view">
+        <field name="name">construction.manufacturing.request.board.kanban</field>
+        <field name="model">construction.manufacturing.request</field>
+        <field name="arch" type="xml">
+            <kanban js_class="construction_request_board_kanban" default_group_by="board_stage"
+                    create="0" group_create="0" group_delete="0" group_edit="0" records_draggable="0"
+                    quick_create="0" action="action_open_board_work" type="object"
+                    class="o_cr_board">
+                <field name="board_status"/>
+                <field name="board_has_real"/>
+                <field name="board_progress"/>
+                <field name="board_progress_text"/>
+                <field name="board_next"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex align-items-start gap-2">
+                            <field name="board_title" class="fw-bold flex-grow-1 o_cr_title"/>
+                            <field name="board_status" widget="construction_board_status" class="flex-shrink-0"/>
+                        </div>
+                        <field name="board_detail" class="small text-muted o_cr_detail"/>
+                        <hr class="my-2"/>
+                        <field name="board_real" widget="construction_board_figures"/>
+                        <div class="small mt-2 o_cr_progress">
+                            <field name="board_progress_text" class="text-muted"/>
+                            <div class="progress mt-1" style="height: 4px" t-if="record.board_progress_text.raw_value">
+                                <div class="progress-bar bg-secondary" t-attf-style="width: {{record.board_progress.raw_value}}%"/>
+                            </div>
+                        </div>
+                        <div class="small mt-2 text-primary fw-bold o_cr_next" t-if="record.board_next.raw_value">
+                            → <field name="board_next"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="construction_request_board_view_list" model="ir.ui.view">
+        <field name="name">construction.manufacturing.request.board.list</field>
+        <field name="model">construction.manufacturing.request</field>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <list js_class="construction_request_board_list" string="Requerimientos de fabricación"
+                  create="0" action="action_open_board_work" type="object" class="o_cr_board_list">
+                <field name="board_detail" column_invisible="1"/>
+                <field name="board_title" string="Obra · piso" widget="construction_board_title"/>
+                <field name="board_stage"/>
+                <field name="board_status" string="Estado" widget="construction_board_status"/>
+                <field name="board_pieces" string="Piezas"/>
+                <field name="board_plan" string="Plan" widget="construction_board_figures" options="{'part': 'plan'}"/>
+                <field name="board_real" string="Real" widget="construction_board_figures" options="{'part': 'real'}"/>
+                <field name="board_pct" string="Desvío" widget="construction_board_figures" options="{'part': 'diff'}"/>
+                <field name="board_progress_text" string="Avance"/>
+                <field name="board_next" string="Siguiente paso"/>
+                <field name="board_see_amounts" column_invisible="1"/>
+                <field name="board_has_real" column_invisible="1"/>
+                <field name="board_plan_qty" column_invisible="1"/>
+                <field name="board_real_qty" column_invisible="1"/>
+                <field name="board_pct_qty" column_invisible="1"/>
+                <field name="board_tolerance" column_invisible="1"/>
+                <field name="board_plan" column_invisible="1"/>
+                <field name="board_pct" column_invisible="1"/>
+                <field name="currency_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="construction_request_board_view_search" model="ir.ui.view">
+        <field name="name">construction.manufacturing.request.board.search</field>
+        <field name="model">construction.manufacturing.request</field>
+        <field name="priority">30</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Obra, piso o requerimiento"
+                       filter_domain="['|', '|', ('name', 'ilike', self), ('project_id', 'ilike', self), ('space_task_ids.construction_floor_task_id.name', 'ilike', self)]"/>
+                <field name="project_id"/>
+                <filter string="Abiertos" name="open" domain="[('board_stage', '!=', 'closed')]"/>
+                <filter string="Excede el plan" name="over" domain="[('board_over', '=', True)]"/>
+                <filter string="Por aprobar desvío" name="pending" domain="[('analysis_state', '=', 'pending')]"/>
+                <filter string="Mis obras" name="mine" domain="[('board_mine', '=', True)]"/>
+                <group>
+                    <filter string="Etapa" name="group_stage" context="{'group_by': 'board_stage'}"/>
+                    <filter string="Obra" name="group_project" context="{'group_by': 'project_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_construction_request_board" model="ir.actions.act_window">
+        <field name="name">Requerimientos de fabricación</field>
+        <field name="res_model">construction.manufacturing.request</field>
+        <field name="view_mode">kanban,list,form,activity</field>
+        <field name="domain">[('is_global', '=', True)]</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="search_view_id" ref="construction_request_board_view_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('construction_request_board_view_kanban')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('construction_request_board_view_list')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aún no hay requerimientos en bloque</p>
+            <p>Se piden desde el árbol de recursos de la obra, por piso o por tipo de ambiente.</p>
+        </field>
+    </record>
+</odoo>

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.5 — 07/12/2026
+
+- Paquete 1.27, M127-06: el Inicio muestra las franjas que aportan los puentes debajo de cada obra (gancho `_work_bands`).
+
 ## 20261207.4 — 07/12/2026
 
 - M127-07: el árbol de recursos tiene en «Filtros» el bloque «Tipo de ambiente» (con los tipos que responde la vertical; sin tipos no aparece). Con el filtro, marcar un piso selecciona solo los ambientes de esos tipos, eso reciben las acciones, y el resumen dice «Piso 2 · Cocinas · N ambientes».

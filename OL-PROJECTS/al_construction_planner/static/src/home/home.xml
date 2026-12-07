@@ -115,6 +115,16 @@
                                             <td t-attf-class="text-end fw-bold o_cp_home_c_index o_cp_light_{{work.indicators and work.indicators.lights and work.indicators.lights.cpi}}" t-esc="idx(work.indicators and work.indicators.cpi)"/>
                                             <td t-attf-class="text-end fw-bold o_cp_home_c_index o_cp_light_{{work.indicators and work.indicators.lights and work.indicators.lights.spi}}" t-esc="idx(work.indicators and work.indicators.spi)"/>
                                         </tr>
+                                        <tr t-foreach="work.bands or []" t-as="band" t-key="band.key" class="o_cp_home_row_band">
+                                            <td colspan="30">
+                                                <div class="d-flex flex-wrap align-items-center gap-2 small o_cp_home_band" t-att-data-band="band.key">
+                                                    <span class="text-muted" t-esc="band.label"/>
+                                                    <span t-foreach="band.chips" t-as="chip" t-key="chip_index" class="badge rounded-pill text-bg-light border o_cp_home_chip" t-esc="chip"/>
+                                                    <span t-attf-class="o_cp_home_band_text o_cp_light_{{band.tone}}"><span t-attf-class="o_cp_dot o_cp_dot_{{band.tone}} me-1"/><t t-esc="band.text"/></span>
+                                                    <a href="#" class="o_cp_home_band_open" t-on-click.prevent.stop="() => this.openBand(band)">Ver</a>
+                                                </div>
+                                            </td>
+                                        </tr>
                                     </t>
                                     <tr t-if="!sortedWorks.length and !filteredUnplanned.length">
                                         <td colspan="16" class="text-muted small">Ninguna obra con estos filtros.</td>
@@ -157,6 +167,16 @@
                                         <td class="text-end" t-esc="pct(work.progress)"/>
                                         <td t-esc="work.milestone or '—'"/>
                                         <td><span t-att-class="'badge ' + badge(work.state)" t-esc="work.state_label"/></td>
+                                    </tr>
+                                    <tr t-foreach="work.bands or []" t-as="band" t-key="band.key" class="o_cp_home_row_band">
+                                        <td colspan="6">
+                                            <div class="d-flex flex-wrap align-items-center gap-2 small o_cp_home_band" t-att-data-band="band.key">
+                                                    <span class="text-muted" t-esc="band.label"/>
+                                                    <span t-foreach="band.chips" t-as="chip" t-key="chip_index" class="badge rounded-pill text-bg-light border o_cp_home_chip" t-esc="chip"/>
+                                                    <span t-attf-class="o_cp_home_band_text o_cp_light_{{band.tone}}"><span t-attf-class="o_cp_dot o_cp_dot_{{band.tone}} me-1"/><t t-esc="band.text"/></span>
+                                                    <a href="#" class="o_cp_home_band_open" t-on-click.prevent.stop="() => this.openBand(band)">Ver</a>
+                                                </div>
+                                        </td>
                                     </tr>
                                 </t>
                             </tbody>

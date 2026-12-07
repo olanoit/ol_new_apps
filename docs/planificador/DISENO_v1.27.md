@@ -7,8 +7,8 @@ Solo vertical de mobiliario; construcción por partidas (CREVAL) no cambia.
 |---|---|---|
 | 1 | M127-08 (módulo e interruptor) y M127-07 (jerarquía por tipo de ambiente) | Programada (76aa87cf) |
 | 2 | M127-01, M127-02 y M127-05 | Programada (d5c22d8f) |
-| 3 | M127-03 y M127-04 | Programada |
-| 4 | M127-06 | Pendiente |
+| 3 | M127-03 y M127-04 | Programada (2bf04101) |
+| 4 | M127-06 | Programada |
 
 ## 1. M127-08 · Módulo `al_construction_planner_mrp_furniture`
 
@@ -201,6 +201,43 @@ aprobación con el motor Aprobaciones (`_construction_global_excess_pending`).
   iguales. La ficha del mueble lo indica («En proporción al plan»).
 - Con «Costeo por medida», las piezas sin mueble no generan producto-pieza.
 
+## 2d. Entrega 4 · M127-06 · Tablero de requerimientos
+
+`al_construction_planner_mrp_furniture/models/request_board.py`,
+`views/request_board_views.xml` y `static/src/request_board/`.
+
+- **Acción propia** `action_construction_request_board` (kanban, lista,
+  formulario y actividades; solo requerimientos en bloque, «Abiertos» por
+  defecto). Con «Tablero por etapa en Planificación de obra» encendido en la
+  compañía, Abastecimiento › «Requerimientos de fabricación» abre esta acción
+  (`load_web_menus`, como el resto de menús de la fabricación en bloque). El
+  menú, la acción y la lista del 1.25 no cambian.
+- **Etapa** `board_stage`, calculada y guardada desde los documentos: análisis
+  sin aprobar → Análisis; orden de corte sin terminar (o sin pedir) → Corte;
+  algún mueble todavía en piezas (por recibir, recibido, en camino, incompleto
+  o dañado) → Despacho de piezas; algún mueble de armado listo o armándose →
+  Armado; algo sin despachar a obra → En almacén; todo en obra con muebles sin
+  instalar (estado de avance del mueble del planificador) → Instalación. Si
+  ningún mueble lleva estado de avance, la obra no registra instalación y el
+  requerimiento se cierra al despachar. El de solo corte salta Armado. Las
+  columnas salen de `group_expand`; «Cerrado» aparece solo sin «Abiertos».
+- **Tarjeta y lista**: campos calculados al leer (`board_*`) con el versus del
+  M127-02 (`_versus`): plan, real y desvío en soles o en planchas, punto verde
+  (cero o menos), ámbar (dentro de la tolerancia) o rojo, «Sin real», avance
+  de la etapa con barra y «→ siguiente paso · quién». Sin «Ve montos», el
+  servidor no envía importes y el selector «Soles · Cantidad» no aparece. El
+  selector comparte la elección con el versus de la vista de trabajo.
+- **Subtítulos**: el nombre de la planta sale del almacén del tipo de
+  operación de la cadena de producción (primera etapa: corte; segunda:
+  armado).
+- **Clic**: la vista de trabajo en solo lectura, en el segmento «Versus».
+- **Inicio**: gancho nuevo del núcleo `construction.planner.home._work_bands`
+  (franjas de la obra que aportan los puentes; el núcleo no aporta ninguna).
+  El puente agrega «Producción»: chips por etapa, «Sin desvíos» (verde),
+  «N requerimiento(s) +X % sobre el plan (se informó)» (ámbar) o «… por aprobar
+  desvío» (rojo), y «Ver» con el tablero filtrado por la obra. Sin «Ve
+  montos», «N material(es) sobre la tolerancia».
+
 ## 3. Alternativas descartadas
 
 | Alternativa | Por qué no |
@@ -211,6 +248,8 @@ aprobación con el motor Aprobaciones (`_construction_global_excess_pending`).
 | Filtrar la selección del árbol de recursos en el cliente | El cliente no tiene los descendientes cargados (árbol perezoso); el servidor ya expande con `child_of` |
 | Una aprobación propia para el desvío del requerimiento | Se reutiliza la ruta de «Orden de fabricación» de la tabla de rutas: el mismo material, los mismos aprobadores |
 | Medir el desvío de nuevo al pedir para corte | El requerimiento pide medirlo al aprobar; al pedir solo se controla lo que subió después |
+| Cambiar la acción del 1.25 a kanban | Cambiaría la lista para toda vertical; el tablero es una acción del puente de mobiliario |
+| Guardar plan, real y desvío en el requerimiento | Dependen del plan y del material, que cambian sin pasar por el requerimiento; se calculan al leer |
 | Guardar «Ver por» en el usuario (`res.users`) | El requerimiento pide recordarlo mientras dura la sesión; `sessionStorage` basta y no escribe en la base |
 | Un catálogo de tipos de ambiente | El requerimiento pide reutilizar el gancho del 1.24 |
 | Mover planchas enteras y retazos al módulo nuevo | Ver sección 1: sirven también a construcción |
@@ -219,6 +258,10 @@ aprobación con el motor Aprobaciones (`_construction_global_excess_pending`).
 
 | Punto | Diferencia |
 |---|---|
+| M127-06, punto 2 | La instalación se lee del estado de avance de cada mueble del planificador; la obra «registra instalación» cuando algún mueble del requerimiento tiene estado |
+| M127-06, punto 3 | El desvío de la tarjeta es el total del requerimiento (soles) o de los tableros (planchas); «Excede el plan» mira cada material contra la tolerancia |
+| M127-06, punto 4 | «Mis obras» son las que el usuario supervisa, como en el Inicio |
+| M127-06, punto 7 | La franja va debajo de la fila de la obra en la tabla del Inicio |
 | M127-03 | El registro a mano edita el bloque de corte (el mismo stepper del material); no hay una tabla aparte |
 | M127-04 | El reparto en proporción al plan se aplica solo a la parte de las piezas sin mueble; lo que sí calza sigue por área |
 | M127-01, punto 2 | La barra sigue mostrando «Analizar y aprobar» (hecho) cuando la compañía no usa el paso de análisis |
@@ -255,3 +298,9 @@ de las pantallas 20 y 21. Las pruebas del 1.26 apagan el paso de análisis.
 fuera del plan, despiece que reemplaza lo manual y al revés, permisos,
 despiece obligatorio, archivo con un mueble que no calza (carga, versus y
 costo en proporción al plan) y el tour del registro manual.
+
+`test_package_127_e4.py` (`TestPackage127Board`, `TestScreens127Board`):
+etapa por documentos (análisis, corte, piezas, llegada al armado sin acción
+manual, almacén), solo corte, instalación, tarjeta con y sin «Ve montos»,
+filtros, columnas y apertura, menú según el interruptor, franja del Inicio
+de verde a ámbar con «Solo alerta», y el tour del tablero y la lista a 1280 px.

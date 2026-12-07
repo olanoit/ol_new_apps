@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.4 — 07/12/2026
+
+- M127-06: tablero de requerimientos en Planificación de obra: seis columnas por etapa (análisis, corte, despacho de piezas, armado, almacén e instalación) que salen de los documentos, tarjeta con plan, real, desvío, avance y siguiente paso, lista con las mismas reglas, «Soles · Cantidad» y franja «Producción» en el Inicio.
+
 ## 20261207.3 — 07/12/2026
 
 - M127-03: «Registrar a mano» el material real desde la orden impresa de OptiPlanning, con la orden adjunta y la versión anterior en el historial; manda el último registro (despiece o manual).

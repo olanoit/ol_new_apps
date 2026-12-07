@@ -50,6 +50,8 @@ export class RequestWork extends Component {
             measure: browser.localStorage.getItem(`${MEASURE_KEY}_${user.userId}`) || "amount",
         });
         this.complement = action.params?.complement || false;
+        // Paquete 1.27, M127-06: desde el tablero, solo lectura y en el versus.
+        this.readonly = Boolean(action.params?.readonly || action.context?.construction_board_readonly);
         onWillStart(() => this.load());
     }
     async load() {
@@ -60,6 +62,18 @@ export class RequestWork extends Component {
         }
         this.props.updateActionState?.({ request_id: this.requestId });
         this.state.data = await this.orm.call(REQUEST, "get_work_data", [this.requestId]);
+        if (this.readonly) {
+            const data = this.state.data;
+            Object.assign(data, { can_edit: false, can_cancel: false, can_complement: false,
+                                  excess_approval: false, progress: false });
+            if (data.analysis) {
+                Object.assign(data.analysis, { can_approve: false, can_reopen: false,
+                                               can_approve_deviation: false, can_manual: false });
+            }
+            this.state.tab = "versus";
+            this.versusOpened = true;
+            this.loaded = true;
+        }
         if (this.state.data.progress && this.state.progress === false && !this.loaded) {
             // Después del pedido para corte se abre en el avance (M126-11).
             this.state.progress = true;

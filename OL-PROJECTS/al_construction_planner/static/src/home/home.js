@@ -298,6 +298,11 @@ export class ConstructionPlannerHome extends Component {
         await this.action.doAction(action);
     }
 
+    async openBand(band) {
+        // Paquete 1.27, M127-06: «Ver» de una franja de la obra.
+        await this.action.doAction(band.action);
+    }
+
     async openPlan(work) {
         const action = await this.orm.call(HOME, "action_open_plan", [work.plan_id]);
         await this.action.doAction(action);
