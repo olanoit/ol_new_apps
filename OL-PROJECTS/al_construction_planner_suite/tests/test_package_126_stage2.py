@@ -377,7 +377,8 @@ class TestPackage126Flow(Package126Flow):
         step = read('d.xlsx', self._xlsx())
         self.assertTrue([w for w in step['warnings'] if '2 %' in w['text'] and w['rows'] == [3]])
         self.assertEqual([u['name'] for u in step['unmatched']], ['301 CL-04B'])
-        self.assertFalse(step['can_next'])
+        # Paquete 1.27, M127-04: el mueble que no calza no detiene la carga.
+        self.assertTrue(step['can_next'])
         step = self.as_manager.breakdown_assign(
             step['load_id'], step['unmatched'][0]['key'], self._space('Dpto 301', 'Closet').id)
         self.assertTrue(step['can_next'])

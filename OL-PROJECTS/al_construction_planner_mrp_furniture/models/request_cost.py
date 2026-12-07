@@ -83,7 +83,8 @@ class ConstructionManufacturingRequest(models.Model):
 
     def _area_shares(self, total, by_product):
         """Cada tablero por el área cortada de él, cada canto por sus metros y
-        el resto por el área total."""
+        el resto por el área total. Paquete 1.27, M127-04: la parte de las
+        piezas sin mueble se reparte en proporción al plan de ese material."""
         areas, edges = defaultdict(lambda: defaultdict(float)), defaultdict(
             lambda: defaultdict(float))
         total_area = defaultdict(float)
@@ -93,18 +94,41 @@ class ConstructionManufacturingRequest(models.Model):
             for product, meters in piece._edge_meters().items():
                 edges[product][piece.task_id] += meters
         shares = dict.fromkeys(self.space_task_ids, 0.0)
+        no_unit = self.env['project.task']
         rest = total
         for product, cost in by_product.items():
             base = edges.get(product) or areas.get(product)
             if not base or not sum(base.values()):
                 continue
+            measure_total = sum(base.values())
             for space, measure in base.items():
-                shares[space] += cost * measure / sum(base.values())
+                part = cost * measure / measure_total
+                if space == no_unit:
+                    for target, weight in self._plan_share(product).items():
+                        shares[target] = shares.get(target, 0.0) + part * weight
+                else:
+                    shares[space] += part
             rest -= cost
+        total_area.pop(no_unit, None)
         base = sum(total_area.values())
         for space in shares:
             shares[space] += rest * (total_area[space] / base if base else 1.0 / len(shares))
         return shares
+
+    def _plan_share(self, product):
+        """{mueble: peso} con que se reparte un material de piezas sin mueble:
+        lo que el plan asignaba a cada mueble; si el plan no lo trae, partes
+        iguales entre los muebles de corte."""
+        plan = {space: by_product.get(product, 0.0)
+                for space, by_product in self._plan_qty('cut').items()}
+        base = sum(plan.values())
+        if base:
+            return {space: qty / base for space, qty in plan.items() if qty}
+        spaces = self.unit_ids.task_id or self.space_task_ids
+        return {space: 1.0 / len(spaces) for space in spaces} if spaces else {}
+
+    def _has_unassigned_pieces(self):
+        return bool(self.sudo().piece_ids.filtered(lambda p: not p.task_id))
 
     def _store_cut_costs(self, order, consumed_moves, outputs):
         """Guarda el costo de cada mueble y devuelve {salida: costo}."""

@@ -68,7 +68,14 @@
                     <button t-if="state.data.excess_approval" type="button" class="o_rw_second me-2 o_rw_approve" t-on-click="approveExcess">Aprobar exceso</button>
                     <button t-if="analysis.can_approve_deviation" type="button" class="o_rw_second me-2 o_rw_approve_deviation" t-on-click="approveDeviation">Aprobar desvío</button>
                     <t t-if="state.data.can_edit">
-                        <button t-if="breakdown.use and state.stage === 'cut'" type="button" class="o_rw_second me-2 o_rw_breakdown_btn" t-on-click="openBreakdown" t-esc="state.data.progress ? 'Cargar despiece nuevo' : 'Cargar despiece'"/>
+                        <span t-if="breakdown.use and state.stage === 'cut'" class="position-relative d-inline-flex me-2">
+                            <button type="button" class="o_rw_second o_rw_breakdown_btn" t-on-click="openBreakdown" t-esc="state.data.progress ? 'Cargar despiece nuevo' : 'Cargar despiece'"/>
+                            <button t-if="analysis.can_manual" type="button" class="o_rw_second o_rw_more px-0 ms-1 o_rw_load_menu" aria-label="Otras formas de cargar lo real" t-att-aria-expanded="state.loadMenu" t-on-click="() => state.loadMenu = !state.loadMenu">▾</button>
+                            <span t-if="state.loadMenu" class="dropdown-menu show end-0" style="top: 50px">
+                                <button type="button" class="dropdown-item o_rw_manual" t-on-click="startManual">Registrar a mano</button>
+                            </span>
+                        </span>
+                        <button t-elif="analysis.can_manual and state.stage === 'cut' and !state.manual" type="button" class="o_rw_second me-2 o_rw_manual" t-on-click="startManual">Registrar a mano</button>
                         <button t-if="stage.requested and nextScreen" type="button" class="o_rw_main o_rw_next" t-on-click="() => this.openScreen(nextScreen[1])" t-esc="nextScreen[0]"/>
                         <button t-elif="analyzing" type="button" class="o_rw_main o_rw_analysis_btn" t-att-disabled="!analysis.can_approve" t-on-click="openAnalysis" t-esc="analysisLabel"/>
                         <button t-else="" type="button" class="o_rw_main" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
@@ -133,6 +140,12 @@
                         </span>
                         <button t-if="isRoot and editable and !loadMode" type="button" class="btn btn-secondary o_rw_add_material" t-on-click="startAdding">Agregar material</button>
                     </div>
+                    <div t-if="state.manual" class="o_rw_warn o_rw_manual_bar d-flex align-items-center gap-3">
+                        <span class="flex-grow-1"><b>Registrando el material real desde la orden impresa de OptiPlanning.</b> Lo que escribas queda como real; el plan no cambia.</span>
+                        <label class="o_rw_link mb-0">Adjuntar la orden<input type="file" class="d-none o_rw_attach" accept="image/*,application/pdf" t-on-change="onAttach"/></label>
+                        <span t-if="state.attachName" class="o_rw_cap" t-esc="state.attachName"/>
+                        <button type="button" class="btn btn-primary o_rw_manual_done" t-att-disabled="state.busy" t-on-click="finishManual">Terminar registro</button>
+                    </div>
                     <t t-if="showVersus">
                         <t t-call="al_construction_planner_mrp_furniture.RwVersus"/>
                     </t>
@@ -149,7 +162,8 @@
                             <button t-if="!state.morePieces and state.pieces.rows.length > 8" type="button" class="o_rw_add text-muted" t-on-click="() => state.morePieces = true">Ver las <t t-esc="state.pieces.rows.length - 8"/> restantes</button>
                         </section>
                         <div class="o_rw_cost"><div><span class="o_rw_cap">Costo del corte</span><b><t t-esc="state.pieces.share"/> % del corte</b><span class="o_rw_cap" t-esc="state.pieces.detail"/></div>
-                            <div><span class="o_rw_badge o_rw_t_todo" t-esc="state.pieces.rule"/><div class="o_rw_cap" t-esc="state.pieces.rule_text"/></div></div>
+                            <div><span class="o_rw_badge o_rw_t_todo" t-esc="state.pieces.rule"/><div class="o_rw_cap" t-esc="state.pieces.rule_text"/>
+                                <t t-if="state.pieces.rule_extra"><span class="o_rw_badge o_rw_t_doing mt-2 o_rw_rule_plan" t-esc="state.pieces.rule_extra"/><div class="o_rw_cap" t-esc="state.pieces.rule_extra_text"/></t></div></div>
                         </t>
                     </t>
                     <t t-else="">
@@ -672,7 +686,7 @@
                     <div t-if="!state.file.errors.length" class="o_rw_good mb-1">✓ Todas las filas tienen medidas, material y cantidad.</div>
                     <div t-foreach="state.file.errors" t-as="issue" t-key="'e' + issue_index" class="o_rw_bad mb-1 o_rw_error">× <t t-esc="issue.text"/> <button t-if="issue.rows.length > 1" type="button" class="o_rw_link" t-on-click="() => state.shown['e' + issue_index] = !state.shown['e' + issue_index]">Ver filas</button><div t-if="state.shown['e' + issue_index]" t-esc="issue.rows.join(', ')"/></div>
                     <div t-foreach="state.file.warnings" t-as="issue" t-key="'w' + issue_index" class="o_rw_warn mb-1">! <t t-esc="issue.text"/> <button t-if="issue.rows.length" type="button" class="o_rw_link" t-on-click="() => state.shown['w' + issue_index] = !state.shown['w' + issue_index]">Ver filas</button><div t-if="state.shown['w' + issue_index]" t-esc="issue.rows.join(', ')"/></div>
-                    <div t-foreach="state.file.unmatched" t-as="item" t-key="item.key" class="o_rw_warn mb-1 d-flex gap-2 align-items-center o_rw_unmatched">! <b t-esc="item.name"/> no está en el árbol (<t t-esc="item.rows"/> filas)
+                    <div t-foreach="state.file.unmatched" t-as="item" t-key="item.key" class="o_rw_warn mb-1 d-flex gap-2 align-items-center o_rw_unmatched">! <b t-esc="item.name"/> no calza con el árbol (<t t-esc="item.rows"/> filas): se carga igual; asignarlo es opcional
                         <select class="form-select w-auto ms-auto" aria-label="Asignar a" t-on-change="(ev) => this.assign(item.key, ev)"><option value="">Asignar a…</option><option t-foreach="state.file.options" t-as="option" t-key="option.id" t-att-value="option.id" t-esc="option.name"/><option value="-1">Descartar</option></select></div>
                 </t>
             </t>

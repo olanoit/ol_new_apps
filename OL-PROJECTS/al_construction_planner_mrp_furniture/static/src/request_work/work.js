@@ -45,7 +45,8 @@ export class RequestWork extends Component {
             // M127-07: «Ver por» se recuerda mientras dura la sesión.
             viewBy: browser.sessionStorage.getItem(VIEW_BY_KEY) || "apartment",
             // M127-02: «Soles · Cantidad» se recuerda por usuario.
-            versus: null, totals: null,
+            versus: null, totals: null, manual: false, loadMenu: false, attach: null,
+            attachName: "", busy: false,
             measure: browser.localStorage.getItem(`${MEASURE_KEY}_${user.userId}`) || "amount",
         });
         this.complement = action.params?.complement || false;
@@ -233,6 +234,36 @@ export class RequestWork extends Component {
         const value = row[key];
         const prefix = sign && value > 0 ? "+" : sign && value < 0 ? "−" : "";
         return `${prefix}${formatQty(Math.abs(value), row.decimals ?? 2)} ${row.unit}`;
+    }
+    // M127-03 · registro manual desde la orden impresa
+    async startManual() {
+        this.state.loadMenu = false;
+        await this.orm.call(REQUEST, "action_manual_start", [this.requestId]);
+        Object.assign(this.state, { manual: true, attach: null, attachName: "", tab: "material" });
+        this.selectNode("root");
+    }
+    onAttach(ev) {
+        const file = ev.target.files[0];
+        if (!file) {
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            this.state.attach = reader.result.split(",")[1];
+            this.state.attachName = file.name;
+        };
+        reader.readAsDataURL(file);
+    }
+    async finishManual() {
+        this.state.busy = true;
+        try {
+            await this.orm.call(REQUEST, "action_manual_finish",
+                [this.requestId, this.state.attachName || false, this.state.attach || false]);
+        } finally {
+            this.state.busy = false;
+        }
+        Object.assign(this.state, { manual: false, attach: null, attachName: "" });
+        await this.load();
     }
     openAnalysis() {
         this.dialog.add(AnalysisDialog, { requestId: this.requestId, onDone: () => this.load() });
@@ -492,7 +523,7 @@ export class RequestWork extends Component {
     }
     get blocked() {
         return this.state.stage === "cut" && this.breakdown.use && this.breakdown.required
-            && !this.breakdown.loaded;
+            && !this.breakdown.loaded && !this.breakdown.manual;
     }
     get canRequest() {
         return this.editable && !this.blocked && this.stage.lines.some((l) => l.qty > 0);
