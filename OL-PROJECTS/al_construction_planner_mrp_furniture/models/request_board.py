@@ -167,7 +167,8 @@ class ConstructionManufacturingRequest(models.Model):
             'board_real': versus['real_amount'] if see_amounts else 0.0,
             'board_pct': versus['pct'] if see_amounts else 0.0,
             'board_plan_qty': plan_qty, 'board_real_qty': real_qty,
-            'board_pct_qty': (real_qty - plan_qty) / plan_qty * 100 if plan_qty else 0.0,
+            'board_pct_qty': (real_qty - plan_qty) / plan_qty * 100 if plan_qty
+            else (100.0 if real_qty else 0.0),
             'board_over_count': over, 'board_over': bool(over),
             'board_tolerance': versus['tolerance'],
             'board_detail': request._board_detail(values_pieces=request.piece_ids),

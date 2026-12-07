@@ -212,7 +212,9 @@ class ConstructionManufacturingRequest(models.Model):
             'tolerance': tolerance, 'see_amounts': see_amounts,
             'over': len([r for r in rows if r['over']]),
             'plan_amount': plan_amount, 'real_amount': real_amount,
-            'pct': (real_amount - plan_amount) / plan_amount * 100 if plan_amount else 0.0,
+            # Sin plan, todo lo real es desvío (como en cada fila).
+            'pct': (real_amount - plan_amount) / plan_amount * 100 if plan_amount
+            else (100.0 if real_amount else 0.0),
             'currency': request.currency_id.symbol,
         }
         return result

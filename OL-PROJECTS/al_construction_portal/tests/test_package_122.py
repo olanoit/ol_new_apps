@@ -73,10 +73,9 @@ class TestPackage122(ContractTermsCommon):
         self.project.construction_profile_id = False
         self.company.construction_profile_id = False
         data = self._service(self.foreman_user).sync(self.project.id)
-        self.assertEqual(set(data['features']),
-                         {'progress', 'daily_report', 'deductions', 'valuation'}
-                         & set(data['features']))
-        self.assertIn('daily_report', data['features'])
+        # Sin perfil se ve todo: las funciones del núcleo y las que agreguen los
+        # puentes instalados (por ejemplo, el de mobiliario).
+        self.assertLessEqual({'progress', 'daily_report'}, set(data['features']))
         self.assertIn('daily', data)
         self.assertIn('crew', data)
 
