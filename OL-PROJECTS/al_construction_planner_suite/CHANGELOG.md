@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.3 — 07/12/2026
+
+- Paquete 1.27, entrega 2: pruebas del análisis, el versus y el desvío por política; incluye el puente con Aprobaciones.
+
 ## 20261207.2 — 07/12/2026
 
 - Paquete 1.27, entrega 1: incluye «Fabricación en bloque (mobiliario)» y sus pruebas (árbol por tipo, filtro del árbol de recursos, interruptor y orden nativa estándar).

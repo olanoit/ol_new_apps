@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 1.27, M127-05: avisos del desvío a la jefatura. -->
+    <record id="mail_activity_analysis_deviation" model="mail.activity.type">
+        <field name="name">Revisar desvío de producción</field>
+        <field name="summary">Revisar desvío de producción</field>
+        <field name="res_model">construction.manufacturing.request</field>
+        <field name="icon">fa-exclamation-triangle</field>
+        <field name="delay_count">0</field>
+    </record>
+    <record id="mail_activity_analysis_approval" model="mail.activity.type">
+        <field name="name">Aprobar desvío del requerimiento</field>
+        <field name="summary">Aprobar desvío del requerimiento</field>
+        <field name="res_model">construction.manufacturing.request</field>
+        <field name="icon">fa-balance-scale</field>
+        <field name="delay_count">0</field>
+    </record>
+</odoo>

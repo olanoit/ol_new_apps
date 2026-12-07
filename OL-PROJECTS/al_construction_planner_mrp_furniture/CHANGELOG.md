@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.2 — 07/12/2026
+
+- M127-01: paso «Analizar y aprobar» antes de pedir para corte: el requerimiento nace «En análisis», la barra tiene siete pasos y «Pedir material para corte» aparece al aprobar; «Volver a analizar» antes del pedido. Lo ya pedido queda «Aprobado».
+- M127-02: segmento «Versus» con plan, real, diferencia y desvío por material, en soles o en cantidad (sin «Ve montos», solo cantidad), del requerimiento o de un nivel.
+- M127-05: el desvío se mide al aprobar con la política de la obra: «Solo alerta» aprueba y avisa a la jefatura (actividad y mensaje en la obra), «Aprobación adicional» pide aprobación y «Bloquear» no deja aprobar; todo queda en «Excesos autorizados» y el pedido para corte no lo vuelve a pedir.
+
 ## 20261207.1 — 07/12/2026
 
 - Módulo nuevo (paquete 1.27, M127-08): recibe del puente de Fabricación la orden de corte global, el despiece, las piezas y el costo por mueble del paquete 1.26. Interruptor «Fabricación en bloque» por compañía con «Analizar y aprobar antes del corte» y «Tablero por etapa en Planificación de obra»; apagado, sus menús no aparecen y Manufactura trabaja como el estándar. El perfil «Mobiliario» lo prende.

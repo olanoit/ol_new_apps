@@ -28,6 +28,7 @@ class TestPackage127Tree(TestStageChainV110):
     def setUpClass(cls):
         super().setUpClass()
         cls.company.construction_global_order = True
+        cls.company.construction_block_analysis = False
         cls.project_head = new_test_user(
             cls.env, 'm127_jefatura', groups='al_construction_planner.group_planner_project_head')
         cls.manager = new_test_user(cls.env, 'm127_planta', groups=M + 'group_plant_manager')

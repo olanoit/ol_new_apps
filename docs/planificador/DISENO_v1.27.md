@@ -5,8 +5,8 @@ Solo vertical de mobiliario; construcción por partidas (CREVAL) no cambia.
 
 | Entrega | Requerimientos | Estado |
 |---|---|---|
-| 1 | M127-08 (módulo e interruptor) y M127-07 (jerarquía por tipo de ambiente) | Programada |
-| 2 | M127-01, M127-02 y M127-05 | Pendiente |
+| 1 | M127-08 (módulo e interruptor) y M127-07 (jerarquía por tipo de ambiente) | Programada (76aa87cf) |
+| 2 | M127-01, M127-02 y M127-05 | Programada |
 | 3 | M127-03 y M127-04 | Pendiente |
 | 4 | M127-06 | Pendiente |
 
@@ -111,6 +111,65 @@ y del 1.26 pasan después de migrar.
 - `plural_label()` en `al_construction_planner/models/common.py`: plural de los
   nombres de familia en español (Cocinas, Closets, Áreas comunes…).
 
+## 2b. Entrega 2 · M127-01, M127-02 y M127-05
+
+Todo en `al_construction_planner_mrp_furniture/models/request_analysis.py`,
+más un puente que se instala solo con las aprobaciones en fabricación
+(`al_construction_planner_mrp_furniture_approvals`).
+
+### M127-01 · Estado del análisis
+
+- `analysis_state` («En análisis», «Por aprobar desvío», «Aprobado»), aparte
+  del estado del documento, con quién y cuándo aprobó y el comentario. Nace «En
+  análisis» si la compañía tiene «Analizar y aprobar antes del corte»; si no,
+  «Aprobado» (el pedido funciona como en el 1.26).
+- La barra tiene siete pasos (`RwSteps` con `analysis`): el servidor conserva
+  sus pasos 0 a 5 y el cliente corre uno.
+- «Pedir material para corte» no aparece y el servidor lo rechaza hasta
+  aprobar. «Volver a analizar» (menú «⋯») anula la aprobación antes del
+  pedido y cancela la solicitud abierta en Aprobaciones.
+- Subir el material para corte después de aprobar lo devuelve a «En
+  análisis»: la aprobación era por ese material (`qty_approved`).
+- Migración `20261207.2`: lo ya pedido para corte queda «Aprobado» con su
+  cantidad aprobada; lo demás de orden global, «En análisis».
+
+### M127-02 · Versus
+
+`get_versus(space_ids)` devuelve una fila por material (tableros, luego
+cantos, de mayor a menor plan) con plan, real, diferencia y desvío.
+
+- **Real**: lo que se va a pedir (el bloque de corte). Con despiece cargado,
+  el origen dice «Real: despiece cargado …»; sin despiece, «Sin real: se
+  compara el plan consigo mismo» (el bloque es el plan, salvo lo corregido con
+  − / +).
+- **Por nivel**: con despiece, lo real del bloque se reparte por el área
+  (tableros) o el canto (cantos) de las piezas de cada mueble; si un mueble del
+  nivel no tiene piezas, el nivel no tiene real propio. Sin despiece, cada
+  nivel se compara con su plan.
+- **Costo en soles**: el importe de la línea del plan entre su cantidad (el
+  mismo valor de la comparación de la orden con lo presupuestado de
+  `approvals_mrp`); sin línea, el costo del producto.
+- Sin «Ve montos», el servidor quita los importes y el total. «Soles ·
+  Cantidad» se recuerda por usuario en el navegador.
+
+### M127-05 · Desvío según la política
+
+Al aprobar se calcula el desvío con el control de la orden
+(`_excess_rows('cut')`: saldo del plan y tolerancia por `_supply_check`) y la
+política «Exceso en producción» del plan:
+
+| Política | Al aprobar con desvío |
+|---|---|
+| Solo alerta | Aprobado; actividad «Revisar desvío de producción» al jefe de proyectos de la obra, mensaje en la obra y marca `analysis_alert` para el tablero; nunca pide aprobación, tampoco con el motor Aprobaciones |
+| Aprobación adicional | «Por aprobar desvío». Con el motor Aprobaciones, solicitud con la ruta de «Orden de fabricación» (puente); sin ruta o sin el motor, actividad y «Aprobar desvío» de la jefatura en la vista |
+| Bloquear | No se aprueba; el mensaje lista los materiales |
+
+Todo desvío aprobado o informado va a «Excesos autorizados». Al pedir para
+corte, si nada subió desde la aprobación, la orden de corte nace con el
+exceso aprobado (`_cut_excess_preapproved`) y no se vuelve a pedir. Se
+corrige también que con «Solo alerta» el corte global quedara esperando
+aprobación con el motor Aprobaciones (`_construction_global_excess_pending`).
+
 ## 3. Alternativas descartadas
 
 | Alternativa | Por qué no |
@@ -119,6 +178,8 @@ y del 1.26 pasan después de migrar.
 | Un interruptor nuevo junto a «Orden de corte global» | El requerimiento pide reutilizar el campo para no tener dos interruptores |
 | Crear el módulo nuevo vacío y copiar los datos con un script | Duplica tablas y pierde los identificadores; trasladar `ir_model_data` conserva todo sin mover filas |
 | Filtrar la selección del árbol de recursos en el cliente | El cliente no tiene los descendientes cargados (árbol perezoso); el servidor ya expande con `child_of` |
+| Una aprobación propia para el desvío del requerimiento | Se reutiliza la ruta de «Orden de fabricación» de la tabla de rutas: el mismo material, los mismos aprobadores |
+| Medir el desvío de nuevo al pedir para corte | El requerimiento pide medirlo al aprobar; al pedir solo se controla lo que subió después |
 | Guardar «Ver por» en el usuario (`res.users`) | El requerimiento pide recordarlo mientras dura la sesión; `sessionStorage` basta y no escribe en la base |
 | Un catálogo de tipos de ambiente | El requerimiento pide reutilizar el gancho del 1.24 |
 | Mover planchas enteras y retazos al módulo nuevo | Ver sección 1: sirven también a construcción |
@@ -127,6 +188,10 @@ y del 1.26 pasan después de migrar.
 
 | Punto | Diferencia |
 |---|---|
+| M127-01, punto 2 | La barra sigue mostrando «Analizar y aprobar» (hecho) cuando la compañía no usa el paso de análisis |
+| M127-02, punto 2 | No se dice «Ductos va por material»: el ducto no tiene piezas y no cuenta entre los muebles que calzan |
+| M127-02, punto 6 | El real de un mueble con despiece es su parte del real del bloque, por área o canto de sus piezas (la optimización no da planchas por mueble) |
+| M127-05 | Con el paso de análisis apagado, el pedido para corte controla el exceso como en el 1.26 (sin el aviso de «Solo alerta») |
 | M127-07, punto 1, pantallas | La jerarquía vale en las pantallas 2, 3 y 14, que son la misma vista de trabajo. La 18 (piezas del despiece) es una lista por mueble, sin árbol; la 20 (analizar) llega en la entrega 2 y usará el mismo `_tree_data` |
 | M127-07, punto 5 | No se reutiliza el widget del selector del 1.24 en el árbol de recursos: el requerimiento pide para ese menú el formato de «Tipo de recurso», que son casillas |
 | M127-08, punto 2 | Las dos opciones nuevas se guardan desde esta entrega, pero su efecto llega con las entregas 2 y 4 |
@@ -145,3 +210,9 @@ administrador (jefatura de proyectos, jefe de planta, Manufactura):
   analítica);
 - `TestScreens127Tree`: tours «Ver por» (jefe de planta) y filtro del árbol de
   recursos (jefatura).
+
+`al_construction_planner_suite/tests/test_package_127_e2.py`
+(`TestPackage127Analysis`, `TestScreens127Analysis`): estado nuevo y pedido
+bloqueado, aprobar, volver a analizar, permisos, versus en soles y sin «Ve
+montos», las tres políticas, el motor Aprobaciones con y sin ruta, y el tour
+de las pantallas 20 y 21. Las pruebas del 1.26 apagan el paso de análisis.

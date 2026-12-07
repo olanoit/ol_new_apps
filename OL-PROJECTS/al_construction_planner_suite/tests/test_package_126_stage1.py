@@ -19,6 +19,8 @@ class TestPackage126Stage1(TestStageChainV110):
     def setUpClass(cls):
         super().setUpClass()
         cls.company.construction_global_order = True
+        # Paquete 1.27: estas pruebas son del pedido sin el paso «Analizar y aprobar».
+        cls.company.construction_block_analysis = False
         cls.project_head = new_test_user(
             cls.env, 'm126_jefatura', groups='al_construction_planner.group_planner_project_head')
         cls.manager = new_test_user(

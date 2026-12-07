@@ -49,12 +49,9 @@ class MrpProduction(models.Model):
             return True
         if not self.construction_is_global_cut:
             return False
-        # El motor de Aprobaciones es de otro puente, que puede no estar.
-        company = self.company_id
-        engine = 'construction_approval_engine' in company._fields \
-            and company.construction_approval_engine
-        return engine == 'approvals' or \
-            self.sudo().construction_plan_id._exceed_policy_for('production') == 'approval'
+        # Paquete 1.27, M127-05: con «Solo alerta» no se espera aprobación,
+        # tampoco con el motor de Aprobaciones.
+        return self.sudo().construction_plan_id._exceed_policy_for('production') == 'approval'
 
     def action_confirm(self):
         if self.env.context.get('construction_request_confirm') is not REQUEST_CONFIRM:

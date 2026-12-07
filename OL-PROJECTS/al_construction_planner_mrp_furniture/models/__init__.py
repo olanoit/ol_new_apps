@@ -13,3 +13,4 @@ from . import request_flow_screens
 from . import manufacturing_request_modules
 from . import project_task
 from . import request_space_types
+from . import request_analysis

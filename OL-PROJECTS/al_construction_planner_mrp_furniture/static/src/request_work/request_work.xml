@@ -3,9 +3,9 @@
     <t t-name="al_construction_planner_mrp_furniture.RwSteps">
         <ol class="o_rw_steps">
             <li t-foreach="steps" t-as="label" t-key="label_index"
-                t-att-class="label_index lt props.step ? 'o_rw_done' : label_index === props.step ? 'o_rw_now' : ''"
-                t-att-aria-current="label_index === props.step ? 'step' : undefined">
-                <i t-esc="label_index lt props.step ? '✓' : label_index + 1"/><t t-esc="label"/>
+                t-att-class="label_index lt current ? 'o_rw_done' : label_index === current ? 'o_rw_now' : ''"
+                t-att-aria-current="label_index === current ? 'step' : undefined">
+                <i t-esc="label_index lt current ? '✓' : label_index + 1"/><t t-esc="label"/>
             </li>
         </ol>
     </t>
@@ -66,15 +66,18 @@
                 </div>
                 <div class="o_rw_go">
                     <button t-if="state.data.excess_approval" type="button" class="o_rw_second me-2 o_rw_approve" t-on-click="approveExcess">Aprobar exceso</button>
+                    <button t-if="analysis.can_approve_deviation" type="button" class="o_rw_second me-2 o_rw_approve_deviation" t-on-click="approveDeviation">Aprobar desvío</button>
                     <t t-if="state.data.can_edit">
                         <button t-if="breakdown.use and state.stage === 'cut'" type="button" class="o_rw_second me-2 o_rw_breakdown_btn" t-on-click="openBreakdown" t-esc="state.data.progress ? 'Cargar despiece nuevo' : 'Cargar despiece'"/>
                         <button t-if="stage.requested and nextScreen" type="button" class="o_rw_main o_rw_next" t-on-click="() => this.openScreen(nextScreen[1])" t-esc="nextScreen[0]"/>
+                        <button t-elif="analyzing" type="button" class="o_rw_main o_rw_analysis_btn" t-att-disabled="!analysis.can_approve" t-on-click="openAnalysis" t-esc="analysisLabel"/>
                         <button t-else="" type="button" class="o_rw_main" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
-                        <span t-if="state.data.can_complement" class="position-relative">
+                        <span t-if="state.data.can_complement or analysis.can_reopen" class="position-relative">
                             <button type="button" class="o_rw_second o_rw_more px-0" aria-label="Más acciones" t-att-aria-expanded="state.menu"
                                     t-on-click="() => state.menu = !state.menu">⋯</button>
                             <span t-if="state.menu" class="dropdown-menu show end-0" style="top: 40px">
-                                <button type="button" class="dropdown-item o_rw_complement" t-on-click="() => this.openComplement()">Pedido complementario</button>
+                                <button t-if="analysis.can_reopen" type="button" class="dropdown-item o_rw_reopen" t-on-click="reopen">Volver a analizar</button>
+                                <button t-if="state.data.can_complement" type="button" class="dropdown-item o_rw_complement" t-on-click="() => this.openComplement()">Pedido complementario</button>
                                 <button t-if="state.data.can_cancel" type="button" class="dropdown-item o_rw_cancel_cut" t-on-click="cancelCut">Anular pedido para corte</button>
                             </span>
                         </span>
@@ -82,7 +85,7 @@
                     </t>
                 </div>
             </header>
-            <RwSteps step="state.data.step"/>
+            <RwSteps step="state.data.step" analysis="analysis.active"/>
             <div class="o_rw_body">
                 <nav class="o_rw_tree" aria-label="Lo que se va a fabricar">
                     <h6 t-esc="loadMode ? 'Toca un nivel para cargar ahí su material' : 'Lo que se va a fabricar'"/>
@@ -123,13 +126,17 @@
                     </div>
                     <div class="o_rw_ptitle">
                         <div><h4 t-esc="panelTitle"/><div class="o_rw_cap" t-esc="panelText"/></div>
-                        <span t-if="hasPieces" class="o_rw_seg">
-                            <button type="button" t-att-class="{'o_rw_on': state.tab === 'material'}" t-on-click="() => this.setTab('material')">Material</button>
-                            <button type="button" t-att-class="{'o_rw_on': state.tab === 'pieces'}" t-on-click="() => this.setTab('pieces')">Piezas</button>
+                        <span t-if="hasPieces or hasVersus" class="o_rw_seg o_rw_panel_seg">
+                            <button type="button" data-tab="material" t-att-class="{'o_rw_on': state.tab === 'material'}" t-on-click="() => this.setTab('material')">Material</button>
+                            <button t-if="hasPieces" type="button" data-tab="pieces" t-att-class="{'o_rw_on': state.tab === 'pieces'}" t-on-click="() => this.setTab('pieces')">Piezas</button>
+                            <button t-if="hasVersus" type="button" data-tab="versus" t-att-class="{'o_rw_on': state.tab === 'versus'}" t-on-click="() => this.setTab('versus')">Versus</button>
                         </span>
                         <button t-if="isRoot and editable and !loadMode" type="button" class="btn btn-secondary o_rw_add_material" t-on-click="startAdding">Agregar material</button>
                     </div>
-                    <t t-if="showPieces and state.pieces">
+                    <t t-if="showVersus">
+                        <t t-call="al_construction_planner_mrp_furniture.RwVersus"/>
+                    </t>
+                    <t t-elif="showPieces and state.pieces">
                         <div t-if="!state.pieces.rows.length" class="o_rw_note">Este mueble no trae piezas en el despiece. Revisa el archivo o asígnale piezas al cargar.</div>
                         <t t-else="">
                         <section class="o_rw_fam">
@@ -203,9 +210,74 @@
                 <div class="o_rw_tot">
                     <span t-foreach="footer" t-as="item" t-key="item_index"><t t-esc="item[0]"/> <b t-att-class="{'o_rw_red': item[2]}" t-esc="item[1]"/></span>
                 </div>
-                <button t-if="state.data.can_edit" type="button" class="btn btn-primary" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
+                <button t-if="analyzing and state.data.can_edit" type="button" class="btn btn-primary o_rw_analysis_foot" t-att-disabled="!analysis.can_approve" t-on-click="openAnalysis" t-esc="analysisLabel"/>
+                <button t-elif="state.data.can_edit" type="button" class="btn btn-primary" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
             </footer>
         </div>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.RwVersus">
+        <div class="o_rw_vsorigin">
+            <div>
+                <span t-att-class="state.versus and state.versus.origin !== 'none' ? 'o_rw_tagok' : 'o_rw_taggray'" t-esc="state.versus ? state.versus.origin_text : ''"/>
+                <span t-if="state.versus and state.versus.match" class="o_rw_cap ms-2" t-esc="state.versus.match"/>
+            </div>
+            <span t-if="state.versus and state.versus.see_amounts" class="o_rw_seg o_rw_measure">
+                <button type="button" data-measure="amount" t-att-class="{'o_rw_on': measure === 'amount'}" t-on-click="() => this.setMeasure('amount')">Soles</button>
+                <button type="button" data-measure="qty" t-att-class="{'o_rw_on': measure === 'qty'}" t-on-click="() => this.setMeasure('qty')">Cantidad</button>
+            </span>
+        </div>
+        <t t-if="state.versus">
+            <div t-if="!state.versus.own_real" class="o_rw_note o_rw_no_real">Este nivel no tiene real propio: el despiece no calza mueble a mueble. El versus del total queda en la raíz.</div>
+            <div t-elif="!state.versus.rows.length" class="o_rw_note">Lo seleccionado no lleva material para corte.</div>
+            <section t-else="" class="o_rw_fam o_rw_versus">
+                <div class="o_rw_vs o_rw_vshead"><span/><span>Material</span><span>Plan</span><span>Real</span><span>Diferencia</span><span>Desvío</span></div>
+                <div t-foreach="state.versus.rows" t-as="row" t-key="row.product_id" class="o_rw_vs" t-att-data-product="row.product_id">
+                    <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/>
+                    <span><t t-esc="row.name"/><small t-esc="row.detail"/></span>
+                    <span t-esc="vsValue(row, 'plan')"/>
+                    <b t-esc="vsValue(row, 'real')"/>
+                    <span t-esc="vsValue(row, 'diff', true)"/>
+                    <b t-att-class="{'o_rw_red': row.over, 'o_rw_green': row.under}" t-esc="pctText(row.pct)"/>
+                </div>
+                <div t-if="measure === 'amount'" class="o_rw_vs o_rw_vstotal">
+                    <span/><span>Total del material para corte</span>
+                    <span t-esc="money(state.versus.plan_amount)"/><span t-esc="money(state.versus.real_amount)"/>
+                    <span t-esc="money(state.versus.real_amount - state.versus.plan_amount, true)"/>
+                    <span t-esc="pctText(state.versus.pct)"/>
+                </div>
+            </section>
+        </t>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.AnalysisDialog">
+        <Dialog title="'Aprobar requerimiento · ' + (state.data ? state.data.title : '')" size="'lg'" contentClass="'o_rw_analysis_dialog_content'">
+            <t t-if="state.data">
+                <t t-set="vs" t-value="state.data.versus"/>
+                <div class="o_rw_figs o_rw_three mb-3">
+                    <div><span>Material del plan</span><b t-esc="vs.see_amounts ? money(vs.plan_amount) : (vs.rows.length + ' materiales')"/></div>
+                    <div><span>Material real · <t t-esc="vs.origin_text"/></span><b t-esc="vs.see_amounts ? money(vs.real_amount) : (vs.rows.length + ' materiales')"/></div>
+                    <div><span>Desvío</span><b t-att-class="{'o_rw_red': state.data.excess}" t-esc="vs.see_amounts ? pctText(vs.pct) + ' · ' + money(vs.real_amount - vs.plan_amount, true) : (state.data.excess + ' materiales sobre la tolerancia')"/></div>
+                </div>
+                <b>Regla de la obra para el desvío</b>
+                <div class="o_rw_note mt-1">«<t t-esc="state.data.policy_label"/>» con tolerancia del <t t-esc="state.data.tolerance"/> %, <t t-esc="state.data.source"/>.
+                    <button type="button" class="o_rw_link ms-2 o_rw_open_project" t-on-click="openProject">Ver en la obra</button></div>
+                <div t-if="state.data.excess" class="o_rw_warn">Sobre la tolerancia: <t t-esc="state.data.excess_text"/></div>
+                <b>Qué pasa al aprobar</b>
+                <div class="o_rw_policy">
+                    <div t-att-class="{'o_rw_on': state.data.policy === 'warn'}" data-policy="warn"><b>Solo alerta</b>Queda aprobado y la jefatura recibe el aviso con el versus.</div>
+                    <div t-att-class="{'o_rw_on': state.data.policy === 'approval'}" data-policy="approval"><b>Aprobación adicional</b>Con desvío queda «Por aprobar desvío» hasta que lo apruebe la jefatura.</div>
+                    <div t-att-class="{'o_rw_on': state.data.policy === 'block'}" data-policy="block"><b>Bloquear</b>Con desvío no se puede aprobar: corrige el material.</div>
+                </div>
+                <label class="o_rw_cap" for="o_rw_comment">Comentario para la jefatura</label>
+                <textarea id="o_rw_comment" class="form-control" rows="2" t-model="state.comment"/>
+            </t>
+            <t t-set-slot="footer">
+                <span class="o_rw_cap me-auto">Queda en el historial con quién aprobó y el versus</span>
+                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="!state.data or state.busy or state.data.blocked" t-on-click="confirm" t-esc="state.data ? state.data.button : ''"/>
+                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
+            </t>
+        </Dialog>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.CutDialog">

@@ -44,7 +44,7 @@ $rw-error: #a3212f;
     &_steps {
         display: flex; padding: 9px 24px; border-bottom: 1px solid $rw-border; list-style: none;
         margin: 0;
-        li { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: $rw-muted; }
+        li { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: $rw-muted; white-space: nowrap; }
         li:last-child { flex: none; }
         li:not(:last-child)::after { content: ""; flex: 1; height: 2px; background: #e3e6ea; margin: 0 10px; }
         i {
@@ -198,6 +198,7 @@ $rw-error: #a3212f;
         span { display: block; font-size: 12.5px; color: $rw-muted; }
         b { display: block; font-size: 20px; } }
     &_five { grid-template-columns: repeat(5, 1fr); }
+    &_three { grid-template-columns: repeat(3, 1fr); }
     &_line { border-left: 3px solid #e3e6ea; margin-left: 10px; padding-left: 18px;
         > div { position: relative; padding-bottom: 16px; }
         > div::before { content: ""; position: absolute; left: -27px; top: 3px; width: 14px; height: 14px; border-radius: 50%;
@@ -264,4 +265,24 @@ $rw-error: #a3212f;
         background: #fff; text-align: left; }
     &_m_none &_pickbtn { border: 1.5px solid $rw-error; color: $rw-error; }
     &_m_review &_pickbtn { border: 1.5px solid #e8a317; }
+
+    // Paquete 1.27, M127-02: versus del plan contra lo real.
+    &_vsorigin { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+    &_tagok { background: #e3f4e8; color: $rw-ok; border-radius: 6px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; }
+    &_taggray { background: #eceef1; color: $rw-muted; border-radius: 6px; padding: 3px 10px; font-size: 12.5px; }
+    &_vs {
+        display: grid; grid-template-columns: 28px minmax(0, 1fr) 120px 120px 120px 90px; gap: 10px;
+        align-items: center; padding: 8px 14px; border-top: 1px solid #eef0f2; font-variant-numeric: tabular-nums;
+        > span:nth-child(n+3) { text-align: right; }
+        small { display: block; font-size: 12px; color: $rw-muted; }
+        &.o_rw_vshead { border-top: 0; font-size: 12.5px; color: $rw-muted; }
+        &.o_rw_vstotal { font-weight: 700; background: #f7f8fa; border-radius: 0 0 10px 10px; }
+    }
+    &_green { color: $rw-ok; font-weight: 600; }
+    &_seg .o_rw_on { background: $rw-accent; color: #fff; }
+    &_policy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 14px;
+        > div { border: 1.5px solid $rw-border; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
+        > div.o_rw_on { border-color: $rw-accent; background: $rw-accent-soft; }
+        b { display: block; font-size: 13.5px; margin-bottom: 4px; } }
 }
+.modal-dialog:has(.o_rw_analysis_dialog_content) { max-width: 900px; }

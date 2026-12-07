@@ -1,0 +1,25 @@
+titulo: 'Planificación de obra: fabricación en bloque con Aprobaciones'
+subtitulo: El desvío del requerimiento de fabricación en bloque se aprueba en la aplicación
+  Aprobaciones, con la ruta de las órdenes de fabricación.
+categoria: Construcción · Proyectos
+etiquetas:
+- Aprobaciones
+- Desvío
+- Fabricación en bloque
+destacados:
+- icono: ✓
+  titulo: Misma ruta
+  texto: Usa los tramos del documento «Orden de fabricación» de la tabla de rutas.
+- icono: ↺
+  titulo: Vuelve al requerimiento
+  texto: Aprobada, el requerimiento queda «Aprobado»; rechazada, vuelve a «En análisis».
+configuracion:
+- Se instala solo con la fabricación en bloque y las aprobaciones en fabricación.
+- 'Elija el motor «Aplicación Aprobaciones» y configure la ruta de «Orden de fabricación».'
+requisitos_nota: Requiere `al_construction_planner_mrp_furniture` y `al_construction_planner_approvals_mrp`.
+  Licencia LGPL-3.
+novedades:
+- version: '20261207.1'
+  fecha: 07/12/2026
+  cambios:
+    - "Módulo nuevo (paquete 1.27, M127-05): con «Aprobación adicional», «Enviar a aprobación» crea la solicitud en Aprobaciones con la ruta de «Orden de fabricación»."

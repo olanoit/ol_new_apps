@@ -5,7 +5,7 @@ import { Component, onMounted, onWillStart, useRef, useState } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
 import { useService } from "@web/core/utils/hooks";
 import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
-import { REQUEST } from "./common";
+import { REQUEST, formatQty } from "./common";
 
 class RequestDialog extends Component {
     static components = { Dialog };
@@ -81,6 +81,46 @@ export class ConfirmCancelCut extends Component {
         this.state.busy = true;
         try {
             await this.orm.call(REQUEST, "action_cancel_cut", [this.props.requestId]);
+        } catch (error) {
+            this.state.busy = false;
+            throw error;
+        }
+        this.props.close();
+        this.props.onDone();
+    }
+}
+
+/** Paquete 1.27, M127-05 · pantalla 21: aprobar el requerimiento. */
+export class AnalysisDialog extends Component {
+    static template = "al_construction_planner_mrp_furniture.AnalysisDialog";
+    static components = { Dialog };
+    static props = { requestId: Number, onDone: Function, close: Function };
+    setup() {
+        this.orm = useService("orm");
+        this.action = useService("action");
+        this.state = useState({ data: null, comment: "", busy: false });
+        onWillStart(async () => {
+            this.state.data = await this.orm.call(REQUEST, "get_analysis_dialog_data", [this.props.requestId]);
+        });
+    }
+    money(value, sign = false) {
+        const text = formatQty(Math.abs(value || 0), 2);
+        const prefix = sign && value > 0 ? "+" : sign && value < 0 ? "−" : "";
+        return `${prefix}${this.state.data.versus.currency || ""} ${text}`.trim();
+    }
+    pctText(value) {
+        const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+        return `${sign}${formatQty(Math.abs(value || 0), 1)} %`;
+    }
+    openProject() {
+        this.props.close();
+        this.action.doAction({ type: "ir.actions.act_window", res_model: "project.project",
+            res_id: this.state.data.project_id, views: [[false, "form"]] });
+    }
+    async confirm() {
+        this.state.busy = true;
+        try {
+            await this.orm.call(REQUEST, "action_analysis_approve", [this.props.requestId, this.state.comment]);
         } catch (error) {
             this.state.busy = false;
             throw error;
