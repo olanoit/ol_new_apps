@@ -77,15 +77,6 @@ class ProjectTask(models.Model):
             'context': {'default_task_ids': spaces.ids},
         }
 
-    def write(self, vals):
-        res = super().write(vals)
-        if vals.get('construction_measured'):
-            # Paquete 1.26, M126-11: con todo medido, falta cargar el despiece.
-            self.env['construction.manufacturing.request'].sudo().search([
-                ('space_task_ids', 'in', self.ids), ('is_global', '=', True),
-                ('breakdown_date', '=', False)])._check_measured_spaces()
-        return res
-
     def _construction_check_supervisor(self):
         if not self.env.user.has_group(SUPERVISOR_GROUP):
             raise AccessError(self.env._('Solo el personal de obra marca un ambiente como medido.'))

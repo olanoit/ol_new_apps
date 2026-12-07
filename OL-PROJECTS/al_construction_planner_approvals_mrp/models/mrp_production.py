@@ -218,8 +218,8 @@ class MrpProduction(models.Model):
             # El corte global empieza; lo que espera es terminarlo (1.26).
             text = self.env._(
                 'Excede lo presupuestado en %(amount)s (%(pct)s %%): no se termina hasta que se '
-                'apruebe el exceso.') if production.construction_is_global_cut \
-                or production.construction_is_complement else self.env._(
+                'apruebe el exceso.') if production._construction_cut_starts_with_excess() \
+                else self.env._(
                     'Excede lo presupuestado en %(amount)s (%(pct)s %%): no empieza hasta que '
                     'se apruebe el exceso.')
             production.message_post(body=text % dict(
@@ -354,7 +354,7 @@ class MrpProduction(models.Model):
         # El corte global del requerimiento se corta con el exceso pendiente:
         # lo que espera la aprobación es terminarlo (paquete 1.26, M126-03).
         pending = self.filtered(
-            lambda p: not p.construction_is_global_cut and not p.construction_is_complement
+            lambda p: not p._construction_cut_starts_with_excess()
             and p._construction_excess_pending())
         if pending:
             raise UserError(self.env._(

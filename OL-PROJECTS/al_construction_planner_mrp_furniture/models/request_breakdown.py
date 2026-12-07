@@ -694,7 +694,7 @@ class ConstructionManufacturingRequest(models.Model):
         self._add_event(text, role=self.env._('jefe de planta'))
         self.message_post(body='%s: %s' % (self.env.user.name, text),
                           attachment_ids=attachment.ids)
-        request.activity_feedback(['al_construction_planner_mrp.mail_activity_load_breakdown'])
+        request.activity_feedback(['al_construction_planner_mrp_furniture.mail_activity_load_breakdown'])
         if self.cut_requested_date:
             result = request._breakdown_difference(totals)
         else:
@@ -859,5 +859,5 @@ class ConstructionManufacturingRequest(models.Model):
                 and r.company_id.construction_use_breakdown):
             if all(request_sudo.space_task_ids.mapped('construction_measured')) \
                     and not request_sudo.activity_search(
-                        ['al_construction_planner_mrp.mail_activity_load_breakdown']):
+                        ['al_construction_planner_mrp_furniture.mail_activity_load_breakdown']):
                 request_sudo._schedule('load_breakdown', request_sudo._plant_managers())

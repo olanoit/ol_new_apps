@@ -92,7 +92,7 @@ class RequestScreen extends Component {
 // 7 y 8 · Cortar
 // ---------------------------------------------------------------------------
 export class FinishCutDialog extends Component {
-    static template = "al_construction_planner_mrp.FinishCutDialog";
+    static template = "al_construction_planner_mrp_furniture.FinishCutDialog";
     static components = { Dialog, RwStepper };
     static props = { data: Object, onFinish: Function, close: Function };
     setup() {
@@ -134,7 +134,7 @@ export class FinishCutDialog extends Component {
 }
 
 export class RequestCut extends RequestScreen {
-    static template = "al_construction_planner_mrp.RequestCut";
+    static template = "al_construction_planner_mrp_furniture.RequestCut";
     screen = "cut";
     method = "get_cut_data";
     heading = _t("Corte");
@@ -183,7 +183,7 @@ export class RequestCut extends RequestScreen {
 // 9 y 10 · Piezas cortadas
 // ---------------------------------------------------------------------------
 export class DispatchDialog extends Component {
-    static template = "al_construction_planner_mrp.DispatchDialog";
+    static template = "al_construction_planner_mrp_furniture.DispatchDialog";
     static components = { Dialog };
     static props = { data: Object, onDispatch: Function, close: Function };
     setup() {
@@ -238,7 +238,7 @@ export class DispatchDialog extends Component {
 }
 
 export class RequestPieces extends RequestScreen {
-    static template = "al_construction_planner_mrp.RequestPieces";
+    static template = "al_construction_planner_mrp_furniture.RequestPieces";
     screen = "pieces";
     method = "get_pieces_screen";
     heading = _t("Piezas cortadas");
@@ -279,7 +279,7 @@ export class RequestPieces extends RequestScreen {
 // 11 · Llegada de piezas
 // ---------------------------------------------------------------------------
 export class RequestArrival extends RequestScreen {
-    static template = "al_construction_planner_mrp.RequestArrival";
+    static template = "al_construction_planner_mrp_furniture.RequestArrival";
     screen = "arrival";
     method = "get_arrival_screen";
     heading = _t("Llegada de piezas");
@@ -407,7 +407,7 @@ export class RequestArrival extends RequestScreen {
 // 12 · Armar por contrata
 // ---------------------------------------------------------------------------
 export class RequestAssembly extends RequestScreen {
-    static template = "al_construction_planner_mrp.RequestAssembly";
+    static template = "al_construction_planner_mrp_furniture.RequestAssembly";
     screen = "assembly";
     method = "get_assembly_screen";
     heading = _t("Armado");
@@ -465,7 +465,7 @@ export class RequestAssembly extends RequestScreen {
 // 13 · Muebles terminados
 // ---------------------------------------------------------------------------
 export class RequestFinished extends RequestScreen {
-    static template = "al_construction_planner_mrp.RequestFinished";
+    static template = "al_construction_planner_mrp_furniture.RequestFinished";
     screen = "finished";
     method = "get_finished_screen";
     heading = _t("Muebles terminados");

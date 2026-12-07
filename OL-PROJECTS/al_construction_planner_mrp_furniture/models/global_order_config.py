@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Configuración de la orden de fabricación global (paquete 1.26, M126-00):
-el interruptor por compañía, los nombres que lee la planta y las familias de
-material."""
+"""Configuración de la fabricación en bloque (paquete 1.26, M126-00, y 1.27,
+M127-08): el interruptor por compañía y sus opciones, los nombres que lee la
+planta y las familias de material."""
 from odoo import api, fields, models
 
-PLANT_MANAGER_GROUP = 'al_construction_planner_mrp.group_plant_manager'
+MODULE = 'al_construction_planner_mrp_furniture'
+PLANT_MANAGER_GROUP = MODULE + '.group_plant_manager'
 
 FAMILY_KINDS = [
     ('board', 'Tablero'),
@@ -16,10 +17,22 @@ FAMILY_KINDS = [
 class ResCompany(models.Model):
     _inherit = 'res.company'
 
+    # Paquete 1.27, M127-08: el interruptor de la orden global (1.26) es el de
+    # toda la fabricación en bloque; mismo campo, otro rótulo.
     construction_global_order = fields.Boolean(
-        string='Orden de corte global por requerimiento',
-        help='Los requerimientos de fabricación nuevos piden el material por etapa, en un solo '
-             'bloque, con una sola orden de corte. Los requerimientos ya creados no cambian.')
+        string='Fabricación en bloque',
+        help='Los requerimientos de fabricación de mobiliario se piden en bloque (un piso, un '
+             'tipo de ambiente o una selección del plan), se analizan contra el plan y se '
+             'producen por etapa con una sola orden de corte. Apagado, Manufactura trabaja como '
+             'el estándar.')
+    construction_block_analysis = fields.Boolean(
+        string='Analizar y aprobar antes del corte', default=True,
+        help='El jefe de planta de producción define el material real del requerimiento, lo '
+             'compara con el plan y lo aprueba antes de pedir para corte.')
+    construction_block_board = fields.Boolean(
+        string='Tablero por etapa en Planificación de obra', default=True,
+        help='Abastecimiento › Requerimientos de fabricación abre en un tablero por etapa '
+             '(análisis, corte, despacho de piezas, armado, almacén e instalación).')
 
 
 class ResConfigSettings(models.TransientModel):
@@ -27,6 +40,10 @@ class ResConfigSettings(models.TransientModel):
 
     construction_global_order = fields.Boolean(
         related='company_id.construction_global_order', readonly=False)
+    construction_block_analysis = fields.Boolean(
+        related='company_id.construction_block_analysis', readonly=False)
+    construction_block_board = fields.Boolean(
+        related='company_id.construction_block_board', readonly=False)
 
 
 class StockWarehouse(models.Model):

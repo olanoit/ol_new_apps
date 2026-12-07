@@ -17,4 +17,3 @@ from . import construction_rubro
 from . import product_board
 from . import ir_ui_menu
 from . import plan_header
-from . import manufacturing_request_modules

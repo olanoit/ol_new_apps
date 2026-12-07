@@ -23,7 +23,7 @@ class TestPackage126Stage1(TestStageChainV110):
             cls.env, 'm126_jefatura', groups='al_construction_planner.group_planner_project_head')
         cls.manager = new_test_user(
             cls.env, 'm126_planta',
-            groups='al_construction_planner_mrp.group_plant_manager')
+            groups='al_construction_planner_mrp_furniture.group_plant_manager')
         cls.worker = new_test_user(cls.env, 'm126_operario', groups='mrp.group_mrp_user')
         cls.keeper = new_test_user(cls.env, 'm126_almacen', groups='stock.group_stock_user')
         cls.keeper_asm = new_test_user(cls.env, 'm126_almacen_b', groups='stock.group_stock_user')
@@ -83,7 +83,7 @@ class TestPackage126Stage1(TestStageChainV110):
         names = [(n['name'], n['level']) for n in data['tree']]
         self.assertIn(('Dpto 301', 2), names)
         self.assertIn(('Cocina', 3), names)
-        closet = next(n for n in data['tree'] if n['name'] == 'Closet')
+        closet = next(n for n in data['tree'] if n['name'] == 'Closet' and n['space'])
         self.assertIn('solo corte', closet['sub'])
         # Sin códigos de orden ni de producto.
         text = str(data['header']['title']) + str(data['tree'])
@@ -406,7 +406,7 @@ class TestPackage126Stage1(TestStageChainV110):
             self.manager).get_home_data()
         self.assertIn(self.request.id, [c['id'] for c in home['columns']['wait']])
         root = self.env.ref('mrp.menu_mrp_root').id
-        action = self.env.ref('al_construction_planner_mrp.action_construction_request_home')
+        action = self.env.ref('al_construction_planner_mrp_furniture.action_construction_request_home')
         Menu = self.env['ir.ui.menu']
         # Sin caché: el usuario no puede leer las acciones de cliente.
         self.env.invalidate_all()

@@ -29,6 +29,11 @@ class MrpProduction(models.Model):
             return self.construction_mrp_request_id._stage_codes('cut')
         return super()._construction_order_stages()
 
+    def _construction_cut_starts_with_excess(self):
+        self.ensure_one()
+        return bool(self.construction_is_global_cut or self.construction_is_complement) \
+            or super()._construction_cut_starts_with_excess()
+
     def _construction_is_intermediate(self, move):
         if self.construction_is_global_cut or self.construction_is_complement:
             return False

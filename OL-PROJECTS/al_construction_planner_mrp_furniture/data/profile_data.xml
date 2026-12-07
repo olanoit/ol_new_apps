@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Paquete 1.27, M127-08: el perfil «Mobiliario» prende la fabricación en
+         bloque al aplicarse; la vertical de Manufactura es la del planificador. -->
+    <record id="profile_furniture_block_manufacturing" model="construction.vertical.profile.parameter">
+        <field name="profile_id" ref="al_construction_planner.profile_furniture"/>
+        <field name="name">construction_global_order</field>
+        <field name="value">1</field>
+    </record>
+</odoo>

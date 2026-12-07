@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
-    <t t-name="al_construction_planner_mrp.RwSteps">
+    <t t-name="al_construction_planner_mrp_furniture.RwSteps">
         <ol class="o_rw_steps">
             <li t-foreach="steps" t-as="label" t-key="label_index"
                 t-att-class="label_index lt props.step ? 'o_rw_done' : label_index === props.step ? 'o_rw_now' : ''"
@@ -10,7 +10,7 @@
         </ol>
     </t>
 
-    <t t-name="al_construction_planner_mrp.RwStepper">
+    <t t-name="al_construction_planner_mrp_furniture.RwStepper">
         <span class="o_rw_stepper">
             <button type="button" aria-label="Menos" t-on-click="() => this.set(props.value - 1)">−</button>
             <input type="text" inputmode="decimal" t-att-aria-label="props.label" t-att-value="text"
@@ -19,7 +19,7 @@
         </span>
     </t>
 
-    <t t-name="al_construction_planner_mrp.RequestHome">
+    <t t-name="al_construction_planner_mrp_furniture.RequestHome">
         <div class="o_rw o_rw_home" t-if="state.data">
             <header class="o_rw_head">
                 <div>
@@ -53,7 +53,7 @@
         </div>
     </t>
 
-    <t t-name="al_construction_planner_mrp.RequestWork">
+    <t t-name="al_construction_planner_mrp_furniture.RequestWork">
         <div class="o_rw o_rw_work" t-if="state.data">
             <header class="o_rw_head">
                 <div>
@@ -86,8 +86,13 @@
             <div class="o_rw_body">
                 <nav class="o_rw_tree" aria-label="Lo que se va a fabricar">
                     <h6 t-esc="loadMode ? 'Toca un nivel para cargar ahí su material' : 'Lo que se va a fabricar'"/>
-                    <button t-foreach="state.data.tree" t-as="branch" t-key="branch.key" type="button"
-                            t-att-class="{'o_rw_node': true, 'o_rw_sel': branch.key === state.node, 'fw-bold': branch.level === 1}"
+                    <div t-if="hasTypes" class="o_rw_seg o_rw_viewby mb-2" role="group" aria-label="Ver por">
+                        <span class="o_rw_cap me-1">Ver por</span>
+                        <button type="button" data-view="apartment" t-att-class="{'o_rw_on': viewBy === 'apartment'}" t-on-click="() => this.setViewBy('apartment')">Departamento</button>
+                        <button type="button" data-view="type" t-att-class="{'o_rw_on': viewBy === 'type'}" t-on-click="() => this.setViewBy('type')">Tipo de ambiente</button>
+                    </div>
+                    <button t-foreach="tree" t-as="branch" t-key="branch.key" type="button"
+                            t-att-class="{'o_rw_node': true, 'o_rw_sel': branch.key === state.node, 'fw-bold': branch.level === 1 or branch.virtual, 'o_rw_type': branch.virtual}" t-att-data-key="branch.key"
                             t-att-style="nodeStyle(branch)" t-on-click="() => this.selectNode(branch.key)">
                         <span class="o_rw_icon"><i t-attf-class="fa {{nodeIcon(branch.kind)}}"/></span>
                         <span class="o_rw_grow"><t t-esc="branch.name"/><small t-if="nodeSub(branch)" t-esc="nodeSub(branch)" t-att-class="{'o_rw_amber': branch.space and branch.measured === 'sin medir' and breakdown.loaded}"/></span>
@@ -203,7 +208,7 @@
         </div>
     </t>
 
-    <t t-name="al_construction_planner_mrp.CutDialog">
+    <t t-name="al_construction_planner_mrp_furniture.CutDialog">
         <Dialog title="'Pedir material para corte · ' + state.data.title" size="'lg'">
             <div class="o_rw_two">
                 <div><label class="o_rw_cap" for="o_rw_date">¿Para cuándo?</label>
@@ -230,7 +235,7 @@
         </Dialog>
     </t>
 
-    <t t-name="al_construction_planner_mrp.AssemblyDialog">
+    <t t-name="al_construction_planner_mrp_furniture.AssemblyDialog">
         <Dialog title="'Pedir material para armado · ' + state.data.title" size="'lg'">
             <div class="o_rw_two">
                 <div><label class="o_rw_cap" for="o_rw_date">¿Para cuándo?</label>
@@ -260,7 +265,7 @@
         </Dialog>
     </t>
 
-    <t t-name="al_construction_planner_mrp.ConfirmCancelCut">
+    <t t-name="al_construction_planner_mrp_furniture.ConfirmCancelCut">
         <Dialog title="'Anular pedido para corte'" size="'md'">
             <p>Se anulan la orden de corte, el pedido al almacén y la solicitud de aprobación. Las órdenes de armado vuelven a borrador, salvo que ya se haya pedido su material.</p>
             <t t-set-slot="footer">
@@ -270,7 +275,7 @@
         </Dialog>
     </t>
 
-    <t t-name="al_construction_planner_mrp.RequestPrepare">
+    <t t-name="al_construction_planner_mrp_furniture.RequestPrepare">
         <div class="o_rw o_rw_tablet" t-if="!state.id">
             <header class="o_rw_head"><div><div class="o_rw_ctx">Inventario</div><h1 class="o_rw_title">Preparar material</h1></div></header>
             <div class="o_rw_panel">
@@ -321,7 +326,7 @@
         </div>
     </t>
 
-    <t t-name="al_construction_planner_mrp.ScreenList">
+    <t t-name="al_construction_planner_mrp_furniture.ScreenList">
         <div class="o_rw o_rw_tablet">
             <header class="o_rw_head"><div><div class="o_rw_ctx">Requerimientos de fabricación</div><h1 class="o_rw_title" t-esc="heading"/></div></header>
             <div class="o_rw_panel">
@@ -332,7 +337,7 @@
             </div>
         </div>
     </t>
-    <t t-name="al_construction_planner_mrp.ScreenHead">
+    <t t-name="al_construction_planner_mrp_furniture.ScreenHead">
         <header class="o_rw_head">
             <div>
                 <div class="o_rw_ctx" t-esc="state.data.context"/>
@@ -348,10 +353,10 @@
         <RwSteps step="state.data.step"/>
     </t>
 
-    <t t-name="al_construction_planner_mrp.RequestCut">
-        <t t-if="!state.id" t-call="al_construction_planner_mrp.ScreenList"/>
+    <t t-name="al_construction_planner_mrp_furniture.RequestCut">
+        <t t-if="!state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
         <div t-elif="state.data" class="o_rw o_rw_tablet o_rw_cut">
-            <t t-call="al_construction_planner_mrp.ScreenHead">
+            <t t-call="al_construction_planner_mrp_furniture.ScreenHead">
                 <button t-if="state.data.can_edit and !state.data.started" type="button" class="o_rw_main o_rw_start" t-att-disabled="state.busy" t-on-click="start">Iniciar corte</button>
                 <button t-elif="state.data.can_edit" type="button" class="o_rw_main o_rw_finish" t-att-disabled="state.busy" t-on-click="finish">Terminar corte</button>
                 <div class="o_rw_why" t-esc="state.data.state === 'done' ? 'Corte terminado' : state.data.why"/>
@@ -380,7 +385,7 @@
             </div>
         </div>
     </t>
-    <t t-name="al_construction_planner_mrp.FinishCutDialog">
+    <t t-name="al_construction_planner_mrp_furniture.FinishCutDialog">
         <Dialog title="'Terminar corte · ' + props.data.title" size="'lg'">
             <b>¿Sobró algo que sirva?</b>
             <div t-foreach="state.remnants" t-as="row" t-key="row_index" class="o_rw_remnant">
@@ -408,10 +413,10 @@
         </Dialog>
     </t>
 
-    <t t-name="al_construction_planner_mrp.RequestPieces">
-        <t t-if="!state.id" t-call="al_construction_planner_mrp.ScreenList"/>
+    <t t-name="al_construction_planner_mrp_furniture.RequestPieces">
+        <t t-if="!state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
         <div t-elif="state.data" class="o_rw o_rw_tablet o_rw_pieces">
-            <t t-call="al_construction_planner_mrp.ScreenHead">
+            <t t-call="al_construction_planner_mrp_furniture.ScreenHead">
                 <button t-if="state.data.can_edit" type="button" class="o_rw_main o_rw_dispatch" t-att-disabled="!canDispatch" t-on-click="dispatch">Despachar piezas</button>
                 <div class="o_rw_why" t-esc="state.data.why"/>
             </t>
@@ -438,7 +443,7 @@
             </div>
         </div>
     </t>
-    <t t-name="al_construction_planner_mrp.DispatchDialog">
+    <t t-name="al_construction_planner_mrp_furniture.DispatchDialog">
         <Dialog title="'Despachar piezas · ' + props.data.title" size="'lg'">
             <div class="o_rw_figs">
                 <div><span>Muebles</span><b t-esc="chosen.length"/></div><div><span>Bultos</span><b t-esc="packages(chosen)"/></div>
@@ -473,10 +478,10 @@
         </Dialog>
     </t>
 
-    <t t-name="al_construction_planner_mrp.RequestArrival">
-        <t t-if="!state.id" t-call="al_construction_planner_mrp.ScreenList"/>
+    <t t-name="al_construction_planner_mrp_furniture.RequestArrival">
+        <t t-if="!state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
         <div t-elif="state.data" class="o_rw o_rw_tablet o_rw_arrival">
-            <t t-call="al_construction_planner_mrp.ScreenHead">
+            <t t-call="al_construction_planner_mrp_furniture.ScreenHead">
                 <t t-set="metaExtra"><span><b t-esc="expected"/> bultos esperados</span><span>Contados <b t-esc="totalCounted"/></span></t>
                 <button t-if="state.data.can_edit" type="button" class="o_rw_main o_rw_arrive" t-att-disabled="state.busy or !units.length" t-on-click="confirm">Confirmar recepción</button>
                 <div class="o_rw_why" t-esc="why"/>
@@ -519,10 +524,10 @@
         </div>
     </t>
 
-    <t t-name="al_construction_planner_mrp.RequestAssembly">
-        <t t-if="!state.id" t-call="al_construction_planner_mrp.ScreenList"/>
+    <t t-name="al_construction_planner_mrp_furniture.RequestAssembly">
+        <t t-if="!state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
         <div t-elif="state.data" class="o_rw o_rw_tablet o_rw_assembly">
-            <t t-call="al_construction_planner_mrp.ScreenHead"><div class="o_rw_why" t-esc="state.data.why"/></t>
+            <t t-call="al_construction_planner_mrp_furniture.ScreenHead"><div class="o_rw_why" t-esc="state.data.why"/></t>
             <div class="o_rw_panel flex-grow-1">
                 <div t-if="workcenters.length" class="d-flex gap-2 mb-2 align-items-center"><span class="o_rw_cap">Centro de trabajo:</span>
                     <button t-foreach="workcenters" t-as="center" t-key="center" type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': filter.workcenter === center}" t-on-click="() => filter.workcenter = filter.workcenter === center ? '' : center" t-esc="center"/></div>
@@ -550,10 +555,10 @@
         </div>
     </t>
 
-    <t t-name="al_construction_planner_mrp.RequestFinished">
-        <t t-if="!state.id" t-call="al_construction_planner_mrp.ScreenList"/>
+    <t t-name="al_construction_planner_mrp_furniture.RequestFinished">
+        <t t-if="!state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
         <div t-elif="state.data" class="o_rw o_rw_tablet o_rw_finished">
-            <t t-call="al_construction_planner_mrp.ScreenHead">
+            <t t-call="al_construction_planner_mrp_furniture.ScreenHead">
                 <button t-if="state.data.can_edit" type="button" class="o_rw_main o_rw_store" t-att-disabled="state.busy or !chosen.length" t-on-click="receive">Recibir en almacén</button>
                 <div class="o_rw_why" t-esc="state.data.why"/>
             </t>
@@ -572,7 +577,7 @@
         </div>
     </t>
 
-    <t t-name="al_construction_planner_mrp.BreakdownDialog">
+    <t t-name="al_construction_planner_mrp_furniture.BreakdownDialog">
         <Dialog title="'Cargar despiece · ' + props.title" size="'xl'" contentClass="'o_rw_breakdown'">
             <div class="d-flex justify-content-between mb-2"><ol class="o_rw_wz"><li t-foreach="steps" t-as="label" t-key="label_index" t-att-class="{'o_rw_done': label_index lt state.step, 'o_rw_now': label_index === state.step}"><i t-esc="label_index lt state.step ? '✓' : label_index + 1"/><t t-esc="label"/></li></ol>
                 <span class="o_rw_cap" t-esc="state.step === 1 ? 'Emparejamiento solo para esta obra' : 'Formato de carga del despiece v1.0'"/></div>
@@ -659,7 +664,7 @@
         </Dialog>
     </t>
 
-    <t t-name="al_construction_planner_mrp.ComplementDialog">
+    <t t-name="al_construction_planner_mrp_furniture.ComplementDialog">
         <Dialog title="'Pedido complementario para corte · ' + state.data.title" size="'lg'">
             <b>¿Por qué?</b>
             <div class="o_rw_seg mb-3 d-flex"><button t-foreach="state.data.reasons" t-as="item" t-key="item.key" type="button" t-att-class="{'o_rw_on': state.reason === item.key}" t-on-click="() => state.reason = item.key" t-esc="item.label"/></div>

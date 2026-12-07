@@ -10,7 +10,7 @@ from odoo.addons.al_construction_planner.models.common import EXCEED_CHECKED
 from .global_order_config import PLANT_MANAGER_GROUP
 from .request_global_production import REQUEST_CONFIRM
 
-ASSEMBLY_GROUP = 'al_construction_planner_mrp.group_assembly_supervisor'
+ASSEMBLY_GROUP = 'al_construction_planner_mrp_furniture.group_assembly_supervisor'
 READY_STATES = ('arrived', 'assembling', 'assembled')
 COMPLEMENT_REASONS = [
     ('damaged', 'Pieza dañada o mal cortada'),
@@ -298,7 +298,7 @@ class ConstructionManufacturingRequest(models.Model):
             order.construction_cut_started = fields.Datetime.now()
             self._log_event(self.env._('Corte iniciado'), role=self.env._('jefe de planta'))
             self.sudo().activity_feedback(
-                ['al_construction_planner_mrp.mail_activity_start_cut'])
+                ['al_construction_planner_mrp_furniture.mail_activity_start_cut'])
         return True
 
     def action_cut_pause(self, production_id=False):
@@ -373,7 +373,7 @@ class ConstructionManufacturingRequest(models.Model):
         warehouse = order.picking_type_id.warehouse_id
         users = warehouse.construction_pieces_keeper_id or warehouse.construction_keeper_id \
             or self._plant_managers()
-        self.activity_feedback(['al_construction_planner_mrp.mail_activity_start_cut'])
+        self.activity_feedback(['al_construction_planner_mrp_furniture.mail_activity_start_cut'])
         self._schedule('receive_cut_pieces', users)
 
     # ------------------------------------------------------------------
@@ -391,7 +391,7 @@ class ConstructionManufacturingRequest(models.Model):
         unit.write({'state': 'received', 'package_count': packages})
         if not self.unit_ids.filtered(lambda u: u.state in ('waiting', 'cut')):
             self.sudo().activity_feedback(
-                ['al_construction_planner_mrp.mail_activity_receive_cut_pieces'])
+                ['al_construction_planner_mrp_furniture.mail_activity_receive_cut_pieces'])
             self._log_event(self.env._('Piezas recibidas'),
                             role=self.env._('almacén de productos intermedios'))
         return True
@@ -572,7 +572,7 @@ class ConstructionManufacturingRequest(models.Model):
                     else self.env._('piezas dañadas'),
                     '. %s' % unit.incident_note if unit.incident_note else ''))
         if not self.unit_ids.filtered(lambda u: u.state == 'dispatched'):
-            request.activity_feedback(['al_construction_planner_mrp.mail_activity_receive_pieces'])
+            request.activity_feedback(['al_construction_planner_mrp_furniture.mail_activity_receive_pieces'])
         bad = units.filtered(lambda u: u.state != 'arrived')
         self._log_event(self.env._('Piezas en armado'), self.env._(
             '%(ok)s completos, %(bad)s con incidencia', ok=len(units - bad), bad=len(bad)),
@@ -727,7 +727,7 @@ class ConstructionManufacturingRequest(models.Model):
             self._schedule('prepare_material', users, picking, note=note)
             if note:
                 picking.message_post(body=note)
-        request.activity_feedback(['al_construction_planner_mrp.mail_activity_piece_incident'])
+        request.activity_feedback(['al_construction_planner_mrp_furniture.mail_activity_piece_incident'])
         self._log_event(self.env._('Pedido complementario para corte'), '%s · %s' % (
             dict(COMPLEMENT_REASONS)[reason], ', '.join(units.mapped('name'))),
             self.env._('jefe de planta'))

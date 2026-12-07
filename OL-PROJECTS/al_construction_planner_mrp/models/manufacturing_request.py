@@ -157,7 +157,13 @@ class ConstructionManufacturingRequest(models.Model):
             project_sudo = request.project_id.sudo()
             request.display_name = ' · '.join(filter(None, [
                 request.name, project_sudo.display_name,
-                ', '.join(floors.sorted('name').mapped('name'))]))
+                ', '.join(floors.sorted('name').mapped('name')),
+                request._construction_title_suffix()]))
+
+    def _construction_title_suffix(self):
+        """Lo que la vertical agrega al título después de los pisos (p. ej.
+        los tipos de ambiente con que se pidió, paquete 1.27). Aquí, nada."""
+        return ''
 
     # ------------------------------------------------------------------
     # Creación

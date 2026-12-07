@@ -10,7 +10,7 @@ import { RwStepper, RwSteps, formatQty } from "./common";
 const PICKING = "stock.picking";
 
 export class RequestPrepare extends Component {
-    static template = "al_construction_planner_mrp.RequestPrepare";
+    static template = "al_construction_planner_mrp_furniture.RequestPrepare";
     static components = { RwStepper, RwSteps };
     static props = ["*"];
 

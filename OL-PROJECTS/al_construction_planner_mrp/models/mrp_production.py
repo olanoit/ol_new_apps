@@ -89,6 +89,13 @@ class MrpProduction(models.Model):
         accessory = self.env['construction.stage'].sudo()._accessory_codes()
         return tuple(code for code in self._construction_order_stages() if code in accessory)
 
+    def _construction_cut_starts_with_excess(self):
+        """Si la orden empieza con el exceso por aprobar y lo que espera la
+        aprobación es terminarla. Aquí, nunca; la fabricación en bloque (1.26)
+        lo dice de su corte global y de su material complementario."""
+        self.ensure_one()
+        return False
+
     def _construction_is_intermediate(self, move):
         """El intermedio de la etapa anterior (el paquete de piezas): marcado
         en la lista, o sin etapa y con lista de materiales propia (listas

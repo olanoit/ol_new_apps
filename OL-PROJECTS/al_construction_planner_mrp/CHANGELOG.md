@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.30 — 07/12/2026
+
+- M127-08: la orden de corte global, el despiece, las piezas y el costo por mueble del paquete 1.26 pasan al módulo nuevo «Fabricación en bloque (mobiliario)»; el requerimiento de fabricación del 1.25 se queda aquí. Al actualizar, una migración traslada sus identificadores sin mover datos e instala el módulo nuevo donde está la vertical de mobiliario.
+
 ## 20261128.22 — 28/11/2026
 
 - Orden de fabricación: la etiqueta «Requerimiento de fabricación · RQF/…» junto al número sale en una sola línea.

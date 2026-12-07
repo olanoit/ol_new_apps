@@ -361,3 +361,34 @@ SKIP_RECIPE_AUTHORIZATION = object()
 PLAN_FORCE = object()
 #: El sistema mueve un avance ya validado (a la línea de la versión nueva).
 PROGRESS_FORCE = object()
+
+
+# ---------------------------------------------------------------------------
+# Plural de un nombre de tipo (paquete 1.27, M127-07)
+# ---------------------------------------------------------------------------
+_UNACCENT = str.maketrans('áéíóú', 'aeiou')
+
+
+def plural_label(label):
+    """Plural en castellano de un nombre corto: «Cocina» → «Cocinas»,
+    «Closet» → «Closets», «Área común» → «Áreas comunes», «Especial» →
+    «Especiales». Cada palabra por su terminación; un préstamo que termina en
+    otra consonante («Closet») suma «s»."""
+    words = []
+    for word in (label or '').split(' '):
+        low = word.lower()
+        if not word or not low[-1].isalpha():
+            words.append(word)
+        elif low[-1] in 'aeiouáéó':
+            words.append(word + 's')
+        elif low[-1] == 'z':
+            words.append(word[:-1] + 'ces')
+        elif low[-1] in 'lnrdsyj':
+            # La tilde de la última sílaba se pierde: «común» → «comunes».
+            stem = word
+            if any(v in low[-3:] for v in 'áéíóú') and low[-1] in 'ns':
+                stem = word[:-3] + word[-3:].translate(_UNACCENT)
+            words.append(stem + 'es')
+        else:
+            words.append(word + 's')
+    return ' '.join(words)

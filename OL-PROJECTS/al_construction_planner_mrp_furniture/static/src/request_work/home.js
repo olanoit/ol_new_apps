@@ -16,7 +16,7 @@ const COLUMNS = [
 ];
 
 export class RequestHome extends Component {
-    static template = "al_construction_planner_mrp.RequestHome";
+    static template = "al_construction_planner_mrp_furniture.RequestHome";
     static props = ["*"];
 
     setup() {

@@ -16,14 +16,3 @@ from . import manufacturing_texts
 from . import plan_header
 from . import manufacturing_request
 from . import mrp_production_request
-from . import global_order_config
-from . import request_material
-from . import request_global
-from . import request_global_production
-from . import request_global_stock
-from . import request_global_screens
-from . import request_unit
-from . import request_breakdown
-from . import request_flow
-from . import request_cost
-from . import request_flow_screens

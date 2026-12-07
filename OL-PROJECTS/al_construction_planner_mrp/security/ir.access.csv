@@ -19,37 +19,3 @@ access_construction_manufacturing_request_cancel_wizard_mrp,construction.manufac
 access_construction_manufacturing_request_cancel_wizard_planner,construction.manufacturing.request.cancel.wizard planner,construction.manufacturing.request.cancel.wizard,al_construction_planner.group_planner_user,crud,
 access_construction_typology_mrp_user,construction.typology mrp user,construction.typology,mrp.group_mrp_user,r,
 construction_manufacturing_request_company_rule,Requerimiento de fabricación: multicompañía,construction.manufacturing.request,,crud,"[('company_id', 'in', company_ids)]"
-access_construction_material_family_stock,construction.material.family stock,construction.material.family,stock.group_stock_user,r,
-access_construction_material_family_manager,construction.material.family manager,construction.material.family,mrp.group_mrp_manager,crud,
-access_construction_mrp_request_material_stock,construction.manufacturing.request.material stock,construction.manufacturing.request.material,stock.group_stock_user,r,
-access_construction_mrp_request_material_viewer,construction.manufacturing.request.material viewer,construction.manufacturing.request.material,al_construction_planner.group_planner_plan_viewer,r,
-access_construction_mrp_request_material_planner,construction.manufacturing.request.material planner,construction.manufacturing.request.material,al_construction_planner.group_planner_user,r,
-access_construction_mrp_request_contract_stock,construction.manufacturing.request.contract stock,construction.manufacturing.request.contract,stock.group_stock_user,r,
-access_construction_mrp_request_contract_viewer,construction.manufacturing.request.contract viewer,construction.manufacturing.request.contract,al_construction_planner.group_planner_plan_viewer,r,
-access_construction_mrp_request_contract_planner,construction.manufacturing.request.contract planner,construction.manufacturing.request.contract,al_construction_planner.group_planner_user,r,
-access_construction_manufacturing_request_unit_stock,construction.manufacturing.request.unit stock,construction.manufacturing.request.unit,stock.group_stock_user,r,
-access_construction_manufacturing_request_unit_viewer,construction.manufacturing.request.unit viewer,construction.manufacturing.request.unit,al_construction_planner.group_planner_plan_viewer,r,
-access_construction_manufacturing_request_unit_planner,construction.manufacturing.request.unit planner,construction.manufacturing.request.unit,al_construction_planner.group_planner_user,r,
-access_construction_manufacturing_request_event_stock,construction.manufacturing.request.event stock,construction.manufacturing.request.event,stock.group_stock_user,r,
-access_construction_manufacturing_request_event_viewer,construction.manufacturing.request.event viewer,construction.manufacturing.request.event,al_construction_planner.group_planner_plan_viewer,r,
-access_construction_manufacturing_request_event_planner,construction.manufacturing.request.event planner,construction.manufacturing.request.event,al_construction_planner.group_planner_user,r,
-access_construction_breakdown_piece_stock,construction.breakdown.piece stock,construction.breakdown.piece,stock.group_stock_user,r,
-access_construction_breakdown_piece_viewer,construction.breakdown.piece viewer,construction.breakdown.piece,al_construction_planner.group_planner_plan_viewer,r,
-access_construction_breakdown_piece_planner,construction.breakdown.piece planner,construction.breakdown.piece,al_construction_planner.group_planner_user,r,
-access_construction_breakdown_equivalence_stock,construction.breakdown.equivalence stock,construction.breakdown.equivalence,stock.group_stock_user,r,
-access_construction_breakdown_equivalence_viewer,construction.breakdown.equivalence viewer,construction.breakdown.equivalence,al_construction_planner.group_planner_plan_viewer,r,
-access_construction_breakdown_equivalence_planner,construction.breakdown.equivalence planner,construction.breakdown.equivalence,al_construction_planner.group_planner_user,r,
-access_construction_breakdown_assignment_stock,construction.breakdown.assignment stock,construction.breakdown.assignment,stock.group_stock_user,r,
-access_construction_breakdown_assignment_viewer,construction.breakdown.assignment viewer,construction.breakdown.assignment,al_construction_planner.group_planner_plan_viewer,r,
-access_construction_breakdown_assignment_planner,construction.breakdown.assignment planner,construction.breakdown.assignment,al_construction_planner.group_planner_user,r,
-access_construction_breakdown_equivalence_manager,equivalence manager,construction.breakdown.equivalence,mrp.group_mrp_manager,crud,
-access_construction_breakdown_assignment_manager,assignment manager,construction.breakdown.assignment,mrp.group_mrp_manager,crud,
-access_construction_breakdown_column_user,columnas user,construction.breakdown.column,mrp.group_mrp_user,r,
-access_construction_breakdown_column_manager,columnas manager,construction.breakdown.column,mrp.group_mrp_manager,crud,
-construction_mrp_request_material_company_rule,Material del requerimiento: multicompañía,construction.manufacturing.request.material,,crud,"[('company_id', 'in', company_ids)]"
-construction_mrp_request_contract_company_rule,Armado por contrata: multicompañía,construction.manufacturing.request.contract,,crud,"[('company_id', 'in', company_ids)]"
-construction_manufacturing_request_unit_company_rule,Mueble del requerimiento: multicompañía,construction.manufacturing.request.unit,,crud,"[('company_id', 'in', company_ids)]"
-construction_manufacturing_request_event_company_rule,Evento del requerimiento: multicompañía,construction.manufacturing.request.event,,crud,"[('company_id', 'in', company_ids)]"
-construction_breakdown_piece_company_rule,Pieza del despiece: multicompañía,construction.breakdown.piece,,crud,"[('company_id', 'in', company_ids)]"
-construction_breakdown_equivalence_company_rule,Equivalencia de material: multicompañía,construction.breakdown.equivalence,,crud,"[('company_id', 'in', company_ids)]"
-construction_breakdown_assignment_company_rule,Mueble del archivo: multicompañía,construction.breakdown.assignment,,crud,"[('company_id', 'in', company_ids)]"

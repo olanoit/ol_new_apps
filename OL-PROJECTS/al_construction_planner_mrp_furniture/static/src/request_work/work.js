@@ -6,6 +6,7 @@ import { registry } from "@web/core/registry";
 import { KeepLast } from "@web/core/utils/concurrency";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
+import { browser } from "@web/core/browser/browser";
 import { BreakdownDialog, ComplementDialog } from "./breakdown";
 import { AssemblyDialog, ConfirmCancelCut, CutDialog } from "./dialogs";
 import {
@@ -13,12 +14,13 @@ import {
 } from "./common";
 
 const SHOWN = 8;
+const VIEW_BY_KEY = "al_construction_request_view_by";
 const STATES = {
     todo: _t("por pedir"), ordered: _t("pedido"), delivered: _t("entregado"), partial: _t("parcial"),
 };
 
 export class RequestWork extends Component {
-    static template = "al_construction_planner_mrp.RequestWork";
+    static template = "al_construction_planner_mrp_furniture.RequestWork";
     static components = { RwStepper, RwSteps };
     static props = ["*"];
 
@@ -38,13 +40,15 @@ export class RequestWork extends Component {
             data: null, stage: "cut", node: "root", menu: false, adding: false, more: {},
             changed: {}, term: "", found: [], index: 0, product: null, qty: "",
             tab: "material", pieces: null, morePieces: false, progress: false,
+            // M127-07: «Ver por» se recuerda mientras dura la sesión.
+            viewBy: browser.sessionStorage.getItem(VIEW_BY_KEY) || "apartment",
         });
         this.complement = action.params?.complement || false;
         onWillStart(() => this.load());
     }
     async load() {
         if (!this.requestId) {
-            await this.action.doAction("al_construction_planner_mrp.action_construction_request_home",
+            await this.action.doAction("al_construction_planner_mrp_furniture.action_construction_request_home",
                 { clearBreadcrumbs: true });
             return;
         }
@@ -79,14 +83,31 @@ export class RequestWork extends Component {
     get stage() {
         return this.state.data.stages[this.state.stage];
     }
+    /** Paquete 1.27, M127-07: «Ver por» solo con tipos de ambiente. */
+    get hasTypes() {
+        return (this.state.data.tree_type || []).some((n) => n.virtual);
+    }
+    get viewBy() {
+        return this.hasTypes ? this.state.viewBy : "apartment";
+    }
+    get tree() {
+        return this.viewBy === "type" ? this.state.data.tree_type : this.state.data.tree;
+    }
+    setViewBy(mode) {
+        this.state.viewBy = mode;
+        browser.sessionStorage.setItem(VIEW_BY_KEY, mode);
+        this.selectNode("root");
+    }
     get node() {
-        return this.state.data.tree.find((n) => n.key === this.state.node);
+        return this.tree.find((n) => n.key === this.state.node) || this.tree[0];
     }
     get isRoot() {
         return this.state.node === "root";
     }
     get editable() {
-        return this.state.data.can_edit && !this.stage.requested;
+        // Un tipo de ambiente agrupa ambientes, no es un nivel donde cargar.
+        return this.state.data.can_edit && !this.stage.requested
+            && !(this.loadMode && this.node.virtual);
     }
     /** Sin material del plan en la etapa se carga por nivel (M126-02). */
     get loadMode() {
@@ -96,6 +117,9 @@ export class RequestWork extends Component {
         const node = this.node;
         if (this.isRoot) {
             return this.loadMode ? node.name : _t("Todo el %s", node.name);
+        }
+        if (node.title) {
+            return node.title;
         }
         return node.group ? `${node.name} · ${node.group}` : node.name;
     }
@@ -212,7 +236,7 @@ export class RequestWork extends Component {
         return `padding-left: ${[10, 10, 24, 44][node.level] ?? 44 + 14 * (node.level - 3)}px`;
     }
     nodeCount(node) {
-        if (!this.loadMode) {
+        if (!this.loadMode || node.virtual) {
             return null;
         }
         return this.stage.lines.filter((l) => l.task_key === node.key).length;
@@ -253,7 +277,7 @@ export class RequestWork extends Component {
         if (!this.loadMode || this.node.space) {
             return [];
         }
-        const below = this.state.data.tree.filter((n) => n.key !== this.state.node
+        const below = this.tree.filter((n) => n.key !== this.state.node
             && n.spaces.every((id) => this.node.spaces.includes(id)));
         return below.flatMap((n) => this.stage.lines.filter((l) => l.task_key === n.key)
             .map((l) => ({ ...l, node: n })));
