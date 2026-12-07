@@ -77,9 +77,13 @@
                 <field name="name" string="Obra, piso o requerimiento"
                        filter_domain="['|', '|', ('name', 'ilike', self), ('project_id', 'ilike', self), ('space_task_ids.construction_floor_task_id.name', 'ilike', self)]"/>
                 <field name="project_id"/>
+                <!-- Filtros rápidos que se suman (y), no alternativas (o). -->
                 <filter string="Abiertos" name="open" domain="[('board_stage', '!=', 'closed')]"/>
+                <separator/>
                 <filter string="Excede el plan" name="over" domain="[('board_over', '=', True)]"/>
+                <separator/>
                 <filter string="Por aprobar desvío" name="pending" domain="[('analysis_state', '=', 'pending')]"/>
+                <separator/>
                 <filter string="Mis obras" name="mine" domain="[('board_mine', '=', True)]"/>
                 <group>
                     <filter string="Etapa" name="group_stage" context="{'group_by': 'board_stage'}"/>

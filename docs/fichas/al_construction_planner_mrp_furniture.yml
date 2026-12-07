@@ -30,6 +30,10 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261207.7'
+  fecha: 07/12/2026
+  cambios:
+    - "Tablero: los filtros rápidos (Abiertos, Excede el plan, Por aprobar desvío, Mis obras) se combinan entre sí en lugar de sumarse."
 - version: '20261207.6'
   fecha: 07/12/2026
   cambios:

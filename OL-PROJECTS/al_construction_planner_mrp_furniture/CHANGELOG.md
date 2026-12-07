@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.7 — 07/12/2026
+
+- Tablero: los filtros rápidos (Abiertos, Excede el plan, Por aprobar desvío, Mis obras) se combinan entre sí en lugar de sumarse.
+
 ## 20261207.6 — 07/12/2026
 
 - Tablero: la franja «Producción» del Inicio pasa a ámbar con un desvío sobre la tolerancia aunque no se haya informado; «Obra · Piso» en dos líneas y columnas sin cortar el título; el análisis dice de dónde sale lo real.
