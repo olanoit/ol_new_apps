@@ -245,6 +245,7 @@ FINISH_ROWS = 60
 OBRA_SEED = ('Obra', 'Cliente', 'Inicio', 'Fin', 'Adelanto %', 'Fondo de garantía %',
              'Hoja de venta', 'Venta traída el', 'Inicio de la venta', 'Fin de la venta',
              'Subtotal de la cotización', 'Departamentos vendidos')
+OBRA_DATE_ROWS = ('Inicio', 'Fin', 'Venta traída el', 'Inicio de la venta', 'Fin de la venta')
 
 
 # Filas con fórmulas y listas de las pestañas cortas del maestro. Con una hoja
@@ -871,6 +872,12 @@ class ProjectProject(models.Model):
                 styles[ref] = CELL_CALC_STYLE if item['kind'] == 'calc' else CELL_DATA_STYLE
                 if item['format']:
                     cell_formats[ref] = formats.setdefault(item['format'], len(formats) + 1)
+            if name == 'OBRA':
+                # M123-01, punto 3: las fechas de OBRA se muestran como fecha.
+                date_format = formats.setdefault(design.DATE, len(formats) + 1)
+                for row, label in enumerate(OBRA_SEED, start=2):
+                    if label in OBRA_DATE_ROWS:
+                        cell_formats['%s%s' % (info['letters']['value'], row)] = date_format
             key_columns[name] = [(key, i) for i, (key, _h) in enumerate(info['columns'])]
             sheet_id = sheet_ids[name]
             design_info = design.SHEET_DESIGN.get(name, {})
@@ -1096,7 +1103,9 @@ class ProjectProject(models.Model):
         for sheet in sheets:
             if sheet['name'] in design.TAB_COLORS:
                 sheet['color'] = design.TAB_COLORS[sheet['name']]
-        settings = self.env['documents.document']._empty_spreadsheet_data().get('settings', {})
+        settings = dict(self.env['documents.document']._empty_spreadsheet_data().get('settings', {}))
+        # M123-01: la configuración regional de la compañía, no la de quien crea la hoja.
+        settings['locale'] = (self.company_id or self.env.company)._construction_sheet_locale()
         return {
             'version': SPREADSHEET_VERSION,
             'sheets': sheets,

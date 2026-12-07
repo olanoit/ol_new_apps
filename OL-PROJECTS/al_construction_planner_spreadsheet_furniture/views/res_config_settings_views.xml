@@ -24,6 +24,10 @@
                              help="La que «Traer la venta» escribe en CONTRATOS.">
                         <field name="construction_sale_milestone_template"/>
                     </setting>
+                    <setting id="construction_sheet_lang"
+                             help="Fecha, decimales y miles con que nacen la hoja de venta y la de planificación, la misma para quien las abra. Vacía: el idioma del contacto de la compañía.">
+                        <field name="construction_sheet_lang_id" options="{'no_create': True}"/>
+                    </setting>
                 </block>
             </block>
         </field>

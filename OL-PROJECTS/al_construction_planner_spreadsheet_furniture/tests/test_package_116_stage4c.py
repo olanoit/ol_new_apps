@@ -282,4 +282,4 @@ class TestPackage116Stage4cTour(HttpCase):
         commands = json.dumps([json.loads(revision.commands) for revision in self.env[
             'spreadsheet.revision'].search([('res_model', '=', 'documents.document'),
                                             ('res_id', '=', document.id)])])
-        self.assertIn('2026-11-16', commands)
+        self.assertIn('"content": "46342"', commands)  # 16/11/2026 como fecha (M123-01)

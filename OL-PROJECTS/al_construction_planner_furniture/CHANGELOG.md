@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.36 — 07/12/2026
+
+- M123-08: Oficina Técnica envía la hoja sin «administración»: la lista de tarifas de la obra se crea o actualiza, y la plantilla de hitos que falta se crea (la existente no se cambia).
+
 ## 20261120.34 — 20/11/2026
 
 - El selector de tipo del requerimiento de obra se llama «Tipo de ambiente» en cualquier plantilla de niveles.

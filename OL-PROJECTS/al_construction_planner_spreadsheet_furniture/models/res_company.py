@@ -23,6 +23,26 @@ class ResCompany(models.Model):
     construction_sale_milestone_template = fields.Char(
         string='Plantilla de hitos por defecto',
         help='La que «Traer la venta» escribe en CONTRATOS.')
+    # Paquete 1.23, M123-01.
+    construction_sheet_lang_id = fields.Many2one(
+        'res.lang', string='Configuración regional de las hojas',
+        domain="[('active', '=', True)]",
+        help='Fecha, decimales y miles con que nacen la hoja de venta y la de planificación '
+             'de mobiliario; la misma para quien las abra. Vacía: el idioma del contacto de '
+             'la compañía.')
+
+    def _construction_sheet_locale(self):
+        """La configuración regional (``settings.locale`` de la hoja) con que
+        nacen las hojas de mobiliario: la del parámetro, la del idioma del
+        contacto de la compañía o, sin ninguna, la del usuario (como antes)."""
+        self.ensure_one()
+        Lang = self.env['res.lang']
+        lang = self.construction_sheet_lang_id
+        if not lang and self.partner_id.lang:
+            lang = Lang._lang_get(self.partner_id.lang)
+        if lang:
+            return lang._odoo_lang_to_spreadsheet_locale()
+        return Lang._get_user_spreadsheet_locale()
 
 
 class ResConfigSettings(models.TransientModel):
@@ -36,3 +56,5 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.construction_planning_user_id', readonly=False)
     construction_sale_milestone_template = fields.Char(
         related='company_id.construction_sale_milestone_template', readonly=False)
+    construction_sheet_lang_id = fields.Many2one(
+        related='company_id.construction_sheet_lang_id', readonly=False)

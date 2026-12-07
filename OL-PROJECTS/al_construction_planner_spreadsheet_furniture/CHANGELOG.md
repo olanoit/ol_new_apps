@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.26 — 07/12/2026
+
+- M123-01: «Configuración regional de las hojas» por compañía (o el idioma de su contacto): las hojas de venta y de planificación leen fechas y números con esa configuración, y el sistema escribe sus fechas como fecha.
+- M123-02: «Qué falta» de INICIO sin #NAME?, pestañas vacías en «Falta», «Validar y enviar» que se vence al cambiar la hoja, y Validar con lo que INICIO marca, por pestaña, fila y columna.
+
 ## 20261104.13 — 04/11/2026
 
 - M117-08: cuadro de avance con pestaña, filas y total, y «Cancelar» que vuelve a la versión guardada, en importar, «Traer de Odoo», «Traer la venta», «Traer tarifario», «Aplicar propuestas» y al ampliar la hoja.

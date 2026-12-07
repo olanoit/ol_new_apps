@@ -6,6 +6,7 @@ import json
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from .labor_budget_sheet import date_to_serial
 from .sale_sheet import SALE_ROWS, SaleSheetBuilder
 
 SALE_PHASES = [
@@ -71,7 +72,7 @@ class SaleOrder(models.Model):
         return {
             'Proyecto': self.client_order_ref or '',
             'Código de cotización': self.name or '',
-            'Fecha de cotización': fields.Date.to_string(
+            'Fecha de cotización': date_to_serial(
                 self.date_order.date()) if self.date_order else '',
             'Cliente': company_partner.name or '',
             'Solicitante': partner.name if partner != company_partner else '',

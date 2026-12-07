@@ -54,7 +54,7 @@ class TestPackage118Sheet(BringCommon, TransactionCase):
         self.assertIn('Validar y enviar', cells['A19'])
         # «Qué falta» con nombres y «Lo que falta» en una sola celda.
         self.assertIn('sin módulos', cells['E14'])
-        self.assertIn('TAKE(FILTER(', cells['E14'])
+        self.assertIn('CHOOSEROWS(FILTER(', cells['E14'])
         self.assertIn('sin tarifa', cells['E16'])
         for row in range(12, 20):
             self.assertIn('D%s' % row, cells['K%s' % row])

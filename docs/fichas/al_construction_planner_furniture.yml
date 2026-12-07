@@ -29,6 +29,10 @@ configuracion:
 requisitos_nota: Requiere el puente de producción (`al_construction_planner_mrp`). Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261207.36'
+  fecha: 07/12/2026
+  cambios:
+    - "M123-08: Oficina Técnica envía la hoja sin «administración»: la lista de tarifas de la obra se crea o actualiza, y la plantilla de hitos que falta se crea (la existente no se cambia)."
 - version: '20261120.34'
   fecha: 20/11/2026
   cambios:
