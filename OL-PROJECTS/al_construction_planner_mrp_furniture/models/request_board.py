@@ -196,9 +196,11 @@ class ConstructionManufacturingRequest(models.Model):
         units = self.unit_ids
         noun = self._noun
         if stage == 'analysis':
-            return {'board_progress_text': self._real_origin()[1].split(':')[0]
-                    if self._real_origin()[0] != 'none' else self.env._('Sin real'),
-                    'board_progress': 0.0}
+            origin = self._real_origin()[0]
+            return {'board_progress_text': {
+                'breakdown': self.env._('Real del despiece'),
+                'manual': self.env._('Real registrado a mano'),
+            }.get(origin, self.env._('Material real por cargar')), 'board_progress': 0.0}
         if stage == 'cut':
             cut = self.global_cut_id
             if cut.construction_cut_started:
@@ -360,21 +362,29 @@ class ConstructionManufacturingRequest(models.Model):
         see_amounts = can_see_amounts(self.env)
         pending = requests.filtered(lambda r: r.analysis_state == 'pending')
         informed = requests.filtered(lambda r: r.analysis_state == 'approved' and r.analysis_alert)
+        # Sobre la tolerancia sin aviso: aprobado antes del paso de análisis o
+        # con el desvío aprobado en la orden.
+        silent = (requests - pending - informed).filtered(lambda r: r.sudo()._board_is_over())
         tone, text = 'green', self.env._('Sin desvíos')
-        for group, kind in ((pending, 'red'), (informed, 'amber')):
+        for group, kind in ((pending, 'red'), (informed, 'amber'), (silent, 'over')):
             if not group:
                 continue
-            tone = kind
+            tone = 'amber' if kind == 'over' else kind
             if see_amounts:
                 plan = sum(r._versus()['plan_amount'] for r in group.sudo())
                 real = sum(r._versus()['real_amount'] for r in group.sudo())
                 pct = '%+.1f %%' % ((real - plan) / plan * 100 if plan else 0.0)
                 noun = self.env._('requerimiento') if len(group) == 1 \
                     else self.env._('requerimientos')
-                text = (self.env._('%(count)s %(noun)s %(pct)s: por aprobar desvío',
-                                   count=len(group), noun=noun, pct=pct) if kind == 'red' else
-                        self.env._('%(count)s %(noun)s %(pct)s sobre el plan (se informó)',
-                                   count=len(group), noun=noun, pct=pct))
+                if kind == 'red':
+                    text = self.env._('%(count)s %(noun)s %(pct)s: por aprobar desvío',
+                                      count=len(group), noun=noun, pct=pct)
+                elif kind == 'amber':
+                    text = self.env._('%(count)s %(noun)s %(pct)s sobre el plan (se informó)',
+                                      count=len(group), noun=noun, pct=pct)
+                else:
+                    text = self.env._('%(count)s %(noun)s %(pct)s sobre el plan',
+                                      count=len(group), noun=noun, pct=pct)
             else:
                 over = sum(r._versus()['over'] for r in group.sudo())
                 text = self.env._('1 material sobre la tolerancia') if over == 1 else \

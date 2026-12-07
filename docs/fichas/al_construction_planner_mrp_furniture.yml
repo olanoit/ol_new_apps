@@ -30,6 +30,10 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261207.6'
+  fecha: 07/12/2026
+  cambios:
+    - "Tablero: la franja «Producción» del Inicio pasa a ámbar con un desvío sobre la tolerancia aunque no se haya informado; «Obra · Piso» en dos líneas y columnas sin cortar el título; el análisis dice de dónde sale lo real."
 - version: '20261207.5'
   fecha: 07/12/2026
   cambios:
