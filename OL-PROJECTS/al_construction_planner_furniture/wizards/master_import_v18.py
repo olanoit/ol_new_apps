@@ -121,6 +121,15 @@ class ConstructionMasterImportWizard(models.TransientModel):
             result[provisional] = (code, values, products_sudo.browse())
         return result
 
+    def _construction_declared_codes(self, sheets):
+        # M123-03: los códigos finales de PRODUCTOS NUEVOS.
+        codes = super()._construction_declared_codes(sheets)
+        new_rows = sheets.get('PRODUCTOS NUEVOS') or []
+        if new_rows:
+            codes |= {code for code, _values, _existing in
+                      self._new_product_codes(new_rows).values()}
+        return codes
+
     def _read_workbook(self):
         sheets, errors = super()._read_workbook()
         new_rows = sheets.get('PRODUCTOS NUEVOS') or []
@@ -292,6 +301,17 @@ class ConstructionMasterImportWizard(models.TransientModel):
         new_codes = {code for code, _values, _existing in result['new_products'].values()}
         piece_codes = {_text(row.get('product_code')) for row in sheets.get('PIEZAS', [])} - {''}
         company = self._company()
+        # M123-03, punto 2: una línea de BOM con un producto que no existe ni
+        # está en PRODUCTOS NUEVOS es error, como en PIEZAS.
+        bom_codes = {_text(row.get('product_code')) for row in sheets.get('BOM', [])} - {''}
+        known_bom = set(self.env['product.product'].with_context(active_test=False).search([
+            ('default_code', 'in', list(bom_codes - new_codes)),
+            ('company_id', 'in', (company.id, False))]).mapped('default_code'))
+        for row in sheets.get('BOM', []):
+            code = _text(row.get('product_code'))
+            if code and code not in known_bom and code not in new_codes:
+                issues.append(('BOM', row['_row'], self.env._('Producto'), self.env._(
+                    'El producto %s no existe ni está en PRODUCTOS NUEVOS.', code), 'error'))
         existing_codes = set(self.env['product.product'].with_context(active_test=False).search([
             ('default_code', 'in', list(piece_codes)),
             ('company_id', 'in', (company.id, False))]).mapped('default_code'))

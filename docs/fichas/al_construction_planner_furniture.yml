@@ -29,6 +29,10 @@ configuracion:
 requisitos_nota: Requiere el puente de producción (`al_construction_planner_mrp`). Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261207.37'
+  fecha: 07/12/2026
+  cambios:
+    - "M123-03: una línea de BOM con un producto que no existe ni está en PRODUCTOS NUEVOS es error; PRODUCTOS NUEVOS se crea sin marcar «Crear los productos que no existen», y marcada, la vista previa lista los productos que se crearán."
 - version: '20261207.36'
   fecha: 07/12/2026
   cambios:

@@ -217,7 +217,7 @@ class SaleSheetBuilder:
         table = dict(table, hasFilters=name not in SALE_NO_FILTER)
         return {
             'id': 'sale_%s' % name.lower().replace(' ', '_'), 'name': name,
-            'colNumber': max(26, len(columns) + 10), 'rowNumber': self.rows + 50,
+            'colNumber': max(26, len(columns) + 10), 'rowNumber': self.last,  # M123-04
             'cells': cells, 'styles': styles, 'formats': formats,
             'borders': {'A1:%s1' % visible_last: self.BORDER}, 'cols': cols,
             'rows': {'0': {'size': design.HEADER_HEIGHT}},

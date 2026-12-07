@@ -10,11 +10,25 @@
  * - escribe solo el contenido, así que la celda conserva su formato (el
  *   amarillo de dato).
  * La matriz de actividades conserva su propio rechazo (M119-04).
+ *
+ * Paquete 1.23, M123-04: una vertical puede registrar un gancho para la hoja
+ * abierta (``pasteHooks``). Con gancho, el pegado no muestra el error de panel
+ * inmovilizado y el gancho decide si amplía, guarda una versión y avisa. Sin
+ * gancho (hojas de construcción), todo sigue como antes.
  */
 import { registries, UIPlugin } from "@odoo/o-spreadsheet";
 import { _t } from "@web/core/l10n/translation";
+import { patch } from "@web/core/utils/patch";
 
-const { featurePluginRegistry } = registries;
+const { featurePluginRegistry, statefulUIPluginRegistry } = registries;
+
+/**
+ * Gancho de pegado por hoja abierta, con los ``getters`` del modelo como clave:
+ * ``async (paste) => void``. ``paste`` trae ``sheetId``, ``zone``, ``rows``
+ * (filas del bloque), ``isFormulaColumn(col)`` y ``write()``, que escribe y
+ * devuelve ``{rows, from, to, skipped}``.
+ */
+export const pasteHooks = new WeakMap();
 
 const BATCH_COMMAND = "AL_CONSTRUCTION_BATCH";
 // Pestañas ocultas que marcan una hoja del planificador.
@@ -44,6 +58,19 @@ export function columnLetter(index) {
 }
 
 export class ConstructionPastePlugin extends UIPlugin {
+    static getters = ["constructionHandlesPaste"];
+
+    /** El pegado lo escribe este plugin y la hoja tiene gancho (M123-04). */
+    constructionHandlesPaste(cmd) {
+        const zones = cmd.target || [];
+        return Boolean(
+            pasteHooks.get(this.getters) &&
+                zones.length === 1 &&
+                cmd.clipboardContent?.text &&
+                this.isPlannerSheet(this.getters.getActiveSheetId())
+        );
+    }
+
     isPlannerSheet(sheetId) {
         const getters = this.getters;
         if (!MARK_SHEETS.some((name) => getters.getSheetIdByName(name))) {
@@ -112,23 +139,40 @@ export class ConstructionPastePlugin extends UIPlugin {
             return "Success";
         }
         const cols = [...used].sort((a, b) => a - b);
-        // Después de esta llamada: un solo paso en el historial.
-        Promise.resolve().then(() => {
+        const write = () => {
             this.writing = true;
             try {
                 this.dispatch(BATCH_COMMAND, { commands });
             } finally {
                 this.writing = false;
             }
+            return {
+                rows: grid.length,
+                from: columnLetter(cols[0]),
+                to: columnLetter(cols[cols.length - 1]),
+                skipped,
+            };
+        };
+        const hook = pasteHooks.get(this.getters);
+        if (hook) {
+            const calcColumns = this.calcColumns;
+            const isFormulaColumn = (col) => {
+                this.calcColumns = calcColumns;
+                return this.isFormulaColumn(sheetId, col);
+            };
+            Promise.resolve().then(() =>
+                hook({ sheetId, zone: zones[0], rows: grid.length, isFormulaColumn, write })
+            );
+            return "ConstructionPasteHandled";
+        }
+        // Después de esta llamada: un solo paso en el historial.
+        Promise.resolve().then(() => {
+            const done = write();
             this.ui.notifyUI({
                 type: "info",
                 sticky: false,
                 text:
-                    _t("Pegado: %(rows)s filas en %(from)s–%(to)s", {
-                        rows: grid.length,
-                        from: columnLetter(cols[0]),
-                        to: columnLetter(cols[cols.length - 1]),
-                    }) +
+                    _t("Pegado: %(rows)s filas en %(from)s–%(to)s", done) +
                     (skipped
                         ? " · " + _t("se saltaron las columnas calculadas")
                         : ""),
@@ -138,3 +182,18 @@ export class ConstructionPastePlugin extends UIPlugin {
     }
 }
 featurePluginRegistry.add("al_construction_paste_blocks", ConstructionPastePlugin);
+
+// M123-04, punto 1: si el pegado lo escribe el plugin, la hoja no comprueba los
+// paneles inmovilizados (el plugin cruza las filas y columnas fijas) y no
+// muestra su error. Solo en las hojas con gancho.
+patch(statefulUIPluginRegistry.get("clipboard").prototype, {
+    allowDispatch(cmd) {
+        if (
+            cmd.type === "PASTE_FROM_OS_CLIPBOARD" &&
+            this.getters.constructionHandlesPaste?.(cmd)
+        ) {
+            return "Success";
+        }
+        return super.allowDispatch(cmd);
+    },
+});

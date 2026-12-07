@@ -15,7 +15,7 @@
  * El clic derecho en una celda ofrece «Ver ficha de la tipología», «Copiar
  * este piso a…» e «Ir a la fila de origen (FUENTES)».
  */
-import { Component, useState, xml } from "@odoo/owl";
+import { Component, onWillRender, useState, xml } from "@odoo/owl";
 import { components, registries } from "@odoo/o-spreadsheet";
 import { _t } from "@web/core/l10n/translation";
 import {
@@ -37,6 +37,8 @@ import {
 } from "./floor_groups";
 import { CARD_SHEET, originRows, selectedTypology, showCard } from "./planning";
 import { ensureCapacity } from "./sheet_import";
+import { growPlanning } from "./paste_rows";
+import { referenceIndex, resolveProduct } from "./product_pick";
 
 const { sidePanelRegistry, cellMenuRegistry, topbarMenuRegistry } = registries;
 const { Section } = components;
@@ -459,12 +461,14 @@ function referenceProducts(model) {
 
 export async function replaceMaterial(env, oldText, newText, typology) {
     const model = env.model;
-    const oldCode = pickCode(oldText);
+    // M123-05, punto 5: código, nombre o texto de la lista.
+    const index = referenceIndex(model);
+    const oldCode = pickCode(resolveProduct(index, oldText) || oldText);
     if (!oldCode) {
         return _t("Elija el material que se reemplaza.");
     }
     const products = referenceProducts(model);
-    const wanted = normText(newText);
+    const wanted = normText(resolveProduct(index, newText) || newText);
     const product =
         products.find((item) => normText(item.pick) === wanted) ||
         products.find((item) => normText(item.code) === normText(pickCode(newText)));
@@ -506,11 +510,11 @@ export async function replaceMaterial(env, oldText, newText, typology) {
     }
     if (!changes.length) {
         return typology
-            ? _t("La tipología %(typology)s no usa el material %(code)s.", {
+            ? _t("No se encontró %(code)s en la tipología %(typology)s.", {
                   typology,
                   code: oldCode,
               })
-            : _t("Ninguna fila de BOM ni de PIEZAS usa el material %s.", oldCode);
+            : _t("No se encontró %s en BOM ni en PIEZAS.", oldCode);
     }
     await saveVersion(env, _t("Antes de reemplazar el material %s", oldCode));
     const commands = [];
@@ -634,7 +638,8 @@ export class PlanningPanel extends Component {
     </t>
     <t t-if="sheetName === 'BOM' or sheetName === 'PIEZAS'">
       <div class="fw-bold mt-1">Reemplazar un material</div>
-      <input class="o-input mb-1" placeholder="Material actual" t-model="state.oldMaterial"/>
+      <input class="o-input mb-1" placeholder="Material actual" t-model="state.oldMaterial"
+             t-on-input="onOldMaterialInput"/>
       <input class="o-input mb-1" placeholder="Material nuevo: escriba parte del nombre" list="o_al_planning_products"
              t-model="state.newMaterial" t-on-focus="loadProducts"/>
       <datalist id="o_al_planning_products">
@@ -667,6 +672,8 @@ export class PlanningPanel extends Component {
             typology: "",
             suffix: "",
             oldMaterial: "",
+            // M123-05, punto 5: sin escribir, «Material actual» sigue a la celda.
+            oldMaterialTyped: false,
             newMaterial: "",
             scope: "typology",
             busy: false,
@@ -675,6 +682,11 @@ export class PlanningPanel extends Component {
             version: 0,
         });
         this.cache = {};
+        onWillRender(() => {
+            if (!this.state.oldMaterialTyped) {
+                this.takeSelectedMaterial();
+            }
+        });
         this.actionsTitle = _t("Acciones (guardan una versión antes)");
         this.linksTitle = _t("Enlaces a Odoo");
     }
@@ -839,11 +851,26 @@ export class PlanningPanel extends Component {
                 .map((item) => item.pick)
                 .filter(Boolean);
         }
-        if (!this.state.oldMaterial && MATERIAL_SHEETS.includes(this.sheetName)) {
-            const info = sheetInfo(this.model, this.sheetName, ["product_name"]);
-            const { row } = this.model.getters.getActivePosition();
-            if (info && row >= 1) {
-                this.state.oldMaterial = cellText(this.model, info.sheetId, info.keys.product_name, row);
+        if (!this.state.oldMaterial) {
+            this.takeSelectedMaterial();
+        }
+    }
+
+    onOldMaterialInput(ev) {
+        this.state.oldMaterialTyped = Boolean(ev.target.value);
+    }
+
+    /** «Material actual» = el producto de la fila seleccionada de BOM o PIEZAS. */
+    takeSelectedMaterial() {
+        if (!MATERIAL_SHEETS.includes(this.sheetName)) {
+            return;
+        }
+        const info = sheetInfo(this.model, this.sheetName, ["product_name"]);
+        const { row } = this.model.getters.getActivePosition();
+        if (info && row >= 1) {
+            const value = cellText(this.model, info.sheetId, info.keys.product_name, row);
+            if (value && value !== this.state.oldMaterial) {
+                this.state.oldMaterial = value;
             }
         }
     }
@@ -889,6 +916,10 @@ export class PlanningPanel extends Component {
     }
 
     onReplaceMaterial() {
+        // M123-05, punto 5: sin material escrito, el de la celda seleccionada.
+        if (!this.state.oldMaterial) {
+            this.takeSelectedMaterial();
+        }
         const typology = this.state.scope === "typology" ? this.currentTypology : "";
         if (this.state.scope === "typology" && !typology) {
             this.state.message = _t("Seleccione una fila con tipología o elija «Toda la hoja».");
@@ -973,6 +1004,19 @@ topbarMenuRegistry.addChild("construction_furniture_panel", ["construction_plann
     sequence: 105,
     isVisible: isFurniture,
     execute: (env) => env.openSidePanel(PANEL, {}),
+});
+// M123-04, punto 3: como «Ampliar filas…» de la hoja de venta.
+topbarMenuRegistry.addChild("construction_furniture_rows", ["construction_planner"], {
+    name: _t("Ampliar filas…"),
+    sequence: 190,
+    isVisible: isFurniture,
+    execute: (env) =>
+        env.askConfirmation(
+            _t(
+                "Las pestañas de datos reciben 300 filas más con sus fórmulas y listas. Antes se guarda una versión. ¿Continuar?"
+            ),
+            () => growPlanning(env)
+        ),
 });
 topbarMenuRegistry.addChild("construction_furniture_upgrade", ["construction_planner"], {
     name: _t("Actualizar a la plantilla vigente…"),

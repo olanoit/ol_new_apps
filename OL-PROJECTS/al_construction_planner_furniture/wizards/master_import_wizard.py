@@ -502,6 +502,9 @@ class ConstructionMasterImportWizard(models.TransientModel):
         for product in Product.search([('default_code', 'in', list(codes)),
                                        ('company_id', 'in', [company.id, False])]):
             products.setdefault(product.default_code, product)
+        # M123-03: lo que el libro declara como producto nuevo se crea aunque la
+        # casilla esté desmarcada (ver ``_construction_declared_codes``).
+        declared = self._construction_declared_codes(sheets)
         digits = self.env['decimal.precision'].precision_get('Product Unit')
         seen = defaultdict(int)
         count = 0
@@ -529,7 +532,7 @@ class ConstructionMasterImportWizard(models.TransientModel):
                 invalid('BOM', row, self.env._('Unidad'), row.get('uom'))
                 continue
             if not product:
-                if not self.create_missing_products:
+                if not self.create_missing_products and code not in declared:
                     warn['product_not_found'].append(code)
                     continue
                 if not _text(row.get('product_name')):
@@ -720,6 +723,12 @@ class ConstructionMasterImportWizard(models.TransientModel):
                 'Etapa (agregue el nivel o deje vacío el Agrupador)'),
         }
 
+    def _construction_declared_codes(self, sheets):
+        """Códigos que el libro declara como productos nuevos: se crean sin la
+        casilla «Crear los productos que no existen». El libro base no
+        declara ninguno; el maestro v18 tiene PRODUCTOS NUEVOS."""
+        return set()
+
     @api.depends('file', 'project_id', 'create_missing_products')
     def _compute_preview(self):
         labels = {
@@ -754,6 +763,13 @@ class ConstructionMasterImportWizard(models.TransientModel):
                 '<th class="text-end">%s</th></tr></thead><tbody>%s</tbody></table>') % (
                 self.env._('Hoja'), self.env._('Filas'), self.env._('Nuevos o importados'),
                 self.env._('Actualizados'), rows)
+            # M123-03, punto 3: con la casilla marcada, los nombres que se crean.
+            if wizard.create_missing_products and data['products_to_create']:
+                names = ['%s · %s' % (vals['default_code'], vals['name'])
+                         for vals in data['products_to_create'].values()]
+                wizard.preview_html += Markup('<p class="mb-1">%s</p><ul class="mb-0">%s</ul>') % (
+                    wizard.env._('Productos que se crearán (%s):', len(names)),
+                    Markup('').join(Markup('<li>%s</li>') % name for name in names))
             wizard.warning_html = wizard._warnings_html(data)
 
     def _warnings_html(self, data):

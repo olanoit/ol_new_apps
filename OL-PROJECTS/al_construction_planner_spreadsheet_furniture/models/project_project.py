@@ -885,7 +885,8 @@ class ProjectProject(models.Model):
             last_col = _col(len(headers) - 1)
             sheets.append({
                 'id': sheet_id, 'name': name, 'colNumber': max(26, len(headers)),
-                'rowNumber': rows + 50, 'cells': cells, 'styles': styles,
+                # M123-04, punto 4: sin filas visibles sin fórmulas.
+                'rowNumber': rows + 1, 'cells': cells, 'styles': styles,
                 'formats': cell_formats,
                 'borders': {'A1:%s1' % last_col: HEADER_BORDER_ID},
                 'cols': {str(i): {'size': design.column_width(name, header)}

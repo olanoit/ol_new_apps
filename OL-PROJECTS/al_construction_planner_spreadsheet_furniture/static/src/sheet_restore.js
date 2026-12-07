@@ -33,12 +33,21 @@ function readDataRows(model, name, keys) {
     for (const [key, col] of Object.entries(keys[name] || {})) {
         byColumn[col] = key;
     }
+    // M123-07: con claves de la plantilla, solo esas columnas. Un encabezado
+    // repetido (el bloque de resumen de METRADO también dice «Tipología») no se
+    // lee ni se escribe en la columna de dato.
+    const keyed = Object.keys(byColumn).length > 0;
     const zone = getters.getSheetZone(sheetId);
     const columns = [];
     const headers = {};
     for (let col = zone.left; col <= zone.right; col++) {
         const header = getters.getEvaluatedCell({ sheetId, col, row: 0 }).value;
-        if (!header || getters.getCell({ sheetId, col, row: 1 })?.isFormula) {
+        if (
+            !header ||
+            (keyed && !byColumn[col]) ||
+            String(header).includes("(calc") ||
+            getters.getCell({ sheetId, col, row: 1 })?.isFormula
+        ) {
             continue;
         }
         const key = byColumn[col] || normText(header);
