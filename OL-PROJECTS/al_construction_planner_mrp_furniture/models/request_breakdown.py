@@ -140,7 +140,9 @@ class ConstructionBreakdownPiece(models.Model):
         'construction.manufacturing.request', string='Requerimiento', required=True,
         ondelete='cascade', index=True)
     company_id = fields.Many2one(related='request_id.company_id', store=True, index=True)
-    task_id = fields.Many2one('project.task', string='Mueble', required=True, index=True)
+    # Paquete 1.27, M127-04: vacío, la pieza es de un mueble del archivo que no
+    # calza con el árbol; su costo se reparte en proporción al plan.
+    task_id = fields.Many2one('project.task', string='Mueble', index=True)
     piece_ref = fields.Char(string='Pieza', required=True)
     piece_type = fields.Char(string='Tipo')
     module = fields.Char(string='Módulo')
@@ -196,8 +198,10 @@ class ConstructionManufacturingRequest(models.Model):
             'piece_ids', 'breakdown_date', 'breakdown_remnants', 'breakdown_waste_pct'}
 
     def _check_cut_ready(self):
+        # Lo registrado a mano desde la orden impresa (M127-03) también vale.
         if self.company_id.construction_use_breakdown \
-                and self.company_id.construction_breakdown_required and not self.breakdown_date:
+                and self.company_id.construction_breakdown_required and not self.breakdown_date \
+                and self.real_source != 'manual':
             raise UserError(self.env._('Falta cargar el despiece'))
         return super()._check_cut_ready()
 
@@ -418,6 +422,10 @@ class ConstructionManufacturingRequest(models.Model):
     def _breakdown_kept(self, data):
         return [row for row in data['pieces'] if (data['assignments'].get(row['key']) or 0) > 0]
 
+    def _breakdown_unassigned(self, data):
+        """M127-04: filas de muebles del archivo sin asignar (no descartados)."""
+        return [row for row in data['pieces'] if not data['assignments'].get(row['key'])]
+
     def _breakdown_step1(self, load):
         data = load.data
         pieces = data['pieces']
@@ -455,7 +463,8 @@ class ConstructionManufacturingRequest(models.Model):
             'unmatched': list(unmatched.values()),
             'options': [{'id': s.id, 'name': self._space_path(s)} for s in spaces.sorted(
                 lambda s: (s.construction_apartment_task_id.name or '', s.name or ''))],
-            'can_next': not data['errors'] and not unmatched and bool(matched),
+            # M127-04: los muebles sin asignar no detienen la carga.
+            'can_next': not data['errors'] and bool(matched),
         }
 
     def _space_path(self, space):
@@ -721,7 +730,8 @@ class ConstructionManufacturingRequest(models.Model):
         saved = {a.key: a for a in Assignment.search([
             ('project_id', '=', self.project_id.id), ('company_id', '=', self.company_id.id)])}
         for key, task_id in load.data['assignments'].items():
-            if automatic.get(key) == task_id:
+            if automatic.get(key) == task_id or not task_id:
+                # Sin asignar (M127-04) no se recuerda: el archivo siguiente pregunta.
                 continue
             task = task_id if task_id > 0 else False
             if key in saved:
@@ -733,11 +743,13 @@ class ConstructionManufacturingRequest(models.Model):
     def _breakdown_store_pieces(self, load, products):
         values = []
         empty = self.env['product.product']
-        for row in self._breakdown_kept(load.data):
+        for row in self._breakdown_kept(load.data) + self._breakdown_unassigned(load.data):
             edges = [products.get(code, empty) if code else empty for code in row['edges']]
             sides = (row['length'], row['length'], row['width'], row['width'])
             values.append({
-                'request_id': self.id, 'task_id': load.data['assignments'][row['key']],
+                'request_id': self.id,
+                'task_id': (load.data['assignments'].get(row['key']) or 0) > 0
+                and load.data['assignments'][row['key']] or False,
                 'piece_ref': row['ref'], 'piece_type': row['type'], 'module': row['module'],
                 'length_mm': row['length'], 'width_mm': row['width'],
                 'thickness_mm': row['thickness'], 'material_code': row['material'],
@@ -771,11 +783,11 @@ class ConstructionManufacturingRequest(models.Model):
             'project': project, 'piece': piece.piece_ref, 'material': piece.product_id.id,
             'length': piece.length_mm, 'width': piece.width_mm,
             'area': piece.length_mm * piece.width_mm / 1e6,
-            'edge_ml': piece.edge_m / piece.qty} for piece in self.piece_ids]
+            'edge_ml': piece.edge_m / piece.qty} for piece in self.piece_ids.filtered('task_id')]
         created = self.env['mrp.piece.import.wizard']._create_piece_products(
             rows, {row['material']: self.env['product.product'].browse(row['material'])
                    for row in rows}, categ)
-        for piece in self.piece_ids:
+        for piece in self.piece_ids.filtered('task_id'):
             piece.piece_product_id = created[(project, piece.piece_ref)]
         # La pieza viaja como el paquete que reemplaza: con sus rutas.
         packages = self._assembly_orders().move_raw_ids.filtered(

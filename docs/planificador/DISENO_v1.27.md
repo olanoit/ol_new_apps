@@ -6,8 +6,8 @@ Solo vertical de mobiliario; construcción por partidas (CREVAL) no cambia.
 | Entrega | Requerimientos | Estado |
 |---|---|---|
 | 1 | M127-08 (módulo e interruptor) y M127-07 (jerarquía por tipo de ambiente) | Programada (76aa87cf) |
-| 2 | M127-01, M127-02 y M127-05 | Programada |
-| 3 | M127-03 y M127-04 | Pendiente |
+| 2 | M127-01, M127-02 y M127-05 | Programada (d5c22d8f) |
+| 3 | M127-03 y M127-04 | Programada |
 | 4 | M127-06 | Pendiente |
 
 ## 1. M127-08 · Módulo `al_construction_planner_mrp_furniture`
@@ -170,6 +170,37 @@ exceso aprobado (`_cut_excess_preapproved`) y no se vuelve a pedir. Se
 corrige también que con «Solo alerta» el corte global quedara esperando
 aprobación con el motor Aprobaciones (`_construction_global_excess_pending`).
 
+## 2c. Entrega 3 · M127-03 y M127-04
+
+### M127-03 · Registro manual desde la orden impresa
+
+- «Registrar a mano» (menú ▾ junto a «Cargar despiece» o botón propio si la
+  compañía no usa despiece), solo jefe de planta y solo «En análisis».
+- `action_manual_start` guarda la versión anterior del bloque de corte
+  (`real_previous`); el jefe corrige con − / + y «Agregar material» (el
+  material fuera del plan se compara contra cero); `action_manual_finish`
+  marca `real_source = 'manual'`, adjunta la orden impresa (opcional) y deja
+  en el historial la versión anterior.
+- El último registro manda: un despiece posterior reemplaza lo manual y lo
+  dice en el historial; registrar a mano después de un despiece, igual.
+- Lo manual cuenta como real para «Despiece obligatorio» y en el versus el
+  origen dice «Real: registrado a mano …». Es del total: un nivel no tiene
+  real propio.
+
+### M127-04 · Despiece que no calza mueble a mueble
+
+- Los muebles del archivo que no calzan con el árbol ya no detienen la carga:
+  asignarlos es opcional. Sus piezas se guardan sin mueble
+  (`construction.breakdown.piece.task_id` deja de ser obligatorio) y la
+  asignación vacía no se recuerda en la obra.
+- El real del requerimiento es el archivo completo; el versus dice «N de M
+  muebles calzan con el plan» y el nivel sin piezas propias no tiene real.
+- Costo «Por área»: la parte de un material que corresponde a piezas sin
+  mueble se reparte entre los muebles en proporción a lo que el plan les
+  asignaba de ese material (`_plan_share`); si el plan no lo trae, partes
+  iguales. La ficha del mueble lo indica («En proporción al plan»).
+- Con «Costeo por medida», las piezas sin mueble no generan producto-pieza.
+
 ## 3. Alternativas descartadas
 
 | Alternativa | Por qué no |
@@ -188,6 +219,8 @@ aprobación con el motor Aprobaciones (`_construction_global_excess_pending`).
 
 | Punto | Diferencia |
 |---|---|
+| M127-03 | El registro a mano edita el bloque de corte (el mismo stepper del material); no hay una tabla aparte |
+| M127-04 | El reparto en proporción al plan se aplica solo a la parte de las piezas sin mueble; lo que sí calza sigue por área |
 | M127-01, punto 2 | La barra sigue mostrando «Analizar y aprobar» (hecho) cuando la compañía no usa el paso de análisis |
 | M127-02, punto 2 | No se dice «Ductos va por material»: el ducto no tiene piezas y no cuenta entre los muebles que calzan |
 | M127-02, punto 6 | El real de un mueble con despiece es su parte del real del bloque, por área o canto de sus piezas (la optimización no da planchas por mueble) |
@@ -216,3 +249,9 @@ administrador (jefatura de proyectos, jefe de planta, Manufactura):
 bloqueado, aprobar, volver a analizar, permisos, versus en soles y sin «Ve
 montos», las tres políticas, el motor Aprobaciones con y sin ruta, y el tour
 de las pantallas 20 y 21. Las pruebas del 1.26 apagan el paso de análisis.
+
+`test_package_127_e3.py` (`TestPackage127Manual`, `TestPackage127Unmatched`,
+`TestScreens127Manual`): registro manual con adjunto e historial, material
+fuera del plan, despiece que reemplaza lo manual y al revés, permisos,
+despiece obligatorio, archivo con un mueble que no calza (carga, versus y
+costo en proporción al plan) y el tour del registro manual.

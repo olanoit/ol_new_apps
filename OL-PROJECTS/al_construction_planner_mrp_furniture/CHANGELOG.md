@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.3 — 07/12/2026
+
+- M127-03: «Registrar a mano» el material real desde la orden impresa de OptiPlanning, con la orden adjunta y la versión anterior en el historial; manda el último registro (despiece o manual).
+- M127-04: el despiece que no calza mueble a mueble se carga igual; las piezas sin mueble cuentan en el real del requerimiento y su costo se reparte en proporción al plan.
+
 ## 20261207.2 — 07/12/2026
 
 - M127-01: paso «Analizar y aprobar» antes de pedir para corte: el requerimiento nace «En análisis», la barra tiene siete pasos y «Pedir material para corte» aparece al aprobar; «Volver a analizar» antes del pedido. Lo ya pedido queda «Aprobado».

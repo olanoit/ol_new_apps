@@ -54,6 +54,13 @@ class ConstructionManufacturingRequest(models.Model):
         'res.users', string='Aprobado por', readonly=True, copy=False)
     analysis_approved_date = fields.Datetime(string='Aprobado el', readonly=True, copy=False)
     analysis_comment = fields.Text(string='Comentario para la jefatura', readonly=True, copy=False)
+    real_source = fields.Selection(
+        [('breakdown', 'Despiece'), ('manual', 'Registrado a mano')], string='Origen de lo real',
+        readonly=True, copy=False,
+        help='El último registro manda: el despiece o lo registrado a mano desde la orden '
+             'impresa (M127-03).')
+    real_date = fields.Datetime(string='Real registrado el', readonly=True, copy=False)
+    real_previous = fields.Json(string='Versión anterior del material', readonly=True, copy=False)
     analysis_alert = fields.Boolean(
         string='Desvío informado', readonly=True, copy=False,
         help='Se aprobó con desvío sobre la tolerancia y la obra en «Solo alerta».')
@@ -62,7 +69,7 @@ class ConstructionManufacturingRequest(models.Model):
     def _construction_protected_fields(self):
         return super()._construction_protected_fields() | {
             'analysis_state', 'analysis_approved_by', 'analysis_approved_date',
-            'analysis_comment', 'analysis_alert'}
+            'analysis_comment', 'analysis_alert', 'real_source', 'real_date', 'real_previous'}
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -93,6 +100,9 @@ class ConstructionManufacturingRequest(models.Model):
     def _real_origin(self):
         """(clave, texto) de dónde sale lo real."""
         self.ensure_one()
+        if self.real_source == 'manual':
+            return 'manual', self.env._('Real: registrado a mano %s',
+                                        self._moment_label(self.real_date))
         if self.breakdown_date:
             return 'breakdown', self.env._('Real: despiece cargado %s',
                                            self._moment_label(self.breakdown_date))
@@ -112,7 +122,8 @@ class ConstructionManufacturingRequest(models.Model):
         for product, real in products.items():
             total = sum(weights[product].values())
             for space, weight in weights[product].items():
-                if total:
+                # La parte de las piezas sin mueble no es de ningún nivel.
+                if total and space:
                     result[space][product] = real * weight / total
         return result
 
@@ -144,6 +155,9 @@ class ConstructionManufacturingRequest(models.Model):
         own_real = True
         if not space_ids or set(spaces.ids) >= set(request.space_task_ids.ids):
             real = dict(totals)
+        elif origin == 'manual':
+            # M127-03: lo registrado a mano es del total del requerimiento.
+            own_real, real = False, {}
         elif origin == 'breakdown':
             by_space = request._real_by_space(totals)
             missing = (spaces & all_spaces) - matched
@@ -477,6 +491,8 @@ class ConstructionManufacturingRequest(models.Model):
             'approved': self.env._('Aprobado por %(user)s %(moment)s', user=(
                 self.analysis_approved_by.name), moment=self._moment_label(
                 self.analysis_approved_date)) if self.analysis_approved_date else '',
+            # M127-03: registro manual desde la orden impresa, en análisis.
+            'can_manual': bool(manager and state == 'analysis' and in_analysis),
             'button': self.env._('Enviar a aprobación')
             if state == 'analysis' and self._analysis_excess()
             and self._analysis_policy()[0] == 'approval'
@@ -491,3 +507,62 @@ class ConstructionManufacturingRequest(models.Model):
             if self.analysis_state == 'pending':
                 card['alerts'].insert(0, self.env._('Desvío por aprobar'))
         return card
+
+    # ------------------------------------------------------------------
+    # M127-03 · Registro manual del material real
+    # ------------------------------------------------------------------
+    def _real_snapshot(self):
+        """{código o nombre: cantidad} del bloque de corte, para el historial."""
+        return {str(line.product_id.id): line.qty for line in self._stage_lines('cut')
+                if not line.task_id}
+
+    def _real_previous_html(self, snapshot):
+        if not snapshot:
+            return Markup('')
+        products = self.env['product.product'].browse([int(k) for k in snapshot]).exists()
+        items = Markup('').join(Markup('<li>%s: %s</li>') % (
+            product.construction_plant_name or product.name,
+            formatLang(self.env, snapshot[str(product.id)], digits=2)) for product in products)
+        return Markup('<p>%s</p><ul>%s</ul>') % (self.env._('Versión anterior:'), items)
+
+    def action_manual_start(self):
+        """«Registrar a mano»: guarda la versión anterior del bloque."""
+        self.ensure_one()
+        self._check_analysis()
+        self.sudo().real_previous = self._real_snapshot()
+        return True
+
+    def action_manual_finish(self, filename=None, content=None):
+        """«Terminar registro»: lo escrito queda como real registrado a mano;
+        la orden impresa (opcional) va al historial con la versión anterior."""
+        self.ensure_one()
+        self._check_analysis()
+        request = self.sudo()
+        previous = request.real_previous or {}
+        replaced = request.real_source or ('breakdown' if request.breakdown_date else False)
+        request.write({'real_source': 'manual', 'real_date': fields.Datetime.now()})
+        attachments = self.env['ir.attachment']
+        if content:
+            attachments = self.env['ir.attachment'].sudo().create({
+                'name': filename or self.env._('Orden de corte impresa'), 'datas': content,
+                'res_model': self._name, 'res_id': self.id})
+        text = self.env._('Registró a mano el material real desde la orden impresa.')
+        if replaced == 'breakdown':
+            text = self.env._('Registró a mano el material real; reemplaza al despiece.')
+        self.message_post(body=Markup('%s: %s%s') % (
+            self.env.user.name, text, request._real_previous_html(previous)),
+            attachment_ids=attachments.ids)
+        request.real_previous = False
+        return True
+
+    def breakdown_apply(self, load_id):
+        previous = self._real_snapshot()
+        manual = self.real_source == 'manual'
+        result = super().breakdown_apply(load_id)
+        request = self.sudo()
+        request.write({'real_source': 'breakdown', 'real_date': request.breakdown_date})
+        if manual:
+            self.message_post(body=Markup('%s%s') % (
+                self.env._('El despiece reemplaza lo registrado a mano.'),
+                request._real_previous_html(previous)))
+        return result

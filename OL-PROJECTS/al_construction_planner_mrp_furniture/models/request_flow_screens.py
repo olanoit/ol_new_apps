@@ -99,6 +99,7 @@ class ConstructionManufacturingRequest(models.Model):
             'required': company.construction_breakdown_required,
             'loaded': self._moment_label(self.breakdown_date) if self.breakdown_date else '',
             'pieces': int(sum(self.sudo().piece_ids.mapped('qty'))) if self.breakdown_date else 0,
+            'manual': self.real_source == 'manual',
         }
 
     def _progress_data(self):
@@ -174,6 +175,13 @@ class ConstructionManufacturingRequest(models.Model):
                 edge=formatLang(self.env, edge, digits=0),
                 total_edge=formatLang(self.env, total_edge, digits=0)),
             'rule': rule_labels[rule], 'rule_text': self._rule_text(rule),
+            # M127-04: lo de las piezas sin mueble va en proporción al plan.
+            'rule_extra': self.env._('En proporción al plan')
+            if rule == 'area' and self._has_unassigned_pieces() else '',
+            'rule_extra_text': self.env._(
+                'Las piezas de los muebles del despiece que no calzan se reparten entre los '
+                'muebles según lo que el plan les asignaba de cada material.')
+            if rule == 'area' and self._has_unassigned_pieces() else '',
         }
 
     def _edge_letter(self, product):
