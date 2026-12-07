@@ -414,6 +414,24 @@ class L10nPeStockPleWizard(models.TransientModel):
         offset = 4 + len(self._product_row_values(self.env['product.product']))
         return offset, offset + 1, offset + 2, offset + 3
 
+    @api.model
+    def _l10n_pe_kardex_operation_type(self, move, operation_type):
+        """Campo 14 (tabla 12) del consumo de producción.
+
+        Enterprise pone «27» (salida para servicio de producción, la que se
+        entrega a un tercero) a todo consumo de una orden de fabricación, y
+        «99» al que no tiene transferencia. El consumo en la planta propia es
+        «10» (salida a producción), como en el kardex en pantalla; el de un
+        subcontratista conserva el «27».
+        """
+        if operation_type not in ('27', '99') or move.picking_id.l10n_pe_operation_type \
+                or move.location_dest_id.usage != 'production' or not move._get_valued_qty():
+            return operation_type
+        source = move.location_id
+        if 'is_subcontracting_location' in source._fields and source.is_subcontracting_location:
+            return '27'
+        return '10'
+
     def _l10n_pe_kardex_apply_documents(self, content):
         i_date, i_type, i_serie, i_folio = self._l10n_pe_kardex_columns()
         i_uom = i_folio + 3
@@ -456,6 +474,7 @@ class L10nPeStockPleWizard(models.TransientModel):
                 # la cantidad (Enterprise ponía la del movimiento: 120 «BX»
                 # por 120 unidades).
                 cols[i_uom] = move.product_id.uom_id.l10n_pe_edi_measure_unit_code or cols[i_uom]
+                cols[i_folio + 1] = self._l10n_pe_kardex_operation_type(move, cols[i_folio + 1])
                 line = '|'.join(cols)
             result.append(line)
         return '\n'.join(result)

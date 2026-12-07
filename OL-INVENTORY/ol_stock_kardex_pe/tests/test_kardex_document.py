@@ -366,6 +366,35 @@ class TestKardexPleBridge(TestKardexReport):
         self.assertFalse(move.l10n_pe_kardex_invoice_id)
         self.assertFalse(move.l10n_pe_kardex_number)
 
+    def test_47_consumo_de_produccion_tabla_12(self):
+        """El consumo en la planta propia es «10» (salida a producción), no
+        «27» ni «99»."""
+        self._build_moves()
+        production = self.env['stock.location'].search([
+            ('usage', '=', 'production'), ('company_id', 'in', (self.env.company.id, False))], limit=1)
+        stock = self.env['stock.warehouse'].search(
+            [('company_id', '=', self.env.company.id)], limit=1).lot_stock_id
+        with freeze_time('2024-01-20'):
+            move = self.env['stock.move'].create({
+                'product_id': self.product_kdx.id,
+                'product_uom_qty': 2.0,
+                'product_uom': self.product_kdx.uom_id.id,
+                'location_id': stock.id,
+                'location_dest_id': production.id,
+            })
+            move._action_confirm()
+            move._action_assign()
+            move.move_line_ids.quantity = 2.0
+            move.picked = True
+            move._action_done()
+        wizard, rows = self._ple_rows()
+        i_folio = wizard._l10n_pe_kardex_columns()[3]
+        row = next(r for r in rows if r[1] == str(move.id).zfill(6))
+        self.assertEqual(row[i_folio + 1], '10')
+        self.assertEqual(wizard._l10n_pe_kardex_operation_type(move, '27'), '10')
+        # Una operación ya informada no se toca.
+        self.assertEqual(wizard._l10n_pe_kardex_operation_type(move, '13'), '13')
+
 
 for _name in dir(TestKardexReport):
     if _name.startswith('test_') and _name not in TestKardexPleBridge.__dict__:
