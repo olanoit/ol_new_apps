@@ -44,6 +44,9 @@ LISTS_SHEET = '_LISTAS'
 HEADER_STYLE, TITLE_STYLE, CALC_STYLE, DATA_STYLE = 1, 2, 3, 4
 HEAD_DATA_STYLE, HEAD_CALC_STYLE, CELL_DATA_STYLE, CELL_CALC_STYLE = 5, 6, 7, 8
 HEADER_BORDER_ID = 1
+# M123-11: Producto de BOM y PIEZAS con el texto ajustado.
+CELL_WRAP_STYLE = 9
+WRAP_COLUMNS = {'BOM': 'Producto', 'PIEZAS': 'Producto'}
 # Convención común de las hojas de trabajo (paquete 1.16, M116-09): amarillo
 # para el dato del usuario y gris para la fórmula, con la paleta de M117-23.
 STYLES = {str(HEADER_STYLE): {'bold': True, 'fillColor': design.HEADER_CALC_COLOR},
@@ -52,7 +55,8 @@ STYLES = {str(HEADER_STYLE): {'bold': True, 'fillColor': design.HEADER_CALC_COLO
                             'textColor': design.CELL_CALC_TEXT},
           str(DATA_STYLE): {'bold': True, 'fillColor': design.CELL_DATA_COLOR},
           str(HEAD_DATA_STYLE): design.HEADER_DATA, str(HEAD_CALC_STYLE): design.HEADER_CALC,
-          str(CELL_DATA_STYLE): design.CELL_DATA, str(CELL_CALC_STYLE): design.CELL_CALC}
+          str(CELL_DATA_STYLE): design.CELL_DATA, str(CELL_CALC_STYLE): design.CELL_CALC,
+          str(CELL_WRAP_STYLE): dict(design.CELL_DATA, wrapping='wrap')}
 # El producto se elige por nombre, con la unidad y el código al final
 # (M116-09): «nombre · unidad · código». El código calculado lee el último
 # tramo; un «[código] nombre» de una hoja anterior se sigue leyendo.
@@ -98,6 +102,8 @@ _MODULE_NAME = ('=IF({c:module}{r}="","",IFERROR(TEXTAFTER(INDEX(%s,1,MATCH(SUBS
 # Ambientes de la obra con la tipología de la fila.
 _IN_SITE = ('IFERROR(XLOOKUP({c:typology}{r},{x:TIPOLOGIAS:code},'
             '{x:TIPOLOGIAS:#En la obra (calc.)}),0)')
+# M123-06: el aviso del tablero sin «m² útiles por unidad».
+NO_BOARD_M2 = 'sin m² útiles'
 CALCULATED = {
     # Paquete 1.13, M113-07/09: lo que INICIO, FICHA y CONTROL suman.
     'TIPOLOGIAS': [
@@ -112,9 +118,11 @@ CALCULATED = {
                        'IFERROR(VALUE({c:ml_high}{r}),0)))'),
         ('Piezas (calc.)', '=IF({c:code}{r}="","",SUMIFS({x:PIEZAS:qty},{x:PIEZAS:typology},'
                            '{c:code}{r}))'),
+        # M123-06: BOM y los tableros de PIEZAS.
         ('Costo de materiales (calc.)', '=IF({c:code}{r}="","",SUMIFS('
                                         '{x:BOM:#Costo de la línea (calc.)},{x:BOM:typology},'
-                                        '{c:code}{r}))'),
+                                        '{c:code}{r})+SUMIFS({x:PIEZAS:#Costo de tableros (calc.)},'
+                                        '{x:PIEZAS:typology},{c:code}{r}))'),
         ('Precio (calc.)', '=IF({c:code}{r}="","",IFERROR(XLOOKUP({c:code}{r},'
                            '{x:VENTA:typology},{x:VENTA:price}),0))'),
         # M118-01: factor de descuento del contrato de la tipología (VENTA).
@@ -190,6 +198,17 @@ CALCULATED = {
         # M118-08: el código y el nombre del módulo de la fila.
         ('Código del módulo (calc.)', _MODULE_CODE),
         ('Nombre del módulo (calc.)', _MODULE_NAME),
+        # M123-06: planchas = m² ÷ m² útiles por plancha (REFERENCIAS, Y) y su
+        # costo; sin m² útiles, la celda lo dice y INICIO queda en «Falta».
+        ('Planchas (calc.)', '=IF(OR({c:#m² (calc.)}{r}="",{c:product_code}{r}=""),"",IFERROR('
+                             'IF(VLOOKUP({c:product_code}{r},REFERENCIAS!$K$3:$Y${p},15,0)>0,'
+                             '{c:#m² (calc.)}{r}/VLOOKUP({c:product_code}{r},REFERENCIAS!$K$3:$Y${p},'
+                             '15,0),"%s"),"%s"))' % (NO_BOARD_M2, NO_BOARD_M2)),
+        ('Costo de tableros (calc.)', '=IF(ISNUMBER({c:#Planchas (calc.)}{r}),{c:#Planchas (calc.)}{r}*'
+                                      'IFERROR(VLOOKUP({c:product_code}{r},REFERENCIAS!$K$3:$M${p},'
+                                      '3,0),0),"")'),
+        ('Costo en la obra (calc.)', '=IF(ISNUMBER({c:#Costo de tableros (calc.)}{r}),'
+                                     '{c:#Costo de tableros (calc.)}{r}*%s,"")' % _IN_SITE),
     ],
     'BOM': [
         # Paquete 1.13, M113-06: unidad y costo del maestro, a la vista.
@@ -878,6 +897,9 @@ class ProjectProject(models.Model):
                 for row, label in enumerate(OBRA_SEED, start=2):
                     if label in OBRA_DATE_ROWS:
                         cell_formats['%s%s' % (info['letters']['value'], row)] = date_format
+            if WRAP_COLUMNS.get(name) in headers:
+                letter = _col(headers.index(WRAP_COLUMNS[name]))
+                styles['%s2:%s%s' % (letter, letter, rows + 1)] = CELL_WRAP_STYLE
             key_columns[name] = [(key, i) for i, (key, _h) in enumerate(info['columns'])]
             sheet_id = sheet_ids[name]
             design_info = design.SHEET_DESIGN.get(name, {})
@@ -984,8 +1006,14 @@ class ProjectProject(models.Model):
         styles['E2'] = HEADER_STYLE
         for row in range(3, 303):
             cells['E%s' % row] = '=IF(A{r}="","",A{r}&" · "&B{r})'.format(r=row)
-        # Etapa por defecto de la categoría de cada producto (X, M117-02).
-        lists['3']['columns'] = lists['3']['columns'] + ['construction_default_stage_label']
+        # Etapa por defecto de la categoría de cada producto (X, M117-02) y,
+        # M123-06, los m² útiles por plancha (Y).
+        lists['3']['columns'] = lists['3']['columns'] + [
+            'construction_default_stage_label', 'construction_board_m2']
+        cells['Y2'] = 'm² útiles por unidad'
+        styles['Y2'] = HEADER_STYLE
+        for row in range(1, n_products + 1):
+            cells['Y%s' % (row + 2)] = '=ODOO.LIST(3,%s,"construction_board_m2")' % row
         cells['X2'] = 'Etapa de la categoría'
         styles['X2'] = HEADER_STYLE
         for row in range(1, n_products + 1):

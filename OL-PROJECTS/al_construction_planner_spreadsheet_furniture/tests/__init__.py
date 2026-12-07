@@ -17,3 +17,4 @@ from . import test_package_119_e3
 from . import test_package_118_e1
 from . import test_package_123_e1
 from . import test_package_123_e2
+from . import test_package_123_e3

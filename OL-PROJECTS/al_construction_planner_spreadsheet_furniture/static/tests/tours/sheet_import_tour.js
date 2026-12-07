@@ -67,6 +67,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_sheet_import"
             trigger: ".o-topbar-menu:contains('Planificación de obra')",
             run: "click",
         },
+        { trigger: ".o-menu-item[data-name='construction_group_bring']", run: "click" },
         {
             trigger: ".o-menu-item[data-name='construction_furniture_import']",
             run: "click",
@@ -167,6 +168,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_sheet_import"
             trigger: ".o-topbar-menu:contains('Planificación de obra')",
             run: "click",
         },
+        { trigger: ".o-menu-item[data-name='construction_group_sheet']", run: "click" },
         {
             trigger: ".o-menu-item[data-name='construction_furniture_restore']",
             run: "click",

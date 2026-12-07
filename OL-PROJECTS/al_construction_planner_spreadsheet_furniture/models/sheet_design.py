@@ -115,19 +115,21 @@ SHEET_DESIGN = {
         'Tipología': (120, None), 'Actividad': (135, None),
         'Cantidad por ambiente': (105, MONEY), 'Tarifa (calc.)': (105, MONEY),
         'Costo en la obra (calc.)': (105, MONEY)}},
-    'BOM': {'freeze': 5, 'columns': {
+    'BOM': {'freeze': 2, 'columns': {
         'Tipología': (120, None), 'Módulo': (120, None), 'Grupo de categoría': (120, None),
-        'Categoría': (185, None), 'Producto': (395, None), 'Cantidad': (105, QUANTITY),
+        'Categoría': (185, None), 'Producto': (280, None), 'Cantidad': (105, QUANTITY),
         'Etapa de consumo': (155, None), 'Unidad': (110, None), 'Costo unitario': (105, MONEY),
         'Código del producto': (105, None), 'Unidad del producto (calc.)': (110, None),
         'Costo unitario (calc.)': (105, MONEY), 'Costo de la línea (calc.)': (105, MONEY),
         'Costo en la obra (calc.)': (105, MONEY), 'Etapa usada (calc.)': (140, None)}},
-    'PIEZAS': {'freeze': 5, 'columns': {
+    'PIEZAS': {'freeze': 2, 'columns': {
         'Tipología': (120, None), 'Módulo': (120, None), 'Grupo de categoría': (120, None),
-        'Categoría': (175, None), 'Producto': (345, None), 'Cantidad': (105, INTEGER),
+        'Categoría': (175, None), 'Producto': (280, None), 'Cantidad': (105, INTEGER),
         'Largo (mm)': (105, INTEGER), 'Ancho (mm)': (105, INTEGER),
         'Tipo de pieza': (120, None), 'Color': (105, None), 'Cantos': (120, None),
-        'Código del producto': (105, None), 'm² (calc.)': (105, MONEY)}},
+        'Código del producto': (105, None), 'm² (calc.)': (105, MONEY),
+        'Planchas (calc.)': (105, MONEY), 'Costo de tableros (calc.)': (105, MONEY),
+        'Costo en la obra (calc.)': (105, MONEY)}},
     'PRODUCTOS NUEVOS': {'freeze': 1, 'columns': {
         'Código provisional': (105, None), 'Nombre': (300, None), 'Unidad': (120, None),
         'Categoría': (215, None), 'Costo estimado': (105, MONEY)}},
@@ -137,17 +139,17 @@ SHEET_DESIGN = {
         'Vigente hasta': (105, DATE), 'Familia': (135, None)}},
     'ARBOL': {'freeze': 4, 'filter': False, 'columns': {
         'Agrupador': (105, None), 'Piso': (105, None), 'Departamento': (105, None),
-        'Ambiente': (170, None), 'Tipología': (120, None), 'Tipo de unidad': (125, None),
+        'Ambiente': (120, None), 'Tipología': (120, None), 'Tipo de unidad': (125, None),
         'Piso (calc.)': (105, None), 'Rubro (calc.)': (105, None),
         'Módulos (calc.)': (105, INTEGER), 'ML (calc.)': (105, MONEY)}},
     'VARIANTES': {'freeze': 4, 'columns': {
         'Agrupador': (105, None), 'Piso': (105, None), 'Departamento': (105, None),
-        'Ambiente': (160, None), 'Tipo': (120, None), 'Código del producto': (105, None),
+        'Ambiente': (120, None), 'Tipo': (120, None), 'Código del producto': (105, None),
         'Reemplazar por': (105, None), 'Cantidad por ambiente': (105, MONEY),
         'Nota': (200, None)}},
     'ETO': {'freeze': 4, 'columns': {
         'Agrupador': (105, None), 'Piso': (105, None), 'Departamento': (105, None),
-        'Ambiente': (160, None), 'Código del módulo': (105, None), 'Tipo': (125, None),
+        'Ambiente': (120, None), 'Código del módulo': (105, None), 'Tipo': (125, None),
         'Ancho (mm)': (105, INTEGER), 'Grupo ML': (130, None)}},
     'CONTRATOS': {'freeze': 1, 'columns': {
         'Contrato': (200, None), 'Cliente': (235, None), 'Adelanto %': (105, PERCENT),

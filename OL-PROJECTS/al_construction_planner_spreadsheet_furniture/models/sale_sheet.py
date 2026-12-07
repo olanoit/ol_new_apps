@@ -43,11 +43,14 @@ SALE_TAB_COLORS = {
 OBRA_ROWS = ('Proyecto', 'Código de cotización', 'Versión de la cotización', 'Fecha de cotización',
              'Cliente', 'Solicitante', 'Ubicación', 'Departamentos según el plano', 'Inicio',
              'Fin', 'Adelanto %', 'Fondo de garantía %', 'Descuento comercial',
-             'Condiciones generales', 'Forma de pago', 'Garantía', 'Validez de la oferta')
+             'Condiciones generales', 'Forma de pago', 'Garantía', 'Validez de la oferta',
+             # M123-09, punto 3: al final, para no mover las filas de las hojas
+             # ya creadas.
+             'Código de obra')
 OBRA_ROW = {name: index for index, name in enumerate(OBRA_ROWS, start=2)}
 # Precargados de la cotización: en gris, se cambian en Ventas.
 OBRA_PRELOADED = ('Proyecto', 'Código de cotización', 'Versión de la cotización',
-                  'Fecha de cotización', 'Cliente', 'Solicitante', 'Ubicación')
+                  'Fecha de cotización', 'Cliente', 'Solicitante', 'Ubicación', 'Código de obra')
 PARTIDAS = ('Cocina', 'Closet', 'Baño', 'Lavandería', 'Ducto', 'Área común', 'Especial', 'Otro')
 RATE_GROUPS = ('Mueble bajo', 'Mueble alto', 'Mueble completo', 'Sin ML', 'Accesorio', 'Global')
 UNIT_TYPES = ('Departamento', 'Ducto', 'Estacionamiento', 'Área común', 'Depósito', 'Local',
@@ -72,9 +75,9 @@ SALE_COLUMNS = {
     ],
     FINISHES_SHEET: [
         ('code', 'Código del cliente', 105, _T, 0, 0),
-        ('description', 'Descripción en el plano', 280, _T, 0, 0),
+        ('description', 'Descripción en el plano', 200, _T, 0, 0),
         ('kind', 'Tipo de acabado', 145, _T, 0, 0), ('thickness', 'Espesor (mm)', 105, _I, 0, 0),
-        ('color', 'Color', 110, _T, 0, 0), ('material', 'Material de referencia', 280, _T, 0, 0),
+        ('color', 'Color', 110, _T, 0, 0), ('material', 'Material de referencia', 200, _T, 0, 0),
         ('surcharge', 'Recargo por zona (calc.)', 105, '0%', 1, 0),
     ],
     RATES_SHEET: [
@@ -115,8 +118,9 @@ SALE_COLUMNS = {
         ('price_row', 'Fila de PRECIOS (calc.)', 105, _I, 1, 1),
     ],
 }
-SALE_FREEZE = {BUILDING_SHEET: 4, FINISHES_SHEET: 1, RATES_SHEET: 2, PRICES_SHEET: 3,
-               MEASURE_SHEET: 4}
+# M123-11: ninguna pestaña inmoviliza más del 40 % de una laptop a 125 %.
+SALE_FREEZE = {BUILDING_SHEET: 4, FINISHES_SHEET: 1, RATES_SHEET: 2, PRICES_SHEET: 2,
+               MEASURE_SHEET: 2}
 SALE_NO_FILTER = (BUILDING_SHEET, MEASURE_SHEET)
 
 

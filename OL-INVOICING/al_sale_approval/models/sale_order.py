@@ -23,6 +23,9 @@ class SaleOrder(models.Model):
     sale_approval_state = fields.Selection(
         APPROVAL_STATES, string='Aprobación', compute='_compute_sale_approval')
     sale_approval_request_count = fields.Integer(compute='_compute_sale_approval')
+    # M123-13: con el parámetro de la compañía, «Confirmar» no se ve mientras
+    # la aprobación no esté aprobada.
+    sale_approval_hide_confirm = fields.Boolean(compute='_compute_sale_approval')
 
     def _sale_approval_domain(self):
         """Solicitudes de la orden: las enlazadas y las anteriores al módulo
@@ -41,7 +44,8 @@ class SaleOrder(models.Model):
         return self.env['approval.request'].sudo().search(self._sale_approval_domain()) \
             if self.id else self.env['approval.request']
 
-    @api.depends('order_line.product_id', 'company_id', 'name', 'sale_approval_exempt')
+    @api.depends('order_line.product_id', 'company_id', 'name', 'sale_approval_exempt',
+                 'company_id.sale_approval_hide_confirm')
     @api.depends_context('uid')
     def _compute_sale_approval(self):
         for order in self:
@@ -63,6 +67,8 @@ class SaleOrder(models.Model):
             else:
                 state = 'to_request'
             order.sale_approval_state = state
+            order.sale_approval_hide_confirm = bool(
+                order.company_id.sale_approval_hide_confirm and required and state != 'approved')
 
     def action_confirm(self):
         for order in self:

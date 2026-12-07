@@ -7,6 +7,15 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.28 — 07/12/2026
+
+- M123-06: el costo de materiales de INICIO, TIPOLOGIAS y FICHA suma los tableros de PIEZAS (m² ÷ m² útiles por plancha × costo); sin m² útiles la celda avisa y el paso queda en «Falta». FICHA muestra el costo por sub etapa con materiales, mano de obra y tableros, y el margen sobre ese total.
+- M123-09: OBRA › Proyecto viene del «Nombre de la obra» y vuelve a él; «Código de obra» es la Referencia del cliente y se avisa si falta; ubicación sin partes vacías; INICIO dice «Venta confirmada».
+- M123-10: la cotización impresa muestra la fecha dd/mm/aaaa, cada tipología con su encabezado arriba y su total, las líneas con solo el código del acabado y los ductos por piso.
+- M123-11: BOM y PIEZAS inmovilizan 2 columnas con Producto ajustado; PROGRAMA solo la columna de pisos; ninguna pestaña inmoviliza más del 40 % de la pantalla; cifras con formato.
+- M123-12: tarifario compara números, total de la orden de hoy en Pasar el resumen, Copiar tipología con ambiente y posición, «Antes de ampliar filas», botones de la cotización según el perfil, Proponer alta desde PRECIOS y METRADO, menú agrupado por paso y CONTROL sin datos con su indicación.
+- M123-14: sin administración, Archivo no muestra el historial de versiones nativo, «Guardar como plantilla» ni «Mover a la papelera» en las hojas de mobiliario.
+
 ## 20261207.27 — 07/12/2026
 
 - M123-04: pegado por bloques que ofrece ampliar la hoja antes de pegar, guarda una versión y dice las filas calculadas; «Ampliar filas…» en la hoja de planificación; pestañas sin filas sin fórmulas.

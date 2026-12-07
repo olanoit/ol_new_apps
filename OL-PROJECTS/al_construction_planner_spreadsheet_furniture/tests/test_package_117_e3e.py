@@ -267,6 +267,6 @@ class TestPackage117SaleReopenTour(SaleSheetCommon, HttpCase):
         self.order.construction_sale_pass(_full_summary())
         self.order.action_quotation_sent()
         document.construction_sale_new_version()
-        self.order.client_order_ref = 'Proyecto cambiado'
+        self.order.construction_site_name = 'Proyecto cambiado'  # M123-09
         self.start_tour('/odoo', 'al_construction_sale_reopen', login='admin')
         self.assertFalse(document.construction_sale_pending)

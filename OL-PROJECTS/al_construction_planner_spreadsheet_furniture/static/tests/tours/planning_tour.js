@@ -103,6 +103,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_planning", {
             trigger: ".o-sheet-list .o-sheet.active:contains('INICIO')",
         },
         ...openMenu,
+        { trigger: ".o-menu-item[data-name='construction_group_bring']", run: "click" },
         { trigger: ".o-menu-item[data-name='construction_furniture_import']", run: "click" },
         {
             content: "Subir el libro",
@@ -158,6 +159,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_planning", {
             },
         },
         ...openMenu,
+        { trigger: ".o-menu-item[data-name='construction_group_typology']", run: "click" },
         { trigger: ".o-menu-item[data-name='construction_card_next']", run: "click" },
         {
             content: "FICHA: la tipología con su controversia de ancho",
@@ -183,6 +185,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_planning", {
             },
         },
         ...openMenu,
+        { trigger: ".o-menu-item[data-name='construction_group_typology']", run: "click" },
         { trigger: ".o-menu-item[data-name='construction_program_dates']", run: "click" },
         {
             content: "PROGRAMA: Inicio y Fin pasan a OBRA",
@@ -196,6 +199,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_planning", {
             },
         },
         ...openMenu,
+        { trigger: ".o-menu-item[data-name='construction_group_check']", run: "click" },
         { trigger: ".o-menu-item[data-name='construction_furniture_control']", run: "click" },
         {
             content: "CONTROL coincide con el planificador",

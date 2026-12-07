@@ -30,6 +30,7 @@ function countRows(sheet, col) {
 
 const openBring = [
     { trigger: ".o-topbar-menu:contains('Planificación de obra')", run: "click" },
+    { trigger: ".o-menu-item[data-name='construction_group_bring']", run: "click" },
     { trigger: ".o-menu-item[data-name='construction_furniture_bring_sale']", run: "click" },
 ];
 
@@ -155,6 +156,7 @@ registry.category("web_tour.tours").add("al_construction_bring_sale", {
             },
         },
         { trigger: ".o-topbar-menu:contains('Planificación de obra')", run: "click" },
+        { trigger: ".o-menu-item[data-name='construction_group_check']", run: "click" },
         { trigger: ".o-menu-item[data-name='construction_furniture_validate']", run: "click" },
         {
             content: "Propuestas agrupadas: las dos puertas juntas, R04 sin tablero avisa",

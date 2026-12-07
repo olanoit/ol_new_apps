@@ -379,8 +379,57 @@ async function send(env, target) {
 }
 
 /**
+ * Paquete 1.23, M123-12, punto 6: «Ir» lleva a la celda del error con un clic.
+ * El enlace ``construction-cell://<sheetId>/<col>/<row>`` activa la pestaña y
+ * selecciona la celda (fila y columna desde 0).
+ */
+const CELL_LINK = "construction-cell://";
+
+registries.urlRegistry.add("construction_cell", {
+    match: (url) => url.startsWith(CELL_LINK),
+    createLink: (url, label) => ({ label, url, isExternal: false, isUrlEditable: false }),
+    urlRepresentation: (url, getters) =>
+        getters.tryGetSheetName(url.slice(CELL_LINK.length).split("/")[0]) || url,
+    open(url, env) {
+        const [sheetId, col, row] = url.slice(CELL_LINK.length).split("/");
+        const model = env.model;
+        if (!model.getters.tryGetSheet(sheetId)) {
+            return;
+        }
+        model.dispatch("ACTIVATE_SHEET", {
+            sheetIdFrom: model.getters.getActiveSheetId(),
+            sheetIdTo: sheetId,
+        });
+        model.selection.selectCell(Number(col) || 0, Number(row) || 0);
+    },
+    sequence: -1,
+});
+
+/** El enlace «Ir» de una fila de ERRORES: a la celda si se ubica, si no a la pestaña. */
+export function errorLink(model, sheet, row, column) {
+    const getters = model.getters;
+    const sheetId = sheet && getters.getSheetIdByName(sheet);
+    if (!sheetId) {
+        return "";
+    }
+    let col = 0;
+    const wanted = normText(column || "");
+    if (wanted) {
+        for (let index = 0; index < getters.getNumberCols(sheetId); index++) {
+            const title = normText(getters.getEvaluatedCell({ sheetId, col: index, row: 0 }).value ?? "");
+            if (title === wanted || title.replace(/\s*\(calc\.?\)$/, "") === wanted) {
+                col = index;
+                break;
+            }
+        }
+    }
+    const line = Number(row) > 0 ? Number(row) - 1 : 0;
+    return `=HYPERLINK("${CELL_LINK}${sheetId}/${col}/${line}","${_t("Ir")}")`;
+}
+
+/**
  * Pestaña ERRORES común (paquete 1.16, M116-09): estado arriba y, por fila,
- * hoja, fila, columna, mensaje, tipo y un enlace «Ir» a la pestaña.
+ * hoja, fila, columna, mensaje, tipo y un enlace «Ir» a la celda.
  */
 export function writeErrors(model, result) {
     const sheetId = ensureSheet(model, ERRORS_SHEET);
@@ -401,11 +450,9 @@ export function writeErrors(model, result) {
         ],
         0
     );
-    const rows = result.rows.map(([sheet, row, column, message, kind]) => {
-        const target = sheet && model.getters.getSheetIdByName(sheet);
-        const link = target ? `=HYPERLINK("o-spreadsheet://${target}","${_t("Ir")}")` : "";
-        return [sheet, row, column, message, kind, link];
-    });
+    const rows = result.rows.map(([sheet, row, column, message, kind]) => [
+        sheet, row, column, message, kind, errorLink(model, sheet, row, column),
+    ]);
     writeRows(model, sheetId, rows, 2);
     return sheetId;
 }

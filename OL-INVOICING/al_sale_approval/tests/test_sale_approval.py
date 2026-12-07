@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from odoo.exceptions import UserError
-from odoo.tests import TransactionCase, new_test_user, tagged
+from odoo.tests import HttpCase, TransactionCase, new_test_user, tagged
 
 
 @tagged('post_install', '-at_install')
@@ -87,3 +87,53 @@ class TestSaleApproval(TransactionCase):
         request.with_user(self.approver).action_refuse()
         order.invalidate_recordset(['sale_approval_state'])
         self.assertEqual(order.sale_approval_state, 'refused')
+
+    def test_hide_confirm_parameter(self):
+        """M123-13: con el parámetro, «Confirmar» se oculta hasta la aprobación;
+        exenta o sin el parámetro, se ve como hoy; el bloqueo sigue igual."""
+        order = self._order(self.guarded, user_id=self.salesman.id).with_user(self.salesman)
+        free = self._order(self.free)
+        self.assertFalse(order.sale_approval_hide_confirm, 'apagado por defecto')
+        self.env.company.sale_approval_hide_confirm = True
+        order.invalidate_recordset()
+        free.invalidate_recordset()
+        self.assertTrue(order.sale_approval_hide_confirm)
+        self.assertFalse(free.sale_approval_hide_confirm, 'la orden exenta muestra Confirmar')
+        with self.assertRaises(UserError):
+            order.action_confirm()
+        action = order.action_request_sale_approval()
+        request = self.env['approval.request'].browse(action['res_id'])
+        request.action_confirm()
+        request.with_user(self.approver).action_approve()
+        order.invalidate_recordset()
+        self.assertFalse(order.sale_approval_hide_confirm)
+        order.action_confirm()
+        self.assertEqual(order.state, 'sale')
+
+
+@tagged('post_install', '-at_install')
+class TestSaleApprovalHeader(HttpCase):
+    """M123-13 en pantalla, con un vendedor sin administración."""
+
+    def test_header_buttons(self):
+        approver = new_test_user(self.env, 'aprobador_m123', groups='approvals.group_approval_user')
+        category = self.env['approval.category'].create({
+            'name': 'Aprobación de venta (test M123-13)', 'has_reference': 'required',
+            'approver_ids': [(0, 0, {'user_id': approver.id, 'required': True})]})
+        company = self.env.company
+        company.write({'sale_approval_category_id': category.id, 'sale_approval_hide_confirm': True})
+        salesman = new_test_user(self.env, 'vendedor_m123', groups='sales_team.group_sale_salesman')
+        product = self.env['product.product'].create({
+            'name': 'Muebles de cocina (test M123-13)', 'type': 'service',
+            'sale_approval_required': True})
+        order = self.env['sale.order'].create({
+            'partner_id': self.env['res.partner'].create({'name': 'Cliente M123-13'}).id,
+            'user_id': salesman.id,
+            'order_line': [(0, 0, {'product_id': product.id, 'price_unit': 100.0})]})
+        url = '/odoo/action-sale.action_quotations_with_onboarding/%s' % order.id
+        self.start_tour(url, 'al_sale_approval_hide_confirm', login=salesman.login)
+        action = order.with_user(salesman).action_request_sale_approval()
+        request = self.env['approval.request'].browse(action['res_id'])
+        request.action_confirm()
+        request.with_user(approver).action_approve()
+        self.start_tour(url, 'al_sale_approval_show_confirm', login=salesman.login)

@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261207.6'
+  fecha: 07/12/2026
+  cambios:
+    - "M123-12: «Ver filas» de Traer muestra el valor anterior y el nuevo; «Ir» de ERRORES lleva a la celda del error con un clic."
 - version: '20261207.5'
   fecha: 07/12/2026
   cambios:

@@ -21,7 +21,7 @@ el plan de construcción.
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_spreadsheet_furniture/static/description/icon.png',
-    'version': '20261207.27',
+    'version': '20261207.28',
     'license': 'LGPL-3',
     'countries': ['pe'],
     'depends': ['al_construction_planner_spreadsheet', 'al_construction_planner_furniture'],
@@ -34,6 +34,7 @@ el plan de construcción.
         'data/profile_data.xml',
         'wizards/sheet_import_wizard_views.xml',
         'views/res_config_settings_views.xml',
+        'views/sale_order_views.xml',
     ],
     'assets': {
         'spreadsheet.o_spreadsheet': [
