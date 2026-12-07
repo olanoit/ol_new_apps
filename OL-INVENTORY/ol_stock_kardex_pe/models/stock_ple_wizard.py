@@ -8,6 +8,8 @@ from dateutil.relativedelta import relativedelta
 from odoo import api, models
 from odoo.tools import SQL, float_repr
 
+from .kardex_line import OPERATION_FALLBACK
+
 PE_TZ = pytz.timezone('America/Lima')
 #: Texto del PLE: la norma prohíbe «|», «/» y «\» (y el «"» hacía que el CSV
 #: de Enterprise entrecomillara el campo).
@@ -415,21 +417,32 @@ class L10nPeStockPleWizard(models.TransientModel):
 
     @api.model
     def _l10n_pe_kardex_operation_type(self, move, operation_type):
-        """Campo 14 (tabla 12) del consumo de producción.
+        """Campo 14 (tabla 12) del movimiento sin tipo de operación propio.
 
         Enterprise pone «27» (salida para servicio de producción, la que se
         entrega a un tercero) a todo consumo de una orden de fabricación, y
-        «99» al que no tiene transferencia. El consumo en la planta propia es
-        «10» (salida a producción), como en el kardex en pantalla; el de un
-        subcontratista conserva el «27».
+        «99» (otros) a lo que no tiene transferencia con tipo de operación:
+        ajustes de inventario, desechos, consumos. Aquí sale lo mismo que en
+        el kardex en pantalla: el consumo en la planta propia es «10» (salida
+        a producción) y el de un subcontratista conserva el «27»; el desecho
+        es «13» (merma) y el resto se deduce de la ubicación de la
+        contraparte (ajuste de inventario «28»).
         """
         if operation_type not in ('27', '99') or move.picking_id.l10n_pe_operation_type \
-                or move.location_dest_id.usage != 'production' or not move._get_valued_qty():
+                or not move._get_valued_qty():
             return operation_type
-        source = move.location_id
-        if 'is_subcontracting_location' in source._fields and source.is_subcontracting_location:
-            return '27'
-        return '10'
+        if move.location_dest_id.usage == 'production':
+            source = move.location_id
+            if 'is_subcontracting_location' in source._fields and source.is_subcontracting_location:
+                return '27'
+            return '10'
+        if operation_type == '27':
+            return operation_type
+        if move.scrap_id:
+            return '13'
+        direction = 'in' if move.is_in else 'out'
+        other = move.location_id if move.is_in else move.location_dest_id
+        return OPERATION_FALLBACK[direction].get(other.usage, operation_type)
 
     def _l10n_pe_kardex_apply_documents(self, content):
         i_date, i_type, i_serie, i_folio = self._l10n_pe_kardex_columns()

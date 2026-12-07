@@ -250,6 +250,10 @@ faq:
       del producto o de su categoría.
 
 novedades:
+  - version: '20261207.2'
+    fecha: 07/12/2026
+    cambios:
+      - "Los ajustes de inventario salen en el PLE 13.1 como ajuste por diferencia de inventario (28) y los desechos como merma (13), igual que en el kardex en pantalla, no como «otros» (99)."
   - version: '20261207.1'
     fecha: 07/12/2026
     cambios:
