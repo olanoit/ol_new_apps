@@ -174,9 +174,12 @@ class ProjectProject(models.Model):
             más», como texto de fórmula (vacío si no hay ninguno)."""
             args = ','.join(conditions)
             count = 'IFERROR(ROWS(FILTER(%s,%s)),0)' % (values, args)
-            return ('IF({n}=0,"",IFERROR(TEXTJOIN(", ",TRUE,TAKE(FILTER({v},{a}),3)),"")'
+            # M123-02, punto 1: la hoja de Odoo no tiene TAKE; CHOOSEROWS sí.
+            first = ','.join('IFERROR(CHOOSEROWS(FILTER(%s,%s),%s),"")' % (values, args, index)
+                             for index in (1, 2, 3))
+            return ('IF({n}=0,"",TEXTJOIN(", ",TRUE,{f})'
                     '&IF({n}>3," y "&({n}-3)&" más","")&"{s}")').format(
-                n=count, v=values, a=args, s=suffix)
+                n=count, f=first, s=suffix)
 
         def join(*parts):
             """Partes no vacías separadas por « · »; sin ninguna, el texto
@@ -221,10 +224,14 @@ class ProjectProject(models.Model):
              False, '"%s"' % self.env._('Traiga la venta, o llene Inicio, Fin y Cliente')),
             (self.env._('Tablero de cada acabado'), self.env._('El producto de cada acabado vendido'),
              'ACABADOS DE OBRA',
-             'SUMPRODUCT((%s<>"")*(%s=""))=0' % (finish % ('A', 'A'), finish % ('G', 'G')),
+             # M123-02, punto 2: la pestaña vacía queda en «Falta».
+             'AND(COUNTIF(%s,"?*")>0,SUMPRODUCT((%s<>"")*(%s=""))=0)' % (
+                 finish % ('A', 'A'), finish % ('A', 'A'), finish % ('G', 'G')),
              '%s=FALSE' % has_sale,
-             names(finish % ('A', 'A'), '%s<>""' % (finish % ('A', 'A')),
-                   '%s=""' % (finish % ('G', 'G')), suffix=self.env._(' sin tablero'))),
+             join('IF(COUNTIF(%s,"?*")>0,"","%s")' % (
+                 finish % ('A', 'A'), self.env._('ACABADOS DE OBRA está vacía: traiga la venta')),
+                 names(finish % ('A', 'A'), '%s<>""' % (finish % ('A', 'A')),
+                       '%s=""' % (finish % ('G', 'G')), suffix=self.env._(' sin tablero')))),
             (self.env._('Muebles y módulos del ETO'), self.env._('Árbol, tipologías y módulos'),
              'MODULOS',
              'AND(COUNTA(%s)>1,COUNTIF(%s,"Falta")=0,COUNTIFS(%s,">0",%s,0)=0,'

@@ -21,7 +21,7 @@ from .activity_matrix import (
     CODE_ROW, FIRST_ROW, HEADER_ROW, KIND_DATA, MATRIX_PREFIX, SPARE_COLUMNS, merge_matrix,
 )
 from .construction_sheet_parameter import PARAMETERS_SHEET
-from .labor_budget_sheet import BUDGET_SHEET, read_labor_payload
+from .labor_budget_sheet import BUDGET_SHEET, date_to_serial, read_labor_payload
 from .sale_order import LOCKED_PHASES, SALE_PHASES
 from .sale_sheet import (
     FINISHES_SHEET, OBRA_ROW, OBRA_SHEET, RATES_SHEET, SALE_COLUMNS, SALE_ROWS, SUMMARY_SHEET,
@@ -549,7 +549,84 @@ class DocumentsDocument(models.Model):
         issues = list(issues) + self.env['construction.sheet.parameter']._construction_issues(
             sheets.get(PARAMETERS_SHEET), 'planning',
             self.construction_project_id.company_id or self.env.company)
-        return issues + self._construction_sold_issues(sheets)
+        issues = issues + self._construction_sold_issues(sheets)
+        # M123-02, punto 4: lo que INICIO marca «Falta», con pestaña y fila.
+        seen = {(issue[0], issue[1], issue[2]) for issue in issues}
+        return issues + [issue for issue in self._construction_route_issues(sheets)
+                         if (issue[0], issue[1], issue[2]) not in seen]
+
+    def _construction_route_issues(self, sheets):
+        """Las condiciones de la ruta de INICIO de la hoja de planificación
+        (``planning_sheets.py``), como filas de ERRORES: ``[(hoja, fila,
+        columna, mensaje, tipo)]``. Lee los valores evaluados que envía la hoja."""
+        _ = self.env._
+
+        def index(rows, *names):
+            header = list(rows[0]) if rows else []
+            for name in names:
+                if name in header:
+                    return header.index(name)
+            return None
+
+        def cell(row, col):
+            return row[col] if col is not None and col < len(row) else ''
+
+        def number(value):
+            try:
+                return float(value or 0)
+            except (TypeError, ValueError):
+                return 0.0
+
+        def data_rows(rows, col):
+            return [(number_, row) for number_, row in enumerate(rows, start=1)
+                    if number_ > 1 and cell(row, col) not in ('', None, False)]
+
+        issues = []
+        finishes = sheets.get('ACABADOS DE OBRA') or []
+        code_col = index(finishes, 'Código del cliente (calc.)', 'Código del cliente')
+        board_col = index(finishes, 'Tablero')
+        if code_col is not None and board_col is not None:
+            for row_number, row in data_rows(finishes, code_col):
+                if cell(row, board_col) in ('', None, False):
+                    issues.append(('ACABADOS DE OBRA', row_number, 'Tablero', _(
+                        '%s sin tablero: elija el producto que se compra para este acabado.',
+                        cell(row, code_col)), 'error'))
+        typologies = sheets.get('TIPOLOGIAS') or []
+        typ_code = index(typologies, 'code', 'Código')
+        if typ_code is not None and not data_rows(typologies, typ_code):
+            issues.append(('TIPOLOGIAS', '', '', _('TIPOLOGIAS está vacía.'), 'warning'))
+        in_site = index(typologies, '#En la obra (calc.)', 'En la obra (calc.)')
+        # Sin módulos no hay mueble (error); materiales y precio pueden faltar
+        # en un libro a medias o sin venta (aviso).
+        for key, header, text, kind in (
+                ('#Módulos (calc.)', 'Módulos (calc.)', _('%s sin módulos (MODULOS).'), 'error'),
+                ('#Costo de materiales (calc.)', 'Costo de materiales (calc.)',
+                 _('%s sin materiales (BOM).'), 'warning'),
+                ('#Precio (calc.)', 'Precio (calc.)', _('%s sin precio en VENTA.'), 'warning')):
+            col = index(typologies, key, header)
+            if col is None or in_site is None:
+                continue
+            for row_number, row in data_rows(typologies, typ_code):
+                if number(cell(row, in_site)) > 0 and number(cell(row, col)) == 0:
+                    issues.append(('TIPOLOGIAS', row_number, header, text % cell(row, typ_code),
+                                   kind))
+        tree = sheets.get('ARBOL') or []
+        tree_typ = index(tree, 'typology', 'Tipología')
+        tree_mod = index(tree, '#Módulos (calc.)', 'Módulos (calc.)')
+        if tree_typ is not None and tree_mod is not None:
+            for row_number, row in data_rows(tree, tree_typ):
+                if cell(row, tree_mod) == 'Falta':
+                    issues.append(('ARBOL', row_number, 'Tipología', _(
+                        'La tipología %s no está en TIPOLOGIAS.', cell(row, tree_typ)), 'error'))
+        bom = sheets.get('BOM') or []
+        bom_product = index(bom, 'product_name', 'Producto')
+        if bom_product is not None and not data_rows(bom, bom_product):
+            issues.append(('BOM', '', '', _('BOM está vacía.'), 'warning'))
+        rates = sheets.get('TARIFAS') or []
+        rate_activity = index(rates, 'activity', 'Actividad')
+        if rate_activity is not None and not data_rows(rates, rate_activity):
+            issues.append(('TARIFAS', '', '', _('TARIFAS está vacía.'), 'warning'))
+        return issues
 
     def _construction_sold_issues(self, sheets):
         """M117-22: precio distinto del vendido, y piezas sin tablero (una fila por
@@ -682,7 +759,7 @@ class DocumentsDocument(models.Model):
                 ['Adelanto %', str(obra.get('Adelanto %') or '')],
                 ['Fondo de garantía %', str(obra.get('Fondo de garantía %') or '')],
                 ['Hoja de venta', '%s · %s' % (order_sudo.name, summary.get('version') or '')],
-                ['Venta traída el', fields.Date.context_today(self).strftime('%d/%m/%Y')],
+                ['Venta traída el', date_to_serial(fields.Date.context_today(self))],
                 ['Inicio de la venta', str(obra.get('Inicio') or '')],
                 ['Fin de la venta', str(obra.get('Fin') or '')],
                 ['Subtotal de la cotización', number(summary.get('order_subtotal'))],

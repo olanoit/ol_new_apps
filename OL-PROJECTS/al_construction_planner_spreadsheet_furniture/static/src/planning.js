@@ -197,10 +197,69 @@ function writePendingVersion(model, data, env) {
 
 afterValidateHooks.push((env, result) => {
     if (isFurniture(env)) {
-        writeState(env.model, result.state);
-        writeForcedParameters(env.model, result.parameter_forced);
+        withoutStaleMark(() => {
+            writeState(env.model, result.state);
+            writeForcedParameters(env.model, result.parameter_forced);
+        });
     }
 });
+
+// ---------------------------------------------------------------------------
+// M123-02, punto 3: un cambio después de validar vence la validación
+// ---------------------------------------------------------------------------
+const STALE_SKIP_SHEETS = new Set(["ERRORES", START_SHEET, CARD_SHEET, CONTROL_SHEET]);
+const STALE_COMMANDS = new Set([
+    "UPDATE_CELL", "CLEAR_CELL", "CLEAR_CELLS", "DELETE_CONTENT", "ADD_COLUMNS_ROWS",
+    "REMOVE_COLUMNS_ROWS",
+]);
+let staleSuspended = 0;
+
+/** Escrituras del sistema que no cuentan como cambio de la hoja. */
+export function withoutStaleMark(callback) {
+    staleSuspended++;
+    try {
+        return callback();
+    } finally {
+        staleSuspended--;
+    }
+}
+
+/**
+ * Cuando cambia una pestaña de datos después de «Validar», ERRORES!A1 deja de
+ * empezar por «Validada»: el paso «Validar y enviar» de INICIO vuelve a «Falta»
+ * hasta validar de nuevo. Se mira al cerrar cada comando, sin recalcular la hoja.
+ */
+export function watchValidation(model) {
+    let changed = false;
+    const owner = {};
+    model.on("command-dispatched", owner, (command) => {
+        if (staleSuspended || changed || !STALE_COMMANDS.has(command.type) || !command.sheetId) {
+            return;
+        }
+        const name = model.getters.tryGetSheet(command.sheetId)?.name || "";
+        if (name && !STALE_SKIP_SHEETS.has(name) && !name.startsWith("_")) {
+            changed = true;
+        }
+    });
+    model.on("command-finalized", owner, () => {
+        if (!changed) {
+            return;
+        }
+        changed = false;
+        const sheetId = sheetIdOf(model, "ERRORES");
+        const status = sheetId ? String(valueAt(model, sheetId, { col: 0, row: 0 }) ?? "") : "";
+        if (!status.startsWith("Validada")) {
+            return;
+        }
+        withoutStaleMark(() =>
+            model.dispatch("UPDATE_CELL", {
+                sheetId, col: 0, row: 0,
+                content: _t("Cambios después de la última validación (%s): valide de nuevo", status),
+            })
+        );
+    });
+    return owner;
+}
 
 patch(SpreadsheetAction.prototype, {
     setup() {
@@ -210,6 +269,9 @@ patch(SpreadsheetAction.prototype, {
                 writeCurrentParameters(this.model, this.data?.construction_parameter_current);
                 writePendingVersion(this.model, this.data, this.env);
                 refreshSaleObra(this.model, this.data, this.env);
+                if (!this.data?.isReadonly) {
+                    watchValidation(this.model);
+                }
             }
             if (!this.model || !isFurniture(this.env)) {
                 return;
@@ -224,6 +286,9 @@ patch(SpreadsheetAction.prototype, {
             if (this.data?.construction_control_pending && sheetIdOf(this.model, CONTROL_SHEET)) {
                 // El entorno de la acción no trae el modelo de la hoja (M117-06).
                 updateControl({ ...this.env, model: this.model }, { quiet: true });
+            }
+            if (!this.data?.isReadonly) {
+                watchValidation(this.model);
             }
         });
     },
@@ -447,8 +512,10 @@ function writePrice(env) {
 function writeDates(env) {
     const model = env.model;
     const programId = sheetIdOf(model, PROGRAM_SHEET);
-    const start = serialToIso(valueAt(model, programId, PROGRAM_START));
-    const end = serialToIso(valueAt(model, programId, PROGRAM_END));
+    const startSerial = valueAt(model, programId, PROGRAM_START);
+    const endSerial = valueAt(model, programId, PROGRAM_END);
+    const start = serialToIso(startSerial);
+    const end = serialToIso(endSerial);
     if (!start || !end) {
         env.constructionNotify(
             _t("PROGRAMA necesita el inicio de producción y los pisos del ARBOL."),
@@ -457,8 +524,9 @@ function writeDates(env) {
         return;
     }
     const ok =
-        upsertRow(model, "OBRA", { key: "Inicio" }, { key: "Inicio", value: start }) &&
-        upsertRow(model, "OBRA", { key: "Fin" }, { key: "Fin", value: end });
+        // M123-01, punto 3: como número de fecha, que no depende de la configuración regional.
+        upsertRow(model, "OBRA", { key: "Inicio" }, { key: "Inicio", value: Math.round(startSerial) }) &&
+        upsertRow(model, "OBRA", { key: "Fin" }, { key: "Fin", value: Math.round(endSerial) });
     env.constructionNotify(
         ok
             ? _t("OBRA: Inicio %(start)s y Fin %(end)s.", { start, end })

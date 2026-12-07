@@ -551,7 +551,7 @@ class SaleSheetBuilder:
                  'A18': '=IFERROR(UNIQUE(FILTER({p},{p}<>"")),"")'.format(p=partida)}
         styles = {'A1': self.TITLE, 'A2:A9': self.LABEL, 'B2:B9': self.CELL_CALC,
                   'A17:C17': self.HEAD_CALC, 'A18:C37': self.CELL_CALC}
-        formats = {'C11:C15': money, 'C18:C37': money}
+        formats = {'C11:C15': money, 'C18:C37': money, 'B8': self._format(design.DATE)}
         for row in range(18, 38):
             cells['B%s' % row] = '=IF($A{r}="","",SUMIF({p},$A{r},{s}))'.format(
                 r=row, p=partida, s=spaces)
@@ -594,6 +594,11 @@ class SaleSheetBuilder:
         building_count = '%s!$T$1' % BUILDING_SHEET
         warnings = _column(BUILDING_SHEET, 'warning')
         plan = obra('Departamentos según el plano')
+
+        def filled(sheet, key):
+            # Celdas con texto o número en la columna (el encabezado cuenta 1).
+            return 'COUNTIF({c},"?*")+COUNT({c})'.format(c=_column(sheet, key))
+
         steps = (
             ('1 · OBRA', OBRA_SHEET, 'Datos de la cotización',
              'AND(%s<>"",%s<>"",%s<>"")' % (obra('Proyecto'), obra('Cliente'),
@@ -611,17 +616,25 @@ class SaleSheetBuilder:
              'IF({n}=0,"Sin filas",IF(COUNTIF({w},"Se cruza con otra fila")>0,"Rangos que se '
              'cruzan",{n}&" dptos; el plano dice "&{p}))'.format(
                  n=building_count, w=warnings, p=plan), False),
+            # M123-02, punto 2: una pestaña vacía queda en «Falta».
             ('4 · ACABADOS', FINISHES_SHEET, 'Leyenda del cliente',
-             'SUMPRODUCT(({u}<>"")*(COUNTIF({c},{u})=0))=0'.format(
+             'AND({f}>1,SUMPRODUCT(({u}<>"")*(COUNTIF({c},{u})=0))=0)'.format(
+                 f=filled(FINISHES_SHEET, 'code'),
                  u='%s!$K$2:$L$%s' % (PRICES_SHEET, self.last), c=_column(FINISHES_SHEET, 'code')),
-             '"Acabado usado que no existe"', True),
+             'IF({f}>1,"Acabado usado que no existe","ACABADOS está vacía")'.format(
+                 f=filled(FINISHES_SHEET, 'code')), True),
             ('5 · PRECIOS', PRICES_SHEET, 'Precio de cada ítem',
-             'COUNTIF(%s,"Ítem que no está en PRECIOS")=0' % _column(MEASURE_SHEET, 'warning'),
-             '"Ítem usado sin precio"', True),
+             'AND({f}>1,COUNTIF({w},"Ítem que no está en PRECIOS")=0)'.format(
+                 f=filled(PRICES_SHEET, 'item'), w=_column(MEASURE_SHEET, 'warning')),
+             'IF({f}>1,"Ítem usado sin precio","PRECIOS está vacía")'.format(
+                 f=filled(PRICES_SHEET, 'item')), True),
             ('6 · METRADO', MEASURE_SHEET, 'ML y unidades por tipología',
-             'COUNTIF(%s,"Tipología sin metrado")=0' % warnings,
-             'IFERROR(XLOOKUP("Tipología sin metrado",{w},{t})&" sin metrado","Falta metrar")'.format(
-                 w=warnings, t=_column(BUILDING_SHEET, 'typology')), False),
+             'AND({f}>1,COUNTIF({w},"Tipología sin metrado")=0)'.format(
+                 f=filled(MEASURE_SHEET, 'typology'), w=warnings),
+             'IF({f}>1,IFERROR(XLOOKUP("Tipología sin metrado",{w},{t})&" sin metrado",'
+             '"Falta metrar"),"METRADO está vacía")'.format(
+                 f=filled(MEASURE_SHEET, 'typology'), w=warnings,
+                 t=_column(BUILDING_SHEET, 'typology')), False),
         )
         cells = {'A1': 'Hoja de venta', 'A3': 'Cotización', 'B3': '=%s&""' % obra('Código de cotización'),
                  'A4': 'Cliente', 'B4': '=%s&""' % obra('Cliente'), 'A5': 'Proyecto',
@@ -772,6 +785,8 @@ class SaleSheetBuilder:
             'customTableStyles': design.TABLE_STYLES,
             'formats': {str(format_id): text for text, format_id in self.formats.items()},
             'lists': {}, 'listNextId': 1, 'pivots': {}, 'pivotNextId': 1,
+            # M123-01: la configuración regional de la compañía, no la de quien abre.
+            'settings': {'locale': self.company._construction_sheet_locale()},
             'revisionId': 'START_REVISION',
         }
 

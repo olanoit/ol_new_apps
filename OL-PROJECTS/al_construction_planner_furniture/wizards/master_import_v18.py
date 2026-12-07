@@ -514,7 +514,11 @@ class ConstructionMasterImportWizard(models.TransientModel):
         Activity = self.env['construction.labor.activity']
         company = self._company()
         lists = {}
-        RateList = self.env['construction.rate.list']
+        # sudo (M123-08): quien envía la hoja (planificador o superior, por el
+        # acceso al asistente) crea o actualiza la lista de tarifas de ESTA
+        # obra; editar las listas desde su menú sigue siendo de administración.
+        self.project_id.check_access('read')
+        RateList = self.env['construction.rate.list'].sudo()
         for row in rows:
             activity = Activity.search([('code', '=', _text(row.get('activity'))),
                                         ('company_id', 'in', (company.id, False))], limit=1)
@@ -620,8 +624,19 @@ class ConstructionMasterImportWizard(models.TransientModel):
             if name and _text(row.get('name')):
                 rows_by_template[name].append(row)
         templates = {}
+        # M123-08: las plantillas de hitos son un catálogo de toda la base.
+        # Quien envía sin «administración» crea la que falta (sudo, solo ese
+        # registro) y usa la existente tal como está, con aviso.
+        is_manager = self.env.user.has_group('al_construction_planner.group_planner_manager')
+        template_warnings = []
         for name, rows in rows_by_template.items():
             template = Template.search([('name', '=', name)], limit=1)
+            if template and not is_manager:
+                template_warnings.append(self.env._(
+                    'La plantilla de hitos %s ya existe y no se cambió: sus hitos los edita '
+                    'administración.', name))
+                templates[name] = template
+                continue
             # Todos los hitos en una sola escritura: la plantilla exige que
             # sumen 100 % al guardar. Sin etapa, el hito es manual.
             commands = []
@@ -634,7 +649,7 @@ class ConstructionMasterImportWizard(models.TransientModel):
             if template:
                 template.line_ids = commands
             else:
-                template = Template.create({'name': name, 'line_ids': commands})
+                template = Template.sudo().create({'name': name, 'line_ids': commands}).sudo(False)
             templates[name] = template
         Contract = self.env['construction.contract']
         contracts = {}
@@ -704,7 +719,7 @@ class ConstructionMasterImportWizard(models.TransientModel):
         # M118-03, puntos 2 y 3: con plantilla, los hitos se generan al enviar
         # (los ya facturados se conservan); sin ella, el ingreso contratado de
         # la obra sale de la orden de venta y el envío lo avisa.
-        warnings = []
+        warnings = template_warnings
         for contract in contracts.values():
             if not contract.price_line_ids:
                 continue

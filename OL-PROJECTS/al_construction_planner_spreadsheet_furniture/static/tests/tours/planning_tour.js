@@ -216,7 +216,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_planning", {
                 for (let attempt = 0; attempt < 40; attempt++) {
                     const count = await orm.searchCount("spreadsheet.revision", [
                         ["res_model", "=", "documents.document"],
-                        ["commands", "ilike", "2026-11-16"],
+                        ["commands", "ilike", "46342"], // 16/11/2026 como fecha (M123-01)
                     ]);
                     if (count) {
                         return;

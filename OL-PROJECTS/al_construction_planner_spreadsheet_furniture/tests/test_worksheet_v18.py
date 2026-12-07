@@ -9,6 +9,7 @@ contrato con sus hitos y el producto nuevo creado con su código. Un segundo
 envío no duplica nada."""
 import json
 
+from odoo.exceptions import AccessError
 from odoo.tests import tagged
 
 from odoo.addons.al_construction_planner_suite.tests.common import PlannerCommon
@@ -165,3 +166,34 @@ class TestWorksheetV18(PlannerCommon):
         self.assertEqual(len(rate_list.line_ids), 1)
         self.assertEqual(self.env['project.task'].search_count(
             [('project_id', '=', self.site.id), ('construction_level', '=', 'space')]), 1)
+
+    def test_technical_office_sends_without_admin(self):
+        """M123-08: Oficina Técnica (plan y ejecución «Aprueba», ingresos y
+        jefatura, sin «administración») envía la hoja y la obra recibe su
+        lista de tarifas; editar listas desde el menú sigue siendo de
+        administración."""
+        groups = ['base.group_user', 'documents.group_documents_user',
+                  'al_construction_planner.group_planner_plan_approver',
+                  'al_construction_planner.group_planner_exec_approver',
+                  'al_construction_planner.group_planner_revenue',
+                  'al_construction_planner.group_planner_project_head']
+        if self.env.ref('al_construction_planner_approvals.group_planner_technical_office',
+                        raise_if_not_found=False):
+            groups.append('al_construction_planner_approvals.group_planner_technical_office')
+        user = self.env['res.users'].create({
+            'name': 'Oficina técnica (test M123-08)', 'login': 'ot_m123_08',
+            'company_id': self.env.company.id, 'company_ids': [(6, 0, self.env.company.ids)],
+            'group_ids': [(6, 0, [self.env.ref(g).id for g in groups])]})
+        self.assertFalse(user.has_group('al_construction_planner.group_planner_manager'))
+        self.site.action_construction_open_spreadsheet()
+        document = self.env['documents.document'].search(
+            [('construction_project_id', '=', self.site.id)])
+        action = document.with_user(user).action_construction_send_to_planner(self._sheets())
+        wizard = self.env['construction.master.import.wizard'].with_user(user).browse(
+            action['res_id'])
+        wizard.action_import()
+        rate_list = self.env['construction.rate.list'].search([('project_id', '=', self.site.id)])
+        self.assertAlmostEqual(rate_list.line_ids.price, 6.5)
+        with self.assertRaises(AccessError):
+            self.env['construction.rate.list'].with_user(user).create({
+                'name': 'Lista suelta (test M123-08)', 'family': 'kitchen_bath'})

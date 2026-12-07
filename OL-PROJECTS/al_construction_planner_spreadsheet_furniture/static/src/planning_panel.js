@@ -589,9 +589,12 @@ export class PlanningPanel extends Component {
 <div class="o-al-planning p-2">
   <Section title="this.sheetTitle">
     <div t-if="this.sheetSummary.rows !== null">Filas con datos: <b t-out="this.sheetSummary.rows"/></div>
-    <div>
+    <div t-if="this.sheetSummary.validated">
       Última validación: <b t-out="this.sheetSummary.errors"/> errores · <b t-out="this.sheetSummary.warnings"/> avisos
+      <div class="text-muted">En esta pestaña: <t t-out="this.sheetSummary.sheetErrors"/> errores · <t t-out="this.sheetSummary.sheetWarnings"/> avisos</div>
+      <div class="text-muted" t-out="this.sheetSummary.status"/>
     </div>
+    <div t-else="">Sin validar</div>
     <button class="o-button-link p-0" t-on-click="this.refresh">Actualizar</button>
   </Section>
   <Section t-if="this.columnHelp" title="this.columnHelp.title">
@@ -696,19 +699,31 @@ export class PlanningPanel extends Component {
             const sheetId = model.getters.getActiveSheetId();
             const keys = keyColumns(model)[this.sheetName];
             const rows = keys ? lastRowOf(model, sheetId, Object.values(keys)) : null;
+            // M123-02, punto 6: la cifra de la última validación (toda la hoja) y,
+            // aparte, la de esta pestaña.
             let errors = 0;
             let warnings = 0;
-            for (const row of (collectSheets(model, [ERRORS_SHEET])[ERRORS_SHEET] || []).slice(2)) {
+            let sheetErrors = 0;
+            let sheetWarnings = 0;
+            const errorRows = collectSheets(model, [ERRORS_SHEET])[ERRORS_SHEET] || [];
+            const status = String((errorRows[0] || [])[0] || "");
+            for (const row of errorRows.slice(2)) {
+                if (!row[0] && !row[3]) {
+                    continue;
+                }
+                const isError = normText(row[4]) === "error";
+                errors += isError ? 1 : 0;
+                warnings += isError ? 0 : 1;
                 if (normText(row[0]) === normText(this.sheetName)) {
-                    if (normText(row[4]) === "error") {
-                        errors++;
-                    } else {
-                        warnings++;
-                    }
+                    sheetErrors += isError ? 1 : 0;
+                    sheetWarnings += isError ? 0 : 1;
                 }
             }
             this.cache.summaryKey = key;
-            this.cache.summary = { rows, errors, warnings };
+            this.cache.summary = {
+                rows, errors, warnings, sheetErrors, sheetWarnings,
+                validated: Boolean(status), status,
+            };
         }
         return this.cache.summary;
     }

@@ -50,6 +50,12 @@ BLOCK_HEIGHT = 30
 SPREADSHEET_EPOCH = date(1899, 12, 30)
 
 
+def date_to_serial(value):
+    """``date`` a número de días de la hoja (M123-01, punto 3): el sistema
+    escribe las fechas como fecha, sin depender de la configuración regional."""
+    return str((value - SPREADSHEET_EPOCH).days) if value else ''
+
+
 def serial_to_date(value):
     """Fecha de la hoja (número de días) a ``date``; ``None`` si no es fecha."""
     if isinstance(value, (int, float)) and value > 0:
