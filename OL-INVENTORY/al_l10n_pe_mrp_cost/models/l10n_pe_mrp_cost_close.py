@@ -89,6 +89,7 @@ class L10nPeMrpCostClose(models.Model):
             vals_list = close._l10n_pe_labor_lines(productions, warnings)
             for pool in self.env['l10n_pe.mrp.cost.pool'].search([('company_id', '=', close.company_id.id)]):
                 vals_list += close._l10n_pe_pool_lines(pool, productions, warnings)
+            vals_list += close._l10n_pe_cascade_lines(vals_list, productions)
             self.env['l10n_pe.mrp.cost.close.line'].create(
                 [{'close_id': close.id, **vals} for vals in vals_list])
             close.warning = '\n'.join(warnings) or False
@@ -151,6 +152,80 @@ class L10nPeMrpCostClose(models.Model):
         # El redondeo, a la orden con más base.
         biggest = max(lines, key=lambda vals: vals['basis'])
         biggest['amount'] = currency.round(biggest['amount'] + amount - allocated)
+        return lines
+
+    def _l10n_pe_cascade_lines(self, vals_list, productions):
+        """Traslado del cargo de un intermedio a las órdenes que lo consumen.
+
+        El costo en destino sube el valor de lo que produjo la orden. Si ese
+        producto ya se consumió en otra orden del mes (una bobina en el saco),
+        la parte consumida no llega al producto final: queda fuera del
+        inventario. Por eso, en orden de fin de fabricación, el cargo de cada
+        orden sigue a su producto con el promedio: cada consumo de otra orden
+        del periodo se lleva la parte del cargo que corresponde a la cantidad
+        que saca del saldo, y la orden que consume la recibe (y la traslada a
+        su vez si su producto también se consumió). Lo vendido o consumido
+        fuera del periodo se queda en la orden de origen.
+
+        Devuelve pares de líneas: −importe en la orden de origen y +importe en
+        la que consume, con la orden relacionada; el total no cambia.
+        """
+        currency = self.company_id.currency_id
+        charges = defaultdict(lambda: defaultdict(float))
+        for vals in vals_list:
+            charges[vals['production_id']][vals['element'], vals.get('pool_id') or False] += vals['amount']
+        in_period = set(productions.ids)
+        date_end = _utc(self.date_to, end=True)
+        moves_by_product = {}
+        transfers = []
+        for production in productions.sorted(lambda p: (p.date_finished, p.id)):
+            charge = {key: amount for key, amount in charges[production.id].items()
+                      if not currency.is_zero(amount)}
+            if not charge:
+                continue
+            product = production.product_id
+            finished = production.move_finished_ids.filtered(
+                lambda m: m.state == 'done' and m.product_id == product and m.is_in)
+            if not finished:
+                continue
+            last_finished = finished.sorted(lambda m: (m.date, m.id))[-1]
+            if product not in moves_by_product:
+                moves_by_product[product] = self.env['stock.move'].search([
+                    ('product_id', '=', product.id), ('company_id', '=', self.company_id.id),
+                    ('state', '=', 'done'), ('date', '<=', date_end),
+                    '|', ('is_in', '=', True), ('is_out', '=', True),
+                ], order='date, id')
+            on_hand, started = 0.0, False
+            remaining = dict(charge)
+            for move in moves_by_product[product]:
+                qty = move.product_uom._compute_quantity(move.quantity, product.uom_id)
+                if not started:
+                    on_hand += qty if move.is_in else -qty
+                    started = move == last_finished
+                    continue
+                if move.is_in:
+                    on_hand += qty
+                    continue
+                consumer = move.raw_material_production_id
+                if on_hand > 0 and consumer.id in in_period and consumer != production:
+                    share = min(qty / on_hand, 1.0)
+                    for key, amount in remaining.items():
+                        moved = currency.round(amount * share)
+                        if currency.is_zero(moved):
+                            continue
+                        remaining[key] -= moved
+                        charges[consumer.id][key] += moved
+                        transfers.append((production, consumer, key, moved))
+                elif on_hand > 0:
+                    share = min(qty / on_hand, 1.0)
+                    remaining = {key: amount - amount * share for key, amount in remaining.items()}
+                on_hand -= qty
+        lines = []
+        for origin, consumer, (element, pool_id), amount in transfers:
+            for production, related, sign in ((origin, consumer, -1), (consumer, origin, 1)):
+                lines.append({'production_id': production.id, 'element': element,
+                              'pool_id': pool_id, 'basis': 0.0, 'amount': sign * amount,
+                              'related_production_id': related.id})
         return lines
 
     @api.model
@@ -225,19 +300,22 @@ class L10nPeMrpCostClose(models.Model):
         currency = self.company_id.currency_id
         for cost_line, lines in zip(landed.cost_lines, groups.values()):
             adjustments = landed.valuation_adjustment_lines.filtered(lambda a: a.cost_line_id == cost_line)
-            for line in lines:
-                own = adjustments.filtered(lambda a: a.move_id.production_id == line.production_id)
+            # Una orden puede tener varias líneas en el concepto (su cargo y
+            # los traslados de la cascada): se carga el neto.
+            for production in lines.production_id:
+                amount = sum(lines.filtered(lambda l: l.production_id == production).mapped('amount'))
+                own = adjustments.filtered(lambda a: a.move_id.production_id == production)
                 if not own:
                     raise UserError(_(
                         'La orden %s no admite costo en destino: su producto debe usar costo '
-                        'promedio o PEPS.', line.production_id.display_name))
+                        'promedio o PEPS.', production.display_name))
                 total_qty = sum(own.mapped('quantity'))
                 allocated = 0.0
                 for adjustment in own:
-                    value = currency.round(line.amount * adjustment.quantity / total_qty) if total_qty else 0.0
+                    value = currency.round(amount * adjustment.quantity / total_qty) if total_qty else 0.0
                     adjustment.additional_landed_cost = value
                     allocated += value
-                own[-1:].additional_landed_cost += currency.round(line.amount - allocated)
+                own[-1:].additional_landed_cost += currency.round(amount - allocated)
             # Las líneas de órdenes sin cargo en este concepto quedan en cero.
             (adjustments.filtered(lambda a: a.move_id.production_id not in lines.production_id)
              ).additional_landed_cost = 0.0
@@ -258,5 +336,9 @@ class L10nPeMrpCostCloseLine(models.Model):
         [('labor', 'Ajuste de mano de obra'), ('overhead', 'CIF')],
         string='Concepto', required=True)
     pool_id = fields.Many2one('l10n_pe.mrp.cost.pool', string='Bolsa', check_company=True)
+    related_production_id = fields.Many2one(
+        'mrp.production', string='Trasladado con', check_company=True,
+        help='Traslado del cargo de un intermedio a la orden que lo consumió: en la orden de origen '
+             'resta y en la que consume suma.')
     basis = fields.Float(string='Base', digits=(16, 4))
     amount = fields.Monetary(string='Importe')
