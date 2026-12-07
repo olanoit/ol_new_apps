@@ -11,8 +11,10 @@ import {
     activateSheet,
     collectSheets,
     dispatchBatch,
+    normText,
     validate,
 } from "@al_construction_planner_spreadsheet/send_to_planner";
+import { norm } from "@al_construction_planner_spreadsheet/bring_preview";
 import { upgradeSheet } from "./planning_panel";
 import { importExcel, writeWithProgress } from "./sheet_import";
 import { restoreVersion } from "./sheet_restore";
@@ -81,7 +83,8 @@ export function compareRates(current, catalog) {
             return { rate, kind: "new", marked: true };
         }
         const differs = [...RATE_LETTERS].some(
-            (letter) => String(line.values[letter] ?? "") !== String(rate[letter] ?? "")
+            // M123-12, punto 1: 400 y 400.0 son el mismo número.
+            (letter) => norm(line.values[letter]) !== norm(rate[letter])
         );
         return differs
             ? { rate, line, kind: "change", marked: false }
@@ -214,18 +217,54 @@ async function bringRates(env) {
     });
 }
 
-/** «Proponer alta en el tarifario»: los ítems escritos a mano (M117-19, punto 7). */
+/**
+ * Ítems de PRECIOS (A, B) y METRADO (C, D) que no están en TARIFARIO
+ * (M123-12, punto 8): ``[[partida, ítem, ""]]``, sin repetir.
+ */
+export function itemsOutsideRates(model, rates) {
+    const getters = model.getters;
+    const key = (partida, item) => `${normText(partida)}|${normText(item)}`;
+    const known = new Set(rates.map((line) => key(line.values.A, line.values.B)));
+    const found = [];
+    for (const [name, partidaCol, itemCol] of [["PRECIOS", 0, 1], ["METRADO", 2, 3]]) {
+        const sheetId = getters.getSheetIdByName(name);
+        if (!sheetId) {
+            continue;
+        }
+        for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
+            const value = (col) =>
+                String(getters.getCell({ sheetId, col, row })?.content ?? "").trim();
+            const partida = value(partidaCol);
+            const item = value(itemCol);
+            if (!item || known.has(key(partida, item))) {
+                continue;
+            }
+            known.add(key(partida, item));
+            found.push([partida, item, ""]);
+        }
+    }
+    return found;
+}
+
+/**
+ * «Proponer alta en el tarifario»: los ítems escritos a mano en TARIFARIO
+ * (M117-19, punto 7) y los de PRECIOS y METRADO que no están en él (M123-12).
+ */
 async function proposeRates(env) {
-    const rows = readRates(env.model)
+    const rates = readRates(env.model);
+    const rows = rates
         .filter((line) => !line.id)
-        .map((line) => [line.values.A, line.values.B, line.values.F]);
+        .map((line) => [line.values.A, line.values.B, line.values.F])
+        .concat(itemsOutsideRates(env.model, rates));
     if (!rows.length) {
         env.constructionNotify(_t("Todos los ítems están en el tarifario."));
         return;
     }
     await env.constructionCall("construction_sale_propose_rates", rows);
     env.constructionNotify(
-        _t("Oficina Técnica recibió la propuesta de %(count)s ítems.", { count: rows.length })
+        rows.length === 1
+            ? _t("Oficina Técnica recibió la propuesta de 1 ítem: %(item)s.", { item: rows[0][1] })
+            : _t("Oficina Técnica recibió la propuesta de %(count)s ítems.", { count: rows.length })
     );
 }
 
@@ -291,8 +330,14 @@ class CopyTypologyDialog extends Component {
                 <input class="form-check-input" type="checkbox" t-model="state.building" id="copy_building"/>
                 <label class="form-check-label" for="copy_building">Copiar también sus filas de EDIFICIO</label>
             </div>
+            <div t-if="state.building" class="mt-2">
+                <label class="form-label">Posición nueva en EDIFICIO</label>
+                <input class="form-control o_copy_position" t-model="state.position" placeholder="02"/>
+                <div class="text-muted small">Las filas copiadas conservan el ambiente; la posición es la del departamento nuevo.</div>
+            </div>
             <t t-set-slot="footer">
-                <button class="btn btn-primary o_copy_confirm" t-att-disabled="taken or !state.code"
+                <button class="btn btn-primary o_copy_confirm"
+                        t-att-disabled="taken or !state.code or (state.building and !state.position.trim())"
                         t-on-click="confirm">Copiar</button>
                 <button class="btn btn-secondary" t-on-click="props.close">Cancelar</button>
             </t>
@@ -301,7 +346,9 @@ class CopyTypologyDialog extends Component {
 
     setup() {
         this.title = _t("Copiar tipología");
-        this.state = useState({ source: this.props.codes[0], code: "", name: "", building: false });
+        this.state = useState({
+            source: this.props.codes[0], code: "", name: "", building: false, position: "",
+        });
         this.suggest();
     }
 
@@ -329,7 +376,7 @@ async function copyTypology(env) {
     }
     env.constructionDialog(CopyTypologyDialog, {
         codes,
-        copy: async ({ source, code, name, building }) => {
+        copy: async ({ source, code, name, building, position }) => {
             await env.constructionCall(
                 "construction_version_before",
                 _t("Antes de copiar la tipología %(code)s", { code: source })
@@ -358,7 +405,7 @@ async function copyTypology(env) {
                 }
             });
             if (building) {
-                copyBuildingRows(model, source, code, commands);
+                copyBuildingRows(model, source, code, commands, position.trim());
             }
             dispatchBatch(model, commands);
             activateSheet(model, sheetId);
@@ -367,8 +414,11 @@ async function copyTypology(env) {
     });
 }
 
-/** Las filas copiadas de EDIFICIO quedan con ambiente y posición en blanco. */
-function copyBuildingRows(model, source, code, commands) {
+/**
+ * Las filas copiadas de EDIFICIO conservan el ambiente y toman la posición
+ * nueva (M123-12, punto 4).
+ */
+function copyBuildingRows(model, source, code, commands, position = "") {
     const getters = model.getters;
     const sheetId = getters.getSheetIdByName("EDIFICIO");
     const TYPOLOGY = 7;
@@ -385,11 +435,14 @@ function copyBuildingRows(model, source, code, commands) {
     }
     rows.forEach((origin, index) => {
         const row = last + 1 + index;
-        for (const col of [0, 1, 2, 4, 5]) {
+        for (const col of [0, 1, 2, 4, 5, 6]) {
             const content = getters.getCell({ sheetId, col, row: origin })?.content ?? "";
             commands.push(["UPDATE_CELL", { sheetId, col, row, content }]);
         }
-        commands.push(["UPDATE_CELL", { sheetId, col: TYPOLOGY, row, content: code }]);
+        commands.push(
+            ["UPDATE_CELL", { sheetId, col: 3, row, content: position }],
+            ["UPDATE_CELL", { sheetId, col: TYPOLOGY, row, content: code }]
+        );
     });
 }
 
@@ -555,14 +608,15 @@ class PassDialog extends Component {
                 <tbody>
                     <tr t-foreach="props.preview.lines" t-as="line" t-key="line.name">
                         <td t-esc="line.name"/>
-                        <td class="text-end" t-esc="line.current"/>
-                        <td class="text-end" t-esc="line.price"/>
+                        <td class="text-end" t-esc="line.current_text"/>
+                        <td class="text-end" t-esc="line.price_text"/>
                         <td t-esc="labels[line.kind]"/>
                     </tr>
                 </tbody>
             </table>
-            <p>Total de la orden: <strong t-esc="props.preview.order_total"/> · Total de la hoja:
-               <strong t-esc="props.preview.sheet_total"/></p>
+            <p>Total de la orden hoy: <strong t-esc="props.preview.order_current_text"/> ·
+               Después de pasar: <strong t-esc="props.preview.order_total_text"/> · Total de la hoja:
+               <strong t-esc="props.preview.sheet_total_text"/></p>
             <div t-foreach="props.preview.warnings" t-as="warning" t-key="warning_index"
                  class="alert alert-warning" t-esc="warning"/>
             <t t-set-slot="footer">

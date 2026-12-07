@@ -6,13 +6,14 @@ import json
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
-from .labor_budget_sheet import date_to_serial
+from .labor_budget_sheet import date_to_serial, serial_to_date
 from .sale_sheet import SALE_ROWS, SaleSheetBuilder
 
 SALE_PHASES = [
     ('in_progress', 'Venta en curso'),
     ('sent', 'Cotización enviada'),
-    ('awarded', 'Adjudicada'),
+    # M123-09, punto 5: la venta confirmada se lee así en INICIO.
+    ('awarded', 'Venta confirmada'),
     ('additional', 'Adicional en curso'),
     ('lost', 'Perdida'),
 ]
@@ -29,6 +30,9 @@ class SaleOrder(models.Model):
     # Lo que muestra la hoja, tal como se pasó a la cotización: lo leen el PDF y
     # «Traer la venta». El servidor no puede evaluar las fórmulas de una hoja.
     construction_sale_summary = fields.Text(string='Resumen de la hoja de venta', copy=False)
+    # M123-12, punto 7: los botones de la cotización siguen el perfil.
+    construction_quote_sheet_kind = fields.Char(
+        string='Hoja de la cotización', compute='_compute_construction_quote_sheet_kind')
     construction_copied_from_id = fields.Many2one(
         'sale.order', string='Copiada de', copy=False, readonly=True, index='btree_not_null')
 
@@ -58,6 +62,14 @@ class SaleOrder(models.Model):
                 return profile
         return self.company_id.construction_profile_id
 
+    @api.depends('order_line.product_id', 'company_id')
+    def _compute_construction_quote_sheet_kind(self):
+        for order in self:
+            # sudo: el comercial no lee las plantillas de proyecto ni los
+            # perfiles; solo se pregunta qué hoja abre la cotización.
+            order.construction_quote_sheet_kind = \
+                order.sudo()._construction_quote_sheet_kind() or ''
+
     def _construction_quote_sheet_kind(self):
         self.ensure_one()
         profile = self._construction_quote_profile()
@@ -69,15 +81,23 @@ class SaleOrder(models.Model):
         partner = self.partner_id
         company_partner = partner.commercial_partner_id
         shipping = self.partner_shipping_id
+        # M123-09, punto 4: la ubicación sin partes vacías.
+        location = ''
+        if shipping:
+            parts = [part.strip() for line in shipping._display_address(
+                without_company=True).split('\n') for part in line.split(',')]
+            location = ', '.join(part for part in parts if part)
         return {
-            'Proyecto': self.client_order_ref or '',
+            # M123-09, punto 1: el Proyecto es el «Nombre de la obra».
+            'Proyecto': self.construction_site_name or '',
             'Código de cotización': self.name or '',
             'Fecha de cotización': date_to_serial(
                 self.date_order.date()) if self.date_order else '',
             'Cliente': company_partner.name or '',
             'Solicitante': partner.name if partner != company_partner else '',
-            'Ubicación': shipping._display_address(without_company=True).replace('\n', ', ').strip(
-                ', ') if shipping else '',
+            'Ubicación': location,
+            # M123-09, punto 3: el código de obra es la Referencia del cliente.
+            'Código de obra': (self.client_order_ref or '').strip(),
         }
 
     def _construction_sale_sheet_overrides(self):
@@ -212,6 +232,58 @@ class SaleOrder(models.Model):
         self.ensure_one()
         return json.loads(self.construction_sale_summary) if self.construction_sale_summary else {}
 
+    # Unidades que se nombran por piso en el informe (M123-10, punto 4).
+    REPORT_FLOOR_UNITS = ('Ducto', 'Área común')
+
+    def _construction_report_date(self, value):
+        """M123-10, punto 1: la fecha de la hoja (número o texto) en dd/mm/aaaa."""
+        text = str(value or '').strip()
+        number = float(text) if text.replace('.', '', 1).isdigit() else None
+        day = serial_to_date(number if number is not None else text)
+        return day.strftime('%d/%m/%Y') if day else text
+
+    def _construction_report_typologies(self, summary):
+        """M123-10, puntos 2 a 4: por tipología, el encabezado (código, nombre y
+        departamentos o pisos), las líneas con solo el código del acabado y el
+        total «N ambientes × precio = total»."""
+        self.ensure_one()
+        money = self.currency_id.format
+        building = summary.get('building') or []
+        result = {}
+        for typology in summary.get('typologies') or []:
+            code = typology.get('code')
+            rows = [row for row in building if row.get('typology') == code]
+            if rows and all(row.get('unit_type') in self.REPORT_FLOOR_UNITS for row in rows):
+                floors = []
+                for row in rows:
+                    start, end = str(row.get('from') or ''), str(row.get('to') or row.get('from') or '')
+                    floors.append(self.env._('Piso %s', start) if start == end
+                                  else self.env._('Pisos %(a)s al %(b)s', a=start, b=end))
+                where = ', '.join(dict.fromkeys(floors))
+            else:
+                where = self.env._('DPTO: %s', typology.get('departments') or '')
+            header = ' · '.join(part for part in (code, typology.get('name'), where) if part)
+            try:
+                spaces = float(typology.get('spaces') or 0)
+                price = float(typology.get('price') or 0)
+            except (TypeError, ValueError):
+                spaces = price = 0.0
+            lines = []
+            for line in typology.get('lines') or []:
+                codes = ' + '.join(c for c in (line.get('structure'), line.get('fronts')) if c)
+                name = line.get('name')
+                # Un resumen sin nombre de mueble conserva su descripción.
+                description = ('%s (%s)' % (name, codes) if codes else name) if name \
+                    else line.get('description')
+                lines.append(dict(line, description=description))
+            result[code] = {
+                'header': header, 'lines': lines,
+                'total': self.env._('%(n)s ambientes × %(price)s = %(total)s',
+                                    n='%g' % spaces, price=money(price),
+                                    total=money(self.currency_id.round(spaces * price))),
+            }
+        return result
+
     def _construction_sale_version_label(self):
         self.ensure_one()
         return self._construction_sale_summary_data().get('version') or 'N1'
@@ -285,15 +357,31 @@ class SaleOrder(models.Model):
             warnings.append(self.env._(
                 'El impuesto del producto de venta es %(tax)s %% y la hoja usa %(igv)s %%.',
                 tax=sum(taxes.mapped('amount')), igv=rate))
+        # M123-09, punto 3: sin código, la obra nacería sin él al confirmar.
+        if not (self.client_order_ref or '').strip():
+            warnings.append(self.env._(
+                'Falta el código de obra: escríbalo en la Referencia del cliente de la '
+                'cotización antes de confirmarla.'))
         target = self.currency_id.round(summary.get('order_subtotal') or 0.0)
         if self.currency_id.compare_amounts(order_total, target):
             warnings.append(self.env._(
                 'La orden sumaría %(order)s y la hoja dice %(sheet)s: revise sus otras líneas.',
                 order=self.currency_id.format(order_total),
                 sheet=self.currency_id.format(target)))
-        return {'lines': [{key: item[key] for key in ('partida', 'name', 'price', 'kind', 'current')}
-                          for item in plan],
-                'order_total': order_total, 'sheet_total': target, 'warnings': warnings}
+        # M123-11, punto 4, y M123-12, punto 3: cifras con formato de miles y
+        # 2 decimales, y el total que la orden tiene hoy junto al que tendrá.
+        money = lambda amount: self.currency_id.format(amount or 0.0)  # noqa: E731
+        current_total = sum(self.order_line.filtered(
+            lambda line: not line.display_type).mapped('price_subtotal'))
+        lines = []
+        for item in plan:
+            line = {key: item[key] for key in ('partida', 'name', 'price', 'kind', 'current')}
+            line.update(current_text=money(item['current']), price_text=money(item['price']))
+            lines.append(line)
+        return {'lines': lines, 'order_total': order_total, 'sheet_total': target,
+                'order_current': current_total, 'order_current_text': money(current_total),
+                'order_total_text': money(order_total), 'sheet_total_text': money(target),
+                'warnings': warnings}
 
     def construction_sale_pass(self, summary):
         """Escribe las líneas de la cotización y guarda lo que lee el reporte."""
@@ -322,11 +410,12 @@ class SaleOrder(models.Model):
                 lambda line: line.construction_partida and line not in kept)
             gone.unlink()
         self.construction_sale_summary = json.dumps(summary)
-        # Paquete 1.18, M118-15, punto 1: el proyecto escrito en OBRA de la
-        # hoja vuelve a la cotización.
+        # Paquete 1.18, M118-15, punto 1, y M123-09, punto 2: el proyecto
+        # escrito en OBRA vuelve al «Nombre de la obra» de la cotización; la
+        # Referencia del cliente queda para el código de obra.
         project_name = str((summary.get('obra') or {}).get('Proyecto') or '').strip()
-        if project_name and project_name != (self.client_order_ref or ''):
-            self.client_order_ref = project_name
+        if project_name and project_name != (self.construction_site_name or ''):
+            self.construction_site_name = project_name
         if additional:
             document_sudo.construction_sale_phase = 'awarded'
             self._construction_notify_planning(self.env._('Adicional adjudicado: traer la venta'))

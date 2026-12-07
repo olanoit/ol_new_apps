@@ -77,8 +77,37 @@ class DocumentsDocument(models.Model):
     construction_sale_pending = fields.Char(string='Versión por escribir', readonly=True,
                                             copy=False)
 
+    def _get_spreadsheet_serialized_snapshot(self):
+        """M123-09, punto 5: INICIO › Fase de la hoja dice la fase de hoy,
+        aunque la hoja esté en solo lectura (la fase la cambia la cotización)."""
+        snapshot = super()._get_spreadsheet_serialized_snapshot()
+        if len(self) != 1 or self.construction_sheet_kind != 'sale' \
+                or not self.construction_sale_phase:
+            return snapshot
+        label = dict(SALE_PHASES).get(self.construction_sale_phase)
+        try:
+            data = json.loads(snapshot)
+        except ValueError:
+            return snapshot
+        labels = set(dict(SALE_PHASES).values()) | {'Adjudicada'}
+        for sheet in data.get('sheets') or []:
+            cell = (sheet.get('cells') or {}).get('B7') if sheet.get('name') == 'INICIO' else None
+            current = cell.get('content') if isinstance(cell, dict) else cell
+            if current in labels and current != label:
+                if isinstance(cell, dict):
+                    cell['content'] = label
+                else:
+                    sheet['cells']['B7'] = label
+                return json.dumps(data)
+        return snapshot
+
     def _get_spreadsheet_metadata(self, access_token=None):
         data = super()._get_spreadsheet_metadata(access_token)
+        if data.get('construction_sheet_kind') in ('sale', 'furniture'):
+            # M123-14: Archivo muestra el historial nativo, «Guardar como
+            # plantilla» y «Mover a la papelera» solo a administración.
+            data['construction_planner_admin'] = self.env.user.has_group(
+                'al_construction_planner.group_planner_manager')
         if data.get('construction_sheet_kind') == 'sale':
             data['construction_sale_phase'] = self.sudo().construction_sale_phase or ''
             data['construction_sale_pending'] = self.sudo().construction_sale_pending or ''
@@ -847,7 +876,9 @@ class DocumentsDocument(models.Model):
         los datos que escribió el analista."""
         self.ensure_one()
         rows = (self.construction_sheet_rows or SALE_ROWS) + SALE_ROWS
-        return self._construction_upgrade_sale(sheets, rows=rows)
+        # M123-12, punto 5: la versión dice lo que se hizo.
+        return self._construction_upgrade_sale(
+            sheets, rows=rows, reason=self.env._('Antes de ampliar filas'))
 
     def construction_sale_rates(self):
         """«Traer tarifario»: las líneas vigentes para la cotización de la hoja."""
@@ -894,7 +925,7 @@ class DocumentsDocument(models.Model):
         return {'type': 'ir.actions.act_url', 'target': 'self',
                 'url': '/web/content/%s?download=true' % attachment.id}
 
-    def _construction_upgrade_sale(self, sheets, rows=None):
+    def _construction_upgrade_sale(self, sheets, rows=None, reason=None):
         """«Actualizar a la plantilla vigente» de la hoja de venta: rehace la
         hoja con la plantilla de hoy y copia lo que escribió el analista, celda por
         celda, con su contenido (una suma escrita sigue siendo suma)."""
@@ -902,7 +933,8 @@ class DocumentsDocument(models.Model):
         order = self.construction_sale_order_id
         if not order:
             raise UserError(self.env._('La hoja de venta no tiene cotización.'))
-        self._construction_copy_version(self.env._('Antes de actualizar a la plantilla vigente'))
+        self._construction_copy_version(
+            reason or self.env._('Antes de actualizar a la plantilla vigente'))
         rows = rows or self.construction_sheet_rows or SALE_ROWS
         data = order._construction_sale_sheet_data(rows=rows)
         by_name = {sheet['name']: sheet for sheet in data['sheets']}

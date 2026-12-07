@@ -65,6 +65,7 @@ const labelHas = (text) => () =>
 
 const importSteps = () => [
     { trigger: ".o-topbar-menu:contains('Planificación de obra')", run: "click" },
+    { trigger: ".o-menu-item[data-name='construction_group_bring']", run: "click" },
     { trigger: ".o-menu-item[data-name='construction_furniture_import']", run: "click" },
     {
         trigger: ".modal .o_field_binary input[type=file]:not(:visible)",

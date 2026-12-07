@@ -11,7 +11,7 @@ cambian.
 |---|---|---|
 | 1 | M123-08, M123-01 y M123-02 | Desplegada en newallcenter_dev_1 y _2 (07-dic) |
 | 2 | M123-04, M123-03, M123-05 y M123-07 | Desplegada en newallcenter_dev_1 y _2 (07-dic) |
-| 3 | M123-06 y M123-09 a M123-14 | Pendiente |
+| 3 | M123-06 y M123-09 a M123-14 | Desplegada en newallcenter_dev_1 y _2 (07-dic) |
 
 ## 1. Entrega 1
 
@@ -153,7 +153,97 @@ resumen. La comparación usa las mismas claves. `columnsOf` (común) no cambia:
 - `TestPackage123RestoreTour`: restaurar deja METRADO igual celda por celda
   (falla sin la corrección).
 
-## 3. Diferencias frente al requerimiento
+## 3. Entrega 3
+
+### M123-06 · Costo de materiales con los tableros
+
+- REFERENCIAS trae «m² útiles por unidad» del producto (columna Y,
+  `construction_board_m2`).
+- PIEZAS calcula «Planchas» (m² ÷ m² útiles), «Costo de tableros» (planchas ×
+  costo del maestro) y «Costo en la obra». Sin m² útiles la celda dice «sin m²
+  útiles».
+- TIPOLOGIAS › Costo de materiales = BOM + tableros; INICIO › Costo de
+  materiales = BOM y tableros en la obra; el paso 4 queda en «Falta» con piezas
+  sin m² útiles.
+- FICHA › Costo por sub etapa: materiales (BOM por la etapa usada), mano de
+  obra (matriz de actividades × tarifa, por la sub etapa de cada columna),
+  tableros, el total por unidad y el margen sobre ese total. «Margen por
+  unidad» de la columna B usa el total.
+
+### M123-09 · Datos de la obra desde la venta
+
+- OBRA › Proyecto = «Nombre de la obra» de la cotización; Pasar el resumen lo
+  escribe de vuelta allí y no toca la Referencia del cliente.
+- OBRA › «Código de obra» (fila nueva al final) = la Referencia del cliente;
+  la vista previa de Pasar el resumen avisa si falta.
+- Al abrir, Proyecto y Solicitante escritos en la hoja se conservan cuando la
+  cotización los trae vacíos; un cambio en la cotización sigue mandando
+  (M117-16).
+- Ubicación sin partes vacías.
+- La fase «Adjudicada» se llama «Venta confirmada» y INICIO › Fase de la hoja
+  la muestra al abrir aunque la hoja esté en solo lectura
+  (`_get_spreadsheet_serialized_snapshot`).
+
+### M123-10 · Informe «Cotización de mobiliario»
+
+`sale.order._construction_report_date` y `_construction_report_typologies`:
+fecha dd/mm/aaaa, encabezado de la tipología arriba de su tabla (ductos y
+áreas comunes por piso), líneas con solo los códigos del acabado y el total
+«N ambientes × precio = total». El acabado muestra descripción y material una
+vez. Funciona con los resúmenes ya pasados.
+
+### M123-11 · Paneles y cifras
+
+- BOM y PIEZAS inmovilizan Tipología y Módulo; Producto 280 px con texto
+  ajustado. ARBOL, VARIANTES y ETO con Ambiente de 120 px (435 px
+  inmovilizados).
+- Hoja de venta: PRECIOS y METRADO inmovilizan 2 columnas; ACABADOS más angosta.
+- PROGRAMA inmoviliza solo la columna de pisos.
+- FICHA › Familia y Variante de no muestran 0; Pasar el resumen muestra las
+  cifras con el formato de la moneda.
+
+### M123-12 · Diálogos y menús
+
+1. Traer tarifario compara números como números (`norm` del común).
+2. «Ver filas» (común): «Cliente: «antes» → «después»».
+3. Pasar el resumen: total de la orden hoy, después de pasar y de la hoja.
+4. Copiar tipología copia Ambiente y pide la posición nueva.
+5. Ampliar filas guarda «Antes de ampliar filas» y reemplaza la acción
+   abierta (sin miga ni URL duplicadas).
+6. «Ir» de ERRORES (común): enlace `construction-cell://` a la celda.
+7. Cotización de mobiliario: «Hoja de venta» y sin «Importar presupuesto» ni
+   «Importar libro de APU y presupuesto» (campo `construction_quote_sheet_kind`
+   del perfil). Construcción sin cambios.
+8. Proponer alta incluye los ítems de PRECIOS y METRADO fuera del tarifario.
+9. Menú de la hoja de planificación en submenús: 1 · Traer y cargar,
+   2 · Tipologías y programa, 3 · Revisar, 4 · Enviar, Versiones y filas
+   (`menu_groups.js`; la hoja de venta y la de construcción no cambian).
+10. CONTROL sin datos: «Envíe la hoja al planificador para comparar», con la
+    explicación en su propia fila.
+
+### M123-13 · «Confirmar» solo con la venta aprobada
+
+`al_sale_approval`: «Mostrar Confirmar solo con la venta aprobada» por
+compañía (apagado). Prendido, los dos «Confirmar» de la cabecera se ocultan
+mientras la orden que necesita aprobación no está aprobada. El bloqueo de
+`action_confirm` no cambia. Se prende en Allcenter desde Ajustes › Ventas.
+
+### M123-14 · Menú Archivo
+
+`file_menu.js`: en las hojas de venta y de planificación de mobiliario, sin
+«Planificación de obra: administración», Archivo no muestra el historial de
+versiones nativo, «Guardar como plantilla» ni «Mover a la papelera». La hoja
+dice si quien la abre es administración (`construction_planner_admin`).
+
+### Pruebas de la entrega 3
+
+`test_package_123_e3` (Oficina Técnica y administración): costo con tableros
+en el navegador (0,5 planchas, 100 de costo, «sin m² útiles»), menú Archivo y
+menú agrupado, datos de la obra, fase, informe, paneles, diálogos y botones.
+`al_sale_approval/tests`: parámetro prendido y apagado, y la cabecera con un
+vendedor.
+
+## 4. Diferencias frente al requerimiento
 
 | Código | Diferencia | Motivo |
 |---|---|---|
@@ -164,3 +254,9 @@ resumen. La comparación usa las mismas claves. `columnsOf` (común) no cambia:
 | M123-04 | En la hoja de venta, un bloque que no cabe no amplía solo: avisa que use «Ampliar filas…» y no pega | La hoja de venta se amplía rehaciéndola (recarga la hoja); el pegado se perdería |
 | M123-04 | Las filas agregadas al pie en la hoja de venta se avisan, no se quitan | Los procesos de la hoja también agregan filas; quitarlas borraría datos |
 | M123-05 | REFERENCIAS conserva «[código] nombre» en su columna del maestro | Es el nombre de Odoo que trae la lista; las celdas de datos y el panel usan el formato de la lista |
+| M123-06 | La mano de obra de la FICHA es la matriz × tarifa por sub etapa; el personal propio entra a la tarifa de la matriz, no por el presupuesto de MO (_MO) | El presupuesto de MO es por piso y semana, no por tipología; la matriz es la que tiene la tipología |
+| M123-09 | Proyecto y Solicitante escritos se conservan solo si la cotización los trae vacíos | M117-16 pide que un cambio en la cotización actualice OBRA; el caso del requerimiento (borra lo escrito) era la cotización vacía |
+| M123-09 | «Código de obra» va al final de OBRA | Una fila en medio movería las filas de las hojas ya creadas |
+| M123-11 | PROGRAMA no inmoviliza la fila de semanas: solo la columna de pisos | La hoja inmoviliza filas solo desde arriba; la fila de semanas es la 15, con los datos del programa encima |
+| M123-11 | ACABADOS de la venta sigue con sus dos tablas lado a lado, más angosta | Debajo, las filas de partidas se leerían como acabados en Validar, restaurar y enviar; queda más cerca sin mover datos de las hojas creadas |
+| M123-11, M123-12 | Paneles, anchos, menú y FICHA nuevos llegan a una hoja ya creada con «Actualizar a la plantilla vigente» | La hoja creada guarda su diseño |

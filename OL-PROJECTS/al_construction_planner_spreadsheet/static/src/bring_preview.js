@@ -64,7 +64,7 @@ export function columnsOf(model, sheetId, name, spec, keys) {
     return { columns, header };
 }
 
-const norm = (value) => {
+export const norm = (value) => {
     const text = String(value ?? "").trim();
     const number = Number(text);
     return text !== "" && !Number.isNaN(number) ? String(Math.round(number * 1e6) / 1e6) : text;
@@ -119,6 +119,26 @@ export function readTrace(model) {
 }
 
 /**
+ * Paquete 1.23, M123-12, punto 2: «Cliente: «antes» → «después»». La fila se
+ * nombra con su primer dato tal como está escrito; en una pestaña de dato y
+ * valor (OBRA) no se repite el nombre de la columna.
+ */
+export function changeLabel(id, spec, record, before, differs) {
+    const show = (value) => {
+        const text = String(value ?? "").trim();
+        return text === "" ? _t("(vacío)") : `«${text}»`;
+    };
+    const name = String(record[spec.keys[0]] ?? "").trim() || id;
+    const single = spec.keys.length === 2 && differs.length === 1 && differs[0] !== spec.keys[0];
+    const parts = differs.map((key) => {
+        const title = spec.table?.[spec.keys.indexOf(key)] || key;
+        const change = `${show(before[key])} → ${show(record[key])}`;
+        return single ? change : `${title} ${change}`;
+    });
+    return `${name}: ${parts.join("; ")}`;
+}
+
+/**
  * Nuevo, Cambia, Igual y Sobra de cada pestaña. Se marcan solas las filas que nadie
  * tocó desde la última vez; lo editado a mano y lo que sobra quedan desmarcados.
  */
@@ -153,8 +173,8 @@ export function compareBring(model, data) {
                     (!before || norm(before[key]) !== norm(existing.values[key]))
             );
             items.push({
-                id, label: `${id}: ${differs.join(", ")}`, kind: "change", marked: !edited, record,
-                row: existing.row, info, differs,
+                id, label: changeLabel(id, spec, record, existing.values, differs), kind: "change",
+                marked: !edited, record, row: existing.row, info, differs,
             });
         }
         if (!spec.keep_extra) {

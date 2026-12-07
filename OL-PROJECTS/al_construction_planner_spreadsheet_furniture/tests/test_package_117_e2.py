@@ -56,10 +56,13 @@ class TestPackage117Delivery2(TestWorksheetV18):
                          design.HEADER_DATA_COLOR)
         self.assertEqual(data['styles'][str(bom['styles']['J1'])]['fillColor'],
                          design.HEADER_CALC_COLOR)
-        for name, freeze in (('BOM', 5), ('PIEZAS', 5), ('MODULOS', 3), ('ARBOL', 4),
+        # Paquete 1.23, M123-11: BOM y PIEZAS inmovilizan Tipología y Módulo;
+        # Producto mide 280 px con el texto ajustado.
+        for name, freeze in (('BOM', 2), ('PIEZAS', 2), ('MODULOS', 3), ('ARBOL', 4),
                              ('TIPOLOGIAS', 2)):
             self.assertEqual(self._sheet(data, name)['panes']['xSplit'], freeze, name)
-        self.assertEqual(bom['cols']['4']['size'], 395)
+        self.assertEqual(bom['cols']['4']['size'], 280)
+        self.assertEqual(data['styles'][str(bom['styles']['E2:E11'])]['wrapping'], 'wrap')
         self.assertEqual(bom['rows']['0']['size'], design.HEADER_HEIGHT)
 
     @staticmethod

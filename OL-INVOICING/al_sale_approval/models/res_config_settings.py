@@ -7,3 +7,5 @@ class ResConfigSettings(models.TransientModel):
 
     sale_approval_category_id = fields.Many2one(
         related='company_id.sale_approval_category_id', readonly=False)
+    sale_approval_hide_confirm = fields.Boolean(
+        related='company_id.sale_approval_hide_confirm', readonly=False)

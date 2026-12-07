@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.6 — 07/12/2026
+
+- M123-12: «Ver filas» de Traer muestra el valor anterior y el nuevo; «Ir» de ERRORES lleva a la celda del error con un clic.
+
 ## 20261207.5 — 07/12/2026
 
 - M123-04: gancho de pegado por hoja (pasteHooks) para las verticales; con gancho no aparece el error de panel inmovilizado. Sin gancho, el pegado no cambia.

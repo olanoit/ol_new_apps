@@ -987,7 +987,9 @@ export async function upgradeSheet(env, method = "construction_sheet_upgrade") {
         }
     }
     const action = await env.constructionCall(method, { master, other });
-    await env.constructionDoAction(action);
+    // M123-12, punto 5: la hoja rehecha reemplaza a la abierta (sin duplicar
+    // la URL ni la miga).
+    await env.constructionDoAction(action, { stackPosition: "replaceCurrentAction" });
 }
 
 function columnName(index) {

@@ -33,7 +33,7 @@ class SaleSheetCommon:
         cls.service = env['product.product'].create(
             {'name': 'Mobiliario (test 1.17)', 'type': 'service'})
         cls.order = env['sale.order'].create({
-            'partner_id': cls.contact.id, 'client_order_ref': 'Edificio 1.17',
+            'partner_id': cls.contact.id, 'client_order_ref': 'E117', 'construction_site_name': 'Edificio 1.17',
             'order_line': [Command.create({'product_id': cls.service.id})]})
 
 
@@ -97,7 +97,7 @@ class TestPackage117SaleSheet(SaleSheetCommon, TransactionCase):
     def test_design_of_the_tabs(self):
         data = self._data(self._document())
         prices = self._sheet(data, 'PRECIOS')
-        self.assertEqual(prices['panes']['xSplit'], 3)
+        self.assertEqual(prices['panes']['xSplit'], 2)  # M123-11
         self.assertEqual(prices['color'], '#FFDC00')
         self.assertTrue(prices['tables'][0]['config']['hasFilters'])
         self.assertFalse(self._sheet(data, 'METRADO')['tables'][0]['config']['hasFilters'])
@@ -407,7 +407,7 @@ class TestPackage117SalePass(SaleSheetCommon, TransactionCase):
     def test_report_renders_without_fabrication_modules(self):
         summary = _summary(typologies=[{
             'code': 'C01', 'partida': 'Cocina', 'name': 'Cocina dpto 201', 'price': 5725.65,
-            'footer': 'C01 · Cocina dpto 201 · DPTO: 201 al 1701 (posición 01) · 16 ×',
+            'departments': '201 al 1701 (posición 01)', 'spaces': 16,
             'lines': [{'description': 'Mueble bajo: estructura R04 (melamina)', 'qty': 4.33,
                        'uom': 'ML', 'price': 625, 'subtotal': 2706.25}]}],
             obra={'Cliente': 'Inmobiliaria'}, considerations=['No incluye pintado'])

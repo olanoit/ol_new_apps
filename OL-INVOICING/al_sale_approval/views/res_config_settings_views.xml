@@ -11,6 +11,10 @@
                          help="Las órdenes con productos que «Requieren aprobación de venta» se confirman solo con una solicitud aprobada de esta categoría.">
                     <field name="sale_approval_category_id" options="{'no_create': True}"/>
                 </setting>
+                <setting id="sale_approval_hide_confirm" company_dependent="1"
+                         help="Mientras la orden espera su aprobación, el vendedor ve «Solicitar aprobación» y el estado, sin «Confirmar».">
+                    <field name="sale_approval_hide_confirm"/>
+                </setting>
             </setting>
         </field>
     </record>

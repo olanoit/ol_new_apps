@@ -44,7 +44,8 @@ class TestPackage118Sheet(BringCommon, TransactionCase):
         self.assertEqual(card['A20'], 'Precio neto por ambiente')
         factor = layout['sheets']['TIPOLOGIAS']['calc_letters']['Factor (calc.)']
         self.assertIn('TIPOLOGIAS!$%s:$%s' % (factor, factor), card['B20'])
-        self.assertEqual(card['B21'], '=IF(IFERROR(VALUE(B20),0)=0,"",B20-B17)')
+        # Paquete 1.23, M123-06: el margen sobre el costo total de la FICHA.
+        self.assertRegex(card['B21'], r'B20-IFERROR\(VALUE\(G\d+\),B17\)')
 
     def test_route_names_what_is_missing(self):
         cells = self._sheets()['INICIO']['cells']

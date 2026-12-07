@@ -7,6 +7,8 @@ import { registries } from "@odoo/o-spreadsheet";
 import { onMounted } from "@odoo/owl";
 import { setupFurnitureRows } from "./paste_rows";
 import { watchProductCells } from "./product_pick";
+import { restrictFileMenu } from "./file_menu";
+import { groupPlannerMenu } from "./menu_groups";
 import { SpreadsheetAction } from "@documents_spreadsheet/bundle/actions/spreadsheet_action";
 import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
@@ -148,7 +150,11 @@ function refreshSaleObra(model, data, env) {
         const name = getters.getCell({ sheetId, col: 0, row })?.content;
         if (name && values[name] !== undefined) {
             const current = String(getters.getEvaluatedCell({ sheetId, col: 1, row }).value ?? "");
-            if (current !== String(values[name]) && name !== "Fecha de cotización") {
+            // M123-09, punto 1: lo escrito en Proyecto y Solicitante se conserva
+            // si la cotización no lo trae (un cambio en la cotización sí manda).
+            const kept = ["Proyecto", "Solicitante"].includes(name) &&
+                String(values[name]).trim() === "";
+            if (current !== String(values[name]) && name !== "Fecha de cotización" && !kept) {
                 commands.push(["UPDATE_CELL", { sheetId, col: 1, row, content: String(values[name]) }]);
                 changed.push(name);
             }
@@ -266,6 +272,10 @@ export function watchValidation(model) {
 patch(SpreadsheetAction.prototype, {
     setup() {
         super.setup(...arguments);
+        // M123-14: los ítems nativos pueden registrarse después de este módulo.
+        restrictFileMenu();
+        // M123-12, punto 9: los submenús por paso de la ruta.
+        groupPlannerMenu();
         onMounted(() => {
             if (this.model && this.data?.construction_sheet_kind === "sale") {
                 writeCurrentParameters(this.model, this.data?.construction_parameter_current);

@@ -56,19 +56,23 @@ pasos:
       pasar la orden.
 
 novedades:
+- version: '20261207.2'
+  fecha: 07/12/2026
+  cambios:
+    - "M123-13: parámetro por compañía «Mostrar Confirmar solo con la venta aprobada» (apagado): prendido, «Confirmar» aparece recién con la solicitud aprobada. El bloqueo al confirmar no cambia."
 - version: '20261201.1'
   fecha: 01/12/2026
   cambios:
   - 'Gancho _sale_approval_check_request antes de crear la solicitud de aprobación (lo usa el planificador de obra para validar el código de obra).'
-  - version: '20261027.3'
-    fecha: 27/10/2026
-    cambios:
-      - "Ícono nuevo: el isotipo de ALTA."
-  - version: '20261013.2'
-    fecha: 13/10/2026
-    cambios:
-      - "Marcar «Sin aprobación (carga histórica)» en una orden ya creada actualiza su estado de aprobación."
-  - version: '20261013.1'
-    fecha: 13/10/2026
-    cambios:
-      - "Módulo nuevo: aprobación de órdenes de venta por producto con la app de Aprobaciones, botón «Solicitar aprobación», estado en la orden y marca de carga histórica (reemplaza la automatización manual de New Allcenter)."
+- version: '20261027.3'
+  fecha: 27/10/2026
+  cambios:
+    - "Ícono nuevo: el isotipo de ALTA."
+- version: '20261013.2'
+  fecha: 13/10/2026
+  cambios:
+    - "Marcar «Sin aprobación (carga histórica)» en una orden ya creada actualiza su estado de aprobación."
+- version: '20261013.1'
+  fecha: 13/10/2026
+  cambios:
+    - "Módulo nuevo: aprobación de órdenes de venta por producto con la app de Aprobaciones, botón «Solicitar aprobación», estado en la orden y marca de carga histórica (reemplaza la automatización manual de New Allcenter)."

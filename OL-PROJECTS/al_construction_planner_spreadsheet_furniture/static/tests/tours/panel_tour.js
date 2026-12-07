@@ -102,6 +102,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_panel", {
         },
         { trigger: ".o-sheet-list .o-sheet.active:contains('INICIO')" },
         ...openMenu,
+        { trigger: ".o-menu-item[data-name='construction_group_bring']", run: "click" },
         { trigger: ".o-menu-item[data-name='construction_furniture_import']", run: "click" },
         {
             content: "Subir el libro",

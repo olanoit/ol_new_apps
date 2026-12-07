@@ -17,12 +17,13 @@ fijas: ``STATE_CELL``, ``CONTROL_PLANNER_COL`` y ``CONTROL_ORIGIN_COL``.
 from odoo import models
 
 from .activity_matrix import (
-    FIRST_ROW, HEADER_ROW, MATRIX_ROWS, RATE_ROW, TOTAL_ROW, matrix_last_data,
+    FIRST_ROW, HEADER_ROW, MATRIX_ROWS, RATE_ROW, STAGE_ROW, TOTAL_ROW, matrix_last_data,
     matrix_total_col,
 )
 from .construction_sheet_parameter import PARAMETERS_SHEET, parameter_formula
 from .project_project import (
-    CALC_STYLE, DATA_STYLE, FIXED_LISTS, HEADER_STYLE, REFERENCE_SHEET, TITLE_STYLE, _col,
+    CALC_STYLE, DATA_STYLE, FIXED_LISTS, HEADER_STYLE, NO_BOARD_M2, REFERENCE_SHEET, TITLE_STYLE,
+    _col,
     column_of, full_column, sheet_ref,
 )
 
@@ -249,9 +250,10 @@ class ProjectProject(models.Model):
                  'IF(COUNTIFS(ERRORES!$A:$A,"ARBOL",ERRORES!$E:$E,"Error")=0,"","%s")'
                  % self.env._('ARBOL tiene errores (ERRORES)'))),
             (self.env._('Materiales y piezas'), self.env._('BOM y PIEZAS de cada módulo'), 'BOM',
-             'AND(COUNTA(%s)>1,COUNTIFS(%s,">0",%s,0)=0,%s=0)' % (
+             'AND(COUNTA(%s)>1,COUNTIFS(%s,">0",%s,0)=0,%s=0,COUNTIF(%s,"%s")=0)' % (
                  col('BOM', 'product_name'), in_site,
-                 rng('TIPOLOGIAS', '#Costo de materiales (calc.)'), no_stage),
+                 rng('TIPOLOGIAS', '#Costo de materiales (calc.)'), no_stage,
+                 col('PIEZAS', '#Planchas (calc.)'), NO_BOARD_M2),
              False, join(
                  'IF(COUNTA(%s)>1,"","%s")' % (col('BOM', 'product_name'),
                                                self.env._('BOM está vacía')),
@@ -259,7 +261,10 @@ class ProjectProject(models.Model):
                        '%s=0' % rng('TIPOLOGIAS', '#Costo de materiales (calc.)'),
                        suffix=self.env._(' sin materiales')),
                  'IF({n}=0,"",{n}&"{t}")'.format(
-                     n=no_stage, t=self.env._(' líneas de BOM sin etapa')))),
+                     n=no_stage, t=self.env._(' líneas de BOM sin etapa')),
+                 'IF(COUNTIF({c},"{w}")=0,"",COUNTIF({c},"{w}")&"{t}")'.format(
+                     c=col('PIEZAS', '#Planchas (calc.)'), w=NO_BOARD_M2,
+                     t=self.env._(' piezas con tablero sin m² útiles')))),
             (self.env._('Actividades a hitos'), self.env._('Contratas, contrato y precios'), 'TARIFAS',
              'AND(COUNTA(%s)>1,%s,COUNTA(%s)>1,COUNTIFS(%s,">0",%s,0)=0)' % (
                  col('TARIFAS', 'activity'), rates_ok,
@@ -331,8 +336,10 @@ class ProjectProject(models.Model):
             (self.env._('Piezas'), '=SUMPRODUCT(%s,%s)' % (in_site, tip('#Piezas (calc.)')),
              self.env._('PIEZAS por ambiente')),
             (self.env._('Costo de materiales estimado (costo del maestro)'),
-             '=SUM(%s)' % col('BOM', '#Costo en la obra (calc.)'),
-             self.env._('BOM × costo del producto en el maestro; el plan lleva el costo decidido')),
+             '=SUM(%s)+SUM(%s)' % (col('BOM', '#Costo en la obra (calc.)'),
+                                   col('PIEZAS', '#Costo en la obra (calc.)')),
+             self.env._('BOM y tableros de PIEZAS × costo del maestro; el plan lleva el costo '
+                        'decidido')),
             (self.env._('Contratas'), contracts, self.env._('Matriz de actividades × TARIFAS')),
             (self.env._('Venta antes de descuento'),
              '=SUMPRODUCT(%s,%s)' % (in_site, tip('#Precio (calc.)')),
@@ -505,8 +512,8 @@ class ProjectProject(models.Model):
             (self.env._('Nombre'), '=IF(%s="","",IFERROR(XLOOKUP(%s,%s,%s),"%s"))' % (
                 typology, typology, col('TIPOLOGIAS', 'code'), col('TIPOLOGIAS', 'name'),
                 self.env._('No está en TIPOLOGIAS'))),
-            (self.env._('Familia'), '=%s' % tip('family')),
-            (self.env._('Variante de'), '=%s' % tip('variant_of')),
+            (self.env._('Familia'), '=%s&""' % tip('family')),
+            (self.env._('Variante de'), '=%s&""' % tip('variant_of')),
             (self.env._('En la obra'), '=%s' % tip('#En la obra (calc.)')),
             (self.env._('Pisos'), '=IF(%s="","",IFERROR(TEXTJOIN(", ",TRUE,UNIQUE(FILTER(%s,%s=%s'
                                   '))),""))' % (typology, col('ARBOL', '#Piso (calc.)'),
@@ -525,8 +532,9 @@ class ProjectProject(models.Model):
             # de la tipología, y el margen sobre él.
             (self.env._('Precio neto por ambiente'),
              '=IF(IFERROR(VALUE(B19),0)=0,"",B19*IFERROR(VALUE(%s),1))' % tip('#Factor (calc.)')),
-            (self.env._('Margen por unidad (sobre el precio neto)'),
-             '=IF(IFERROR(VALUE(B20),0)=0,"",B20-B17)'),
+            # M123-06: el margen sobre el costo total (FICHA › Costo por sub etapa).
+            (self.env._('Margen por unidad (sobre el costo total)'),
+             '=IF(IFERROR(VALUE(B20),0)=0,"",B20-IFERROR(VALUE({card_total}),B17))'),
         ]
         formats = {}
         for row, (label, formula) in enumerate(lines, start=5):
@@ -551,15 +559,62 @@ class ProjectProject(models.Model):
             '=AND(ISNUMBER(B23),B23>0,ISNUMBER(B15),ABS(B15-B23)>%s*MAX(B15,B23))'
             % parameter_formula('tolerancia_ml_venta')), AMBER_FILL)]
 
-        # Costo por sub etapa.
-        cells['D4'] = self.env._('Costo por sub etapa (una unidad)')
-        styles['D4'] = TITLE_STYLE
+        # Costo por sub etapa. M123-06, punto 2: materiales, mano de obra
+        # (matriz × tarifa) y los tableros de PIEZAS, con el total y el margen.
+        cells['D3'] = self.env._('Costo por sub etapa (una unidad)')
+        styles['D3'] = TITLE_STYLE
+        for letter, text in zip('DEFG', (self.env._('Sub etapa'), self.env._('Materiales'),
+                                         self.env._('Mano de obra'), self.env._('Total'))):
+            cells['%s4' % letter] = text
+            styles['%s4' % letter] = HEADER_STYLE
+        matrix_tabs = self._construction_matrix_tabs()
+
+        def labor(row):
+            parts = []
+            for tab in matrix_tabs:
+                sheet = sheet_ref(tab['name'])
+                last_data = matrix_last_data(tab)
+                last = FIRST_ROW + MATRIX_ROWS - 1
+                parts.append(
+                    'IFERROR(SUMPRODUCT(({s}!$B${st}:${d}${st}=$D{r})*{s}!$B${rt}:${d}${rt}*'
+                    'XLOOKUP({t},{s}!$A${f}:$A${l},{s}!$B${f}:${d}${l})),0)'.format(
+                        s=sheet, st=STAGE_ROW, rt=RATE_ROW, d=last_data, r=row, t=typology,
+                        f=FIRST_ROW, l=last))
+            return '+'.join(parts) or '0'
+
+        row = 5
         for row, label in enumerate(stage_labels, start=5):
             cells['D%s' % row] = label
             cells['E%s' % row] = '=IF(%s="","",SUMIFS(%s,%s,%s,%s,D%s))' % (
                 typology, col('BOM', '#Costo de la línea (calc.)'), col('BOM', 'typology'),
-                typology, col('BOM', 'stage'), row)
-            formats['E%s' % row] = '#,##0.00'
+                typology, col('BOM', '#Etapa usada (calc.)'), row)
+            cells['F%s' % row] = '=IF(%s="","",%s)' % (typology, labor(row))
+            cells['G%s' % row] = '=IF(%s="","",E%s+F%s)' % (typology, row, row)
+        boards = row + 1
+        cells['D%s' % boards] = self.env._('Tableros (PIEZAS)')
+        cells['E%s' % boards] = '=IF(%s="","",SUMIFS(%s,%s,%s))' % (
+            typology, col('PIEZAS', '#Costo de tableros (calc.)'), col('PIEZAS', 'typology'),
+            typology)
+        cells['G%s' % boards] = '=IF(%s="","",E%s)' % (typology, boards)
+        total = boards + 1
+        cells['D%s' % total] = self.env._('Costo total por unidad')
+        styles['D%s' % total] = HEADER_STYLE
+        for letter in 'EFG':
+            cells['%s%s' % (letter, total)] = '=IF(%s="","",SUM(%s5:%s%s))' % (
+                typology, letter, letter, boards)
+            styles['%s%s' % (letter, total)] = CALC_STYLE
+        margin = total + 1
+        cells['D%s' % margin] = self.env._('Margen sobre el costo total')
+        styles['D%s' % margin] = HEADER_STYLE
+        cells['E%s' % margin] = '=IF(IFERROR(VALUE(B20),0)=0,"",B20-G%s)' % total
+        cells['F%s' % margin] = '=IF(IFERROR(VALUE(B20),0)=0,"",(B20-G%s)/B20)' % total
+        formats['F%s' % margin] = '0.0%'
+        for item in range(5, margin + 1):
+            for letter in ('EG' if item != margin else 'E'):
+                formats['%s%s' % (letter, item)] = '#,##0.00'
+            if item <= total:
+                formats['F%s' % item] = '#,##0.00'
+        cells['B21'] = cells['B21'].replace('{card_total}', 'G%s' % total)
 
         # Módulos: ancho de OT frente al de las piezas (base, tapa o techo).
         top = 25
@@ -729,7 +784,9 @@ class ProjectProject(models.Model):
             'name': PROGRAM_SHEET, 'colNumber': PROGRAM_WEEKS + 4,
             'rowNumber': last_floor + 10, 'cells': cells, 'styles': styles, 'formats': formats,
             'conditionalFormats': conditional + program_marks, 'dataValidationRules': rules, 'cols': cols,
-            'panes': {'xSplit': 2, 'ySplit': first - 1},
+            # M123-11, punto 2: la hoja inmoviliza filas solo desde arriba; con la
+            # columna de pisos basta (los datos de arriba no quitan la vista).
+            'panes': {'xSplit': 1, 'ySplit': 0},
         }
         # M119-01: presupuesto de mano de obra y metas por semana por sub etapa.
         return self._construction_program_budget(
@@ -759,8 +816,10 @@ class ProjectProject(models.Model):
         cells[CONTROL_RESULT_CELL] = (
             '=IF(M4=0,"{pending}",IF(AND(M4=M3,COUNTIF(K{f}:K{l},"{m}")=M3),"{m}","{mm}"))'
         ).format(f=first, l=last, m=MATCH, mm=MISMATCH,
-                 pending=self.env._('Sin datos del planificador: menú › Actualizar CONTROL'))
-        cells['C3'] = self.env._(
+                 pending=self.env._('Envíe la hoja al planificador para comparar'))
+        # M123-12, punto 10: la explicación va en su propia fila, sin pisar el
+        # resultado.
+        cells['A2'] = self.env._(
             'Coincide: muebles y módulos iguales y ML con 0.5 % de diferencia o menos.')
         cells['A4'] = self.env._('Actualizado')
         styles['A4'] = HEADER_STYLE

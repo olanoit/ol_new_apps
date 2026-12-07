@@ -215,7 +215,7 @@ módulo | versión | licencia | resumen
 [al_l10n_pe_edi_service](OL-INVOICING/al_l10n_pe_edi_service/) | 20.0.1.0.0 | OPL-1 | Firma, envío y consulta de comprobantes que no son facturas (retención, percepción, liquidación de compra y sus reversiones) con el operador electrónico de la compañía.
 [al_l10n_pe_invoice](OL-INVOICING/al_l10n_pe_invoice/) | 20261128.30 | OPL-1 | Presentación del comprobante electrónico: QR SUNAT, monto en letras, detalle tributario, detracción, cuotas de crédito, firmas y reportes propios A4 y ticket 80mm.
 [al_ose_factory_hka](OL-INVOICING/al_ose_factory_hka/) | 20261027.5 | OPL-1 | The Factory HKA como Operador de Servicios Electrónicos: facturas, boletas, notas, bajas, comprobantes de retención (CRE) y su reversión, con funciones que se activan en Ajustes.
-[al_sale_approval](OL-INVOICING/al_sale_approval/) | 20261201.1 | OPL-1 | Las ventas de productos marcados no se confirman sin una solicitud aprobada en Aprobaciones.
+[al_sale_approval](OL-INVOICING/al_sale_approval/) | 20261207.2 | OPL-1 | Las ventas de productos marcados no se confirman sin una solicitud aprobada en Aprobaciones.
 [al_website_sale_pe](OL-INVOICING/al_website_sale_pe/) | 20261027.2 | OPL-1 | Checkout de la tienda en línea para Perú: el cliente elige boleta o factura, su RUC o DNI se consulta en SUNAT/RENIEC y llena el nombre y la dirección.
 
 ### OL-PAYROLL
@@ -280,8 +280,8 @@ módulo | versión | licencia | resumen
 [al_construction_planner_purchase](OL-PROJECTS/al_construction_planner_purchase/) | 20261128.34 | LGPL-3 | Compra masiva, requerimiento de obra, abastecimiento de la obra, precios de compra, crear producto y material extra.
 [al_construction_planner_sale](OL-PROJECTS/al_construction_planner_sale/) | 20261202.11 | LGPL-3 | Calendario e ingresos, contratos de obra con hitos, entrega semanal, valorización, cobranza y cronograma valorizado.
 [al_construction_planner_sale_furniture](OL-PROJECTS/al_construction_planner_sale_furniture/) | 20261104.4 | LGPL-3 | Partidas del contrato por familia de la tipología (cocinas, closets…).
-[al_construction_planner_spreadsheet](OL-PROJECTS/al_construction_planner_spreadsheet/) | 20261207.5 | LGPL-3 | Presupuesto, APU y plan de la obra en una hoja de cálculo de Documentos, con las hojas del libro de carga, validación, «Enviar al planificador» y versiones.
-[al_construction_planner_spreadsheet_furniture](OL-PROJECTS/al_construction_planner_spreadsheet_furniture/) | 20261207.27 | LGPL-3 | Maestro de mobiliario (tipologías, muebles, módulos, piezas, BOM) en la hoja de trabajo de la obra, con «Enviar al planificador» al importador del maestro y ETO.
+[al_construction_planner_spreadsheet](OL-PROJECTS/al_construction_planner_spreadsheet/) | 20261207.6 | LGPL-3 | Presupuesto, APU y plan de la obra en una hoja de cálculo de Documentos, con las hojas del libro de carga, validación, «Enviar al planificador» y versiones.
+[al_construction_planner_spreadsheet_furniture](OL-PROJECTS/al_construction_planner_spreadsheet_furniture/) | 20261207.28 | LGPL-3 | Maestro de mobiliario (tipologías, muebles, módulos, piezas, BOM) en la hoja de trabajo de la obra, con «Enviar al planificador» al importador del maestro y ETO.
 [al_construction_planner_subcontract](OL-PROJECTS/al_construction_planner_subcontract/) | 20261127.29 | LGPL-3 | Asignar contrata con su OC de servicio, avance por driver, liquidación semanal y portal de la contrata.
 [al_construction_planner_subcontract_purchase](OL-PROJECTS/al_construction_planner_subcontract_purchase/) | 20261027.4 | LGPL-3 | Descuento a la contrata del material extra en su liquidación semanal.
 [al_construction_planner_subcontract_sale](OL-PROJECTS/al_construction_planner_subcontract_sale/) | 20261112.4 | LGPL-3 | Adicionales de la contrata desde el cambio de obra y margen de compra por partida.

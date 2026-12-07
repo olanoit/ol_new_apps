@@ -30,6 +30,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_sheet_menu", 
             trigger: ".o-topbar-menu:contains('Planificación de obra')",
             run: "click",
         },
+        { trigger: ".o-menu-item[data-name='construction_group_bring']", run: "click" },
         {
             content: "Sin las opciones del presupuesto",
             trigger: ".o-menu-item[data-name='construction_furniture_template']",
@@ -39,6 +40,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_sheet_menu", 
                 }
             },
         },
+        { trigger: ".o-menu-item[data-name='construction_group_check']", run: "click" },
         {
             content: "Validar",
             trigger: ".o-menu-item[data-name='construction_furniture_validate']",
