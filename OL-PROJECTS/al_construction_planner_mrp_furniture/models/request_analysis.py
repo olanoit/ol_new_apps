@@ -139,6 +139,18 @@ class ConstructionManufacturingRequest(models.Model):
         ambientes de un nivel. Lo real de un nivel solo existe si el despiece
         calza mueble a mueble."""
         self._check_screen()
+        result = self._versus(space_ids)
+        if not result['see_amounts']:
+            for row in result['rows']:
+                for key in AMOUNT_KEYS:
+                    row.pop(key, None)
+            for key in ('plan_amount', 'real_amount', 'pct'):
+                result.pop(key)
+        return result
+
+    def _versus(self, space_ids=None):
+        """El versus con importes, sin controles (también lo usa el tablero,
+        M127-06)."""
         see_amounts = can_see_amounts(self.env)
         request = self.sudo()
         origin, origin_text = request._real_origin()
@@ -203,12 +215,6 @@ class ConstructionManufacturingRequest(models.Model):
             'pct': (real_amount - plan_amount) / plan_amount * 100 if plan_amount else 0.0,
             'currency': request.currency_id.symbol,
         }
-        if not see_amounts:
-            for row in rows:
-                for key in AMOUNT_KEYS:
-                    row.pop(key, None)
-            for key in ('plan_amount', 'real_amount', 'pct'):
-                result.pop(key)
         return result
 
     def _match_text(self, spaces, matched):

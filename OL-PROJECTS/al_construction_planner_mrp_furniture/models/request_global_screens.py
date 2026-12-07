@@ -16,6 +16,7 @@ from odoo.addons.al_construction_planner.models.common import plural_label
 from .global_order_config import MODULE, PLANT_MANAGER_GROUP
 
 REQUESTS_MENU = 'al_construction_planner_mrp.menu_mrp_manufacturing_requests'
+PLANNER_REQUESTS_MENU = 'al_construction_planner_mrp.menu_planner_manufacturing_requests'
 #: Paquete 1.27, M127-08: se ocultan sin «Fabricación en bloque».
 BLOCK_MENUS = tuple(MODULE + '.' + name for name in (
     'menu_stock_prepare_material', 'menu_mrp_material_families', 'menu_mrp_request_cut',
@@ -794,6 +795,15 @@ class IrUiMenu(models.Model):
             for menu_id in hidden:
                 menus.pop(menu_id, None)
             return menus
+        if self.env.company.construction_block_board:
+            # Paquete 1.27, M127-06: en Planificación de obra, el tablero por etapa.
+            board = IMD._xmlid_to_res_id(MODULE + '.action_construction_request_board',
+                                         raise_if_not_found=False)
+            menu_id = IMD._xmlid_to_res_id(PLANNER_REQUESTS_MENU, raise_if_not_found=False)
+            if board and menu_id in menus:
+                menus[menu_id].update({'actionID': board,
+                                       'actionModel': 'ir.actions.act_window',
+                                       'actionPath': False})
         # sudo: un usuario no lee las acciones de cliente; solo se toma su id y su ruta.
         action_sudo = self.env.ref(MODULE + '.action_construction_request_home').sudo()
         targets = [IMD._xmlid_to_res_id(REQUESTS_MENU, raise_if_not_found=False)]

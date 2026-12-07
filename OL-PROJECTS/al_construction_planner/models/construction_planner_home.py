@@ -96,7 +96,15 @@ class ConstructionPlannerHome(models.AbstractModel):
                                   format_date(self.env, end, date_format='dd/MM/yy'))
             if start and end else '',
             'indicators': self._work_indicators(project, plan),
+            'bands': self._work_bands(project, plan),
         }
+
+    @api.model
+    def _work_bands(self, project, plan):
+        """Franjas de la obra en el Inicio que aportan los puentes (paquete
+        1.27, M127-06): [{key, label, chips, text, tone (green, amber, red),
+        action}]. El núcleo no aporta ninguna."""
+        return []
 
     @api.model
     def _work_indicators(self, project, plan):

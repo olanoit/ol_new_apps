@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261207.5'
+  fecha: 07/12/2026
+  cambios:
+    - "Paquete 1.27, M127-06: el Inicio muestra las franjas que aportan los puentes debajo de cada obra (gancho `_work_bands`)."
 - version: '20261207.4'
   fecha: 07/12/2026
   cambios:
