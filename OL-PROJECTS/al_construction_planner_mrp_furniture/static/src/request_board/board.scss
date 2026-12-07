@@ -11,10 +11,20 @@
     .o_kanban_record {
         min-width: 0;
     }
+    // «Obra · Piso» en dos líneas como máximo: el piso no se pierde.
     .o_cr_title {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
         overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        min-width: 0;
+    }
+    .o_kanban_header .o_column_title .text-truncate {
+        white-space: normal;
+        line-height: 1.2;
+    }
+    .o_cr_subtitle {
+        white-space: normal !important;
     }
     .o_cr_figures .o_cr_real {
         font-size: 1.15rem !important;

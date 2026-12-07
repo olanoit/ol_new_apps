@@ -234,8 +234,9 @@ aprobación con el motor Aprobaciones (`_construction_global_excess_pending`).
 - **Inicio**: gancho nuevo del núcleo `construction.planner.home._work_bands`
   (franjas de la obra que aportan los puentes; el núcleo no aporta ninguna).
   El puente agrega «Producción»: chips por etapa, «Sin desvíos» (verde),
-  «N requerimiento(s) +X % sobre el plan (se informó)» (ámbar) o «… por aprobar
-  desvío» (rojo), y «Ver» con el tablero filtrado por la obra. Sin «Ve
+  «N requerimiento(s) +X % sobre el plan (se informó)» (ámbar), «… sobre el
+  plan» (ámbar, desvío sin aviso: aprobado antes del paso de análisis) o «… por
+  aprobar desvío» (rojo), y «Ver» con el tablero filtrado por la obra. Sin «Ve
   montos», «N material(es) sobre la tolerancia».
 
 ## 3. Alternativas descartadas

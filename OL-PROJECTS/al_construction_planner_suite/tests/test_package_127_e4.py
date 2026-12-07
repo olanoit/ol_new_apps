@@ -147,6 +147,19 @@ class TestPackage127Board(Package127Board):
         menus = self.env['ir.ui.menu'].with_user(self.manager).load_web_menus(False)
         self.assertNotEqual(menus[menu.id]['actionID'], self.env.ref(BOARD).id)
 
+    def test_home_band_over_without_notice(self):
+        """Sobre la tolerancia sin aviso (aprobado antes del paso de análisis):
+        ámbar, sin «(se informó)»."""
+        self.as_manager.action_manual_start()
+        self.as_manager.action_material_set(self._line(self.board).id, 8)
+        self.as_manager.action_manual_finish()
+        self.request.sudo().write({'analysis_state': 'approved', 'analysis_alert': False})
+        Home = self.env['construction.planner.home'].with_user(self.project_head)
+        band = next(b for b in Home._work_bands(self.site, self.plan_126)
+                    if b['key'] == 'production')
+        self.assertEqual(band['tone'], 'amber')
+        self.assertTrue(band['text'].endswith('sobre el plan'), band['text'])
+
     def test_home_band(self):
         Home = self.env['construction.planner.home'].with_user(self.project_head)
         band = next(b for b in Home._work_bands(self.site, self.plan_126)
