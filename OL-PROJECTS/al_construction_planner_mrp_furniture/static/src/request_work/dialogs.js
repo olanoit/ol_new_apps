@@ -43,7 +43,7 @@ class RequestDialog extends Component {
 }
 
 export class CutDialog extends RequestDialog {
-    static template = "al_construction_planner_mrp.CutDialog";
+    static template = "al_construction_planner_mrp_furniture.CutDialog";
     dataMethod = "get_cut_dialog_data";
     confirmMethod = "action_request_cut";
     get args() {
@@ -52,7 +52,7 @@ export class CutDialog extends RequestDialog {
 }
 
 export class AssemblyDialog extends RequestDialog {
-    static template = "al_construction_planner_mrp.AssemblyDialog";
+    static template = "al_construction_planner_mrp_furniture.AssemblyDialog";
     dataMethod = "get_assembly_dialog_data";
     confirmMethod = "action_request_assembly";
     get args() {
@@ -70,7 +70,7 @@ export class AssemblyDialog extends RequestDialog {
 }
 
 export class ConfirmCancelCut extends Component {
-    static template = "al_construction_planner_mrp.ConfirmCancelCut";
+    static template = "al_construction_planner_mrp_furniture.ConfirmCancelCut";
     static components = { Dialog };
     static props = { requestId: Number, onDone: Function, close: Function };
     setup() {

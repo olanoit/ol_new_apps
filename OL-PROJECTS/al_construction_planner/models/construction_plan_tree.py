@@ -5,7 +5,9 @@ ancestros almacenados de las líneas (floor/apartment/space/module_task_id),
 sin recorrer el árbol en Python."""
 from odoo import api, models
 
-from .common import DRIVER_TYPES, LEVELS, RESOURCE_TYPES, UNIT_STATES, can_see_amounts, mask_amounts
+from .common import (
+    DRIVER_TYPES, LEVELS, RESOURCE_TYPES, UNIT_STATES, can_see_amounts, mask_amounts, plural_label,
+)
 
 # Campo de la línea del plan que agrupa por cada nivel (el nodo incluido).
 LINE_FIELD = {
@@ -80,6 +82,9 @@ class ConstructionResourcePlan(models.Model):
             domain.append(('resource_type', 'in', filters['resource_types']))
         if filters.get('unit_states'):
             domain.append(('module_task_id.construction_unit_state', 'in', filters['unit_states']))
+        if filters.get('space_types'):
+            # Paquete 1.27, M127-07: lo de los ambientes de los tipos elegidos.
+            domain.append(('task_id', 'in', self._tree_typed_tasks(filters['space_types']).ids))
         partners = filters.get('partner_ids') or []
         if partners:
             ids = [p for p in partners if p]
@@ -93,7 +98,63 @@ class ConstructionResourcePlan(models.Model):
         domain = [('project_id', '=', self.project_id.id), ('construction_level', '=', 'module')]
         if (filters or {}).get('unit_states'):
             domain.append(('construction_unit_state', 'in', filters['unit_states']))
+        if (filters or {}).get('space_types'):
+            domain.append(('id', 'in', self._tree_typed_tasks(filters['space_types']).ids))
         return domain
+
+    # ------------------------------------------------------------------
+    # Tipo de ambiente (paquete 1.27, M127-07)
+    # ------------------------------------------------------------------
+    def _tree_typed_levels(self):
+        """Los niveles de la obra que tienen tipo: {tarea: (clave, nombre)}.
+        El tipo lo responde la vertical (``_construction_space_types``); en
+        una vertical sin tipos queda vacío y el filtro no aparece."""
+        self.ensure_one()
+        spaces = self.env['project.task'].search([
+            ('project_id', '=', self.project_id.id), ('construction_level', '=', 'space')])
+        types = spaces._construction_space_types()
+        return {task: types[task.id] for task in spaces if task.id in types}
+
+    def _tree_typed_spaces(self, space_types):
+        self.ensure_one()
+        keys = set(space_types or [])
+        return self.env['project.task'].browse(
+            [task.id for task, (key, _label) in self._tree_typed_levels().items()
+             if key in keys])
+
+    def _tree_typed_tasks(self, space_types):
+        """Los ambientes de los tipos elegidos y lo que cuelga de ellos."""
+        spaces = self._tree_typed_spaces(space_types)
+        if not spaces:
+            return self.env['project.task']
+        return self.env['project.task'].search([('id', 'child_of', spaces.ids)])
+
+    def get_selection_spaces(self, keys, filters=None):
+        """Con el filtro de tipo, lo que reciben las acciones del árbol: los
+        ambientes de esos tipos dentro de lo marcado (M127-07, punto 3). Sin
+        el filtro, la selección no cambia (los demás filtros no la tocan)."""
+        self.ensure_one()
+        self.check_access('read')
+        space_types = (filters or {}).get('space_types')
+        if not space_types:
+            return False
+        spaces = self._tree_typed_spaces(space_types)
+        tasks = self._tree_selection_tasks(keys)
+        if tasks is not None:
+            spaces &= tasks
+        return spaces.ids
+
+    def _tree_type_label(self, keys, space_types):
+        """«Piso 2 · Cocinas» para el resumen de la selección."""
+        self.ensure_one()
+        labels = []
+        for _task, (key, label) in self._tree_typed_levels().items():
+            if key in space_types and label not in labels:
+                labels.append(label)
+        names = [task.name for task in self.env['project.task'].browse(
+            [int(k) for k in keys if str(k).isdigit()]).exists()]
+        return ' · '.join(filter(None, [', '.join(names),
+                                        ', '.join(plural_label(label) for label in labels)]))
 
     # ------------------------------------------------------------------
     # Avance valorizado
@@ -429,6 +490,8 @@ class ConstructionResourcePlan(models.Model):
             line_domain, ['resource_type'], ['amount_planned:sum', 'qty_planned:sum']))
         module_domain = self._tree_module_domain(filters)
         space_domain = [('project_id', '=', self.project_id.id), ('construction_has_apu', '=', True)]
+        if (filters or {}).get('space_types'):
+            space_domain.append(('id', 'in', self._tree_typed_tasks(filters['space_types']).ids))
         if tasks is not None:
             module_domain.append(('id', 'in', tasks.ids))
             space_domain.append(('id', 'in', tasks.ids))
@@ -448,6 +511,8 @@ class ConstructionResourcePlan(models.Model):
             'ml': round(ml, 2),
         })
 
+        if (filters or {}).get('space_types'):
+            totals['type_label'] = self._tree_type_label(keys, filters['space_types'])
         totals['progress'] = self._progress_ratio(self._progress_amounts(line_domain), False)
         totals.update(self._selection_resources(line_domain))
         return mask_amounts(self.env, totals)
@@ -640,7 +705,23 @@ class ConstructionResourcePlan(models.Model):
             'show_amounts': can_see_amounts(self.env),
             'show_typology': bool(self.env['construction.typology'].search_count(
                 [('project_id', '=', project.id)], limit=1)),
+            # Paquete 1.27, M127-07: el bloque «Tipo de ambiente» de Filtros,
+            # solo si la vertical responde tipos.
+            'space_types': self._tree_space_type_options(),
+            'space_type_title': self._tree_space_type_title(),
         }
+
+    def _tree_space_type_options(self):
+        options = []
+        for _task, (key, label) in sorted(self._tree_typed_levels().items(),
+                                          key=lambda item: item[1][1]):
+            if [key, label] not in options:
+                options.append([key, label])
+        return options
+
+    def _tree_space_type_title(self):
+        noun = self.env['project.task']._construction_space_type_noun()
+        return self.env._('Tipo de %s', noun) if noun else self.env._('Tipo')
 
     def get_tree_partners(self):
         """Contratas y proveedores asignados en el plan (filtro del árbol)."""

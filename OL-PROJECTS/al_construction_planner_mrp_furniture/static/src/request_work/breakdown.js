@@ -12,7 +12,7 @@ import { REQUEST, RwStepper, formatQty, wholeSheets } from "./common";
 const ORDER = { none: 0, review: 1, suggested: 2, confirmed: 3 };
 
 export class BreakdownDialog extends Component {
-    static template = "al_construction_planner_mrp.BreakdownDialog";
+    static template = "al_construction_planner_mrp_furniture.BreakdownDialog";
     static components = { Dialog };
     static props = { requestId: Number, title: String, onDone: Function, close: Function };
 
@@ -163,7 +163,7 @@ export class BreakdownDialog extends Component {
 }
 
 export class ComplementDialog extends Component {
-    static template = "al_construction_planner_mrp.ComplementDialog";
+    static template = "al_construction_planner_mrp_furniture.ComplementDialog";
     static components = { Dialog, RwStepper };
     static props = {
         requestId: Number, onDone: Function, close: Function,

@@ -2,6 +2,7 @@
 """Datos de las pantallas del paquete 1.26: inicio, vista de trabajo, ventanas
 de pedido y preparación del almacén. Todo en palabras: sin códigos de orden,
 de producto ni de ubicación."""
+import copy
 import re
 from collections import defaultdict
 
@@ -10,7 +11,17 @@ from odoo.exceptions import AccessError, UserError
 from odoo.fields import Domain
 from odoo.tools.misc import format_date, formatLang
 
-from .global_order_config import PLANT_MANAGER_GROUP
+from odoo.addons.al_construction_planner.models.common import plural_label
+
+from .global_order_config import MODULE, PLANT_MANAGER_GROUP
+
+REQUESTS_MENU = 'al_construction_planner_mrp.menu_mrp_manufacturing_requests'
+#: Paquete 1.27, M127-08: se ocultan sin «Fabricación en bloque».
+BLOCK_MENUS = tuple(MODULE + '.' + name for name in (
+    'menu_stock_prepare_material', 'menu_mrp_material_families', 'menu_mrp_request_cut',
+    'menu_mrp_request_assembly', 'menu_stock_request_pieces', 'menu_stock_request_arrival',
+    'menu_stock_request_finished', 'menu_mrp_cut_cost', 'menu_mrp_breakdown_column',
+    'menu_mrp_breakdown_equivalence'))
 
 HOME_TAG = 'al_construction_request_home'
 WORK_TAG = 'al_construction_request_work'
@@ -208,7 +219,7 @@ class ConstructionManufacturingRequest(models.Model):
         can_edit = self._can_edit()
         data = {
             'id': self.id, 'header': self._header_data(), 'step': self._step(),
-            'tree': self._tree_data(), 'can_edit': can_edit,
+            'tree': self._tree_data(), 'tree_type': self._tree_data('type'), 'can_edit': can_edit,
             'can_cancel': bool(can_edit and self.global_cut_id
                                and self._stage_state('cut') == 'ordered'
                                and self._step() == 1),
@@ -249,8 +260,19 @@ class ConstructionManufacturingRequest(models.Model):
             'title': self._title(), 'meta': meta,
         }
 
-    def _tree_data(self):
-        """Nodos en orden, con su nivel visual: raíz, agrupadores y muebles."""
+    def _tree_data(self, view='apartment'):
+        """Nodos en orden, con su nivel visual (paquete 1.26; jerarquía del
+        paquete 1.27, M127-07).
+
+        * ``apartment`` (por defecto): Piso › Departamento › Tipo de ambiente
+          (singular con uno, plural con varios, «N modelos») › ambiente
+          («modelo CL-01 · corte y armado»). Los ductos y lo que no cuelga de
+          un departamento siguen como hoy, sin el nivel de tipo.
+        * ``type``: Piso › Tipo de ambiente («en 3 departamentos») › ambiente
+          con su departamento («Cocina · Dpto 201»).
+
+        El tipo es el de la vertical (``_construction_space_types``); sin
+        tipos, el árbol es el del 1.26."""
         request = self.sudo()
         spaces = request.space_task_ids
         floors = spaces.construction_floor_task_id
@@ -278,15 +300,61 @@ class ConstructionManufacturingRequest(models.Model):
         pieces = {space.id: int(qty) for space, qty in self.env['construction.breakdown.piece']
                   .sudo()._read_group([('request_id', '=', self.id)], ['task_id'], ['qty:sum'])}
         states = {unit.task_id.id: unit.state for unit in request.unit_ids}
+        root_name = self._floors_label(floors) or root_task.name or self._site_label()
         nodes = [{
             'key': 'root', 'task_id': False, 'parent': False, 'level': 1, 'kind': 'floor',
-            'name': self._floors_label(floors) or root_task.name or self._site_label(),
-            'sub': '', 'count': '%s %s' % (count, self._noun(count)), 'space': False,
-            'spaces': spaces.ids,
+            'name': root_name, 'sub': '', 'count': '%s %s' % (count, self._noun(count)),
+            'space': False, 'spaces': spaces.ids,
         }]
         by_key = {'root': nodes[0]}
-        for space in spaces.sorted(lambda s: [(n.sequence, n.name or '') for n in ancestors[s]]
-                                   + [(s.sequence, s.name or '')]):
+        ordered = spaces.sorted(lambda s: [(n.sequence, n.name or '') for n in ancestors[s]]
+                                + [(s.sequence, s.name or '')])
+
+        def space_node(space, parent, level, name, group):
+            typology = space.construction_typology_id
+            work = self.env._('corte y armado') if space in assembly else self.env._('solo corte')
+            code = typology.code or typology.name
+            model = self.env._('modelo %s', code) if code and space.id in types else code
+            return {
+                'key': str(space.id), 'task_id': space.id, 'parent': parent, 'level': level,
+                'kind': types.get(space.id, (False, ''))[0] or 'space',
+                'name': name, 'space': True, 'spaces': [space.id], 'count': '',
+                'sub': ' · '.join(filter(None, [model, work])),
+                'assembly': space in assembly,
+                'measured': self._measured_label(space),
+                'pieces': pieces.get(space.id, 0), 'state': states.get(space.id, False),
+                'group': group,
+            }
+
+        def type_name(label, amount):
+            return label if amount == 1 else plural_label(label)
+
+        if view == 'type' and types:
+            groups = {}
+            for space in ordered:
+                key, label = types.get(space.id, ('space', self.env._('Otros')))
+                groups.setdefault(key, (label, []))[1].append(space)
+            for key, (label, members) in groups.items():
+                apartments = {m.construction_apartment_task_id for m in members} - {
+                    self.env['project.task']}
+                node_key = 'type:%s' % key
+                nodes.append({
+                    'key': node_key, 'task_id': False, 'parent': 'root', 'level': 2,
+                    'kind': key, 'name': type_name(label, len(members)), 'space': False,
+                    'virtual': True, 'spaces': [m.id for m in members],
+                    'count': str(len(members)),
+                    'sub': self.env._('en %s departamentos', len(apartments))
+                    if len(apartments) > 1 else '',
+                    'title': self.env._('%(type)s de todo el %(floor)s',
+                                        type=plural_label(label), floor=root_name),
+                })
+                for space in members:
+                    apartment = space.construction_apartment_task_id
+                    name = ' · '.join(filter(None, [space.name, apartment.name]))
+                    nodes.append(space_node(space, node_key, 3, name, ''))
+            return nodes
+
+        for space in ordered:
             parent = 'root'
             for offset, node in enumerate(ancestors[space][depth:]):
                 key = str(node.id)
@@ -299,20 +367,46 @@ class ConstructionManufacturingRequest(models.Model):
                 by_key[key]['spaces'].append(space.id)
                 by_key[key]['count'] = str(len(by_key[key]['spaces']))
                 parent = key
-            typology = space.construction_typology_id
-            work = self.env._('corte y armado') if space in assembly else self.env._('solo corte')
-            nodes.append({
-                'key': str(space.id), 'task_id': space.id, 'parent': parent,
-                'level': by_key[parent]['level'] + 1, 'kind': types.get(
-                    space.id, (False, ''))[0] or 'space',
-                'name': space.name, 'space': True, 'spaces': [space.id], 'count': '',
-                'sub': ' · '.join(filter(None, [typology.code or typology.name, work])),
-                'assembly': space in assembly,
-                'measured': self._measured_label(space),
-                'pieces': pieces.get(space.id, 0), 'state': states.get(space.id, False),
-                'group': by_key[parent]['name'] if parent != 'root' else '',
-            })
-        return nodes
+            group = by_key[parent]['name'] if parent != 'root' else ''
+            kind, label = types.get(space.id, (False, ''))
+            # M127-07: dentro del departamento, los ambientes del mismo tipo
+            # van juntos. Los ductos ya son su propio grupo.
+            if kind and kind != 'duct' and parent != 'root' \
+                    and space.parent_id.construction_level == 'apartment':
+                key = 'type:%s:%s' % (parent, kind)
+                if key not in by_key:
+                    by_key[key] = {
+                        'key': key, 'task_id': False, 'parent': parent,
+                        'level': by_key[parent]['level'] + 1, 'kind': kind, 'label': label,
+                        'space': False, 'virtual': True, 'spaces': [], 'count': '',
+                        'name': label, 'sub': ''}
+                    nodes.append(by_key[key])
+                group_node = by_key[key]
+                group_node['spaces'].append(space.id)
+                amount = len(group_node['spaces'])
+                group_node.update(
+                    name=type_name(label, amount), count=str(amount),
+                    sub=self.env._('%s modelos', amount) if amount > 1 else
+                    self.env._('1 modelo'),
+                    title=' · '.join([type_name(label, amount), group]))
+                parent = key
+            nodes.append(space_node(space, parent, by_key[parent]['level'] + 1, space.name,
+                                    group))
+        # La lista se dibuja en orden: cada nodo seguido de sus hijos, en el
+        # orden en que aparecieron (un departamento con «Cocina, Closet 1, Baño,
+        # Closet 2» muestra los dos closets juntos).
+        children = defaultdict(list)
+        for node in nodes[1:]:
+            children[node['parent']].append(node)
+        result = []
+
+        def walk(node):
+            result.append(node)
+            for child in children[node['key']]:
+                walk(child)
+
+        walk(nodes[0])
+        return result
 
     def _product_data(self, product, family):
         template = product.product_tmpl_id
@@ -663,7 +757,7 @@ class StockPicking(models.Model):
             request._schedule('material_short', managers, note=' · '.join(names))
         request._schedule('start_cut', managers)
         # El aviso lo cierra su paso, aunque sea de otra persona.
-        self.sudo().activity_feedback(['al_construction_planner_mrp.mail_activity_prepare_material'])
+        self.sudo().activity_feedback(['al_construction_planner_mrp_furniture.mail_activity_prepare_material'])
         if names:
             request._notify_keeper('cut')
         request._log_event(self.env._('Entregó el material para corte.'))
@@ -681,16 +775,33 @@ class IrUiMenu(models.Model):
 
     @api.model
     def load_web_menus(self, debug):
-        """Manufactura abre en los requerimientos para el jefe de planta."""
+        """Paquete 1.27, M127-08: los menús de la fabricación en bloque se ven
+        solo en la compañía que la tiene prendida. Prendida, «Requerimientos de
+        fabricación» abre el inicio de los requerimientos y Manufactura abre en
+        él para el jefe de planta. Se resuelve aquí y no en ``load_menus`` (en
+        caché por usuario, no por compañía)."""
         menus = super().load_web_menus(debug)
-        if self.env.company.construction_global_order \
-                and self.env.user.has_group(PLANT_MANAGER_GROUP):
-            root = self.env.ref('mrp.menu_mrp_root', raise_if_not_found=False)
-            # sudo: un usuario no lee las acciones de cliente; solo se toma su id y su ruta.
-            action_sudo = self.env.ref(
-                'al_construction_planner_mrp.action_construction_request_home').sudo()
-            if root and root.id in menus:
-                menus[root.id].update({
+        IMD = self.env['ir.model.data']
+        if not self.env.company.construction_global_order:
+            hidden = {IMD._xmlid_to_res_id(xmlid, raise_if_not_found=False)
+                      for xmlid in BLOCK_MENUS} & set(menus)
+            if not hidden:
+                return menus
+            menus = copy.deepcopy(menus)
+            for entry in menus.values():
+                if entry.get('children'):
+                    entry['children'] = [c for c in entry['children'] if c not in hidden]
+            for menu_id in hidden:
+                menus.pop(menu_id, None)
+            return menus
+        # sudo: un usuario no lee las acciones de cliente; solo se toma su id y su ruta.
+        action_sudo = self.env.ref(MODULE + '.action_construction_request_home').sudo()
+        targets = [IMD._xmlid_to_res_id(REQUESTS_MENU, raise_if_not_found=False)]
+        if self.env.user.has_group(PLANT_MANAGER_GROUP):
+            targets.append(IMD._xmlid_to_res_id('mrp.menu_mrp_root', raise_if_not_found=False))
+        for menu_id in targets:
+            if menu_id in menus:
+                menus[menu_id].update({
                     'actionID': action_sudo.id, 'actionModel': 'ir.actions.client',
                     'actionPath': action_sudo.path})
         return menus

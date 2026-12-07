@@ -35,7 +35,7 @@ export function wholeSheets(qty) {
 }
 
 export class RwSteps extends Component {
-    static template = "al_construction_planner_mrp.RwSteps";
+    static template = "al_construction_planner_mrp_furniture.RwSteps";
     static props = { step: Number };
     setup() {
         this.steps = STEPS;
@@ -43,7 +43,7 @@ export class RwSteps extends Component {
 }
 
 export class RwStepper extends Component {
-    static template = "al_construction_planner_mrp.RwStepper";
+    static template = "al_construction_planner_mrp_furniture.RwStepper";
     static props = {
         value: Number, decimals: Number, label: String, onChange: Function,
         max: { type: Number, optional: true },

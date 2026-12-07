@@ -16,7 +16,7 @@
                     <button class="btn btn-sm btn-secondary dropdown-toggle" data-bs-toggle="dropdown"
                             aria-expanded="false">
                         <i class="fa fa-filter me-1"/>Filtros
-                        <t t-set="nf" t-value="state.filters.stages.length + state.filters.resource_types.length + state.filters.unit_states.length + (state.filters.partner ? 1 : 0)"/>
+                        <t t-set="nf" t-value="state.filters.stages.length + state.filters.resource_types.length + state.filters.unit_states.length + state.filters.space_types.length + (state.filters.partner ? 1 : 0)"/>
                         <span t-if="nf" class="badge text-bg-primary ms-1" t-esc="nf"/>
                     </button>
                     <div class="dropdown-menu p-2 o_cp_filters">
@@ -39,6 +39,16 @@
                                        t-on-change="() => this.toggleFilter('resource_types', opt[0])"/>
                                 <span t-esc="opt[1]"/>
                             </label>
+                        </t>
+                        <t t-if="state.terms.space_types and state.terms.space_types.length">
+                            <div class="fw-bold small text-muted mt-2 o_cp_space_types" t-esc="state.terms.space_type_title"/>
+                            <t t-foreach="state.terms.space_types" t-as="opt" t-key="opt[0]">
+                                <label class="dropdown-item d-flex gap-2" t-att-data-type="opt[0]">
+                                    <input type="checkbox" t-att-checked="state.filters.space_types.includes(opt[0])"
+                                           t-on-change="() => this.toggleFilter('space_types', opt[0])"/>
+                                    <span t-esc="opt[1]"/>
+                                </label>
+                            </t>
                         </t>
                         <div class="fw-bold small text-muted mt-2">Estado del módulo</div>
                         <t t-foreach="state.options.unit_states" t-as="opt" t-key="opt[0]">
@@ -78,6 +88,7 @@
                  class="o_cp_selbar d-flex flex-wrap align-items-center gap-3 px-3 py-2 border-bottom">
                 <span class="fw-bold o_cp_summary">
                     Selección:
+                    <t t-if="state.summary.type_label"><span class="o_cp_summary_type" t-esc="state.summary.type_label"/> · </t>
                     <t t-if="state.terms.has_modules"><span class="o_cp_summary_modules" t-esc="state.summary.modules"/>&#160;<t t-esc="state.terms.details.toLowerCase()"/> · </t>
                     <span t-esc="state.summary.spaces"/> <t t-esc="state.terms.spaces.toLowerCase()"/> ·
                     <t t-if="state.terms.show_ml"><span t-esc="fmt(state.summary.ml)"/> ML · </t>

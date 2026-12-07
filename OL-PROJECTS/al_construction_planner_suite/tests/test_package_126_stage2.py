@@ -36,7 +36,7 @@ class Package126Flow(TestPackage126Stage1):
         cls.assembler = cls.worker.copy({
             'login': 'm126_armado', 'name': 'Supervisor de armado (test)',
             'group_ids': [Command.set([cls.env.ref(
-                'al_construction_planner_mrp.group_assembly_supervisor').id])]})
+                'al_construction_planner_mrp_furniture.group_assembly_supervisor').id])]})
         for code, warehouse in (('production', cls.wh_cut), ('assembly', cls.wh_asm)):
             stage = cls.env['construction.stage']._by_code([code]).with_company(cls.company)
             stage.production_workcenter_id = cls.env['mrp.workcenter'].create(
@@ -583,13 +583,13 @@ class TestPackage126Flow(Package126Flow):
         self.assertIn('bulto 1 de 2', [label['package'] for label in labels])
         Report = self.env['ir.actions.report']
         html = Report._render_qweb_html(
-            'al_construction_planner_mrp.report_package_label', self.request.unit_ids.ids)[0]
+            'al_construction_planner_mrp_furniture.report_package_label', self.request.unit_ids.ids)[0]
         self.assertIn(b'bulto 2 de 2', html)
         html = Report._render_qweb_html(
-            'al_construction_planner_mrp.report_contract_sheet', self.request.contract_ids.ids)[0]
+            'al_construction_planner_mrp_furniture.report_contract_sheet', self.request.contract_ids.ids)[0]
         self.assertIn('Contrata A (test)'.encode(), html)
         html = Report._render_qweb_html(
-            'al_construction_planner_mrp.report_prepare_list', self._delivery().ids)[0]
+            'al_construction_planner_mrp_furniture.report_prepare_list', self._delivery().ids)[0]
         self.assertNotIn(b'V110-MEL', html)
 
     def test_piece_costing(self):

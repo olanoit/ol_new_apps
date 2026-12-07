@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_approvals_mrp.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.12 — 07/12/2026
+
+- M127-08: el exceso de la orden de corte global y de la complementaria se reconoce por un gancho del puente, sin leer campos del paquete 1.26.
+
 ## 20261027.9 — 16/11/2026
 
 - Seguridad: el estado, el porcentaje y el «aprobado por» del exceso de la orden de fabricación los escribe el sistema; antes, escritos a mano, la orden empezaba sin la aprobación.

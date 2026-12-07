@@ -1,0 +1,37 @@
+titulo: 'Planificación de obra: fabricación en bloque (mobiliario)'
+subtitulo: Requerimientos de fabricación de mobiliario pedidos en bloque, con una sola
+  orden de corte, material por etapa, despiece, piezas y costo por mueble.
+categoria: Construcción · Proyectos
+etiquetas:
+- Fabricación en bloque
+- Orden de corte global
+- Despiece
+- Tipo de ambiente
+destacados:
+- icono: ▦
+  titulo: Un pedido, una orden de corte
+  texto: Un piso, un tipo de ambiente o una selección del plan se corta con una sola
+    orden y se arma por mueble.
+- icono: ⚙
+  titulo: Material por etapa
+  texto: El material de corte y de armado sale del plan y se pide por etapa.
+- icono: ⇪
+  titulo: Despiece y piezas
+  texto: El despiece entra por Excel y cada mueble lleva sus piezas y su costo.
+- icono: ☰
+  titulo: Ver por tipo de ambiente
+  texto: Piso › Departamento › Tipo de ambiente › modelo, o todas las cocinas del piso
+    juntas.
+configuracion:
+- 'Instale **Planificación de obra: fabricación en bloque (mobiliario)**.'
+- Prenda **Fabricación en bloque** en **Ajustes ▸ Manufactura ▸ Órdenes del plan de obra**
+  y elija sus opciones, o aplique el perfil **Mobiliario**, que la prende.
+requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mrp`) y la
+  vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
+  Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
+novedades:
+- version: '20261207.1'
+  fecha: 07/12/2026
+  cambios:
+    - "Módulo nuevo (paquete 1.27, M127-08): recibe del puente de Fabricación la orden de corte global, el despiece, las piezas y el costo por mueble del paquete 1.26. Interruptor «Fabricación en bloque» por compañía con «Analizar y aprobar antes del corte» y «Tablero por etapa en Planificación de obra»; apagado, sus menús no aparecen y Manufactura trabaja como el estándar. El perfil «Mobiliario» lo prende."
+    - "M127-07: la vista de trabajo agrupa los ambientes del mismo tipo dentro del departamento («Closets · 2 modelos»), con «Ver por» › «Tipo de ambiente» («Cocinas · en 3 departamentos»); el requerimiento pedido con filtro de tipo se titula «… · Piso 2 · Cocinas»."

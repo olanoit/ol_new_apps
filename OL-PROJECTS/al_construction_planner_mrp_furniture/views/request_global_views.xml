@@ -30,17 +30,17 @@
     <record id="construction_manufacturing_request_view_form_global" model="ir.ui.view">
         <field name="name">construction.manufacturing.request.form.global</field>
         <field name="model">construction.manufacturing.request</field>
-        <field name="inherit_id" ref="construction_manufacturing_request_view_form"/>
+        <field name="inherit_id" ref="al_construction_planner_mrp.construction_manufacturing_request_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//header/button[@name='action_cancel']" position="before">
                 <button name="action_open_work" type="object" string="Vista de trabajo"
                         class="btn-primary" invisible="not is_global or state == 'cancel'"/>
                 <field name="has_incident" invisible="1"/>
-                <button name="action_open_complement" type="object" string="Pedir reposición" invisible="not has_incident" groups="al_construction_planner_mrp.group_plant_manager"/>
-                <button name="action_open_cut" type="object" string="Corte" invisible="not global_cut_id" groups="al_construction_planner_mrp.group_plant_manager"/>
+                <button name="action_open_complement" type="object" string="Pedir reposición" invisible="not has_incident" groups="al_construction_planner_mrp_furniture.group_plant_manager"/>
+                <button name="action_open_cut" type="object" string="Corte" invisible="not global_cut_id" groups="al_construction_planner_mrp_furniture.group_plant_manager"/>
                 <button name="action_open_pieces" type="object" string="Piezas cortadas" invisible="not global_cut_id" groups="stock.group_stock_user"/>
                 <button name="action_open_arrival" type="object" string="Llegada de piezas" invisible="not global_cut_id" groups="stock.group_stock_user"/>
-                <button name="action_open_assembly" type="object" string="Armado" invisible="not global_cut_id" groups="al_construction_planner_mrp.group_plant_manager,al_construction_planner_mrp.group_assembly_supervisor"/>
+                <button name="action_open_assembly" type="object" string="Armado" invisible="not global_cut_id" groups="al_construction_planner_mrp_furniture.group_plant_manager,al_construction_planner_mrp_furniture.group_assembly_supervisor"/>
                 <button name="action_open_finished" type="object" string="Terminados" invisible="not global_cut_id" groups="stock.group_stock_user"/>
             </xpath>
             <field name="picking_type_id" position="after">
@@ -123,13 +123,15 @@
     <record id="res_config_settings_view_form_global_order" model="ir.ui.view">
         <field name="name">res.config.settings.form.global.order</field>
         <field name="model">res.config.settings</field>
-        <field name="inherit_id" ref="res_config_settings_view_form_whole_sheet"/>
+        <field name="inherit_id" ref="al_construction_planner_mrp.res_config_settings_view_form_whole_sheet"/>
         <field name="arch" type="xml">
             <xpath expr="//block[@name='construction_production_date_block']" position="inside">
                 <setting id="construction_global_order" company_dependent="1"
-                         help="El material de cada requerimiento nuevo se pide por etapa, en un solo bloque, con una sola orden de corte y una entrega. Los requerimientos ya creados no cambian.">
+                         help="Los requerimientos de fabricación de mobiliario se piden en bloque (un piso, un tipo de ambiente o una selección del plan), se analizan contra el plan y se producen por etapa con una sola orden de corte. Apagado, Manufactura trabaja como el estándar.">
                     <field name="construction_global_order"/>
                     <div class="content-group mt-2" invisible="not construction_global_order">
+                        <div class="row"><label for="construction_block_analysis" class="col-lg-5 o_light_label"/><field name="construction_block_analysis"/></div>
+                        <div class="row"><label for="construction_block_board" class="col-lg-5 o_light_label"/><field name="construction_block_board"/></div>
                         <div class="row"><label for="construction_urgent_picking_type_id" class="col-lg-5 o_light_label"/><field name="construction_urgent_picking_type_id"/></div>
                         <div class="row"><label for="construction_use_breakdown" class="col-lg-5 o_light_label"/><field name="construction_use_breakdown"/></div>
                         <div invisible="not construction_use_breakdown">
@@ -194,7 +196,7 @@
     <record id="project_project_view_form_production" model="ir.ui.view">
         <field name="name">project.project.form.production</field>
         <field name="model">project.project</field>
-        <field name="inherit_id" ref="project_project_view_form_mrp_request"/>
+        <field name="inherit_id" ref="al_construction_planner_mrp.project_project_view_form_mrp_request"/>
         <field name="arch" type="xml">
             <xpath expr="//button[@name='action_view_construction_mrp_requests']" position="after">
                 <button name="action_construction_open_production" type="object" icon="fa-cogs" class="btn-secondary" string="Producción" invisible="not construction_mrp_request_count" groups="al_construction_planner.group_planner_user"/>
@@ -212,20 +214,20 @@
         <field name="name">Etiquetas de bulto</field>
         <field name="model">construction.manufacturing.request.unit</field>
         <field name="report_type">qweb-pdf</field>
-        <field name="report_name">al_construction_planner_mrp.report_package_label</field>
+        <field name="report_name">al_construction_planner_mrp_furniture.report_package_label</field>
         <field name="paperformat_id" ref="paperformat_package_label"/>
     </record>
     <record id="action_report_contract_sheet" model="ir.actions.report">
         <field name="name">Hoja de la contrata</field>
         <field name="model">construction.manufacturing.request.contract</field>
         <field name="report_type">qweb-pdf</field>
-        <field name="report_name">al_construction_planner_mrp.report_contract_sheet</field>
+        <field name="report_name">al_construction_planner_mrp_furniture.report_contract_sheet</field>
     </record>
     <record id="action_report_prepare_list" model="ir.actions.report">
         <field name="name">Lista de preparación</field>
         <field name="model">stock.picking</field>
         <field name="report_type">qweb-pdf</field>
-        <field name="report_name">al_construction_planner_mrp.report_prepare_list</field>
+        <field name="report_name">al_construction_planner_mrp_furniture.report_prepare_list</field>
     </record>
     <template id="report_package_label">
         <t t-call="web.basic_layout">

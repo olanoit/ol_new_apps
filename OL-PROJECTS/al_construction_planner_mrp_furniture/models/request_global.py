@@ -16,7 +16,7 @@ from odoo.addons.al_construction_planner.models.common import EXCEED_CHECKED, PL
 from .global_order_config import PLANT_MANAGER_GROUP
 from .request_global_production import REQUEST_CONFIRM
 
-ACTIVITY = 'al_construction_planner_mrp.mail_activity_%s'
+ACTIVITY = 'al_construction_planner_mrp_furniture.mail_activity_%s'
 PROJECT_HEAD = 'al_construction_planner.group_planner_project_head'
 
 

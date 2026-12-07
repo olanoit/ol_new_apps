@@ -30,7 +30,7 @@ export class ConstructionPlanTree extends Component {
             plans: [],
             planId: false,
             options: { stages: [], stage_tree: [], resource_types: [], unit_states: [], levels: {} },
-            filters: { stages: [], resource_types: [], unit_states: [], partner: "" },
+            filters: { stages: [], resource_types: [], unit_states: [], space_types: [], partner: "" },
             measure: "amount",
             partners: [],
             nodes: {},
@@ -92,6 +92,7 @@ export class ConstructionPlanTree extends Component {
             stages: f.stages,
             resource_types: f.resource_types,
             unit_states: f.unit_states,
+            space_types: f.space_types,
         };
         if (f.partner === "none") {
             filters.partner_ids = [0];
@@ -104,6 +105,8 @@ export class ConstructionPlanTree extends Component {
     async loadPlan(planId) {
         this.state.planId = planId;
         this.state.selected = {};
+        // Los tipos de ambiente son los de la obra del plan.
+        this.state.filters.space_types = [];
         this.state.summary = null;
         this.state.expanded = { [ROOT_KEY]: true };
         [this.state.partners, this.state.terms] = await Promise.all([
@@ -224,7 +227,16 @@ export class ConstructionPlanTree extends Component {
     }
 
     async runAction(xmlid) {
-        const keys = this.selectionKeys;
+        let keys = this.selectionKeys;
+        const spaceTypes = this.state.filters.space_types;
+        if (spaceTypes.length) {
+            // Paquete 1.27, M127-07: con el filtro de tipo, las acciones
+            // reciben solo los ambientes de esos tipos dentro de lo marcado.
+            const spaces = await this.orm.call(PLAN, "get_selection_spaces", [
+                [this.state.planId], keys, this.serverFilters,
+            ]);
+            keys = spaces.map(String);
+        }
         await this.action.doAction(xmlid, {
             additionalContext: {
                 active_model: PLAN,
@@ -235,6 +247,7 @@ export class ConstructionPlanTree extends Component {
                     .filter((key) => key !== ROOT_KEY)
                     .map((key) => parseInt(key)),
                 construction_selection_project: keys.includes(ROOT_KEY),
+                construction_selection_space_types: spaceTypes,
             },
             // Sin devolver la promesa: si el asistente abre otra pantalla
             // (p. ej. el requerimiento de fabricación), el árbol ya no existe,

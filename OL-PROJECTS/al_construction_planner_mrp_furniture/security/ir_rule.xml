@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 1.26. -->
+    <record id="construction_mrp_request_material_company_rule" model="ir.rule">
+        <field name="name">Material del requerimiento: multicompañía</field>
+        <field name="model_id" ref="model_construction_manufacturing_request_material"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="construction_mrp_request_contract_company_rule" model="ir.rule">
+        <field name="name">Armado por contrata: multicompañía</field>
+        <field name="model_id" ref="model_construction_manufacturing_request_contract"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="construction_manufacturing_request_unit_company_rule" model="ir.rule">
+        <field name="name">Mueble del requerimiento: multicompañía</field>
+        <field name="model_id" ref="model_construction_manufacturing_request_unit"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="construction_manufacturing_request_event_company_rule" model="ir.rule">
+        <field name="name">Evento del requerimiento: multicompañía</field>
+        <field name="model_id" ref="model_construction_manufacturing_request_event"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="construction_breakdown_piece_company_rule" model="ir.rule">
+        <field name="name">Pieza del despiece: multicompañía</field>
+        <field name="model_id" ref="model_construction_breakdown_piece"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="construction_breakdown_equivalence_company_rule" model="ir.rule">
+        <field name="name">Equivalencia de material: multicompañía</field>
+        <field name="model_id" ref="model_construction_breakdown_equivalence"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="construction_breakdown_assignment_company_rule" model="ir.rule">
+        <field name="name">Mueble del archivo: multicompañía</field>
+        <field name="model_id" ref="model_construction_breakdown_assignment"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>
