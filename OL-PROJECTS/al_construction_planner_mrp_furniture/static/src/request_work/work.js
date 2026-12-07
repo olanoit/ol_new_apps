@@ -7,14 +7,16 @@ import { KeepLast } from "@web/core/utils/concurrency";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
 import { browser } from "@web/core/browser/browser";
+import { user } from "@web/core/user";
 import { BreakdownDialog, ComplementDialog } from "./breakdown";
-import { AssemblyDialog, ConfirmCancelCut, CutDialog } from "./dialogs";
+import { AnalysisDialog, AssemblyDialog, ConfirmCancelCut, CutDialog } from "./dialogs";
 import {
     REQUEST, RwStepper, RwSteps, formatQty, nodeIcon, parseQty, wholeSheets,
 } from "./common";
 
 const SHOWN = 8;
 const VIEW_BY_KEY = "al_construction_request_view_by";
+const MEASURE_KEY = "al_construction_request_measure";
 const STATES = {
     todo: _t("por pedir"), ordered: _t("pedido"), delivered: _t("entregado"), partial: _t("parcial"),
 };
@@ -42,6 +44,9 @@ export class RequestWork extends Component {
             tab: "material", pieces: null, morePieces: false, progress: false,
             // M127-07: «Ver por» se recuerda mientras dura la sesión.
             viewBy: browser.sessionStorage.getItem(VIEW_BY_KEY) || "apartment",
+            // M127-02: «Soles · Cantidad» se recuerda por usuario.
+            versus: null, totals: null,
+            measure: browser.localStorage.getItem(`${MEASURE_KEY}_${user.userId}`) || "amount",
         });
         this.complement = action.params?.complement || false;
         onWillStart(() => this.load());
@@ -59,6 +64,12 @@ export class RequestWork extends Component {
             this.state.progress = true;
         }
         this.loaded = true;
+        if (this.analysis.active && !this.versusOpened) {
+            // En análisis se abre en el versus (pantalla 20).
+            this.versusOpened = true;
+            this.state.tab = "versus";
+        }
+        await this.loadVersus();
         if (this.complement) {
             this.complement = false;
             this.openComplement();
@@ -77,7 +88,8 @@ export class RequestWork extends Component {
                 text: [what, this.state.data.stages[key].warehouse,
                     key === "cut" && this.breakdown.use ? (this.breakdown.loaded
                         ? _t("despiece cargado") : _t("despiece por cargar")) : "",
-                    STATES[this.state.data.stages[key].state]].filter(Boolean).join(" · "),
+                    key === "cut" && this.analysis.active ? _t("en análisis")
+                        : STATES[this.state.data.stages[key].state]].filter(Boolean).join(" · "),
             }));
     }
     get stage() {
@@ -145,6 +157,7 @@ export class RequestWork extends Component {
         this.resetQuick();
         this.state.morePieces = false;
         this.loadPieces();
+        this.loadVersus();
     }
     // ------------------------------------------------------------------
     // Piezas (M126-13) y avance (M126-11)
@@ -161,6 +174,77 @@ export class RequestWork extends Component {
     async setTab(tab) {
         this.state.tab = tab;
         await this.loadPieces();
+        await this.loadVersus();
+    }
+
+    // ------------------------------------------------------------------
+    // Paquete 1.27 · análisis (M127-01) y versus (M127-02)
+    // ------------------------------------------------------------------
+    get analysis() {
+        return this.state.data.analysis || {};
+    }
+    get analyzing() {
+        return this.analysis.active && this.state.stage === "cut";
+    }
+    get analysisLabel() {
+        return this.analysis.state === "pending" ? _t("Por aprobar desvío") : this.analysis.button;
+    }
+    get hasVersus() {
+        return this.state.stage === "cut" && !this.loadMode;
+    }
+    get showVersus() {
+        return this.hasVersus && this.state.tab === "versus";
+    }
+    get measure() {
+        return this.state.versus && this.state.versus.see_amounts ? this.state.measure : "qty";
+    }
+    setMeasure(measure) {
+        this.state.measure = measure;
+        browser.localStorage.setItem(`${MEASURE_KEY}_${user.userId}`, measure);
+    }
+    async loadVersus() {
+        // El pie en análisis lleva el total del requerimiento; el panel, el nivel.
+        this.state.totals = this.analyzing && (!this.state.totals || !this.isRoot || !this.showVersus)
+            ? await this.orm.call(REQUEST, "get_versus", [this.requestId, false]) : this.state.totals;
+        if (!this.showVersus) {
+            this.state.versus = null;
+            return;
+        }
+        const spaces = this.isRoot ? false : this.node.spaces;
+        this.state.versus = await this.keepLast.add(
+            this.orm.call(REQUEST, "get_versus", [this.requestId, spaces]));
+        if (this.isRoot) {
+            this.state.totals = this.state.versus;
+        }
+    }
+    money(value, sign = false) {
+        const text = formatQty(Math.abs(value || 0), 2);
+        const prefix = sign && value > 0 ? "+" : sign && value < 0 ? "−" : "";
+        return `${prefix}${(this.state.versus || this.state.totals)?.currency || ""} ${text}`.trim();
+    }
+    pctText(value) {
+        const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+        return `${sign}${formatQty(Math.abs(value || 0), 1)} %`;
+    }
+    vsValue(row, key, sign = false) {
+        if (this.measure === "amount") {
+            return this.money(row[`${key}_amount`], sign);
+        }
+        const value = row[key];
+        const prefix = sign && value > 0 ? "+" : sign && value < 0 ? "−" : "";
+        return `${prefix}${formatQty(Math.abs(value), row.decimals ?? 2)} ${row.unit}`;
+    }
+    openAnalysis() {
+        this.dialog.add(AnalysisDialog, { requestId: this.requestId, onDone: () => this.load() });
+    }
+    async reopen() {
+        this.state.menu = false;
+        await this.orm.call(REQUEST, "action_analysis_reopen", [this.requestId]);
+        await this.load();
+    }
+    async approveDeviation() {
+        await this.orm.call(REQUEST, "action_analysis_approve_deviation", [this.requestId]);
+        await this.load();
     }
     async loadPieces() {
         this.state.pieces = this.showPieces ? await this.keepLast.add(this.orm.call(
@@ -328,6 +412,16 @@ export class RequestWork extends Component {
         return sheets === 1 ? _t("sale 1 plancha") : _t("salen %s planchas", sheets);
     }
     get footer() {
+        if (this.analyzing && this.state.totals) {
+            // M127-01: en análisis, plan contra real del requerimiento.
+            const vs = this.state.totals;
+            if (vs.see_amounts) {
+                return [[_t("Plan"), this.money(vs.plan_amount)], [_t("Real"), this.money(vs.real_amount)],
+                    [_t("Desvío"), this.pctText(vs.pct), vs.over > 0]];
+            }
+            return [[_t("Materiales"), String(vs.rows.length)],
+                [_t("Sobre la tolerancia"), String(vs.over), vs.over > 0]];
+        }
         const lines = this.stage.lines;
         const sum = (kind, value) => lines.filter((l) => l.kind === kind)
             .reduce((total, l) => total + value(l), 0);
@@ -369,6 +463,13 @@ export class RequestWork extends Component {
             ? _t("Pedir material para corte") : _t("Pedir material para armado");
     }
     get why() {
+        if (this.analyzing) {
+            return this.analysis.state === "pending"
+                ? _t("El desvío espera la aprobación de la jefatura") : this.analysis.notice;
+        }
+        if (this.state.stage === "cut" && this.analysis.approved && !this.stage.requested) {
+            return this.analysis.approved;
+        }
         if (this.stage.requested) {
             return _t("Ya se pidió");
         }

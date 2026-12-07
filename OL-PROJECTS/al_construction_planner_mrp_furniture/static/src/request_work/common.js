@@ -8,7 +8,7 @@ import { parseFloat as parseLocale } from "@web/views/fields/parsers";
 
 export const REQUEST = "construction.manufacturing.request";
 export const STEPS = [
-    _t("Pedir para corte"), _t("Entregar material"), _t("Cortar"),
+    _t("Analizar y aprobar"), _t("Pedir para corte"), _t("Entregar material"), _t("Cortar"),
     _t("Despachar piezas"), _t("Armar"), _t("En almacén"),
 ];
 const ICONS = {
@@ -34,11 +34,15 @@ export function wholeSheets(qty) {
     return Math.ceil(Math.round(qty * 1e4) / 1e4);
 }
 
+/** Paquete 1.27, M127-01: siete pasos; el primero es «Analizar y aprobar». */
 export class RwSteps extends Component {
     static template = "al_construction_planner_mrp_furniture.RwSteps";
-    static props = { step: Number };
+    static props = { step: Number, analysis: { type: Boolean, optional: true } };
     setup() {
         this.steps = STEPS;
+    }
+    get current() {
+        return this.props.analysis ? 0 : this.props.step + 1;
     }
 }
 

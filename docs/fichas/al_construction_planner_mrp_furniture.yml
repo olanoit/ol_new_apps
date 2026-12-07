@@ -30,6 +30,12 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261207.2'
+  fecha: 07/12/2026
+  cambios:
+    - "M127-01: paso «Analizar y aprobar» antes de pedir para corte: el requerimiento nace «En análisis», la barra tiene siete pasos y «Pedir material para corte» aparece al aprobar; «Volver a analizar» antes del pedido. Lo ya pedido queda «Aprobado»."
+    - "M127-02: segmento «Versus» con plan, real, diferencia y desvío por material, en soles o en cantidad (sin «Ve montos», solo cantidad), del requerimiento o de un nivel."
+    - "M127-05: el desvío se mide al aprobar con la política de la obra: «Solo alerta» aprueba y avisa a la jefatura (actividad y mensaje en la obra), «Aprobación adicional» pide aprobación y «Bloquear» no deja aprobar; todo queda en «Excesos autorizados» y el pedido para corte no lo vuelve a pedir."
 - version: '20261207.1'
   fecha: 07/12/2026
   cambios:

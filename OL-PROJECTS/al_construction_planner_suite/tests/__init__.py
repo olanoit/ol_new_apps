@@ -98,3 +98,4 @@ from . import test_package10_furniture_catalog
 from . import test_package11_sale_creates_site
 from . import test_package12_level_sale_line
 from . import test_package_127_e1
+from . import test_package_127_e2

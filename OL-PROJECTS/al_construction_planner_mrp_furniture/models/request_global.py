@@ -368,13 +368,16 @@ class ConstructionManufacturingRequest(models.Model):
                    'construction_exceed_checked': EXCEED_CHECKED}
         cut._construction_sync_allocations()
         exceeded = bool(cut._construction_get_excess())
-        if exceeded and cut.construction_plan_id._exceed_policy_for('production') == 'block':
+        # Paquete 1.27, M127-05: lo aprobado en el análisis no se vuelve a pedir.
+        preapproved = exceeded and request._cut_excess_preapproved()
+        if exceeded and not preapproved \
+                and cut.construction_plan_id._exceed_policy_for('production') == 'block':
             raise UserError(self.env._(
                 'El plan bloquea el exceso:\n%s',
                 cut._construction_excess_text(cut._construction_get_excess())))
         cut.with_context(**confirm).action_confirm()
         if exceeded:
-            cut.construction_exceed_state = 'exceeded'
+            cut.construction_exceed_state = 'approved' if preapproved else 'exceeded'
         request._confirm_assembly(assembly, date)
         assembly.move_raw_ids.filtered(
             lambda m: m.construction_supply_stage == 'pieces')._construction_release_supply()
@@ -389,6 +392,10 @@ class ConstructionManufacturingRequest(models.Model):
         self._log_event(self.env._('Pidió el material para corte, para el %s.',
                                    self._day_label(date)))
         return True
+
+    def _cut_excess_preapproved(self):
+        """Gancho: el exceso del corte ya se aprobó antes de pedirlo."""
+        return False
 
     def _needed_date(self):
         """La fecha de necesidad del plan: fin de la etapa de corte."""

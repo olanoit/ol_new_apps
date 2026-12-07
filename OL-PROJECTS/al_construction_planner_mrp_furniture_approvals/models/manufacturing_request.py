@@ -1,0 +1,89 @@
+# -*- coding: utf-8 -*-
+"""El desvío del análisis en la aplicación Aprobaciones (paquete 1.27,
+M127-05): la solicitud usa la ruta del documento «Orden de fabricación»."""
+from odoo import models
+from odoo.exceptions import UserError
+
+
+class ConstructionManufacturingRequest(models.Model):
+    _name = 'construction.manufacturing.request'
+    _inherit = ['construction.manufacturing.request', 'construction.approval.mixin']
+
+    _construction_approval_document_type = 'production'
+
+    def _analysis_submit_approval(self):
+        self.ensure_one()
+        if self.company_id.construction_approval_engine != 'approvals':
+            return super()._analysis_submit_approval()
+        self._construction_set_approval_engine()
+        # Sin ruta para las órdenes de fabricación no hay solicitud: aprueba la
+        # jefatura en la vista, como sin la aplicación.
+        try:
+            with self.env.cr.savepoint():
+                return bool(self._construction_submit_approval())
+        except UserError as error:
+            self._log_event(str(error))
+            return False
+
+    def _construction_approval_info(self):
+        self.ensure_one()
+        rows = self._analysis_excess()
+        if not rows:
+            return super()._construction_approval_info()
+        prices = self._plan_prices('cut')
+        lines, amount, plan_amount = [], 0.0, 0.0
+        for product, qty, plan in rows:
+            price = prices.get(product, product.standard_price)
+            diff = qty - plan
+            amount += diff * price
+            plan_amount += plan * price
+            lines.append({
+                'product_id': product.id, 'description': product.display_name,
+                'quantity': qty, 'product_uom_id': product.uom_id.id,
+                'construction_change_type': 'quantity' if plan else 'material',
+                'construction_qty_planned': plan, 'construction_qty_diff': min(qty, diff),
+                'construction_diff_pct': diff / plan * 100 if plan else 100.0,
+                'construction_amount_diff': diff * price,
+            })
+        percent = amount / plan_amount * 100 if plan_amount else 100.0
+        values = {'all': {'percent': percent, 'amount': amount}}
+        for change in ('material', 'quantity'):
+            own = [line for line in lines if line['construction_change_type'] == change]
+            if own:
+                values[change] = {
+                    'percent': 100.0 if change == 'material' else percent,
+                    'amount': sum(line['construction_amount_diff'] for line in own)}
+        return {'values': values, 'lines': lines, 'amount': amount, 'percent': percent,
+                'reason': self.analysis_comment or ''}
+
+    def _construction_awaiting_approval(self):
+        self.ensure_one()
+        return self.analysis_state == 'pending'
+
+    def _construction_approval_granted(self, request):
+        self.ensure_one()
+        if self.analysis_state != 'pending':
+            return
+        approver = request.approver_ids.filtered(lambda a: a.status == 'approved')[-1:].user_id
+        self.sudo()._analysis_set_approved(
+            approver or self.env.user, self.sudo()._analysis_excess(),
+            self.env._('Aprobado en %s.', request.name))
+
+    def _construction_approval_refused(self, request):
+        self.ensure_one()
+        if self.analysis_state != 'pending':
+            return
+        if request.request_status == 'refused':
+            body = self.env._('Desvío rechazado en %(request)s: %(reason)s', request=request.name,
+                              reason=request.construction_refuse_reason or self.env._('sin motivo'))
+        else:
+            body = self.env._('La solicitud %s se canceló.', request.name)
+        self.sudo().analysis_state = 'analysis'
+        self.message_post(body=body)
+
+    def _analysis_open_approval(self):
+        return self.construction_approval_id or super()._analysis_open_approval()
+
+    def _analysis_cancel_approval(self):
+        self._construction_cancel_open_approvals()
+        return super()._analysis_cancel_approval()

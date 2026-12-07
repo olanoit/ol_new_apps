@@ -32,6 +32,7 @@ LICENSE_EXCEPTIONS = {
     # Puentes del planificador (paquete 1.7, M17-07): extienden el núcleo.
     'al_construction_planner_mrp': 'LGPL-3',
     'al_construction_planner_mrp_furniture': 'LGPL-3',
+    'al_construction_planner_mrp_furniture_approvals': 'LGPL-3',
     'al_construction_planner_purchase': 'LGPL-3',
     'al_construction_planner_subcontract': 'LGPL-3',
     'al_construction_planner_subcontract_purchase': 'LGPL-3',
