@@ -50,6 +50,7 @@
                             <field name="product_id"/>
                             <field name="element"/>
                             <field name="pool_id"/>
+                            <field name="related_production_id" optional="show"/>
                             <field name="basis"/>
                             <field name="amount" sum="Total"/>
                             <field name="currency_id" column_invisible="True"/>

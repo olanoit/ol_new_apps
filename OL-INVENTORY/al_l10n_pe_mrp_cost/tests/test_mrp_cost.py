@@ -155,6 +155,52 @@ class TestMrpCost(AccountTestInvoicingCommon):
         self.assertAlmostEqual(overhead[first], 100.0)
         self.assertAlmostEqual(overhead[second], 300.0)
 
+    def test_overhead_follows_consumed_intermediate(self):
+        """El CIF de un intermedio ya consumido pasa a la orden que lo consumió."""
+        kit = self.env['product.product'].create({
+            'name': 'Juego de sala', 'is_storable': True, 'categ_id': self.categ.id,
+        })
+        kit_bom = self.env['mrp.bom'].create({
+            'product_tmpl_id': kit.product_tmpl_id.id,
+            'product_qty': 1.0,
+            'bom_line_ids': [Command.create({'product_id': self.table.id, 'product_qty': 2.0})],
+        })
+        tables = self._produce(qty=2.0)
+        mo_form = Form(self.env['mrp.production'])
+        mo_form.product_id = kit
+        mo_form.bom_id = kit_bom
+        mo_form.product_qty = 1.0
+        kit_production = mo_form.save()
+        kit_production.action_confirm()
+        kit_production.qty_producing = 1.0
+        kit_production.move_raw_ids.picked = True
+        kit_production.button_mark_done()
+        self._overhead(300.0, basis='quantity')
+        close = self._close()
+        net = {}
+        for line in close.line_ids:
+            net[line.production_id] = net.get(line.production_id, 0.0) + line.amount
+        # Reparto por cantidad: 200 a las 2 mesas y 100 al juego; las mesas se
+        # consumieron todas, así que sus 200 pasan al juego.
+        self.assertAlmostEqual(net[tables], 0.0, places=2)
+        self.assertAlmostEqual(net[kit_production], 300.0, places=2)
+        transfer = close.line_ids.filtered(lambda l: l.related_production_id == tables)
+        self.assertAlmostEqual(transfer.amount, 200.0, places=2)
+        self.assertAlmostEqual(close.amount_total, 300.0, places=2)
+        kit_finished = kit_production.move_finished_ids.filtered(lambda m: m.product_id == kit)
+        value_before = kit_finished.value
+        close.action_validate()
+        self.assertAlmostEqual(kit_finished.value, value_before + 300.0, places=2)
+
+    def test_overhead_stays_with_sold_part(self):
+        """Lo que sale sin pasar por otra orden del mes no traslada el cargo."""
+        production = self._produce(qty=2.0)
+        self._overhead(300.0, basis='quantity')
+        close = self._close()
+        self.assertFalse(close.line_ids.filtered('related_production_id'))
+        self.assertAlmostEqual(sum(close.line_ids.filtered(
+            lambda l: l.production_id == production).mapped('amount')), 300.0, places=2)
+
     def test_missing_rate_warns(self):
         self._produce()
         close = self._close()
