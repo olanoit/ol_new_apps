@@ -461,8 +461,9 @@ class DocumentsDocument(models.Model):
             'project_id': self.construction_project_id.id,
             'file': BinaryBytes(self._construction_furniture_workbook(sheets)),
             'filename': '%s.xlsx' % self.name,
-            # Los productos nuevos de la hoja (PRODUCTOS NUEVOS) se crean.
-            'create_missing_products': True,
+            # M123-03, punto 3: la casilla viene desmarcada; los productos de
+            # PRODUCTOS NUEVOS se crean igual.
+            'create_missing_products': False,
             # M113-11: al importar, guarda la versión enviada de la hoja.
             'spreadsheet_id': self.id if send else False,
             # M119-01: lo que el envío escribe en la obra al importar.
@@ -990,11 +991,94 @@ class DocumentsDocument(models.Model):
                     '%s: precio acordado distinto del redondeado.', used), 'warning'))
             if row.get('cost') not in (None, '', False):
                 cost_used = True
+        issues += self._construction_sale_value_issues(sheets, obra, by_key)
         order_sudo = self.sudo().construction_sale_order_id
         company = order_sudo.company_id or self.env.company
         issues += self.env['construction.sheet.parameter']._construction_issues(
             sheets.get(PARAMETERS_SHEET), 'sale', company,
             used=('factor_costo',) if cost_used else ())
+        return issues
+
+    def _construction_sale_value_issues(self, sheets, obra, by_key):
+        """M123-03, punto 1: datos de la hoja de venta que no se pueden usar,
+        un error por celda con lo que hay que escribir. Los valores llegan
+        evaluados: un número o una fecha escritos bien llegan como número."""
+        _ = self.env._
+        issues = []
+
+        def empty(value):
+            return value in (None, '', False)
+
+        def number(value):
+            if isinstance(value, bool):
+                return None
+            if isinstance(value, (int, float)):
+                return float(value)
+            try:
+                return float(str(value).strip().replace(',', '.'))
+            except (TypeError, ValueError):
+                return None
+
+        def check(sheet, row, column, value, minimum=None, maximum=None, what=None):
+            """Número (o fecha) en la celda; ``None`` si falla."""
+            if empty(value):
+                return None
+            amount = number(value)
+            if amount is None:
+                issues.append((sheet, row, column, what or _(
+                    '«%s» no es un número: escríbalo con cifras.', value), 'error'))
+                return None
+            if minimum is not None and amount < minimum:
+                issues.append((sheet, row, column, _(
+                    '%(value)s es menor que %(minimum)s: escriba un valor de %(minimum)s o más.',
+                    value=value, minimum=minimum), 'error'))
+            elif maximum is not None and amount > maximum:
+                issues.append((sheet, row, column, _(
+                    '%(value)s está fuera de 0 a %(maximum)s: escriba un porcentaje entre 0 y '
+                    '%(maximum)s.', value=value, maximum=maximum), 'error'))
+            return amount
+
+        # OBRA.
+        check(OBRA_SHEET, OBRA_ROW['Departamentos según el plano'], 'Valor',
+              obra.get('Departamentos según el plano'), minimum=0)
+        dates = {}
+        for name in ('Inicio', 'Fin'):
+            dates[name] = check(OBRA_SHEET, OBRA_ROW[name], 'Valor', obra.get(name), what=_(
+                '«%s» no es una fecha: escríbala como dd/mm/aaaa.', obra.get(name)))
+        if dates['Inicio'] is not None and dates['Fin'] is not None \
+                and dates['Fin'] < dates['Inicio']:
+            issues.append((OBRA_SHEET, OBRA_ROW['Fin'], 'Valor', _(
+                'El fin es anterior al inicio: escriba una fecha posterior.'), 'error'))
+        for name in ('Adelanto %', 'Fondo de garantía %'):
+            check(OBRA_SHEET, OBRA_ROW[name], 'Valor', obra.get(name), minimum=0, maximum=100)
+        check(OBRA_SHEET, OBRA_ROW['Descuento comercial'], 'Valor',
+              obra.get('Descuento comercial'), minimum=0)
+        # EDIFICIO: pisos, rango y dúplex.
+        headers = {key: header for key, header, *_rest in SALE_COLUMNS['EDIFICIO']}
+        for number_, row in by_key('EDIFICIO'):
+            if not row.get('typology'):
+                continue
+            first, last = row.get('floor_from'), row.get('floor_to')
+            if empty(first):
+                issues.append(('EDIFICIO', number_, headers['floor_from'], _(
+                    'La tipología %s no tiene pisos: escriba el piso desde.',
+                    row['typology']), 'error'))
+                continue
+            low, high = number(first), number(last)
+            if low is not None and high is not None and low > high:
+                issues.append(('EDIFICIO', number_, headers['floor_to'], _(
+                    'El piso hasta (%(to)s) es menor que el piso desde (%(from)s): escriba un '
+                    'piso igual o mayor.', to=last, **{'from': first}), 'error'))
+            check('EDIFICIO', number_, headers['duplex'], row.get('duplex'), minimum=0)
+        # Cantidades y precios.
+        for sheet, keys in (('ACABADOS', ('thickness',)),
+                            ('TARIFARIO', ('base_size', 'price')),
+                            ('PRECIOS', ('size', 'agreed', 'cost')),
+                            ('METRADO', ('detail', 'plan'))):
+            headers = {key: header for key, header, *_rest in SALE_COLUMNS[sheet]}
+            for number_, row in by_key(sheet):
+                for key in keys:
+                    check(sheet, number_, headers[key], row.get(key), minimum=0)
         return issues
 
     def action_construction_download_template(self):
@@ -1028,7 +1112,7 @@ class DocumentsDocument(models.Model):
         parts = project._construction_row_parts(layout, current + 2, rows + 1)
         result = {'rows': rows, 'sheets': {}, 'pivots': {}}
         for name, part in parts.items():
-            part['row_number'] = rows + 50
+            part['row_number'] = rows + 1  # M123-04, punto 4
             result['sheets'][name] = part
         result['sheets']['_LISTAS']['row_number'] = project._construction_helper_row(
             layout, 'BOM', 'prod', rows + 1) + 10

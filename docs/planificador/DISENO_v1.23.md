@@ -10,7 +10,7 @@ cambian.
 | Entrega | Requerimientos | Estado |
 |---|---|---|
 | 1 | M123-08, M123-01 y M123-02 | Desplegada en newallcenter_dev_1 y _2 (07-dic) |
-| 2 | M123-04, M123-03, M123-05 y M123-07 | Pendiente |
+| 2 | M123-04, M123-03, M123-05 y M123-07 | Desplegada en newallcenter_dev_1 y _2 (07-dic) |
 | 3 | M123-06 y M123-09 a M123-14 | Pendiente |
 
 ## 1. Entrega 1
@@ -79,7 +79,81 @@ cambian.
   Oficina Técnica: INICIO sin errores evaluado por la hoja, 25/10/2026 = 46 320 y
   01/02/2027 = 46 419, y la validación que vence al cambiar una celda.
 
-## 2. Diferencias frente al requerimiento
+## 2. Entrega 2
+
+### M123-04 · Capacidad de filas y pegado por bloques
+
+- Plugin común (`al_construction_planner_spreadsheet/static/src/paste_blocks.js`):
+  exporta `pasteHooks`, un gancho por hoja abierta (clave: los `getters` del
+  modelo). Sin gancho todo sigue igual; las hojas de construcción no lo
+  registran. Con gancho, el `ClipboardPlugin` de la hoja no comprueba los
+  paneles inmovilizados en el pegado que escribe el plugin (`patch` de su
+  `allowDispatch`), así que no aparece el error falso.
+- Mobiliario (`paste_rows.js`), registrado al abrir las dos hojas:
+  - si el bloque no cabe en las filas con fórmulas, la hoja de planificación
+    pregunta «El bloque tiene N filas y la pestaña admite M más. ¿Ampliar a X y
+    pegar?»; al aceptar guarda la versión «Antes de pegar N filas en BOM»,
+    amplía con `ensureCapacity` y pega; sin aceptar no pega nada;
+  - un pegado de más de 50 filas guarda antes una versión;
+  - el aviso dice «Pegado: N filas en A–I · K calculadas».
+- «Planificación de obra › Ampliar filas…» en la hoja de planificación (300
+  filas más, con versión antes).
+- Las pestañas de datos nacen con tantas filas como fórmulas (`rowNumber` =
+  filas + 1, también al ampliar). Si alguien agrega filas al pie, la
+  planificación las amplía con sus fórmulas (con versión antes).
+
+### M123-03 · Validar completo
+
+- Hoja de venta (`_construction_sale_value_issues`): números y fechas escritos
+  como texto, porcentajes fuera de 0 a 100, descuentos y cantidades negativos,
+  rangos de piso invertidos, tipología sin pisos y fin anterior al inicio. Un
+  error por celda, con lo que hay que escribir.
+- BOM: un producto que no existe ni está en PRODUCTOS NUEVOS es error
+  (`master_import_v18._analyze`), como en PIEZAS.
+- La casilla «Crear los productos que no existen» viene desmarcada al enviar
+  desde la hoja. Lo que el libro declara en PRODUCTOS NUEVOS se crea igual
+  (`_construction_declared_codes`). Marcada, la vista previa lista los
+  productos que se crearán.
+
+### M123-05 · Producto y categoría con un solo formato
+
+`product_pick.js`, al cerrar cada comando de la hoja de planificación:
+
+- Producto (BOM, PIEZAS) y Tablero (ACABADOS DE OBRA) reconocen el código, el
+  nombre exacto, «[código] nombre» o el texto de la lista, y la celda se
+  reescribe «nombre · unidad · código». Un nombre repetido en el maestro no se
+  reconoce (queda para Validar).
+- Categoría acepta el último nivel si es único (en el grupo de la fila, si lo
+  tiene) y se reescribe con la ruta corta.
+- ACABADOS DE OBRA propone como Tablero el «Material de referencia» si la celda
+  está vacía: al abrir (cuando cargan las listas) y cuando la venta escribe las
+  columnas A a D.
+- «Reemplazar un material»: «Material actual» sigue a la celda seleccionada
+  mientras no se escriba; los dos materiales se reconocen igual que en la hoja;
+  sin filas, avisa «No se encontró X en la tipología Y».
+
+### M123-07 · Restaurar versión de la hoja de venta
+
+`sheet_restore.js` (mobiliario): con `_CLAVES`, solo se leen y escriben las
+columnas con clave de la plantilla; nunca las «(calc.)» ni el bloque de
+resumen. La comparación usa las mismas claves. `columnsOf` (común) no cambia:
+«Traer» y restaurar de construcción siguen igual.
+
+### Pruebas de la entrega 2
+
+- `test_package_123_e2.TestPackage123SaleValidate`: los casos negativos de la
+  hoja de venta (Oficina Técnica).
+- `TestPackage123BomProducts`: BOM sin producto, casilla desmarcada y vista
+  previa.
+- `TestPackage123PasteTour`: Ctrl+V en VARIANTES A2 sin diálogo y un bloque de
+  30 filas en una pestaña de 20 (amplía a 35, todas con fórmula, versión
+  guardada).
+- `TestPackage123PickTour`: producto por nombre, categoría por último nivel,
+  tablero propuesto y «Material actual» desde la celda.
+- `TestPackage123RestoreTour`: restaurar deja METRADO igual celda por celda
+  (falla sin la corrección).
+
+## 3. Diferencias frente al requerimiento
 
 | Código | Diferencia | Motivo |
 |---|---|---|
@@ -87,3 +161,6 @@ cambian.
 | M123-01 | Sin parámetro, la hoja toma el idioma del contacto de la compañía | Es la «configuración regional de la compañía» sin configurar nada; sin idioma, queda como antes |
 | M123-02 | «Validar y enviar» se vence con una marca en ERRORES!A1 que escribe el navegador | La hoja de Odoo no sabe en una fórmula cuándo cambió por última vez; la marca no recalcula el libro |
 | M123-02 | Las pestañas vacías y la tipología sin materiales o sin precio entran en ERRORES como aviso, no como error; su paso de INICIO sigue en «Falta» | Un libro a medias o sin venta debe poder importarse y quedar validado (pruebas 1.16); el aviso de envío nombra los pasos pendientes |
+| M123-04 | En la hoja de venta, un bloque que no cabe no amplía solo: avisa que use «Ampliar filas…» y no pega | La hoja de venta se amplía rehaciéndola (recarga la hoja); el pegado se perdería |
+| M123-04 | Las filas agregadas al pie en la hoja de venta se avisan, no se quitan | Los procesos de la hoja también agregan filas; quitarlas borraría datos |
+| M123-05 | REFERENCIAS conserva «[código] nombre» en su columna del maestro | Es el nombre de Odoo que trae la lista; las celdas de datos y el panel usan el formato de la lista |

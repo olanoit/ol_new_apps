@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.27 — 07/12/2026
+
+- M123-04: pegado por bloques que ofrece ampliar la hoja antes de pegar, guarda una versión y dice las filas calculadas; «Ampliar filas…» en la hoja de planificación; pestañas sin filas sin fórmulas.
+- M123-03: Validar de la hoja de venta marca números y fechas en texto, porcentajes fuera de rango, negativos, pisos invertidos o vacíos y fin antes del inicio; el envío llega con «Crear los productos que no existen» desmarcada.
+- M123-05: producto, tablero y categoría reconocidos por código, nombre o último nivel y reescritos con el formato de la lista; tablero propuesto en ACABADOS DE OBRA; «Reemplazar un material» desde la celda seleccionada.
+- M123-07: restaurar una versión lee y escribe solo las columnas con clave de la plantilla.
+
 ## 20261207.26 — 07/12/2026
 
 - M123-01: «Configuración regional de las hojas» por compañía (o el idioma de su contacto): las hojas de venta y de planificación leen fechas y números con esa configuración, y el sistema escribe sus fechas como fecha.

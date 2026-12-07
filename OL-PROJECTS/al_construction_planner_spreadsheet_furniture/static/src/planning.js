@@ -5,6 +5,8 @@
  */
 import { registries } from "@odoo/o-spreadsheet";
 import { onMounted } from "@odoo/owl";
+import { setupFurnitureRows } from "./paste_rows";
+import { watchProductCells } from "./product_pick";
 import { SpreadsheetAction } from "@documents_spreadsheet/bundle/actions/spreadsheet_action";
 import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
@@ -271,6 +273,8 @@ patch(SpreadsheetAction.prototype, {
                 refreshSaleObra(this.model, this.data, this.env);
                 if (!this.data?.isReadonly) {
                     watchValidation(this.model);
+                    // M123-04: pegado por bloques y filas con fórmulas.
+                    setupFurnitureRows({ ...this.env, model: this.model }, "sale");
                 }
             }
             if (!this.model || !isFurniture(this.env)) {
@@ -289,6 +293,9 @@ patch(SpreadsheetAction.prototype, {
             }
             if (!this.data?.isReadonly) {
                 watchValidation(this.model);
+                setupFurnitureRows({ ...this.env, model: this.model }, "furniture");
+                // M123-05: producto y categoría con el formato de la lista.
+                watchProductCells(this.model);
             }
         });
     },

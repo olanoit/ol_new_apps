@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.37 — 07/12/2026
+
+- M123-03: una línea de BOM con un producto que no existe ni está en PRODUCTOS NUEVOS es error; PRODUCTOS NUEVOS se crea sin marcar «Crear los productos que no existen», y marcada, la vista previa lista los productos que se crearán.
+
 ## 20261207.36 — 07/12/2026
 
 - M123-08: Oficina Técnica envía la hoja sin «administración»: la lista de tarifas de la obra se crea o actualiza, y la plantilla de hitos que falta se crea (la existente no se cambia).
