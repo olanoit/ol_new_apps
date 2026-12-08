@@ -402,7 +402,15 @@ class TestRetentionApplies(TransactionCase):
         row = next(l.split('|') for l in content.split('\r\n')
                    if self.partner.vat in l)
         self.assertEqual(len(row), 7)
+        self.assertEqual(row[2], 'F00R-00000001')
         self.assertEqual(row[6], '35.40')
+        # Con documentos LATAM va la serie y el número, sin el prefijo del
+        # tipo que Odoo pone en el nombre («F F002-…»).
+        from types import SimpleNamespace
+        Wizard = type(self.env['l10n_pe.retention.summary.wizard'])
+        fake = SimpleNamespace(_fields={'l10n_latam_use_documents': None}, l10n_latam_use_documents=True,
+                               l10n_latam_document_number='F002-00004521', ref='', name='F F002-00004521')
+        self.assertEqual(Wizard._l10n_pe_document_number(fake), 'F002-00004521')
         self.assertEqual(summary.retention_count, 1)
         self.assertAlmostEqual(summary.retention_total, 35.40, 2)
 

@@ -38,6 +38,15 @@ class L10nPeRetentionSummaryWizard(models.TransientModel):
     retention_total = fields.Float(
         string='Total retenido', digits=(16, 2), readonly=True)
 
+    @staticmethod
+    def _l10n_pe_document_number(invoice):
+        """Serie y número del comprobante del proveedor (F002-00004521), sin
+        el prefijo del tipo que Odoo pone en el nombre («F F002-…»)."""
+        if 'l10n_latam_use_documents' in invoice._fields and invoice.l10n_latam_use_documents \
+                and invoice.l10n_latam_document_number:
+            return invoice.l10n_latam_document_number
+        return invoice.ref or invoice.name or ''
+
     def action_export(self):
         self.ensure_one()
         month = int(self.month)
@@ -99,7 +108,7 @@ class L10nPeRetentionSummaryWizard(models.TransientModel):
                 rows.append('|'.join([
                     payment.partner_id.vat or '',
                     (payment.partner_id.name or '')[:100],
-                    invoice.ref or invoice.name or '',
+                    self._l10n_pe_document_number(invoice),
                     str(payment.date),
                     '%.2f' % doc['bill_paid_pen'],
                     ', '.join(name for name in names if name),
@@ -112,7 +121,7 @@ class L10nPeRetentionSummaryWizard(models.TransientModel):
                 rows.append('|'.join([
                     cre.partner_id.vat or '',
                     (cre.partner_id.name or '')[:100],
-                    invoice.ref or invoice.name or '',
+                    self._l10n_pe_document_number(invoice),
                     str(cre.date),
                     '%.2f' % doc['bill_paid_pen'],
                     cre.l10n_pe_edi_retention_number or '',
