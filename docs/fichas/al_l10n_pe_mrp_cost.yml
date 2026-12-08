@@ -46,6 +46,10 @@ faq:
       El cierre usa un costo en destino sobre las órdenes: Odoo reparte el
       cargo entre el inventario que queda y el costo de ventas de lo vendido.
 novedades:
+- version: '20261208.4'
+  fecha: 08/12/2026
+  cambios:
+    - "Botón «Corregir parte en existencias» para los cierres validados con la regla anterior: un asiento con la fecha del cierre lleva de la cuenta de lo ya vendido a existencias lo que seguía en el almacén al cierre del mes."
 - version: '20261208.3'
   fecha: 08/12/2026
   cambios:

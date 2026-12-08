@@ -94,6 +94,13 @@ lo más antiguo (la misma regla del kárdex). La parte de lo que ya salió
 categoría del producto) contra la misma contrapartida. En un cierre validado
 antes de esta versión, **Contabilizar lo ya vendido** crea ese asiento.
 
+Los cierres validados antes del 08/12/2026 medían la parte en existencias el
+día de la validación: lo que salió entre el fin de mes y la validación quedaba
+como vendido. **Corregir parte en existencias** crea el asiento **Corrección de
+la parte en existencias**, con la fecha del cierre, que lleva esa diferencia de
+la cuenta de lo ya vendido a la de existencias. Después, el kárdex y las
+cuentas de existencias cuadran.
+
 **Ejemplo.** Una orden de 2 mesas consume 4 tableros a S/ 10 (S/ 40), usa 2 h
 de una seccionadora a S/ 30 por hora (S/ 60) y 2 h de un operario cargado a
 S/ 10 por hora (S/ 20). El costo hora real del mes es S/ 15: ajuste de

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import io
+from unittest.mock import patch
 from datetime import date, datetime, time, timedelta
 
 from dateutil.relativedelta import relativedelta
@@ -259,6 +260,50 @@ class TestMrpCost(AccountTestInvoicingCommon):
         self.assertAlmostEqual(sum(stock_part.filtered(
             lambda l: l.account_id == valuation).mapped('debit')), 300.0, places=2)
         self.assertFalse(close.sold_move_id)
+
+    def test_fix_stock_part_of_legacy_close(self):
+        """Un cierre validado con la regla anterior (lo que quedaba el día de
+        la validación) se corrige con un asiento: existencias contra la cuenta
+        de lo ya vendido, hasta lo que seguía en el almacén al cierre del mes."""
+        production = self._produce(qty=2.0)
+        previous_end = self.month_start - timedelta(days=1)
+        moment = datetime.combine(previous_end, time(12))
+        moves = production.move_raw_ids | production.move_finished_ids
+        moves.write({'date': moment})
+        moves.move_line_ids.write({'date': moment})
+        production.date_finished = moment
+        scrap = self.env['stock.scrap'].create({
+            'product_id': self.table.id, 'scrap_qty': 1.0, 'location_id': self.stock.id,
+        })
+        scrap.action_validate()
+        account_69 = self._pe_account('69')
+        self.company.l10n_pe_mrp_sold_account_id = account_69
+        self._overhead(300.0, basis='quantity', entry_date=previous_end)
+        close = self.env['l10n_pe.mrp.cost.close'].create({
+            'date_from': previous_end.replace(day=1), 'date_to': previous_end,
+        })
+        close.action_compute()
+        Close = type(close)
+        # Regla anterior: queda 1 de 2 el día de la validación.
+        with patch.object(Close, '_l10n_pe_stock_share', lambda self, landed: {self.env['product.product'].browse(
+                landed.valuation_adjustment_lines.product_id.id): 150.0}):
+            close.action_validate()
+        close.stock_at_month_end = False
+        self.assertAlmostEqual(sum(close.sold_move_id.line_ids.filtered(
+            lambda l: l.account_id == account_69).mapped('debit')), 150.0, places=2)
+        close.action_fix_stock_part()
+        self.assertTrue(close.stock_at_month_end)
+        fix = close.stock_fix_move_id
+        self.assertEqual(fix.state, 'posted')
+        self.assertEqual(fix.date, previous_end)
+        valuation = self.table.product_tmpl_id.get_product_accounts()['stock_valuation']
+        self.assertAlmostEqual(sum(fix.line_ids.filtered(
+            lambda l: l.account_id == valuation).mapped('debit')), 150.0, places=2)
+        self.assertAlmostEqual(sum(fix.line_ids.filtered(
+            lambda l: l.account_id == account_69).mapped('credit')), 150.0, places=2)
+        # No se repite.
+        close.action_fix_stock_part()
+        self.assertEqual(close.stock_fix_move_id, fix)
 
     def test_missing_rate_warns(self):
         self._produce()

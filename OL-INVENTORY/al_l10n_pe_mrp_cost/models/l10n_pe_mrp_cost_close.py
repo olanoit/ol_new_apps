@@ -59,6 +59,16 @@ class L10nPeMrpCostClose(models.Model):
         'account.move', string='Asiento de lo ya vendido', readonly=True, copy=False,
         help='Parte del cierre de lo que ya salió del almacén, contra el costo de ventas.')
 
+    stock_at_month_end = fields.Boolean(
+        string='Existencias al cierre del mes', readonly=True, copy=False,
+        help='La parte del cierre que va a existencias es la que seguía en el almacén '
+             'al último día del mes. Vacío en los cierres validados antes de esta regla '
+             '(Odoo la medía el día de la validación): «Corregir parte en existencias».')
+    stock_fix_move_id = fields.Many2one(
+        'account.move', string='Corrección de la parte en existencias', readonly=True, copy=False,
+        help='Lleva a existencias, contra la cuenta de lo ya vendido, la diferencia entre lo '
+             'que seguía en el almacén al cierre del mes y lo que se había contabilizado.')
+
     _company_period_uniq = models.Constraint(
         'UNIQUE(company_id, date_from)', 'Ya hay un cierre de costos para ese periodo.')
 
@@ -278,6 +288,59 @@ class L10nPeMrpCostClose(models.Model):
             close.sold_move_id = close._l10n_pe_post_sold_part()
             close.state = 'done'
 
+    def action_fix_stock_part(self):
+        """Para cierres validados antes de medir la parte en existencias al
+        cierre del mes."""
+        for close in self:
+            if close.state != 'done' or not close.landed_cost_id or close.stock_at_month_end:
+                continue
+            if not close.sold_move_id:
+                close.sold_move_id = close._l10n_pe_post_sold_part()
+            move = close._l10n_pe_fix_stock_part()
+            close.write({'stock_fix_move_id': move.id, 'stock_at_month_end': True})
+
+    def _l10n_pe_fix_stock_part(self):
+        """Asiento que deja en existencias lo que seguía en el almacén al
+        cierre del mes, contra la cuenta de lo ya vendido."""
+        self.ensure_one()
+        landed = self.landed_cost_id
+        currency = self.company_id.currency_id
+        share = self._l10n_pe_stock_share(landed)
+        totals = defaultdict(float)
+        for adjustment in landed.valuation_adjustment_lines:
+            totals[adjustment.product_id] += adjustment.additional_landed_cost
+        lines = []
+        name = _('%(close)s: lo que seguía en el almacén al cierre del mes', close=self.display_name)
+        for product, total in totals.items():
+            valuation = product.product_tmpl_id.get_product_accounts()['stock_valuation']
+            posted = sum(line.debit - line.credit for line in landed.account_move_id.line_ids
+                         if line.product_id == product and line.account_id == valuation)
+            correct = max(min(share.get(product, 0.0), max(total, 0.0)), min(total, 0.0))
+            amount = currency.round(correct - posted)
+            if currency.is_zero(amount):
+                continue
+            sold_account = self.company_id.l10n_pe_mrp_sold_account_id \
+                or product.product_tmpl_id.get_product_accounts()['expense']
+            if not valuation or not sold_account:
+                raise UserError(_('Falta la cuenta de existencias o la de lo ya vendido de %s.',
+                                  product.display_name))
+            for account, sign in ((valuation, 1), (sold_account, -1)):
+                lines.append(Command.create({
+                    'name': name, 'product_id': product.id, 'account_id': account.id,
+                    'debit': max(sign * amount, 0.0), 'credit': max(-sign * amount, 0.0),
+                }))
+        if not lines:
+            return self.env['account.move']
+        move = self.env['account.move'].create({
+            'move_type': 'entry',
+            'journal_id': landed.account_journal_id.id or self.company_id.account_stock_journal_id.id,
+            'date': landed.date or self.date_to,
+            'ref': self.display_name,
+            'line_ids': lines,
+        })
+        move._post(soft=False)
+        return move
+
     def action_post_sold_part(self):
         """Para cierres validados antes de que existiera el asiento de lo ya
         vendido."""
@@ -364,8 +427,18 @@ class L10nPeMrpCostClose(models.Model):
         })
         landed.compute_landed_cost()
         self._l10n_pe_set_adjustments(landed, groups)
-        # La parte que queda en el almacén se mide al cierre del mes, no el día
-        # en que se valida: lo que seguía en el almacén de cada producción.
+        stock_share = self._l10n_pe_stock_share(landed)
+        landed.with_context(l10n_pe_mrp_cost_no_entries=True).button_validate()
+        move = self._l10n_pe_post_stock_part(landed, stock_share)
+        if move:
+            landed.account_move_id = move
+        self.stock_at_month_end = True
+        return landed
+
+    def _l10n_pe_stock_share(self, landed):
+        """``{producto: importe}`` del cierre que seguía en el almacén al
+        cierre del mes (no el día en que se valida): de cada producción, lo
+        que quedaba ese día."""
         month_end = _utc(self.date_to, end=True)
         stock_share = defaultdict(float)
         for adjustment in landed.valuation_adjustment_lines:
@@ -374,11 +447,7 @@ class L10nPeMrpCostClose(models.Model):
             if qty:
                 stock_share[adjustment.product_id] += adjustment.additional_landed_cost \
                     * self._l10n_pe_remaining_qty(move, month_end) / qty
-        landed.with_context(l10n_pe_mrp_cost_no_entries=True).button_validate()
-        move = self._l10n_pe_post_stock_part(landed, stock_share)
-        if move:
-            landed.account_move_id = move
-        return landed
+        return stock_share
 
     @api.model
     def _l10n_pe_remaining_qty(self, move, moment):

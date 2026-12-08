@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_mrp_cost.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.4 — 08/12/2026
+
+- Botón «Corregir parte en existencias» para los cierres validados con la regla anterior: un asiento con la fecha del cierre lleva de la cuenta de lo ya vendido a existencias lo que seguía en el almacén al cierre del mes.
+
 ## 20261208.3 — 08/12/2026
 
 - La parte del cierre que va a existencias es la que seguía en el almacén al último día del mes, no la del día en que se valida: un cierre validado días después ya no manda a costo de ventas lo que salió después del mes. Es la misma regla del kardex, así cuadran el kardex y las cuentas 21/23.
