@@ -313,7 +313,7 @@ class TestYearClosing(AccountTestInvoicingCommon):
         self.assertAlmostEqual(sales['function_profit'], 1000)
         cost = self._row(values, self.cost)
         self.assertAlmostEqual(cost['function_loss'], 600)
-        self.assertFalse(cost.get('nature_loss'))
+        self.assertAlmostEqual(cost['nature_loss'], 600)
         wages = self._row(values, self.wages)
         self.assertAlmostEqual(wages['nature_loss'], 200)
         self.assertFalse(wages.get('function_loss'))
@@ -324,10 +324,13 @@ class TestYearClosing(AccountTestInvoicingCommon):
         self.assertAlmostEqual(receivable['asset'], 1000)
         self.assertNotIn('init_debit', receivable, 'El formato 1 no lleva saldos iniciales.')
 
-        # El resultado del balance y el de función coinciden: 120 de utilidad.
+        # El resultado del balance, el de función y el de naturaleza coinciden:
+        # 120 de utilidad.
         result = values['Resultado del ejercicio']
         self.assertAlmostEqual(result['liability'], 120)
         self.assertAlmostEqual(result['function_loss'], 120)
+        self.assertAlmostEqual(result['nature_loss'], 120,
+                               msg='El resultado por naturaleza es el del ejercicio (con la 69).')
         totals = values['Totales']
         for debit, credit in (('sum_debit', 'sum_credit'), ('balance_debit', 'balance_credit'),
                               ('asset', 'liability'), ('function_loss', 'function_profit'),

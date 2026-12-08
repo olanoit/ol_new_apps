@@ -18,10 +18,13 @@ from odoo.tools import SQL
 from odoo.addons.account_reports.utils.report_data_objects import AccountReportLineData
 
 PNL_GROUPS = ('income', 'expense')
-# Resultados por naturaleza: gastos 60-68 e ingresos 70-78 del PCGE, más el
-# impuesto a la renta (88). La 69 (costo de ventas), la 79 y la clase 9 son
-# de la presentación por función.
-NATURE_PREFIXES = tuple(str(code) for code in range(60, 69)) \
+# Resultados por naturaleza: gastos 60-69 e ingresos 70-78 del PCGE, más el
+# impuesto a la renta (88). La 79 y la clase 9 son de la presentación por
+# función. La 69 va en las dos: con inventario permanente (el de Odoo) la
+# producción entra bruta a la 71 y la venta sale por la 69, así que sin ella el
+# resultado por naturaleza no sería el del ejercicio (sumaría todo el costo de
+# ventas a la utilidad).
+NATURE_PREFIXES = tuple(str(code) for code in range(60, 70)) \
     + tuple(str(code) for code in range(70, 79)) + ('88',)
 
 COLUMN_LABELS = (

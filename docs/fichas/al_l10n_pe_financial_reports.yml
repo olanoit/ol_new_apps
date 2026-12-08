@@ -234,6 +234,10 @@ faq:
       de Patrimonio 3.19.
 
 novedades:
+- version: '20261208.4'
+  fecha: 08/12/2026
+  cambios:
+    - "Hoja de trabajo: la 69 (costo de ventas) entra también en los resultados por naturaleza. Con inventario permanente el resultado por naturaleza sumaba todo el costo de ventas a la utilidad y no coincidía con el del balance."
 - version: '20261208.3'
   fecha: 08/12/2026
   cambios:

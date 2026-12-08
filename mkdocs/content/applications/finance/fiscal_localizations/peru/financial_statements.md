@@ -119,7 +119,7 @@ resultado del ejercicio 12 000. La línea de la cuenta 59 suma el dividendo
 | Sumas debe / haber | ✓ | ✓ | Saldo inicial + movimiento |
 | Saldo deudor / acreedor | ✓ | ✓ | Diferencia de las sumas |
 | Activo / Pasivo y patrimonio | ✓ | ✓ | Saldo de las cuentas de balance |
-| Pérdidas / Ganancias por naturaleza | ✓ | ✓ | Cuentas 60 a 68, 70 a 78 y 88 |
+| Pérdidas / Ganancias por naturaleza | ✓ | ✓ | Cuentas 60 a 69, 70 a 78 y 88 |
 | Pérdidas / Ganancias por función | ✓ | ✓ | Cuentas de **Ajustes ‣ Perú ‣ Hoja de trabajo** (por defecto 69, 70 a 78, 88 y la clase 9) |
 
 Al pie salen las **Sumas**, el **Resultado del ejercicio** (la utilidad va al
@@ -136,10 +136,11 @@ haber de cada par; la pérdida, al debe) y los **Totales**, que se igualan.
     Si el resultado por función no coincide con el de naturaleza, falta llevar
     a función alguna cuenta de la clase 6 sin destino (por ejemplo, 67 si los
     gastos financieros no se destinan a la 97): añádala en **Ajustes ‣ Perú ‣
-    Hoja de trabajo ‣ Cuentas por función**. Con inventario permanente el
-    costo de ventas está en la 69, que es de función: el resultado por
-    naturaleza solo cuadra si la variación de existencias (61) refleja el
-    consumo del ejercicio.
+    Hoja de trabajo ‣ Cuentas por función**. Si el consumo de materiales
+    (61) entra al costo de los productos por la 71 sin destino a la clase 9,
+    añada también la 61. El costo de ventas (69) va en las dos columnas: con
+    inventario permanente la producción entra bruta a la 71 y la venta sale
+    por la 69.
 
 ## Cierre del ejercicio
 

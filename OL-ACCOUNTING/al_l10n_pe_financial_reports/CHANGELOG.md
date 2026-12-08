@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_financial_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.4 — 08/12/2026
+
+- Hoja de trabajo: la 69 (costo de ventas) entra también en los resultados por naturaleza. Con inventario permanente el resultado por naturaleza sumaba todo el costo de ventas a la utilidad y no coincidía con el del balance.
+
 ## 20261208.3 — 08/12/2026
 
 - Estado de resultados (PE): el gasto por impuesto a la renta es la 88; la 64 (tributos: ITF, predial, arbitrios) pasa a otros gastos operacionales. Antes la 88 no salía en el informe y el resultado no restaba el impuesto a la renta.
