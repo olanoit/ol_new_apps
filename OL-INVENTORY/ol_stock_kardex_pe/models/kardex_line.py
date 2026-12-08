@@ -20,6 +20,9 @@ OPERATION_FALLBACK = {
 # documento de traslado es la guía de remisión (Tabla 10 = 09), como en el PLE
 # de l10n_pe_reports_stock.
 GUIA_OPERATIONS = ('01', '02', '03', '04', '05', '06')
+#: Desde aquí, ``line_key`` (e id en la vista) de las filas de costo en destino
+#: en su fecha: ``offset + 2 × línea de ajuste`` (entrada) y ``+ 1`` (salida).
+LANDED_ID_OFFSET = 1_000_000_000
 
 # Una ubicación se valoriza si pertenece a una compañía y es interna o de
 # tránsito (stock.location._should_be_valued en stock_account).
@@ -158,11 +161,16 @@ class L10nPeKardexLine(models.Model):
         return SQL("""
             WITH base AS (%(base)s),
             krows AS (
-                SELECT move_id * 3 AS id, move_id, product_id, company_id, picking_id, date,
-                       CASE WHEN is_in THEN dst_wh ELSE src_wh END AS warehouse_id,
-                       CASE WHEN is_in THEN 'in' ELSE 'out' END AS direction,
-                       FALSE AS is_internal, qty, val
-                  FROM base WHERE is_in OR is_out
+                -- El valor de la entrada o la salida sale del motor del costo
+                -- (l10n_pe.kardex.wh.cost) donde está calculado: la salida al
+                -- promedio corrido, no al stock.move.value guardado.
+                SELECT b.move_id * 3 AS id, b.move_id, b.product_id, b.company_id, b.picking_id, b.date,
+                       CASE WHEN b.is_in THEN b.dst_wh ELSE b.src_wh END AS warehouse_id,
+                       CASE WHEN b.is_in THEN 'in' ELSE 'out' END AS direction,
+                       FALSE AS is_internal, b.qty, COALESCE(ABS(k0.value), b.val) AS val
+                  FROM base b
+                  LEFT JOIN l10n_pe_kardex_wh_cost k0 ON k0.line_key = b.move_id * 3
+                 WHERE b.is_in OR b.is_out
                 UNION ALL
                 SELECT move_id * 3 + 1, move_id, product_id, company_id, picking_id, date,
                        src_wh, 'out', TRUE, qty, 0.0
@@ -175,6 +183,15 @@ class L10nPeKardexLine(models.Model):
                   FROM base
                  WHERE NOT is_in AND NOT is_out AND src_valued AND dst_valued
                    AND dst_wh IS NOT NULL AND dst_wh IS DISTINCT FROM src_wh
+                UNION ALL
+                -- Costo en destino en su fecha (line_key desde el offset): solo valor.
+                SELECT k.line_key, k.move_id, k.product_id, k.company_id,
+                       sm.picking_id, k.date, k.warehouse_id,
+                       CASE WHEN k.line_key %% 2 = 0 THEN 'in' ELSE 'out' END,
+                       FALSE, 0.0, ABS(k.value)
+                  FROM l10n_pe_kardex_wh_cost k
+                  JOIN stock_move sm ON sm.id = k.move_id
+                 WHERE k.line_key >= %(landed_offset)s
             ),
             co AS (
                 SELECT r.*,
@@ -211,9 +228,12 @@ class L10nPeKardexLine(models.Model):
                        COALESCE(ABS(c.value), wh.val_eff) AS val_eff,
                        COALESCE(c.balance_qty, wh.balance_qty) AS balance_qty,
                        COALESCE(c.balance_value, wh.balance_value) AS balance_value,
-                       COALESCE(c.balance_qty_wh, wh.balance_qty_wh) AS balance_qty_wh,
-                       COALESCE(c.balance_value_wh, wh.balance_value_wh) AS balance_value_wh
+                       CASE WHEN rc.l10n_pe_wh_cost THEN COALESCE(c.balance_qty_wh, wh.balance_qty_wh)
+                            ELSE wh.balance_qty_wh END AS balance_qty_wh,
+                       CASE WHEN rc.l10n_pe_wh_cost THEN COALESCE(c.balance_value_wh, wh.balance_value_wh)
+                            ELSE wh.balance_value_wh END AS balance_value_wh
                   FROM wh
+                  JOIN res_company rc ON rc.id = wh.company_id
                   LEFT JOIN l10n_pe_kardex_wh_cost c ON c.line_key = wh.id
             )
             SELECT
@@ -230,7 +250,7 @@ class L10nPeKardexLine(models.Model):
                 balance_qty_wh, balance_value_wh,
                 CASE WHEN balance_qty_wh <> 0 THEN balance_value_wh / balance_qty_wh ELSE 0.0 END AS balance_unit_cost_wh
             FROM fin
-        """, base=self._base_query())
+        """, base=self._base_query(), landed_offset=LANDED_ID_OFFSET)
 
     def init(self):
         # Una encarnación previa de este modelo era TransientModel y creó una

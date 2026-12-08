@@ -334,9 +334,19 @@ class TestKardexPleBridge(TestKardexReport):
                     'date': '10/02/2024', 'document_type': '00', 'serie': 'LC', 'folio': '0001'}]}
             return {}
 
+        def fake_events(cost, company, products, date_from):
+            # El motor del kardex lo pone en su fecha; sigue todo en el almacén.
+            moment = self.env['res.company']._l10n_pe_day_end(landed['date'])
+            if date_from and moment < date_from:
+                return []
+            return [{'id': 77, 'move_id': purchase_move.id, 'product_id': self.product_kdx.id,
+                     'dst_wh': False, 'date': moment, 'value': 30.0, 'stock_value': 30.0}]
+
         Wizard = type(self.env['l10n_pe.stock.ple.wizard'])
+        Cost = type(self.env['l10n_pe.kardex.wh.cost'])
         with patch.object(Wizard, '_l10n_pe_kardex_landed_costs', fake_landed), \
-                patch.object(Wizard, '_get_move_valuation_adjustments', fake_adjustments):
+                patch.object(Wizard, '_get_move_valuation_adjustments', fake_adjustments), \
+                patch.object(Cost, '_l10n_pe_landed_events', fake_events):
             wizard, rows = self._ple_rows()
             i_value_in = wizard._l10n_pe_kardex_columns()[3] + 7
             self.assertFalse([r for r in rows if r[1].endswith('LC')], 'enero sin el costo de febrero')

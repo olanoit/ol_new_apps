@@ -112,7 +112,32 @@ Arroz Superior 5 kg, método **promedio ponderado**, sin saldo al 1 de julio de
 El kárdex no genera asientos: el costo de ventas del mes (1 150,00) y el
 ingreso del inventario (3 450,00) los contabiliza la valorización de Odoo con
 las cuentas de la categoría del producto. En el consolidado, el costo es el de
-la valorización de Odoo con el método del producto.
+la valorización de Odoo con el método del producto: las salidas al promedio
+corrido, recalculado si después cambia el valor de una entrada anterior
+(factura tardía, costo de producción corregido).
+
+### Costos en destino de fecha posterior
+
+Un costo en destino fechado después de la entrada que encarece (el flete que
+llega al mes siguiente, el cierre de costos de fabricación al último día del
+mes) entra al kárdex **en su fecha**, no en la de la entrada, con dos filas:
+
+1. el costo completo (operación 26);
+2. la salida de la parte que corresponde a lo que ya salió del almacén.
+
+La parte que queda es la de esa entrada que seguía en el almacén al cierre del
+día del costo, contando las salidas primero contra lo más antiguo.
+
+**Ejemplo.** Compra de 10 unidades a S/ 10 el 10/01 y de 10 a S/ 20 el 11/01;
+venta de 3 el 13/01; flete de S/ 40 sobre la primera compra, fechado el 31/01.
+Al 31/01 quedan 17 unidades y después de la primera compra entraron 10: siguen
+7 de sus 10. El flete entra por 40,00 y salen 12,00 (3 ÷ 10). La venta del
+13/01 sale a S/ 15 (sin el flete) y el saldo al 31/01 es 255,00 + 28,00 =
+**283,00**.
+
+El cierre de costos de fabricación (`al_l10n_pe_mrp_cost`) contabiliza en
+existencias la misma parte, así que el kárdex y las cuentas 21/23 cuadran; el
+cierre de valorización de Odoo lleva las existencias al valor del kárdex.
 
 ## Costo promedio por almacén
 
