@@ -403,6 +403,10 @@ faq:
       anterior.
 
 novedades:
+  - version: '20261208.1'
+    fecha: 08/12/2026
+    cambios:
+      - "Resumen 626: el comprobante del proveedor va con su serie y número (F002-00004521), sin el prefijo del tipo que Odoo pone en el nombre."
   - version: '20261129.26'
     fecha: 29/11/2026
     cambios:

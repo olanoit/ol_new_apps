@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_retention.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.1 — 08/12/2026
+
+- Resumen 626: el comprobante del proveedor va con su serie y número (F002-00004521), sin el prefijo del tipo que Odoo pone en el nombre.
+
 ## 20261129.26 — 29/11/2026
 
 - Contacto: «Agente de percepción» se muestra con su etiqueta en la pestaña SUNAT, sección «Regímenes del IGV» (antes, una casilla sin nombre junto al RUC).
