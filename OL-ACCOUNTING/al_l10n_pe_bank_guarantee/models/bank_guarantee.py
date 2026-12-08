@@ -17,6 +17,8 @@ realización automática).
 import math
 from datetime import timedelta
 
+from dateutil.relativedelta import relativedelta
+
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
@@ -132,7 +134,11 @@ class L10nPeBankGuarantee(models.Model):
                     not (guarantee.date_issue and guarantee.date_end):
                 guarantee.commission_amount = guarantee.commission_min if guarantee.direction == 'issued' else 0.0
                 continue
-            quarters = max(math.ceil((guarantee.date_end - guarantee.date_issue).days / 90.0), 1)
+            # Trimestres de calendario desde la emisión (o fracción): una
+            # fianza de seis meses son dos, no 181 días / 90 = tres.
+            delta = relativedelta(guarantee.date_end, guarantee.date_issue)
+            months = delta.years * 12 + delta.months + (1 if delta.days else 0)
+            quarters = max(math.ceil(months / 3.0), 1)
             amount = guarantee.amount * guarantee.commission_rate / 100.0 * quarters
             guarantee.commission_amount = guarantee.currency_id.round(max(amount, guarantee.commission_min))
 
