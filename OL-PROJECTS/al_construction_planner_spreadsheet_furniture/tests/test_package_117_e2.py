@@ -141,6 +141,43 @@ class TestPackage117Delivery2(TestWorksheetV18):
         self.assertEqual((cells['A2'], cells['B2'], cells['C2'], cells['E2'], cells['F2']),
                          ('C01', 'MB01', 'PRINCIPAL', 'Tablero · Unidad · X1', '2'))
 
+    def test_upgrade_keeps_every_data_tab(self):
+        """Validación 08-dic (hoja con datos): ACABADOS DE OBRA, VENDIDO, las
+        entradas de PROGRAMA y los ceros escritos sobreviven a la actualización.
+        El navegador manda todas las pestañas por celda, también las del maestro."""
+        document = self._document()
+        document.construction_sheet_upgrade({
+            'master': {
+                'BOM': {'rows': [['Tipología', 'Producto', 'Cantidad'],
+                                 ['C01', 'Tablero · Unidad · X1', 0]],
+                        'keys': {'typology': 0, 'product_name': 1, 'qty': 2},
+                        'formula_cols': []},
+                'VENDIDO': {'rows': [], 'keys': {}, 'formula_cols': []}},
+            'other': {
+                'ACABADOS DE OBRA': {'cells': {
+                    'A1': 'Código del cliente (calc.)', 'E1': 'Grupo de categoría',
+                    'G1': 'Tablero', 'A2': 'R01', 'E2': 'PRINCIPAL', 'G2': 'Melamina 18',
+                    'H2': '=IF(G2="","",1)'}},
+                'VENDIDO': {'cells': {'A1': 'Tipología', 'D1': 'ML vendidos',
+                                      'A2': 'C07', 'D2': '4.32'}},
+                'PROGRAMA': {'cells': {'A3': 'Inicio de producción (lunes)', 'B3': '46314',
+                                       'A4': 'Pisos por semana', 'B4': '1'}}}})
+        data = json.loads(document.with_context(bin_size=False).spreadsheet_data)
+
+        def cell(name, ref):
+            value = self._sheet(data, name)['cells'].get(ref)
+            return value.get('content') if isinstance(value, dict) else value
+
+        self.assertEqual((cell('ACABADOS DE OBRA', 'A2'), cell('ACABADOS DE OBRA', 'E2'),
+                          cell('ACABADOS DE OBRA', 'G2')), ('R01', 'PRINCIPAL', 'Melamina 18'))
+        self.assertTrue(str(cell('ACABADOS DE OBRA', 'H2')).startswith('='),
+                        'la fórmula de la plantilla se queda')
+        self.assertEqual((cell('VENDIDO', 'A2'), cell('VENDIDO', 'D2')), ('C07', '4.32'))
+        self.assertEqual((cell('PROGRAMA', 'B3'), cell('PROGRAMA', 'B4')), ('46314', '1'))
+        bom = self._sheet(data, 'BOM')['cells']
+        self.assertIn('0', [value for value in bom.values() if not isinstance(value, dict)]
+                      + [value.get('content') for value in bom.values() if isinstance(value, dict)])
+
     def test_default_stage_of_the_category(self):
         parent = self.env['product.category'].create({'name': 'Materiales 1.17 (test)'})
         child = self.env['product.category'].create(
