@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.1 — 08/12/2026
+
+- «Actualizar a la plantilla vigente», «Ampliar filas» y «Restaurar versión»: la pestaña que tenía la hoja abierta ya no vuelve a guardar la hoja anterior al salir.
+
 ## 20261207.29 — 08/12/2026
 
 - Hoja de venta › Validar: una fila de EDIFICIO sin Agrupador, pisos ni posición toma los pisos de la fila de arriba, como la hoja; ya no da «no tiene pisos».

@@ -210,7 +210,9 @@ vez. Funciona con los resúmenes ya pasados.
 3. Pasar el resumen: total de la orden hoy, después de pasar y de la hoja.
 4. Copiar tipología copia Ambiente y pide la posición nueva.
 5. Ampliar filas guarda «Antes de ampliar filas» y reemplaza la acción
-   abierta (sin miga ni URL duplicadas).
+   abierta (sin miga ni URL duplicadas). La pestaña reemplazada sale de la
+   sesión con una instantánea de la hoja anterior: `_snapshot_spreadsheet` la
+   ignora si su revisión ya no existe (validación en navegador, 08-dic).
 6. «Ir» de ERRORES (común): enlace `construction-cell://` a la celda.
 7. Cotización de mobiliario: «Hoja de venta» y sin «Importar presupuesto» ni
    «Importar libro de APU y presupuesto» (campo `construction_quote_sheet_kind`

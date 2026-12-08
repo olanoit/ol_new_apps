@@ -77,6 +77,18 @@ class DocumentsDocument(models.Model):
     construction_sale_pending = fields.Char(string='Versión por escribir', readonly=True,
                                             copy=False)
 
+    def _snapshot_spreadsheet(self, revision_uuid, snapshot_revision_uuid, spreadsheet_snapshot):
+        """Una hoja rehecha en el servidor (plantilla vigente, ampliar filas,
+        restaurar versión) borra sus revisiones. La pestaña que la tenía abierta
+        sale de la sesión con una instantánea basada en una revisión que ya no
+        existe: Odoo la aceptaría y volvería la hoja anterior. Se ignora."""
+        if len(self) == 1 and self.construction_sheet_kind \
+                and revision_uuid != 'START_REVISION' \
+                and not self._get_revision_by_uuid(revision_uuid):
+            return False
+        return super()._snapshot_spreadsheet(
+            revision_uuid, snapshot_revision_uuid, spreadsheet_snapshot)
+
     def _get_spreadsheet_serialized_snapshot(self):
         """M123-09, punto 5: INICIO › Fase de la hoja dice la fase de hoy,
         aunque la hoja esté en solo lectura (la fase la cambia la cotización)."""
