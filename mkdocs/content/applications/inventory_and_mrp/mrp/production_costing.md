@@ -75,8 +75,11 @@ En **Fabricación ‣ Costeo ‣ Cierres de costos**, cree el mes y pulse
 **Calcular**. Para las órdenes terminadas en el mes:
 
 1. **Ajuste de mano de obra**: horas de cada registro de tiempo × (costo hora
-   real del mes − costo hora con que se cargó). Si a un empleado le falta el
-   costo hora del mes, se avisa y no se ajusta.
+   real del mes − costo hora con que se cargó). Si el operario no está en el
+   costo hora del mes (por ejemplo, un usuario que registra el tiempo por la
+   planta), se usa el **costo hora promedio** del mes: costo total de la
+   planilla entre horas totales. El cierre lo avisa con el nombre y el
+   promedio usado. Solo si el mes no tiene costo hora aplicado no se ajusta.
 2. **CIF**: el saldo del mes de cada bolsa se reparte según su base. El
    redondeo va a la orden con más base.
 
@@ -100,7 +103,8 @@ producción o mes.
 
 | Situación | Qué pasa | Qué hacer |
 |---|---|---|
-| Empleado sin costo hora aplicado en el mes | El cierre avisa y no ajusta sus horas | Aplicar el costo hora del mes y recalcular |
+| Operario que no está en el costo hora del mes | El cierre ajusta sus horas al costo hora promedio y lo avisa | Registrar el tiempo con el operario real (importación de tareo) para usar su costo |
+| Mes sin costo hora aplicado | El cierre avisa y no ajusta la mano de obra | Aplicar el costo hora del mes y recalcular |
 | Bolsa sin órdenes con base (por ejemplo, sin horas) | El cierre avisa y no la reparte | Revisar la base de reparto o los centros de producción |
 | Producto terminado con costo estándar | El cierre no puede validarse | Cambiar su categoría a costo promedio o PEPS |
 | Parámetros de la planilla sin días laborados | El costo hora no se calcula | Indicar los W.D. días laborados |

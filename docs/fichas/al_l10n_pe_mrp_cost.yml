@@ -46,6 +46,10 @@ faq:
       El cierre usa un costo en destino sobre las órdenes: Odoo reparte el
       cargo entre el inventario que queda y el costo de ventas de lo vendido.
 novedades:
+- version: '20261208.1'
+  fecha: 08/12/2026
+  cambios:
+    - "El cierre ajusta las horas de un operario que no está en el costo hora del mes con el costo hora promedio de la planilla (costo total entre horas) y lo avisa; antes las dejaba sin ajustar."
 - version: '20261207.1'
   fecha: 07/12/2026
   cambios:

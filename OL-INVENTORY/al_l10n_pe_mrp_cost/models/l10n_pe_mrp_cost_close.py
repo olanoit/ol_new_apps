@@ -100,14 +100,21 @@ class L10nPeMrpCostClose(models.Model):
         if not times:
             return []
         first = min(times.mapped('date_start')).date().replace(day=1)
-        rates = self.env['l10n_pe.mrp.labor.rate']._l10n_pe_real_rates(
-            self.company_id, first, self.date_to)
+        Rate = self.env['l10n_pe.mrp.labor.rate']
+        rates = Rate._l10n_pe_real_rates(self.company_id, first, self.date_to)
+        # Operario sin costo hora propio (no está en la planilla del mes):
+        # se usa el promedio de la mano de obra del mes.
+        averages = Rate._l10n_pe_average_rates(self.company_id, first, self.date_to)
         adjustment = defaultdict(float)
         hours = defaultdict(float)
         missing = set()
+        averaged = set()
         for log in times:
             month = pytz.utc.localize(log.date_start).astimezone(PE_TZ).date().replace(day=1)
             real = rates.get((log.employee_id, month))
+            if real is None and month in averages:
+                real = averages[month]
+                averaged.add((log.employee_id.name, month.strftime('%m/%Y'), real))
             if real is None:
                 missing.add((log.employee_id.name, month.strftime('%m/%Y')))
                 continue
@@ -117,6 +124,10 @@ class L10nPeMrpCostClose(models.Model):
         if missing:
             warnings.append(_('Sin costo hora aplicado (no se ajustan): %s.',
                               ', '.join(f'{name} {month}' for name, month in sorted(missing))))
+        if averaged:
+            warnings.append(_('Con el costo hora promedio del mes (no están en la planilla): %s.',
+                              ', '.join(f'{name} {month} ({rate:.2f})'
+                                        for name, month, rate in sorted(averaged))))
         currency = self.company_id.currency_id
         return [{
             'production_id': production.id,

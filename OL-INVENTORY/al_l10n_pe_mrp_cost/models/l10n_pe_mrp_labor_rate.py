@@ -143,6 +143,23 @@ class L10nPeMrpLaborRate(models.Model):
                 result[line.employee_id, rate.date_from] = line.hourly_cost
         return result
 
+    @api.model
+    def _l10n_pe_average_rates(self, company, date_from, date_to):
+        """``{primer día del mes: costo hora promedio}`` de los costos hora
+        aplicados que tocan el rango: costo total entre horas totales, para
+        las horas de un operario que no tiene costo hora propio."""
+        rates = self.search([
+            ('company_id', '=', company.id), ('state', '=', 'applied'),
+            ('date_from', '<=', date_to), ('date_to', '>=', date_from),
+        ])
+        result = {}
+        for rate in rates:
+            hours = sum(rate.line_ids.mapped('hours'))
+            if hours:
+                cost = sum(rate.line_ids.mapped(lambda l: l.payroll_cost + l.provision_cost))
+                result[rate.date_from] = company.currency_id.round(cost / hours)
+        return result
+
 
 class L10nPeMrpLaborRateLine(models.Model):
     _name = 'l10n_pe.mrp.labor.rate.line'
