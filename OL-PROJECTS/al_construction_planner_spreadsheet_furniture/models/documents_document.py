@@ -414,7 +414,10 @@ class DocumentsDocument(models.Model):
         la hoja anterior pasan a la columna de la misma cabecera, sin pisar una
         fórmula de la plantilla. PROGRAMA conserva sus entradas por etiqueta."""
         from .activity_matrix import _col, _letter_index
-        from .planning_sheets import PROGRAM_SHEET
+        from .planning_sheets import CARD_SHEET, PROGRAM_SHEET
+        # Entradas por etiqueta de la columna A: todas en PROGRAMA; en FICHA,
+        # la tipología elegida.
+        inputs = {PROGRAM_SHEET: None, CARD_SHEET: {norm('Tipología')}}
 
         def content(cell):
             return cell.get('content') if isinstance(cell, dict) else cell
@@ -435,9 +438,12 @@ class DocumentsDocument(models.Model):
             if not old or name.startswith('_') or name.startswith(MATRIX_PREFIX):
                 continue
             cells = sheet.setdefault('cells', {})
-            if name == PROGRAM_SHEET:
+            if name in inputs:
                 labels = {norm(content(cell)): ref[1:] for ref, cell in cells.items()
                           if ref[:1] == 'A' and ref[1:].isdigit() and content(cell)}
+                if inputs[name] is not None:
+                    labels = {label: row for label, row in labels.items()
+                              if label in inputs[name]}
                 for ref, value in old.items():
                     if ref[:1] != 'B' or not ref[1:].isdigit():
                         continue

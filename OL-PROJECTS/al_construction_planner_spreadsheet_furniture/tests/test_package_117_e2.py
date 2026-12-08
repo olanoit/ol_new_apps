@@ -161,7 +161,8 @@ class TestPackage117Delivery2(TestWorksheetV18):
                 'VENDIDO': {'cells': {'A1': 'Tipología', 'D1': 'ML vendidos',
                                       'A2': 'C07', 'D2': '4.32'}},
                 'PROGRAMA': {'cells': {'A3': 'Inicio de producción (lunes)', 'B3': '46314',
-                                       'A4': 'Pisos por semana', 'B4': '1'}}}})
+                                       'A4': 'Pisos por semana', 'B4': '1'}},
+                'FICHA': {'cells': {'A3': 'Tipología', 'B3': 'C07'}}}})
         data = json.loads(document.with_context(bin_size=False).spreadsheet_data)
 
         def cell(name, ref):
@@ -174,6 +175,7 @@ class TestPackage117Delivery2(TestWorksheetV18):
                         'la fórmula de la plantilla se queda')
         self.assertEqual((cell('VENDIDO', 'A2'), cell('VENDIDO', 'D2')), ('C07', '4.32'))
         self.assertEqual((cell('PROGRAMA', 'B3'), cell('PROGRAMA', 'B4')), ('46314', '1'))
+        self.assertEqual(cell('FICHA', 'B3'), 'C07')
         bom = self._sheet(data, 'BOM')['cells']
         self.assertIn('0', [value for value in bom.values() if not isinstance(value, dict)]
                       + [value.get('content') for value in bom.values() if isinstance(value, dict)])

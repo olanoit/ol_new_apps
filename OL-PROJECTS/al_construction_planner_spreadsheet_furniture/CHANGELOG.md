@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.3 — 08/12/2026
+
+- «Actualizar a la plantilla vigente» conserva también la tipología elegida en FICHA.
+
 ## 20261208.2 — 08/12/2026
 
 - «Actualizar a la plantilla vigente» conserva todas las pestañas de datos: ACABADOS DE OBRA, VENDIDO, la matriz de actividades, PARAMETROS, las entradas de PROGRAMA y los ceros escritos.
