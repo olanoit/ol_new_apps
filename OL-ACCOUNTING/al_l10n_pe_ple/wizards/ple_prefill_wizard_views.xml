@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_ple_prefill_wizard_form" model="ir.ui.view">
+        <field name="name">l10n_pe.ple.prefill.wizard.form</field>
+        <field name="model">l10n_pe.ple.prefill.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Proponer desde la contabilidad">
+                <p class="text-muted">
+                    Calcula el registro de costos y el estado de cambios en el patrimonio
+                    neto con los saldos contables del ejercicio y los deja en sus listas
+                    para revisarlos antes de exportar. Reemplaza los valores ya capturados
+                    del ejercicio (en el 3.19, las filas de los rubros 4D01 y 4D02).
+                </p>
+                <group>
+                    <group>
+                        <field name="year"/>
+                        <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                    </group>
+                    <group>
+                        <field name="do_cost"/>
+                        <field name="do_equity"/>
+                    </group>
+                </group>
+                <group string="10.3 Costo de producción" invisible="not needs_grouping">
+                    <field name="process_code"/>
+                    <field name="process_name"/>
+                    <field name="grouping_code" required="needs_grouping"/>
+                </group>
+                <footer>
+                    <button name="action_prefill" type="object" string="Proponer" class="btn-primary"/>
+                    <button string="Cancelar" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_ple_prefill_wizard" model="ir.actions.act_window">
+        <field name="name">Proponer desde la contabilidad</field>
+        <field name="res_model">l10n_pe.ple.prefill.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

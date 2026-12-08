@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_ple.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.1 — 08/12/2026
+
+- Proponer desde la contabilidad: el 10.1, el 10.2 y el 10.3 se calculan con los saldos contables según prefijos de cuenta configurables en Ajustes (gana el más largo), y el 3.19 arma los rubros 4D01 y 4D02 con las cuentas 50 a 59 y el resultado del ejercicio. Los valores quedan editables antes de exportar.
+
 ## 20261027.27 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.

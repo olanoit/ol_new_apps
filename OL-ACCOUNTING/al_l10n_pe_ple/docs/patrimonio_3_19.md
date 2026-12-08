@@ -5,7 +5,9 @@
 **Qué es:** anexo del Libro de Inventarios y Balances con el estado de
 cambios en el patrimonio: una fila por **rubro** (tabla 34 de SUNAT) y doce
 columnas monetarias (capital, reservas, resultados, etc.). Se prepara a
-partir del EEFF aprobado, por **captura**.
+partir de la contabilidad con **Proponer desde la contabilidad** (rubros
+4D01 del ejercicio anterior y 4D02 del informado, columnas por cuentas 50 a
+59 del PCGE) y se revisa contra el EEFF aprobado.
 
 ## Captura
 

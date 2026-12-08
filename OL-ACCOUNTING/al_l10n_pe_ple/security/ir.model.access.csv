@@ -14,3 +14,4 @@ access_ple_cost_production_user,l10n_pe.ple.cost.production user,model_l10n_pe_p
 access_ple_cost_production_read,l10n_pe.ple.cost.production readonly,model_l10n_pe_ple_cost_production,account.group_account_readonly,1,0,0,0
 access_ple_cost_center_user,l10n_pe.ple.cost.center user,model_l10n_pe_ple_cost_center,account.group_account_user,1,1,1,1
 access_ple_cost_center_read,l10n_pe.ple.cost.center readonly,model_l10n_pe_ple_cost_center,account.group_account_readonly,1,0,0,0
+access_ple_prefill_wizard,l10n_pe.ple.prefill.wizard,model_l10n_pe_ple_prefill_wizard,account.group_account_user,1,1,1,1

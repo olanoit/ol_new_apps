@@ -37,6 +37,10 @@
         <field name="model">l10n_pe.ple.equity</field>
         <field name="arch" type="xml">
             <list editable="bottom" multi_edit="1">
+                <header>
+                    <button name="%(al_l10n_pe_ple.action_ple_prefill_wizard)d" type="action"
+                            string="Proponer desde la contabilidad" display="always"/>
+                </header>
                 <field name="date"/>
                 <field name="rubric_id"/>
                 <field name="catalog_code"/>
