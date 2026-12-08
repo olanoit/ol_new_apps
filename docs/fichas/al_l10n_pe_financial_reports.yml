@@ -234,6 +234,10 @@ faq:
       de Patrimonio 3.19.
 
 novedades:
+  - version: '20261208.1'
+    fecha: 08/12/2026
+    cambios:
+      - "Balance según el PCGE: el derecho de uso (32) y su depreciación van en propiedad, planta y equipo; la 31 en propiedades de inversión; la 30 en activos financieros; las cuentas puente de bancos (104x) en efectivo; el IGV a favor en cuentas por cobrar; nueva línea «Otros activos no corrientes» (37 y 38)."
   - version: '20261031.6'
     fecha: 31/10/2026
     cambios:
