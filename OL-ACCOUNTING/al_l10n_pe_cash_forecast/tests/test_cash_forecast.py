@@ -121,6 +121,23 @@ class TestCashForecast(TransactionCase):
         # Pago a cuenta: el saldo a favor del proveedor reduce lo que se le pagará después.
         self.assertEqual(lines.filtered(lambda l: l.category == 'payable').amount, 450.0)
 
+    def test_staff_receivables_are_not_cash(self):
+        """La 14 (entregas a rendir, préstamos al personal) no se cobra en efectivo."""
+        staff = self.env['account.account'].create({
+            'name': 'Entregas a rendir (prueba flujo)', 'code': '141395',
+            'account_type': 'asset_receivable', 'reconcile': True})
+        advance = self.env['account.move'].create({
+            'move_type': 'entry', 'journal_id': self.misc.id, 'date': self.today,
+            'line_ids': [Command.create({'account_id': staff.id, 'partner_id': self.partner.id,
+                                         'balance': 1500}),
+                         Command.create({'account_id': self.bank.default_account_id.id, 'balance': -1500})],
+        })
+        advance.action_post()
+        invoice = self._document('out_invoice', 700, self.today + timedelta(days=5))
+        forecast = self._forecast()
+        self.assertFalse(self._line(forecast, advance), 'la entrega a rendir no es un cobro')
+        self.assertEqual(self._line(forecast, invoice).amount, 700.0)
+
     def test_period_balances_chain(self):
         self._document('out_invoice', 1000, self.today + timedelta(days=8))
         forecast = self._forecast()
