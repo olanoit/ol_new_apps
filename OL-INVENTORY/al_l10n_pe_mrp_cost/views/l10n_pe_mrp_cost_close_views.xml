@@ -27,6 +27,8 @@
                     <button name="action_validate" string="Validar" type="object"
                             invisible="state != 'draft' or not line_ids"
                             confirm="Se cargarán los importes a las órdenes con un costo en destino y su asiento. ¿Continuar?"/>
+                    <button name="action_post_sold_part" string="Contabilizar lo ya vendido" type="object"
+                            invisible="state != 'done' or sold_move_id or not landed_cost_id"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -41,6 +43,7 @@
                         <group>
                             <field name="amount_total"/>
                             <field name="landed_cost_id"/>
+                            <field name="sold_move_id" invisible="not sold_move_id"/>
                             <field name="company_id" readonly="1" groups="base.group_multi_company"/>
                         </group>
                     </group>

@@ -46,6 +46,10 @@ faq:
       El cierre usa un costo en destino sobre las órdenes: Odoo reparte el
       cargo entre el inventario que queda y el costo de ventas de lo vendido.
 novedades:
+- version: '20261208.2'
+  fecha: 08/12/2026
+  cambios:
+    - "El cierre contabiliza también la parte de lo que ya salió del almacén (Odoo 19 solo asienta lo que queda): asiento de lo ya vendido contra la cuenta de costo de ventas de Ajustes, y botón para los cierres ya validados."
 - version: '20261208.1'
   fecha: 08/12/2026
   cambios:

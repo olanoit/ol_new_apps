@@ -27,7 +27,9 @@ class L10nPeMrpCostClose(models.Model):
 
     Al validar, todo se carga con un costo en destino sobre las órdenes
     (``mrp_landed_costs``): sube el valor del producto terminado (y el costo
-    de lo ya vendido) contra la contrapartida de cada concepto.
+    de lo ya vendido) contra la contrapartida de cada concepto. Odoo solo
+    contabiliza la parte que sigue en el almacén; la de lo que ya salió va en
+    un asiento propio contra el costo de ventas (``sold_move_id``).
     """
     _name = 'l10n_pe.mrp.cost.close'
     _description = 'Cierre de costos de fabricación'
@@ -52,6 +54,9 @@ class L10nPeMrpCostClose(models.Model):
     currency_id = fields.Many2one(related='company_id.currency_id')
     amount_total = fields.Monetary(string='Total', compute='_compute_amount_total')
     warning = fields.Text(string='Avisos', readonly=True)
+    sold_move_id = fields.Many2one(
+        'account.move', string='Asiento de lo ya vendido', readonly=True, copy=False,
+        help='Parte del cierre de lo que ya salió del almacén, contra el costo de ventas.')
 
     _company_period_uniq = models.Constraint(
         'UNIQUE(company_id, date_from)', 'Ya hay un cierre de costos para ese periodo.')
@@ -269,7 +274,63 @@ class L10nPeMrpCostClose(models.Model):
             if not close.line_ids:
                 raise UserError(_('Calcule el cierre antes de validarlo.'))
             close.landed_cost_id = close._l10n_pe_create_landed_cost()
+            close.sold_move_id = close._l10n_pe_post_sold_part()
             close.state = 'done'
+
+    def action_post_sold_part(self):
+        """Para cierres validados antes de que existiera el asiento de lo ya
+        vendido."""
+        for close in self:
+            if close.state == 'done' and close.landed_cost_id and not close.sold_move_id:
+                close.sold_move_id = close._l10n_pe_post_sold_part()
+
+    def _l10n_pe_post_sold_part(self):
+        """Asiento de la parte del cierre que Odoo no contabiliza.
+
+        El costo en destino de Odoo solo lleva al inventario la parte que
+        sigue en el almacén (``_create_account_move_line``: importe ×
+        cantidad restante ÷ cantidad). Lo demás ya se vendió o consumió: se
+        carga a la cuenta de lo ya vendido de la compañía (o a la de costo de
+        la categoría) contra la misma contrapartida del concepto. La parte
+        contabilizada se toma del asiento del costo en destino.
+        """
+        self.ensure_one()
+        landed = self.landed_cost_id
+        currency = self.company_id.currency_id
+        total = defaultdict(float)
+        for adjustment in landed.valuation_adjustment_lines:
+            total[adjustment.product_id, adjustment.cost_line_id.account_id] += adjustment.additional_landed_cost
+        for line in landed.account_move_id.line_ids:
+            if (line.product_id, line.account_id) in total:
+                total[line.product_id, line.account_id] -= line.credit - line.debit
+        lines = []
+        for (product, counterpart), amount in total.items():
+            amount = currency.round(amount)
+            if currency.is_zero(amount):
+                continue
+            account = self.company_id.l10n_pe_mrp_sold_account_id \
+                or product.product_tmpl_id.get_product_accounts()['expense']
+            if not account:
+                raise UserError(_('Indique la cuenta del ajuste de lo ya vendido en los ajustes de '
+                                  'Fabricación o la cuenta de costo de la categoría de %s.',
+                                  product.display_name))
+            name = _('%(close)s: lo ya vendido o consumido', close=self.display_name)
+            for account_id, sign in ((account.id, 1), (counterpart.id, -1)):
+                lines.append(Command.create({
+                    'name': name, 'product_id': product.id, 'account_id': account_id,
+                    'debit': max(sign * amount, 0.0), 'credit': max(-sign * amount, 0.0),
+                }))
+        if not lines:
+            return False
+        move = self.env['account.move'].create({
+            'move_type': 'entry',
+            'journal_id': landed.account_journal_id.id or self.company_id.account_stock_journal_id.id,
+            'date': landed.date or self.date_to,
+            'ref': self.display_name,
+            'line_ids': lines,
+        })
+        move._post(soft=False)
+        return move
 
     def _l10n_pe_create_landed_cost(self):
         self.ensure_one()
