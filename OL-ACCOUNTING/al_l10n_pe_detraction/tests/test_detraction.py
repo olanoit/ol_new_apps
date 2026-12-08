@@ -114,6 +114,25 @@ class TestDetraction(TransactionCase):
         self.assertEqual(move.l10n_pe_detraction_amount, 142.0)
         self.assertEqual(move.l10n_pe_detraction_net, 1180.0 - 142.0)
 
+    def test_credit_note_does_not_inherit_detraction(self):
+        """La nota de crédito no lleva detracción: ni tipo ni porcentaje.
+
+        Son campos calculados editables y se copiaban al revertir, así que la
+        nota de crédito mostraba la pestaña con el tipo de la factura.
+        """
+        for move_type in ('in_invoice', 'out_invoice'):
+            with self.subTest(move_type=move_type):
+                move = self._invoice(move_type, 3000.0)
+                move.action_post()
+                reversal = self.env['account.move.reversal'].with_context(
+                    active_model='account.move', active_ids=move.ids).create({
+                        'reason': 'Prueba', 'journal_id': move.journal_id.id})
+                refund = self.env['account.move'].browse(
+                    reversal.refund_moves()['res_id'])
+                self.assertFalse(refund.l10n_pe_detraction_type_id)
+                self.assertFalse(refund.l10n_pe_detraction_percent)
+                self.assertFalse(refund.l10n_pe_detraction_applies)
+
     def test_invoice_below_minimum(self):
         move = self._invoice('out_invoice', 500.0)  # total 590 <= 700
         self.assertFalse(move.l10n_pe_detraction_applies)
