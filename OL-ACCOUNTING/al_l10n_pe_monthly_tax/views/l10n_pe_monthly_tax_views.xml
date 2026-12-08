@@ -46,7 +46,7 @@
                     </div>
                     <group>
                         <group>
-                            <field name="year" invisible="state != 'draft'" options="{'format': false}"/>
+                            <field name="year" invisible="state != 'draft'" options="{'enable_formatting': false}"/>
                             <field name="month" invisible="state != 'draft'"/>
                             <field name="date_from" invisible="state == 'draft'"/>
                             <field name="date_to" invisible="state == 'draft'"/>

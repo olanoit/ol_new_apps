@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_ple.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.3 — 08/12/2026
+
+- El año se muestra sin separador de miles (2026, no 2,026): la opción de Odoo 19 es enable_formatting.
+
 ## 20261208.2 — 08/12/2026
 
 - El asistente muestra el ejercicio sin separador de miles y la lista del 3.19 invita a proponerlo desde la contabilidad.

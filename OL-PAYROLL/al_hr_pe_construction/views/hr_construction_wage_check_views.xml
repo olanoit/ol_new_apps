@@ -14,7 +14,7 @@
                 </header>
                 <field name="date"/>
                 <field name="trigger"/>
-                <field name="target_year" options="{'format': false}"/>
+                <field name="target_year" options="{'enable_formatting': false}"/>
                 <field name="state" widget="badge" decoration-danger="state == 'failed'"
                        decoration-warning="state == 'partial'"
                        decoration-success="state == 'imported'"/>
@@ -39,7 +39,7 @@
                             <field name="trigger"/>
                         </group>
                         <group>
-                            <field name="target_year" options="{'format': false}"/>
+                            <field name="target_year" options="{'enable_formatting': false}"/>
                             <field name="summary"/>
                         </group>
                     </group>
