@@ -9,7 +9,7 @@
                     <button name="%(al_l10n_pe_ple.action_ple_prefill_wizard)d" type="action"
                             string="Proponer desde la contabilidad" display="always"/>
                 </header>
-                <field name="year"/>
+                <field name="year" options="{'enable_formatting': false}"/>
                 <field name="initial_finished"/>
                 <field name="production_cost"/>
                 <field name="final_finished"/>
@@ -35,7 +35,7 @@
                     <button name="%(al_l10n_pe_ple.action_ple_prefill_wizard)d" type="action"
                             string="Proponer desde la contabilidad" display="always"/>
                 </header>
-                <field name="year"/>
+                <field name="year" options="{'enable_formatting': false}"/>
                 <field name="month"/>
                 <field name="direct_materials"/>
                 <field name="direct_labor"/>
@@ -64,7 +64,7 @@
                     <button name="%(al_l10n_pe_ple.action_ple_prefill_wizard)d" type="action"
                             string="Proponer desde la contabilidad" display="always"/>
                 </header>
-                <field name="year"/>
+                <field name="year" options="{'enable_formatting': false}"/>
                 <field name="process_code"/>
                 <field name="process_name"/>
                 <field name="direct_materials"/>
@@ -93,7 +93,7 @@
         <field name="model">l10n_pe.ple.cost.center</field>
         <field name="arch" type="xml">
             <list editable="bottom">
-                <field name="year"/>
+                <field name="year" options="{'enable_formatting': false}"/>
                 <field name="analytic_account_id"/>
                 <field name="operation_unit_code"/>
                 <field name="operation_unit_name"/>

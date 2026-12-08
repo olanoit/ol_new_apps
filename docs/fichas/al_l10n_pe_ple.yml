@@ -1009,6 +1009,10 @@ faq:
       empresa revaluó, complete esos campos en el TXT.
 
 novedades:
+  - version: '20261208.5'
+    fecha: 08/12/2026
+    cambios:
+      - "Las listas del libro 10 muestran el ejercicio sin separador de miles."
   - version: '20261208.4'
     fecha: 08/12/2026
     cambios:
