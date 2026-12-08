@@ -84,10 +84,12 @@ En **Fabricación ‣ Costeo ‣ Cierres de costos**, cree el mes y pulse
    redondeo va a la orden con más base.
 
 Revise los cargos y pulse **Validar**: se crea y valida un **costo en destino**
-sobre las órdenes, con su asiento (cuenta de existencias del producto contra la
-contrapartida de cada concepto) por lo que sigue en el almacén. La parte de lo
-que ya salió (vendido o consumido) va en un segundo asiento, **Asiento de lo ya
-vendido**: cuenta de lo ya vendido de **Ajustes ‣ Fabricación ‣ Costeo (Perú)**
+sobre las órdenes, fechado el último día del mes, con su asiento (cuenta de
+existencias del producto contra la contrapartida de cada concepto) por lo que
+**seguía en el almacén al cierre del mes**, aunque el cierre se valide después:
+de cada producción, lo que quedaba ese día contando las salidas primero contra
+lo más antiguo (la misma regla del kárdex). La parte de lo que ya salió
+(vendido o consumido) va en un segundo asiento, **Asiento de lo ya vendido**: cuenta de lo ya vendido de **Ajustes ‣ Fabricación ‣ Costeo (Perú)**
 (69 Costo de ventas en el PCGE; si está vacía, la cuenta de costo de la
 categoría del producto) contra la misma contrapartida. En un cierre validado
 antes de esta versión, **Contabilizar lo ya vendido** crea ese asiento.
