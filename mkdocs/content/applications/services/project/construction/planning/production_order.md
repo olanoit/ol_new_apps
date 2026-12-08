@@ -1,5 +1,5 @@
 ---
-modulos: [al_construction_planner_production, al_construction_planner_approvals_mrp, al_construction_planner_mrp, al_construction_planner_mrp_request]
+modulos: [al_construction_planner_production, al_construction_planner_approvals_mrp, al_construction_planner_mrp, al_construction_planner_mrp_request, al_construction_planner_mrp_furniture]
 ---
 
 # Orden de fabricación del mueble
@@ -82,6 +82,51 @@ fabricación** de la pestaña **Planificación** de la obra.
 
 Los ambientes de las órdenes canceladas vuelven a la vista previa del
 asistente. El historial del requerimiento dice quién canceló y qué órdenes.
+
+## Tablero de requerimientos en bloque
+
+En mobiliario, con **Fabricación en bloque** y **Tablero por etapa en
+Planificación de obra** activos en **Ajustes ‣ Fabricación ‣ Órdenes del plan
+de obra**, **Planificación de obra ‣ Abastecimiento ‣ Requerimientos de
+fabricación** abre un tablero con una columna por etapa: Análisis, Corte,
+Despacho de piezas, Armado, En almacén e Instalación. La etapa sale de los
+documentos del requerimiento; nadie la mueve a mano.
+
+Cada tarjeta muestra el plan, el real y el desvío (en soles o en planchas), un
+punto de color, el avance de la etapa y el siguiente paso con su responsable:
+
+| Punto | Desvío |
+|---|---|
+| Verde | Cero o menos |
+| Ámbar | Dentro de la tolerancia del plan |
+| Rojo | Sobre la tolerancia |
+
+Sin el grupo **Ve montos**, la tarjeta solo muestra cantidades.
+
+### Filtros
+
+**Abiertos** está activo por defecto. **Excede el plan**, **Por aprobar
+desvío** y **Mis obras** se combinan entre sí: marcar dos muestra los
+requerimientos que cumplen los dos. Agrupe por **Etapa** u **Obra**.
+
+### Franja Producción del Inicio
+
+En **Planificación de obra ‣ Inicio**, cada obra con requerimientos en bloque
+lleva debajo una franja **Producción** con los requerimientos por etapa y su
+estado:
+
+| Texto | Color | Cuándo |
+|---|---|---|
+| Sin desvíos | Verde | Ningún requerimiento sobre la tolerancia |
+| N requerimientos +X %: por aprobar desvío | Rojo | Desvío que espera aprobación |
+| N requerimientos +X % sobre el plan (se informó) | Ámbar | Desvío aprobado con la política **Solo alerta** |
+| N requerimientos +X % sobre el plan | Ámbar | Desvío sobre la tolerancia sin aviso, por ejemplo aprobado antes del paso de análisis |
+
+Si hay varios casos, la franja muestra el primero de la tabla en orden de
+gravedad: rojo, luego ámbar. Sin **Ve montos**, el texto dice «N materiales
+sobre la tolerancia».
+
+**Ver** abre el tablero filtrado por esa obra.
 
 ## Fecha confirmada por el jefe de producción
 
