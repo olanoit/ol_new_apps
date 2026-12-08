@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/ol_stock_kardex_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.2 — 08/12/2026
+
+- En el PLE 13.1, las filas del costo en destino van en el orden de su fecha y no pegadas al movimiento que encarecen (el cierre de costos del 30 salía antes de las ventas del 24).
+
 ## 20261208.1 — 08/12/2026
 
 - El kardex consolidado sigue la valoración de Odoo: las salidas van al promedio corrido y no al valor guardado del movimiento, que no cambiaba cuando después subía una entrada anterior.

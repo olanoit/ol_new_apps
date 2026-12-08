@@ -292,6 +292,9 @@ class TestWarehouseCost(TestSaleCommon):
         self.assertEqual(next(r for r in rows if r[1] == f'{cuo}LC'.zfill(6))[i_value_in], '40.00')
         self.assertEqual(next(r for r in rows if r[1] == f'{cuo}LV'.zfill(6))[i_value_in + 3], '-12.00')
         self.assertEqual(rows[-1][i_value_in + 6], '283.00')
+        # En orden de fecha: el flete del 31/01 después de la venta del 13/01.
+        cuos = [r[1] for r in rows]
+        self.assertGreater(cuos.index(f'{cuo}LC'.zfill(6)), cuos.index(str(self.delivery.move_ids.id).zfill(6)))
 
     def _ple_rows(self, date_from, date_to):
         wizard = self.env['l10n_pe.stock.ple.wizard'].create({'date_from': date_from, 'date_to': date_to})
