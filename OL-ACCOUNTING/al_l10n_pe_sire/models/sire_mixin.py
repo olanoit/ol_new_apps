@@ -562,6 +562,7 @@ class L10nPeSireMixin(models.AbstractModel):
         # Con signo: una línea negativa (deducción de un anticipo, descuento)
         # resta de su columna en vez de sumarse.
         direction = move.direction_sign
+        customs = (move.l10n_latam_document_type_id.code or '') in ('50', '51', '52', '53', '54')
         for line in move.invoice_line_ids.filtered(lambda l: l.display_type == 'product'):
             # El impuesto que define la afectación es el principal (IGV,
             # IVAP, exonerado…), no un recargo como el ICBPER o el ISC.
@@ -578,6 +579,13 @@ class L10nPeSireMixin(models.AbstractModel):
                 result['free'] += subtotal * rate
                 continue
             if not tax:
+                # DAM o DSI: el ad valorem ya está en la base del IGV y la
+                # compensación de la base es el valor en aduana llevado a la
+                # cuenta puente; solo los «otros derechos» son no gravados
+                # (como en ``_l10n_pe_customs_total`` y en el PLE 8.1).
+                if customs and (line['l10n_pe_dua_line_kind'] if 'l10n_pe_dua_line_kind' in line._fields
+                                else False) != 'other':
+                    continue
                 # Sin impuesto no hay base gravada: va a inafecto (RVIE) o a
                 # adquisición no gravada (RCE), no a una base sin IGV.
                 result['unaffected'] += base

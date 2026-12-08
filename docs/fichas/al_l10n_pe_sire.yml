@@ -495,6 +495,10 @@ faq:
       reemplazo.
 
 novedades:
+  - version: '20261208.1'
+    fecha: 08/12/2026
+    cambios:
+      - "DAM/DSI en el RCE: la compensación de la base (valor en aduana contra la cuenta puente) y el ad valorem ya no se informan como adquisición no gravada; la línea cuadra y SUNAT no la rechaza."
   - version: '20261027.23'
     fecha: 27/10/2026
     cambios:

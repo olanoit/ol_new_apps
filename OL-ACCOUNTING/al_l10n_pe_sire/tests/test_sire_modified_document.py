@@ -56,3 +56,10 @@ class TestSireModifiedDocument(TransactionCase):
         })
         igv_amount = sum(abs(line.balance) for line in bill.line_ids if line.tax_line_id)
         self.assertEqual(self.env['l10n_pe.sire.rce']._sire_total(bill), 1000.0 + igv_amount)
+        # Ni el ad valorem ni la compensación son adquisiciones no gravadas:
+        # antes la compensación restaba 1 000 y SUNAT rechazaba la línea.
+        rce = self.env['l10n_pe.sire.rce'].create({'year': 2026, 'month': '03'})
+        vals = rce._sire_system_line_vals(bill)
+        self.assertEqual(vals['bi_gravada_dg'], 1000.0)
+        self.assertEqual(vals['valor_adq_ng'], 0.0)
+        self.assertAlmostEqual(vals['bi_gravada_dg'] + vals['igv_dg'], vals['total_cp'])

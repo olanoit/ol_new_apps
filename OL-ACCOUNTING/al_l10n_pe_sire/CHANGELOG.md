@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_sire.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.1 — 08/12/2026
+
+- DAM/DSI en el RCE: la compensación de la base (valor en aduana contra la cuenta puente) y el ad valorem ya no se informan como adquisición no gravada; la línea cuadra y SUNAT no la rechaza.
+
 ## 20261027.23 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.
