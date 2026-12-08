@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_ple.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.5 — 08/12/2026
+
+- Las listas del libro 10 muestran el ejercicio sin separador de miles.
+
 ## 20261208.4 — 08/12/2026
 
 - El código de agrupamiento del 10.3 se elige de la tabla 21 de SUNAT (proceso productivo, línea de producción, producto, proyecto, otros) y el asistente propone «proceso productivo».
