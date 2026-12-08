@@ -92,9 +92,28 @@ pestaña de datos es una tabla con filtro en el encabezado, salvo ARBOL, que se
 agrupa por piso. Al desplazarse a la derecha siguen a la vista las columnas que
 identifican la fila: en BOM y PIEZAS, hasta **Producto**.
 
-Si la hoja ya existía, **Planificación de obra ‣ Actualizar a la plantilla
-vigente** le aplica este diseño y este orden de columnas sin tocar sus datos. Una
-hoja anterior se actualiza antes de ampliar sus filas: la ampliación lo pide.
+Si la hoja ya existía, **Planificación de obra ‣ Versiones y filas ‣
+Actualizar a la plantilla vigente** la rehace con este diseño y este orden de
+columnas, y vuelve a escribir sus datos:
+
+- las pestañas del maestro (ARBOL, TIPOLOGIAS, BOM, PIEZAS…), fila por fila;
+- las demás pestañas de datos (ACABADOS DE OBRA, VENDIDO, ACT ARMADO, ACT
+  INSTALACIÓN…), columna por columna según el encabezado, sin pisar las
+  fórmulas de la plantilla;
+- PARAMETROS por clave, las entradas de PROGRAMA (fecha de inicio, pisos por
+  semana, días por sub etapa) y la tipología elegida en FICHA;
+- también los ceros escritos.
+
+Cambian solo los textos de la plantilla y las celdas que la hoja calcula. La
+versión anterior queda guardada (**Restaurar versión**). Pulse **Validar**
+después para revisarla con las reglas vigentes. Una hoja anterior se actualiza antes
+de ampliar sus filas: la ampliación lo pide.
+
+!!! note
+    Al actualizar, ACT INSTALACIÓN puede traer actividades nuevas del catálogo
+    que se calculan solas (por ml o por módulo), y el costo de materiales suma
+    los tableros de PIEZAS. Los indicadores de INICIO pueden subir aunque los
+    datos sean los mismos.
 
 ### Elegir los materiales
 

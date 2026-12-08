@@ -30,7 +30,8 @@ el de la compañía, abre la hoja de mobiliario.
 1. En **Ventas**, abra la cotización y pulse **Hoja de trabajo**.
 2. Siga la ruta de **INICIO**: cada paso dice qué falta y lleva a su pestaña.
 3. En **EDIFICIO**, escriba cada rango de departamentos iguales. En las filas de abajo
-   basta el ambiente y la tipología: el rango se repite.
+   basta el ambiente y la tipología: el rango se repite, también al validar. Una
+   fila sin ambiente cierra el rango; la siguiente necesita sus pisos.
 4. En **ACABADOS**, copie la leyenda del cliente y elija el acabado por defecto de cada
    partida.
 5. En **PRECIOS**, elija partida e ítem. El precio sale solo: base, medida, recargo y
