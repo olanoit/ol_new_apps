@@ -213,6 +213,10 @@ vez. Funciona con los resúmenes ya pasados.
    abierta (sin miga ni URL duplicadas). La pestaña reemplazada sale de la
    sesión con una instantánea de la hoja anterior: `_snapshot_spreadsheet` la
    ignora si su revisión ya no existe (validación en navegador, 08-dic).
+   En la misma validación, «Actualizar a la plantilla vigente» perdía las
+   pestañas enviadas sin volcado propio: el navegador manda ahora todas por
+   celda y `_construction_upgrade_tables` las copia por cabecera (PROGRAMA, por
+   etiqueta); un 0 escrito ya no se descarta.
 6. «Ir» de ERRORES (común): enlace `construction-cell://` a la celda.
 7. Cotización de mobiliario: «Hoja de venta» y sin «Importar presupuesto» ni
    «Importar libro de APU y presupuesto» (campo `construction_quote_sheet_kind`

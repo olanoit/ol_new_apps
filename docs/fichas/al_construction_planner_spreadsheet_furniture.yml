@@ -61,6 +61,10 @@ pasos:
     imagen: screenshots/04-importar.png
 
 novedades:
+  - version: '20261208.2'
+    fecha: 08/12/2026
+    cambios:
+      - "«Actualizar a la plantilla vigente» conserva todas las pestañas de datos: ACABADOS DE OBRA, VENDIDO, la matriz de actividades, PARAMETROS, las entradas de PROGRAMA y los ceros escritos."
   - version: '20261208.1'
     fecha: 08/12/2026
     cambios:

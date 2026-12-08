@@ -972,17 +972,18 @@ export async function upgradeSheet(env, method = "construction_sheet_upgrade") {
                 }
             }
             master[name] = { rows, keys: keys[name] || {}, formula_cols: formulaCols };
-        } else {
-            const cells = {};
-            for (const cellId of Object.keys(getters.getCells(sheetId))) {
-                const position = getters.getCellPosition(cellId);
-                const cell = getters.getCell(position);
-                if (cell?.content) {
-                    cells[`${columnName(position.col)}${position.row + 1}`] = cell.content;
-                }
-            }
-            other[name] = { cells };
         }
+        // Todas las pestañas van también por celda: la matriz de actividades,
+        // PARAMETROS y las pestañas sin volcado propio se rehacen desde aquí.
+        const cells = {};
+        for (const cellId of Object.keys(getters.getCells(sheetId))) {
+            const position = getters.getCellPosition(cellId);
+            const cell = getters.getCell(position);
+            if (cell?.content) {
+                cells[`${columnName(position.col)}${position.row + 1}`] = cell.content;
+            }
+        }
+        other[name] = { cells };
     }
     const action = await env.constructionCall(method, { master, other });
     // M123-12, punto 5: la hoja rehecha reemplaza a la abierta (sin duplicar

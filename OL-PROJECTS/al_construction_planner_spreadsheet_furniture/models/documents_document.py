@@ -233,6 +233,9 @@ class DocumentsDocument(models.Model):
         # ya escritos se conservan.
         self._construction_upgrade_parameters(by_name.get(PARAMETERS_SHEET),
                                               others.get(PARAMETERS_SHEET))
+        # Las demás pestañas de datos (ACABADOS DE OBRA, VENDIDO…) y las
+        # entradas de PROGRAMA: la actualización no las vacía.
+        self._construction_upgrade_tables(by_name, layout, others)
         position = 0
         for name, spec in others.items():
             if name in by_name or name in TEMPLATE_ONLY_SHEETS or name.startswith('_'):
@@ -406,6 +409,65 @@ class DocumentsDocument(models.Model):
                     sheet['cells'].pop('%s%s' % (letter, row), None)
 
     @staticmethod
+    def _construction_upgrade_tables(by_name, layout, others):
+        """Pestañas de la plantilla sin volcado propio: los valores escritos de
+        la hoja anterior pasan a la columna de la misma cabecera, sin pisar una
+        fórmula de la plantilla. PROGRAMA conserva sus entradas por etiqueta."""
+        from .activity_matrix import _col, _letter_index
+        from .planning_sheets import PROGRAM_SHEET
+
+        def content(cell):
+            return cell.get('content') if isinstance(cell, dict) else cell
+
+        def written(value):
+            return value is not None and value is not False and str(value) != '' \
+                and not str(value).startswith('=')
+
+        def split(ref):
+            letters = ''.join(char for char in ref if char.isalpha())
+            digits = ref[len(letters):]
+            return (_letter_index(letters), int(digits)) if letters and digits.isdigit() \
+                else (None, None)
+
+        skip = set(layout['sheets']) | set(TEMPLATE_ONLY_SHEETS) | {PARAMETERS_SHEET}
+        for name, sheet in by_name.items():
+            old = (others.get(name) or {}).get('cells') or {}
+            if not old or name.startswith('_') or name.startswith(MATRIX_PREFIX):
+                continue
+            cells = sheet.setdefault('cells', {})
+            if name == PROGRAM_SHEET:
+                labels = {norm(content(cell)): ref[1:] for ref, cell in cells.items()
+                          if ref[:1] == 'A' and ref[1:].isdigit() and content(cell)}
+                for ref, value in old.items():
+                    if ref[:1] != 'B' or not ref[1:].isdigit():
+                        continue
+                    row = labels.get(norm(old.get('A%s' % ref[1:]) or ''))
+                    if row and written(value) and not str(content(cells.get('B%s' % row))
+                                                           or '').startswith('='):
+                        cells['B%s' % row] = str(value)
+                continue
+            if name in skip:
+                continue
+            new_headers = {}
+            for ref, cell in cells.items():
+                col, row = split(ref)
+                if row == 1 and content(cell):
+                    new_headers.setdefault(norm(content(cell)), col)
+            mapping = {}
+            for ref, value in old.items():
+                col, row = split(ref)
+                if row == 1 and value and norm(value) in new_headers:
+                    mapping[col] = new_headers[norm(value)]
+            for ref, value in old.items():
+                col, row = split(ref)
+                if not row or row < 2 or col not in mapping or not written(value):
+                    continue
+                target = '%s%s' % (_col(mapping[col]), row)
+                if str(content(cells.get(target)) or '').startswith('='):
+                    continue
+                cells[target] = str(value)
+
+    @staticmethod
     def _construction_upgrade_master(sheet, info, name, spec):
         """Escribe en la pestaña ``sheet`` de la plantilla las filas de la hoja
         anterior: cada clave en su columna; las columnas que no son del maestro
@@ -451,7 +513,8 @@ class DocumentsDocument(models.Model):
         for number, values in enumerate(rows[1:], start=2):
             for letter, col in mapping.items():
                 value = values[col] if col < len(values) else ''
-                if value not in (None, '', False):
+                # Un 0 escrito es un dato (en Python, 0 == False).
+                if value is not None and value is not False and value != '':
                     cells['%s%s' % (letter, number)] = str(value)
             # Una hoja anterior al «nombre · unidad · código» trae solo el
             # código: el producto lo toma y la fórmula lo lee igual.
@@ -462,7 +525,7 @@ class DocumentsDocument(models.Model):
                     cells[ref] = str(code)
             for offset, index in enumerate(extras):
                 value = values[index] if index < len(values) else ''
-                if value not in (None, '', False):
+                if value is not None and value is not False and value != '':
                     cells['%s%s' % (_col(first_extra + offset), number)] = str(value)
 
     def _construction_send_sheet_names(self):
