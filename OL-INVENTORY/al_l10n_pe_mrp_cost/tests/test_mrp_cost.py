@@ -207,6 +207,25 @@ class TestMrpCost(AccountTestInvoicingCommon):
         self.assertFalse(close.line_ids.filtered(lambda l: l.element == 'labor'))
         self.assertIn('Juan Pérez', close.warning)
 
+    def test_unrated_operator_uses_month_average(self):
+        # El operario no está en el costo hora del mes: se usa el promedio
+        # (dos trabajadores de 18 y 22 por hora, 100 h cada uno = 20).
+        self._produce()
+        others = self.env['hr.employee'].create([
+            {'name': 'Ana Ríos', 'company_id': self.company.id},
+            {'name': 'Luis Soto', 'company_id': self.company.id},
+        ])
+        self.env['l10n_pe.mrp.labor.rate'].create({
+            'date_from': self.month_start, 'date_to': self.month_end, 'state': 'applied',
+            'line_ids': [Command.create({'employee_id': e.id, 'payroll_cost': cost, 'hours': 100.0})
+                         for e, cost in zip(others, (1800.0, 2200.0))],
+        })
+        close = self._close()
+        labor = close.line_ids.filtered(lambda l: l.element == 'labor')
+        self.assertAlmostEqual(labor.amount, 2 * (20.0 - 10.0))
+        self.assertIn('promedio', close.warning)
+        self.assertIn('Juan Pérez', close.warning)
+
     def test_analysis_by_element(self):
         production = self._produce()
         self._applied_rate(15.0)
