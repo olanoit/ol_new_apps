@@ -234,34 +234,38 @@ faq:
       de Patrimonio 3.19.
 
 novedades:
-  - version: '20261102.7'
-    fecha: 02/11/2026
-    cambios:
-      - "Multicompañía: lo que se enlaza en sus registros y asistentes (obras, documentos, empleados, diarios…) se valida en el servidor contra la compañía del registro, el campo Compañía queda de solo lectura en sus vistas y sus ajustes por compañía llevan el ícono de Odoo «valores por compañía»."
-  - version: '20261031.6'
-    fecha: 31/10/2026
-    cambios:
-      - "Contabilidad por destino: la 79 ya no suma como «Otro ingreso operativo» en el Estado de resultados ni como resultado de años anteriores en el Balance, que cuadra con los asientos 9x / 79."
-  - version: '20261028.5'
-    fecha: 28/10/2026
-    cambios:
-      - "Hoja de trabajo en formatos 1 y 2, con resultados por naturaleza y por función."
-      - "Cierre del ejercicio: cascada de la clase 8 hasta la 59 con reglas editables, y cierre y reapertura del balance opcionales."
-      - "Balance y Estado de resultados peruanos por centro de costo y sin los asientos de cierre."
-  - version: '20261027.4'
-    fecha: 27/10/2026
-    cambios:
-      - "Ícono nuevo: el isotipo de ALTA."
-  - version: 20261012.3
-    fecha: 12/10/2026
-    cambios:
-      - "Menú en Perú ▸ Informes ▸ Estados financieros."
-  - version: 20261008.2
-    fecha: 08/10/2026
-    cambios:
-      - "Ícono nativo de la app de Odoo a la que pertenece (sin imágenes propias ni el logo de la Marca Perú)."
-  - fecha: 17/09/2026
-    cambios:
-      - "Primera versión para Odoo 19: 3.19 Estado de Cambios en el Patrimonio Neto (migrado del v18 y corregido: signo, cuentas del PCGE, resultado del ejercicio y asientos de cierre) y menú Perú ▸ Estados financieros."
+- version: '20261208.1'
+  fecha: 08/12/2026
+  cambios:
+    - "Balance según el PCGE: el derecho de uso (32) y su depreciación van en propiedad, planta y equipo; la 31 en propiedades de inversión; la 30 en activos financieros; las cuentas puente de bancos (104x) en efectivo; el IGV a favor en cuentas por cobrar; nueva línea «Otros activos no corrientes» (37 y 38)."
+- version: '20261102.7'
+  fecha: 02/11/2026
+  cambios:
+    - "Multicompañía: lo que se enlaza en sus registros y asistentes (obras, documentos, empleados, diarios…) se valida en el servidor contra la compañía del registro, el campo Compañía queda de solo lectura en sus vistas y sus ajustes por compañía llevan el ícono de Odoo «valores por compañía»."
+- version: '20261031.6'
+  fecha: 31/10/2026
+  cambios:
+    - "Contabilidad por destino: la 79 ya no suma como «Otro ingreso operativo» en el Estado de resultados ni como resultado de años anteriores en el Balance, que cuadra con los asientos 9x / 79."
+- version: '20261028.5'
+  fecha: 28/10/2026
+  cambios:
+    - "Hoja de trabajo en formatos 1 y 2, con resultados por naturaleza y por función."
+    - "Cierre del ejercicio: cascada de la clase 8 hasta la 59 con reglas editables, y cierre y reapertura del balance opcionales."
+    - "Balance y Estado de resultados peruanos por centro de costo y sin los asientos de cierre."
+- version: '20261027.4'
+  fecha: 27/10/2026
+  cambios:
+    - "Ícono nuevo: el isotipo de ALTA."
+- version: '20261012.3'
+  fecha: 12/10/2026
+  cambios:
+    - "Menú en Perú ▸ Informes ▸ Estados financieros."
+- version: '20261008.2'
+  fecha: 08/10/2026
+  cambios:
+    - "Ícono nativo de la app de Odoo a la que pertenece (sin imágenes propias ni el logo de la Marca Perú)."
+- fecha: 17/09/2026
+  cambios:
+    - "Primera versión para Odoo 19: 3.19 Estado de Cambios en el Patrimonio Neto (migrado del v18 y corregido: signo, cuentas del PCGE, resultado del ejercicio y asientos de cierre) y menú Perú ▸ Estados financieros."
 
 relacionados: [al_account_base, al_l10n_pe_ple, al_l10n_pe_exchange_closure]

@@ -56,7 +56,7 @@ a PDF y XLSX con las herramientas estándar.
     'category': 'OL-ACCOUNTING/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_l10n_pe_financial_reports/static/description/icon.png',
-    'version': '20261102.7',
+    'version': '20261208.1',
     'license': 'OPL-1',
     'depends': [
         'account_reports',
@@ -70,6 +70,7 @@ a PDF y XLSX con las herramientas estándar.
         'data/report_worksheet.xml',
         'data/report_variants.xml',
         'data/report_destination_fix.xml',
+        'data/report_balance_pcge_fix.xml',
         'wizard/l10n_pe_year_closing_wizard_views.xml',
         'views/l10n_pe_closing_rule_views.xml',
         'views/res_config_settings_views.xml',

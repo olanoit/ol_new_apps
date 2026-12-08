@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Balance (PE) de l10n_pe_reports clasificado según el PCGE 2019:
+        * Efectivo: toda la 10, también las cuentas puente de Odoo (104x de
+          pagos y cobros pendientes), que son bancos; Inversiones financieras
+          solo la 11.
+        * Propiedades de inversión: 31, 321 (derecho de uso de propiedades de
+          inversión), 361-362 (desvalorización) y 391-392 (depreciación).
+        * Propiedades, planta y equipo: 33, el resto de la 32 (derecho de uso,
+          NIIF 16), 363-364 y 393-395.
+        * Activos financieros: 30 y 367.
+        * Otros activos no corrientes (línea nueva): 37 (salvo la 371, que va
+          con los impuestos diferidos) y 38.
+        * IGV y demás tributos: la cuenta de la 40 con saldo deudor va al
+          activo (cuentas por cobrar), la de saldo acreedor al pasivo.
+        Enterprise ponía la 32 en propiedades de inversión, la 394 y la 37 en
+        activos financieros, la 30 y la 31 en propiedad, planta y equipo, y las
+        104x en inversiones financieras. Los totales no cambian.
+        Se sobrescriben aquí: una actualización de l10n_pe_reports restaura sus
+        fórmulas, y al actualizarlo se actualiza también este módulo.
+    -->
+    <record id="l10n_pe_reports.account_financial_report_bs_A_C_CASH_balance" model="account.report.expression">
+        <field name="formula">[('account_id.code', '=like', '10%')]</field>
+    </record>
+    <record id="l10n_pe_reports.account_financial_report_bs_A_C_FI_balance" model="account.report.expression">
+        <field name="formula">[('account_id.code', '=like', '11%')]</field>
+    </record>
+    <record id="l10n_pe_reports.account_financial_report_bs_A_C_RE_balance" model="account.report.expression">
+        <field name="formula">1\(10,11,18) + 40D</field>
+    </record>
+    <record id="l10n_pe_reports.account_financial_report_bs_L_TAX_balance" model="account.report.expression">
+        <field name="formula">-40C</field>
+    </record>
+    <record id="l10n_pe_reports.account_financial_report_bs_A_NC_INP_balance" model="account.report.expression">
+        <field name="formula">31 + 321 + 361 + 362 + 391 + 392</field>
+    </record>
+    <record id="l10n_pe_reports.account_financial_report_bs_A_NC_FIN_balance" model="account.report.expression">
+        <field name="formula">30 + 367</field>
+    </record>
+    <record id="l10n_pe_reports.account_financial_report_bs_A_NC_PPE_balance" model="account.report.expression">
+        <field name="formula">33 + 32\(321) + 363 + 364 + 393 + 394 + 395</field>
+    </record>
+    <record id="l10n_pe_reports.account_financial_report_bs_A_NC_balance" model="account.report.expression">
+        <field name="formula">PE_BS_A_NC_PPE.balance + PE_BS_A_NC_INP.balance + PE_BS_A_NC_INT.balance + PE_BS_A_NC_FIN.balance + PE_BS_A_NC_BIO.balance + PE_BS_A_NC_OTH.balance</field>
+    </record>
+
+    <record id="account_financial_report_bs_A_NC_OTH" model="account.report.line">
+        <field name="name">Otros activos no corrientes</field>
+        <field name="code">PE_BS_A_NC_OTH</field>
+        <field name="report_id" ref="l10n_pe_reports.account_financial_report_bs"/>
+        <field name="parent_id" ref="l10n_pe_reports.account_financial_report_bs_A_NC"/>
+        <field name="groupby">account_id</field>
+        <field name="foldable" eval="True"/>
+        <field name="hide_if_zero" eval="True"/>
+    </record>
+    <record id="account_financial_report_bs_A_NC_OTH_balance" model="account.report.expression">
+        <field name="report_line_id" ref="account_financial_report_bs_A_NC_OTH"/>
+        <field name="label">balance</field>
+        <field name="engine">account_codes</field>
+        <field name="formula">37\(371) + 38</field>
+    </record>
+</odoo>
