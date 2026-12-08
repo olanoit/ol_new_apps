@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Estado de resultados (PE): la variación de la producción almacenada (71)
+        no es ingreso. Enterprise la sumaba en «Otro ingreso operativo», dentro
+        del margen bruto, y el margen salía mayor que las ventas (la 71 lleva
+        el costo de lo producido en el mes). Va a los gastos de operación, en
+        negativo: es lo que de la clase 6 (61 consumo de materiales, 62, 63…)
+        pasó a las existencias; lo vendido ya está en el costo de ventas (69).
+        El resultado del periodo no cambia.
+
+        Las líneas nativas no tienen secuencia (se ordenan por id): se fija la
+        de todas para colocar la nueva después de «Otros gastos operacionales».
+    -->
+    <record id="pnl_line_stored_production" model="account.report.line">
+        <field name="name">Variación de la producción almacenada (71)</field>
+        <field name="code">PE_PNL_B_8</field>
+        <field name="report_id" ref="l10n_pe_reports.account_financial_report_pnl"/>
+        <field name="parent_id" ref="l10n_pe_reports.account_financial_report_pnl_E"/>
+        <field name="hide_if_zero" eval="True"/>
+        <field name="groupby">account_id</field>
+        <field name="foldable" eval="True"/>
+    </record>
+    <record id="pnl_line_stored_production_balance" model="account.report.expression">
+        <field name="report_line_id" ref="pnl_line_stored_production"/>
+        <field name="label">balance</field>
+        <field name="engine">account_codes</field>
+        <field name="formula">71</field>
+        <field name="green_on_positive" eval="False"/>
+    </record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_E_balance" model="account.report.expression">
+        <field name="formula">PE_PNL_B_3.balance + PE_PNL_B_4.balance + PE_PNL_B_5.balance + PE_PNL_B_8.balance</field>
+    </record>
+
+    <record id="l10n_pe_reports.account_financial_report_pnl_A_4" model="account.report.line"><field name="sequence">10</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_A" model="account.report.line"><field name="sequence">20</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_A_1" model="account.report.line"><field name="sequence">30</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_A_2" model="account.report.line"><field name="sequence">40</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_A_3" model="account.report.line"><field name="sequence">50</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_A_5" model="account.report.line"><field name="sequence">60</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_E" model="account.report.line"><field name="sequence">70</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_B_3" model="account.report.line"><field name="sequence">80</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_B_4" model="account.report.line"><field name="sequence">90</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_B_5" model="account.report.line"><field name="sequence">100</field></record>
+    <record id="pnl_line_stored_production" model="account.report.line"><field name="sequence">105</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_B_6" model="account.report.line"><field name="sequence">110</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_B_7" model="account.report.line"><field name="sequence">120</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_C" model="account.report.line"><field name="sequence">130</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_B_1" model="account.report.line"><field name="sequence">140</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_B_2" model="account.report.line"><field name="sequence">150</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_C_2" model="account.report.line"><field name="sequence">160</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_D" model="account.report.line"><field name="sequence">170</field></record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_F" model="account.report.line"><field name="sequence">180</field></record>
+</odoo>

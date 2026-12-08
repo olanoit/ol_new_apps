@@ -224,8 +224,10 @@ Después del cierre:
     | Propiedades, planta y equipo | 33, la 32 (derecho de uso) salvo la 321, 363, 364, 393 a 395 |
     | Propiedades de inversión | 31, 321, 361, 362, 391, 392 |
     | Otros activos no corrientes | 37 (salvo la 371) y 38, con los activos no corrientes |
-    | Otro ingreso operativo | 71 a 78 sin la 79 (cargas imputables por destino) |
+    | Margen bruto | ventas (70, 72, 754) − costo de ventas (69) + otro ingreso operativo |
+    | Otro ingreso operativo | 73 a 78 sin la 754 ni la 79 (cargas imputables por destino) |
     | Otros gastos operacionales | 61, 64 (tributos), 66 y 68 |
+    | Variación de la producción almacenada | 71, en negativo dentro de los gastos de operación: lo que de la clase 6 pasó a las existencias |
     | Gasto en impuesto sobre la renta | 88 |
 - **TXT 3.19** del Libro de Inventarios y Balances, con la captura por rubro de
   la tabla 34, y el resto del Libro 3 (3.8, 3.9, 3.23): ver
