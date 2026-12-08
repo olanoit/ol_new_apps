@@ -31,7 +31,8 @@ siguientes al vencimiento** (art. 1898 del Código Civil).
    (solidaria, irrevocable, incondicional, de realización automática, sin
    beneficio de excusión).
 3. En las emitidas: banco de la empresa, **comisión** (% por trimestre o
-   fracción, con mínimo), cuenta (6391), ITF, línea de crédito y el fondo en
+   fracción, con mínimo; los trimestres se cuentan por meses desde la
+   emisión: seis meses son dos y un día más, tres), cuenta (6391), ITF, línea de crédito y el fondo en
    garantía que el banco retiene, si lo hay
    ([depósitos y garantías](../accounting/term_deposits.md)).
 4. **Registrar vigente**: se debita la comisión y, si están activadas, se

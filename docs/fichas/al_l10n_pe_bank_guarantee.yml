@@ -40,6 +40,10 @@ contexto:
     siguientes al vencimiento (art. 1898 del Código Civil).
 
 novedades:
+  - version: '20261208.1'
+    fecha: 08/12/2026
+    cambios:
+      - "La comisión cuenta los trimestres por meses desde la emisión: una fianza de seis meses paga dos trimestres (antes, 181 días ÷ 90 daban tres)."
   - version: '20261027.2'
     fecha: 27/10/2026
     cambios:

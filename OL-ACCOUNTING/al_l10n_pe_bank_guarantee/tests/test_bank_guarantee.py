@@ -47,8 +47,10 @@ class TestBankGuarantee(TransactionCase):
 
     def test_commission_per_quarter_with_minimum(self):
         guarantee = self._guarantee()
-        # 181 días = 3 trimestres (o fracción): 50 000 × 0,5 % × 3 = 750
-        self.assertEqual(guarantee.commission_amount, 750.0)
+        # Seis meses = 2 trimestres: 50 000 × 0,5 % × 2 = 500
+        self.assertEqual(guarantee.commission_amount, 500.0)
+        longer = self._guarantee(date_end=date(2026, 7, 11))
+        self.assertEqual(longer.commission_amount, 750.0, 'un día más es otro trimestre (o fracción)')
         small = self._guarantee(amount=5000.0, date_end=date(2026, 2, 10))
         self.assertEqual(small.commission_amount, 100.0, 'comisión mínima')
 
@@ -56,8 +58,8 @@ class TestBankGuarantee(TransactionCase):
         guarantee = self._guarantee()
         guarantee.action_activate()
         self.assertEqual(guarantee.state, 'active')
-        self.assertEqual(self._balance(guarantee, self.commission_account), 750.0)
-        self.assertEqual(self._balance(guarantee, self.outstanding_out), -750.0)
+        self.assertEqual(self._balance(guarantee, self.commission_account), 500.0)
+        self.assertEqual(self._balance(guarantee, self.outstanding_out), -500.0)
 
     def test_number_required(self):
         with self.assertRaises(UserError):
@@ -106,8 +108,9 @@ class TestBankGuarantee(TransactionCase):
         self.assertEqual(self._balance(new, self.commission_account), new.commission_amount)
 
     def test_execute_issued(self):
-        expense = self.env['account.account'].create({'name': 'Penalidades (prueba)', 'code': '659901',
-                                                      'account_type': 'expense'})
+        Account = self.env['account.account'].with_company(self.company)
+        expense = Account.search([('code', '=', '659901'), ('company_ids', 'in', self.company.id)], limit=1) \
+            or Account.create({'name': 'Penalidades (prueba)', 'code': '659901', 'account_type': 'expense'})
         guarantee = self._guarantee()
         guarantee.action_activate()
         guarantee._l10n_pe_execute(date(2026, 5, 1), 20000.0, self.journal, expense)
