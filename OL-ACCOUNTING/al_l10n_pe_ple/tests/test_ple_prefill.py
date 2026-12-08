@@ -88,9 +88,11 @@ class TestPlePrefill(TransactionCase):
     def test_cost_book(self):
         wizard = self.env['l10n_pe.ple.prefill.wizard'].create({'year': 2031, 'do_equity': False})
         self.assertTrue(wizard.needs_grouping, 'sin fila del 10.3 pide el código T21')
+        self.assertEqual(wizard.grouping_code, '1', 'propone «proceso productivo» (tabla 21)')
+        wizard.grouping_code = False
         with self.assertRaises(UserError):
             wizard.action_prefill()
-        self._prefill(do_equity=False, grouping_code='1')
+        self._prefill(do_equity=False)
         domain = [('company_id', '=', self.company.id), ('year', '=', 2031)]
 
         sales = self.env['l10n_pe.ple.cost.sales'].search(domain)

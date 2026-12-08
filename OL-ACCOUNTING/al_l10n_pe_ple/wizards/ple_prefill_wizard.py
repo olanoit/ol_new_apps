@@ -12,6 +12,7 @@ from datetime import date
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.addons.al_l10n_pe_ple.models.ple_cost import GROUPING_CODES
 
 RESULT_TYPES = ('income', 'income_other', 'expense', 'expense_direct_cost',
                 'expense_depreciation', 'expense_other')
@@ -68,8 +69,8 @@ class L10nPePlePrefillWizard(models.TransientModel):
     process_name = fields.Char(
         string='Descripción del proceso (10.3)', size=100,
         default=lambda self: _('Producción del ejercicio'))
-    grouping_code = fields.Char(
-        string='Código de agrupamiento (T21)', size=1,
+    grouping_code = fields.Selection(
+        GROUPING_CODES, string='Código de agrupamiento (T21)', default='1',
         help='Tabla 21 del Anexo 3 de SUNAT. Se pide solo si aún no hay una '
              'fila del 10.3 en el ejercicio; si la hay, se conserva el suyo.')
     needs_grouping = fields.Boolean(compute='_compute_needs_grouping')

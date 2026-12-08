@@ -4,6 +4,15 @@ from odoo import api, fields, models
 MONTHS = [('%02d' % m, '%02d' % m) for m in range(1, 13)]
 
 
+# Tabla 21 del Anexo 3 (R.S. 169-2015/SUNAT).
+GROUPING_CODES = [
+    ('1', '1 - Proceso productivo'),
+    ('2', '2 - Línea de producción'),
+    ('3', '3 - Producto'),
+    ('4', '4 - Proyecto'),
+    ('9', '9 - Otros'),
+]
+
 class L10nPePleCostSales(models.Model):
     """PLE 10.1 — Estado de costo de ventas anual (captura: sin MRP no hay
     datos de producción en Odoo; con contabilidad analítica/MRP futuros se
@@ -92,8 +101,9 @@ class L10nPePleCostProduction(models.Model):
     final_wip = fields.Monetary(
         string='Inventario final de productos en proceso',
         help='En positivo: el TXT lo emite en negativo (campo 11).')
-    grouping_code = fields.Char(
-        string='Código de agrupamiento (T21)', size=1, required=True,
+    grouping_code = fields.Selection(
+        GROUPING_CODES, string='Código de agrupamiento (T21)', required=True,
+        default='1',
         help='Código de agrupamiento de costos según la tabla 21 del '
              'Anexo 3 de SUNAT.')
 

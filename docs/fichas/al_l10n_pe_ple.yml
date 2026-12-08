@@ -1009,6 +1009,10 @@ faq:
       empresa revaluó, complete esos campos en el TXT.
 
 novedades:
+  - version: '20261208.4'
+    fecha: 08/12/2026
+    cambios:
+      - "El código de agrupamiento del 10.3 se elige de la tabla 21 de SUNAT (proceso productivo, línea de producción, producto, proyecto, otros) y el asistente propone «proceso productivo»."
   - version: '20261208.3'
     fecha: 08/12/2026
     cambios:
