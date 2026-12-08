@@ -43,13 +43,13 @@ class AccountMove(models.Model):
     l10n_pe_detraction_type_id = fields.Many2one(
         'l10n_pe.detraction.type', string='Tipo de detracción',
         compute='_compute_l10n_pe_detraction_type_id', store=True,
-        readonly=False,
+        readonly=False, copy=False,
         help='Código dominante (mayor porcentaje) entre los productos de '
              'la factura; puede corregirse manualmente en borrador.')
     l10n_pe_detraction_percent = fields.Float(
         string='% detracción', digits=(5, 2),
         compute='_compute_l10n_pe_detraction_percent', store=True,
-        readonly=False)
+        readonly=False, copy=False)
     l10n_pe_detraction_amount = fields.Monetary(
         string='Monto de detracción',
         currency_field='company_currency_id',

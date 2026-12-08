@@ -636,6 +636,10 @@ faq:
       marcarlas y pulsar Aplicar marcadas.
 
 novedades:
+  - version: '20261208.1'
+    fecha: 08/12/2026
+    cambios:
+      - "La nota de crédito ya no hereda el tipo ni el porcentaje de detracción de la factura que revierte: mostraba la pestaña Detracción con el código de la factura. Una migración limpia las notas existentes."
   - version: '20261027.26'
     fecha: 27/10/2026
     cambios:
