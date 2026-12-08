@@ -83,6 +83,101 @@ fabricación** de la pestaña **Planificación** de la obra.
 Los ambientes de las órdenes canceladas vuelven a la vista previa del
 asistente. El historial del requerimiento dice quién canceló y qué órdenes.
 
+## Analizar y aprobar un requerimiento en bloque
+
+En mobiliario, con **Fabricación en bloque** activo, el requerimiento se pide
+para un piso, un tipo de ambiente o una selección del árbol de recursos. Con
+**Analizar y aprobar antes del corte** activo (en **Ajustes ‣ Fabricación ‣
+Órdenes del plan de obra**), el jefe de planta compara el material real con el
+plan y lo aprueba antes de pedir para corte. La barra de pasos de la vista de
+trabajo muestra el paso **Analizar y aprobar**.
+
+El análisis tiene su propio estado:
+
+| Estado | Qué significa |
+|---|---|
+| En análisis | El material aún no se aprueba; **Pedir material para corte** no aparece |
+| Por aprobar desvío | El desvío espera a la jefatura |
+| Aprobado | Se puede pedir para corte |
+
+Sin el ajuste, el requerimiento nace **Aprobado** y se pide para corte
+directamente.
+
+### Versus
+
+El segmento **Versus** de la vista de trabajo compara, material por material
+(tableros primero, luego cantos), el **Plan** con el **Real**, con la
+diferencia y el desvío:
+
+- **Real** es lo que se va a pedir para corte. Con despiece cargado, sale del
+  despiece; sin despiece, es el plan corregido en el bloque con − / +.
+- Al elegir un nivel del árbol (piso, departamento o tipo de ambiente), el
+  versus se limita a ese nivel. Con despiece, el real del bloque se reparte por
+  el área (tableros) o el canto (cantos) de las piezas de cada mueble.
+- **Soles · Cantidad** cambia entre importes y planchas o metros. El costo es el
+  del plan para ese material; sin línea en el plan, el costo del producto. La
+  elección se recuerda en el navegador.
+- Sin el grupo **Ve montos**, solo se ven cantidades.
+
+**Ver por** cambia el árbol entre **Departamento** y **Tipo de ambiente**
+(Piso ‣ Cocinas ‣ Cocina · Dpto 201). Aparece si la obra tiene tipos de
+ambiente y se recuerda mientras dura la sesión.
+
+### Aprobar
+
+1. En la vista de trabajo, haga clic en **Aprobar requerimiento** (o **Enviar a
+   aprobación**, si el material pasa la tolerancia y la regla pide aprobación).
+2. Revise el material del plan, el real y el desvío, y la regla de la obra:
+   política **Exceso en producción** y tolerancia (del plan, de la obra o de la
+   empresa).
+3. Escriba, si hace falta, un **Comentario para la jefatura** y confirme.
+
+El resultado depende de la política cuando algún material pasa la tolerancia:
+
+| Política | Al aprobar |
+|---|---|
+| Solo alerta | Queda **Aprobado**. El jefe de proyectos de la obra recibe una actividad con el versus y la obra un mensaje |
+| Aprobación adicional | El botón dice **Enviar a aprobación** y queda **Por aprobar desvío**. Con el motor Aprobaciones sigue la ruta de **Orden de fabricación**; sin él, la jefatura usa **Aprobar desvío** en la vista de trabajo |
+| Bloquear | No se aprueba: corrija el material |
+
+El desvío aprobado o informado queda en **Excesos autorizados** y la orden de
+corte nace con él: no se vuelve a pedir aprobación al pedir para corte, salvo
+que el material haya subido después.
+
+**Volver a analizar** (menú **⋯**) anula la aprobación mientras no se haya
+pedido para corte y cancela la solicitud abierta en Aprobaciones. Subir el
+material de corte después de aprobar también lo devuelve a **En análisis**.
+
+### Registrar a mano
+
+Si el material real viene de la orden impresa de OptiPlanning y no de un
+archivo de despiece:
+
+1. Con el requerimiento **En análisis**, abra el menú **▾** junto a **Cargar
+   despiece** y elija **Registrar a mano**. Si la compañía no usa despiece, es
+   un botón propio. Solo lo usa el jefe de planta.
+2. Corrija cada material con − / + y use **Agregar material** para lo que no
+   está en el plan (se compara contra cero).
+3. Opcionalmente, **Adjuntar la orden** impresa, y haga clic en **Terminar
+   registro**.
+
+El versus dice «Real: registrado a mano» con la fecha, y el historial guarda la versión
+anterior. El último registro manda: un despiece cargado después reemplaza lo
+manual, y al revés. Lo registrado a mano cuenta como real para **Despiece
+obligatorio**, pero es del total: los niveles no tienen real propio.
+
+### Despiece que no calza mueble a mueble
+
+Si el archivo de despiece trae muebles que no calzan con el árbol, la carga
+sigue: asignarlos es opcional. El real del requerimiento es el archivo
+completo y el versus dice cuántos muebles calzan («N de M muebles calzan con
+el plan»). Un nivel sin piezas propias no tiene real.
+
+En el costo **Por área**, la parte de las piezas sin mueble se reparte entre
+los muebles en proporción a lo que el plan les asignaba de ese material, o en
+partes iguales si el plan no lo trae. La ficha del mueble dice «En proporción
+al plan».
+
 ## Tablero de requerimientos en bloque
 
 En mobiliario, con **Fabricación en bloque** y **Tablero por etapa en
