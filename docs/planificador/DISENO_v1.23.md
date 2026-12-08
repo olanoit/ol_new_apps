@@ -107,7 +107,8 @@ cambian.
 - Hoja de venta (`_construction_sale_value_issues`): números y fechas escritos
   como texto, porcentajes fuera de 0 a 100, descuentos y cantidades negativos,
   rangos de piso invertidos, tipología sin pisos y fin anterior al inicio. Un
-  error por celda, con lo que hay que escribir.
+  error por celda, con lo que hay que escribir. Una fila sin Agrupador, pisos ni
+  posición hereda los pisos de la de arriba, como «Piso desde usado (calc.)».
 - BOM: un producto que no existe ni está en PRODUCTOS NUEVOS es error
   (`master_import_v18._analyze`), como en PIEZAS.
 - La casilla «Crear los productos que no existen» viene desmarcada al enviar

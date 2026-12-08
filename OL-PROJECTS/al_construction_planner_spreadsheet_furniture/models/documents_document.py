@@ -1087,10 +1087,21 @@ class DocumentsDocument(models.Model):
               obra.get('Descuento comercial'), minimum=0)
         # EDIFICIO: pisos, rango y dúplex.
         headers = {key: header for key, header, *_rest in SALE_COLUMNS['EDIFICIO']}
+        # Como «Piso desde usado (calc.)»: una fila con Ambiente y sin Agrupador,
+        # pisos ni posición toma los de la fila de arriba.
+        carried = (None, None)
         for number_, row in by_key('EDIFICIO'):
+            first, last = row.get('floor_from'), row.get('floor_to')
+            if empty(row.get('space')):
+                carried = (None, None)
+            elif all(empty(row.get(key)) for key in (
+                    'group', 'floor_from', 'floor_to', 'position')):
+                first, last = carried
+                carried = (first, last)
+            else:
+                carried = (first, last)
             if not row.get('typology'):
                 continue
-            first, last = row.get('floor_from'), row.get('floor_to')
             if empty(first):
                 issues.append(('EDIFICIO', number_, headers['floor_from'], _(
                     'La tipología %s no tiene pisos: escriba el piso desde.',

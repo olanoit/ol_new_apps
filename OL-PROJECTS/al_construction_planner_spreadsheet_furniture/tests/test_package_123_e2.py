@@ -45,7 +45,8 @@ class TestPackage123SaleValidate(SaleSheetCommon, TransactionCase):
         sheets['OBRA'] = [['Dato', 'Valor']] + [[name, obra.get(name, '')] for name in OBRA_ROWS]
         sheets['EDIFICIO'] = _sale_rows('EDIFICIO', [
             {'floor_from': 7, 'floor_to': 2, 'space': 'Cocina', 'typology': 'C01'},
-            {'space': 'Cocina', 'typology': 'C02'}])
+            # Con Agrupador y sin pisos: no hereda, como «Piso desde usado (calc.)».
+            {'group': 'Torre B', 'space': 'Cocina', 'typology': 'C02'}])
         sheets['METRADO'] = _sale_rows('METRADO', [
             {'typology': 'C01', 'detail': -2}, {'typology': 'C01', 'plan': 'dos'}])
         issues = document._construction_validate_sale(sheets)
@@ -56,6 +57,16 @@ class TestPackage123SaleValidate(SaleSheetCommon, TransactionCase):
         self.assertIn('no tiene pisos', errors[('EDIFICIO', 3, 'Piso desde')])
         self.assertIn('menor que 0', errors[('METRADO', 2, 'Medida del detalle')])
         self.assertIn('«dos» no es un número', errors[('METRADO', 3, 'Medida del plano')])
+        # Fila sin Agrupador, pisos ni posición: hereda los de arriba, como la hoja.
+        sheets['EDIFICIO'] = _sale_rows('EDIFICIO', [
+            {'floor_from': 2, 'floor_to': 5, 'position': '01', 'space': 'Cocina',
+             'typology': 'C01'},
+            {'space': 'Closet dormitorio principal', 'typology': 'CL01'},
+            {'space': ''}, {'space': 'Baño principal', 'typology': 'B01'}])
+        building = {(sheet, row) for sheet, row, _column, _message, kind
+                    in document._construction_validate_sale(sheets) if kind == 'error'}
+        self.assertNotIn(('EDIFICIO', 3), building, 'hereda los pisos de la fila 2')
+        self.assertIn(('EDIFICIO', 5), building, 'una fila sin ambiente corta la herencia')
 
 
 @tagged('post_install', '-at_install')
