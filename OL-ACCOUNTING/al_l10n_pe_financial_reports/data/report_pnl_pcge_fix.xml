@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Estado de resultados (PE) de l10n_pe_reports según el PCGE 2019:
+        * «Gasto en impuesto sobre la renta» es la 88 (Impuesto a la renta).
+          Enterprise tomaba la 64 (Gastos por tributos: ITF, predial,
+          arbitrios…) y dejaba la 88 fuera del informe, así que el resultado
+          del periodo no restaba el impuesto a la renta.
+        * La 64 pasa a «Otros gastos operacionales» con la 61, la 66 y la 68.
+        * Balance: «Pérdidas y ganancias asignadas» sumaba la 88 aparte porque
+          el Estado de resultados no la tenía; ahora iría dos veces.
+        Se sobrescriben aquí: una actualización de l10n_pe_reports restaura sus
+        fórmulas, y al actualizarlo se actualiza también este módulo.
+    -->
+    <record id="l10n_pe_reports.account_financial_report_pnl_D_balance" model="account.report.expression">
+        <field name="formula">88</field>
+    </record>
+    <record id="l10n_pe_reports.account_financial_report_pnl_B_5_balance" model="account.report.expression">
+        <field name="formula" eval="[
+                 '|', ('account_id.code', '=like', '61%'),
+                 '|', ('account_id.code', '=like', '64%'),
+                 '|', ('account_id.code', '=like', '66%'),
+                 '|', ('account_id.code', '=like', '68%'),
+                      '&amp;', ('account_id.code', '=like', '99900%'),
+                               ('account_id.account_type', '=', 'expense'),
+         ]"/>
+    </record>
+    <record id="l10n_pe_reports.account_financial_report_bs_E_U_CY_A_balance" model="account.report.expression">
+        <field name="formula">-999999 - 8\(88,882)</field>
+    </record>
+</odoo>

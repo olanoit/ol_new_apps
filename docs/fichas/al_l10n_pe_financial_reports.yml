@@ -234,6 +234,10 @@ faq:
       de Patrimonio 3.19.
 
 novedades:
+- version: '20261208.3'
+  fecha: 08/12/2026
+  cambios:
+    - "Estado de resultados (PE): el gasto por impuesto a la renta es la 88; la 64 (tributos: ITF, predial, arbitrios) pasa a otros gastos operacionales. Antes la 88 no salía en el informe y el resultado no restaba el impuesto a la renta."
 - version: '20261208.2'
   fecha: 08/12/2026
   cambios:
