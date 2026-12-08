@@ -13,7 +13,7 @@
                 </p>
                 <group>
                     <group>
-                        <field name="year"/>
+                        <field name="year" options="{'format': false}"/>
                         <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
                     </group>
                     <group>
