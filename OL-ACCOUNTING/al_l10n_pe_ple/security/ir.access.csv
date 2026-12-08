@@ -21,3 +21,4 @@ ple_cost_production_company_rule,PLE 10.3 costo de producción: multicompañía,
 access_ple_cost_center_user,l10n_pe.ple.cost.center user,l10n_pe.ple.cost.center,account.group_account_user,crud,
 access_ple_cost_center_read,l10n_pe.ple.cost.center readonly,l10n_pe.ple.cost.center,account.group_account_readonly,r,
 ple_cost_center_company_rule,PLE 10.4 centros de costos: multicompañía,l10n_pe.ple.cost.center,,crud,"[('company_id', 'in', company_ids)]"
+access_ple_prefill_wizard,l10n_pe.ple.prefill.wizard,l10n_pe.ple.prefill.wizard,account.group_account_user,crud,

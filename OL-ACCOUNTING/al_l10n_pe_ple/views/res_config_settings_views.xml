@@ -14,6 +14,22 @@
                         <field name="l10n_pe_ple_simplified" readonly="not is_root_company"/>
                         <div class="text-muted" invisible="is_root_company">Es del RUC: se configura en la compañía raíz.</div>
                     </setting>
+                    <setting company_dependent="1" string="Registro de costos (libro 10)"
+                             help="Prefijos de cuenta, separados por espacios, con los que «Proponer desde la contabilidad» arma el 10.1, el 10.2 y el 10.3. Gana el prefijo más largo.">
+                        <div class="text-muted" invisible="is_root_company">Es del RUC: se configura en la compañía raíz.</div>
+                        <div class="content-group" invisible="not is_root_company">
+                            <div class="row mt8"><label class="col-lg-6 o_light_label" for="l10n_pe_ple_finished_goods_accounts"/><field name="l10n_pe_ple_finished_goods_accounts" class="col-lg-6"/></div>
+                            <div class="row"><label class="col-lg-6 o_light_label" for="l10n_pe_ple_production_variation_accounts"/><field name="l10n_pe_ple_production_variation_accounts" class="col-lg-6"/></div>
+                            <div class="row"><label class="col-lg-6 o_light_label" for="l10n_pe_ple_cost_of_sales_accounts"/><field name="l10n_pe_ple_cost_of_sales_accounts" class="col-lg-6"/></div>
+                            <div class="row"><label class="col-lg-6 o_light_label" for="l10n_pe_ple_wip_accounts"/><field name="l10n_pe_ple_wip_accounts" class="col-lg-6"/></div>
+                            <div class="row"><label class="col-lg-6 o_light_label" for="l10n_pe_ple_cost_direct_materials"/><field name="l10n_pe_ple_cost_direct_materials" class="col-lg-6"/></div>
+                            <div class="row"><label class="col-lg-6 o_light_label" for="l10n_pe_ple_cost_direct_labor"/><field name="l10n_pe_ple_cost_direct_labor" class="col-lg-6"/></div>
+                            <div class="row"><label class="col-lg-6 o_light_label" for="l10n_pe_ple_cost_other_direct"/><field name="l10n_pe_ple_cost_other_direct" class="col-lg-6"/></div>
+                            <div class="row"><label class="col-lg-6 o_light_label" for="l10n_pe_ple_cost_gif_materials"/><field name="l10n_pe_ple_cost_gif_materials" class="col-lg-6"/></div>
+                            <div class="row"><label class="col-lg-6 o_light_label" for="l10n_pe_ple_cost_gif_labor"/><field name="l10n_pe_ple_cost_gif_labor" class="col-lg-6"/></div>
+                            <div class="row"><label class="col-lg-6 o_light_label" for="l10n_pe_ple_cost_other_gif"/><field name="l10n_pe_ple_cost_other_gif" class="col-lg-6"/></div>
+                        </div>
+                    </setting>
                 </block>
             </xpath>
         </field>

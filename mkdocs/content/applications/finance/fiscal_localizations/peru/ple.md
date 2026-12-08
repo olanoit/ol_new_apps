@@ -50,12 +50,15 @@ registros de compras y ventas de los obligados al SIRE se llevan en
 4. Complete la pestaña **PLE SUNAT** de cada activo fijo (Enterprise).
 5. Para inventarios, complete la tabla 5 (tipo de existencia) en las
    categorías o los productos.
+6. Si la empresa produce, revise en **Ajustes ‣ Perú ‣ Registro de costos
+   (libro 10)** los prefijos de cuenta con los que se propone el Libro 10
+   (vea [Registro de costos](#registro-de-costos-libro-10)).
 
 ## Exportar los libros
 
 1. Registre y publique las operaciones del mes y capture lo que no sale de los
-   asientos (retenciones 4.1, inversiones 3.8, patrimonio 3.19, costos del
-   Libro 10).
+   asientos (retenciones 4.1 e inversiones 3.8). El patrimonio 3.19 y los
+   costos del Libro 10 se proponen desde la contabilidad y se revisan.
 2. Vaya a **Perú ‣ SUNAT ‣ Libros PLE ‣ Exportar PLE** (requiere el permiso de
    contador).
 3. Elija la **Compañía**, el **Ejercicio** y, si marca un libro mensual, el
@@ -161,15 +164,40 @@ depreciación publicados hasta esa fecha.
 
 ### Patrimonio 3.19
 
-Estado de cambios en el patrimonio neto, preparado desde el estado financiero
-aprobado. En **Perú ‣ SUNAT ‣ Libros PLE ‣ Patrimonio 3.19**, capture por **Fecha del
-EEFF** una fila por **Rubro EEFF (T34)** (el **Catálogo (T22)** se propone
-solo) con sus doce columnas: capital, acciones de inversión, capital
-adicional, resultados no realizados, reservas legales, otras reservas,
-resultados acumulados, diferencia de conversión, ajustes al patrimonio,
-resultado neto, excedente de revaluación y resultado del ejercicio. Los
-importes pueden ser negativos y el total de cada columna debe cuadrar con el
-estado aprobado. Ver también [Estados financieros](financial_statements.md).
+Estado de cambios en el patrimonio neto: una fila por **Rubro EEFF (T34)** con
+doce columnas (capital, acciones de inversión, capital adicional, resultados
+no realizados, reservas legales, otras reservas, resultados acumulados,
+diferencia de conversión, ajustes al patrimonio, resultado neto, excedente de
+revaluación y resultado del ejercicio).
+
+En **Perú ‣ SUNAT ‣ Libros PLE ‣ Patrimonio 3.19**, pulse **Proponer desde la
+contabilidad**, elija el **Ejercicio** y marque **Cambios en el patrimonio
+neto (3.19)**. Odoo arma, con fecha 31/12 del ejercicio, dos bloques de
+rubros: 4D01 para el ejercicio anterior y 4D02 para el informado. Reemplaza
+las filas de esos rubros que hubiera en esa fecha.
+
+| Rubro | De dónde sale |
+|---|---|
+| 01 Saldos al 1 de enero | Saldos de las cuentas 50 a 59. El resultado del año anterior sin cerrar va a resultado neto; el de años anteriores, a resultados acumulados |
+| 04 Dividendos | Cargos a la 59 en asientos con una cuenta 44 |
+| 05 Emisión (reducción) de patrimonio | Movimiento de la 50 y la 52 |
+| 12 Transferencias y otros cambios | Traslado del resultado del año anterior a acumulados, reservas (58) y el resto de la 59 |
+| 29 Resultado del ejercicio | Ingresos menos gastos del año |
+| 30 Otro resultado integral | Movimiento de la 56 y la 57 |
+| 32 Acciones de inversión | Movimiento de la 51 |
+| 31, 36 y ST | Totales: resultado integral, total de cambios y saldo al 31 de diciembre |
+
+Las columnas siguen el PCGE: 50 capital, 51 acciones de inversión, 52 capital
+adicional, 56 resultados no realizados, 57 excedente de revaluación, 581
+reservas legales, el resto de la 58 otras reservas y 59 resultados
+acumulados. Como el informe [3.19 de los estados
+financieros](financial_statements.md), no cuentan los asientos de diarios de
+**Cierre** y los de **Apertura** del ejercicio van al saldo inicial. El saldo
+final cuadra con el patrimonio del balance.
+
+Revise y corrija las filas antes de exportar. Diferencias de conversión,
+ajustes al patrimonio y resultado del ejercicio no se proponen: si los usa,
+complételos a mano.
 
 ## Activos fijos (Libro 7)
 
@@ -238,7 +266,7 @@ guía de remisión electrónica, su número alimenta la serie y el número.
 ## Registro de costos (Libro 10)
 
 Libro anual de las empresas del régimen general con actividad de
-transformación. Se captura en **Perú ‣ SUNAT ‣ Libros PLE**:
+transformación. Se revisa en **Perú ‣ SUNAT ‣ Libros PLE**:
 
 | Formato | Una fila por | Contenido |
 |---|---|---|
@@ -247,10 +275,42 @@ transformación. Se captura en **Perú ‣ SUNAT ‣ Libros PLE**:
 | 10.3 Costo de producción valorizado | Proceso | Proceso, los seis elementos del costo, inventarios de productos en proceso y código de agrupamiento (tabla 21) |
 | 10.4 Centros de costos | Centro | Unidad de operación y centro de costos; con **Cuenta analítica**, se proponen el código y la descripción |
 
-El sistema impide duplicar un ejercicio en el 10.1 o un mes en el 10.2. El
-10.1 debe cuadrar con el costo de ventas del estado de resultados y el 10.2 y
-el 10.3 con los elementos 6 y 9 del PCGE. Los cuatro se presentan juntos en la
-oportunidad anual.
+El sistema impide duplicar un ejercicio en el 10.1 o un mes en el 10.2. Los
+cuatro se presentan juntos en la oportunidad anual.
+
+### Proponer el 10.1, el 10.2 y el 10.3
+
+En cualquiera de las tres listas, pulse **Proponer desde la contabilidad**,
+elija el **Ejercicio** y marque **Registro de costos**. Odoo calcula con los
+saldos contables y deja los importes en las listas, donde se corrigen antes
+de exportar:
+
+| Formato | Cálculo |
+|---|---|
+| 10.1 | Inicial y final: saldo de productos terminados (21). Producción: haber de la variación de la producción almacenada (711) en el año. Ajustes: lo que falta para llegar al costo de ventas (692) |
+| 10.2 | Por mes, el movimiento de las cuentas de cada elemento |
+| 10.3 | Un proceso con la suma de los doce meses y el saldo inicial y final de productos en proceso (23) |
+
+Las cuentas de cada elemento se fijan en **Ajustes ‣ Perú ‣ Registro de
+costos (libro 10)** con prefijos separados por espacios. Por defecto:
+
+| Elemento | Prefijos |
+|---|---|
+| Materiales y suministros directos | 612 614 |
+| Mano de obra directa | 921 |
+| Otros costos directos | (ninguno) |
+| Materiales indirectos (GIF) | 613 |
+| Mano de obra indirecta (GIF) | (ninguno) |
+| Otros gastos indirectos de fabricación | 92 |
+
+Gana el prefijo más largo: con 92 en otros gastos indirectos y 921 en mano de
+obra directa, la 921 va a mano de obra. Ajuste los prefijos a su plan, en
+especial las cuentas 9 de destino.
+
+La primera vez el asistente pide el **Código de agrupamiento (T21)** del 10.3;
+después conserva el de la fila. Si el ejercicio tiene más de un proceso en el
+10.3, la propuesta se detiene: repártalo a mano. Volver a proponer actualiza
+las mismas filas.
 
 ## Libros PLE nativos
 

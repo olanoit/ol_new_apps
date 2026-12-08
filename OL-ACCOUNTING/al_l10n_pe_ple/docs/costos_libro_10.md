@@ -3,10 +3,11 @@
 # Costos (Libro 10) — Registro de Costos (10.1 / 10.2 / 10.3 / 10.4)
 
 **Qué es:** libro **anual** obligatorio para empresas del régimen general
-con actividad de transformación (producción). Como la base no usa
-Fabricación (`mrp`), los cuatro formatos se alimentan por **captura**
-(listas editables e importables) en **Perú ▸ Libros PLE ▸ Costos
-(Libro 10)**.
+con actividad de transformación (producción). Los cuatro formatos son listas
+editables en **Perú ▸ Libros PLE**; el 10.1, el 10.2 y el 10.3 se proponen
+desde la contabilidad con **Proponer desde la contabilidad** (asistente
+`l10n_pe.ple.prefill.wizard`), según los prefijos de cuenta de Ajustes ▸ Perú
+▸ Registro de costos (libro 10).
 
 ## 10.1 Costo de ventas (una fila por ejercicio)
 

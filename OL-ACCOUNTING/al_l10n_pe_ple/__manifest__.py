@@ -30,12 +30,12 @@ Fase actual:
   consignación (6 clases), con saldo inicial por producto/contraparte.
 * **Libro 3 — complementos**: 3.8 inversiones mobiliarias (captura), 3.9
   intangibles (automático desde activos cuenta ``34…``), 3.19 cambios en el
-  patrimonio neto (captura por rubro tabla 34) y 3.23 notas a los EEFF
+  patrimonio neto (por rubro tabla 34, propuesto desde la contabilidad) y 3.23 notas a los EEFF
   (PDF incluido en el ZIP con nombre oficial).
 * **Libro 10 — Registro de Costos** (anual): 10.1 costo de ventas, 10.2
   elementos del costo mensual, 10.3 costo de producción por proceso
-  (tabla 21) y 10.4 centros de costos, con captura editable/importable
-  (sin ``mrp``).
+  (tabla 21) y 10.4 centros de costos, editables. El 10.1–10.3 se
+  proponen desde la contabilidad con prefijos de cuenta configurables.
 * **Formatos simplificados 5.2/5.4, 8.3 y 14.2** (excluyentes con los
   completos): habilitados por la bandera «Libros PLE simplificados» en
   Ajustes ▸ Perú; generados desde los asientos/facturas publicados.
@@ -73,7 +73,7 @@ NO se reimplementan.
     'category': 'OL-ACCOUNTING/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_l10n_pe_ple/static/description/icon.png',
-    'version': '20261027.27',
+    'version': '20261208.1',
     'license': 'OPL-1',
     'depends': [
         'al_account_base',
@@ -84,6 +84,9 @@ NO se reimplementan.
         'l10n_pe_reports_lib',
     ],
     'data': [
+        'security/ir.access.csv',
+        'security/ple_security.xml',
+        'wizards/ple_prefill_wizard_views.xml',
         'views/account_asset_views.xml',
         'views/ple_withholding_views.xml',
         'views/ple_investment_views.xml',

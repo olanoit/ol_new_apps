@@ -5,6 +5,10 @@
         <field name="model">l10n_pe.ple.cost.sales</field>
         <field name="arch" type="xml">
             <list editable="bottom">
+                <header>
+                    <button name="%(al_l10n_pe_ple.action_ple_prefill_wizard)d" type="action"
+                            string="Proponer desde la contabilidad" display="always"/>
+                </header>
                 <field name="year"/>
                 <field name="initial_finished"/>
                 <field name="production_cost"/>
@@ -27,6 +31,10 @@
         <field name="model">l10n_pe.ple.cost.element</field>
         <field name="arch" type="xml">
             <list editable="bottom">
+                <header>
+                    <button name="%(al_l10n_pe_ple.action_ple_prefill_wizard)d" type="action"
+                            string="Proponer desde la contabilidad" display="always"/>
+                </header>
                 <field name="year"/>
                 <field name="month"/>
                 <field name="direct_materials"/>
@@ -52,6 +60,10 @@
         <field name="model">l10n_pe.ple.cost.production</field>
         <field name="arch" type="xml">
             <list editable="bottom">
+                <header>
+                    <button name="%(al_l10n_pe_ple.action_ple_prefill_wizard)d" type="action"
+                            string="Proponer desde la contabilidad" display="always"/>
+                </header>
                 <field name="year"/>
                 <field name="process_code"/>
                 <field name="process_name"/>
