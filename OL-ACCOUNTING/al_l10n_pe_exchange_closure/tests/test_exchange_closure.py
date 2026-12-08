@@ -224,6 +224,10 @@ class TestExchangeClosure(TransactionCase):
         self.assertAlmostEqual(line.adjustment, 100.0)
         self.assertAlmostEqual(closure.amount_gain, 100.0)
         self.assertAlmostEqual(closure.amount_loss, 0.0)
+        # Sin detalle no hay socio: la vista previa no debe decir «false».
+        import json
+        items = json.loads(closure.preview_data)['groups_vals'][0]['items_vals']
+        self.assertEqual({item[2]['partner_id'] for item in items}, {''})
 
         closure.action_post()
         self.assertEqual(closure.state, 'posted')
