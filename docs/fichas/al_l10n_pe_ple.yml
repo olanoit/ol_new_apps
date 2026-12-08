@@ -1009,6 +1009,10 @@ faq:
       empresa revaluó, complete esos campos en el TXT.
 
 novedades:
+  - version: '20261208.2'
+    fecha: 08/12/2026
+    cambios:
+      - "El asistente muestra el ejercicio sin separador de miles y la lista del 3.19 invita a proponerlo desde la contabilidad."
   - version: '20261208.1'
     fecha: 08/12/2026
     cambios:
