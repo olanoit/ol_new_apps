@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261207.29 — 08/12/2026
+
+- Hoja de venta › Validar: una fila de EDIFICIO sin Agrupador, pisos ni posición toma los pisos de la fila de arriba, como la hoja; ya no da «no tiene pisos».
+
 ## 20261207.28 — 07/12/2026
 
 - M123-06: el costo de materiales de INICIO, TIPOLOGIAS y FICHA suma los tableros de PIEZAS (m² ÷ m² útiles por plancha × costo); sin m² útiles la celda avisa y el paso queda en «Falta». FICHA muestra el costo por sub etapa con materiales, mano de obra y tableros, y el margen sobre ese total.
