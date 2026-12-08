@@ -61,10 +61,10 @@ pasos:
     imagen: screenshots/04-importar.png
 
 novedades:
-- version: '20261207.29'
-  fecha: 08/12/2026
-  cambios:
-    - "Hoja de venta › Validar: una fila de EDIFICIO sin Agrupador, pisos ni posición toma los pisos de la fila de arriba, como la hoja; ya no da «no tiene pisos»."
+  - version: '20261207.29'
+    fecha: 08/12/2026
+    cambios:
+      - "Hoja de venta › Validar: una fila de EDIFICIO sin Agrupador, pisos ni posición toma los pisos de la fila de arriba, como la hoja; ya no da «no tiene pisos»."
   - version: '20261207.28'
     fecha: 07/12/2026
     cambios:
