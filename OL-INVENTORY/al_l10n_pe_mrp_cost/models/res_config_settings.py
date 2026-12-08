@@ -7,3 +7,5 @@ class ResConfigSettings(models.TransientModel):
 
     l10n_pe_mrp_labor_account_id = fields.Many2one(
         related='company_id.l10n_pe_mrp_labor_account_id', readonly=False)
+    l10n_pe_mrp_sold_account_id = fields.Many2one(
+        related='company_id.l10n_pe_mrp_sold_account_id', readonly=False)

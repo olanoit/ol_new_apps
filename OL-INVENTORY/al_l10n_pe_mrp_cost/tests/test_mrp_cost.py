@@ -201,6 +201,33 @@ class TestMrpCost(AccountTestInvoicingCommon):
         self.assertAlmostEqual(sum(close.line_ids.filtered(
             lambda l: l.production_id == production).mapped('amount')), 300.0, places=2)
 
+    def test_sold_part_is_posted(self):
+        """Odoo solo contabiliza lo que sigue en el almacén: lo ya salido va
+        a la cuenta de lo ya vendido contra la misma contrapartida."""
+        production = self._produce(qty=2.0)
+        scrap = self.env['stock.scrap'].create({
+            'product_id': self.table.id, 'scrap_qty': 1.0, 'location_id': self.stock.id,
+        })
+        scrap.action_validate()
+        account_69 = self._pe_account('69')
+        self.company.l10n_pe_mrp_sold_account_id = account_69
+        self._overhead(300.0, basis='quantity')
+        close = self._close()
+        close.action_validate()
+        stock_part = sum(close.landed_cost_id.account_move_id.line_ids.filtered(
+            lambda l: l.account_id == self.account_71).mapped('credit'))
+        self.assertAlmostEqual(stock_part, 150.0, places=2)
+        sold = close.sold_move_id
+        self.assertEqual(sold.state, 'posted')
+        self.assertAlmostEqual(sum(sold.line_ids.filtered(
+            lambda l: l.account_id == account_69).mapped('debit')), 150.0, places=2)
+        self.assertAlmostEqual(sum(sold.line_ids.filtered(
+            lambda l: l.account_id == self.account_71).mapped('credit')), 150.0, places=2)
+        # Volver a pedirlo no duplica.
+        close.action_post_sold_part()
+        self.assertEqual(close.sold_move_id, sold)
+        self.assertTrue(production)
+
     def test_missing_rate_warns(self):
         self._produce()
         close = self._close()

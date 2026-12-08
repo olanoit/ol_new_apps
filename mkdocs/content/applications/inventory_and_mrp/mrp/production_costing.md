@@ -85,7 +85,12 @@ En **Fabricación ‣ Costeo ‣ Cierres de costos**, cree el mes y pulse
 
 Revise los cargos y pulse **Validar**: se crea y valida un **costo en destino**
 sobre las órdenes, con su asiento (cuenta de existencias del producto contra la
-contrapartida de cada concepto). Lo que ya se vendió pasa al costo de ventas.
+contrapartida de cada concepto) por lo que sigue en el almacén. La parte de lo
+que ya salió (vendido o consumido) va en un segundo asiento, **Asiento de lo ya
+vendido**: cuenta de lo ya vendido de **Ajustes ‣ Fabricación ‣ Costeo (Perú)**
+(69 Costo de ventas en el PCGE; si está vacía, la cuenta de costo de la
+categoría del producto) contra la misma contrapartida. En un cierre validado
+antes de esta versión, **Contabilizar lo ya vendido** crea ese asiento.
 
 **Ejemplo.** Una orden de 2 mesas consume 4 tableros a S/ 10 (S/ 40), usa 2 h
 de una seccionadora a S/ 30 por hora (S/ 60) y 2 h de un operario cargado a
