@@ -250,6 +250,10 @@ faq:
       del producto o de su categoría.
 
 novedades:
+  - version: '20261208.2'
+    fecha: 08/12/2026
+    cambios:
+      - "En el PLE 13.1, las filas del costo en destino van en el orden de su fecha y no pegadas al movimiento que encarecen (el cierre de costos del 30 salía antes de las ventas del 24)."
   - version: '20261208.1'
     fecha: 08/12/2026
     cambios:

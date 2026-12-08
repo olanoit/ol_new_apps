@@ -301,7 +301,40 @@ class L10nPeStockPleWizard(models.TransientModel):
                 cols[i_value_in + 2] = self._l10n_pe_kardex_amount(abs(cost.value / qty) if qty else 0)
                 cols[i_value_in + 3] = self._l10n_pe_kardex_amount(cost.value)
             touched.add(self._l10n_pe_kardex_product_key(cols))
-        return self._l10n_pe_kardex_running(result, touched)
+        return self._l10n_pe_kardex_running(self._l10n_pe_kardex_chronological(result, touched), touched)
+
+    def _l10n_pe_kardex_chronological(self, pairs, touched):
+        """Filas de los productos ``touched`` en orden de fecha.
+
+        Enterprise pone la fila del costo en destino justo detrás del
+        movimiento que encarece, aunque el costo sea de una fecha posterior
+        (el cierre de costos del 30 sale antes de las ventas del 24). Se
+        ordenan por fecha, sin mover el saldo inicial ni cambiar el orden de
+        las filas de un mismo día.
+        """
+        i_date = self._l10n_pe_kardex_columns()[0]
+        i_value_in = self._l10n_pe_kardex_columns()[3] + 7
+        result, block, block_key = [], [], None
+
+        def flush():
+            opening = [pair for pair in block if pair[1][2] == 'A1']
+            rest = [pair for pair in block if pair[1][2] != 'A1']
+            rest.sort(key=lambda pair: self._l10n_pe_kardex_date(pair[1][i_date]))
+            result.extend(opening + rest)
+
+        for line, cols in pairs:
+            key = cols and len(cols) > i_value_in + 7 and self._l10n_pe_kardex_product_key(cols)
+            if key and key in touched:
+                if key != block_key:
+                    flush()
+                    block, block_key = [], key
+                block.append((line, cols))
+                continue
+            flush()
+            block, block_key = [], None
+            result.append((line, cols))
+        flush()
+        return result
 
     @api.model
     def _l10n_pe_kardex_amount(self, amount):
