@@ -97,6 +97,10 @@ faq:
       «ITF» para registrar la línea del banco.
 
 novedades:
+  - version: '20261208.1'
+    fecha: 08/12/2026
+    cambios:
+      - "El análisis del ITF lista todos los cargos a la cuenta del ITF: también el de las cuotas de préstamos y el de los extractos, no solo el de los pagos. Su total cuadra con la cuenta."
   - version: '20261027.3'
     fecha: 27/10/2026
     cambios:

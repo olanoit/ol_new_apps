@@ -2,7 +2,6 @@
 from datetime import date
 
 from odoo.tests import TransactionCase, tagged
-from odoo.tools.safe_eval import safe_eval
 
 from odoo.addons.al_account_base.tests.common import use_pe_company
 from odoo.addons.al_l10n_pe_itf.models.res_company import itf_amount
@@ -131,7 +130,19 @@ class TestItf(TransactionCase):
 
     def test_analysis_action_lists_itf(self):
         payment = self._payment(4000)
-        action = self.env.ref('al_l10n_pe_itf.action_itf_analysis')
-        lines = self.env['account.move.line'].search(safe_eval(action.domain))
+        # ITF cargado en otro asiento (cuota de un préstamo, extracto).
+        journal = self.env['account.journal'].search([
+            ('company_id', '=', self.env.company.id), ('type', '=', 'general')], limit=1)
+        other = self.env['account.move'].create({
+            'move_type': 'entry', 'journal_id': journal.id, 'date': date(2026, 3, 15),
+            'line_ids': [(0, 0, {'account_id': self.itf_account.id, 'name': 'ITF cuota', 'debit': 0.55}),
+                         (0, 0, {'account_id': self.outstanding.id, 'name': 'ITF cuota',
+                                 'credit': 0.55})]})
+        other.action_post()
+        action = self.env['account.move.line']._l10n_pe_itf_analysis_action()
+        lines = self.env['account.move.line'].search(action['domain'])
         self.assertIn(payment.l10n_pe_itf_move_id.line_ids.filtered(lambda l: l.account_id == self.itf_account),
                       lines)
+        self.assertIn(other.line_ids.filtered(lambda l: l.account_id == self.itf_account), lines)
+        self.assertEqual(self.env.ref('al_l10n_pe_itf.menu_itf_analysis').action,
+                         self.env.ref('al_l10n_pe_itf.action_itf_analysis_server'))

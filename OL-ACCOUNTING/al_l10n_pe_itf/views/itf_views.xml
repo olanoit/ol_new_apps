@@ -34,6 +34,15 @@
         </field>
     </record>
 
+    <!-- El menú abre el análisis con la cuenta del ITF de cada compañía: así
+         entra también el ITF de las cuotas de préstamos y de los extractos. -->
+    <record id="action_itf_analysis_server" model="ir.actions.server">
+        <field name="name">ITF</field>
+        <field name="model_id" ref="account.model_account_move_line"/>
+        <field name="state">code</field>
+        <field name="code">action = model._l10n_pe_itf_analysis_action()</field>
+    </record>
+
     <menuitem id="menu_itf_analysis" name="ITF" parent="al_account_base.al_l10n_pe_reporting_analysis"
-              action="action_itf_analysis" sequence="80" groups="account.group_account_readonly"/>
+              action="action_itf_analysis_server" sequence="80" groups="account.group_account_readonly"/>
 </odoo>

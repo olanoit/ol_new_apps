@@ -69,7 +69,8 @@ Regla de conciliación del extracto**.
 
 ## Análisis
 
-**Perú ‣ Informes ‣ Análisis ‣ ITF** lista el ITF registrado por banco, con vista pivote
-por mes.
+**Perú ‣ Informes ‣ Análisis ‣ ITF** lista los cargos a la cuenta del ITF por banco,
+con vista pivote por mes: el de los pagos y cobros, el de las cuotas de préstamos y el
+de los extractos conciliados con la regla «ITF». Su total es el saldo de la cuenta.
 
 ![Análisis del ITF](itf/analysis.png)
