@@ -8,6 +8,8 @@ from odoo.addons.sale.tests.common import TestSaleCommon
 from odoo.exceptions import UserError
 from odoo.tests import Form, tagged
 
+from ..models.kardex_line import LANDED_ID_OFFSET
+
 
 @tagged('post_install', 'post_install_l10n', '-at_install')
 class TestWarehouseCost(TestSaleCommon):
@@ -223,9 +225,73 @@ class TestWarehouseCost(TestSaleCommon):
     def test_disabled_keeps_odoo_cost(self):
         self.company.l10n_pe_wh_cost = False
         self._scenario()
-        self.assertFalse(self.Cost.search_count([('company_id', '=', self.company.id)]))
+        # Un solo saldo por producto, como Odoo: sin filas de traslado ni
+        # saldo por almacén propio.
+        self.assertFalse(self._row(self.transfer, 1))
+        self.assertFalse(self._row(self.delivery.move_ids).balance_qty_wh)
         line = self.env['l10n_pe.kardex.line'].browse(self.delivery.move_ids.id * 3)
         self.assertAlmostEqual(line.cost_total_out, 45.0, places=2)
+        self.assertAlmostEqual(line.balance_value, 255.0, places=2)
+
+    def test_disabled_follows_later_value_change(self):
+        """Sin costo por almacén, una entrada que sube de valor después (costo
+        en destino, factura tardía) cambia el costo de las salidas siguientes,
+        como en la valoración de Odoo: el saldo del kardex es el de Odoo."""
+        self.company.l10n_pe_wh_cost = False
+        self._scenario()
+        self.env['product.value'].create({'move_id': self.receipt_main.id, 'value': 150.0})
+        self.company._l10n_pe_wh_cost_refresh()
+        line = self.env['l10n_pe.kardex.line'].browse(self.delivery.move_ids.id * 3)
+        # Promedio de la compañía: (150 + 200) / 20 = 17,5; la venta de 3 sale a 52,5.
+        self.assertAlmostEqual(line.cost_total_out, 52.5, places=2)
+        self.assertAlmostEqual(line.balance_value, 297.5, places=2)
+        odoo_value = self.product._run_average_batch(at_date=self.delivery.move_ids.date)[1][self.product.id]
+        self.assertAlmostEqual(line.balance_value, odoo_value, places=2)
+        rows, i_value_in = self._ple_rows('2024-01-01', '2024-01-31')
+        self.assertEqual(rows[-1][i_value_in + 6], '297.50')
+
+    def test_landed_cost_on_its_date(self):
+        """Un costo en destino fechado después de la compra entra al kardex
+        en su fecha: completo, y sale la parte de esa compra que ya había
+        salido del almacén. El saldo es el de las existencias que quedan."""
+        if 'stock.landed.cost' not in self.env:
+            self.skipTest('stock_landed_costs no está instalado')
+        self.company.l10n_pe_wh_cost = False
+        self._scenario()
+        freight = self.env['product.product'].create({
+            'name': 'Flete', 'type': 'service', 'landed_cost_ok': True,
+        })
+        with freeze_time('2024-02-05 15:00'):
+            landed = self.env['stock.landed.cost'].create({
+                'date': date(2024, 1, 31),
+                'picking_ids': [Command.set(self.receipt_main.picking_id.ids)],
+                'cost_lines': [Command.create({
+                    'product_id': freight.id, 'name': 'Flete', 'price_unit': 40.0, 'split_method': 'equal',
+                })],
+            })
+            landed.compute_landed_cost()
+            landed.button_validate()
+        self.company._l10n_pe_wh_cost_refresh()
+        adjustment = landed.valuation_adjustment_lines
+        # Al 31/01 quedan 17 y después de la compra del principal entraron
+        # 10: siguen 7 de sus 10. Entran 40 y salen 12 (lo ya vendido).
+        key = LANDED_ID_OFFSET + 2 * adjustment.id
+        rows = self.Cost.search([('line_key', 'in', (key, key + 1))], order='line_key')
+        self.assertEqual(rows.mapped('value'), [40.0, -12.0])
+        # La venta del 13/01 sale al promedio sin el flete: (100 + 200) / 20.
+        sale = self.env['l10n_pe.kardex.line'].browse(self.delivery.move_ids.id * 3)
+        self.assertAlmostEqual(sale.cost_total_out, 45.0, places=2)
+        values = self.Cost._l10n_pe_values_at(self.company, date(2024, 1, 31))
+        self.assertAlmostEqual(values[self.product], 283.0, places=2)
+        lines = self.env['l10n_pe.kardex.line'].search(
+            [('product_id', '=', self.product.id)], order='date desc, id desc', limit=1)
+        self.assertAlmostEqual(lines.balance_value, 283.0, places=2)
+        # El 13.1 de enero: fila del flete y salida de lo vendido.
+        rows, i_value_in = self._ple_rows('2024-01-01', '2024-01-31')
+        cuo = str(adjustment.id)
+        self.assertEqual(next(r for r in rows if r[1] == f'{cuo}LC'.zfill(6))[i_value_in], '40.00')
+        self.assertEqual(next(r for r in rows if r[1] == f'{cuo}LV'.zfill(6))[i_value_in + 3], '-12.00')
+        self.assertEqual(rows[-1][i_value_in + 6], '283.00')
 
     def _ple_rows(self, date_from, date_to):
         wizard = self.env['l10n_pe.stock.ple.wizard'].create({'date_from': date_from, 'date_to': date_to})

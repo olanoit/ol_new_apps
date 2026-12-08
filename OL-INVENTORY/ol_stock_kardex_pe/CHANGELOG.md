@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/ol_stock_kardex_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.1 — 08/12/2026
+
+- El kardex consolidado sigue la valoración de Odoo: las salidas van al promedio corrido y no al valor guardado del movimiento, que no cambiaba cuando después subía una entrada anterior.
+- Un costo en destino fechado después de su entrada (flete del mes siguiente, cierre de costos de fabricación) entra al kardex y al PLE 13.1 en su fecha, con una salida por la parte que ya se había vendido: el saldo es el de las existencias que quedan y cuadra con la contabilidad.
+
 ## 20261207.2 — 07/12/2026
 
 - Los ajustes de inventario salen en el PLE 13.1 como ajuste por diferencia de inventario (28) y los desechos como merma (13), igual que en el kardex en pantalla, no como «otros» (99).

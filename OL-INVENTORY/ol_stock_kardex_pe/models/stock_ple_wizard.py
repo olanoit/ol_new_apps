@@ -8,7 +8,7 @@ from dateutil.relativedelta import relativedelta
 from odoo import api, models
 from odoo.tools import SQL, float_repr
 
-from .kardex_line import OPERATION_FALLBACK
+from .kardex_line import LANDED_ID_OFFSET, OPERATION_FALLBACK
 
 PE_TZ = pytz.timezone('America/Lima')
 #: Texto del PLE: la norma prohíbe «|», «/» y «\» (y el «"» hacía que el CSV
@@ -89,16 +89,18 @@ class L10nPeStockPleWizard(models.TransientModel):
                 balances[product][0] += sign * uom._compute_quantity(qty, product.uom_id)
                 # Odoo 20: el valor de las salidas ya es negativo.
                 balances[product][1] += value
-        for product, balance in self._l10n_pe_kardex_wh_cost_balances(dt_from).items():
+        engine = self._l10n_pe_kardex_wh_cost_balances(dt_from)
+        for product, balance in engine.items():
             if products is None or (product.id in products) != exclude:
                 balances[product] = balance
         # El valor del movimiento ya incluye los costos en destino validados
         # después: los fechados en este periodo o en uno posterior no son
-        # saldo inicial (van como fila en su periodo).
+        # saldo inicial (van como fila en su periodo). El motor del kardex ya
+        # los pone en su fecha.
         for landed in self._l10n_pe_kardex_landed_costs([
                 ('move_id.date', '<', dt_from), ('cost_id.date', '>=', self.date_from)]):
             product = landed['move'].product_id
-            if products is not None and (product.id in products) == exclude:
+            if product in engine or (products is not None and (product.id in products) == exclude):
                 continue
             balances[product][1] -= landed['value']
         return balances
@@ -200,9 +202,9 @@ class L10nPeStockPleWizard(models.TransientModel):
     # Costo por almacén
     # ------------------------------------------------------------------
     def _l10n_pe_kardex_wh_companies(self):
-        """Compañías del RUC con el costo por almacén activo, ya al día."""
-        companies = self.env['res.company'].search([
-            ('id', 'child_of', self.env.company.root_id.id), ('l10n_pe_wh_cost', '=', True)])
+        """Compañías del RUC, con el costo del kardex al día (por almacén o
+        el promedio de la compañía recalculado)."""
+        companies = self.env['res.company'].search([('id', 'child_of', self.env.company.root_id.id)])
         companies._l10n_pe_wh_cost_refresh()
         return companies
 
@@ -231,13 +233,14 @@ class L10nPeStockPleWizard(models.TransientModel):
         return balances
 
     def _l10n_pe_kardex_wh_cost(self, content):
-        """Valor de cada movimiento según el costo por almacén.
+        """Valor de cada movimiento según el motor del kardex.
 
-        Enterprise valoriza la fila con ``stock.move.value`` (el promedio de la
-        compañía en Odoo). Con el costo por almacén, la salida va al promedio
-        de su almacén y la devolución de cliente vuelve a su costo de salida;
-        luego se rehace el saldo corrido de esos productos. Los costos en
-        destino siguen en su propia fila, como ya los separa Enterprise.
+        Enterprise valoriza la fila con ``stock.move.value`` guardado. Aquí la
+        salida va al promedio corrido del motor (por almacén, si está activo,
+        y la devolución de cliente vuelve a su costo de salida). Los costos en
+        destino siguen en su propia fila, como ya los separa Enterprise, y la
+        parte que ya había salido del almacén sale en una fila propia
+        (``<id>LV``); luego se rehace el saldo corrido de esos productos.
         """
         if not self._l10n_pe_kardex_wh_companies():
             return content
@@ -246,21 +249,51 @@ class L10nPeStockPleWizard(models.TransientModel):
         rows = [line.split('|') if line and '"' not in line else None for line in lines]
         move_ids = [int(cols[1]) for cols in rows
                     if cols and len(cols) > i_value_in + 7 and cols[2] == 'M1' and cols[1].isdigit()]
-        costs = self.env['l10n_pe.kardex.wh.cost'].search_fetch(
+        Cost = self.env['l10n_pe.kardex.wh.cost']
+        costs = Cost.search_fetch(
             [('line_key', 'in', [move_id * 3 for move_id in move_ids])], ['move_id', 'value'])
         cost_by_cuo = {str(cost.move_id.id).zfill(6): cost for cost in costs}
-        if not cost_by_cuo:
+        # Costos en destino que el motor puso en su fecha: fila de entrada y
+        # salida de lo ya vendido (LANDED_ID_OFFSET).
+        landed_rows = Cost.search_fetch([('line_key', '>=', LANDED_ID_OFFSET)], ['line_key', 'move_id', 'value'])
+        later_landed = defaultdict(float)
+        sold_by_landed = {}
+        for row in landed_rows:
+            adjustment_id, is_out = divmod(row.line_key - LANDED_ID_OFFSET, 2)
+            if is_out:
+                sold_by_landed[adjustment_id] = row.value
+            else:
+                later_landed[row.move_id.id] += row.value
+        if not cost_by_cuo and not sold_by_landed:
             return content
         touched = set()
-        for cols in rows:
+        result = []
+        for line, cols in zip(lines, rows):
+            landed_id = cols and len(cols) > i_value_in + 7 and cols[1].endswith('LC') \
+                and cols[1][:-2].lstrip('0')
+            if landed_id and landed_id.isdigit() and int(landed_id) in sold_by_landed:
+                # La parte del costo que ya había salido del almacén sale en la
+                # misma fecha: el saldo queda con lo que sigue en el almacén.
+                result.append((line, cols))
+                sold = sold_by_landed[int(landed_id)]
+                out = list(cols)
+                out[1] = cols[1][:-2] + 'LV'
+                out[i_value_in - 2] = out[i_value_in - 1] = out[i_value_in] = self._l10n_pe_kardex_amount(0)
+                out[i_value_in + 1] = out[i_value_in + 2] = self._l10n_pe_kardex_amount(0)
+                out[i_value_in + 3] = self._l10n_pe_kardex_amount(sold)
+                result.append(('|'.join(out), out))
+                touched.add(self._l10n_pe_kardex_product_key(cols))
+                continue
+            result.append((line, cols))
             cost = cols and cols[2] == 'M1' and cost_by_cuo.get(cols[1])
             if not cost:
                 continue
             move = cost.move_id
             if move.is_in:
                 # El valor de Enterprise ya descuenta los costos en destino de
-                # la fila del movimiento: solo se suma la diferencia.
-                value = float(cols[i_value_in] or 0) + cost.value - move.value
+                # la fila del movimiento: solo se suma la diferencia (el motor
+                # también deja fuera los de fecha posterior).
+                value = float(cols[i_value_in] or 0) + cost.value - (move.value - later_landed[move.id])
                 qty = float(cols[i_value_in - 2] or 0)
                 cols[i_value_in - 1] = self._l10n_pe_kardex_amount(abs(value / qty) if qty else 0)
                 cols[i_value_in] = self._l10n_pe_kardex_amount(value)
@@ -269,7 +302,7 @@ class L10nPeStockPleWizard(models.TransientModel):
                 cols[i_value_in + 2] = self._l10n_pe_kardex_amount(abs(cost.value / qty) if qty else 0)
                 cols[i_value_in + 3] = self._l10n_pe_kardex_amount(cost.value)
             touched.add(self._l10n_pe_kardex_product_key(cols))
-        return self._l10n_pe_kardex_running(zip(lines, rows), touched)
+        return self._l10n_pe_kardex_running(result, touched)
 
     @api.model
     def _l10n_pe_kardex_amount(self, amount):

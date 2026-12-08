@@ -27,8 +27,6 @@ class L10nPeWhCostRecomputeWizard(models.TransientModel):
     def action_recompute(self):
         self.ensure_one()
         company = self.company_id
-        if not company.l10n_pe_wh_cost:
-            raise UserError(_('Active «Costo promedio por almacén» en los ajustes de Inventario.'))
         start = PE_TZ.localize(datetime.combine(self.date_from, time.min)).astimezone(pytz.utc).replace(tzinfo=None)
         company._l10n_pe_check_stock_lock(start, _('Revalorizar'))
         # Lo que ya estaba pendiente desde antes también se rehace.
@@ -41,7 +39,7 @@ class L10nPeWhCostRecomputeWizard(models.TransientModel):
             'tag': 'display_notification',
             'params': {
                 'type': 'success',
-                'message': _('Costo por almacén recalculado desde el %s.', fields.Date.to_string(self.date_from)),
+                'message': _('Costo del kardex recalculado desde el %s.', fields.Date.to_string(self.date_from)),
                 'next': {'type': 'ir.actions.act_window_close'},
             },
         }

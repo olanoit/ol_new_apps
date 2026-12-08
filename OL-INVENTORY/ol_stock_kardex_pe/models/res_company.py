@@ -33,10 +33,11 @@ class ResCompany(models.Model):
         return super()._get_company_root_delegated_field_names() + ['l10n_pe_wh_cost']
 
     def write(self, vals):
-        enabling = self.filtered(lambda c: not c.l10n_pe_wh_cost) if vals.get('l10n_pe_wh_cost') else self.browse()
+        switching = self.filtered(lambda c: c.l10n_pe_wh_cost != bool(vals['l10n_pe_wh_cost'])) \
+            if 'l10n_pe_wh_cost' in vals else self.browse()
         res = super().write(vals)
-        # Al activarlo, el primer cálculo recorre toda la historia.
-        enabling.l10n_pe_wh_cost_dirty_date = WH_COST_FULL
+        # Al activarlo o quitarlo cambia el cálculo: se rehace toda la historia.
+        switching.l10n_pe_wh_cost_dirty_date = WH_COST_FULL
         return res
 
     # ------------------------------------------------------------------
@@ -75,8 +76,9 @@ class ResCompany(models.Model):
     # Costo por almacén
     # ------------------------------------------------------------------
     def _l10n_pe_wh_cost_mark_dirty(self, moment):
-        """Anota que el costo por almacén cambió desde ``moment``."""
-        for company in self.filtered('l10n_pe_wh_cost'):
+        """Anota que el costo del kardex cambió desde ``moment``. Sin costo
+        por almacén también: el kardex lleva el promedio de la compañía."""
+        for company in self:
             if not company.l10n_pe_wh_cost_dirty_date or moment < company.l10n_pe_wh_cost_dirty_date:
                 # sudo: lo dispara cualquier usuario que valida un movimiento;
                 # la marca no da acceso a nada.
@@ -85,7 +87,7 @@ class ResCompany(models.Model):
     def _l10n_pe_wh_cost_refresh(self):
         """Recalcula el costo por almacén de lo que quedó pendiente."""
         Cost = self.env['l10n_pe.kardex.wh.cost']
-        for company in self.filtered(lambda c: c.l10n_pe_wh_cost and c.l10n_pe_wh_cost_dirty_date):
+        for company in self.filtered('l10n_pe_wh_cost_dirty_date'):
             date_from = company.l10n_pe_wh_cost_dirty_date
             if date_from == WH_COST_FULL:
                 date_from = None
@@ -93,7 +95,8 @@ class ResCompany(models.Model):
             company.sudo().l10n_pe_wh_cost_dirty_date = False
 
     def get_inventory_value(self, at_date=None):
-        """Valor del inventario con el costo por almacén.
+        """Valor del inventario según el kardex (costo por almacén o promedio
+        de la compañía con los costos en destino en su fecha).
 
         El cierre de valorización de Odoo lleva la cuenta de existencias a este
         valor contra la cuenta de variación: así el ajuste del costo de ventas
@@ -101,8 +104,8 @@ class ResCompany(models.Model):
         cierre, sin un asiento aparte que el siguiente cierre desharía.
         """
         value_by_account = super().get_inventory_value(at_date)
-        if not self.l10n_pe_wh_cost:
-            return value_by_account
+        # Con o sin costo por almacén, el kardex pone los costos en destino en
+        # su fecha: el cierre lleva las existencias a su valor.
         self._l10n_pe_wh_cost_refresh()
         accounts_by_product = self.with_context(prefetch_fields=False)._get_accounts_by_product(at_date)
         wh_values = self.env['l10n_pe.kardex.wh.cost']._l10n_pe_values_at(self, at_date)
