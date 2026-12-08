@@ -307,8 +307,9 @@ Gana el prefijo más largo: con 92 en otros gastos indirectos y 921 en mano de
 obra directa, la 921 va a mano de obra. Ajuste los prefijos a su plan, en
 especial las cuentas 9 de destino.
 
-La primera vez el asistente pide el **Código de agrupamiento (T21)** del 10.3;
-después conserva el de la fila. Si el ejercicio tiene más de un proceso en el
+La primera vez el asistente propone el **Código de agrupamiento (T21)** del
+10.3 «1 - Proceso productivo» (los otros valores de la tabla 21 son línea de
+producción, producto, proyecto y otros); después conserva el de la fila. Si el ejercicio tiene más de un proceso en el
 10.3, la propuesta se detiene: repártalo a mano. Volver a proponer actualiza
 las mismas filas.
 
