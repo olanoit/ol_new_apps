@@ -607,6 +607,10 @@ faq:
       TXT publicado que implementar.
 
 novedades:
+  - version: '20261208.1'
+    fecha: 08/12/2026
+    cambios:
+      - "El año se muestra sin separador de miles (2026, no 2,026): la opción de Odoo 19 es enable_formatting."
   - version: '20261027.27'
     fecha: 05/11/2026
     cambios:
