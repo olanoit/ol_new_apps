@@ -31,12 +31,15 @@ CHART_ROWS, TABLE_ROWS = 15, 10
 STYLES = {
     '1': {'textColor': '#01666b', 'bold': True, 'fontSize': 16},
     '2': {'textColor': '#434343', 'bold': True, 'fontSize': 11},
-    '3': {'textColor': '#01666B', 'verticalAlign': 'middle'},
+    # Primera columna de una lista (nombre o fecha): a la izquierda, aunque sea fecha.
+    '3': {'textColor': '#01666B', 'verticalAlign': 'middle', 'align': 'left'},
     '4': {'textColor': '#434343', 'verticalAlign': 'middle'},
     '5': {'textColor': '#434343', 'bold': True, 'fontSize': 11, 'align': 'center'},
     '6': {'fillColor': '#f8f9fa'},
     '7': {'textColor': '#ffffff', 'fillColor': '#01666b', 'bold': True, 'fontSize': 14,
           'verticalAlign': 'middle'},
+    # Encabezado de una columna numérica: alineado con sus importes.
+    '8': {'textColor': '#434343', 'bold': True, 'fontSize': 11, 'align': 'right'},
 }
 TABLE_CONFIG = {'hasFilters': False, 'totalRow': False, 'firstColumn': False, 'lastColumn': False,
                 'numberOfHeaders': 1, 'bandedRows': True, 'bandedColumns': False,
@@ -63,6 +66,7 @@ class _Sheet:
     def __init__(self):
         self.row = 0
         self.cells, self.styles, self.rows, self.merges = {}, {}, {}, []
+        self.formats = {}
         self.figures, self.tables, self.conditional_formats = [], [], []
         self.pivots, self.lists, self.menus = {}, {}, {}
         self.data_cells, self.data_formats = {}, {}
@@ -172,17 +176,26 @@ class _Sheet:
                          'rangeValues': f'{_col(col + 1)}{first}:{_col(col + 1)}{last}'}})
         self.tables.append({'range': f'{c0}{head}:{c2}{last}', 'type': 'static', 'config': TABLE_CONFIG})
 
-    def list_table(self, col, lid, fields_labels, columns=None):
-        """Lista de registros; ``columns`` permite saltar la columna D (50 px), que es un separador."""
+    def list_table(self, col, lid, fields_labels, columns=None, numeric=(), formats=None):
+        """Lista de registros; ``columns`` permite saltar la columna D (50 px), que es un separador.
+
+        ``numeric``: campos cuyo encabezado va a la derecha, como sus importes
+        (en una columna ancha quedaba lejos de las cifras). ``formats``: campo
+        → formato de la hoja (``'2'`` = tres decimales, para el T.C.)."""
         columns = columns or [col + i for i in range(len(fields_labels))]
+        formats = formats or {}
         head = self.row + 1
+        width = columns[-1] - columns[0] + 1
+        self._table_styles(columns[0], head, head + 1, head + TABLE_ROWS, width=width)
         for c_index, (field, label) in zip(columns, fields_labels):
             c = _col(c_index)
             self.cells[f'{c}{head}'] = f'=ODOO.LIST.HEADER({lid}, "{field}", "{label}")'
             for n in range(1, TABLE_ROWS + 1):
                 self.cells[f'{c}{head + n}'] = f'=ODOO.LIST({lid},{n},"{field}")'
-        width = columns[-1] - columns[0] + 1
-        self._table_styles(columns[0], head, head + 1, head + TABLE_ROWS, width=width)
+            if field in numeric:
+                self.styles[f'{c}{head}'] = 8
+            if field in formats:
+                self.formats[f'{c}{head + 1}:{c}{head + TABLE_ROWS}'] = formats[field]
         self.tables.append({'range': f'{_col(columns[0])}{head}:{_col(columns[-1])}{head + TABLE_ROWS}',
                             'type': 'static', 'config': TABLE_CONFIG})
 
@@ -206,7 +219,8 @@ class _Sheet:
             'rows': self.rows,
             'cols': {'0': {'size': 225}, '1': {'size': 150}, '2': {'size': 100}, '3': {'size': 50},
                      '4': {'size': 225}, '5': {'size': 150}, '6': {'size': 100}},
-            'merges': self.merges, 'cells': self.cells, 'styles': self.styles, 'formats': {}, 'borders': {},
+            'merges': self.merges, 'cells': self.cells, 'styles': self.styles, 'formats': self.formats,
+            'borders': {},
             'conditionalFormats': self.conditional_formats, 'figures': self.figures, 'tables': self.tables,
             'dataValidationRules': [], 'areGridLinesVisible': False, 'isVisible': True,
             'headerGroups': {'ROW': [], 'COL': []}, 'comments': {},
@@ -404,8 +418,8 @@ class L10nPeDashboardBuilder(models.AbstractModel):
                                  [('edi_document_ids.edi_format_id.code', '=', PE_EDI_FORMAT),
                                   ('edi_document_ids.blocking_level', 'in', ['error', 'warning'])],
                                  [c for c, _label in columns], [('invoice_date', False)], move_match)
-        sheet.list_table(0, pending, columns)
-        sheet.list_table(4, errors, columns)
+        sheet.list_table(0, pending, columns, numeric=('amount_total_signed',))
+        sheet.list_table(4, errors, columns, numeric=('amount_total_signed',))
         sheet.end_tables()
 
     # Detracciones, retenciones y percepciones -----------------------------
@@ -513,7 +527,9 @@ class L10nPeDashboardBuilder(models.AbstractModel):
             if rates:
                 lid = sheet.odoo_list('Tipo de cambio', 'res.currency.rate', [('currency_id.name', '=', 'USD')],
                                       ['name', 'rate_purchase', 'rate_sale'], [('name', False)], {})
-                sheet.list_table(4, lid, [('name', 'Fecha'), ('rate_purchase', 'Compra'), ('rate_sale', 'Venta')])
+                sheet.list_table(4, lid, [('name', 'Fecha'), ('rate_purchase', 'Compra'), ('rate_sale', 'Venta')],
+                                 numeric=('rate_purchase', 'rate_sale'),
+                                 formats={'rate_purchase': 2, 'rate_sale': 2})
             sheet.row += CHART_ROWS + 1 if letters else TABLE_ROWS + 2
 
     # Declaraciones mensuales ----------------------------------------------
@@ -538,5 +554,6 @@ class L10nPeDashboardBuilder(models.AbstractModel):
                               [('date_from', False)], {})
         sheet.list_table(0, lid, [('name', 'Periodo'), ('igv_to_pay', 'IGV a pagar'),
                                   ('income_tax_to_pay', 'Renta a pagar'), ('total_to_pay', 'Total a pagar'),
-                                  ('state', 'Estado')], columns=[0, 1, 2, 4, 5])
+                                  ('state', 'Estado')], columns=[0, 1, 2, 4, 5],
+                         numeric=('igv_to_pay', 'income_tax_to_pay', 'total_to_pay'))
         sheet.end_tables()

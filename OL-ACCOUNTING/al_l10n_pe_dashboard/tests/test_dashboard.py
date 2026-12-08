@@ -84,3 +84,17 @@ class TestPeDashboard(TransactionCase):
         has_detraction = 'l10n_pe_detraction_amount' in self.env['account.move']._fields
         self.assertEqual('Detracciones, retenciones y percepciones' in cells, has_detraction)
         self.assertEqual('Declaraciones mensuales' in cells, 'l10n_pe.monthly.tax' in self.env)
+
+    def test_numeric_headers_align_with_amounts(self):
+        """Los encabezados de importes van a la derecha (en la columna ancha
+        de «Total a pagar» quedaban lejos de las cifras) y el T.C. con tres
+        decimales."""
+        sheet = self.env['l10n_pe.dashboard.builder']._build_snapshot()['sheets'][0]
+        headers = {value.split('"')[1]: cell for cell, value in sheet['cells'].items()
+                   if isinstance(value, str) and value.startswith('=ODOO.LIST.HEADER(')}
+        if 'total_to_pay' in headers:
+            self.assertEqual(sheet['styles'][headers['total_to_pay']], 8)
+            self.assertNotIn(headers['name'], sheet['styles'])
+        if 'rate_purchase' in headers:
+            column = ''.join(ch for ch in headers['rate_purchase'] if ch.isalpha())
+            self.assertIn(2, [fmt for zone, fmt in sheet['formats'].items() if zone.startswith(column)])
