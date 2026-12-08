@@ -234,6 +234,10 @@ faq:
       de Patrimonio 3.19.
 
 novedades:
+  - version: '20261208.5'
+    fecha: 08/12/2026
+    cambios:
+      - "Estado de resultados (PE): la variación de la producción almacenada (71) sale del margen bruto y va a los gastos de operación, en negativo. Con producción, el margen bruto salía mayor que las ventas porque sumaba el costo de lo producido. El resultado del periodo no cambia."
   - version: '20261208.4'
     fecha: 08/12/2026
     cambios:

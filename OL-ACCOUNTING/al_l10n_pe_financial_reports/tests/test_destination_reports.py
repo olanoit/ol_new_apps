@@ -117,3 +117,26 @@ class TestDestinationReports(AccountTestInvoicingCommon):
         self.assertAlmostEqual(values['PE_PNL_F'], 1000.0 - 100.0 - 300.0)
         balance = self._values(self.bs, '2026-01-01', '2026-12-31')
         self.assertAlmostEqual(balance['PE_BS_E_U_CY'], values['PE_PNL_F'])
+
+    def test_stored_production_is_not_gross_profit(self):
+        """La 71 va a los gastos de operación en negativo, no al margen bruto."""
+        self._scenario()
+        consumption = self._account('61', 'expense')
+        production = self._account('71', 'income')
+        cost_of_sales = self._account('69', 'expense_direct_cost')
+        materials = self._account('24', 'asset_current')
+        finished = self._account('21', 'asset_current')
+        self._entry('2026-12-31', [(consumption, 400), (materials, -400)])
+        self._entry('2026-12-31', [(finished, 400), (production, -400)])
+        self._entry('2026-12-31', [(cost_of_sales, 300), (finished, -300)])
+        values = self._values(self.pnl, '2026-01-01', '2026-12-31')
+        self.assertAlmostEqual(values.get('PE_PNL_A_5', 0.0), 0.0,
+                               msg='la 71 no es «Otro ingreso operativo»')
+        self.assertAlmostEqual(values['PE_PNL_A_4'], 1500.0 - 300.0,
+                               msg='margen bruto = ventas - costo de ventas')
+        self.assertAlmostEqual(values['PE_PNL_B_8'], -400.0)
+        self.assertAlmostEqual(values['PE_PNL_E'], 500.0 + 400.0 - 400.0)
+        self.assertAlmostEqual(values['PE_PNL_F'], 1000.0 - 300.0)
+        codes = [line.code for line in self.pnl.line_ids.sorted(lambda l: (l.sequence, l.id))]
+        self.assertEqual(codes.index('PE_PNL_B_8'), codes.index('PE_PNL_B_5') + 1)
+        self.assertEqual(codes[-1], 'PE_PNL_F')
