@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_sire.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.2 — 08/12/2026
+
+- Liquidación de compra (04) en el RCE: el IGV y la renta retenidos al vendedor ya no se informan como «otros tributos»; la validación previa no la marca como descuadrada.
+
 ## 20261208.1 — 08/12/2026
 
 - DAM/DSI en el RCE: la compensación de la base (valor en aduana contra la cuenta puente) y el ad valorem ya no se informan como adquisición no gravada; la línea cuadra y SUNAT no la rechaza.

@@ -495,6 +495,10 @@ faq:
       reemplazo.
 
 novedades:
+  - version: '20261208.2'
+    fecha: 08/12/2026
+    cambios:
+      - "Liquidación de compra (04) en el RCE: el IGV y la renta retenidos al vendedor ya no se informan como «otros tributos»; la validación previa no la marca como descuadrada."
   - version: '20261208.1'
     fecha: 08/12/2026
     cambios:
