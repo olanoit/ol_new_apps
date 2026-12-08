@@ -99,3 +99,10 @@ class TestBalanceClassification(AccountTestInvoicingCommon):
         self.assertAlmostEqual(values['PE_BS_A_NC'], 11000 + 5000 + 3000 + 400)
         self.assertAlmostEqual(values['PE_BS_A_TOTAL'], values['PE_BS_EL_TOTAL'])
         self.assertAlmostEqual(values['PE_BS_A_TOTAL'], 100000 + 250)
+
+    def test_other_non_current_assets_under_non_current(self):
+        """«Otros activos no corrientes» va con los activos no corrientes,
+        no al final del informe."""
+        lines = self.bs.line_ids.sorted(lambda l: (l.sequence or 0, l.id))
+        codes = lines.mapped('code')
+        self.assertEqual(codes.index('PE_BS_A_NC_OTH'), codes.index('PE_BS_A_NC_BIO') + 1)

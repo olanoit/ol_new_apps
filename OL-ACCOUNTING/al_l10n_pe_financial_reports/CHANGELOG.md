@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_financial_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.2 — 08/12/2026
+
+- Balance (PE): «Otros activos no corrientes» se muestra con los activos no corrientes y no al final del informe, debajo de Patrimonio y Pasivos.
+
 ## 20261208.1 — 08/12/2026
 
 - Balance según el PCGE: el derecho de uso (32) y su depreciación van en propiedad, planta y equipo; la 31 en propiedades de inversión; la 30 en activos financieros; las cuentas puente de bancos (104x) en efectivo; el IGV a favor en cuentas por cobrar; nueva línea «Otros activos no corrientes» (37 y 38).

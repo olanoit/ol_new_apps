@@ -234,6 +234,10 @@ faq:
       de Patrimonio 3.19.
 
 novedades:
+- version: '20261208.2'
+  fecha: 08/12/2026
+  cambios:
+    - "Balance (PE): «Otros activos no corrientes» se muestra con los activos no corrientes y no al final del informe, debajo de Patrimonio y Pasivos."
 - version: '20261208.1'
   fecha: 08/12/2026
   cambios:
