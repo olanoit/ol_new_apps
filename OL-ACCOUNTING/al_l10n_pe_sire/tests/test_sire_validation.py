@@ -316,6 +316,30 @@ class TestSireValidation(TestSire):
         self.assertAlmostEqual(line.otros_tributos, 0.0, places=2)
         self.assertAlmostEqual(line.total_cp, 1180.0, places=2)
 
+    def test_purchase_settlement_withholdings_not_in_other_taxes(self):
+        """Liquidación de compra (04): el IGV y la renta retenidos no van a
+        «otros tributos»; el total es el íntegro (base + IGV)."""
+        root = self.company.root_id
+        taxes = self.env['account.tax']
+        for key, amount in (('lce_igv_withholding', -18.0), ('lce_ir_withholding', -1.5)):
+            group = self.env.ref('account.%s_tax_group_%s' % (root.id, key), raise_if_not_found=False)
+            if not group:
+                group = self.env['account.tax.group'].create({'name': key, 'company_id': root.id})
+                self.env['ir.model.data'].create({
+                    'module': 'account', 'name': '%s_tax_group_%s' % (root.id, key),
+                    'model': 'account.tax.group', 'res_id': group.id})
+            taxes |= self.env['account.tax'].create({
+                'name': 'Prueba %s' % key, 'amount': amount, 'type_tax_use': 'purchase',
+                'tax_group_id': group.id, 'company_id': self.company.id})
+        bill = self._make_invoice('in_invoice', document_number='F002-777')
+        bill.button_draft()
+        bill.invoice_line_ids.tax_ids |= taxes
+        bill.action_post()
+        line = self._system_line(self.rce, bill)
+        self.assertAlmostEqual(line.otros_tributos, 0.0, places=2)
+        self.assertAlmostEqual(line.total_cp, 1180.0, places=2)
+        self.assertNotIn('no es la suma', ' '.join(self.rce._sire_line_errors(line)))
+
     def test_partner_with_generic_vat_type_is_ruc(self):
         """Tipo «VAT» genérico (código 0) con 11 dígitos → RUC (6)."""
         self.assertEqual(self.rvie._sire_partner_doc_type(self.partner), '6')

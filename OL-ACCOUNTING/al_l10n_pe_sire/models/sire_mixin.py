@@ -609,7 +609,10 @@ class L10nPeSireMixin(models.AbstractModel):
         }
         root = move.company_id.root_id
         skipped_groups = self.env['account.tax.group']
-        for key_group in ('free_invoice', 'gra', 'igv_withholding'):
+        # Las retenciones de la liquidación de compra (IGV y renta que retiene
+        # el comprador) tampoco: el total del CP es el íntegro (_sire_withheld).
+        for key_group in ('free_invoice', 'gra', 'igv_withholding',
+                          'lce_igv_withholding', 'lce_ir_withholding'):
             skipped_groups |= self.env.ref(
                 'account.%s_tax_group_%s' % (root.id, key_group),
                 raise_if_not_found=False) or self.env['account.tax.group']
