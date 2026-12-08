@@ -440,6 +440,10 @@ faq:
       historial del cierre.
 
 novedades:
+  - version: '20261208.1'
+    fecha: 08/12/2026
+    cambios:
+      - "La vista previa del asiento deja en blanco el socio de las cuentas sin detalle (antes mostraba «false»)."
   - version: '20261027.13'
     fecha: 27/10/2026
     cambios:

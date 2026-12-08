@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_exchange_closure.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.1 — 08/12/2026
+
+- La vista previa del asiento deja en blanco el socio de las cuentas sin detalle (antes mostraba «false»).
+
 ## 20261027.13 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.

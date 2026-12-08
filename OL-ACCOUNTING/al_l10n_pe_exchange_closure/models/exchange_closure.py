@@ -222,6 +222,10 @@ class L10nPeExchangeClosure(models.Model):
                 continue
             preview = self.env['account.move']._move_dict_to_preview_vals(
                 move_vals, closure.company_currency_id)
+            # Sin detalle no hay socio: el nativo deja False y la vista
+            # mostraba el texto «false».
+            for line in preview['items_vals']:
+                line[2]['partner_id'] = line[2].get('partner_id') or ''
             closure.preview_data = json.dumps({
                 'groups_vals': [preview],
                 'options': {'columns': columns},
