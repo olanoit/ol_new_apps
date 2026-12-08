@@ -27,9 +27,10 @@ class L10nPeMrpCostClose(models.Model):
 
     Al validar, todo se carga con un costo en destino sobre las órdenes
     (``mrp_landed_costs``): sube el valor del producto terminado (y el costo
-    de lo ya vendido) contra la contrapartida de cada concepto. Odoo solo
-    contabiliza la parte que sigue en el almacén; la de lo que ya salió va en
-    un asiento propio contra el costo de ventas (``sold_move_id``).
+    de lo ya vendido) contra la contrapartida de cada concepto. La parte que
+    seguía en el almacén al último día del mes va a la cuenta de existencias
+    (asiento del costo en destino); la de lo que ya salió, en un asiento
+    propio contra el costo de ventas (``sold_move_id``).
     """
     _name = 'l10n_pe.mrp.cost.close'
     _description = 'Cierre de costos de fabricación'
@@ -362,8 +363,90 @@ class L10nPeMrpCostClose(models.Model):
         })
         landed.compute_landed_cost()
         self._l10n_pe_set_adjustments(landed, groups)
-        landed.button_validate()
+        # La parte que queda en el almacén se mide al cierre del mes, no el día
+        # en que se valida: lo que seguía en el almacén de cada producción.
+        month_end = _utc(self.date_to, end=True)
+        stock_share = defaultdict(float)
+        for adjustment in landed.valuation_adjustment_lines:
+            move = adjustment.move_id
+            qty = move.product_uom._compute_quantity(move.quantity, move.product_id.uom_id)
+            if qty:
+                stock_share[adjustment.product_id] += adjustment.additional_landed_cost \
+                    * self._l10n_pe_remaining_qty(move, month_end) / qty
+        landed.with_context(l10n_pe_mrp_cost_no_entries=True).button_validate()
+        move = self._l10n_pe_post_stock_part(landed, stock_share)
+        if move:
+            landed.account_move_id = move
         return landed
+
+    @api.model
+    def _l10n_pe_remaining_qty(self, move, moment):
+        """Cantidad de la entrada ``move`` que seguía en el almacén en
+        ``moment`` (UTC): el saldo de la compañía menos lo que entró después de
+        ella, sin pasar de su cantidad. Las salidas se cuentan primero contra
+        lo más antiguo, como el costo en destino de Odoo; es la misma regla del
+        kardex (ol_stock_kardex_pe), así cuadran el kardex y la contabilidad.
+        """
+        product = move.product_id
+        base = [('product_id', '=', product.id), ('company_id', '=', move.company_id.id),
+                ('state', '=', 'done'), ('date', '<=', moment)]
+
+        def total(domain):
+            groups = self.env['stock.move']._read_group(domain, ['product_uom'], ['quantity:sum'])
+            return sum(uom._compute_quantity(qty, product.uom_id) for uom, qty in groups)
+
+        onhand = total(base + [('is_in', '=', True)]) - total(base + [('is_out', '=', True)])
+        later = total(base + [('is_in', '=', True), ('date', '>', move.date)])
+        qty = move.product_uom._compute_quantity(move.quantity, product.uom_id)
+        return min(max(onhand - later, 0.0), qty)
+
+    def _l10n_pe_post_stock_part(self, landed, stock_share):
+        """Asiento de la parte del cierre que seguía en el almacén al cierre
+        del mes: cuenta de existencias del producto contra la contrapartida de
+        cada concepto, en proporción a su cargo."""
+        currency = self.company_id.currency_id
+        by_key = defaultdict(float)
+        for adjustment in landed.valuation_adjustment_lines:
+            by_key[adjustment.product_id, adjustment.cost_line_id.account_id] += adjustment.additional_landed_cost
+        by_product = defaultdict(list)
+        for (product, counterpart), amount in by_key.items():
+            by_product[product].append((counterpart, amount))
+        lines = []
+        name = _('%(close)s: lo que sigue en el almacén', close=self.display_name)
+        for product, parts in by_product.items():
+            total = sum(amount for _counterpart, amount in parts)
+            share = stock_share.get(product, 0.0)
+            # Lo que queda no puede pasar del cargo del producto ni cambiar de signo.
+            share = max(min(share, max(total, 0.0)), min(total, 0.0))
+            share = currency.round(share)
+            if currency.is_zero(share) or currency.is_zero(total):
+                continue
+            valuation = product.product_tmpl_id.get_product_accounts()['stock_valuation']
+            if not valuation:
+                raise UserError(_('La categoría de %s no tiene cuenta de existencias.', product.display_name))
+            allocated = 0.0
+            for index, (counterpart, amount) in enumerate(parts):
+                value = share - allocated if index == len(parts) - 1 \
+                    else currency.round(share * amount / total)
+                allocated += value
+                if currency.is_zero(value):
+                    continue
+                for account, sign in ((valuation, 1), (counterpart, -1)):
+                    lines.append(Command.create({
+                        'name': name, 'product_id': product.id, 'account_id': account.id,
+                        'debit': max(sign * value, 0.0), 'credit': max(-sign * value, 0.0),
+                    }))
+        if not lines:
+            return self.env['account.move']
+        move = self.env['account.move'].create({
+            'move_type': 'entry',
+            'journal_id': landed.account_journal_id.id or self.company_id.account_stock_journal_id.id,
+            'date': landed.date or self.date_to,
+            'ref': landed.name,
+            'line_ids': lines,
+        })
+        move._post(soft=False)
+        return move
 
     def _l10n_pe_set_adjustments(self, landed, groups):
         """Reemplaza el reparto de Odoo por el del cierre: el cargo de cada

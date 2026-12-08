@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import base64
 import io
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from dateutil.relativedelta import relativedelta
 from openpyxl import Workbook
@@ -103,14 +103,14 @@ class TestMrpCost(AccountTestInvoicingCommon):
             })],
         })
 
-    def _overhead(self, amount=300.0, basis='hours'):
+    def _overhead(self, amount=300.0, basis='hours', entry_date=None):
         pool = self.env['l10n_pe.mrp.cost.pool'].create({
             'name': 'Gastos de planta', 'account_prefixes': '63', 'split_basis': basis,
             'counterpart_account_id': self.account_71.id,
         })
         entry = self.env['account.move'].create({
             'move_type': 'entry',
-            'date': self.month_start,
+            'date': entry_date or self.month_start,
             'line_ids': [
                 Command.create({'account_id': self.account_63.id, 'debit': amount}),
                 Command.create({'account_id': self.company_data['default_account_payable'].id, 'credit': amount}),
@@ -227,6 +227,38 @@ class TestMrpCost(AccountTestInvoicingCommon):
         close.action_post_sold_part()
         self.assertEqual(close.sold_move_id, sold)
         self.assertTrue(production)
+
+    def test_stock_part_measured_at_month_end(self):
+        """El cierre se valida después del mes: lo que salió después del
+        cierre del mes seguía en el almacén y va a existencias, no al costo de
+        ventas (Odoo lo mide el día en que se valida el costo en destino)."""
+        production = self._produce(qty=2.0)
+        previous_end = self.month_start - timedelta(days=1)
+        moment = datetime.combine(previous_end, time(12))
+        moves = production.move_raw_ids | production.move_finished_ids
+        moves.write({'date': moment})
+        moves.move_line_ids.write({'date': moment})
+        production.date_finished = moment
+        scrap = self.env['stock.scrap'].create({
+            'product_id': self.table.id, 'scrap_qty': 1.0, 'location_id': self.stock.id,
+        })
+        scrap.action_validate()
+        self.company.l10n_pe_mrp_sold_account_id = self._pe_account('69')
+        self._overhead(300.0, basis='quantity', entry_date=previous_end)
+        close = self.env['l10n_pe.mrp.cost.close'].create({
+            'date_from': previous_end.replace(day=1), 'date_to': previous_end,
+        })
+        close.action_compute()
+        self.assertAlmostEqual(close.amount_total, 300.0, places=2)
+        close.action_validate()
+        stock_part = close.landed_cost_id.account_move_id.line_ids
+        self.assertEqual(stock_part.move_id.date, previous_end)
+        self.assertAlmostEqual(sum(stock_part.filtered(
+            lambda l: l.account_id == self.account_71).mapped('credit')), 300.0, places=2)
+        valuation = self.table.product_tmpl_id.get_product_accounts()['stock_valuation']
+        self.assertAlmostEqual(sum(stock_part.filtered(
+            lambda l: l.account_id == valuation).mapped('debit')), 300.0, places=2)
+        self.assertFalse(close.sold_move_id)
 
     def test_missing_rate_warns(self):
         self._produce()

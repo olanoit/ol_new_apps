@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_mrp_cost.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.3 — 08/12/2026
+
+- La parte del cierre que va a existencias es la que seguía en el almacén al último día del mes, no la del día en que se valida: un cierre validado días después ya no manda a costo de ventas lo que salió después del mes. Es la misma regla del kardex, así cuadran el kardex y las cuentas 21/23.
+
 ## 20261208.2 — 08/12/2026
 
 - El cierre contabiliza también la parte de lo que ya salió del almacén (Odoo 19 solo asienta lo que queda): asiento de lo ya vendido contra la cuenta de costo de ventas de Ajustes, y botón para los cierres ya validados.
