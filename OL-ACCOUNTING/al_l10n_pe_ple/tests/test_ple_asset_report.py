@@ -149,6 +149,8 @@ class TestPleAssetReport(TransactionCase):
         options = self._options()
         result = self.handler.l10n_pe_asset_export_0701_txt(options)
         self.assertIn('070100', result['file_name'])
+        row = result['file_content'].decode().splitlines()[0].split('|')
+        self.assertEqual(row[9], '9', 'campo 10: un activo en uso es «9 resto de activos» (T19)')
 
         wizard = self.env['l10n_pe.ple.export.wizard'].create({
             'year': 2025, 'export_71': True, 'generate_xlsx': False})

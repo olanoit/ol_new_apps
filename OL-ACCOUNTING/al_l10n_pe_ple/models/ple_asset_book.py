@@ -160,7 +160,7 @@ class L10nPePleAssetBook(models.AbstractModel):
                 'catalog': asset.l10n_pe_ple_catalog or '9',
                 'asset_type': asset.l10n_pe_asset_type or '',
                 'account_code': asset.account_asset_id.code or '',
-                'status': asset.l10n_pe_asset_status or '1',
+                'status': asset.l10n_pe_asset_status or '9',
                 'name': asset.name or '',
                 'brand': asset.l10n_pe_brand or '-',
                 'model': asset.l10n_pe_model or '-',
@@ -218,7 +218,7 @@ class L10nPePleAssetBook(models.AbstractModel):
                 '',                                         # 7 (op)
                 self._ple_text(v['asset_type'], 1),         # 8
                 self._ple_text(v['account_code'], 24),      # 9
-                self._ple_text(v['status'], 1, '1'),        # 10
+                self._ple_text(v['status'], 1, '9'),        # 10 (T19: 9 = resto)
                 self._ple_text(v['name'], 40),              # 11
                 self._ple_text(v['brand'], 20, '-'),        # 12
                 self._ple_text(v['model'], 20, '-'),        # 13

@@ -73,7 +73,7 @@ NO se reimplementan.
     'category': 'OL-ACCOUNTING/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_l10n_pe_ple/static/description/icon.png',
-    'version': '20261208.5',
+    'version': '20261208.6',
     'license': 'OPL-1',
     'depends': [
         'al_account_base',

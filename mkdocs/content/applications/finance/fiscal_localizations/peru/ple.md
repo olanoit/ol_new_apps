@@ -206,7 +206,8 @@ cambio (7.3) y los activos en arrendamiento financiero (7.4).
 
 1. En **Contabilidad ‣ Activos**, abra cada activo y complete la pestaña
    **PLE SUNAT**: **Código del activo (PLE)** (vacío = `AF<id>`), **Tipo de
-   activo (T18)** (obligatorio), **Estado del activo (T19)** (por defecto 1),
+   activo (T18)** (obligatorio), **Estado del activo (T19)** (por defecto 9, resto de activos; 1 en
+   desuso y 2 obsoleto, con su informe técnico),
    **Catálogo (T13)** (por defecto 9), marca, modelo y serie o placa (vacíos
    salen como `-`), y **Método (T20)** y **% depreciación** (se proponen
    solos: lineal → 1 y 100 / años de vida útil).
