@@ -57,6 +57,20 @@ class TestPackage123Sale(SaleSheetCommon, TransactionCase):
         self.assertEqual(start if isinstance(start, str) else start['content'],
                          'Venta confirmada')
 
+    def test_stale_snapshot_after_rebuild_is_ignored(self):
+        """Hoja rehecha en el servidor: la instantánea de la pestaña que la
+        tenía abierta (revisión borrada) no la pisa; la de una sesión nueva sí."""
+        document = self.document
+        document.dispatch_spreadsheet_message({
+            'type': 'REMOTE_REVISION', 'serverRevisionId': 'START_REVISION',
+            'nextRevisionId': 'rev-before', 'commands': [], 'clientId': 'zz'})
+        document._delete_collaborative_data()
+        self.assertFalse(document._snapshot_spreadsheet(
+            'rev-before', 'snap-old', {'revisionId': 'snap-old', 'sheets': []}))
+        self.assertFalse(document.spreadsheet_snapshot)
+        self.assertTrue(document._snapshot_spreadsheet(
+            'START_REVISION', 'snap-new', {'revisionId': 'snap-new', 'sheets': []}))
+
     def test_report_date_header_and_total(self):
         """M123-10: fecha dd/mm/aaaa, tipología arriba con su total y ductos por piso."""
         summary = _summary(

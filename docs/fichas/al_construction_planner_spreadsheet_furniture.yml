@@ -61,6 +61,10 @@ pasos:
     imagen: screenshots/04-importar.png
 
 novedades:
+  - version: '20261208.1'
+    fecha: 08/12/2026
+    cambios:
+      - "«Actualizar a la plantilla vigente», «Ampliar filas» y «Restaurar versión»: la pestaña que tenía la hoja abierta ya no vuelve a guardar la hoja anterior al salir."
   - version: '20261207.29'
     fecha: 08/12/2026
     cambios:
