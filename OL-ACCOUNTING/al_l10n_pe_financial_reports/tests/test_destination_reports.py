@@ -103,3 +103,17 @@ class TestDestinationReports(AccountTestInvoicingCommon):
                 self.assertAlmostEqual(values['PE_BS_E_U_CY'], current)
                 self.assertAlmostEqual(values['PE_BS_A_TOTAL'], values['PE_BS_EL_TOTAL'])
                 self.assertAlmostEqual(values['PE_BS_A_TOTAL'], 10000.0 + previous + current)
+
+    def test_income_tax_is_88_and_taxes_64_are_operating(self):
+        """La 88 es el impuesto a la renta; la 64 (tributos) es gasto operativo."""
+        self._scenario()
+        taxes = self._account('64', 'expense')
+        income_tax = self._account('88', 'expense')
+        self._entry('2026-12-31', [(taxes, 100), (self.bank, -100)])
+        self._entry('2026-12-31', [(income_tax, 300), (self.bank, -300)])
+        values = self._values(self.pnl, '2026-01-01', '2026-12-31')
+        self.assertAlmostEqual(values['PE_PNL_D'], 300.0)
+        self.assertAlmostEqual(values['PE_PNL_B_5'], 100.0)
+        self.assertAlmostEqual(values['PE_PNL_F'], 1000.0 - 100.0 - 300.0)
+        balance = self._values(self.bs, '2026-01-01', '2026-12-31')
+        self.assertAlmostEqual(balance['PE_BS_E_U_CY'], values['PE_PNL_F'])
