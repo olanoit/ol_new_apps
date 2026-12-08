@@ -140,10 +140,14 @@ class L10nPeCashForecast(models.Model):
 
     def _l10n_pe_excluded_accounts(self):
         """Cuentas por cobrar o por pagar que no se cobran ni se pagan en efectivo:
-        anticipos (se aplican a la factura) y detracciones por cobrar (van a la
-        cuenta del Banco de la Nación)."""
+        anticipos (se aplican a la factura), detracciones por cobrar (van a la
+        cuenta del Banco de la Nación) y cuentas por cobrar al personal, a los
+        accionistas y directores (14: entregas a rendir y préstamos, que se
+        rinden con gastos o se descuentan en la planilla)."""
         company = self.company_id.root_id
-        accounts = self.env['account.account']
+        accounts = self.env['account.account'].search([
+            *self.env['account.account']._check_company_domain(company),
+            ('code', '=like', '14%'), ('account_type', '=', 'asset_receivable')])
         if hasattr(company, '_l10n_pe_advance_accounts'):
             accounts |= company._l10n_pe_advance_accounts()
         if 'l10n_pe_detraction_receivable_account_id' in company._fields:
