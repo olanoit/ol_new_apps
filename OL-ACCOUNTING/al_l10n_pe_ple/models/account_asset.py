@@ -18,9 +18,11 @@ class AccountAsset(models.Model):
         string='Tipo de activo (T18)', size=1,
         help='Código del tipo de activo fijo según la tabla 18 del Anexo 3 '
              'de SUNAT. Obligatorio para el formato 7.1.')
-    l10n_pe_asset_status = fields.Char(
-        string='Estado del activo (T19)', size=1, default='1',
-        help='Estado del activo fijo según la tabla 19 del Anexo 3 de SUNAT.')
+    l10n_pe_asset_status = fields.Selection(
+        [('1', '1 - Activo en desuso'), ('2', '2 - Activo obsoleto'), ('9', '9 - Resto de activos')],
+        string='Estado del activo (T19)', default='9',
+        help='Estado del activo fijo según la tabla 19 del Anexo 3 de SUNAT. '
+             'El desuso y la obsolescencia se sustentan con un informe técnico.')
     l10n_pe_brand = fields.Char(string='Marca', size=20)
     l10n_pe_model = fields.Char(string='Modelo', size=20)
     l10n_pe_plate = fields.Char(string='Serie / placa', size=30)

@@ -1009,6 +1009,10 @@ faq:
       empresa revaluó, complete esos campos en el TXT.
 
 novedades:
+  - version: '20261208.6'
+    fecha: 08/12/2026
+    cambios:
+      - "PLE 7.1: el estado del activo (tabla 19) es por defecto 9 «resto de activos». Antes salía 1 «en desuso» para todos; la actualización pasa a 9 los activos que tenían 1. El campo es ahora una lista con los tres valores."
   - version: '20261208.5'
     fecha: 08/12/2026
     cambios:
