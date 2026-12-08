@@ -60,4 +60,9 @@
         <field name="engine">account_codes</field>
         <field name="formula">37\(371) + 38</field>
     </record>
+    <function model="account.report" name="_l10n_pe_place_line_after">
+        <value eval="[]"/>
+        <value>al_l10n_pe_financial_reports.account_financial_report_bs_A_NC_OTH</value>
+        <value>l10n_pe_reports.account_financial_report_bs_A_NC_BIO</value>
+    </function>
 </odoo>
