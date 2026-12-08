@@ -28,7 +28,10 @@
                             invisible="state != 'draft' or not line_ids"
                             confirm="Se cargarán los importes a las órdenes con un costo en destino y su asiento. ¿Continuar?"/>
                     <button name="action_post_sold_part" string="Contabilizar lo ya vendido" type="object"
-                            invisible="state != 'done' or sold_move_id or not landed_cost_id"/>
+                            invisible="state != 'done' or sold_move_id or not landed_cost_id or not stock_at_month_end"/>
+                    <button name="action_fix_stock_part" string="Corregir parte en existencias" type="object"
+                            invisible="state != 'done' or stock_at_month_end or not landed_cost_id"
+                            confirm="Se contabilizará en existencias lo que seguía en el almacén al cierre del mes, contra la cuenta de lo ya vendido. ¿Continuar?"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -44,6 +47,8 @@
                             <field name="amount_total"/>
                             <field name="landed_cost_id"/>
                             <field name="sold_move_id" invisible="not sold_move_id"/>
+                            <field name="stock_fix_move_id" invisible="not stock_fix_move_id"/>
+                            <field name="stock_at_month_end" invisible="1"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>
