@@ -32,7 +32,7 @@ flowchart LR
 |---|---|---|
 | 1 | Base contable, consulta RUC/DNI, tipo de cambio, medios de pago, numeración, validez de comprobantes y ayuda | — |
 | 2 | Factura, boleta, notas, detracciones, retenciones, percepciones, anticipos, OSE, libro de reclamaciones y aprobación de ventas | 1 |
-| 3 | Liquidación de compra, 4.ª categoría, DUA, cheques, letras, pagos masivos, caja chica, depósitos, factoring y pasarelas de pago | 1 y 2 |
+| 3 | Liquidación de compra, 4.ª categoría, DUA, compras desde XML, cheques, letras, pagos masivos, caja chica, depósitos, factoring y pasarelas de pago | 1 y 2 |
 | 4 | Base de inventario, guía de remisión, traslados internos y kárdex | 1 a 3 |
 | 5 | Diferencia de cambio, destinos, NIIF 16, estados financieros, declaración mensual, PLE y SIRE | 1 a 4 |
 | 6 | Comprobantes en el punto de venta, vendedor, catálogo, tema e impresoras | 1, 2 y 5 |
@@ -542,6 +542,22 @@ Detalle: [Niubiz](../applications/finance/payment_providers/niubiz.md)
 | 3.12.5 | Devolución total el mismo día | **Reembolsar** lo que queda | El pago queda anulado en Izipay y el pago de salida cubre el resto |
 
 Detalle: [Izipay](../applications/finance/payment_providers/izipay.md)
+
+### 3.13 Compras desde el XML del proveedor (`al_l10n_pe_edi_purchase_import`, `al_l10n_pe_edi_purchase_import_sire`)
+
+**Antes:** XML o ZIP de comprobantes emitidos al RUC de la compañía (factura con líneas gravadas, exoneradas, gratuitas e ICBPER; factura con detracción y descuento global; nota de crédito de la primera); para 3.13.6, el SIRE instalado (5.7).
+
+| N.º | Caso | Cómo | Resultado esperado |
+|---|---|---|---|
+| 3.13.1 | ZIP con XML y CDR | **Contabilidad ‣ Proveedores ‣ Facturas**, **Subir** el ZIP del proveedor | Un solo borrador (el CDR no crea otro); número `F001-00000123`, proveedor creado con su RUC, total e IGV iguales al XML; la línea gratuita queda en 0 con **0% Gra**, la exonerada con **0% Exo** y el ICBPER como línea de gasto; el historial resume la importación |
+| 3.13.2 | Detracción y descuento global | **Subir** la factura con detracción, al contado | Línea negativa del descuento con IGV; **Facturación PE ‣ Detracción** con el tipo (037) y el porcentaje del XML; vence el día de emisión |
+| 3.13.3 | Nota de crédito | **Subir** la nota del proveedor | Tipo 07 enlazada a la factura de 3.13.1 |
+| 3.13.4 | Duplicado (error esperado) | **Subir** otra vez el XML de 3.13.1 | Borrador vacío con «ya está registrado» y el enlace a la factura existente en el historial |
+| 3.13.5 | Emitido a otro RUC (error esperado) | **Subir** un XML emitido a otro RUC | Borrador vacío con «está emitido al documento … y no al RUC de la compañía» |
+| 3.13.6 | Pedir el XML de lo que falta | Periodo del RCE comparado con comprobantes **Solo en SIRE**; **Pedir XML a proveedores** | Una actividad por proveedor con la lista de sus comprobantes; el aviso lista los RUC sin contacto y avisa si el diario de compras no tiene correo |
+| 3.13.7 | Descargar de SUNAT | **Descargar XML de SUNAT** en el periodo | Sin credenciales del SIRE, el aviso dice cuáles faltan; con ellas, crea las compras (experimental) |
+
+Detalle: [Compras desde el XML del proveedor](../applications/finance/fiscal_localizations/peru/purchase_xml_import.md)
 
 !!! success "Para pasar a la etapa siguiente"
     - Liquidación de compra, recibos por honorarios y DUA publicados con los asientos e importes de la página.
