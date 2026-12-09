@@ -56,7 +56,7 @@ Qué agrega a lo nativo:
    queda cobrada.
 
 Si alguien registra dos veces el mismo cheque (mismo banco, emisor y número),
-Odoo avisa en el pago.
+el asistente de pago lo avisa antes de crear el pago.
 
 ![Cheque diferido de una persona con DNI, con su fecha límite de presentación](checks/02-cheque.png)
 
@@ -71,6 +71,9 @@ decidir qué depositar:
 | **Por cobrar esta semana** | Cheques en cartera cuya fecha de pago llega en los próximos 7 días y que siguen dentro del plazo |
 | **Plazo de presentación vencido** | Cheques en cartera que pasaron los 30 días: el banco puede rechazarlos |
 
+Los dos filtros muestran solo los cheques en cartera (no los ya depositados) y
+se suman al filtro **A la mano**.
+
 ## Depositar en el banco
 
 1. En la cartera, seleccione los cheques y use **Transferir Cheque**.
@@ -84,8 +87,11 @@ decidir qué depositar:
 
 ## Cheques rechazados y devueltos
 
-1. Si el banco rechaza un cheque, transfiéralo con el mismo asistente al diario
-   **Cheques rechazados**.
+1. Si el banco rechaza un cheque, quite el filtro **A la mano**, selecciónelo
+   (su diario actual es el banco) y transfiéralo con el mismo asistente al diario
+   **Cheques rechazados**. La salida del banco queda **En proceso** hasta
+   conciliarla con el cargo del rechazo en el extracto. Un cheque que aún está en
+   cartera se transfiere igual.
 2. Para devolverlo al cliente, registre un pago saliente desde **Cheques
    rechazados** con el método **Devolver cheques de terceros**. La deuda del
    cliente vuelve a quedar abierta.
