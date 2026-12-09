@@ -67,7 +67,7 @@ class L10nPeExchangeClosureAccountWizardLine(models.TransientModel):
     amount_currency = fields.Monetary(string='Saldo en M.E.', readonly=True)
     mode = fields.Selection(
         selection=[
-            ('summary', 'Sin detalle (consolidado por cuenta)'),
-            ('detail', 'Con detalle (por socio)'),
+            ('summary', 'Por cuenta'),
+            ('detail', 'Por socio'),
         ],
         string='Cómo se ajusta', required=True, default='detail')
