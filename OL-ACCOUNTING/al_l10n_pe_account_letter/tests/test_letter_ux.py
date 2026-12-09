@@ -73,6 +73,100 @@ class TestLetterUx(TestLetterV9BankOperations):
         self.assertIn(letter.letter_line_ids[0].nro_letter, wizard.bank_warning)
         self.assertEqual(wizard.refinance_date, date.today())
 
+    # ------------------------------------------------------------------
+    # Entrega 2
+    # ------------------------------------------------------------------
+    def test_factura_sin_elegir_tipo(self):
+        invoice = self._invoice(700.0)
+        term_line = invoice.line_ids.filtered(lambda l: l.display_type == 'payment_term')
+        letter = self.env['l10n_pe.letter'].create({
+            'partner_id': self.partner.id, 'type': 'out_invoice',
+            'journal_id': self.letter_journal.id})
+        probe = self.env['l10n_pe.letter.invoice.line'].new({'letter_id': letter.id})
+        self.assertIn(term_line, probe.domain_move_line_id._origin,
+                      'sin tipo de documento se listan todas las facturas pendientes')
+
+    def test_agregar_documentos(self):
+        invoices = self._invoice(300.0) | self._invoice(400.0)
+        letter = self.env['l10n_pe.letter'].create({
+            'partner_id': self.partner.id, 'type': 'out_invoice',
+            'journal_id': self.letter_journal.id})
+        wizard = self.env['l10n_pe.letter.add.invoice.wizard'].create({'letter_id': letter.id})
+        terms = invoices.line_ids.filtered(lambda l: l.display_type == 'payment_term')
+        self.assertTrue(terms <= wizard.available_line_ids)
+        wizard.move_line_ids = terms
+        wizard.action_add()
+        self.assertEqual(sorted(letter.invoice_line_ids.mapped('imp_div')), [300.0, 400.0])
+        self.assertEqual(letter.invoice_line_ids.account_id, terms.account_id)
+        again = self.env['l10n_pe.letter.add.invoice.wizard'].create({'letter_id': letter.id})
+        self.assertFalse(terms & again.available_line_ids, 'no se ofrece dos veces el mismo documento')
+
+    def test_fecha_del_canje_por_defecto(self):
+        letter = self.env['l10n_pe.letter'].with_context(default_type='out_invoice').create({
+            'partner_id': self.partner.id})
+        self.assertEqual(letter.invoice_date, date.today())
+
+    def test_numeracion_automatica(self):
+        self.letter_journal.l10n_pe_letter_sequence_id = self.env['ir.sequence'].create({
+            'name': 'Letras test', 'prefix': 'LT-', 'padding': 5})
+        letter, _term = self._draft_letter()
+        letter.action_redeemed()
+        self.assertTrue(all(n.startswith('LT-') for n in letter.letter_line_ids.mapped('nro_letter')))
+
+    def test_envio_con_cuenta_bancaria_y_sin_planilla(self):
+        self.bank_journal.bank_account_id = self.env['res.partner.bank'].create({
+            'acc_number': '191-0000000-0-01', 'partner_id': self.company.partner_id.id,
+            'bank_id': self.bank.id})
+        letter = self._redeemed_letter(letters=1, amount=500.0)
+        wizard = self.env['l10n_pe.letter.canje.wizard'].create({
+            'letter_id': letter.id, 'letter_type': 'billing', 'canje_type': 'all',
+            'bank_journal_id': self.bank_journal.id})
+        self.assertEqual(wizard.bank_id, self.bank)
+        self.assertEqual(wizard.date_canje, date.today())
+        wizard.date_canje = date(2026, 8, 20)
+        wizard.action_canje()
+        self.assertEqual(letter.state, 'banked', 'sin número de planilla también queda bancarizado')
+
+    def test_botones_del_banco_segun_las_letras(self):
+        letter = self._redeemed_letter(letters=1, amount=500.0)
+        self.assertFalse(letter.l10n_pe_can_settle_discount or letter.l10n_pe_can_collect
+                         or letter.l10n_pe_can_protest, 'en cartera no hay operaciones del banco')
+        letter = self._sent('discount')
+        self.assertTrue(letter.l10n_pe_can_settle_discount)
+        self.assertFalse(letter.l10n_pe_can_collect, 'sin liquidar no hay préstamo que cancelar')
+        self.assertTrue(letter.l10n_pe_can_protest)
+
+    def test_liquidacion_trae_las_letras(self):
+        letter = self._sent('discount')
+        wizard = self.env['l10n_pe.letter.bank.wizard'].with_context(
+            **letter._action_bank_operation('settle_discount')['context']).create({
+                'bank_journal_id': self.bank_journal.id})
+        self.assertEqual(wizard.letter_line_ids, letter.letter_line_ids)
+        protest = self.env['l10n_pe.letter.bank.wizard'].with_context(
+            **letter._action_bank_operation('protest')['context']).create({
+                'bank_journal_id': self.bank_journal.id})
+        self.assertFalse(protest.letter_line_ids, 'con varias letras, el protesto se elige a mano')
+
+    # ------------------------------------------------------------------
+    # Entrega 3
+    # ------------------------------------------------------------------
+    def test_resumen_para_la_lista(self):
+        letter = self._sent('discount')
+        self._apply(letter, 'settle_discount', interest_amount=30.0, when=date(2026, 8, 21))
+        first, second = letter.letter_line_ids
+        self._apply(letter, 'collected', lines=second)
+        self.assertEqual(letter.l10n_pe_amount_total, 1000.0)
+        self.assertEqual(letter.l10n_pe_amount_due, 500.0, 'la cobrada ya no suma al saldo')
+        self.assertEqual(letter.l10n_pe_next_due_date, first.expiration_date)
+
+    def test_etiquetas(self):
+        Letter = self.env['l10n_pe.letter']
+        self.assertEqual(dict(Letter._fields['state'].selection)['checked'], 'Confirmado')
+        self.assertEqual(Letter._fields['range_date'].string, 'Días entre letras')
+        self.assertEqual(self.env['l10n_pe.letter.line']._fields['letter_type'].string, 'Situación')
+        self.assertEqual(self.env['l10n_pe.letter.invoice.line']._fields['imp_div'].string,
+                         'Importe a canjear')
+
 
 # Los tests heredados ya corren en su propia clase.
 for _name in dir(TestLetterV9BankOperations):

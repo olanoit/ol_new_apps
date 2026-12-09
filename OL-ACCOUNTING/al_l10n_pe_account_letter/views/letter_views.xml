@@ -10,7 +10,8 @@
                     <field name="partner_id" string="Contacto"/>
                     <field name="journal_id" string="Diario"/>
                     <field name="invoice_date" string="Fecha canje"/>
-                    <field name="letter_end_date" string="Fec. venc. letra"/>
+                    <field name="letter_line_ids" string="N.º de letra"
+                           filter_domain="[('letter_line_ids.nro_letter', 'ilike', self)]"/>
                     <field name="payment_reference" string="Referencia"/>
                     <field name="state" string="Estado"/>
                     <field name="type_payment" string="Tipo de pago"/>
@@ -19,20 +20,23 @@
                     <separator/>
 
                     <filter name="filter_borrador" string="Borrador" domain="[('state','=','draft')]"/>
-                    <filter name="filter_canjeado" string="Canjeado" domain="[('state','=','redeemed')]"/>
-                    <filter name="filter_vencidas" string="Vencidas (fec. venc. &lt; hoy)"
-                            domain="[('letter_end_date','&lt;',context_today())]"/>
-                    <filter name="filter_por_vencer" string="Por vencer (fec. venc. ≥ hoy)"
-                            domain="[('letter_end_date','&gt;=',context_today())]"/>
-
+                    <filter name="filter_confirmado" string="Confirmado" domain="[('state','=','checked')]"/>
+                    <filter name="filter_canjeado" string="Canjeado" domain="[('state','in',('redeemed','banked'))]"/>
                     <separator/>
-
-                    <filter name="filter_today" string="Canje hoy"
-                            domain="[('invoice_date', '=', context_today())]"/>
-                    <filter name="filter_old" string="Canjes anteriores (fec. canje &lt; hoy)"
-                            domain="[('invoice_date','&lt;',context_today())]"/>
-                    <filter name="filter_future" string="Canjes futuros (fec. canje &gt; hoy)"
-                            domain="[('invoice_date','&gt;',context_today())]"/>
+                    <filter name="filter_con_saldo" string="Con saldo" domain="[('l10n_pe_amount_due','&gt;',0)]"/>
+                    <filter name="filter_vencidas" string="Vencidas sin cobrar"
+                            domain="[('l10n_pe_amount_due','&gt;',0), ('l10n_pe_next_due_date','&lt;',context_today())]"/>
+                    <separator/>
+                    <filter name="filter_en_cartera" string="Letras en cartera"
+                            domain="[('letter_line_ids.letter_type','=','portfolio'), ('state','in',('redeemed','banked'))]"/>
+                    <filter name="filter_cobranza" string="Letras en cobranza libre"
+                            domain="[('letter_line_ids.letter_type','=','billing')]"/>
+                    <filter name="filter_descuento" string="Letras en descuento"
+                            domain="[('letter_line_ids.letter_type','=','discount')]"/>
+                    <filter name="filter_protestadas" string="Letras protestadas"
+                            domain="[('letter_line_ids.letter_type','=','protested')]"/>
+                    <separator/>
+                    <filter name="filter_fecha_canje" string="Fecha del canje" date="invoice_date"/>
 
                     <separator/>
 
@@ -41,8 +45,8 @@
                     <filter name="group_by_tipo" string="Tipo" context="{'group_by': 'type'}"/>
                     <filter name="group_by_fecha_canje" string="Fecha canje"
                             context="{'group_by': 'invoice_date'}"/>
-                    <filter name="group_by_fecha_venc" string="Fec. venc. letra"
-                            context="{'group_by': 'letter_end_date'}"/>
+                    <filter name="group_by_fecha_venc" string="Próximo vencimiento"
+                            context="{'group_by': 'l10n_pe_next_due_date'}"/>
                 </search>
             </field>
         </record>
@@ -54,27 +58,31 @@
             <field name="arch" type="xml">
                 <list>
                     <header>
-                        <button name="%(action_account_letter_type_form)d" type="action" string="Método"
-                                class="oe_highlight"/>
+                        <button name="%(action_account_letter_type_form)d" type="action" string="Enviar al banco"/>
                         <button name="action_link_account_move_by_ref"
                                 type="object"
                                 string="Vincular asientos"
-                                class="btn btn-primary"
+                                groups="base.group_no_one"
+                                class="btn btn-secondary"
                                 icon="fa-link"
                                 help="Vincula los asientos contables por referencia para los canjes seleccionados."/>
                     </header>
                     <field name="name"/>
                     <field name="partner_id" string="Contacto"/>
-                    <field name="glosa"/>
                     <field name="invoice_date"/>
-                    <field name="payment_reference"/>
-                    <field name="journal_id"/>
+                    <field name="related_invoice_names" string="Documentos" optional="show"/>
+                    <field name="l10n_pe_amount_total" sum="Total" optional="show"/>
+                    <field name="l10n_pe_amount_due" sum="Saldo" optional="show"/>
+                    <field name="l10n_pe_next_due_date" optional="show"
+                           decoration-danger="l10n_pe_next_due_date and l10n_pe_next_due_date &lt; current_date and l10n_pe_amount_due"/>
+                    <field name="currency_id" column_invisible="1"/>
+                    <field name="glosa" optional="hide"/>
+                    <field name="payment_reference" optional="hide"/>
+                    <field name="journal_id" optional="hide"/>
                     <field name="state" widget="badge"
                            decoration-info="state == 'draft'"
                            decoration-warning="state in ('checked','redeemed')"
                            decoration-success="state == 'banked'"/>
-                    <field name="invoice_line_ids" widget="many2many_tags" string="Facturas"/>
-                    <field name="related_invoice_names" optional="hide"/>
                     <field name="is_refinance_children" string="Canje refinanciado" optional="hide"/>
                     <field name="refinance_origin_display" string="Canjes de origen" optional="hide"/>
                 </list>
@@ -87,27 +95,31 @@
             <field name="arch" type="xml">
                 <list>
                     <header>
-                        <button name="%(action_account_letter_type_form)d" type="action" string="Método"
-                                class="oe_highlight"/>
+                        <button name="%(action_account_letter_type_form)d" type="action" string="Enviar al banco"/>
                         <button name="action_link_account_move_by_ref"
                                 type="object"
                                 string="Vincular asientos"
-                                class="btn btn-primary"
+                                groups="base.group_no_one"
+                                class="btn btn-secondary"
                                 icon="fa-link"
                                 help="Vincula los asientos contables por referencia para los canjes seleccionados."/>
                     </header>
                     <field name="name"/>
                     <field name="partner_id" string="Contacto"/>
-                    <field name="glosa"/>
                     <field name="invoice_date"/>
-                    <field name="payment_reference"/>
-                    <field name="journal_id"/>
+                    <field name="related_invoice_names" string="Documentos" optional="show"/>
+                    <field name="l10n_pe_amount_total" sum="Total" optional="show"/>
+                    <field name="l10n_pe_amount_due" sum="Saldo" optional="show"/>
+                    <field name="l10n_pe_next_due_date" optional="show"
+                           decoration-danger="l10n_pe_next_due_date and l10n_pe_next_due_date &lt; current_date and l10n_pe_amount_due"/>
+                    <field name="currency_id" column_invisible="1"/>
+                    <field name="glosa" optional="hide"/>
+                    <field name="payment_reference" optional="hide"/>
+                    <field name="journal_id" optional="hide"/>
                     <field name="state" widget="badge"
                            decoration-info="state == 'draft'"
                            decoration-warning="state in ('checked','redeemed')"
                            decoration-success="state == 'banked'"/>
-                    <field name="invoice_line_ids" widget="many2many_tags" string="Facturas"/>
-                    <field name="related_invoice_names" optional="hide"/>
                     <field name="is_refinance_children" string="Canje refinanciado" optional="hide"/>
                     <field name="refinance_origin_display" string="Canjes de origen" optional="hide"/>
                 </list>
@@ -122,29 +134,26 @@
                     <header>
                         <button name="action_checked" string="Confirmar" class="oe_highlight" type="object"
                                 invisible="state != 'draft'"/>
-                        <button name="action_cancel" string="Cancelar" class="oe_highlight" type="object"
-                                invisible="state != 'draft'"/>
                         <button name="action_redeemed" string="Canjear" class="oe_highlight" type="object"
                                 invisible="state != 'checked'"/>
-                        <button name="action_canje" string="Canje" class="oe_highlight" type="object"
+                        <button name="action_canje" string="Enviar al banco" class="oe_highlight" type="object"
                                 invisible="is_all_paid == True or state != 'redeemed' or canje_move_id != False"/>
-                        <button name="action_link_account_move_by_ref" string="Vincular asiento" type="object"
-                                class="btn btn-primary oe_highlight"
-                                icon="fa-link"
-                                invisible="state != 'redeemed' or account_id != False"/>
-
                         <button name="action_bank_settle_discount" string="Liquidar descuento" type="object"
-                                invisible="type != 'out_invoice' or state not in ('redeemed', 'banked')"/>
+                                invisible="not l10n_pe_can_settle_discount"/>
                         <button name="action_bank_collected" string="Cobro del banco" type="object"
-                                invisible="type != 'out_invoice' or state not in ('redeemed', 'banked')"/>
+                                invisible="not l10n_pe_can_collect"/>
                         <button name="action_bank_protest" string="Protesto" type="object"
-                                invisible="type != 'out_invoice' or state not in ('redeemed', 'banked')"/>
-                        <button name="action_draft" string="Restablecer a borrador" type="object"
-                                invisible="state == 'draft'"/>
+                                invisible="not l10n_pe_can_protest"/>
                         <button name="%(account_refinance_invoice_action)d" type="action" string="Refinanciar"
-                                class="oe_highlight"
                                 invisible="is_all_paid == True or state not in ('redeemed', 'banked') or is_refinance_parent"/>
-                        <field name="state" widget="statusbar"/>
+                        <button name="action_cancel" string="Cancelar" type="object"
+                                invisible="state != 'draft'"/>
+                        <button name="action_draft" string="Restablecer a borrador" type="object"
+                                invisible="state in ('draft', 'cancel')"/>
+                        <field name="l10n_pe_can_settle_discount" invisible="1"/>
+                        <field name="l10n_pe_can_collect" invisible="1"/>
+                        <field name="l10n_pe_can_protest" invisible="1"/>
+                        <field name="state" widget="statusbar" statusbar_visible="draft,checked,redeemed,banked"/>
                     </header>
                     <sheet>
                         <div class="oe_button_box" name="button_box">
@@ -223,7 +232,7 @@
                                 <field name="invoice_date" nolabel="1"/>
                                 <field name="payment_reference" readonly="state != 'draft'"/>
                                 <field name="glosa" readonly="state != 'draft'"/>
-                                <field name="currency_id"/>
+                                <field name="currency_id" invisible="currency_id == company_currency_id"/>
                                 <field name="canje_move_id"
                                        invisible="state != 'redeemed' or canje_move_id == False"/>
                                 <field name="canje_move_ids" widget="many2many_tags"
@@ -239,48 +248,48 @@
                         </group>
                         <notebook>
                             <page id="invoice_tab" name="invoice_tab" string="Facturas">
+                                <button name="%(action_l10n_pe_letter_add_invoice_wizard)d" type="action"
+                                        string="Agregar documentos" icon="fa-plus" class="btn-secondary mb-2"
+                                        invisible="state not in ('draft', 'checked') or not partner_id or not journal_id"/>
                                 <field name="invoice_line_ids"
                                        readonly="state in ('redeemed','banked')">
                                     <list editable="bottom">
                                         <field name="domain_move_line_id" column_invisible="1"/>
-                                        <field name="document_type_id" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
-                                        <field name="date_em"/>
-                                        <field name="move_line_id"
+                                        <field name="move_line_id" string="Documento"
                                                options="{'no_create': True, 'no_open': True , 'no_create_edit': True}"
                                                domain="[('id','in', domain_move_line_id)]"/>
+                                        <field name="document_type_id" string="Tipo" optional="show"
+                                               options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                                        <field name="date_em"/>
                                         <field name="partner_id" optional="hide"/>
                                         <field name="move_id" optional="hide"/>
                                         <field name="move_invoice_type" column_invisible="1"/>
-                                        <field name="invoice_name"/>
-                                        <field name="account_id" force_save="1"/>
-                                        <field name="currency_id"/>
-                                        <field name="balance"/>
+                                        <field name="account_id" force_save="1" optional="hide"/>
+                                        <field name="currency_id" optional="hide"/>
+                                        <field name="balance" optional="hide"/>
                                         <field name="amount_currency"/>
-                                        <field name="imp_div" sum="Importe total"/>
-                                        <field name="debit" sum="Débito total"/>
-                                        <field name="credit" sum="Crédito total"/>
+                                        <field name="imp_div" sum="Total a canjear"/>
+                                        <field name="debit" sum="Debe" optional="hide"/>
+                                        <field name="credit" sum="Haber" optional="hide"/>
                                         <field name="letter_id" string="N.º de canje" optional="hide" readonly="1"/>
                                         <field name="company_currency_id" column_invisible="1"/>
                                     </list>
                                 </field>
                             </page>
                             <page id="letter_tab" name="letter_tab" string="Letras">
-                                <group>
+                                <group invisible="state in ('redeemed','banked')">
                                     <group id="header_left_group">
-                                        <field name="number_letter"
-                                               readonly="state in ('redeemed','banked')"/>
-                                        <field name="letter_end_date"
-                                               readonly="state in ('redeemed','banked')"/>
-                                        <field name="range_date"
-                                               readonly="state in ('redeemed','banked')"/>
-                                    </group>
-                                    <group id="header_right_group">
-                                        <field name="type_payment"
-                                               readonly="state in ('redeemed','banked')"/>
+                                        <field name="type_payment" widget="radio" options="{'horizontal': true}"/>
                                         <field name="partial_amount"
                                                invisible="type_payment != 'partial'"/>
-                                        <field name="rest_amount"/>
+                                        <field name="number_letter"/>
+                                        <field name="letter_end_date"/>
+                                        <field name="range_date"/>
+                                    </group>
+                                    <group id="header_right_group">
                                         <field name="rest_amount_currency" readonly="1"/>
+                                        <field name="rest_amount"
+                                               invisible="currency_id == company_currency_id"/>
                                     </group>
                                 </group>
                                 <button name="action_create_letters"
@@ -291,28 +300,29 @@
                                        create="state not in ('redeemed','banked')"
                                        delete="state not in ('redeemed','banked')">
                                     <list editable="bottom">
-                                        <field name="letter_user_id" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
                                         <field name="nro_letter"/>
-                                        <field name="currency_id"/>
-                                        <field name="company_currency_id" column_invisible="1"/>
+                                        <field name="expiration_date" readonly="state in ('redeemed','banked')"/>
+                                        <field name="imp_div" sum="Total" readonly="state in ('redeemed','banked')"/>
+                                        <field name="adeudado" sum="Saldo" optional="show"
+                                               readonly="state in ('redeemed','banked')"/>
+                                        <field name="letter_type"
+                                               readonly="state == 'draft' or state == 'checked'"/>
                                         <field name="bank_id"
                                                options="{'no_create': True, 'no_open': True , 'no_create_edit': True}"
                                                readonly="state == 'draft' or state == 'checked'"/>
-                                        <field name="code"
+                                        <field name="code" string="Planilla" optional="show"
                                                readonly="state == 'draft' or state == 'checked'"/>
-                                        <field name="letter_type"
-                                               readonly="state == 'draft' or state == 'checked'"/>
-                                        <field name="account_id" readonly="state in ('redeemed','banked')"/>
-                                        <field name="expiration_date" readonly="state in ('redeemed','banked')"/>
-                                        <field name="imp_div" sum="Importe total" readonly="state in ('redeemed','banked')"/>
-                                        <field name="adeudado" sum="Adeudado total" optional="show"
-                                               readonly="state in ('redeemed','banked')"/>
-                                        <field name="debit" sum="Débito total" readonly="state in ('redeemed','banked')"/>
-                                        <field name="credit" sum="Crédito total" readonly="state in ('redeemed','banked')"/>
                                         <field name="payment_state" widget="badge"
                                                decoration-danger="payment_state == 'pending'"
                                                decoration-warning="payment_state =='partial'"
                                                decoration-success="payment_state == 'paid'"/>
+                                        <field name="letter_user_id" optional="hide"
+                                               options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                                        <field name="currency_id" optional="hide"/>
+                                        <field name="company_currency_id" column_invisible="1"/>
+                                        <field name="account_id" optional="hide" readonly="state in ('redeemed','banked')"/>
+                                        <field name="debit" sum="Debe" optional="hide" readonly="state in ('redeemed','banked')"/>
+                                        <field name="credit" sum="Haber" optional="hide" readonly="state in ('redeemed','banked')"/>
                                         <field name="letter_id" optional="hide" readonly="1"/>
                                         <field name="state" column_invisible="1"/>
                                         <field name="exchange_rate" optional="hide"/>

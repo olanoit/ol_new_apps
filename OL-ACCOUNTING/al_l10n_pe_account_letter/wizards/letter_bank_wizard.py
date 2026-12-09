@@ -59,6 +59,31 @@ class L10nPeLetterBankWizard(models.TransientModel):
     net_amount = fields.Monetary(
         string='Neto en el banco', compute='_compute_net_amount', currency_field='currency_id')
 
+    @api.model
+    def default_get(self, fields_list):
+        """Trae listas las letras y el banco: la liquidación toma todas las
+        letras descontadas sin liquidar; cobro y protesto, la letra si es una
+        sola (se eligen a mano cuando hay varias)."""
+        res = super().default_get(fields_list)
+        letter = self.env['l10n_pe.letter'].browse(res.get('letter_id'))
+        operation = res.get('operation')
+        if letter and operation:
+            lines = letter.letter_line_ids.filtered(
+                lambda l: l._l10n_pe_bank_operation_allowed(operation))
+            if 'letter_line_ids' in fields_list and (operation == 'settle_discount' or len(lines) == 1):
+                res['letter_line_ids'] = [(6, 0, lines.ids)]
+            banks = lines.bank_id
+            if 'bank_journal_id' in fields_list and len(banks) == 1:
+                journal = self.env['account.journal'].search([
+                    ('type', '=', 'bank'), ('company_id', '=', letter.company_id.id),
+                    ('bank_id', '=', banks.id),
+                    ('currency_id', 'in', (False, letter.currency_id.id)
+                     if letter.currency_id == letter.company_id.currency_id else (letter.currency_id.id,)),
+                ])
+                if len(journal) == 1:
+                    res['bank_journal_id'] = journal.id
+        return res
+
     # ------------------------------------------------------------------
     # Cómputos
     # ------------------------------------------------------------------

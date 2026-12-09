@@ -78,6 +78,10 @@ class AccountJournal(models.Model):
         help='Diario en que se registran los canjes de letras. Antes se reconocía por el '
              'nombre («letra» y «cobrar»/«pagar»), que sigue valiendo si ningún diario '
              'tiene este campo.')
+    l10n_pe_letter_sequence_id = fields.Many2one(
+        'ir.sequence', string='Numeración de letras', copy=False,
+        help='Si se indica, las letras sin número toman el siguiente de esta secuencia al '
+             'canjear. Déjelo vacío para letras preimpresas numeradas a mano.')
 
 
 class ResConfigSettings(models.TransientModel):

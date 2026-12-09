@@ -72,7 +72,7 @@ class L10nPeLetterLine(models.Model):
             ('discount', 'Descuento'),
             ('protested', 'Protestada'),
         ],
-        string='Tipo de letra',
+        string='Situación',
         default='portfolio',
     )
 
@@ -83,7 +83,7 @@ class L10nPeLetterLine(models.Model):
         compute='_compute_account_id',
     )
     expiration_date = fields.Date(
-        string='Fecha vencimiento',
+        string='Vencimiento',
         required=True,
     )
     payment_state = fields.Selection(
@@ -102,7 +102,7 @@ class L10nPeLetterLine(models.Model):
         related='letter_id.exchange_rate', store=True
     )
     imp_div = fields.Monetary(
-        string='Importe div',
+        string='Importe',
         currency_field='currency_id',
     )
     debit = fields.Monetary(
@@ -127,7 +127,7 @@ class L10nPeLetterLine(models.Model):
         check_company=True)
     protest_date = fields.Date(string='Fecha de protesto', readonly=True, copy=False)
     adeudado = fields.Monetary(
-        string='Adeudado',
+        string='Saldo',
         currency_field='currency_id',
         default=0.0,
         compute='compute_adeudado',

@@ -630,6 +630,13 @@ faq:
       debe ser igual o posterior a la fecha de canje.
 
 novedades:
+  - version: '20261209.4'
+    fecha: 09/12/2026
+    cambios:
+      - "Proceso más corto: botón «Agregar documentos» para marcar varias facturas a la vez, la factura se elige sin escoger antes el tipo, diario y fecha propuestos y numeración automática opcional por diario."
+      - "«Enviar al banco» con la cuenta bancaria de la compañía (el banco sale de ella) y número de planilla opcional; también desde la lista para varios canjes."
+      - "Los botones Liquidar descuento, Cobro del banco y Protesto aparecen solo si alguna letra los admite, y los asistentes traen las letras y la cuenta bancaria."
+      - "Etiquetas y distribución: estado «Confirmado», «Importe a canjear», «Primer vencimiento», «Días entre letras», «Situación» de la letra; columnas contables ocultas por defecto; lista de canjes con total, saldo y próximo vencimiento y filtros por situación."
   - version: '20261209.3'
     fecha: 09/12/2026
     cambios:

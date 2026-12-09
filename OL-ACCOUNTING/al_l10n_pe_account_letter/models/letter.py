@@ -22,44 +22,56 @@ class L10nPeLetterCanjeWizard(models.TransientModel):
             lines = record.letter_id.letter_line_ids.filtered(lambda line: line.payment_state == 'pending')
             record.letter_line_ids = [(6, 0, lines.ids)]
 
-    date_canje = fields.Date('Fecha de canje', required=True)
+    date_canje = fields.Date('Fecha de envío', required=True, default=fields.Date.context_today)
     min_date = fields.Date('Fecha letra', related='letter_id.account_id.date', store=True)
     letter_type = fields.Selection(
         selection=[
             ('billing', 'Cobranza libre'),
             ('discount', 'Descuento'),
         ],
-        string='Tipo de letra',
+        string='Modalidad',
         default='billing',
         required=True,
     )
     canje_type = fields.Selection(
         selection=[
-            ('all', 'Todas las letras'),
-            ('one', 'Por letra'),
+            ('all', 'Todas las letras en cartera'),
+            ('one', 'Una letra'),
         ],
-        string='Tipo de canje',
+        string='Enviar',
         default='all',
         required=True,
     )
     show_canje_type = fields.Boolean(string='Mostrar tipo de canje', default=True)
     letter_line_id = fields.Many2one('l10n_pe.letter.line', 'Letra', required=False)
 
+    bank_journal_id = fields.Many2one(
+        'account.journal', string='Cuenta bancaria',
+        domain="[('type', '=', 'bank'), ('company_id', '=', company_id)]",
+        help='Cuenta de la compañía en el banco que recibe las letras.')
+    company_id = fields.Many2one(related='letter_id.company_id')
     bank_id = fields.Many2one(
         'res.bank',
         string='Banco',
         required=True,
+        compute='_compute_bank_id', store=True, readonly=False, precompute=True,
     )
     code = fields.Char(
-        string='Código',
-        required=True,
+        string='N.º de planilla del banco',
+        help='Número con que el banco recibe las letras (planilla de cobranza o de descuento).',
     )
+
+    @api.depends('bank_journal_id')
+    def _compute_bank_id(self):
+        for wizard in self:
+            if wizard.bank_journal_id.bank_id:
+                wizard.bank_id = wizard.bank_journal_id.bank_id
 
     def action_canje(self):
         if self.date_canje > fields.Date.context_today(self):
-            raise UserError('La fecha de canje no puede ser mayor a la fecha actual.')
+            raise UserError('La fecha de envío no puede ser posterior a hoy.')
         if self.min_date and self.date_canje < self.min_date:
-            raise UserError('La fecha de canje no puede ser menor a la fecha de la letra.')
+            raise UserError('La fecha de envío no puede ser anterior a la fecha del canje.')
         letter_line_id = False
         if self.canje_type == 'one':
             if not self.letter_line_id:
@@ -139,7 +151,18 @@ class L10nPeLetter(models.Model):
     invoice_date = fields.Date(
         string='Fecha canje',
         tracking=True,
+        default=fields.Date.context_today,
     )
+
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        # Con un solo diario de letras del tipo, se propone sin preguntar.
+        if 'journal_id' in fields_list and not res.get('journal_id'):
+            probe = self.new({'type': res.get('type') or self.env.context.get('default_type')})
+            if len(probe.domain_letter_ids) == 1:
+                res['journal_id'] = probe.domain_letter_ids.id
+        return res
     payment_reference = fields.Char(
         string='Referencia',
         index='trigram',
@@ -152,7 +175,7 @@ class L10nPeLetter(models.Model):
     state = fields.Selection(
         selection=[
             ('draft', 'Borrador'),
-            ('checked', 'Comprobado'),
+            ('checked', 'Confirmado'),
             ('redeemed', 'Canjeado'),
             ('banked', 'Bancarizado'),
             ('cancel', 'Cancelado'),
@@ -194,20 +217,20 @@ class L10nPeLetter(models.Model):
         tracking=True,
     )
     letter_end_date = fields.Date(
-        string='Fecha de venc. letra',
+        string='Primer vencimiento',
         tracking=True,
     )
     range_date = fields.Integer(
-        string='Rango de días',
+        string='Días entre letras',
         tracking=True,
-        default=1,
+        default=30,
     )
     type_payment = fields.Selection(
         selection=[
-            ('partial', 'Parcial'),
-            ('total', 'Total'),
+            ('partial', 'Importe parcial'),
+            ('total', 'Saldo total'),
         ],
-        string='Pago', default='total',
+        string='Canjear', default='total',
         tracking=True,
     )
     partial_amount = fields.Monetary(
@@ -215,15 +238,40 @@ class L10nPeLetter(models.Model):
         currency_field='currency_id',
     )
     rest_amount = fields.Monetary(
-        string='Monto restante',
+        string='Por distribuir',
         currency_field='company_currency_id',
         compute='_compute_rest_amount',
     )
     rest_amount_currency = fields.Monetary(
-        string='Monto restante en moneda',
+        string='Por distribuir (moneda)',
         currency_field='currency_id',
         compute='_compute_rest_amount',
     )
+    # Resumen para la lista de canjes.
+    l10n_pe_amount_total = fields.Monetary(
+        string='Total en letras', currency_field='currency_id',
+        compute='_compute_l10n_pe_summary', store=True)
+    l10n_pe_amount_due = fields.Monetary(
+        string='Saldo', currency_field='currency_id',
+        compute='_compute_l10n_pe_summary', store=True)
+    l10n_pe_next_due_date = fields.Date(
+        string='Próximo vencimiento', compute='_compute_l10n_pe_summary', store=True)
+
+    @api.depends('letter_line_ids.imp_div', 'letter_line_ids.adeudado',
+                 'letter_line_ids.expiration_date', 'state')
+    def _compute_l10n_pe_summary(self):
+        for letter in self:
+            lines = letter.letter_line_ids
+            letter.l10n_pe_amount_total = sum(lines.mapped('imp_div'))
+            if letter.state in ('redeemed', 'banked'):
+                pending = lines.filtered(lambda l: not l.currency_id.is_zero(l.adeudado))
+                letter.l10n_pe_amount_due = sum(pending.mapped('adeudado'))
+            else:
+                pending = lines
+                letter.l10n_pe_amount_due = 0.0
+            letter.l10n_pe_next_due_date = min(
+                filter(None, pending.mapped('expiration_date')), default=False)
+
     rest_amount_adeudado = fields.Monetary(
         string='Monto adeudado',
         currency_field='currency_id',
@@ -610,6 +658,10 @@ class L10nPeLetter(models.Model):
                     '%(diff)s %(currency)s). Ajuste el importe a canjear de las facturas o '
                     'el de las letras: solo el redondeo va a la cuenta de redondeo.',
                     diff=currency.round(self.rest_amount_currency), currency=currency.name))
+        sequence = self.journal_id.l10n_pe_letter_sequence_id
+        if sequence:
+            for letter in self.letter_line_ids.filtered(lambda line: not line.nro_letter):
+                letter.nro_letter = sequence.next_by_id(sequence_date=self.invoice_date)
         if any(not letter.nro_letter for letter in self.letter_line_ids):
             raise UserError('Se necesita ingresar el número de letra de referencia.')
         early = self.letter_line_ids.filtered(
@@ -747,6 +799,25 @@ class L10nPeLetter(models.Model):
             'target': 'new',
             'context': {'default_letter_id': self.id, 'default_operation': operation},
         }
+
+    l10n_pe_can_settle_discount = fields.Boolean(compute='_compute_l10n_pe_bank_operations')
+    l10n_pe_can_collect = fields.Boolean(compute='_compute_l10n_pe_bank_operations')
+    l10n_pe_can_protest = fields.Boolean(compute='_compute_l10n_pe_bank_operations')
+
+    @api.depends('state', 'letter_line_ids.letter_type', 'letter_line_ids.discount_move_id',
+                 'bank_move_ids', 'canje_move_id', 'canje_move_ids')
+    def _compute_l10n_pe_bank_operations(self):
+        """Los botones del banco se muestran solo si alguna letra admite la
+        operación: antes estaban siempre y fallaban al usarlos."""
+        for letter in self:
+            lines = letter.letter_line_ids if letter.type == 'out_invoice' \
+                and letter.state in ('redeemed', 'banked') else self.env['l10n_pe.letter.line']
+            letter.l10n_pe_can_settle_discount = any(
+                line._l10n_pe_bank_operation_allowed('settle_discount') for line in lines)
+            letter.l10n_pe_can_collect = any(
+                line._l10n_pe_bank_operation_allowed('collected') for line in lines)
+            letter.l10n_pe_can_protest = any(
+                line._l10n_pe_bank_operation_allowed('protest') for line in lines)
 
     def action_bank_settle_discount(self):
         return self._action_bank_operation('settle_discount')
@@ -1028,7 +1099,7 @@ class L10nPeLetter(models.Model):
         for record in self.filtered(lambda l: l.state in ('redeemed', 'banked')):
             lines = record._banked_letter_lines()
             banked = bool(lines) and all(
-                line.bank_id and line.code and line.letter_type in ('billing', 'discount', 'protested')
+                line.bank_id and line.letter_type in ('billing', 'discount', 'protested')
                 for line in lines)
             state = 'banked' if banked else 'redeemed'
             if record.state != state:
