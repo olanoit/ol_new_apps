@@ -18,10 +18,14 @@
         <field name="inherit_id" ref="l10n_latam_check.view_account_payment_third_party_checks_search"/>
         <field name="arch" type="xml">
             <filter name="checks_on_hand" position="after">
+                <!-- Solo los cheques en cartera: uno depositado sigue con diario
+                     actual (el banco) y no está por cobrar. Separados de «A la
+                     mano» para sumarse a ese filtro, no para ampliarlo. -->
+                <separator/>
                 <filter string="Plazo de presentación vencido" name="l10n_pe_presentation_expired"
-                        domain="[('current_journal_id', '!=', False), ('l10n_pe_presentation_deadline', '&lt;', 'today')]"/>
+                        domain="[('current_journal_id.inbound_payment_method_line_ids.payment_method_id.code', '=', 'in_third_party_checks'), ('l10n_pe_presentation_deadline', '&lt;', 'today')]"/>
                 <filter string="Por cobrar esta semana" name="l10n_pe_due_this_week"
-                        domain="[('current_journal_id', '!=', False), ('payment_date', '&lt;=', (context_today() + relativedelta(days=7)).strftime('%Y-%m-%d')), ('l10n_pe_presentation_deadline', '&gt;=', 'today')]"/>
+                        domain="[('current_journal_id.inbound_payment_method_line_ids.payment_method_id.code', '=', 'in_third_party_checks'), ('payment_date', '&lt;=', (context_today() + relativedelta(days=7)).strftime('%Y-%m-%d')), ('l10n_pe_presentation_deadline', '&gt;=', 'today')]"/>
             </filter>
         </field>
     </record>

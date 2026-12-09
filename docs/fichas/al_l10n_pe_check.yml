@@ -85,6 +85,10 @@ pasos:
     imagen: screenshots/05-cheques-propios.png
 
 novedades:
+  - version: '20261209.3'
+    fecha: 09/12/2026
+    cambios:
+      - "Los filtros «Por cobrar esta semana» y «Plazo de presentación vencido» solo muestran los cheques en cartera, no los ya depositados, y se suman al filtro «A la mano»."
   - version: '20261209.2'
     fecha: 09/12/2026
     cambios:
