@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_edi_purchase_settlement.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.5 — 09/12/2026
+
+- Compra de oro (0503): la liquidación pide y envía en cada ítem los datos de comercialización del oro (catálogo 55, códigos 6000 a 6006); sin ellos SUNAT la rechazaba con el error 2466.
+
 ## 20261209.4 — 09/12/2026
 
 - Con un producto de oro en las líneas, la liquidación en borrador propone el tipo de operación 0503 (compra de oro).

@@ -104,6 +104,29 @@ class AccountMove(models.Model):
         string='Operación exonerada o inafecta de la renta', copy=False,
         help='El vendedor no está sujeto a la retención del impuesto a la renta por esta '
              'operación (R.S. 234-2005/SUNAT, art. 4).')
+    # Comercialización del oro (D.S. 018-2018-EM): en la operación 0503 cada ítem
+    # informa estos datos con los códigos 6000 a 6006 del catálogo 55.
+    l10n_pe_lce_gold_concession = fields.Char(
+        string='Código único de la concesión minera', size=50, copy=False,
+        help='Código del derecho minero de donde proviene el oro (catálogo 55, código 6000).')
+    l10n_pe_lce_gold_right_name = fields.Char(
+        string='Nombre del derecho minero', size=100, copy=False,
+        help='Catálogo 55, código 6006.')
+    l10n_pe_lce_gold_grade = fields.Float(
+        string='Ley mineral (% de oro)', digits=(5, 2), copy=False,
+        help='Porcentaje de concentración de oro, con dos decimales (catálogo 55, código 6004).')
+    l10n_pe_lce_gold_nature = fields.Char(
+        string='Naturaleza del mineral', size=1, copy=False,
+        help='Un dígito, según el D.S. 018-2018-EM (catálogo 55, código 6005).')
+    l10n_pe_lce_gold_commitment = fields.Char(
+        string='N.º de declaración de compromiso', copy=False,
+        help='Opcional (catálogo 55, código 6001).')
+    l10n_pe_lce_gold_register = fields.Char(
+        string='N.º de registro especial de comercialización del oro', copy=False,
+        help='Opcional (catálogo 55, código 6002).')
+    l10n_pe_lce_gold_plant_resolution = fields.Char(
+        string='N.º de resolución de la planta de beneficio', copy=False,
+        help='Opcional (catálogo 55, código 6003).')
     l10n_pe_lce_license_plate = fields.Char(
         string='Placa del vehículo', size=8,
         help='Con la placa, la liquidación aceptada sustenta el traslado de los bienes '
@@ -400,6 +423,15 @@ class AccountMove(models.Model):
             if line.quantity <= 0 or line.price_unit < 0:
                 errors.append(self.env._(
                     'La línea «%s» debe tener cantidad y precio positivos.', line.name))
+        if self.l10n_pe_lce_operation_type == '0503':
+            if not (self.l10n_pe_lce_gold_concession or '').strip():
+                errors.append(self.env._('Compra de oro: falta el código único de la concesión minera (SUNAT 2466).'))
+            if not 0 < self.l10n_pe_lce_gold_grade < 1000:
+                errors.append(self.env._('Compra de oro: indique la ley mineral, en % de oro (SUNAT 2467).'))
+            if not (self.l10n_pe_lce_gold_nature or '').isdigit():
+                errors.append(self.env._('Compra de oro: la naturaleza del mineral es un dígito (SUNAT 2468).'))
+            if not (self.l10n_pe_lce_gold_right_name or '').strip():
+                errors.append(self.env._('Compra de oro: falta el nombre del derecho minero (SUNAT 2469).'))
         if self.l10n_pe_lce_license_plate and len(self.l10n_pe_lce_license_plate.replace('-', '')) > 8:
             errors.append(self.env._('La placa tiene más de ocho caracteres.'))
         if errors:
@@ -446,6 +478,24 @@ class AccountMove(models.Model):
                     'reviértala.', move.display_name))
         return super().button_draft()
 
+    def _l10n_pe_lce_gold_properties(self):
+        """Datos del oro de cada ítem (catálogo 55, códigos 6000 a 6006) en la 0503."""
+        self.ensure_one()
+        if self.l10n_pe_lce_operation_type != '0503':
+            return []
+        properties = [
+            ('6000', 'Comercialización de Oro: Código Unico Concesión Minera', self.l10n_pe_lce_gold_concession),
+            ('6001', 'Comercialización de Oro: N° declaración compromiso', self.l10n_pe_lce_gold_commitment),
+            ('6002', 'Comercialización de Oro: N° Reg. Especial .Comerci. Oro', self.l10n_pe_lce_gold_register),
+            ('6003', 'Comercialización de Oro: N° Resolución que autoriza Planta de Beneficio',
+             self.l10n_pe_lce_gold_plant_resolution),
+            ('6004', 'Comercialización de Oro: Ley Mineral (% concent. oro)',
+             '%.2f' % self.l10n_pe_lce_gold_grade if self.l10n_pe_lce_gold_grade else ''),
+            ('6005', 'Comercialización de Oro : Naturaleza del mineral', self.l10n_pe_lce_gold_nature),
+            ('6006', 'Comercialización de Oro : Nombre del derecho minero', self.l10n_pe_lce_gold_right_name),
+        ]
+        return [(code, name, value.strip()) for code, name, value in properties if (value or '').strip()]
+
     def _l10n_pe_lce_values(self):
         """Datos del XML y de la representación impresa."""
         self.ensure_one()
@@ -483,8 +533,10 @@ class AccountMove(models.Model):
                 ir_base += untaxed
                 ir_total += ir_amount
             quantity = line.quantity
+            gold_properties = self._l10n_pe_lce_gold_properties()
             lines.append({
                 'record': line,
+                'gold_properties': gold_properties,
                 'sequence': index,
                 'quantity': quantity,
                 'uom_code': line.product_uom_id.l10n_pe_edi_measure_unit_code or 'NIU',
