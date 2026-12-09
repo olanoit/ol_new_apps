@@ -441,11 +441,11 @@ Detalle: [Cheques recibidos y girados](../applications/finance/accounting/checks
 
 | N.º | Caso | Cómo | Resultado esperado |
 |---|---|---|---|
-| 3.5.1 | Canjear una factura por 3 letras | **Perú ‣ Clientes ‣ Letras por cobrar ‣ Canje de letras** ‣ **Nuevo**: factura de S/ 3 540, **Confirmar**, **Crear letras** (3, a 30 días), numerar y **Canjear** | Tres letras de S/ 1 180; asiento 1232 contra 1212; la factura queda conciliada y **Canjeado** |
-| 3.5.2 | Descuento bancario | **Canje**, **Por letra**, tipo **Descuento**; luego **Liquidar descuento** con intereses 35,00 y gastos 4,50 | Envío 1234 contra 1232; liquidación: banco 1 140,50, 6734 35,00, 6391 4,50 contra 4511 1 180,00 |
+| 3.5.1 | Canjear una factura por 3 letras | **Perú ‣ Clientes ‣ Letras por cobrar ‣ Canje de letras** ‣ **Nuevo**: en la línea, primero **Tipo de documento** (01) y luego la factura de S/ 3 540; **Confirmar**, **Crear letras** (3, a 30 días), numerar y **Canjear** | Tres letras de S/ 1 180; asiento 1232 contra 1212; la factura queda conciliada y **Canjeado** |
+| 3.5.2 | Descuento bancario | **Canje**, **Por letra**, tipo **Descuento**; luego **Liquidar descuento** con intereses 35,00 y gastos 4,50 | Envío 1234 contra 1232; liquidación: banco 1 140,50, 6734 35,00, 6391 4,50 contra 4511 1 180,00 (el banco, en recibos pendientes hasta conciliar el extracto) |
 | 3.5.3 | Cobranza libre | Enviar otra letra a **Cobranza libre** y **Cobro del banco** con gastos 5,00 | Banco 1 175,00 y 6391 5,00 contra 1233 1 180,00 |
-| 3.5.4 | Protesto y refinanciación | **Protesto** sobre una letra descontada y luego **Refinanciar** | 4511 contra banco; letra **Protestada**; el saldo pasa a un canje nuevo con letras nuevas |
-| 3.5.5 | Error esperado: falta la cuenta | Enviar al banco un tipo de letra o moneda sin fila de cuenta | Mensaje «No se ha configurado la cuenta» |
+| 3.5.4 | Protesto y refinanciación | **Protesto** sobre la letra descontada (gastos 12,00) y luego **Refinanciar** | 1232 contra 1234 y 4511 contra banco; letra **Protestada**; el canje nuevo trae solo la protestada y las que siguen en cartera (no la cobrada); al **Canjear**, las letras nuevas cierran esos saldos |
+| 3.5.5 | Error esperado: falta la cuenta | Enviar al banco un tipo de letra o moneda sin fila de cuenta (la moneda del canje es la del diario: para dólares hace falta un diario de letras en US$) | Mensaje «No se ha configurado la cuenta» |
 | 3.5.6 | Límite: fecha futura | Intentar un canje con fecha futura | No se permite |
 
 Detalle: [Letras de cambio](../applications/finance/accounting/bills_of_exchange.md)
