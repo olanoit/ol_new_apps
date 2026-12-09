@@ -26,8 +26,11 @@ sus propios módulos.
 
 1. Instale el módulo (requiere `l10n_pe_edi` y Ventas). No tiene ajustes
    propios.
-2. Revise en **Ventas ‣ Configuración ‣ Ajustes** el producto y la cuenta de
-   anticipos.
+2. Configure la cuenta de anticipos en **Contabilidad ‣ Configuración ‣
+   Ajustes ‣ Cuentas del producto ‣ Cuenta de anticipos**. Odoo solo admite
+   una cuenta de pasivo corriente o de ingresos: si su 122 Anticipos de
+   clientes es de tipo «Por cobrar» (la usan los pagos anticipados), cree una
+   subcuenta de pasivo corriente para los comprobantes de anticipo.
 3. Para un descuento global, use una línea negativa con el impuesto de lo que
    se descuenta, por ejemplo el producto de descuento de Ventas.
 

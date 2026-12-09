@@ -277,7 +277,7 @@ Detalle: [Percepciones del IGV](../applications/finance/fiscal_localizations/per
 
 ### 2.5 Anticipos y descuentos (`al_l10n_pe_edi_downpayment_discount`)
 
-**Antes:** 2.1; Ventas con producto y cuenta de anticipos en **Ventas ‣ Configuración ‣ Ajustes**.
+**Antes:** 2.1; Ventas instalado y la cuenta de anticipos (pasivo corriente) en **Contabilidad ‣ Configuración ‣ Ajustes ‣ Cuentas del producto**.
 
 | N.º | Caso | Cómo | Resultado esperado |
 |---|---|---|---|
