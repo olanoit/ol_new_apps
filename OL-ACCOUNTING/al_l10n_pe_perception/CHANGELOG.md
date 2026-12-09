@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_perception.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.1 — 09/12/2026
+
+- La factura a crédito ya no lleva el cargo de percepción (51/52/53) ni el monto «Percepcion»: SUNAT la rechazaba con el error 3330. La percepción se cobra con el pago y se sustenta con el comprobante P001.
+
 ## 20261129.7 — 29/11/2026
 
 - Contacto: «Exceptuado de la percepción» se muestra con su etiqueta en la pestaña SUNAT, sección «Regímenes del IGV» (antes, una casilla sin nombre junto al RUC).

@@ -97,12 +97,21 @@ class AccountEdiXmlUblPePerception(models.AbstractModel):
 class AccountEdiXmlUblPe(models.AbstractModel):
     _inherit = 'account.edi.xml.ubl_pe'
 
+    def _l10n_pe_perception_in_invoice(self, invoice):
+        """La factura informa la percepción solo si es al contado: SUNAT
+        rechaza el cargo 51/52/53 con forma de pago «Credito» (error 3330).
+        En la venta a crédito la percepción se cobra con el pago y se
+        sustenta con el comprobante de percepción."""
+        if invoice.move_type != 'out_invoice' or not invoice.l10n_pe_perception_code:
+            return False
+        return invoice._l10n_pe_edi_get_payment_means() == 'Contado'
+
     def _add_document_allowance_charge_nodes(self, document_node, vals):
         """Cargo de la percepción (catálogo 53: 51 venta interna, 52
         combustibles, 53 agente con tasa especial) en soles."""
         super()._add_document_allowance_charge_nodes(document_node, vals)
         invoice = vals['invoice']
-        if invoice.move_type != 'out_invoice' or not invoice.l10n_pe_perception_code:
+        if not self._l10n_pe_perception_in_invoice(invoice):
             return
         charges = document_node.setdefault('cac:AllowanceCharge', [])
         codes = {str((charge or {}).get('cbc:AllowanceChargeReasonCode', {}).get('_text'))
@@ -125,7 +134,7 @@ class AccountEdiXmlUblPe(models.AbstractModel):
         """«Percepcion»: monto total cobrado incluida la percepción, en soles."""
         super()._add_invoice_payment_terms_nodes(document_node, vals)
         invoice = vals['invoice']
-        if invoice.move_type != 'out_invoice' or not invoice.l10n_pe_perception_code:
+        if not self._l10n_pe_perception_in_invoice(invoice):
             return
         terms = document_node.get('cac:PaymentTerms')
         if terms is None:
