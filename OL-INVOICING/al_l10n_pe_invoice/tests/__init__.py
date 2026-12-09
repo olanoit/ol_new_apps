@@ -7,3 +7,4 @@ from . import test_customer_retention
 from . import test_default_pdf_report
 from . import test_blank_lines
 from . import test_report_layout
+from . import test_ubl_signature_cache

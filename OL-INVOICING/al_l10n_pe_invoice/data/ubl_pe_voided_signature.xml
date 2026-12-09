@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- La comunicación de baja nativa (RA) llama con t-call a la firma vacía
+         desde una raíz que ya declara xmlns:ext. Si es lo primero que se
+         compila tras arrancar el servidor, QWeb guarda esa firma sin la
+         declaración y el envío de facturas, que la renderiza sola, falla con
+         «Namespace prefix ext on UBLExtensions is not defined» hasta
+         reiniciar. Se reemplaza el t-call por el mismo bloque en línea. -->
+    <template id="ubl_pe_21_voided_documents_inline_signature"
+              inherit_id="l10n_pe_edi.ubl_pe_21_voided_documents">
+        <xpath expr="//*[@t-call='l10n_pe_edi.ubl_pe_21_ubl_extensions_empty_signature']"
+               position="replace">
+            <ext:UBLExtensions xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2">
+                <ext:UBLExtension>
+                    <ext:ExtensionContent>
+                        <ds:Signature Id="placeholder" xmlns:ds="http://www.w3.org/2000/09/xmldsig#"/>
+                    </ext:ExtensionContent>
+                </ext:UBLExtension>
+            </ext:UBLExtensions>
+        </xpath>
+    </template>
+</odoo>
