@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_edi_downpayment_discount.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.1 — 09/12/2026
+
+- Un descuento gravado mayor que lo gravado ya no se publica: dejaba la base imponible del IGV en negativo aunque lo exonerado compensara el total.
+
 ## 20261027.6 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.
