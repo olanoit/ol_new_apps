@@ -154,12 +154,26 @@ class AccountMove(models.Model):
         dues = []
         term_lines = self.line_ids.filtered(
             lambda l: l.display_type == 'payment_term').sorted('date_maturity')
-        amounts = []
-        for idx, line in enumerate(term_lines):
-            amount = abs(line.amount_currency)
-            if idx == 0:
-                amount -= spot_amount
-            amounts.append(amount)
+        # Con «Separar detracción en el asiento» la detracción es otra línea
+        # de vencimiento: no es una cuota y el neto ya la descuenta. Mismo
+        # criterio que el XML (al_l10n_pe_detraction).
+        det_accounts = (
+            self.company_id.l10n_pe_detraction_receivable_account_id
+            | self.company_id.l10n_pe_detraction_payable_account_id)
+        det_lines = term_lines.filtered(lambda l: l.account_id in det_accounts)
+        if det_lines and term_lines - det_lines:
+            term_lines -= det_lines
+            amounts = [abs(line.amount_currency) for line in term_lines]
+            # las cuotas suman el total menos la detracción, como el XML
+            amounts[0] += self.currency_id.round(
+                abs(self.amount_total) - spot_amount - sum(amounts))
+        else:
+            amounts = []
+            for idx, line in enumerate(term_lines):
+                amount = abs(line.amount_currency)
+                if idx == 0:
+                    amount -= spot_amount
+                amounts.append(amount)
         # La retención del cliente agente se descuenta de las cuotas, con el
         # mismo reparto que el XML (al_account_base).
         amounts = self._l10n_pe_retention_split(amounts)

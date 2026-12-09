@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_invoice.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.1 — 09/12/2026
+
+- Con «Separar detracción en el asiento», el cuadro de cuotas del PDF ya no cuenta la detracción como una cuota ni la descuenta dos veces: muestra las mismas cuotas que el XML.
+
 ## 20261128.30 — 28/11/2026
 
 - En un Comprobante electrónico (A4) de varias páginas, los totales salen una sola vez, al final del detalle; antes se repetían al pie de cada página. Lo mismo en un ticket largo.
