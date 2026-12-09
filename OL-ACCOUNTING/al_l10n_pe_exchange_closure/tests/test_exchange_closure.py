@@ -347,6 +347,21 @@ class TestExchangeClosure(TransactionCase):
         closure.action_compute()
         self.assertNotIn(self.acc_other, closure.line_ids.mapped('account_id'))
 
+    def test_unmarked_monetary_account_is_reported(self):
+        unmarked = self.env['account.account'].with_company(self.company).create({
+            'name': 'Clientes sin marcar (test)', 'code': 'TCB122',
+            'account_type': 'asset_receivable', 'reconcile': True})
+        self._entry('2024-01-15', [
+            (unmarked, 500.0, 1850.0, None),
+            (self.acc_other, -500.0, -1850.0, None),
+        ])
+        closure = self._closure('01', 2024, purchase=3.80, sale=3.82)
+        closure.action_compute()
+        self.assertNotIn(unmarked, closure.line_ids.mapped('account_id'))
+        pending = closure._l10n_pe_warn_unmarked_accounts()
+        self.assertEqual([account for account, _amount in pending], [unmarked])
+        self.assertIn('TCB122', closure.message_ids[:1].body)
+
     def test_draft_entries_are_ignored(self):
         move = self.env['account.move'].with_company(self.company).create({
             'move_type': 'entry',

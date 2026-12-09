@@ -440,6 +440,10 @@ faq:
       historial del cierre.
 
 novedades:
+  - version: '20261209.1'
+    fecha: 09/12/2026
+    cambios:
+      - "Al calcular, avisa de los saldos en moneda extranjera que quedan fuera por estar en cuentas de balance sin marcar para el cierre."
   - version: '20261208.1'
     fecha: 08/12/2026
     cambios:
