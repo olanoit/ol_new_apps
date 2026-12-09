@@ -29,6 +29,12 @@
             <xpath expr="//button[@name='action_debit_note']" position="attributes">
                 <attribute name="invisible" separator=" or " add="l10n_pe_lce_required"/>
             </xpath>
+            <!-- Aceptada o en reversión: se revierte en SUNAT. Revertida y anulada: su
+                 número ya no se puede volver a publicar. -->
+            <xpath expr="//button[@name='button_draft']" position="attributes">
+                <attribute name="invisible" separator=" or "
+                           add="l10n_pe_lce_status in ('sent', 'reversing') or (l10n_pe_lce_status == 'reversed' and state == 'cancel')"/>
+            </xpath>
             <xpath expr="//sheet" position="before">
                 <div class="alert alert-danger mb-0" role="alert"
                      invisible="not l10n_pe_lce_required or not l10n_pe_lce_message">
