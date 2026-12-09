@@ -1349,31 +1349,20 @@ class L10nPeLetter(models.Model):
         """Builds the duplicated invoice lines for refinancing purposes."""
         self.ensure_one()
 
-        letter_move_map = {}
-        if self.account_id:
-            for move_line in self.account_id.line_ids:
-                if move_line.l10n_pe_letter_line_id:
-                    letter_move_map[move_line.l10n_pe_letter_line_id.id] = move_line
-
         refinance_doc_type = self.env.ref('al_l10n_pe_account_letter.document_type_letter_99')
         duplicated_invoice_lines = []
         total_adeudado = 0.0
-        precision = (
-            self.currency_id.rounding
-            or self.company_currency_id.rounding
-            or self.env.company.currency_id.rounding
-            or 0.01
-        )
 
+        # Solo se refinancia lo que se debe: el apunte que hoy sostiene el saldo
+        # de cada letra (cartera, banco o protesto). Antes, una letra ya cobrada
+        # volvía con su importe original y se tomaba el apunte del canje aunque
+        # el protesto hubiera reabierto otro.
         for letter_line in self.letter_line_ids:
-            move_line = letter_move_map.get(letter_line.id)
-            base_amount = abs(
-                letter_line.adeudado
-                or (move_line.amount_residual_currency if move_line else 0.0)
-                or letter_line.imp_div
-                or 0.0
-            )
-            if float_is_zero(base_amount, precision_rounding=precision):
+            open_line = letter_line._l10n_pe_open_line()
+            if not open_line:
+                continue
+            base_amount = abs(open_line.amount_residual_currency)
+            if open_line.currency_id.is_zero(base_amount):
                 continue
 
             total_adeudado += base_amount
@@ -1381,8 +1370,8 @@ class L10nPeLetter(models.Model):
                 'document_type_id': refinance_doc_type.id,
                 'imp_div': base_amount,
                 'refinance_base_amount': base_amount,
-                'move_line_id': move_line.id if move_line else False,
-                'account_id': move_line.account_id.id if move_line else letter_line.account_id.id,
+                'move_line_id': open_line.id,
+                'account_id': open_line.account_id.id,
             }
             duplicated_invoice_lines.append((0, 0, line_vals))
 
@@ -1675,11 +1664,9 @@ class L10nPeLetter(models.Model):
     @api.depends('invoice_line_ids.invoice_name')
     def _compute_related_invoice_names(self):
         for record in self:
-            if record.invoice_line_ids:
-                invoice_names = record.invoice_line_ids.mapped('invoice_name')
-                record.related_invoice_names = '-'.join(invoice_names)
-            else:
-                record.related_invoice_names = False
+            # Una línea aún sin factura (borrador guardado a medias) no tiene nombre.
+            invoice_names = [name for name in record.invoice_line_ids.mapped('invoice_name') if name]
+            record.related_invoice_names = '-'.join(invoice_names) or False
 
     # Método para el botón de abrir facturas relacionadas
     def action_open_related_invoices(self):
