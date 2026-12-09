@@ -403,6 +403,10 @@ faq:
       anterior.
 
 novedades:
+  - version: '20261209.2'
+    fecha: 09/12/2026
+    cambios:
+      - "La reversión del CRE lleva el bloque de la firma en línea: tras revertir, el siguiente CRE fallaba con «Namespace prefix ext» hasta reiniciar el servidor."
   - version: '20261209.1'
     fecha: 09/12/2026
     cambios:
