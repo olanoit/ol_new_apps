@@ -636,6 +636,10 @@ faq:
       marcarlas y pulsar Aplicar marcadas.
 
 novedades:
+  - version: '20261209.2'
+    fecha: 09/12/2026
+    cambios:
+      - "El tipo de detracción se encuentra escribiendo su código (p. ej. 022), además del nombre."
   - version: '20261209.1'
     fecha: 09/12/2026
     cambios:
