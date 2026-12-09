@@ -422,16 +422,16 @@ Detalle: [DUA de importación](../applications/finance/accounting/import_dua.md)
 
 ### 3.4 Cheques recibidos y girados (`al_l10n_pe_check`)
 
-**Antes:** diarios **Cheques de terceros** (CHQT) y **Cheques rechazados** (CHQR) y cuentas 1033001, 1689001 y 1049001 creados al instalar.
+**Antes:** diarios **Cheques de terceros** (CHQT) y **Cheques rechazados** (CHQR) y cuentas 1033001, 1689001 y 1049001 creados al instalar; facturas de cliente y una de proveedor pendientes.
 
 | N.º | Caso | Cómo | Resultado esperado |
 |---|---|---|---|
-| 3.4.1 | Recibir un cheque | Registrar el cobro de una factura con el diario **Cheques de terceros** y el método **Nuevos cheques de terceros** | El cheque queda en cartera, la 1033001 sube y la factura queda cobrada |
-| 3.4.2 | Emisor con DNI | Cambiar el documento del emisor a un DNI de 8 dígitos | Se acepta |
-| 3.4.3 | Error esperado: cheque duplicado | Registrar dos veces el mismo banco, emisor y número | Odoo avisa en el pago |
-| 3.4.4 | Depositar con avisos | **Contabilidad ‣ Clientes ‣ Cheques de Terceros**: filtros **Por cobrar esta semana** y **Plazo de presentación vencido**; **Transferir Cheque** con uno diferido y uno vencido | Columna **Presentar hasta**; el asistente avisa antes de confirmar; el cheque pasa al banco |
-| 3.4.5 | Rechazo y devolución | Transferir al diario **Cheques rechazados** y pagar con **Devolver cheques de terceros** | La deuda del cliente vuelve a quedar abierta |
-| 3.4.6 | Cheque propio | Pago a proveedor con el método **Cheques propios**; luego anular en **Contabilidad ‣ Proveedores ‣ Cheques Propios** ‣ **Anular cheque** | Queda **Entregado** en la 1049001 (al conciliar, **Debitado**); al anular, la deuda vuelve a quedar abierta |
+| 3.4.1 | Recibir un cheque | **Pagar** una factura de cliente con el diario **Cheques de terceros** (método **Nuevos cheques de terceros**); línea con número, banco, fecha de pago e importe | La columna del emisor dice **RUC/DNI del emisor** y trae el RUC del cliente; el cheque queda en cartera con **Presentar hasta** a 30 días, la 1033001 sube y la factura queda pagada |
+| 3.4.2 | Emisor con DNI y cheque diferido | Otro cobro con el emisor cambiado a un DNI de 8 dígitos y una fecha de pago futura | Se acepta; **Presentar hasta** cuenta desde la fecha de pago |
+| 3.4.3 | Error esperado: cheque duplicado | En otra factura, el mismo número, banco y emisor | El asistente de pago muestra el aviso antes de **Crear pago** |
+| 3.4.4 | Depositar con avisos | **Contabilidad ‣ Clientes ‣ Cheques de Terceros**: probar **Por cobrar esta semana** y **Plazo de presentación vencido** (registre antes un cheque con fecha de hace más de 30 días); seleccionar el diferido y el vencido, **Transferir Cheque** a un banco | Los filtros solo muestran cheques en cartera; el asistente avisa del diferido y del vencido; al crear la transferencia, los cheques pasan al banco |
+| 3.4.5 | Rechazo y devolución | Quitar **A la mano**, seleccionar un cheque depositado y **Transferir Cheque** a **Cheques rechazados**; luego **Contabilidad ‣ Clientes ‣ Pagos ‣ Nuevo**: **Enviar**, diario **Cheques rechazados**, método **Devolver cheques de terceros**, agregar el cheque y **Confirmar** | El cheque pasa a Cheques rechazados (1689001 contra la cuenta del banco, por conciliar con el extracto); al devolverlo, la deuda del cliente vuelve a quedar abierta |
+| 3.4.6 | Cheque propio | **Pagar** una factura de proveedor con el banco y el método **Cheques propios**; luego **Contabilidad ‣ Proveedores ‣ Cheques Propios** ‣ **Anular cheque** | Queda **Entregado** en la 1049001 (al conciliar con el extracto, **Debitado**); al anular, pasa a **Anulado** y la factura vuelve a quedar pendiente |
 
 Detalle: [Cheques recibidos y girados](../applications/finance/accounting/checks.md)
 
