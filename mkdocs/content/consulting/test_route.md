@@ -507,10 +507,10 @@ Detalle: [Depósitos a plazo y garantías](../applications/finance/accounting/te
 | N.º | Caso | Cómo | Resultado esperado |
 |---|---|---|---|
 | 3.9.1 | Crear la operación | En la lista de facturas, **Acciones ‣ Ceder a factoring** (factura de S/ 11 800, cliente agente de retención, 90 %) | Operación en **Borrador** con nominal 11 446,00 (sin el 3 %); adelanto 10 301,40; retenido 1 144,60 |
-| 3.9.2 | Ceder y desembolsar sin recurso | **Simular liquidación**, **Ceder facturas** y **Registrar desembolso** (intereses 180, comisión 118, gastos 20) | Cesión 1214 contra 1212; banco 9 983,40; estados **Cedida** y **Desembolsada** |
+| 3.9.2 | Ceder y desembolsar sin recurso | **Simular liquidación** (requiere contrato), **Ceder facturas** y **Registrar desembolso** (intereses 180, comisión 118, gastos 20); el banco solo ofrece cuentas en la moneda de la operación | Cesión 1214 contra 1212; banco 9 983,40; estados **Cedida** y **Desembolsada** |
 | 3.9.3 | Con recurso | Operación con recurso: ceder e intentar **Pagar** la factura | Sin asiento de cesión; la factura sigue pendiente, marcada **Cedida**, y **Pagar** está bloqueado; desembolso contra 4512 |
 | 3.9.4 | Cobro del factor en dos partes | **Cobro del factor** por 6 000 y luego 5 446 | El primero no genera asiento; el segundo libera 1 144,60; operación **Liquidada** |
-| 3.9.5 | Error esperado: disconformidad o doble cesión | Ceder una factura disconforme o ya cedida | La revisión lista todos los motivos y **Crear operación** usa solo las válidas |
+| 3.9.5 | Error esperado: disconformidad o doble cesión | Ceder a la vez una factura disconforme, pagada o ya cedida y una válida | La revisión lista todos los motivos y **Crear operación** usa solo las válidas; sin contrato la operación nace sin factor (se exige al ceder) y se puede **Cancelar** |
 | 3.9.6 | Factura negociable | **Facturación PE ‣ Factura negociable**: **Registrar evento** de transferencia sin conformidad | Mensaje «No se transfiere sin conformidad» |
 
 Detalle: [Factoring](../applications/finance/accounting/factoring.md)
