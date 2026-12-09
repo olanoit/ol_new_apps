@@ -62,8 +62,12 @@ class L10nPeRetentionReceived(models.Model):
     def _compute_name(self):
         for record in self:
             if record.l10n_pe_series and record.l10n_pe_number:
-                record.name = '%s-%s' % (record.l10n_pe_series.strip().upper(),
-                                         record.l10n_pe_number.strip())
+                number = record.l10n_pe_number.strip()
+                # SUNAT numera con 8 dígitos: «123» es R001-00000123, así
+                # el mismo comprobante no entra dos veces con otra escritura.
+                if number.isdigit():
+                    number = number.zfill(8)
+                record.name = '%s-%s' % (record.l10n_pe_series.strip().upper(), number)
             else:
                 record.name = record.name  # escrito a mano o migrado
 
