@@ -400,15 +400,23 @@ Detalle: [Retención de renta de 4.ª categoría](../applications/finance/fiscal
 
 ### 3.3 DUA de importación (`al_l10n_pe_import_dua`)
 
-**Antes:** contacto SUNAT (RUC 20131312955), cuenta puente, **Ajustes ‣ Perú ‣ Importaciones (DUA)** completo; recepción y factura del exterior registradas; percepciones instaladas.
+**Antes:** contacto SUNAT (RUC 20131312955), cuenta puente, **Ajustes ‣ Perú ‣ Importaciones (DUA)** completo; factura del exterior y recepción de la mercadería registradas; percepciones instaladas con su cuenta de percepciones por aplicar.
+
+Ejemplo: factura del exterior por USD 13 600 (S/ 47 300,80) nacionalizada con la DAM 118-2026-10-204519.
 
 | N.º | Caso | Cómo | Resultado esperado |
 |---|---|---|---|
-| 3.3.1 | Registrar la DUA | **Perú ‣ Proveedores ‣ Comprobantes ‣ DUA de importación** ‣ **Nuevo**: tipo (50), pestaña **DUA** con número de la DAM y liquidación; **Generar líneas de la DUA** | Número `118-2026-10-204518`; líneas de derechos, base imponible con IGV 18 % y compensación de la base en negativo |
-| 3.3.2 | Regenerar sin duplicar | Volver a hacer clic en **Generar líneas de la DUA** | Las líneas se reemplazan, no se duplican |
-| 3.3.3 | Percepción aduanera | Publicar la DUA con percepción | Se crea y publica la percepción recibida; aparece el botón **Percepción** |
-| 3.3.4 | Costos en destino | Vincular recepciones y gastos de aduana, elegir **Repartir costos**, clic en **Costos en destino** y **Validar** | Costo en destino con los derechos y los gastos; el costo del producto sube |
-| 3.3.5 | Corrección después de publicar | Restablecer a borrador, corregir, generar líneas y publicar | La percepción ya registrada no se duplica |
+| 3.3.1 | Registrar la DUA | **Perú ‣ Proveedores ‣ Comprobantes ‣ DUA de importación** ‣ **Nuevo**; pestaña **DUA**: Aduana 118, año 2026, régimen 10, número 204519; valor en aduana 47 300,80, otros derechos 37, IGV 18 %, percepción 1 955,05; vincular la factura del exterior y la recepción; **Generar líneas de la DUA** | El formulario nace con la Aduana, el diario de las DUA y el tipo (50), y muestra la pestaña **DUA**; número `118-2026-10-204519`; tres líneas: derechos 37, base 47 337,80 con IGV 18 % (8 520,80) y la compensación de la base en negativo; total S/ 8 557,80 |
+| 3.3.2 | Regenerar sin duplicar | Volver a hacer clic en **Generar líneas de la DUA** | Siguen las mismas tres líneas |
+| 3.3.3 | Percepción aduanera | **Confirmar** la DUA | Se crea y publica la percepción recibida `118-2026-10-204519` (serie 118) por S/ 1 955,05; aparece el botón **Percepción** |
+| 3.3.4 | Costos en destino | Con la DUA publicada, **Costos en destino** (no el nativo **Crear costos en destino**), revisar **Ajustes de valoración** y **Validar** | Costo en destino sobre la recepción con los derechos de la DUA (y los gastos de aduana vinculados); asiento a la cuenta de inventario contra la de los derechos; el costo unitario del producto sube |
+| 3.3.5 | Corrección después de publicar | Anular la percepción desde el botón **Percepción**; **Restablecer a borrador**, otros derechos 40 y percepción 1 955,17; **Generar líneas de la DUA** y **Confirmar** | Una sola percepción vigente, con el importe corregido; la anterior queda anulada. Sin anularla, al publicar de nuevo se conserva la anterior y no se duplica |
+
+!!! warning "Importante"
+    Si las recepciones ya tienen otros costos en destino (flete, seguro, agente),
+    no vincule esas facturas en **Gastos de aduana**: el costo se sumaría dos
+    veces. El costo en destino nace con la fecha del día; ajústela si debe ser
+    la de la DUA.
 
 Detalle: [DUA de importación](../applications/finance/accounting/import_dua.md)
 
