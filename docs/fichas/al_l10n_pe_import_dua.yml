@@ -82,6 +82,10 @@ configuracion:
   - "Para la percepción aduanera, instale Percepciones del IGV y configure su cuenta de percepciones por aplicar."
 
 novedades:
+  - version: '20261209.1'
+    fecha: 09/12/2026
+    cambios:
+      - "La DUA nueva creada desde «DUA de importación» trae el diario de las DUA, la Aduana y el tipo de documento 50."
   - version: '20261028.6'
     fecha: 28/10/2026
     cambios:

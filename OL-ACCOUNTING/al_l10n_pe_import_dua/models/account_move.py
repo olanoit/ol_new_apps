@@ -83,6 +83,33 @@ class AccountMove(models.Model):
     l10n_pe_dua_perception_count = fields.Integer(
         string='Percepciones', compute='_compute_l10n_pe_dua_perception_count')
 
+    # ------------------------------------------------------------------
+    # DUA nueva desde el menú «DUA de importación»: diario, Aduana y tipo 50
+    # ------------------------------------------------------------------
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        if self.env.context.get('l10n_pe_dua_new'):
+            company = self.env.company
+            if 'journal_id' in fields_list and company.l10n_pe_dua_journal_id \
+                    and not self.env.context.get('default_journal_id'):
+                res['journal_id'] = company.l10n_pe_dua_journal_id.id
+            if 'partner_id' in fields_list and company.l10n_pe_dua_partner_id \
+                    and not self.env.context.get('default_partner_id'):
+                res['partner_id'] = company.l10n_pe_dua_partner_id.id
+        return res
+
+    def _compute_l10n_latam_document_type(self):
+        super()._compute_l10n_latam_document_type()
+        if not self.env.context.get('l10n_pe_dua_new'):
+            return
+        for move in self.filtered(lambda m: m.state == 'draft' and m.move_type == 'in_invoice'
+                                  and not m._origin.id and not m.l10n_pe_dua_is_dua):
+            dua_type = move.l10n_latam_available_document_type_ids._origin.filtered(
+                lambda d: d.code == DUA_DOC_CODES[0])[:1]
+            if dua_type:
+                move.l10n_latam_document_type_id = dua_type
+
     @api.depends('l10n_latam_document_type_id.code')
     def _compute_l10n_pe_dua_is_dua(self):
         for move in self:

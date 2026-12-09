@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """DUA de importación: liquidación, número de la DAM, percepción aduanera y
 costos en destino (criterios de R4 en docs/md/analisis_integral_proyecto.md)."""
+import ast
+
 from odoo import Command, fields
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import Form, tagged
@@ -162,6 +164,16 @@ class TestImportDua(TransactionCase):
         dua = self._dua()
         with self.assertRaises(UserError):
             dua.action_l10n_pe_dua_create_landed_costs()
+
+    def test_menu_new_dua_defaults(self):
+        """Desde el menú «DUA de importación» la DUA nueva trae el diario de las
+        DUA, la Aduana y el tipo 50."""
+        self.company.l10n_pe_dua_journal_id = self.journal
+        action = self.env.ref('al_l10n_pe_import_dua.action_l10n_pe_dua')
+        form = Form(self.env['account.move'].with_context(ast.literal_eval(action.context)))
+        self.assertEqual(form.journal_id, self.journal)
+        self.assertEqual(form.partner_id, self.customs)
+        self.assertEqual(form.l10n_latam_document_type_id.code, '50')
 
     def test_form_onchange_builds_number(self):
         form = Form(self.env['account.move'].with_context(default_move_type='in_invoice'))
