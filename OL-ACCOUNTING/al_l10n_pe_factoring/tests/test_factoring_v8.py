@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 from odoo import fields
 from odoo.exceptions import UserError
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 
 from .common import FactoringCommon
 
@@ -123,6 +123,19 @@ class TestFactoringV8(FactoringCommon):
         self.assertIn('venció', reasons[overdue])
         operation = self.env['l10n_pe.factoring'].browse(review.action_create_operation()['res_id'])
         self.assertEqual(operation.line_ids.move_id, good)
+
+    def test_review_without_contract_creates_cancellable_draft(self):
+        """Sin contrato la operación nace sin factor: no se cede, pero se puede
+        cancelar desde el formulario."""
+        action = self._invoice(400.0).action_l10n_pe_factoring_create()
+        operation = self.env['l10n_pe.factoring'].browse(action['res_id'])
+        self.assertFalse(operation.factor_id)
+        with self.assertRaisesRegex(UserError, 'Indique el factor'):
+            operation.action_assign()
+        with Form(operation) as form:
+            form.default_advance_percent = 80.0
+        operation.action_cancel()
+        self.assertEqual(operation.state, 'cancelled')
 
     def test_assign_collects_all_errors(self):
         operation = self._operation(self._invoice(100.0) + self._invoice(200.0))

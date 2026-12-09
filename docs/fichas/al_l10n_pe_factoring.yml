@@ -260,6 +260,11 @@ campos:
       - [Cobrado / Por cobrar, Lo que el cliente ya pagó al factor, 0, Cobros parciales]
 
 novedades:
+  - version: '20261209.1'
+    fecha: 09/12/2026
+    cambios:
+      - "La operación creada desde la revisión sin contrato se puede cancelar sin indicar el factor (el factor se exige al ceder)."
+      - "El banco del desembolso y de los cobros solo ofrece cuentas en la moneda de la operación."
   - version: '20261205.12'
     fecha: 05/12/2026
     cambios:
