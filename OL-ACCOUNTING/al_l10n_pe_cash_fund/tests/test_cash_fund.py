@@ -162,6 +162,15 @@ class TestCashFund(TransactionCase):
         with self.assertRaises(UserError):
             fund.action_cancel()
 
+    def test_settings_require_reconcilable_account(self):
+        account = self.env['account.account'].search([
+            *self.env['account.account']._check_company_domain(self.company),
+            ('reconcile', '=', False), ('account_type', '=', 'asset_cash')], limit=1)
+        if not account:
+            self.skipTest('Sin cuenta no conciliable')
+        with self.assertRaisesRegex(ValidationError, 'debe ser conciliable'):
+            self.company.l10n_pe_petty_cash_account_id = account
+
     def test_default_accounts_from_chart(self):
         """Sin configurar, el fondo usa la 1413 y la movilidad la 63112 del PCGE."""
         company = self.company

@@ -15,12 +15,14 @@
                                 <label for="l10n_pe_cash_advance_account_id" string="Entregas a rendir"
                                        class="col-lg-5 o_light_label"/>
                                 <field name="l10n_pe_cash_advance_account_id" options="{'no_create': True}"
+                                       domain="[('reconcile', '=', True)]"
                                        placeholder="1413 del plan contable"/>
                             </div>
                             <div class="row">
                                 <label for="l10n_pe_petty_cash_account_id" string="Caja chica"
                                        class="col-lg-5 o_light_label"/>
                                 <field name="l10n_pe_petty_cash_account_id" options="{'no_create': True}"
+                                       domain="[('reconcile', '=', True)]"
                                        placeholder="La de entregas a rendir"/>
                             </div>
                             <div class="row">

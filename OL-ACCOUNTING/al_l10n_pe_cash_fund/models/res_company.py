@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-from odoo import fields, models
+from odoo import api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class ResCompany(models.Model):
@@ -13,6 +14,14 @@ class ResCompany(models.Model):
         'account.account', string='Cuenta de caja chica', check_company=True,
         help='Cuenta del fondo fijo a cargo del custodio. Debe ser conciliable (p. ej. una '
              'subcuenta de la 1413 o de la 1691). Vacía: la de entregas a rendir.')
+    @api.constrains('l10n_pe_cash_advance_account_id', 'l10n_pe_petty_cash_account_id')
+    def _check_l10n_pe_cash_fund_accounts(self):
+        for company in self:
+            for account in company.l10n_pe_cash_advance_account_id | company.l10n_pe_petty_cash_account_id:
+                if not account.reconcile:
+                    raise ValidationError(self.env._(
+                        'La cuenta %s del fondo debe ser conciliable.', account.display_name))
+
     l10n_pe_cash_settlement_journal_id = fields.Many2one(
         'account.journal', string='Diario de rendiciones', check_company=True,
         domain="[('type', '=', 'general')]",
