@@ -175,6 +175,7 @@ class TestImportDua(TransactionCase):
         self.assertEqual(form.journal_id, self.journal)
         self.assertEqual(form.partner_id, self.customs)
         self.assertEqual(form.l10n_latam_document_type_id.code, '50')
+        self.assertTrue(form.l10n_pe_dua_is_dua)
 
     def test_form_onchange_builds_number(self):
         form = Form(self.env['account.move'].with_context(default_move_type='in_invoice'))

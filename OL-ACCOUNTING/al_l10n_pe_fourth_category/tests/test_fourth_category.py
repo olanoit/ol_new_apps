@@ -76,12 +76,15 @@ class TestFourthCategory(TransactionCase):
         with Form(self.env['account.move'].with_context(ctx)) as form:
             form.partner_id = self.provider
             self.assertEqual(form.l10n_latam_document_type_id.code, '02')
+            self.assertTrue(form.l10n_pe_fourth_category_receipt)
             form.l10n_latam_document_number = 'E001-321'
             form.invoice_date = self.today
             with form.invoice_line_ids.new() as line:
                 line.name = 'Asesoría'
                 line.price_unit = 2000.0
                 line.tax_ids.clear()
+            # La retención se calcula en el formulario, antes de guardar.
+            self.assertEqual(form.l10n_pe_fourth_category_status, 'withheld')
         move = form.save()
         self.assertTrue(move.l10n_pe_fourth_category_receipt)
         self.assertEqual(move.l10n_pe_fourth_category_status, 'withheld')

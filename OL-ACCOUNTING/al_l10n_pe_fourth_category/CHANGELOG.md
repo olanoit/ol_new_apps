@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_fourth_category.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.2 — 09/12/2026
+
+- El recibo nuevo desde el menú se trata como recibo por honorarios desde el formulario: la retención se calcula al ingresar las líneas, antes de guardar.
+
 ## 20261209.1 — 09/12/2026
 
 - El recibo nuevo creado desde «Recibos por honorarios» nace como documento 02 y no como factura (01).

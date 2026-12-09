@@ -88,6 +88,10 @@ pasos:
     imagen: screenshots/06-ajustes.png
 
 novedades:
+  - version: '20261209.2'
+    fecha: 09/12/2026
+    cambios:
+      - "El recibo nuevo desde el menú se trata como recibo por honorarios desde el formulario: la retención se calcula al ingresar las líneas, antes de guardar."
   - version: '20261209.1'
     fecha: 09/12/2026
     cambios:
