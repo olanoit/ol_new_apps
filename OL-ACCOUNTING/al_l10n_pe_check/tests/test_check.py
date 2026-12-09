@@ -144,3 +144,14 @@ class TestPeCheck(TransactionCase):
                          'Devolver cheques de terceros'} <= names, names)
         own = self.bank.outbound_payment_method_line_ids.filtered(lambda l: l.code == 'own_checks')
         self.assertEqual(own.mapped('name'), ['Cheques propios'])
+
+    def test_issuer_label_is_peruvian(self):
+        """En español de Perú el documento del emisor no se llama «CUIT»."""
+        from odoo.addons.al_l10n_pe_check.hooks import ISSUER_VAT_LABEL, _set_peruvian_labels
+        self.env['res.lang']._activate_lang('es_PE')
+        _set_peruvian_labels(self.env)
+        self.env.registry.clear_cache()
+        for model in ('l10n_latam.check', 'l10n_latam.payment.register.check'):
+            string = self.env[model].with_context(lang='es_PE').fields_get(
+                ['issuer_vat'], ['string'])['issuer_vat']['string']
+            self.assertEqual(string, ISSUER_VAT_LABEL)
