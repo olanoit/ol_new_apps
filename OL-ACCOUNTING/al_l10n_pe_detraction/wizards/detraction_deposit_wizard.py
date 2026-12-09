@@ -65,6 +65,10 @@ class L10nPeDetractionDepositWizard(models.TransientModel):
         if move.state != 'posted':
             raise UserError(self.env._(
                 'El comprobante debe estar publicado.'))
+        if not move.l10n_pe_detraction_applies:
+            raise UserError(self.env._(
+                '%(move)s no está sujeta a detracción (total bajo el mínimo '
+                'o sin productos afectos).', move=move.display_name))
         # El botón se oculta con constancia, pero la acción también llega
         # por RPC: un segundo depósito duplicaría el pago.
         if move.l10n_pe_detraction_number:

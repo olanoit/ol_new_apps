@@ -28,7 +28,7 @@
                                     type="object"
                                     string="Registrar depósito"
                                     class="btn-primary"
-                                    invisible="state != 'posted' or l10n_pe_detraction_number"/>
+                                    invisible="state != 'posted' or l10n_pe_detraction_number or not l10n_pe_detraction_applies"/>
                         </group>
                     </group>
                 </page>

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 from datetime import date
 
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tools.safe_eval import safe_eval
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
@@ -297,6 +297,22 @@ class TestDetraction(TransactionCase):
     # ------------------------------------------------------------------
     # Depósito y constancia
     # ------------------------------------------------------------------
+    def test_deposit_refused_below_minimum(self):
+        """Bajo el mínimo no hay detracción: ni botón ni depósito a mano."""
+        move = self._invoice('in_invoice', 500.0)  # 590 <= 700
+        move.action_post()
+        self.assertFalse(move.l10n_pe_detraction_applies)
+        wizard = self.env['l10n_pe.detraction.deposit.wizard'].create({
+            'move_id': move.id,
+            'journal_id': self.journal_bank.id,
+            'payment_date': date(2025, 6, 15),
+            'constancy_number': '2025-000999',
+            'amount': 50.0,
+        })
+        with self.assertRaises(UserError):
+            wizard.action_confirm()
+        self.assertFalse(move.l10n_pe_detraction_number)
+
     def test_deposit_wizard_purchase(self):
         move = self._invoice('in_invoice', 1000.0)
         move.action_post()

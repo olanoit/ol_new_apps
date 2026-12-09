@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_detraction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261208.2 — 08/12/2026
+
+- El botón «Registrar depósito» solo aparece si la factura está sujeta a detracción, y el asistente rechaza el depósito de una factura bajo el mínimo.
+
 ## 20261208.1 — 08/12/2026
 
 - La nota de crédito ya no hereda el tipo ni el porcentaje de detracción de la factura que revierte: mostraba la pestaña Detracción con el código de la factura. Una migración limpia las notas existentes.
