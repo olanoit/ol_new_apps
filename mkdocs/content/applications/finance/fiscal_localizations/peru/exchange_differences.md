@@ -89,7 +89,7 @@ La diferencia de cambio que Odoo registra al conciliar cobros y pagos
 4. Si aparece el aviso **Saldos en moneda extranjera fuera del cierre**, hay
    cuentas por cobrar, por pagar o de bancos con saldo en dólares que no están
    marcadas. Haga clic en **Revisar cuentas**, deje marcadas las partidas
-   monetarias, elija **Con detalle** o **Sin detalle** y haga clic en
+   monetarias, elija **Por socio** o **Por cuenta** y haga clic en
    **Incluir y recalcular** (requiere ser administrador de contabilidad).
 5. Revise con **Vista previa del asiento** y con la lupa de cada renglón, que
    muestra los apuntes que forman el saldo.

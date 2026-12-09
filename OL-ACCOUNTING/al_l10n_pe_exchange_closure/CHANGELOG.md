@@ -7,7 +7,7 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_exchange_closure.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
-## 20261209.3 — 09/12/2026
+## 20261209.4 — 09/12/2026
 
 - Proceso guiado: propone el mes siguiente al último cierre, Calcular trae el T.C. si falta y muestra el cierre anterior.
 - Aviso en el formulario de las cuentas con saldo en moneda extranjera sin marcar y asistente con casillas para incluirlas y recalcular.
