@@ -105,6 +105,13 @@ flowchart TD
    **Condición del domicilio del vendedor**, el **Lugar de la operación** (se
    propone el domicilio del vendedor) con su distrito y condición y, si los
    bienes se trasladan con la liquidación, la **Placa del vehículo**.
+   En una **compra de oro** (0503) complete además el grupo **Comercialización
+   del oro**: **Código único de la concesión minera**, **Nombre del derecho
+   minero**, **Ley mineral (% de oro)** y **Naturaleza del mineral** (un
+   dígito). SUNAT rechaza la liquidación sin ellos (errores 2466 a 2469); van en
+   cada ítem del XML con los códigos 6000 a 6006 del catálogo 55. La
+   declaración de compromiso, el registro especial y la resolución de la planta
+   de beneficio son opcionales.
 4. Haga clic en **Confirmar**: la liquidación toma su número (L001-00000001…)
    y queda **Por enviar**.
 5. Haga clic en **Enviar a SUNAT**. Aceptada, queda **Aceptada por SUNAT** con
@@ -180,8 +187,6 @@ la parte superior de la liquidación cuando ya pasan de 75 UIT.
 ## Qué no hace
 
 - **Anticipos** (tipo de operación 0502) y operaciones gratuitas.
-- **Datos del oro** del D.S. 018-2018-EM (derecho minero, ley mineral): la
-  compra de oro retiene el 4 %, pero esos datos no van en el XML.
 - **Registro de pagos** de las liquidaciones (art. 29-G): se hace en SUNAT
   Operaciones en Línea.
 - **Pago del IGV retenido** (formulario 1662) y declaración del PDT 617: se

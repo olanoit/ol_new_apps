@@ -163,12 +163,34 @@ class TestPurchaseSettlement(TransactionCase):
         above.action_post()
         self.assertAlmostEqual(above.l10n_pe_lce_ir_amount, 10.5)
 
+    GOLD_DATA = {
+        'l10n_pe_lce_gold_concession': '010012345', 'l10n_pe_lce_gold_right_name': 'Concesión Aurífera Uno',
+        'l10n_pe_lce_gold_grade': 85.5, 'l10n_pe_lce_gold_nature': '1',
+    }
+
     def test_gold_withholds_four_percent(self):
         move = self._settlement(2000.0, product=self.gold)
         self.assertEqual(move.l10n_pe_lce_operation_type, '0503', 'la compra de oro se informa con la 0503')
+        with self.assertRaisesRegex(UserError, '2466'):
+            move.action_post()
+        move.write(self.GOLD_DATA)
         move.action_post()
         self.assertAlmostEqual(move.l10n_pe_lce_ir_amount, 80.0)
         self.assertIn(self.company.l10n_pe_lce_ir_gold_tax_id, move.invoice_line_ids.tax_ids)
+
+    def test_gold_xml_item_properties(self):
+        move = self._settlement(2000.0, product=self.gold, **self.GOLD_DATA)
+        move.action_post()
+        tree = self._xml(move)
+        props = tree.xpath('//cac:InvoiceLine/cac:Item/cac:AdditionalItemProperty', namespaces=NS)
+        found = {prop.findtext('cbc:NameCode', namespaces=NS): prop.findtext('cbc:Value', namespaces=NS)
+                 for prop in props}
+        self.assertEqual(found, {'6000': '010012345', '6004': '85.50', '6005': '1',
+                                 '6006': 'Concesión Aurífera Uno'})
+        code = props[0].find('cbc:NameCode', namespaces=NS)
+        self.assertEqual(code.get('listURI'), 'urn:pe:gob:sunat:cpe:see:gem:catalogos:catalogo55')
+        type_code = tree.xpath('/i:SelfBilledInvoice/cbc:InvoiceTypeCode', namespaces=NS)[0]
+        self.assertEqual(type_code.get('listID'), '0503')
 
     def test_exempt_operation_has_no_income_tax(self):
         move = self._settlement(5000.0, l10n_pe_lce_ir_exempt=True)

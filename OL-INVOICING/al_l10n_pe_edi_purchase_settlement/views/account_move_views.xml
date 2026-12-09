@@ -62,6 +62,19 @@
                             <field name="l10n_pe_lce_trailer_plate" readonly="state != 'draft'"
                                    invisible="not l10n_pe_lce_license_plate"/>
                         </group>
+                        <group name="l10n_pe_lce_gold" string="Comercialización del oro"
+                               invisible="l10n_pe_lce_operation_type != '0503'">
+                            <field name="l10n_pe_lce_gold_concession" readonly="state != 'draft'"
+                                   required="l10n_pe_lce_operation_type == '0503' and state == 'draft'"/>
+                            <field name="l10n_pe_lce_gold_right_name" readonly="state != 'draft'"
+                                   required="l10n_pe_lce_operation_type == '0503' and state == 'draft'"/>
+                            <field name="l10n_pe_lce_gold_grade" readonly="state != 'draft'"/>
+                            <field name="l10n_pe_lce_gold_nature" readonly="state != 'draft'"
+                                   required="l10n_pe_lce_operation_type == '0503' and state == 'draft'"/>
+                            <field name="l10n_pe_lce_gold_commitment" readonly="state != 'draft'"/>
+                            <field name="l10n_pe_lce_gold_register" readonly="state != 'draft'"/>
+                            <field name="l10n_pe_lce_gold_plant_resolution" readonly="state != 'draft'"/>
+                        </group>
                         <group name="l10n_pe_lce_amounts" string="Importes">
                             <field name="l10n_pe_lce_subtotal"/>
                             <field name="l10n_pe_lce_igv_amount"/>

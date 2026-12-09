@@ -206,6 +206,12 @@ class AccountEdiXmlUblPeLce(models.AbstractModel):
             _el(_el(item, 'cac:CommodityClassification'), 'cbc:ItemClassificationCode',
                 line['unspsc'], listID='UNSPSC', listAgencyName='GS1 US',
                 listName='Item Classification')
+        for code, name, value in line.get('gold_properties', []):
+            prop = _el(item, 'cac:AdditionalItemProperty')
+            _el(prop, 'cbc:Name', name)
+            _el(prop, 'cbc:NameCode', code, listName='Propiedad del item',
+                listAgencyName='PE:SUNAT', listURI=CATALOG_URI % '55')
+            _el(prop, 'cbc:Value', value)
         _el(_el(node, 'cac:Price'), 'cbc:PriceAmount',
             float_repr(line['price_unit'], 10).rstrip('0').rstrip('.'), currencyID=currency)
         return node

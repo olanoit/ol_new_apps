@@ -247,6 +247,10 @@ faq:
       avisa si ya pasan de 75 UIT.
 
 novedades:
+  - version: '20261209.5'
+    fecha: 09/12/2026
+    cambios:
+      - "Compra de oro (0503): la liquidación pide y envía en cada ítem los datos de comercialización del oro (catálogo 55, códigos 6000 a 6006); sin ellos SUNAT la rechazaba con el error 2466."
   - version: '20261209.4'
     fecha: 09/12/2026
     cambios:
