@@ -69,6 +69,10 @@ class L10nPeCashClosing(models.Model):
     move_id = fields.Many2one('account.move', string='Asiento de la diferencia', readonly=True, copy=False,
                               check_company=True)
     note = fields.Text(string='Observaciones')
+    unbooked_payment_ids = fields.Many2many(
+        'account.payment', string='Pagos sin asiento', compute='_compute_unbooked_payment_ids',
+        help='Pagos confirmados de la caja que no tienen asiento porque su método de pago no '
+             'tiene cuenta de pagos pendientes: no suman al saldo según libros.')
 
     _journal_date_uniq = models.Constraint(
         'unique(journal_id, date)', 'Ya existe un cierre de esa caja para ese día.')
@@ -77,6 +81,20 @@ class L10nPeCashClosing(models.Model):
     def _compute_currency_id(self):
         for closing in self:
             closing.currency_id = closing.journal_id.currency_id or closing.company_id.currency_id
+
+    @api.depends('journal_id', 'date', 'state')
+    def _compute_unbooked_payment_ids(self):
+        for closing in self:
+            closing.unbooked_payment_ids = closing._l10n_pe_unbooked_payments() \
+                if closing.journal_id and closing.date and closing.state == 'open' \
+                else self.env['account.payment']
+
+    @api.onchange('journal_id')
+    def _onchange_journal_id_counts(self):
+        """Billetes y monedas a la vista al elegir la caja, antes de guardar."""
+        if self.journal_id and not self.count_ids:
+            self.count_ids = [Command.create({'denomination_id': d.id})
+                              for d in self._l10n_pe_denominations()]
 
     @api.depends('balance_start', 'line_ids.amount', 'count_ids.subtotal', 'other_values')
     def _compute_totals(self):
@@ -215,6 +233,15 @@ class L10nPeCashClosing(models.Model):
         return self.env['account.payment'].search([
             ('journal_id', '=', self.journal_id.id), ('date', '<=', self.date), ('state', '=', 'draft')])
 
+    def _l10n_pe_unbooked_payments(self):
+        """Pagos confirmados de la caja sin asiento: en Odoo 19 un pago cuyo
+        método no tiene cuenta de pagos pendientes queda «En proceso» sin
+        asiento hasta conciliarlo, y la caja no lo ve."""
+        self.ensure_one()
+        return self.env['account.payment'].search([
+            ('journal_id', '=', self.journal_id.id), ('date', '<=', self.date),
+            ('state', 'not in', ('draft', 'canceled', 'rejected')), ('move_id', '=', False)])
+
     def _l10n_pe_difference_move_vals(self):
         self.ensure_one()
         journal = self.journal_id
@@ -256,6 +283,15 @@ class L10nPeCashClosing(models.Model):
                 raise UserError(_(
                     'Confirme o elimine los pagos en borrador de la caja antes de cerrarla: %s.',
                     ', '.join(drafts.mapped('display_name'))))
+            unbooked = closing._l10n_pe_unbooked_payments()
+            if unbooked:
+                raise UserError(_(
+                    'Los pagos %(payments)s de la caja no tienen asiento y no suman al saldo según '
+                    'libros: su método de pago no tiene cuenta de pagos pendientes. Indique la cuenta '
+                    'de la caja como cuenta de pagos pendientes en los métodos de pago del diario '
+                    '%(journal)s y vuelva a confirmar esos pagos.',
+                    payments=', '.join(unbooked.mapped('display_name')),
+                    journal=closing.journal_id.display_name))
             closing.action_refresh()
             if not closing.count_ids.filtered('quantity') and not closing.other_values:
                 raise UserError(_('Registre el arqueo: cuente los billetes y monedas de la caja.'))
