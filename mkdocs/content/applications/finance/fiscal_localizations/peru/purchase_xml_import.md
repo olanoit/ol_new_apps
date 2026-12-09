@@ -45,6 +45,7 @@ otra compra.
 | Dato del XML | En el comprobante |
 |---|---|
 | Tipo (01, 03, 07, 08) y serie-número | Tipo de documento y número |
+| Fecha de vencimiento | La del XML (o la de la primera cuota); al contado o sin fecha, la de emisión |
 | RUC y razón social del emisor | Proveedor; si no existe, se crea con su RUC y se completa con la [consulta RUC](ruc_dni_lookup.md) |
 | Código de tributo de cada línea (1000, 9995, 9996, 9997, 9998) | Impuesto de compra con ese código: gravado, exportación, gratuito, exonerado o inafecto |
 | Línea gratuita | Línea a valor cero con el impuesto de gratuitas |

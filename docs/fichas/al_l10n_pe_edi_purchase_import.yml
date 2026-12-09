@@ -188,6 +188,10 @@ faq:
 relacionados: [al_l10n_pe_edi_purchase_import_sire, al_l10n_pe_cpe_validation, al_l10n_pe_detraction, al_l10n_pe_sire]
 
 novedades:
+  - version: '20261209.1'
+    fecha: 09/12/2026
+    cambios:
+      - "El comprobante al contado (sin fecha de vencimiento en el XML) vence el día de emisión y no el día en que se importó."
   - version: '20261129.2'
     fecha: 29/11/2026
     cambios:
