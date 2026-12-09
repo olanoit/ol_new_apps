@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_ose_factory_hka.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.2 — 09/12/2026
+
+- El resumen diario lleva el bloque de la firma en línea, para no romper el XML de los demás comprobantes (caché de QWeb).
+
 ## 20261209.1 — 09/12/2026
 
 - Tests de la reversión del CRE al día con la estructura VoidedDocuments.

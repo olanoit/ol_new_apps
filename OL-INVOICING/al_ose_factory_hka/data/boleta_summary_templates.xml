@@ -14,7 +14,18 @@
             xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2"
             xmlns:sac="urn:sunat:names:specification:ubl:peru:schema:xsd:SunatAggregateComponents-1"
             xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
-            <t t-call="l10n_pe_edi.ubl_pe_21_ubl_extensions_empty_signature"/>
+            <!-- Bloque de la firma en línea, sin t-call a
+                 l10n_pe_edi.ubl_pe_21_ubl_extensions_empty_signature: QWeb
+                 guarda compilada esa plantilla sin xmlns:ext cuando la llama
+                 primero una raíz que ya declara ext, y después el XML de las
+                 facturas y del CRE (que la renderizan sola) no se puede leer. -->
+            <ext:UBLExtensions>
+                <ext:UBLExtension>
+                    <ext:ExtensionContent>
+                        <ds:Signature Id="placeholder"/>
+                    </ext:ExtensionContent>
+                </ext:UBLExtension>
+            </ext:UBLExtensions>
             <cbc:UBLVersionID>2.0</cbc:UBLVersionID>
             <cbc:CustomizationID>1.1</cbc:CustomizationID>
             <cbc:ID t-out="summary_number"/>

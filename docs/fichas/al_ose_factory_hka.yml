@@ -121,6 +121,10 @@ campos:
       - [Ticket de la reversión, Ticket de SUNAT del resumen RR, —, Se consulta con «Consultar reversión»]
 
 novedades:
+  - version: '20261209.2'
+    fecha: 09/12/2026
+    cambios:
+      - "El resumen diario lleva el bloque de la firma en línea, para no romper el XML de los demás comprobantes (caché de QWeb)."
   - version: '20261209.1'
     fecha: 09/12/2026
     cambios:
