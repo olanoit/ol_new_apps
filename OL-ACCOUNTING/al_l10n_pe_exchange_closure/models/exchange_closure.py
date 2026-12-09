@@ -544,7 +544,36 @@ class L10nPeExchangeClosure(models.Model):
                 vals.append(Command.create(line_vals))
             closure.line_ids = vals
             closure.state = 'computed'
+            closure._l10n_pe_warn_unmarked_accounts()
         return True
+
+    def _l10n_pe_warn_unmarked_accounts(self):
+        """Avisa de los saldos en la moneda del cierre que quedan fuera por
+        estar en cuentas de balance sin marcar (p. ej. una 1213 de clientes
+        con facturas en dólares): sin el aviso se omitirían en silencio."""
+        self.ensure_one()
+        domain = [
+            ('parent_state', '=', 'posted'),
+            ('company_id', 'child_of', self.company_id.id),
+            ('date', '<=', self.date),
+            ('currency_id', '=', self.currency_id.id),
+            ('account_id.l10n_pe_exchange_closing', '=', False),
+            ('account_id.l10n_pe_exchange_closing_eligible', '=', True),
+        ]
+        groups = self.env['account.move.line']._read_group(
+            domain, ['account_id'], ['amount_currency:sum'])
+        pending = [(account, amount) for account, amount in groups
+                   if not self.currency_id.is_zero(amount)]
+        if pending:
+            self.message_post(body=_(
+                'Saldos en %(currency)s fuera del cierre porque su cuenta no está marcada para el '
+                'cierre de tipo de cambio: %(accounts)s. Si son partidas monetarias, márquelas en el '
+                'plan de cuentas (Cierre de tipo de cambio) y vuelva a calcular.',
+                currency=self.currency_id.name,
+                accounts=', '.join('%s (%s)' % (account.display_name,
+                                               self.currency_id.format(amount))
+                                   for account, amount in pending)))
+        return pending
 
     def action_post(self):
         for closure in self:
