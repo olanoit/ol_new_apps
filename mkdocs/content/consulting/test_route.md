@@ -267,11 +267,11 @@ Detalle: [Retenciones del IGV](../applications/finance/fiscal_localizations/peru
 | N.º | Caso | Cómo | Resultado esperado |
 |---|---|---|---|
 | 2.4.1 | Configurar | **Ajustes ‣ Perú ‣ Percepciones del IGV**: agente, cuentas y diario; en el producto, pestaña **Contabilidad**, **Percepción del IGV** | Productos sujetos con su grupo; contactos con **Agente de percepción** y **Exceptuado de la percepción** |
-| 2.4.2 | Venta sujeta al 2 % | Publique una venta de S/ 4 366,00 a una empresa | **Facturación PE ‣ Percepción IGV**: S/ 87,32; tipo de operación **2001**; el PDF lleva «Operación sujeta a percepción del IGV» |
-| 2.4.3 | Cliente agente al 0,5 % | Publique una venta de S/ 9 912,00 a un agente de percepción | Percepción S/ 49,56 |
+| 2.4.2 | Venta sujeta al 2 % | Publique una venta de S/ 4 366,00 a una empresa, a crédito | **Facturación PE ‣ Percepción IGV**: S/ 87,32; tipo de operación **2001**; el PDF lleva «Operación sujeta a percepción del IGV»; SUNAT la acepta sin el cargo de percepción en el XML |
+| 2.4.3 | Cliente agente al 0,5 % | Publique una venta de S/ 9 912,00 **al contado** (Pago inmediato) a un agente de percepción | Percepción S/ 49,56; el XML lleva el cargo 53 y SUNAT la acepta |
 | 2.4.4 | Operación excluida (límite) | Venta con detracción, o a un cliente agente de retención con factura | No se percibe; **Motivo** explica la exclusión |
 | 2.4.5 | Emitir el comprobante | Cobre el total más la percepción; en el pago, **Comprobante de percepción**, **Emitir** y **Enviar a SUNAT** | Número **P001-########**, asiento conciliado. Ej.: cobrado S/ 4 453,32, factor 0,019608, S/ 87,32 |
-| 2.4.6 | Percepción que nos cobran | **Perú ‣ Proveedores ‣ Detracciones, retenciones y percepciones ‣ Percepciones que nos cobran**, línea y **Registrar**; revise **Perú ‣ SUNAT ‣ Declaraciones ‣ Percepciones del F.V. 621** | Asiento a la cuenta de percepciones por aplicar; el resumen 621 lo aplica por mes y arrastra el saldo |
+| 2.4.6 | Percepción que nos cobran | En la factura del proveedor, **Registrar percepción** (o **Perú ‣ Proveedores ‣ Detracciones, retenciones y percepciones ‣ Percepciones que nos cobran**) y **Registrar**; revise **Perú ‣ SUNAT ‣ Declaraciones ‣ Percepciones del F.V. 621** y **Declaración mensual (621)** ‣ **Volver a calcular** | Asiento a la cuenta de percepciones por aplicar; la declaración mensual la aplica contra el IGV y arrastra el saldo |
 
 Detalle: [Percepciones del IGV](../applications/finance/fiscal_localizations/peru/perceptions.md)
 
