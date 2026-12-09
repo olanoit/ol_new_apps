@@ -66,7 +66,8 @@ class L10nPeCashFund(models.Model):
         help='Monto solicitado (entrega a rendir) o monto fijo del fondo (caja chica).')
     journal_id = fields.Many2one(
         'account.journal', string='Diario de pago', check_company=True, tracking=True,
-        domain="[('type', 'in', ('bank', 'cash'))]",
+        domain="[('type', 'in', ('bank', 'cash')), '|', ('currency_id', '=', currency_id), "
+               "'&', ('currency_id', '=', False), ('company_id.currency_id', '=', currency_id)]",
         help='Banco o caja desde el que se entrega, repone o reembolsa el dinero.')
     account_id = fields.Many2one(
         'account.account', string='Cuenta del fondo', required=True, check_company=True,
