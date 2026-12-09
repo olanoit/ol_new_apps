@@ -73,6 +73,12 @@ la Aduana.
    total con la percepción, y el PDF lleva la leyenda **Operación sujeta a
    percepción del IGV**.
 
+    !!! note "Venta a crédito"
+        SUNAT acepta el cargo de percepción solo en la factura **al contado**:
+        a crédito la rechaza (error 3330). En la factura a crédito el XML
+        lleva el tipo 2001 sin el cargo, y la percepción se cobra con el pago
+        y se sustenta con el comprobante **P001**.
+
 ![Factura con la percepción del 2 %](perceptions/invoice-perception.png)
 
 | Factura | Cliente | Base sujeta | Tasa | Percepción |
