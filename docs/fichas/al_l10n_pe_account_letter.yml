@@ -630,6 +630,10 @@ faq:
       debe ser igual o posterior a la fecha de canje.
 
 novedades:
+  - version: '20261209.1'
+    fecha: 09/12/2026
+    cambios:
+      - "La compañía que carga el plan peruano después de instalar el módulo recibe las cuentas de letras (4511, 6734, 6391); la actualización llena las que estaban vacías."
   - version: '20261205.24'
     fecha: 05/12/2026
     cambios:

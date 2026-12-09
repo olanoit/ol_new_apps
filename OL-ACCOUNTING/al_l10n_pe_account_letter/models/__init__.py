@@ -10,4 +10,5 @@ from . import letter_massive
 from . import letter_account_config
 from . import letter_residual
 from . import res_company
+from . import account_chart_template
 from . import al_pe_demo

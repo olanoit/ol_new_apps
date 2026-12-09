@@ -77,3 +77,15 @@ class TestLetterAccountConfig(TransactionCase):
             set(config.letter_type_t.keys()),
             {'portfolio', 'billing', 'discount', 'protested'},
         )
+
+    def test_new_company_gets_letter_accounts_from_chart(self):
+        """Una compañía que carga el plan peruano recibe las cuentas de letras."""
+        company = self.env['res.company'].create({
+            'name': 'Compañía nueva (test letras)', 'country_id': self.env.ref('base.pe').id})
+        self.env['account.chart.template'].try_loading('pe', company=company, install_demo=False)
+        # El código de la cuenta depende de la compañía: se lee en la nueva.
+        company = company.with_company(company)
+        for field, prefix in (('l10n_pe_letter_loan_account_id', '4511'),
+                              ('l10n_pe_letter_interest_account_id', '6734'),
+                              ('l10n_pe_letter_fee_account_id', '6391')):
+            self.assertTrue((company[field].with_company(company).code or '').startswith(prefix), field)
