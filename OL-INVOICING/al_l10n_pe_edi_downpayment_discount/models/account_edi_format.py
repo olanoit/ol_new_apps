@@ -36,11 +36,12 @@ class AccountEdiFormat(models.Model):
                 if line.display_type not in ('line_section', 'line_subsection', 'line_note')):
             res.append(_('La nota de crédito no puede tener cantidades negativas: use '
                          'cantidades positivas e importes negativos para las deducciones.'))
-        # Misma regla que el XML (account.edi.xml.ubl_pe._al_fold_negative_lines):
-        # en notas se reparten todas las líneas negativas; en facturas solo las
-        # de grupos no gravados, y la deducción de anticipo va aparte.
+        # Por impuesto, las líneas negativas no pueden superar a las positivas:
+        # en notas y en los grupos no gravados se reparten entre los ítems
+        # (account.edi.xml.ubl_pe._al_fold_negative_lines), y en el gravado de
+        # una factura el descuento global 02 dejaría la base imponible en
+        # negativo. La deducción de anticipo va aparte.
         is_note = move.move_type == 'out_refund' or move.l10n_latam_document_type_id.code == '08'
-        ubl = self.env['account.edi.xml.ubl_pe']
         lines = move.invoice_line_ids.filtered(
             lambda line: line.display_type not in ('line_section', 'line_subsection', 'line_note')
             and (is_note or not line._get_downpayment_lines()))
@@ -48,8 +49,6 @@ class AccountEdiFormat(models.Model):
         for line in lines:
             totals[line.tax_ids] += line.price_subtotal
         for taxes, total in totals.items():
-            if not is_note and ubl._al_is_taxed_group(taxes):
-                continue
             if move.currency_id.compare_amounts(total, 0.0) < 0:
                 res.append(_(
                     'Las líneas negativas (descuentos o anticipos) superan a las positivas con los '

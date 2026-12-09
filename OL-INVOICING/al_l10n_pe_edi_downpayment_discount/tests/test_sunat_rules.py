@@ -223,6 +223,14 @@ class TestSunatRules(AccountTestInvoicingCommon):
                            ('Servicio exonerado', self.p_exo, 1, 100.0, 0, self.exo),
                            ('Descuento global', False, 1, -150.0, 0, self.exo)])
 
+    def test_taxed_discount_exceeding_taxed_lines_is_rejected(self):
+        # Total positivo gracias a lo exonerado, pero el descuento gravado
+        # supera a lo gravado: la base imponible quedaría en negativo.
+        with self.assertRaisesRegex(UserError, 'superan a las positivas'):
+            self._invoice([('Servicio A', self.p_a, 1, 1000.0, 0, self.igv),
+                           ('Descuento global', False, 1, -2000.0, 0, self.igv),
+                           ('Servicio exonerado', self.p_exo, 1, 3000.0, 0, self.exo)])
+
     # -------------------------------------------------- notas de crédito
     def test_e10_credit_note_of_final_invoice(self):
         """F5: la NC de una factura con anticipo se publica y no lleva
