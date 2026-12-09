@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_import_dua.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.2 — 09/12/2026
+
+- La DUA nueva desde el menú muestra enseguida la pestaña DUA y el botón «Generar líneas de la DUA».
+
 ## 20261209.1 — 09/12/2026
 
 - La DUA nueva creada desde «DUA de importación» trae el diario de las DUA, la Aduana y el tipo de documento 50.

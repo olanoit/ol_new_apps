@@ -82,6 +82,10 @@ configuracion:
   - "Para la percepción aduanera, instale Percepciones del IGV y configure su cuenta de percepciones por aplicar."
 
 novedades:
+  - version: '20261209.2'
+    fecha: 09/12/2026
+    cambios:
+      - "La DUA nueva desde el menú muestra enseguida la pestaña DUA y el botón «Generar líneas de la DUA»."
   - version: '20261209.1'
     fecha: 09/12/2026
     cambios:

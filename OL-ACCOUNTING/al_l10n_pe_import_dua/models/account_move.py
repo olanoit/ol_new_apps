@@ -97,18 +97,15 @@ class AccountMove(models.Model):
             if 'partner_id' in fields_list and company.l10n_pe_dua_partner_id \
                     and not self.env.context.get('default_partner_id'):
                 res['partner_id'] = company.l10n_pe_dua_partner_id.id
+            # Como valor por defecto (no en el cálculo del tipo) para que el
+            # formulario muestre enseguida la pestaña DUA y su botón.
+            if 'l10n_latam_document_type_id' in fields_list \
+                    and not self.env.context.get('default_l10n_latam_document_type_id'):
+                dua_type = self.env['l10n_latam.document.type'].search([
+                    ('code', '=', DUA_DOC_CODES[0]), ('country_id.code', '=', 'PE')], limit=1)
+                if dua_type:
+                    res['l10n_latam_document_type_id'] = dua_type.id
         return res
-
-    def _compute_l10n_latam_document_type(self):
-        super()._compute_l10n_latam_document_type()
-        if not self.env.context.get('l10n_pe_dua_new'):
-            return
-        for move in self.filtered(lambda m: m.state == 'draft' and m.move_type == 'in_invoice'
-                                  and not m._origin.id and not m.l10n_pe_dua_is_dua):
-            dua_type = move.l10n_latam_available_document_type_ids._origin.filtered(
-                lambda d: d.code == DUA_DOC_CODES[0])[:1]
-            if dua_type:
-                move.l10n_latam_document_type_id = dua_type
 
     @api.depends('l10n_latam_document_type_id.code')
     def _compute_l10n_pe_dua_is_dua(self):

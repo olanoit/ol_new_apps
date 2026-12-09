@@ -58,18 +58,20 @@ class AccountMove(models.Model):
             move.l10n_pe_fourth_category_status = status
             move.l10n_pe_fourth_category_suspension_id = suspension
 
-    def _compute_l10n_latam_document_type(self):
+    @api.model
+    def default_get(self, fields_list):
         # Desde el menú «Recibos por honorarios» el recibo nuevo nace como
-        # documento 02, no como la factura (01) que propone el diario.
-        super()._compute_l10n_latam_document_type()
-        if not self.env.context.get('l10n_pe_fourth_category_new_receipt'):
-            return
-        for move in self.filtered(lambda m: m.state == 'draft' and m.move_type == 'in_invoice'
-                                  and not m._origin.id):
-            receipt = move.l10n_latam_available_document_type_ids._origin.filtered(
-                lambda d: d.code == RECEIPT_CODE)[:1]
+        # documento 02 (como valor por defecto, para que el formulario lo trate
+        # enseguida como recibo), no como la factura (01) que propone el diario.
+        res = super().default_get(fields_list)
+        if self.env.context.get('l10n_pe_fourth_category_new_receipt') \
+                and 'l10n_latam_document_type_id' in fields_list \
+                and not self.env.context.get('default_l10n_latam_document_type_id'):
+            receipt = self.env['l10n_latam.document.type'].search([
+                ('code', '=', RECEIPT_CODE), ('country_id.code', '=', 'PE')], limit=1)
             if receipt:
-                move.l10n_latam_document_type_id = receipt
+                res['l10n_latam_document_type_id'] = receipt.id
+        return res
 
     @api.depends('line_ids.balance', 'line_ids.tax_line_id.l10n_pe_fourth_category')
     def _compute_fourth_category_amount(self):
