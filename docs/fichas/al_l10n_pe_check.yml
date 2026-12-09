@@ -85,6 +85,10 @@ pasos:
     imagen: screenshots/05-cheques-propios.png
 
 novedades:
+  - version: '20261209.4'
+    fecha: 09/12/2026
+    cambios:
+      - "Un cheque depositado que el banco rechaza se transfiere del banco a Cheques rechazados (antes daba «Defina una línea de método de pago»); la salida del banco se concilia con el cargo del extracto."
   - version: '20261209.3'
     fecha: 09/12/2026
     cambios:

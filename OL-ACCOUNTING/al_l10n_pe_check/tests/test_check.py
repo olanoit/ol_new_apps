@@ -199,3 +199,20 @@ class TestPeCheck(TransactionCase):
         self.assertNotIn(deposited, week)
         self.assertIn(expired, late)
         self.assertNotIn(deposited_expired, late)
+
+    def test_bank_rejected_check_goes_to_rejected_journal(self):
+        """El banco rechaza un cheque ya depositado: pasa a Cheques rechazados y se devuelve."""
+        check = self._receive(self.customer, '00099201', 700.0, date(2026, 10, 5)).l10n_latam_new_check_ids
+        self._transfer(check, self.bank, date(2026, 10, 6))._create_payments()
+        self.assertEqual(check.current_journal_id, self.bank)
+        self._transfer(check, self.rejected, date(2026, 10, 8))._create_payments()
+        self.assertEqual(check.current_journal_id, self.rejected)
+        self.assertEqual(len(check.operation_ids), 4)
+        line = self.rejected.outbound_payment_method_line_ids.filtered(
+            lambda l: l.code == 'return_third_party_checks')
+        devolution = self.env['account.payment'].create({
+            'payment_type': 'outbound', 'partner_type': 'customer', 'partner_id': self.customer.id,
+            'journal_id': self.rejected.id, 'payment_method_line_id': line.id, 'date': date(2026, 10, 9),
+            'amount': 700.0, 'l10n_latam_move_check_ids': [Command.link(check.id)]})
+        devolution.action_post()
+        self.assertFalse(check.current_journal_id)
