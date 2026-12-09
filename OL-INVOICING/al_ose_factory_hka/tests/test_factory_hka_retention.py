@@ -77,15 +77,16 @@ class TestFactoryHkaRetention(TestPeEdiCommon):
         values = payment._l10n_pe_edi_reversal_values()
         tree = etree.fromstring(payment._l10n_pe_edi_generate_reversal_bstr(values))
         value = lambda path: tree.xpath(path, namespaces=NS)[0].text
-        self.assertEqual(etree.QName(tree).localname, 'SummaryDocuments', 'RR, no VoidedDocuments (error 2308)')
+        self.assertEqual(etree.QName(tree).localname, 'VoidedDocuments',
+                         'Anexo XV R.S. 117-2017: con SummaryDocuments SUNAT responde 0306')
         self.assertRegex(value('/*/cbc:ID'), r'^RR-\d{8}-\d+$', 'el ID va sin RUC (error 2220)')
         self.assertTrue(values['filename'].startswith('20557912879-RR-'), 'el archivo sí lleva el RUC')
         self.assertEqual(value('/*/cbc:ReferenceDate'), '2026-10-01', 'fecha del CRE')
-        self.assertEqual(value('//sac:SummaryDocumentsLine/cbc:DocumentTypeCode'), '20')
+        self.assertEqual(value('//sac:VoidedDocumentsLine/cbc:DocumentTypeCode'), '20')
         self.assertEqual(value('//sac:DocumentSerialID'), 'R001')
         self.assertEqual(value('//sac:DocumentNumberID'), '5')
-        self.assertEqual(value('//sac:TotalAmount'), '0.00')
-        self.assertEqual(value('//cac:Status/cbc:ConditionCode'), '3', 'estado 3: anulación')
+        self.assertTrue(tree.xpath('//sac:VoidReasonDescription', namespaces=NS),
+                        'el motivo de la reversión')
 
     def test_reversal_flow(self):
         payment = self._sent_cre()

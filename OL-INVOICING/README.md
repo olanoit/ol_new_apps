@@ -38,7 +38,7 @@ módulo | versión | licencia | resumen
 [al_l10n_pe_edi_purchase_import_sire](al_l10n_pe_edi_purchase_import_sire/) | 20261130.1 | OPL-1 | Desde la propuesta del RCE, deja a cada proveedor una actividad con los comprobantes que SUNAT conoce y aún no están en Odoo, y el correo donde enviar su XML.
 [al_l10n_pe_edi_purchase_settlement](al_l10n_pe_edi_purchase_settlement/) | 20261027.5 | OPL-1 | Liquidación de compra electrónica (tipo 04) a personas naturales sin RUC: XML UBL 2.1 firmado y enviado, retención del IGV y del impuesto a la renta, PDF y reversión.
 [al_l10n_pe_invoice](al_l10n_pe_invoice/) | 20261209.1 | OPL-1 | Presentación del comprobante electrónico: QR SUNAT, monto en letras, detalle tributario, detracción, cuotas de crédito, firmas y reportes propios A4 y ticket 80mm.
-[al_ose_factory_hka](al_ose_factory_hka/) | 20261027.5 | OPL-1 | The Factory HKA como Operador de Servicios Electrónicos: facturas, boletas, notas, bajas, comprobantes de retención (CRE) y su reversión, con funciones que se activan en Ajustes.
+[al_ose_factory_hka](al_ose_factory_hka/) | 20261209.1 | OPL-1 | The Factory HKA como Operador de Servicios Electrónicos: facturas, boletas, notas, bajas, comprobantes de retención (CRE) y su reversión, con funciones que se activan en Ajustes.
 [al_sale_approval](al_sale_approval/) | 20261207.2 | OPL-1 | Las ventas de productos marcados no se confirman sin una solicitud aprobada en Aprobaciones.
 [al_website_sale_pe](al_website_sale_pe/) | 20261027.2 | OPL-1 | Checkout de la tienda en línea para Perú: el cliente elige boleta o factura, su RUC o DNI se consulta en SUNAT/RENIEC y llena el nombre y la dirección.
 [//]: # (end addons)

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_retention.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.1 — 09/12/2026
+
+- La reversión del CRE se envía con la estructura VoidedDocuments (Anexo XV, R.S. 117-2017/SUNAT) y el motivo en la línea: con SummaryDocuments SUNAT respondía 0306 y la pantalla mostraba un error de conexión. Validado en SUNAT beta.
+
 ## 20261208.1 — 08/12/2026
 
 - Resumen 626: el comprobante del proveedor va con su serie y número (F002-00004521), sin el prefijo del tipo que Odoo pone en el nombre.
