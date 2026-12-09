@@ -629,6 +629,22 @@ class TestRetentionApplies(TransactionCase):
         self.assertTrue(self.env['l10n_pe.retention.received']
                         ._check_company_auto)
 
+    def test_retention_received_form_saves_series_and_number(self):
+        """Desde el formulario: el N.º de comprobante es de solo lectura y se
+        arma con serie y número. Sin force_save no llegaba al guardar y el
+        registro fallaba por campo obligatorio vacío."""
+        from odoo.tests import Form
+        invoice = self._received(name='R002-00000300').line_ids.move_id
+        form = Form(self.env['l10n_pe.retention.received'])
+        form.partner_id = self.partner
+        form.l10n_pe_series = 'r001'
+        form.l10n_pe_number = '123'
+        with form.line_ids.new() as line:
+            line.move_id = invoice
+            line.amount = 10.0
+        received = form.save()
+        self.assertEqual(received.name, 'R001-00000123')
+
     def _branch(self):
         branch = self.env['res.company'].create({
             'name': 'Sucursal retención', 'parent_id': self.company.id,

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_retention.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.3 — 09/12/2026
+
+- Retenciones sufridas: el comprobante se registra desde el formulario (antes fallaba por «N.º de comprobante» vacío) y el número se completa a 8 dígitos (R001-00000123).
+
 ## 20261209.2 — 09/12/2026
 
 - La reversión del CRE lleva el bloque de la firma en línea: tras revertir, el siguiente CRE fallaba con «Namespace prefix ext» hasta reiniciar el servidor.

@@ -403,6 +403,10 @@ faq:
       anterior.
 
 novedades:
+  - version: '20261209.3'
+    fecha: 09/12/2026
+    cambios:
+      - "Retenciones sufridas: el comprobante se registra desde el formulario (antes fallaba por «N.º de comprobante» vacío) y el número se completa a 8 dígitos (R001-00000123)."
   - version: '20261209.2'
     fecha: 09/12/2026
     cambios:
