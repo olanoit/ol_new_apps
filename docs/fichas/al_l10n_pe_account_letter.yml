@@ -630,6 +630,12 @@ faq:
       debe ser igual o posterior a la fecha de canje.
 
 novedades:
+  - version: '20261209.3'
+    fecha: 09/12/2026
+    cambios:
+      - "Los campos de selección del canje ya no permiten crear registros (tipo de documento, vendedor, diario del banco) y el tipo de documento ofrece solo los que se canjean."
+      - "La cuenta de la línea de factura sale del documento y no se edita; el tipo de cambio solo se edita en borrador y se oculta en soles."
+      - "Controles nuevos: número de letra único por socio y diario, vencimiento posterior al canje, refinanciación no anterior al protesto y aviso de letras que siguen en el banco."
   - version: '20261209.2'
     fecha: 09/12/2026
     cambios:

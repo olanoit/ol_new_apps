@@ -113,7 +113,7 @@
                             <field name="letter_invoices_ids">
                                 <list editable="bottom">
                                     <field name="domain_move_line_id" column_invisible="1"/>
-                                    <field name="document_type_id"/>
+                                    <field name="document_type_id" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
                                     <field name="move_line_id"
                                            options="{'no_create': True, 'no_open': True , 'no_create_edit': True}"
                                            domain="[('id','in', domain_move_line_id)]"/>
@@ -121,7 +121,7 @@
                                     <field name="move_id" optional="hide"/>
                                     <field name="move_invoice_type" column_invisible="1"/>
                                     <field name="invoice_name"/>
-                                    <field name="account_id"/>
+                                    <field name="account_id" force_save="1"/>
                                     <field name="currency_id"/>
                                     <field name="balance"/>
                                     <field name="amount_currency"/>
@@ -150,7 +150,7 @@
                             <field name="letter_move_ids"
                                    readonly="state in ('redeemed','banked')">
                                 <list editable="bottom">
-                                    <field name="letter_user_id"/>
+                                    <field name="letter_user_id" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
                                     <field name="nro_letter"/>
                                     <field name="currency_id"/>
                                     <field name="company_currency_id" column_invisible="1"/>

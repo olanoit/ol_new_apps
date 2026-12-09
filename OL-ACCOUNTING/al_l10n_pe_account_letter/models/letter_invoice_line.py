@@ -5,6 +5,12 @@ from odoo.exceptions import ValidationError
 from odoo.tools.float_utils import float_compare
 
 
+# Documentos que se canjean por letras: apertura (00), factura, boleta, notas
+# de crédito y débito, recibos de servicios públicos, tickets y letra (99,
+# refinanciación). Ofrecer todos los tipos del Perú solo confundía.
+LETTER_DOCUMENT_CODES = ('00', '01', '03', '07', '08', '12', '14', '99')
+
+
 class L10nPeLetterInvoiceLine(models.Model):
     _name = 'l10n_pe.letter.invoice.line'
     _description = 'Facturas por cobrar'
@@ -36,7 +42,7 @@ class L10nPeLetterInvoiceLine(models.Model):
     document_type_id = fields.Many2one(
         'l10n_latam.document.type',
         string='Tipo de documento',
-        domain="[('country_id.code', '=', 'PE')]",
+        domain="[('country_id.code', '=', 'PE'), ('code', 'in', %r)]" % (LETTER_DOCUMENT_CODES,),
     )
 
     @api.onchange('document_type_id')
@@ -128,19 +134,26 @@ class L10nPeLetterInvoiceLine(models.Model):
         string='Asiento contable',
         related='move_line_id.move_id',
     )
+    # La cuenta es la del documento elegido: antes se podía cambiar (o crear)
+    # a mano y el canje cerraba otra cuenta que la de la factura.
     account_id = fields.Many2one(
         comodel_name='account.account',
         string='Cuenta',
-        index=True, store=True,
+        index=True, store=True, readonly=True,
+        compute='_compute_account_id',
     )
 
-    @api.onchange('move_line_id')
-    def onchange_invoice_account(self):
+    @api.depends('move_line_id')
+    def _compute_account_id(self):
         for record in self:
             if record.move_line_id:
-                record.account_id = record.move_line_id.account_id.id
-            else:
+                record.account_id = record.move_line_id.account_id
+            elif not record.account_id:
                 record.account_id = False
+
+    def onchange_invoice_account(self):
+        # Compatibilidad: la cuenta ahora se calcula desde el documento.
+        self._compute_account_id()
 
     invoice_name = fields.Text(
         string='N.º de comprobante',

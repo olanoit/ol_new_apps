@@ -261,6 +261,24 @@ class L10nPeLetterLine(models.Model):
             and l.currency_id.compare_amounts(sign * l.amount_residual_currency, 0.0) > 0)
         return lines.sorted('id')[-1:]
 
+    @api.constrains('nro_letter', 'partner_id', 'journal_id')
+    def _check_unique_letter_number(self):
+        """Un número de letra identifica el título valor: no se repite para el
+        mismo socio y diario (salvo en canjes cancelados)."""
+        for line in self.filtered('nro_letter'):
+            duplicate = self.search([
+                ('id', '!=', line.id),
+                ('nro_letter', '=', line.nro_letter),
+                ('partner_id', '=', line.partner_id.id),
+                ('journal_id', '=', line.journal_id.id),
+                ('letter_id.state', '!=', 'cancel'),
+            ], limit=1)
+            if duplicate:
+                raise ValidationError(self.env._(
+                    'La letra %(number)s ya existe para %(partner)s en el canje %(letter)s.',
+                    number=line.nro_letter, partner=line.partner_id.display_name,
+                    letter=duplicate.letter_id.name))
+
     def _l10n_pe_bank_operation_allowed(self, operation):
         self.ensure_one()
         if self.move_invoice_type != 'out_invoice' or self.letter_type not in ('billing', 'discount'):
