@@ -214,9 +214,13 @@ class L10nPeDetractionTxtWizard(models.TransientModel):
                 included |= move
 
         if not included:
+            # El error deshace el asistente: el detalle de exclusiones no
+            # llegaría a la pantalla, así que va en el propio mensaje.
             raise UserError(_(
                 'Ningún comprobante reúne las condiciones para el depósito '
-                'masivo. Revise el detalle de exclusiones.'))
+                'masivo:\n%s',
+                '\n'.join('- %s: %s' % (move.display_name, reason)
+                          for move, reason in excluded)))
 
         details = [self._detail_line(move) for move in included]
         total = sum(included.mapped('l10n_pe_detraction_amount'))

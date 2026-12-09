@@ -636,6 +636,10 @@ faq:
       marcarlas y pulsar Aplicar marcadas.
 
 novedades:
+  - version: '20261209.1'
+    fecha: 09/12/2026
+    cambios:
+      - "Depósito masivo: si ningún comprobante puede incluirse, el mensaje lista cada uno con su motivo (antes pedía revisar un detalle que no llegaba a mostrarse)."
   - version: '20261208.2'
     fecha: 08/12/2026
     cambios:
