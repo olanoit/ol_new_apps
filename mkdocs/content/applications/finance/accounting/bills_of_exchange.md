@@ -71,8 +71,9 @@ flowchart TD
 
 1. Vaya a **Perú ‣ Clientes ‣ Letras por cobrar ‣ Canje de letras** y haga clic
    en **Nuevo**. Elija el socio, el diario de letras y la fecha.
-2. En **Facturas**, agregue las facturas pendientes y haga clic en
-   **Confirmar**: el canje pasa a **Comprobado**.
+2. En **Facturas**, haga clic en **Agregar una línea**, elija primero el
+   **Tipo de documento** (por ejemplo, **(01) Factura**) y luego la factura
+   pendiente. Haga clic en **Confirmar**: el canje pasa a **Comprobado**.
 3. En **Letras**, haga clic en **Crear letras** e indique la cantidad, el primer
    vencimiento y los días entre letras: el sistema reparte importes y
    vencimientos.
@@ -85,7 +86,7 @@ Para proveedores, el canje es CLP, con letras por pagar (cuenta 423).
 
 ### Ejemplo
 
-DEMO LETRA Cliente SAC compra mercadería por S/ 3 000,00 + IGV = S/ 3 540,00 y
+Un cliente compra mercadería por S/ 3 000,00 + IGV = S/ 3 540,00 y
 acepta canjearla por **3 letras de S/ 1 180,00** a 30, 60 y 90 días.
 
 Factura de venta:
@@ -114,7 +115,9 @@ diferencia iría a la cuenta de redondeo.
     - Se permite el canje parcial: baje el importe de la factura o use **Pago
       parcial**.
     - La fecha del canje no puede ser futura.
-    - En dólares, el canje usa las cuentas configuradas por moneda y el
+    - La moneda del canje es la del diario de letras. Para canjear facturas en
+      dólares, use un diario de letras en US$ y configure sus filas de
+      **Cuentas de letras** en dólares; el canje usa el
       [tipo de cambio](../fiscal_localizations/peru/exchange_rates.md) de la
       localización.
 
@@ -158,22 +161,37 @@ banco cobra, haga clic en **Cobro del banco**.
 
 ## Protestar y refinanciar
 
-La letra 3 se descuenta y se liquida como la letra 1, pero el cliente no paga y
-el banco carga la letra. Haga clic en **Protesto**:
+Si la letra descontada no se paga, el banco la carga en la cuenta. Haga clic en
+**Protesto**, elija el banco, la letra y los gastos del protesto (S/ 12,00 en
+el ejemplo):
 
 | Cuenta | Descripción | Debe | Haber |
 |---|---|---|---|
+| 1232000 | Letras en cartera (vuelve a cobrarse al cliente) | 1 180,00 | |
+| 1234000 | Letras en descuento | | 1 180,00 |
 | 4511000 | Obligación con el banco | 1 180,00 | |
 | 1041000 | Banco (cargo por la letra protestada) | | 1 180,00 |
-| **Totales** | | **1 180,00** | **1 180,00** |
+| 6391000 | Gastos bancarios del protesto | 12,00 | |
+| 1041000 | Banco (gastos) | | 12,00 |
+| **Totales** | | **2 372,00** | **2 372,00** |
 
 La letra queda **Protestada** y vuelve a estar pendiente a cargo del cliente.
+La cuenta de letras protestadas es la configurada en **Cuentas de letras**; sin
+ella, se usa la de cartera.
 Si el protesto se registra fuera del plazo legal, el canje lo anota: revíselo
 con el área legal.
 
 Para refinanciar, haga clic en **Refinanciar** en el canje, o use **Acciones ‣
-Refinanciación masiva**: el saldo pasa a un canje nuevo con letras nuevas y
-otras fechas, sin perder el rastro de las de origen.
+Refinanciación masiva**. El canje nuevo trae solo lo que se debe: las letras
+protestadas (desde el apunte del protesto) y las que siguen en cartera; las
+cobradas no entran. Confirme, cree las letras nuevas con otras fechas y
+**Canjear**: el asiento cierra los saldos de origen sin perder su rastro.
+
+!!! note "Nota"
+    Los cobros, liquidaciones y protestos usan el diario del banco y quedan en
+    sus cuentas de recibos o pagos pendientes (1041003 / 1041004 en el plan
+    peruano) hasta conciliarlos con el extracto, como cualquier pago de
+    Odoo.
 
 ### Canje masivo
 
