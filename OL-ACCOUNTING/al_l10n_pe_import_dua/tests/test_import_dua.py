@@ -94,6 +94,9 @@ class TestImportDua(TransactionCase):
         self.assertEqual((perception.kind, perception.document_kind, perception.state),
                          ('import', 'dua', 'posted'))
         self.assertAlmostEqual(perception.amount, 441.11)
+        # El nombre es el número de la DAM, sin repetir el código de aduana.
+        self.assertEqual(perception.name, '118-2026-10-012345')
+        self.assertEqual(perception.l10n_pe_series, '118')
         # Volver a publicar (p. ej. tras pasar a borrador) no la duplica.
         dua.button_draft()
         dua.action_post()
