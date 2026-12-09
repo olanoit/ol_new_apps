@@ -88,6 +88,11 @@ faq:
       métodos de pago, en los asientos de esa caja.
 
 novedades:
+  - version: '20261209.2'
+    fecha: 09/12/2026
+    cambios:
+      - "Botón «Asentar pagos» en el aviso: rehace con asiento los pagos de la caja una vez configurada la cuenta de pagos pendientes."
+      - "La cuenta y el responsable del faltante no se pueden crear desde el cierre."
   - version: '20261209.1'
     fecha: 09/12/2026
     cambios:

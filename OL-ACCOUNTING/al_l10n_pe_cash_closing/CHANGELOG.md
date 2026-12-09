@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_cash_closing.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.2 — 09/12/2026
+
+- Botón «Asentar pagos» en el aviso: rehace con asiento los pagos de la caja una vez configurada la cuenta de pagos pendientes.
+- La cuenta y el responsable del faltante no se pueden crear desde el cierre.
+
 ## 20261209.1 — 09/12/2026
 
 - Avisa y no deja cerrar con pagos de la caja sin asiento (método de pago sin cuenta de pagos pendientes).

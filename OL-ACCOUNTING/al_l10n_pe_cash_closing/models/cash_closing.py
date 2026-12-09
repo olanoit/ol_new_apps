@@ -242,6 +242,26 @@ class L10nPeCashClosing(models.Model):
             ('journal_id', '=', self.journal_id.id), ('date', '<=', self.date),
             ('state', 'not in', ('draft', 'canceled', 'rejected')), ('move_id', '=', False)])
 
+    def action_book_unbooked_payments(self):
+        """Rehace los pagos sin asiento una vez que su método de pago tiene
+        cuenta de pagos pendientes: el pago guardó la cuenta vacía al crearse."""
+        self.ensure_one()
+        payments = self._l10n_pe_unbooked_payments()
+        without_account = payments.filtered(lambda p: not p.payment_method_line_id.payment_account_id)
+        if without_account:
+            raise UserError(_(
+                'El método de pago de %(payments)s sigue sin cuenta de pagos pendientes: indíquela en '
+                'el diario %(journal)s (pestañas Pagos entrantes y Pagos salientes).',
+                payments=', '.join(without_account.mapped('display_name')),
+                journal=self.journal_id.display_name))
+        for payment in payments:
+            payment.action_draft()
+            payment.outstanding_account_id = payment.payment_method_line_id.payment_account_id
+            payment.action_post()
+        self.invalidate_recordset(['unbooked_payment_ids'])
+        self.action_refresh()
+        return True
+
     def _l10n_pe_difference_move_vals(self):
         self.ensure_one()
         journal = self.journal_id
@@ -289,7 +309,7 @@ class L10nPeCashClosing(models.Model):
                     'Los pagos %(payments)s de la caja no tienen asiento y no suman al saldo según '
                     'libros: su método de pago no tiene cuenta de pagos pendientes. Indique la cuenta '
                     'de la caja como cuenta de pagos pendientes en los métodos de pago del diario '
-                    '%(journal)s y vuelva a confirmar esos pagos.',
+                    '%(journal)s y pulse «Asentar pagos».',
                     payments=', '.join(unbooked.mapped('display_name')),
                     journal=closing.journal_id.display_name))
             closing.action_refresh()

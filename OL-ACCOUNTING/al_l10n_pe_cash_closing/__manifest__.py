@@ -20,7 +20,7 @@ Cierre de caja y arqueo
     'website': 'https://www.altabpo.com',
     'category': 'OL-ACCOUNTING/Apps',
     'icon': '/al_l10n_pe_cash_closing/static/description/icon.png',
-    'version': '20261209.1',
+    'version': '20261209.2',
     'license': 'OPL-1',
     'countries': ['pe'],
     'depends': ['al_account_base', 'al_account_payments', 'al_report_base'],

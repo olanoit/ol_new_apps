@@ -172,6 +172,17 @@ class TestCashClosing(TransactionCase):
         self._count(closing, 200.0)
         with self.assertRaisesRegex(UserError, 'no tienen asiento'):
             closing.action_close()
+        with self.assertRaisesRegex(UserError, 'sigue sin cuenta'):
+            closing.action_book_unbooked_payments()
+        (self.other_cash.inbound_payment_method_line_ids
+         | self.other_cash.outbound_payment_method_line_ids).payment_account_id = \
+            self.other_cash.default_account_id
+        closing.action_book_unbooked_payments()
+        self.assertTrue(payment.move_id)
+        self.assertFalse(closing.unbooked_payment_ids)
+        self.assertAlmostEqual(closing.balance_book, 200.0)
+        closing.action_close()
+        self.assertEqual(closing.state, 'closed')
 
     def test_denominations_on_journal_onchange(self):
         with Form(self.env['l10n_pe.cash.closing']) as form:
