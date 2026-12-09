@@ -15,7 +15,23 @@ class L10nPeLetterRefinanceWizard(models.TransientModel):
     refinance_date = fields.Date(
         string='Fecha de refinanciación',
         required=True,
+        default=fields.Date.context_today,
     )
+    bank_warning = fields.Text(
+        string='Letras en el banco', compute='_compute_bank_warning')
+
+    @api.depends('letter_id')
+    def _compute_bank_warning(self):
+        """Letras que siguen en el banco (cobranza libre o descuento sin
+        protestar): su saldo lo tiene el banco y refinanciarlas lo duplica."""
+        for wizard in self:
+            sent_moves = wizard.letter_id.canje_move_id | wizard.letter_id.canje_move_ids
+            at_bank = wizard.letter_id.letter_line_ids.filtered(
+                lambda line: line.letter_type in ('billing', 'discount')
+                and line._l10n_pe_open_line().move_id in sent_moves)
+            wizard.bank_warning = self.env._(
+                'Las letras %s siguen en el banco: registre su cobro o su protesto '
+                'antes de refinanciarlas.', ', '.join(at_bank.mapped('nro_letter'))) if at_bank else False
 
     def action_create_refinance(self):
         # El asistente toma el canje del ``active_id``: abierto desde otro

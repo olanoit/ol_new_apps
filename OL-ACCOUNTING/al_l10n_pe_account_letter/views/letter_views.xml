@@ -204,7 +204,8 @@
                                 <field name="journal_id" domain="[('id','in', domain_letter_ids)]"
                                        options="{'no_create': True, 'no_open': True , 'no_create_edit': True}"
                                        readonly="state != 'draft'"/>
-                                <field name="exchange_rate"/>
+                                <field name="exchange_rate" readonly="state != 'draft'"
+                                       invisible="currency_id == company_currency_id"/>
                                 <field name="refinance_id" invisible="is_refinance_parent != True"
                                        readonly="1"/>
                                 <field name="inverse_id"
@@ -242,7 +243,7 @@
                                        readonly="state in ('redeemed','banked')">
                                     <list editable="bottom">
                                         <field name="domain_move_line_id" column_invisible="1"/>
-                                        <field name="document_type_id"/>
+                                        <field name="document_type_id" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
                                         <field name="date_em"/>
                                         <field name="move_line_id"
                                                options="{'no_create': True, 'no_open': True , 'no_create_edit': True}"
@@ -251,7 +252,7 @@
                                         <field name="move_id" optional="hide"/>
                                         <field name="move_invoice_type" column_invisible="1"/>
                                         <field name="invoice_name"/>
-                                        <field name="account_id"/>
+                                        <field name="account_id" force_save="1"/>
                                         <field name="currency_id"/>
                                         <field name="balance"/>
                                         <field name="amount_currency"/>
@@ -290,7 +291,7 @@
                                        create="state not in ('redeemed','banked')"
                                        delete="state not in ('redeemed','banked')">
                                     <list editable="bottom">
-                                        <field name="letter_user_id"/>
+                                        <field name="letter_user_id" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
                                         <field name="nro_letter"/>
                                         <field name="currency_id"/>
                                         <field name="company_currency_id" column_invisible="1"/>

@@ -118,11 +118,8 @@ class L10nPeLetterMassive(models.Model):
     @api.depends('letter_invoices_ids.invoice_name')
     def _compute_related_invoice_names(self):
         for record in self:
-            if record.letter_invoices_ids:
-                invoice_names = record.letter_invoices_ids.mapped('invoice_name')
-                record.related_invoice_names = '-'.join(invoice_names)
-            else:
-                record.related_invoice_names = False
+            invoice_names = [name for name in record.letter_invoices_ids.mapped('invoice_name') if name]
+            record.related_invoice_names = '-'.join(invoice_names) or False
 
     def action_open_related_massive_invoices(self):
         self.ensure_one()

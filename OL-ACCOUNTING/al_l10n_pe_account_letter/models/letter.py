@@ -612,6 +612,13 @@ class L10nPeLetter(models.Model):
                     diff=currency.round(self.rest_amount_currency), currency=currency.name))
         if any(not letter.nro_letter for letter in self.letter_line_ids):
             raise UserError('Se necesita ingresar el número de letra de referencia.')
+        early = self.letter_line_ids.filtered(
+            lambda line: self.invoice_date and line.expiration_date
+            and line.expiration_date <= self.invoice_date)
+        if early:
+            raise UserError(self.env._(
+                'El vencimiento de la letra %(number)s debe ser posterior a la fecha del canje (%(date)s).',
+                number=early[0].nro_letter, date=self.invoice_date))
         if self.is_refinance_children:
             # El estado cambia después de validar y contabilizar.
             self.action_redeemed_refinance()
@@ -1385,6 +1392,10 @@ class L10nPeLetter(models.Model):
         if letter_record.is_refinance_parent and letter_record.refinance_id:
             raise UserError(self.env._(
                 'El canje %s ya tiene un refinanciamiento relacionado.', letter_record.name))
+        protest_date = max(filter(None, letter_record.letter_line_ids.mapped('protest_date')), default=False)
+        if protest_date and refinance_date and refinance_date < protest_date:
+            raise UserError(self.env._(
+                'La refinanciación no puede ser anterior al protesto (%s).', protest_date))
         total_adeudado, duplicated_invoice_lines = letter_record._prepare_refinance_invoice_lines()
         letter_values = {
             'partner_id': letter_record.partner_id.id,

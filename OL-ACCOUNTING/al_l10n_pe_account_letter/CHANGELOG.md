@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_account_letter.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.3 — 09/12/2026
+
+- Los campos de selección del canje ya no permiten crear registros (tipo de documento, vendedor, diario del banco) y el tipo de documento ofrece solo los que se canjean.
+- La cuenta de la línea de factura sale del documento y no se edita; el tipo de cambio solo se edita en borrador y se oculta en soles.
+- Controles nuevos: número de letra único por socio y diario, vencimiento posterior al canje, refinanciación no anterior al protesto y aviso de letras que siguen en el banco.
+
 ## 20261209.2 — 09/12/2026
 
 - Refinanciar trae solo lo que se debe: las letras cobradas ya no vuelven con su importe original y la protestada entra por el apunte que reabrió el protesto.

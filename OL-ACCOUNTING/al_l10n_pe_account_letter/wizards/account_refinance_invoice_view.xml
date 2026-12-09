@@ -7,6 +7,9 @@
             <field name="arch" type="xml">
                 <form>
                     <sheet>
+                        <div class="alert alert-warning" role="alert" invisible="not bank_warning">
+                            <field name="bank_warning" nolabel="1" readonly="1"/>
+                        </div>
                         <group>
                             <field name="letter_id" readonly="1"/>
                             <field name="refinance_date"/>

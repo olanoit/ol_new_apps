@@ -21,7 +21,7 @@
                         <field name="letter_id" readonly="1"/>
                         <field name="operation" readonly="1"/>
                         <field name="date"/>
-                        <field name="bank_journal_id" options="{'no_create': True}"/>
+                        <field name="bank_journal_id" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
                     </group>
                     <group>
                         <field name="nominal_amount"/>
@@ -33,7 +33,7 @@
                         <field name="available_line_ids" invisible="1"/>
                     </group>
                 </group>
-                <field name="letter_line_ids" options="{'no_create': True}">
+                <field name="letter_line_ids" options="{'no_create': True, 'no_create_edit': True}">
                     <list>
                         <field name="nro_letter"/>
                         <field name="letter_type"/>
