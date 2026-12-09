@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_account_letter.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.2 — 09/12/2026
+
+- Refinanciar trae solo lo que se debe: las letras cobradas ya no vuelven con su importe original y la protestada entra por el apunte que reabrió el protesto.
+- Guardar un canje con una línea todavía sin factura ya no da error.
+
 ## 20261209.1 — 09/12/2026
 
 - La compañía que carga el plan peruano después de instalar el módulo recibe las cuentas de letras (4511, 6734, 6391); la actualización llena las que estaban vacías.

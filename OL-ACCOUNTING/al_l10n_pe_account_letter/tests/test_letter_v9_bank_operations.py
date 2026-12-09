@@ -191,6 +191,59 @@ class TestLetterV9BankOperations(TestLetterBankFlow):
         self.assertEqual(residual.account_id, account)
 
 
+    def test_refinancia_solo_lo_que_se_debe(self):
+        """Refinanciar tras un protesto: la letra cobrada no vuelve y la
+        protestada entra por el apunte que reabrió el protesto."""
+        letter = self._sent('discount')
+        self._apply(letter, 'settle_discount', interest_amount=30.0, when=date(2026, 8, 21))
+        first, second = letter.letter_line_ids
+        self._apply(letter, 'protest', lines=first, when=date(2026, 8, 25))
+        self._apply(letter, 'collected', lines=second)
+        self.assertEqual(second.payment_state, 'paid')
+        protested = first._l10n_pe_open_line()
+        self.assertEqual(protested.move_id, first.protest_move_id)
+
+        child = self.env['l10n_pe.letter'].create_refinance(letter, date(2026, 9, 1))
+        self.assertEqual(len(child.invoice_line_ids), 1, 'la letra cobrada no se refinancia')
+        self.assertEqual(child.invoice_line_ids.move_line_id, protested)
+        self.assertEqual(child.invoice_line_ids.imp_div, 500.0)
+        self.assertEqual(child.rest_amount_adeudado, 500.0)
+        # Si el usuario borra la línea y la vuelve a agregar, el apunte del
+        # protesto aparece entre los elegibles.
+        doc_99 = child.invoice_line_ids.document_type_id
+        child.invoice_line_ids.unlink()
+        protested.l10n_pe_letter_invoice_line_id = False
+        child.invoice_line_ids = [(0, 0, {'document_type_id': doc_99.id})]
+        self.assertIn(protested, child.invoice_line_ids.domain_move_line_id)
+
+    def test_borrador_con_linea_sin_factura_se_guarda(self):
+        """Guardar un canje con una línea a medio llenar no debe fallar."""
+        invoice = self._invoice(500.0)
+        term_line = invoice.line_ids.filtered(lambda l: l.display_type == 'payment_term')
+        letter = self.env['l10n_pe.letter'].create({
+            'partner_id': self.partner.id, 'type': 'out_invoice',
+            'journal_id': self.letter_journal.id,
+            'invoice_line_ids': [
+                (0, 0, {'document_type_id': self.doc_type.id}),
+                (0, 0, {'document_type_id': self.doc_type.id, 'move_line_id': term_line.id,
+                        'account_id': term_line.account_id.id, 'imp_div': 500.0}),
+            ],
+        })
+        letter.flush_recordset()
+        self.assertEqual(letter.related_invoice_names, term_line.name or False)
+
+    def test_envio_sin_cuenta_configurada_avisa(self):
+        """Sin la fila de cuenta de cobranza libre, el envío al banco se detiene."""
+        letter = self._redeemed_letter(letters=1, amount=500.0)
+        self.env['l10n_pe.letter.account.config'].search([
+            ('company_id', '=', self.company.id), ('letter_type', '=', 'billing'),
+            ('currency_id', '=', letter.currency_id.id)]).unlink()
+        wizard = self.env['l10n_pe.letter.canje.wizard'].create({
+            'letter_id': letter.id, 'date_canje': date(2026, 8, 20), 'letter_type': 'billing',
+            'canje_type': 'all', 'bank_id': self.bank.id, 'code': 'SIN-CUENTA'})
+        with self.assertRaisesRegex(UserError, 'No se ha configurado la cuenta'):
+            wizard.action_canje()
+
 # Los tests heredados ya corren en su propia clase.
 for _name in dir(TestLetterBankFlow):
     if _name.startswith('test_') and _name not in TestLetterV9BankOperations.__dict__:

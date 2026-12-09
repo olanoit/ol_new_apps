@@ -95,12 +95,14 @@ class L10nPeLetterInvoiceLine(models.Model):
 
             elif code == '99':
                 origin_letters = record.letter_id._get_refinance_origins() if record.letter_id else self.env['l10n_pe.letter']
-                account_moves = origin_letters.mapped('account_id')
-                if account_moves:
+                # Apuntes abiertos de las letras de origen: el de cartera o el
+                # que reabrió el protesto, no solo los del asiento del canje.
+                open_lines = self.env['account.move.line'].concat(*(
+                    letter_line._l10n_pe_open_line() for letter_line in origin_letters.letter_line_ids))
+                if open_lines:
                     domain += [
-                        ('move_id', 'in', account_moves.ids),
+                        ('id', 'in', open_lines.ids),
                         ('move_type', '=', 'entry'),
-                        ('display_type', '=', False),
                         ('l10n_pe_letter_invoice_line_id', '=', False),
                     ]
                 else:

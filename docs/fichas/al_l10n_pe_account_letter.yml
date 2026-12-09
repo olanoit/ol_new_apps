@@ -630,6 +630,11 @@ faq:
       debe ser igual o posterior a la fecha de canje.
 
 novedades:
+  - version: '20261209.2'
+    fecha: 09/12/2026
+    cambios:
+      - "Refinanciar trae solo lo que se debe: las letras cobradas ya no vuelven con su importe original y la protestada entra por el apunte que reabrió el protesto."
+      - "Guardar un canje con una línea todavía sin factura ya no da error."
   - version: '20261209.1'
     fecha: 09/12/2026
     cambios:
