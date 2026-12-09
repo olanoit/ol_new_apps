@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_account_letter.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.7 — 09/12/2026
+
+- «Enviar al banco» y las operaciones con el banco ofrecen solo las cuentas bancarias en la moneda de las letras; el asistente se titula «Enviar al banco».
+
 ## 20261209.6 — 09/12/2026
 
 - Corrige «Agregar documentos»: al marcar un documento y hacer clic en «Agregar» pedía el apunte.

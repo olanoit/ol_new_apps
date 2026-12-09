@@ -170,6 +170,17 @@ class TestLetterUx(TestLetterV9BankOperations):
         self.assertEqual(self.env['l10n_pe.letter.invoice.line']._fields['imp_div'].string,
                          'Importe a canjear')
 
+    def test_cuentas_bancarias_en_la_moneda_de_las_letras(self):
+        letter = self._redeemed_letter()
+        other = self.env['res.currency'].with_context(active_test=False).search(
+            [('id', '!=', letter.currency_id.id), ('name', 'in', ('EUR', 'PEN'))], limit=1)
+        other.active = True
+        other_journal = self.env['account.journal'].create({
+            'name': 'Banco en otra moneda', 'code': 'BOTR', 'type': 'bank', 'currency_id': other.id})
+        journals = letter._l10n_pe_bank_journals()
+        self.assertNotIn(other_journal, journals)
+        self.assertTrue(journals)
+
 
 # Los tests heredados ya corren en su propia clase.
 for _name in dir(TestLetterV9BankOperations):

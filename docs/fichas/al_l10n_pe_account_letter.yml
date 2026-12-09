@@ -630,6 +630,10 @@ faq:
       debe ser igual o posterior a la fecha de canje.
 
 novedades:
+  - version: '20261209.7'
+    fecha: 09/12/2026
+    cambios:
+      - "«Enviar al banco» y las operaciones con el banco ofrecen solo las cuentas bancarias en la moneda de las letras; el asistente se titula «Enviar al banco»."
   - version: '20261209.6'
     fecha: 09/12/2026
     cambios:

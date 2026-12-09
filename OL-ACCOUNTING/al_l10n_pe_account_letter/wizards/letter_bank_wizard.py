@@ -46,9 +46,17 @@ class L10nPeLetterBankWizard(models.TransientModel):
     date = fields.Date(string='Fecha', required=True, default=fields.Date.context_today)
     bank_journal_id = fields.Many2one(
         'account.journal', string='Banco',
-        domain="[('type', '=', 'bank'), ('company_id', '=', company_id)]",
+        domain="[('id', 'in', allowed_bank_journal_ids)]",
         check_company=True)
+    allowed_bank_journal_ids = fields.Many2many(
+        'account.journal', compute='_compute_allowed_bank_journal_ids')
     company_id = fields.Many2one(related='letter_id.company_id')
+
+    @api.depends('letter_id')
+    def _compute_allowed_bank_journal_ids(self):
+        for wizard in self:
+            wizard.allowed_bank_journal_ids = wizard.letter_id._l10n_pe_bank_journals() \
+                if wizard.letter_id else False
     currency_id = fields.Many2one(related='letter_id.currency_id')
     nominal_amount = fields.Monetary(
         string='Valor nominal', compute='_compute_nominal_amount', currency_field='currency_id')
@@ -74,12 +82,7 @@ class L10nPeLetterBankWizard(models.TransientModel):
                 res['letter_line_ids'] = [(6, 0, lines.ids)]
             banks = lines.bank_id
             if 'bank_journal_id' in fields_list and len(banks) == 1:
-                journal = self.env['account.journal'].search([
-                    ('type', '=', 'bank'), ('company_id', '=', letter.company_id.id),
-                    ('bank_id', '=', banks.id),
-                    ('currency_id', 'in', (False, letter.currency_id.id)
-                     if letter.currency_id == letter.company_id.currency_id else (letter.currency_id.id,)),
-                ])
+                journal = letter._l10n_pe_bank_journals(banks)
                 if len(journal) == 1:
                     res['bank_journal_id'] = journal.id
         return res

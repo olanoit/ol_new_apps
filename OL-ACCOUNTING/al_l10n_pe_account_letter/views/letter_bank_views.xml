@@ -21,6 +21,7 @@
                         <field name="letter_id" readonly="1"/>
                         <field name="operation" readonly="1"/>
                         <field name="date"/>
+                        <field name="allowed_bank_journal_ids" invisible="1"/>
                         <field name="bank_journal_id" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
                     </group>
                     <group>

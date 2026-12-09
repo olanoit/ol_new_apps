@@ -47,9 +47,16 @@ class L10nPeLetterCanjeWizard(models.TransientModel):
 
     bank_journal_id = fields.Many2one(
         'account.journal', string='Cuenta bancaria',
-        domain="[('type', '=', 'bank'), ('company_id', '=', company_id)]",
-        help='Cuenta de la compañía en el banco que recibe las letras.')
+        domain="[('id', 'in', allowed_bank_journal_ids)]",
+        help='Cuenta de la compañía en el banco que recibe las letras, en la moneda de las letras.')
+    allowed_bank_journal_ids = fields.Many2many(
+        'account.journal', compute='_compute_allowed_bank_journal_ids')
     company_id = fields.Many2one(related='letter_id.company_id')
+
+    @api.depends('letter_id')
+    def _compute_allowed_bank_journal_ids(self):
+        for wizard in self:
+            wizard.allowed_bank_journal_ids = wizard.letter_id._l10n_pe_bank_journals()
     bank_id = fields.Many2one(
         'res.bank',
         string='Banco',
@@ -153,6 +160,17 @@ class L10nPeLetter(models.Model):
         tracking=True,
         default=fields.Date.context_today,
     )
+
+    def _l10n_pe_bank_journals(self, bank=None):
+        """Cuentas bancarias de la compañía en la moneda de las letras."""
+        self.ensure_one()
+        company_currency = self.company_id.currency_id
+        currency = self.currency_id or company_currency
+        domain = [('type', '=', 'bank'), ('company_id', '=', self.company_id.id)]
+        if bank:
+            domain.append(('bank_id', '=', bank.id))
+        return self.env['account.journal'].search(domain).filtered(
+            lambda journal: (journal.currency_id or company_currency) == currency)
 
     def _l10n_pe_pending_documents(self):
         """Documentos del socio que se pueden agregar al canje: los mismos que
@@ -855,7 +873,7 @@ class L10nPeLetter(models.Model):
         if self.canje_move_ids:
             canje_type = 'one'
         return {
-            'name': 'Canje',
+            'name': self.env._('Enviar al banco'),
             'view_mode': 'form',
             'res_model': 'l10n_pe.letter.canje.wizard',
             'type': 'ir.actions.act_window',
