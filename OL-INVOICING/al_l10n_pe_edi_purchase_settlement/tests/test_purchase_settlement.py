@@ -377,6 +377,7 @@ class TestPurchaseSettlement(TransactionCase):
     def test_reversal_flow(self):
         move = self._sent()
         number = move.name
+        self.assertFalse(move.show_reset_to_draft_button, 'aceptada: se revierte, no vuelve a borrador')
         with self.assertRaisesRegex(UserError, 'motivo'):
             move.action_l10n_pe_lce_reverse()
         move.l10n_pe_lce_reversal_reason = 'Error en la cantidad'
@@ -399,6 +400,10 @@ class TestPurchaseSettlement(TransactionCase):
         self.assertEqual(move.l10n_pe_lce_status, 'reversed')
         self.assertEqual(move.state, 'cancel')
         self.assertEqual(move.name, number, 'la liquidación revertida conserva su número')
+        self.assertFalse(move.show_reset_to_draft_button, 'revertida y anulada: no vuelve a borrador')
+        move.button_draft()
+        with self.assertRaisesRegex(UserError, 'no se puede volver a usar'):
+            move.action_post()
 
     def test_rejected_reversal_keeps_the_settlement(self):
         move = self._sent()

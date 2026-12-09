@@ -405,6 +405,10 @@ class AccountMove(models.Model):
     def _post(self, soft=True):
         settlements = self.filtered(lambda m: m.l10n_pe_lce_required and m.state == 'draft')
         for move in settlements:
+            if move.l10n_pe_lce_status == 'reversed':
+                raise UserError(self.env._(
+                    'La liquidación de compra %s fue revertida en SUNAT: su número no se '
+                    'puede volver a usar. Emita una liquidación nueva.', move.display_name))
             move._l10n_pe_lce_sync_taxes()
             move._l10n_pe_lce_check()
         posted = super()._post(soft)
@@ -416,8 +420,20 @@ class AccountMove(models.Model):
             to_send.action_l10n_pe_lce_send()
         return posted
 
+    @api.depends('l10n_pe_lce_status')
+    def _compute_show_reset_to_draft_button(self):
+        super()._compute_show_reset_to_draft_button()
+        for move in self:
+            if move.l10n_pe_lce_status in ('sent', 'reversing') or (
+                    move.l10n_pe_lce_status == 'reversed' and move.state == 'cancel'):
+                move.show_reset_to_draft_button = False
+
     def button_draft(self):
-        """Una liquidación aceptada por SUNAT no vuelve a borrador: se revierte."""
+        """Una liquidación aceptada por SUNAT no vuelve a borrador: se revierte.
+
+        La revertida sí, para anular un asiento que tenía pagos conciliados, pero no
+        se vuelve a publicar (ver `_post`).
+        """
         for move in self:
             if move.l10n_pe_lce_status in ('sent', 'reversing'):
                 raise UserError(self.env._(
