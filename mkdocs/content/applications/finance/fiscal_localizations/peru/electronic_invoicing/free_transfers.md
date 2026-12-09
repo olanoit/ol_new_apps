@@ -84,7 +84,7 @@ carga S/ 18 al gasto y abona S/ 18 a la 40111.
 |---|---|
 | Factura con ítems pagados y gratuitos | Se cobra lo pagado; el XML informa aparte el total gratuito (con [Anticipos y descuentos](down_payments_discounts.md)) |
 | Afectación 37 | Odoo 19 no la trataba como gratuita y SUNAT rechazaba el ítem (3234); el módulo la incluye |
-| Nota de crédito de una factura gratuita | Copia los impuestos y la leyenda de la original |
+| Nota de crédito de una factura gratuita | Copia los impuestos y la leyenda de la original. El XML de la nota no lleva leyendas: Odoo solo las emite en facturas y SUNAT la acepta así |
 | Boletas del TPV | No cubiertas: se emiten desde el backend |
 
 !!! info "Ver también"

@@ -346,6 +346,19 @@ Detalle: [Aprobación de órdenes de venta](../applications/sales/sales/sale_app
 
 Detalle: [Checkout peruano](../applications/sales/ecommerce/peruvian_checkout.md)
 
+### 2.10 Operaciones gratuitas (`al_l10n_pe_edi_free`)
+
+**Antes:** 2.1; columna **Motivo de afectación EDI** visible en las líneas.
+
+| N.º | Caso | Cómo | Resultado esperado |
+|---|---|---|---|
+| 2.10.1 | Retiro gravado | Factura con un bien a su precio normal; **Transferencia gratuita** ‣ **De acuerdo**; confirme y **Procesar ahora** | Línea con **18% Free Group** y afectación 11; total 0; leyenda 1002, precio con código 02 y forma de pago **Contado**; el IGV se carga a la 6411 y se abona a la 40111 |
+| 2.10.2 | Precio 0 (error) | En una línea ponga **0% Gratuito exonerado/inafecto** y deje el precio en 0; confirme | Error «el precio unitario de un ítem gratuito es su valor referencial y no puede ser 0 (2641, 3224)» |
+| 2.10.3 | Bonificación con la compra | Una línea cobrada con IGV y otra con **0% Gratuito exonerado/inafecto** y su valor referencial | Se cobra solo lo gravado; afectación 37; el XML informa aparte el grupo 9996 GRA; leyenda 1002 |
+| 2.10.4 | Nota de crédito | **Nota de crédito** de la factura de 2.10.1 | Copia el impuesto gratuito y queda en 0; SUNAT la acepta (el XML de una nota no lleva leyendas) |
+
+Detalle: [Operaciones gratuitas](../applications/finance/fiscal_localizations/peru/electronic_invoicing/free_transfers.md)
+
 !!! success "Para pasar a la etapa siguiente"
     - Facturas, boletas y notas aceptadas por el operador, con A4 y ticket que coinciden con el XML.
     - Detracción, retención y percepción calculadas y con su comprobante o constancia registrados.
