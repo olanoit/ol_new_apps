@@ -36,7 +36,7 @@
                     <button name="action_new_settlement" type="object" string="Nueva rendición"
                             class="btn-primary" invisible="state != 'open'"/>
                     <button name="action_replenish" type="object" string="Reponer"
-                            invisible="state != 'open' or fund_type != 'petty_cash' or amount_settled == 0"
+                            invisible="state != 'open' or fund_type != 'petty_cash' or amount_balance &gt;= amount"
                             groups="account.group_account_user"/>
                     <button name="action_register_return" type="object" string="Registrar devolución"
                             invisible="state != 'open' or amount_balance &lt;= 0"
