@@ -84,3 +84,35 @@ class TestInvoiceReportV12(AccountTestInvoicingCommon):
             html = self._html(report, move)
             self.assertIn('Monto neto pendiente de pago', html, report)
             self.assertIn('14/04/2026', html, report)
+
+    def test_dues_with_detraction_split(self):
+        """Con la detracción separada en el asiento, la línea de detracción
+        no es una cuota: una sola cuota con el neto, como el XML."""
+        det_type = self.env['l10n_pe.detraction.type'].search(
+            [('code', '=', '022')], limit=1)
+        product = self.env['product.product'].create({
+            'name': 'Servicio afecto', 'type': 'service',
+            'l10n_pe_detraction_type_id': det_type.id})
+        self.company.write({
+            'l10n_pe_detraction_split': True,
+            'l10n_pe_detraction_receivable_account_id': self.env['account.account'].create({
+                'code': '1219001', 'name': 'Detracciones por cobrar',
+                'account_type': 'asset_receivable', 'reconcile': True}).id,
+            'l10n_pe_detraction_payable_account_id': self.env['account.account'].create({
+                'code': '4219001', 'name': 'Detracciones por pagar',
+                'account_type': 'liability_payable', 'reconcile': True}).id,
+        })
+        self.env['res.partner.bank'].create({
+            'partner_id': self.company.partner_id.id,
+            'bank_id': self.env.ref('l10n_pe.peruvian_national_bank').id,
+            'acc_number': '00000000000', 'allow_out_payment': True})
+        move = self._invoice(
+            invoice_payment_term_id=self.term_30.id,
+            invoice_line_ids=[Command.create({
+                'product_id': product.id, 'quantity': 1, 'price_unit': 2000.0,
+                'tax_ids': [Command.set(self.igv.ids)]})])
+        self.assertEqual(len(move.line_ids.filtered(
+            lambda l: l.display_type == 'payment_term')), 2)
+        dues = move.get_data_dues()
+        self.assertEqual([due['amount'] for due in dues], [2077.0])
+        self.assertEqual(move._l10n_pe_report_net_pending(), 2077.0)
