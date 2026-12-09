@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Retención de renta de 4.ª categoría en recibos por honorarios."""
+import ast
 import base64
 from datetime import timedelta
 
@@ -7,8 +8,10 @@ from stdnum.pe import ruc as stdnum_ruc
 
 from odoo import fields
 from odoo.exceptions import ValidationError
-from odoo.tests import tagged
+from odoo.tests import Form, tagged
 from odoo.tests.common import TransactionCase
+
+from odoo.addons.al_account_base.tests.common import use_pe_company
 
 
 def _ruc(body):
@@ -21,6 +24,7 @@ class TestFourthCategory(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        use_pe_company(cls)
         cls.company = cls.env.company
         if cls.company.account_fiscal_country_id.code != 'PE':
             cls.skipTest(cls, 'La compañía de prueba no es peruana')
@@ -63,6 +67,26 @@ class TestFourthCategory(TransactionCase):
         tax_line = move.line_ids.filtered(lambda l: l.tax_line_id.l10n_pe_fourth_category)
         self.assertEqual(tax_line.account_id, self.company._l10n_pe_fourth_category_account())
         self.assertEqual(tax_line.account_id.code[:5], '40172')
+
+    def test_menu_new_receipt_is_document_02(self):
+        """Desde el menú «Recibos por honorarios» el recibo nuevo nace como
+        documento 02 aunque se elija el proveedor."""
+        action = self.env.ref('al_l10n_pe_fourth_category.action_fourth_category_receipts')
+        ctx = dict(ast.literal_eval(action.context), default_journal_id=self.journal.id)
+        with Form(self.env['account.move'].with_context(ctx)) as form:
+            form.partner_id = self.provider
+            self.assertEqual(form.l10n_latam_document_type_id.code, '02')
+            form.l10n_latam_document_number = 'E001-321'
+            form.invoice_date = self.today
+            with form.invoice_line_ids.new() as line:
+                line.name = 'Asesoría'
+                line.price_unit = 2000.0
+                line.tax_ids.clear()
+        move = form.save()
+        self.assertTrue(move.l10n_pe_fourth_category_receipt)
+        self.assertEqual(move.l10n_pe_fourth_category_status, 'withheld')
+        suspension = self.env['l10n_pe.fourth.category.suspension'].new({})
+        self.assertEqual(suspension.display_name, 'Nueva constancia')
 
     def test_not_withheld_up_to_threshold(self):
         move = self._receipt(1500.0)

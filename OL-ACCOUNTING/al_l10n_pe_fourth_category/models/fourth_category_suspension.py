@@ -60,9 +60,11 @@ class FourthCategorySuspension(models.Model):
     @api.depends('partner_id', 'number', 'year')
     def _compute_display_name(self):
         for suspension in self:
-            suspension.display_name = '%s · %s (%s)' % (
-                suspension.partner_id.display_name or '', suspension.number or '',
-                suspension.year or '')
+            parts = [suspension.partner_id.display_name, suspension.number]
+            name = ' · '.join(part for part in parts if part)
+            if name and suspension.year:
+                name = '%s (%s)' % (name, suspension.year)
+            suspension.display_name = name or self.env._('Nueva constancia')
 
     @api.model
     def _l10n_pe_find(self, partner, day, company):
