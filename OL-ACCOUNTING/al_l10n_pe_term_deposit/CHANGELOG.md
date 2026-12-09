@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_term_deposit.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.1 — 09/12/2026
+
+- El banco solo ofrece cuentas en la moneda del depósito y la entidad no se puede crear desde el depósito.
+
 ## 20261205.8 — 05/12/2026
 
 - La apertura, la renovación, el pago de intereses y la cancelación registran el movimiento del banco en su cuenta de pagos o cobros pendientes: se concilia con el extracto y el saldo del banco ya no se duplica.

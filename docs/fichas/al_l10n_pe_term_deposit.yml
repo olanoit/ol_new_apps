@@ -199,6 +199,10 @@ campos:
       - [Afecto al ITF, Por depósito, El de Ajustes, "Desmarcar si la cuenta está exonerada (declaración jurada ante el banco)"]
 
 novedades:
+  - version: '20261209.1'
+    fecha: 09/12/2026
+    cambios:
+      - "El banco solo ofrece cuentas en la moneda del depósito y la entidad no se puede crear desde el depósito."
   - version: '20261205.8'
     fecha: 05/12/2026
     cambios:
