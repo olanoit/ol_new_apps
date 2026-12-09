@@ -85,6 +85,14 @@ class AccountBatchPayment(models.Model):
                 'records': other_currency,
                 'help': self.env._('Los pagos en soles y en dólares van en lotes distintos.'),
             })
+        payment_currency = payments.filtered(lambda p: p.currency_id != self.currency_id)
+        if payment_currency:
+            errors.append({
+                'title': self.env._('Pagos en otra moneda que el lote (%s).', self.currency_id.name),
+                'records': payment_currency,
+                'help': self.env._('Un lote, una moneda: los pagos en dólares van en un lote del '
+                                   'diario en dólares.'),
+            })
         no_document = payments.filtered(lambda p: not (p.partner_id.commercial_partner_id.vat or '').strip())
         if no_document:
             errors.append({

@@ -120,6 +120,19 @@ class TestBatchPayment(TransactionCase):
         errors = batch.check_payments_for_errors()
         self.assertTrue(any('otra moneda' in error['title'] for error in errors))
 
+    def test_payment_in_other_currency(self):
+        payments = self._payments(self.j_bcp, (100.0, 50.0), [self.s1, self.s2])
+        usd = self.env.ref('base.USD')
+        usd.active = True
+        payments[1].action_draft()
+        payments[1].currency_id = usd
+        payments[1].action_post()
+        batch = self._batch(self.j_bcp, payments)
+        errors = batch.check_payments_for_errors()
+        self.assertTrue(any('otra moneda que el lote' in error['title'] for error in errors))
+        with self.assertRaises(RedirectWarning):
+            batch.validate_batch()
+
     def test_journal_without_format(self):
         self.bcp.l10n_pe_batch_format = False
         batch = self._batch(self.j_bcp, self._payments(self.j_bcp, (100.0,), [self.s1]))

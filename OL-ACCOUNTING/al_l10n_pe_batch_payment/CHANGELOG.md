@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_batch_payment.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.1 — 09/12/2026
+
+- El lote no se valida si incluye pagos en otra moneda que la del diario: antes sumaba los dólares como soles en el TXT.
+
 ## 20261205.7 — 05/12/2026
 
 - Al pagar varios proveedores a la vez, el pago de un proveedor cuya primera cuenta no está habilitada se crea con su cuenta habilitada en el banco del diario. Antes Odoo revisaba la primera cuenta y omitía el pago sin avisar.

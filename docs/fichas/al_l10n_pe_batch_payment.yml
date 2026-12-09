@@ -74,6 +74,10 @@ pasos:
     imagen: screenshots/03-diario.png
 
 novedades:
+  - version: '20261209.1'
+    fecha: 09/12/2026
+    cambios:
+      - "El lote no se valida si incluye pagos en otra moneda que la del diario: antes sumaba los dólares como soles en el TXT."
   - version: '20261205.7'
     fecha: 05/12/2026
     cambios:
