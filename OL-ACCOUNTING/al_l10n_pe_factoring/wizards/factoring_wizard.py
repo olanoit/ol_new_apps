@@ -30,7 +30,8 @@ class L10nPeFactoringWizard(models.TransientModel):
     date = fields.Date(string='Fecha', required=True, default=fields.Date.context_today)
     bank_journal_id = fields.Many2one(
         'account.journal', string='Banco', check_company=True,
-        domain="[('type', '=', 'bank')]")
+        domain="[('type', '=', 'bank'), '|', ('currency_id', '=', currency_id), "
+               "'&', ('currency_id', '=', False), ('company_id.currency_id', '=', currency_id)]")
     line_ids = fields.Many2many(
         'l10n_pe.factoring.line', string='Facturas', check_company=True,
         domain="[('id', 'in', available_line_ids)]")

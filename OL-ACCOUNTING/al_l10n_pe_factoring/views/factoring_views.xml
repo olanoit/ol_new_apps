@@ -84,7 +84,7 @@
                     </div>
                     <group>
                         <group string="Operación">
-                            <field name="factor_id" readonly="state != 'draft'" required="state == 'draft'"
+                            <field name="factor_id" readonly="state != 'draft'"
                                    options="{'no_quick_create': True}"/>
                             <field name="contract_id" readonly="state != 'draft'" options="{'no_create': True}"/>
                             <field name="modality" readonly="state != 'draft'" widget="radio"/>
