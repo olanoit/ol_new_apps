@@ -630,6 +630,10 @@ faq:
       debe ser igual o posterior a la fecha de canje.
 
 novedades:
+  - version: '20261209.6'
+    fecha: 09/12/2026
+    cambios:
+      - "Corrige «Agregar documentos»: al marcar un documento y hacer clic en «Agregar» pedía el apunte."
   - version: '20261209.5'
     fecha: 09/12/2026
     cambios:
