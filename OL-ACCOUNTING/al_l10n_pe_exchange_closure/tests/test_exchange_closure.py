@@ -351,9 +351,12 @@ class TestExchangeClosure(TransactionCase):
         unmarked = self.env['account.account'].with_company(self.company).create({
             'name': 'Clientes sin marcar (test)', 'code': 'TCB122',
             'account_type': 'asset_receivable', 'reconcile': True})
+        stock = self.env['account.account'].with_company(self.company).create({
+            'name': 'Existencias (test)', 'code': 'TCB201', 'account_type': 'asset_current'})
         self._entry('2024-01-15', [
             (unmarked, 500.0, 1850.0, None),
-            (self.acc_other, -500.0, -1850.0, None),
+            (stock, 100.0, 370.0, None),
+            (self.acc_other, -600.0, -2220.0, None),
         ])
         closure = self._closure('01', 2024, purchase=3.80, sale=3.82)
         closure.action_compute()

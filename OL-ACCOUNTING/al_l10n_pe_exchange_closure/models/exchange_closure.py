@@ -549,7 +549,7 @@ class L10nPeExchangeClosure(models.Model):
 
     def _l10n_pe_warn_unmarked_accounts(self):
         """Avisa de los saldos en la moneda del cierre que quedan fuera por
-        estar en cuentas de balance sin marcar (p. ej. una 1213 de clientes
+        estar en cuentas por cobrar, por pagar o de bancos sin marcar (p. ej. una 1213 de clientes
         con facturas en dólares): sin el aviso se omitirían en silencio."""
         self.ensure_one()
         domain = [
@@ -558,7 +558,10 @@ class L10nPeExchangeClosure(models.Model):
             ('date', '<=', self.date),
             ('currency_id', '=', self.currency_id.id),
             ('account_id.l10n_pe_exchange_closing', '=', False),
-            ('account_id.l10n_pe_exchange_closing_eligible', '=', True),
+            # Solo las claramente monetarias: existencias, activos o IGV en
+            # cuentas de activo no se revalúan y serían ruido.
+            ('account_id.account_type', 'in', ('asset_receivable', 'liability_payable',
+                                               'asset_cash', 'liability_credit_card')),
         ]
         groups = self.env['account.move.line']._read_group(
             domain, ['account_id'], ['amount_currency:sum'])

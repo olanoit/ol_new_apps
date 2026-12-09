@@ -7,9 +7,9 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_exchange_closure.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
-## 20261209.1 — 09/12/2026
+## 20261209.2 — 09/12/2026
 
-- Al calcular, avisa de los saldos en moneda extranjera que quedan fuera por estar en cuentas de balance sin marcar para el cierre.
+- Al calcular, avisa de los saldos en moneda extranjera que quedan fuera por estar en cuentas por cobrar, por pagar o de bancos sin marcar para el cierre.
 
 ## 20261208.1 — 08/12/2026
 
