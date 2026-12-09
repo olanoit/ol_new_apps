@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_invoice.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.2 — 09/12/2026
+
+- Evita que el envío de facturas falle con «Namespace prefix ext on UBLExtensions is not defined» después de una comunicación de baja: la baja nativa ya no llama a la firma vacía con t-call (QWeb la guardaba sin la declaración).
+
 ## 20261209.1 — 09/12/2026
 
 - Con «Separar detracción en el asiento», el cuadro de cuotas del PDF ya no cuenta la detracción como una cuota ni la descuenta dos veces: muestra las mismas cuotas que el XML.

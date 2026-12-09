@@ -42,7 +42,7 @@ ver ``al_l10n_pe_delivery_guide_report``.
     'category': 'OL-INVOICING/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_l10n_pe_invoice/static/description/icon.png',
-    'version': '20261209.1',
+    'version': '20261209.2',
     'license': 'OPL-1',
     'depends': [
         'account',
@@ -54,6 +54,7 @@ ver ``al_l10n_pe_delivery_guide_report``.
     ],
     'data': [
         'data/paper_format_data.xml',
+        'data/ubl_pe_voided_signature.xml',
         'views/account_move_views.xml',
         'views/res_company_views.xml',
         'views/res_config_settings_views.xml',
