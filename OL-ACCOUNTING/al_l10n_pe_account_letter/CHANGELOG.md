@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_account_letter.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.6 — 09/12/2026
+
+- Corrige «Agregar documentos»: al marcar un documento y hacer clic en «Agregar» pedía el apunte.
+
 ## 20261209.5 — 09/12/2026
 
 - «Agregar documentos» muestra los documentos pendientes con una casilla y «Marcar todos», sin abrir otra ventana ni permitir crear apuntes.

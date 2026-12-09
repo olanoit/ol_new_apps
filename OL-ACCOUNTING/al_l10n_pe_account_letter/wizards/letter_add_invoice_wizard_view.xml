@@ -21,7 +21,7 @@
                         <field name="amount_total" optional="hide"/>
                         <field name="amount_residual" sum="Saldo"/>
                         <field name="currency_id" column_invisible="1"/>
-                        <field name="move_line_id" column_invisible="1"/>
+                        <field name="move_line_id" column_invisible="1" force_save="1"/>
                     </list>
                 </field>
                 <footer>
