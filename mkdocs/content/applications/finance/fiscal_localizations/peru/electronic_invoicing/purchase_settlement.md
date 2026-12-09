@@ -100,7 +100,8 @@ flowchart TD
    inafecto). El módulo añade solo el IGV retenido a las líneas gravadas y la
    retención de renta si la operación pasa de S/ 700.
 3. En **Facturación PE ‣ Liquidación de compra**, revise el **Tipo de operación
-   de la liquidación** (0501 compra interna, 0503 compra de oro), la
+   de la liquidación** (0501 compra interna; 0503 compra de oro, que se
+   propone sola si hay un producto de oro), la
    **Condición del domicilio del vendedor**, el **Lugar de la operación** (se
    propone el domicilio del vendedor) con su distrito y condición y, si los
    bienes se trasladan con la liquidación, la **Placa del vehículo**.

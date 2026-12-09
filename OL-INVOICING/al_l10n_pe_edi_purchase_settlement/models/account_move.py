@@ -149,11 +149,15 @@ class AccountMove(models.Model):
             move.l10n_pe_lce_required = (move.move_type == 'in_invoice'
                                          and move.journal_id.l10n_pe_lce_journal)
 
-    @api.depends('journal_id.l10n_pe_lce_journal', 'move_type')
+    @api.depends('journal_id.l10n_pe_lce_journal', 'move_type',
+                 'invoice_line_ids.product_id.l10n_pe_lce_gold')
     def _compute_l10n_pe_lce_operation_type(self):
         for move in self:
             if not move.l10n_pe_lce_required:
                 move.l10n_pe_lce_operation_type = False
+            elif move.state == 'draft' and move.invoice_line_ids.product_id.filtered('l10n_pe_lce_gold'):
+                # La compra de oro se informa con la 0503 (catálogo 51).
+                move.l10n_pe_lce_operation_type = '0503'
             else:
                 move.l10n_pe_lce_operation_type = move.l10n_pe_lce_operation_type or '0501'
 
