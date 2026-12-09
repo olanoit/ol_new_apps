@@ -150,3 +150,26 @@ class TestPeCheck(TransactionCase):
             string = self.env[model].with_context(lang='es_PE').fields_get(
                 ['issuer_vat'], ['string'])['issuer_vat']['string']
             self.assertEqual(string, ISSUER_VAT_LABEL)
+
+    def test_register_wizard_warns_duplicate_check(self):
+        """Al cobrar desde la factura se avisa del cheque ya registrado."""
+        self._receive(self.customer, '00099001', 500.0, date(2026, 10, 5))
+        invoice = self.env['account.move'].create({
+            'move_type': 'out_invoice', 'partner_id': self.customer.id,
+            'invoice_date': date(2026, 10, 6),
+            'invoice_line_ids': [Command.create({'name': 'Servicio', 'quantity': 1,
+                                                 'price_unit': 500.0, 'tax_ids': False})],
+        })
+        invoice.action_post()
+        line = self.portfolio.inbound_payment_method_line_ids.filtered(
+            lambda l: l.code == 'new_third_party_checks')
+        wizard = self.env['account.payment.register'].with_context(
+            active_model='account.move', active_ids=invoice.ids).create({
+                'journal_id': self.portfolio.id, 'payment_method_line_id': line.id,
+                'l10n_latam_new_check_ids': [Command.create({
+                    'name': '00099001', 'bank_id': self.check_bank.id,
+                    'issuer_vat': self.customer.vat, 'payment_date': date(2026, 10, 6),
+                    'amount': 500.0})]})
+        self.assertIn('00099001', wizard.l10n_pe_check_duplicate_msg or '')
+        wizard.l10n_latam_new_check_ids.name = '00099002'
+        self.assertFalse(wizard.l10n_pe_check_duplicate_msg)

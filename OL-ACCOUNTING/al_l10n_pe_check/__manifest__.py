@@ -28,13 +28,14 @@ rechazo y devolución) y cheques propios girados (diferidos, anulación).
     'category': 'OL-ACCOUNTING/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_l10n_pe_check/static/description/icon.png',
-    'version': '20261209.1',
+    'version': '20261209.2',
     'license': 'OPL-1',
     'countries': ['pe'],
     'depends': ['l10n_latam_check', 'l10n_pe', 'al_account_base'],
     'data': [
         'views/l10n_latam_check_views.xml',
         'views/l10n_latam_payment_mass_transfer_views.xml',
+        'views/account_payment_register_views.xml',
     ],
     # Solo en bases con datos de demostración, en «PE Company» (l10n_pe).
     'demo': ['demo/al_l10n_pe_check_demo.xml'],

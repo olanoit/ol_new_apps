@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_check.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.2 — 09/12/2026
+
+- Al cobrar con cheque desde la factura, el asistente avisa si ya hay un cheque con el mismo número, banco y emisor (Odoo solo lo decía en el pago ya publicado).
+
 ## 20261209.1 — 09/12/2026
 
 - El documento del emisor del cheque se llama «RUC/DNI del emisor» (el nativo decía «CUIT del Emisor»).
