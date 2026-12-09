@@ -296,6 +296,9 @@ class AccountMove(models.Model):
             base = move.currency_id._convert(
                 move.l10n_pe_dua_tax_base + move.amount_tax, move.company_id.currency_id,
                 move.company_id, move.invoice_date or move.date)
+            dam = move.l10n_latam_document_number or move.name or ''
+            series = (move.l10n_pe_dua_customs_code or '').strip()[:4]
+            number = dam[len(series) + 1:] if series and dam.startswith(series + '-') else dam
             perception = self.env['l10n_pe.perception.received'].with_company(
                 move.company_id).create({
                     'company_id': move.company_id.id,
@@ -303,8 +306,11 @@ class AccountMove(models.Model):
                     'kind': 'import',
                     'document_kind': 'dua',
                     'date': move.invoice_date or move.date,
-                    'l10n_pe_series': (move.l10n_pe_dua_customs_code or '')[:4] or False,
-                    'l10n_pe_number': move.l10n_latam_document_number or move.name,
+                    # Serie = aduana y número = el resto de la DAM, para que el
+                    # nombre (serie-número) sea el número de la DAM sin repetir
+                    # el código de aduana.
+                    'l10n_pe_series': series or False,
+                    'l10n_pe_number': number,
                     'line_ids': [Command.create({
                         'bill_id': move.id,
                         'reference': move.l10n_latam_document_number or move.name,

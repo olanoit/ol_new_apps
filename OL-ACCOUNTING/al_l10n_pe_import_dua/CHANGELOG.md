@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_import_dua.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.3 — 09/12/2026
+
+- La percepción aduanera se nombra con el número de la DAM (118-2026-10-204519) sin repetir el código de aduana.
+
 ## 20261209.2 — 09/12/2026
 
 - La DUA nueva desde el menú muestra enseguida la pestaña DUA y el botón «Generar líneas de la DUA».
