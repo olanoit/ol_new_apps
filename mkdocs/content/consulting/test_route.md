@@ -492,7 +492,7 @@ Detalle: [Entregas a rendir y caja chica](../applications/finance/accounting/cas
 | 3.8.3 | Cancelación anticipada | **Cancelar el depósito** al 31/03 con intereses 1 000 y penalidad 150 | Banco 100 850,00; ajuste 7721 600,96 sin cuenta de penalidad |
 | 3.8.4 | Renovar con capitalización | **Renovar** con intereses capitalizados | Depósito nuevo de 102 956,30 sin ITF; el anterior queda **Renovado** |
 | 3.8.5 | Liberar una garantía | Garantía de alquiler S/ 18 000; **Liberar** 6 000 y luego 12 000 | Saldo 12 000 tras la primera; al liberar todo, la garantía se cancela |
-| 3.8.6 | Error esperado | **Liberar** un depósito a plazo | Mensaje «Solo se liberan las garantías» |
+| 3.8.6 | Control | Abrir un depósito a plazo vigente | No muestra **Liberar** (solo las garantías se liberan; por código, «Solo se liberan las garantías») |
 
 Detalle: [Depósitos a plazo y garantías](../applications/finance/accounting/term_deposits.md)
 
