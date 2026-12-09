@@ -88,6 +88,11 @@ pasos:
     imagen: screenshots/06-ajustes.png
 
 novedades:
+  - version: '20261209.1'
+    fecha: 09/12/2026
+    cambios:
+      - "El recibo nuevo creado desde «Recibos por honorarios» nace como documento 02 y no como factura (01)."
+      - "La constancia de suspensión nueva se muestra como «Nueva constancia» en lugar de « · ()»."
   - version: '20261027.5'
     fecha: 27/10/2026
     cambios:

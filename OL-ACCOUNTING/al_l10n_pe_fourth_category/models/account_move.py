@@ -58,6 +58,19 @@ class AccountMove(models.Model):
             move.l10n_pe_fourth_category_status = status
             move.l10n_pe_fourth_category_suspension_id = suspension
 
+    def _compute_l10n_latam_document_type(self):
+        # Desde el menú «Recibos por honorarios» el recibo nuevo nace como
+        # documento 02, no como la factura (01) que propone el diario.
+        super()._compute_l10n_latam_document_type()
+        if not self.env.context.get('l10n_pe_fourth_category_new_receipt'):
+            return
+        for move in self.filtered(lambda m: m.state == 'draft' and m.move_type == 'in_invoice'
+                                  and not m._origin.id):
+            receipt = move.l10n_latam_available_document_type_ids._origin.filtered(
+                lambda d: d.code == RECEIPT_CODE)[:1]
+            if receipt:
+                move.l10n_latam_document_type_id = receipt
+
     @api.depends('line_ids.balance', 'line_ids.tax_line_id.l10n_pe_fourth_category')
     def _compute_fourth_category_amount(self):
         for move in self:
