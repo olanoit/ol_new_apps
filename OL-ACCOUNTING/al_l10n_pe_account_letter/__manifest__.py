@@ -38,7 +38,7 @@ se usaban en la lógica del módulo).
     'category': 'OL-ACCOUNTING/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_l10n_pe_account_letter/static/description/icon.png',
-    'version': '20261209.3',
+    'version': '20261209.4',
     'license': 'OPL-1',
     'depends': [
         'mail',
@@ -53,6 +53,7 @@ se usaban en la lógica del módulo).
         # Wizards
         'wizards/account_refinance_invoice_view.xml',
         'wizards/account_massive_refinance_view.xml',
+        'wizards/letter_add_invoice_wizard_view.xml',
         # Server actions
         'data/account_letter_server_actions.xml',
         # Vistas

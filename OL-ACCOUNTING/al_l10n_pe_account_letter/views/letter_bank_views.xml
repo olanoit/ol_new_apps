@@ -60,6 +60,7 @@
         <field name="arch" type="xml">
             <field name="code" position="after">
                 <field name="l10n_pe_letter_type" invisible="type != 'general'"/>
+                <field name="l10n_pe_letter_sequence_id" invisible="not l10n_pe_letter_type"/>
             </field>
         </field>
     </record>

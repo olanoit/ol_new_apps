@@ -4,17 +4,17 @@
         <field name="name">l10n_pe.letter.type.wizard.form</field>
         <field name="model">l10n_pe.letter.type.wizard</field>
         <field name="arch" type="xml">
-            <form string="Tipo de letra" class="oe_form_configuration_form">
+            <form string="Enviar al banco">
                 <sheet>
                     <group>
-                        <field name="letter_type" widget="radio"/>
+                        <field name="letter_type" widget="radio" options="{'horizontal': true}"/>
                         <field name="date_canje"/>
-                        <field name="bank_id" options="{'no_create': True}"/>
-                        <field name="code"/>
+                        <field name="bank_id" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                        <field name="code" placeholder="Opcional"/>
                     </group>
                 </sheet>
                 <footer>
-                    <button name="action_multi_redeemed" string="Generar"
+                    <button name="action_multi_redeemed" string="Enviar"
                             type="object" class="btn-primary"/>
                     <button string="Cancelar" class="btn-secondary" special="cancel"/>
                 </footer>
@@ -23,7 +23,7 @@
     </record>
     <!-- Acción de ventana emergente -->
     <record id="action_account_letter_type_form" model="ir.actions.act_window">
-        <field name="name">Tipo de letra</field>
+        <field name="name">Enviar al banco</field>
         <field name="type">ir.actions.act_window</field>
         <field name="res_model">l10n_pe.letter.type.wizard</field>
         <field name="view_mode">form</field>

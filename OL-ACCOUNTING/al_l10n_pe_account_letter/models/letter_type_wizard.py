@@ -14,14 +14,14 @@ class L10nPeLetterTypeWizard(models.TransientModel):
             ('billing', 'Cobranza libre'),
             ('discount', 'Descuento'),
         ],
-        string='Tipo de letra',
+        string='Modalidad',
         default='billing',
         required=True,
     )
     date_canje = fields.Date(
-        string='Fecha de canje', required=True, default=fields.Date.context_today)
+        string='Fecha de envío', required=True, default=fields.Date.context_today)
     bank_id = fields.Many2one('l10n_pe.bank', string='Banco', required=True)
-    code = fields.Char(string='Código', required=True)
+    code = fields.Char(string='N.º de planilla del banco')
     letter_id = fields.Many2one(
         'l10n_pe.letter',
         string='Letra',

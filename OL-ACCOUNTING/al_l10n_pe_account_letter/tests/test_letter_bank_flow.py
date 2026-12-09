@@ -128,7 +128,8 @@ class TestLetterBankFlow(TransactionCase):
     def test_removing_bank_data_returns_to_redeemed(self):
         letter = self._redeemed_letter()
         self._send_to_bank(letter, date(2026, 8, 20))
-        letter.letter_line_ids[:1].code = False
+        # El número de planilla es opcional: lo que define el envío es el banco.
+        letter.letter_line_ids[:1].bank_id = False
         self.assertEqual(letter.state, 'redeemed')
 
     # ------------------------------------------------------------------

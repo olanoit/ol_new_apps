@@ -124,7 +124,7 @@
                 <filter name="filter_expiration" string="Vencimiento" date="expiration_date"/>
                 <group>
                     <filter name="group_partner" string="Contacto" context="{'group_by': 'partner_id'}"/>
-                    <filter name="group_letter_type" string="Tipo de letra" context="{'group_by': 'letter_type'}"/>
+                    <filter name="group_letter_type" string="Situación" context="{'group_by': 'letter_type'}"/>
                     <filter name="group_bank" string="Banco" context="{'group_by': 'bank_id'}"/>
                     <filter name="group_currency" string="Moneda" context="{'group_by': 'currency_id'}"/>
                     <filter name="group_expiration" string="Mes de vencimiento" context="{'group_by': 'expiration_date:month'}"/>

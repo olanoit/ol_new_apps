@@ -39,21 +39,35 @@ class L10nPeLetterInvoiceLine(models.Model):
         related='letter_id.partner_id',
     )
 
+    # Opcional: se puede elegir la factura directamente y el tipo se toma de
+    # ella. Antes había que elegir el tipo primero o la lista salía vacía.
     document_type_id = fields.Many2one(
         'l10n_latam.document.type',
         string='Tipo de documento',
         domain="[('country_id.code', '=', 'PE'), ('code', 'in', %r)]" % (LETTER_DOCUMENT_CODES,),
+        compute='_compute_document_type_id', store=True, readonly=False, precompute=True,
     )
+
+    @api.depends('move_line_id')
+    def _compute_document_type_id(self):
+        for record in self:
+            move_type = record.move_line_id.move_id.l10n_latam_document_type_id
+            if move_type:
+                record.document_type_id = move_type
+            elif not record.document_type_id:
+                record.document_type_id = False
 
     @api.onchange('document_type_id')
     def onchange_document_type_id(self):
-        self.move_line_id = False
-        self.onchange_invoice_account()
+        # Solo se vacía la factura si ya no corresponde al tipo elegido.
+        move_type = self.move_line_id.move_id.l10n_latam_document_type_id
+        if self.move_line_id and move_type and move_type != self.document_type_id:
+            self.move_line_id = False
 
-    move_line_id = fields.Many2one('account.move.line', string='Factura', check_company=True)
+    move_line_id = fields.Many2one('account.move.line', string='Documento', check_company=True)
     domain_move_line_id = fields.One2many('account.move.line', 'id', string='Domain',
                                           compute='_compute_domain_move_line_id')
-    date_em = fields.Date('Fecha emisión', compute='_compute_date_em')
+    date_em = fields.Date('Emisión', compute='_compute_date_em')
 
     @api.depends(
         'move_line_id', 'move_line_id.date', 'move_line_id.move_id.invoice_date',
@@ -115,8 +129,9 @@ class L10nPeLetterInvoiceLine(models.Model):
                     domain = [('id', '=', 0)]
 
             else:
+                if code:
+                    domain += [('l10n_latam_document_type_id.code', '=', code)]
                 domain += [
-                    ('l10n_latam_document_type_id.code', '=', code),
                     ('move_type', '=', record.move_invoice_type),
                     ('display_type', '=', 'payment_term'),
                     ('reconciled', '=', False),
@@ -188,7 +203,7 @@ class L10nPeLetterInvoiceLine(models.Model):
         readonly=True,
     )
     imp_div = fields.Monetary(
-        string='Importe div',
+        string='Importe a canjear',
         currency_field='currency_id')
 
     refinance_base_amount = fields.Monetary(

@@ -120,14 +120,13 @@
                                     <field name="partner_id" optional="hide"/>
                                     <field name="move_id" optional="hide"/>
                                     <field name="move_invoice_type" column_invisible="1"/>
-                                    <field name="invoice_name"/>
-                                    <field name="account_id" force_save="1"/>
-                                    <field name="currency_id"/>
-                                    <field name="balance"/>
+                                    <field name="account_id" force_save="1" optional="hide"/>
+                                    <field name="currency_id" optional="hide"/>
+                                    <field name="balance" optional="hide"/>
                                     <field name="amount_currency"/>
-                                    <field name="imp_div" sum="Importe total"/>
-                                    <field name="debit" sum="Débito total"/>
-                                    <field name="credit" sum="Crédito total"/>
+                                    <field name="imp_div" sum="Total a canjear"/>
+                                    <field name="debit" sum="Debe" optional="hide"/>
+                                    <field name="credit" sum="Haber" optional="hide"/>
                                     <field name="letter_id" string="N.º de canje" optional="hide" readonly="1"/>
                                     <field name="company_currency_id" column_invisible="1"/>
                                 </list>
@@ -150,22 +149,23 @@
                             <field name="letter_move_ids"
                                    readonly="state in ('redeemed','banked')">
                                 <list editable="bottom">
-                                    <field name="letter_user_id" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                                    <field name="letter_user_id" optional="hide" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
                                     <field name="nro_letter"/>
-                                    <field name="currency_id"/>
+                                    <field name="currency_id" optional="hide"/>
                                     <field name="company_currency_id" column_invisible="1"/>
                                     <field name="bank_id"
+                                           options="{'no_create': True, 'no_open': True, 'no_create_edit': True}"
                                            readonly="state == 'draft' or state == 'checked'"/>
-                                    <field name="code"
+                                    <field name="code" string="Planilla"
                                            readonly="state == 'draft' or state == 'checked'"/>
                                     <field name="letter_type"
                                            readonly="state == 'draft' or state == 'checked'"/>
-                                    <field name="account_id"/>
+                                    <field name="account_id" optional="hide"/>
                                     <field name="expiration_date"/>
-                                    <field name="imp_div" sum="Importe total"/>
-                                    <field name="adeudado" sum="Adeudado total"/>
-                                    <field name="debit" sum="Débito total"/>
-                                    <field name="credit" sum="Crédito total"/>
+                                    <field name="imp_div" sum="Total"/>
+                                    <field name="adeudado" sum="Saldo"/>
+                                    <field name="debit" sum="Debe" optional="hide"/>
+                                    <field name="credit" sum="Haber" optional="hide"/>
                                     <field name="payment_state" widget="badge"
                                            decoration-danger="payment_state == 'pending'"
                                            decoration-success="payment_state == 'paid'"/>

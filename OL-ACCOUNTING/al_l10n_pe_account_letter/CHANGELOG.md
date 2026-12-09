@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_account_letter.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.4 — 09/12/2026
+
+- Proceso más corto: botón «Agregar documentos» para marcar varias facturas a la vez, la factura se elige sin escoger antes el tipo, diario y fecha propuestos y numeración automática opcional por diario.
+- «Enviar al banco» con la cuenta bancaria de la compañía (el banco sale de ella) y número de planilla opcional; también desde la lista para varios canjes.
+- Los botones Liquidar descuento, Cobro del banco y Protesto aparecen solo si alguna letra los admite, y los asistentes traen las letras y la cuenta bancaria.
+- Etiquetas y distribución: estado «Confirmado», «Importe a canjear», «Primer vencimiento», «Días entre letras», «Situación» de la letra; columnas contables ocultas por defecto; lista de canjes con total, saldo y próximo vencimiento y filtros por situación.
+
 ## 20261209.3 — 09/12/2026
 
 - Los campos de selección del canje ya no permiten crear registros (tipo de documento, vendedor, diario del banco) y el tipo de documento ofrece solo los que se canjean.
