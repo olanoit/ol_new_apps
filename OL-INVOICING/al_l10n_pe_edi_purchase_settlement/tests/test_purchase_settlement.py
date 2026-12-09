@@ -164,6 +164,7 @@ class TestPurchaseSettlement(TransactionCase):
 
     def test_gold_withholds_four_percent(self):
         move = self._settlement(2000.0, product=self.gold)
+        self.assertEqual(move.l10n_pe_lce_operation_type, '0503', 'la compra de oro se informa con la 0503')
         move.action_post()
         self.assertAlmostEqual(move.l10n_pe_lce_ir_amount, 80.0)
         self.assertIn(self.company.l10n_pe_lce_ir_gold_tax_id, move.invoice_line_ids.tax_ids)

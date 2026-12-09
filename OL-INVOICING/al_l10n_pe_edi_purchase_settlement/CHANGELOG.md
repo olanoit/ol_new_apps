@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_edi_purchase_settlement.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.4 — 09/12/2026
+
+- Con un producto de oro en las líneas, la liquidación en borrador propone el tipo de operación 0503 (compra de oro).
+
 ## 20261209.3 — 09/12/2026
 
 - Una liquidación revertida en SUNAT ya no se puede volver a publicar con el mismo número, y una aceptada o revertida y anulada no muestra «Restablecer a borrador».

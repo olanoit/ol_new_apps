@@ -247,6 +247,10 @@ faq:
       avisa si ya pasan de 75 UIT.
 
 novedades:
+  - version: '20261209.4'
+    fecha: 09/12/2026
+    cambios:
+      - "Con un producto de oro en las líneas, la liquidación en borrador propone el tipo de operación 0503 (compra de oro)."
   - version: '20261209.3'
     fecha: 09/12/2026
     cambios:
