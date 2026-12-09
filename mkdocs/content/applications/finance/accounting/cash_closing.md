@@ -52,7 +52,8 @@ leerlos de los libros; al cerrar se actualizan solos.
   diario no tiene **cuenta de pagos pendientes**, el pago queda «En proceso» sin asiento
   y no suma al saldo según libros; el cierre lo avisa arriba del formulario. Indique la
   cuenta de la caja como cuenta de pagos pendientes en los métodos de pago del diario
-  (pestañas Pagos entrantes y Pagos salientes) y vuelva a confirmar esos pagos.
+  (pestañas Pagos entrantes y Pagos salientes) y pulse **Asentar pagos** en el aviso:
+  los pagos se rehacen con su asiento.
 
 ## Imprimir
 
