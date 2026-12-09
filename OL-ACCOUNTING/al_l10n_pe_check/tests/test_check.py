@@ -173,3 +173,29 @@ class TestPeCheck(TransactionCase):
         self.assertIn('00099001', wizard.l10n_pe_check_duplicate_msg or '')
         wizard.l10n_latam_new_check_ids.name = '00099002'
         self.assertFalse(wizard.l10n_pe_check_duplicate_msg)
+
+    def test_portfolio_filters_skip_deposited_checks(self):
+        """«Por cobrar esta semana» y «Plazo vencido» solo muestran la cartera."""
+        from dateutil.relativedelta import relativedelta
+        from lxml import etree
+        from odoo.tools.safe_eval import safe_eval
+        today = date.today()
+        in_hand = self._receive(self.customer, '00099101', 100.0, today).l10n_latam_new_check_ids
+        deposited = self._receive(self.customer, '00099102', 100.0, today).l10n_latam_new_check_ids
+        self._transfer(deposited, self.bank, today)._create_payments()
+        expired = self._receive(self.customer, '00099103', 100.0, today - timedelta(days=40),
+                                today).l10n_latam_new_check_ids
+        deposited_expired = self._receive(self.customer, '00099104', 100.0, today - timedelta(days=40),
+                                          today).l10n_latam_new_check_ids
+        self._transfer(deposited_expired, self.bank, today)._create_payments()
+        arch = self.env['l10n_latam.check'].get_view(
+            self.env.ref('l10n_latam_check.view_account_payment_third_party_checks_search').id,
+            'search')['arch']
+        filters = {f.get('name'): f.get('domain') for f in etree.fromstring(arch).iter('filter')}
+        ctx = {'context_today': lambda: today, 'relativedelta': relativedelta}
+        week = self.env['l10n_latam.check'].search(safe_eval(filters['l10n_pe_due_this_week'], ctx))
+        late = self.env['l10n_latam.check'].search(safe_eval(filters['l10n_pe_presentation_expired'], ctx))
+        self.assertIn(in_hand, week)
+        self.assertNotIn(deposited, week)
+        self.assertIn(expired, late)
+        self.assertNotIn(deposited_expired, late)
