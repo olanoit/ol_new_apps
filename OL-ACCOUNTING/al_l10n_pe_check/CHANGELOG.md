@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_check.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.4 — 09/12/2026
+
+- Un cheque depositado que el banco rechaza se transfiere del banco a Cheques rechazados (antes daba «Defina una línea de método de pago»); la salida del banco se concilia con el cargo del extracto.
+
 ## 20261209.3 — 09/12/2026
 
 - Los filtros «Por cobrar esta semana» y «Plazo de presentación vencido» solo muestran los cheques en cartera, no los ya depositados, y se suman al filtro «A la mano».
