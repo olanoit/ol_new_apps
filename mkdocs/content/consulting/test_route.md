@@ -477,7 +477,11 @@ Detalle: [Pagos masivos a proveedores](../applications/finance/accounting/batch_
 | 3.7.3 | Exceso de movilidad | Revisar la rendición del ejemplo con la RMV de Ajustes (S/ 1 130: tope S/ 45,20; S/ 1 230: tope S/ 49,20) | Aviso del exceso del día (S/ 27,80 o S/ 23,80); la planilla lo muestra como no deducible; **Planilla de movilidad** imprime el documento |
 | 3.7.4 | Devolución y cierre | **Registrar devolución** por el saldo y **Cerrar** | Se abre un cobro; con saldo cero el fondo se cierra y concilia la cuenta |
 | 3.7.5 | Control: cuenta no conciliable | En **Ajustes**, buscar la 102 como cuenta de caja chica | No se ofrece: solo aparecen cuentas conciliables (si se fuerza, «La cuenta … del fondo debe ser conciliable») |
-| 3.7.6 | Caja chica | Fondo de tipo **Caja chica**, rendición y **Reponer** | Se prepara el pago por lo gastado |
+| 3.7.6 | Caja chica | Fondo de tipo **Caja chica**, rendición y **Reponer**; confirmar el pago | Se prepara el pago por lo gastado; repuesto el fondo, **Reponer** ya no aparece |
+| 3.7.7 | Gasto pagado con el fondo | En **Gastos**, gasto de S/ 40 con **Pagado con el fondo** = la caja chica, proveedor, tipo y número de comprobante; **Enviar** y **Registrar asientos contables** | Factura del proveedor pagada por una rendición nueva (4212 contra la cuenta del fondo); el gasto queda **Pagado** |
+| 3.7.8 | Rendición con error | En esa rendición, **Anular**, **Volver a borrador** y **Confirmar** | Al anular, la factura vuelve a no pagada y el gasto a **Registrado**; al confirmar se paga de nuevo y la rendición conserva su número |
+| 3.7.9 | Cierre de caja | **Perú ‣ Tesorería ‣ Caja ‣ Cierres de caja** ‣ **Nuevo**, caja de efectivo con un cobro de S/ 200; arqueo S/ 190, faltante a la 1413 del cajero; **Cerrar caja**, **Imprimir** y **Reabrir** | Billetes y monedas a la vista al elegir la caja; asiento caja contra 1413 por S/ 10; PDF con resumen y arqueo; al reabrir se anula el asiento |
+| 3.7.10 | Control: pago sin asiento | Cobro en una caja cuyo método de pago no tiene cuenta de pagos pendientes | Aviso arriba del cierre y «Los pagos … no tienen asiento» al cerrar; configurada la cuenta, **Asentar pagos** los rehace |
 
 Detalle: [Entregas a rendir y caja chica](../applications/finance/accounting/cash_fund.md)
 
