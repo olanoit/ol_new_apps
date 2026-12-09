@@ -20,6 +20,7 @@
                             <field name="date_canje"/>
                         </group>
                         <group>
+                            <field name="allowed_bank_journal_ids" invisible="1"/>
                             <field name="bank_journal_id"
                                    options="{'no_create': True, 'no_quick_create': True, 'no_open': True, 'no_create_edit': True}"/>
                             <field name="bank_id"
