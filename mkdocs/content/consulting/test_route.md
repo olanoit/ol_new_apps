@@ -474,9 +474,9 @@ Detalle: [Pagos masivos a proveedores](../applications/finance/accounting/batch_
 |---|---|---|---|
 | 3.7.1 | Entregar S/ 500 | **Perú ‣ Tesorería ‣ Entregas a rendir ‣ Entregas a rendir y caja chica** ‣ **Nuevo**; **Aprobar** y **Entregar** | El fondo recibe número ER/…; se abre el pago al responsable contra la cuenta del fondo |
 | 3.7.2 | Rendición con factura y movilidad | **Nueva rendición**: factura de S/ 300 y movilidad S/ 55 + S/ 18; **Confirmar** | Asiento 4212 300,00 y 63112 73,00 contra 1413 373,00; saldo por rendir S/ 127 |
-| 3.7.3 | Exceso de movilidad | Revisar la rendición del ejemplo (RMV S/ 1 130) | Aviso de exceso de S/ 9,80 en el día; la planilla lo muestra como no deducible; **Planilla de movilidad** imprime el documento |
+| 3.7.3 | Exceso de movilidad | Revisar la rendición del ejemplo con la RMV de Ajustes (S/ 1 130: tope S/ 45,20; S/ 1 230: tope S/ 49,20) | Aviso del exceso del día (S/ 27,80 o S/ 23,80); la planilla lo muestra como no deducible; **Planilla de movilidad** imprime el documento |
 | 3.7.4 | Devolución y cierre | **Registrar devolución** por el saldo y **Cerrar** | Se abre un cobro; con saldo cero el fondo se cierra y concilia la cuenta |
-| 3.7.5 | Error esperado: cuenta no conciliable | Elegir la 102 como cuenta de caja chica | Mensaje «La cuenta … del fondo debe ser conciliable» |
+| 3.7.5 | Control: cuenta no conciliable | En **Ajustes**, buscar la 102 como cuenta de caja chica | No se ofrece: solo aparecen cuentas conciliables (si se fuerza, «La cuenta … del fondo debe ser conciliable») |
 | 3.7.6 | Caja chica | Fondo de tipo **Caja chica**, rendición y **Reponer** | Se prepara el pago por lo gastado |
 
 Detalle: [Entregas a rendir y caja chica](../applications/finance/accounting/cash_fund.md)
