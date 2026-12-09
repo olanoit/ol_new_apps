@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_retention.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.4 — 09/12/2026
+
+- Retenciones sufridas: la columna «Factura de venta» ya no ofrece crear un asiento desde la búsqueda (creaba un borrador vacío con el número tecleado).
+
 ## 20261209.3 — 09/12/2026
 
 - Retenciones sufridas: el comprobante se registra desde el formulario (antes fallaba por «N.º de comprobante» vacío) y el número se completa a 8 dígitos (R001-00000123).

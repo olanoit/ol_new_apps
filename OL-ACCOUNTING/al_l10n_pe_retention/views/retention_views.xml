@@ -55,7 +55,7 @@
                     </group>
                     <field name="line_ids" readonly="state != 'draft'">
                         <list editable="bottom">
-                            <field name="move_id"/>
+                            <field name="move_id" options="{'no_create': True}"/>
                             <field name="invoice_amount"/>
                             <field name="amount" sum="Total retenido"/>
                             <field name="partner_id" column_invisible="1"/>
