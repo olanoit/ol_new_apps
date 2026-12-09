@@ -9,8 +9,9 @@ comprobante y la nota; aquí van el XML, la firma y el envío por el operador
 de la compañía, y la reversión del CRE con el resumen de reversiones (RR).
 
 Reversión (R.S. 274-2015/SUNAT): un CRE aceptado se revierte con un resumen
-``SummaryDocuments`` (SUNAT rechaza el tipo 20 en las comunicaciones de baja
-RA, error 2308) con estado 3 e importe 0, numerado ``RR-AAAAMMDD-N`` y
+``VoidedDocuments`` con el motivo en cada línea (Anexo XV de la R.S.
+117-2017/SUNAT; con ``SummaryDocuments`` SUNAT responde 0306), numerado
+``RR-AAAAMMDD-N`` (con prefijo RA el tipo 20 da el error 2308) y
 enviado por ``sendSummary``; el resultado se consulta con el ticket
 (``getStatus``). Los operadores de ``l10n_pe_edi`` (IAP, SUNAT directo y
 Digiflow) lo hacen con sus servicios de baja; otros operadores (Factory HKA)
@@ -288,6 +289,7 @@ class L10nPeRetentionEdiMixin(models.AbstractModel):
             'issue_date': values['issue_date'],
             'serie': serie,
             'folio': int(folio) if folio.isdigit() else folio,
+            'reason': (self.l10n_pe_edi_reversal_reason or '')[:100],
         }).encode()
 
     def _l10n_pe_edi_reversal_send(self, filename, edi_str):

@@ -403,6 +403,10 @@ faq:
       anterior.
 
 novedades:
+  - version: '20261209.1'
+    fecha: 09/12/2026
+    cambios:
+      - "La reversión del CRE se envía con la estructura VoidedDocuments (Anexo XV, R.S. 117-2017/SUNAT) y el motivo en la línea: con SummaryDocuments SUNAT respondía 0306 y la pantalla mostraba un error de conexión. Validado en SUNAT beta."
   - version: '20261208.1'
     fecha: 08/12/2026
     cambios:

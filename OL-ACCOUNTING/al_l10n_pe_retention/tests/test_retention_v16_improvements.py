@@ -64,7 +64,11 @@ class TestRetentionV16Improvements(TestRetentionApplies):
         self.assertIn('otroscpe', calls['credentials']['wsdl'], 'servicio de retenciones de SUNAT')
         self.assertEqual(calls['ticket'], '202610110001')
         tree = etree.fromstring(calls['xml'])
-        self.assertEqual(etree.QName(tree).localname, 'SummaryDocuments')
+        # Anexo XV R.S. 117-2017: con SummaryDocuments SUNAT responde 0306
+        self.assertEqual(etree.QName(tree).localname, 'VoidedDocuments')
+        ns = {'sac': 'urn:sunat:names:specification:ubl:peru:schema:xsd:SunatAggregateComponents-1'}
+        self.assertEqual(tree.findtext('.//sac:VoidReasonDescription', namespaces=ns),
+                         payment.l10n_pe_edi_reversal_reason)
 
     def test_reversal_iap_and_digiflow(self):
         for provider in ('iap', 'digiflow'):

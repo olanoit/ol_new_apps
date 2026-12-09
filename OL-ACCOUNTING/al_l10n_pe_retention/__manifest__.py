@@ -29,7 +29,7 @@ la referencia CRE del v18 (``al_l10n_pe_edi_withholding``).
     'category': 'OL-ACCOUNTING/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_l10n_pe_retention/static/description/icon.png',
-    'version': '20261208.1',
+    'version': '20261209.1',
     'license': 'OPL-1',
     'depends': [
         'al_account_base',

@@ -2,13 +2,12 @@
 <odoo>
     <!-- Resumen de reversiones (RR) de un comprobante de retención (tipo 20)
          o de percepción (tipo 40, al_l10n_pe_perception), común a todos los
-         operadores. SUNAT no acepta el tipo 20 en
-         VoidedDocuments (RA, error 2308): se revierte con SummaryDocuments,
-         estado 3 e importe 0. Misma estructura y firma que la comunicación de
-         baja de l10n_pe_edi. -->
+         operadores. Estructura VoidedDocuments con identificador RR (Anexo XV
+         de la R.S. 117-2017/SUNAT); con SummaryDocuments SUNAT responde 0306.
+         Misma firma que la comunicación de baja de l10n_pe_edi. -->
     <template id="cre_reversal_summary">
-        <SummaryDocuments
-            xmlns="urn:sunat:names:specification:ubl:peru:schema:xsd:SummaryDocuments-1"
+        <VoidedDocuments
+            xmlns="urn:sunat:names:specification:ubl:peru:schema:xsd:VoidedDocuments-1"
             xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"
             xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
             xmlns:ds="http://www.w3.org/2000/09/xmldsig#"
@@ -46,16 +45,13 @@
                     </cac:PartyLegalEntity>
                 </cac:Party>
             </cac:AccountingSupplierParty>
-            <sac:SummaryDocumentsLine>
+            <sac:VoidedDocumentsLine>
                 <cbc:LineID>1</cbc:LineID>
                 <cbc:DocumentTypeCode t-out="document_type or '20'"/>
                 <sac:DocumentSerialID t-out="serie"/>
                 <sac:DocumentNumberID t-out="folio"/>
-                <sac:TotalAmount currencyID="PEN">0.00</sac:TotalAmount>
-                <cac:Status>
-                    <cbc:ConditionCode>3</cbc:ConditionCode>
-                </cac:Status>
-            </sac:SummaryDocumentsLine>
-        </SummaryDocuments>
+                <sac:VoidReasonDescription t-out="reason"/>
+            </sac:VoidedDocumentsLine>
+        </VoidedDocuments>
     </template>
 </odoo>
