@@ -155,7 +155,10 @@ class TestPerception(AccountTestInvoicingCommon):
     # XML de la factura
     # ------------------------------------------------------------------
     def test_invoice_xml_charge_and_total(self):
-        move = self._invoice([(self.cement, 10, 100.0)])
+        move = self._invoice([(self.cement, 10, 100.0)], post=False)
+        move.invoice_payment_term_id = self.env.ref('account.account_payment_term_immediate')
+        move.action_post()
+        self.assertEqual(move._l10n_pe_edi_get_payment_means(), 'Contado')
         tree = etree.fromstring(self.env['account.edi.xml.ubl_pe']._export_invoice(move)[0])
         charge = next(c for c in tree.findall('{*}AllowanceCharge')
                       if c.findtext('{*}AllowanceChargeReasonCode') == '51')
@@ -167,6 +170,20 @@ class TestPerception(AccountTestInvoicingCommon):
         term = next(t for t in tree.findall('{*}PaymentTerms') if t.findtext('{*}ID') == 'Percepcion')
         self.assertEqual(term.findtext('{*}Amount'), '1203.60')
         self.assertEqual(tree.find('{*}InvoiceTypeCode').get('listID'), '2001')
+
+    def test_invoice_xml_credit_sale_omits_perception(self):
+        """A crédito SUNAT rechaza el cargo 51 (error 3330): la factura no lo
+        informa; la percepción se cobra con el pago (comprobante P001)."""
+        move = self._invoice([(self.cement, 10, 100.0)], post=False)
+        move.invoice_payment_term_id = self.env.ref('account.account_payment_term_30days')
+        move.action_post()
+        self.assertEqual(move._l10n_pe_edi_get_payment_means(), 'Credito')
+        self.assertEqual(move.l10n_pe_perception_code, '51')
+        tree = etree.fromstring(self.env['account.edi.xml.ubl_pe']._export_invoice(move)[0])
+        self.assertFalse([c for c in tree.findall('{*}AllowanceCharge')
+                          if c.findtext('{*}AllowanceChargeReasonCode') in ('51', '52', '53')])
+        self.assertFalse([t for t in tree.findall('{*}PaymentTerms')
+                          if t.findtext('{*}ID') == 'Percepcion'])
 
     def test_invoice_xml_without_perception(self):
         move = self._invoice([(self.service, 1, 100.0)])
