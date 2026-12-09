@@ -247,7 +247,7 @@ faq:
       avisa si ya pasan de 75 UIT.
 
 novedades:
-  - version: '20261209.2'
+  - version: '20261209.3'
     fecha: 09/12/2026
     cambios:
       - "Una liquidación revertida en SUNAT ya no se puede volver a publicar con el mismo número, y una aceptada o revertida y anulada no muestra «Restablecer a borrador»."
