@@ -654,11 +654,13 @@ Se valida el cierre del mes y lo que se presenta a SUNAT. Va al final porque cad
 
 | N.º | Caso | Cómo | Resultado esperado |
 |---|---|---|---|
-| 5.1.1 | Cierre de tipo de cambio | **Perú ‣ Contabilidad ‣ Cierre del mes ‣ Cierre de tipo de cambio** ‣ **Nuevo**: junio 2026, USD; **Traer T.C.** y **Calcular** | Compra 3,410 y venta 3,418; detalle por cuenta y socio; ganancia 540,00, pérdida 204,00, neto +336,00 |
+| 5.1.1 | Cierre de tipo de cambio | **Perú ‣ Contabilidad ‣ Cierre del mes ‣ Cierre de tipo de cambio** ‣ **Nuevo** (propone el mes siguiente al último cierre): junio 2026, USD; **Calcular** (trae el T.C. si falta) | Compra 3,410 y venta 3,418; detalle por cuenta y socio; ganancia 540,00, pérdida 204,00, neto +336,00 |
 | 5.1.2 | Contabilizar | **Vista previa del asiento** y **Contabilizar** | Asiento al 30/06 en el diario CTC; estado **Contabilizado**; la 776 del cliente con analítica hereda 60 % / 40 % |
 | 5.1.3 | Saldos acumulados | Calcular julio (3,395/3,404) | Solo se reconoce la variación del mes |
 | 5.1.4 | Corregir un cierre | **Cancelar** un mes con un cierre posterior contabilizado | Hay que cancelar primero los posteriores, en orden |
 | 5.1.5 | Ganancias/pérdidas no realizadas (Enterprise) | **Perú ‣ Contabilidad ‣ Cierre del mes ‣ Ganancias/pérdidas no realizadas** y **Asiento de ajuste** | Columna **T.C.** por cuenta (compra 3,72, venta 3,75); provisión al 30/09 revertida el 01/10 |
+| 5.1.7 | Cuentas sin marcar | Factura en dólares en una 1213 sin marcar y **Calcular** | Aviso **Saldos en moneda extranjera fuera del cierre** con la cuenta y su saldo; **Revisar cuentas** ‣ **Incluir y recalcular** la marca «Con detalle» y la agrega al detalle |
+| 5.1.8 | Mes siguiente | **Cierre del mes siguiente** en un cierre contabilizado | Nuevo cierre del mes que sigue con la misma moneda y diario; **Cierre anterior** enlazado |
 | 5.1.6 | Error esperado: falta configuración | Calcular sin el diario o sin las cuentas 676/776 | Error al calcular |
 
 Detalle: [Diferencia de cambio](../applications/finance/fiscal_localizations/peru/exchange_differences.md)

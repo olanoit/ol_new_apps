@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_exchange_closure_account_wizard_form" model="ir.ui.view">
+        <field name="name">l10n_pe.exchange.closure.account.wizard.form</field>
+        <field name="model">l10n_pe.exchange.closure.account.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Cuentas fuera del cierre">
+                <field name="closure_id" invisible="1"/>
+                <field name="currency_id" invisible="1"/>
+                <p class="text-muted">
+                    Cuentas por cobrar, por pagar y de bancos con saldo en moneda extranjera que no
+                    están marcadas para el cierre. Marque las partidas monetarias: quedan incluidas
+                    en el plan de cuentas y el cierre se vuelve a calcular.
+                </p>
+                <field name="line_ids" nolabel="1">
+                    <list editable="bottom" create="0" delete="0" no_open="1">
+                        <field name="selected" widget="boolean_toggle"/>
+                        <field name="account_id" force_save="1"/>
+                        <field name="account_type" optional="show"/>
+                        <field name="amount_currency" force_save="1"/>
+                        <field name="mode"/>
+                        <field name="currency_id" column_invisible="1"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_apply" string="Incluir y recalcular" type="object"
+                            class="btn-primary"/>
+                    <button string="Cancelar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

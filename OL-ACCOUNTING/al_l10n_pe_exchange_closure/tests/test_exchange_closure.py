@@ -8,6 +8,7 @@ from datetime import date
 
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import tagged
+from odoo.tests import Form
 from odoo.tests.common import TransactionCase
 
 
@@ -361,9 +362,50 @@ class TestExchangeClosure(TransactionCase):
         closure = self._closure('01', 2024, purchase=3.80, sale=3.82)
         closure.action_compute()
         self.assertNotIn(unmarked, closure.line_ids.mapped('account_id'))
-        pending = closure._l10n_pe_warn_unmarked_accounts()
+        pending = closure._l10n_pe_unmarked_balances()
         self.assertEqual([account for account, _amount in pending], [unmarked])
-        self.assertIn('TCB122', closure.message_ids[:1].body)
+        self.assertEqual(closure.unmarked_account_count, 1)
+        self.assertIn('TCB122', closure.unmarked_summary)
+
+        # El asistente propone la cuenta marcada, «con detalle» por ser por
+        # cobrar, la incluye en el plan y vuelve a calcular el cierre.
+        action = closure.action_review_accounts()
+        wizard = self.env[action['res_model']].with_context(action['context']).create({})
+        self.assertEqual(wizard.line_ids.account_id, unmarked)
+        self.assertTrue(wizard.line_ids.selected)
+        self.assertEqual(wizard.line_ids.mode, 'detail')
+        wizard.action_apply()
+        self.assertEqual(unmarked.l10n_pe_exchange_closing, 'detail')
+        self.assertIn(unmarked, closure.line_ids.mapped('account_id'))
+        closure.invalidate_recordset(['unmarked_account_count'])
+        self.assertEqual(closure.unmarked_account_count, 0)
+
+    def test_compute_fetches_missing_rate(self):
+        self.env['res.currency.rate'].create({
+            'currency_id': self.usd.id, 'company_id': self.company.id,
+            'name': '2024-02-01', 'rate': 1 / 3.760,
+            'rate_purchase': 3.738, 'rate_sale': 3.760,
+        })
+        self._entry('2024-01-15', [
+            (self.acc_bank, 1000.0, 3700.0, None),
+            (self.acc_other, -1000.0, -3700.0, None),
+        ])
+        closure = self._closure('01', 2024, 0.0, 0.0)
+        closure.action_compute()
+        self.assertEqual(closure.state, 'computed')
+        self.assertAlmostEqual(closure.rate_purchase, 3.738, places=3)
+        self.assertTrue(closure.has_adjustment)
+
+    def test_new_closure_proposes_the_next_month(self):
+        Closure = self.env['l10n_pe.exchange.closure'].with_company(self.company)
+        self._closure('05', 2024, purchase=3.70, sale=3.72)
+        form = Form(Closure)
+        self.assertEqual((form.month, form.year), ('06', 2024))
+        later = self._closure('06', 2024, purchase=3.70, sale=3.72)
+        self.assertEqual(later.previous_closure_id.month, '05')
+        action = later.action_next_closure()
+        self.assertEqual((action['context']['default_month'],
+                          action['context']['default_year']), ('07', 2024))
 
     def test_draft_entries_are_ignored(self):
         move = self.env['account.move'].with_company(self.company).create({

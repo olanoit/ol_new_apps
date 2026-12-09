@@ -66,7 +66,7 @@ Diferencias frente al módulo v18 ``al_exchange_rate_closure``
     'category': 'OL-ACCOUNTING/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_l10n_pe_exchange_closure/static/description/icon.png',
-    'version': '20261209.2',
+    'version': '20261209.3',
     'license': 'OPL-1',
     'depends': [
         'al_account_base',
@@ -78,6 +78,7 @@ Diferencias frente al módulo v18 ``al_exchange_rate_closure``
         'views/account_account_views.xml',
         'views/account_move_views.xml',
         'views/exchange_closure_views.xml',
+        'wizards/exchange_closure_account_wizard_views.xml',
         'views/res_config_settings_views.xml',
         'views/menu.xml',
     ],
