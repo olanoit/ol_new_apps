@@ -221,8 +221,12 @@ class TestDetractionTxtWizard(AccountTestInvoicingCommon):
         self._create_bill()
         self.supplier.l10n_pe_detraction_account = False
         wizard = self._wizard()
-        with self.assertRaises(UserError):
+        with self.assertRaises(UserError) as error:
             wizard.action_generate()
+        # Sin ningún comprobante incluido el error deshace el asistente: el
+        # motivo de cada exclusión tiene que ir en el mensaje.
+        self.assertIn('cuenta de detracciones del Banco de la Nación',
+                      str(error.exception))
 
     def test_excluded_moves_are_reported(self):
         """Los comprobantes que no pueden incluirse se listan, no se ocultan."""
