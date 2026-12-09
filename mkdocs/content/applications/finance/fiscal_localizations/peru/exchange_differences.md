@@ -78,16 +78,26 @@ La diferencia de cambio que Odoo registra al conciliar cobros y pagos
 ## Cierre de tipo de cambio
 
 1. Vaya a **Perú ‣ Contabilidad ‣ Cierre del mes ‣ Cierre de tipo de cambio** y haga clic en
-   **Nuevo**. Elija el mes, el año y la moneda.
-2. Haga clic en **Traer T.C.**: toma la compra y la venta del cierre del último
-   día. Si no hay tasa para esa fecha, la descarga del BCRP o de apis.net.pe;
-   si no puede, usa la última anterior y lo anota.
-3. Haga clic en **Calcular**. El detalle muestra, por cuenta o por socio, el
-   saldo en moneda extranjera, el saldo contable, el revaluado y el ajuste.
-4. Revise con **Vista previa del asiento** y con la lupa de cada renglón, que
+   **Nuevo**. El mes propuesto es el siguiente al último cierre (sin cierres,
+   el mes anterior a hoy); el formulario muestra el **Cierre anterior**.
+2. Haga clic en **Calcular**. Si falta el tipo de cambio, lo trae solo: la
+   compra y la venta del cierre del último día, descargadas del BCRP o de
+   apis.net.pe si no están registradas (si no puede, usa la última anterior y
+   lo anota). **Actualizar T.C.** vuelve a traerlo cuando haga falta.
+3. El detalle muestra, por cuenta o por socio, el saldo en moneda extranjera,
+   el saldo contable, el revaluado y el ajuste.
+4. Si aparece el aviso **Saldos en moneda extranjera fuera del cierre**, hay
+   cuentas por cobrar, por pagar o de bancos con saldo en dólares que no están
+   marcadas. Haga clic en **Revisar cuentas**, deje marcadas las partidas
+   monetarias, elija **Con detalle** o **Sin detalle** y haga clic en
+   **Incluir y recalcular** (requiere ser administrador de contabilidad).
+5. Revise con **Vista previa del asiento** y con la lupa de cada renglón, que
    muestra los apuntes que forman el saldo.
-5. Haga clic en **Contabilizar**: el asiento se publica el último día del mes y
-   el cierre pasa a **Contabilizado**.
+6. Haga clic en **Contabilizar**: el asiento se publica el último día del mes y
+   el cierre pasa a **Contabilizado**. El botón no aparece si no hay
+   diferencia que ajustar.
+7. **Cierre del mes siguiente** abre el mes que sigue con la misma moneda,
+   diario y analítica.
 
 ![Cierre de junio calculado con el detalle por cuenta y socio](exchange_differences/closure-june.png)
 

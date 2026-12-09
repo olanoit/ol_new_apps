@@ -166,6 +166,21 @@ class L10nPeExchangeClosure(models.Model):
         string='Vista previa', compute='_compute_preview_data')
 
     # ------------------------------------------------------------------ #
+    # Ayudas del proceso                                                  #
+    # ------------------------------------------------------------------ #
+    previous_closure_id = fields.Many2one(
+        'l10n_pe.exchange.closure', string='Cierre anterior',
+        compute='_compute_previous_closure_id',
+        help='Último cierre vigente de la misma moneda antes de este mes: el '
+             'ajuste de este mes es la variación desde ese cierre.')
+    unmarked_account_count = fields.Integer(
+        string='Cuentas sin marcar', compute='_compute_unmarked_accounts')
+    unmarked_summary = fields.Char(
+        string='Saldos fuera del cierre', compute='_compute_unmarked_accounts')
+    has_adjustment = fields.Boolean(
+        string='Con ajuste', compute='_compute_amounts')
+
+    # ------------------------------------------------------------------ #
     # Cálculos                                                            #
     # ------------------------------------------------------------------ #
     @api.depends('month', 'year', 'currency_id')
@@ -199,6 +214,60 @@ class L10nPeExchangeClosure(models.Model):
             closure.amount_gain = sum(a for a in adjustments if a > 0)
             closure.amount_loss = sum(-a for a in adjustments if a < 0)
             closure.amount_net = closure.amount_gain - closure.amount_loss
+            closure.has_adjustment = any(
+                not closure.company_currency_id.is_zero(a) for a in adjustments)
+
+    @api.depends('company_id', 'currency_id', 'date')
+    def _compute_previous_closure_id(self):
+        for closure in self:
+            closure.previous_closure_id = closure.date and self.search([
+                ('company_id', '=', closure.company_id.id),
+                ('currency_id', '=', closure.currency_id.id),
+                ('state', '!=', 'cancel'),
+                ('date', '<', closure.date),
+            ], order='date desc', limit=1)
+
+    @api.depends('company_id', 'currency_id', 'date', 'state')
+    def _compute_unmarked_accounts(self):
+        for closure in self:
+            pending = (closure._l10n_pe_unmarked_balances()
+                       if closure.date and closure.currency_id
+                       and closure.state in ('draft', 'computed') else [])
+            closure.unmarked_account_count = len(pending)
+            closure.unmarked_summary = ', '.join(
+                '%s (%s)' % (account.code, closure.currency_id.format(amount))
+                for account, amount in pending)
+
+    @api.model
+    def _l10n_pe_next_period(self, company, currency):
+        """Mes que toca cerrar: el siguiente al último cierre vigente o,
+        sin cierres, el mes anterior a hoy (el cierre se hace al terminar
+        el mes)."""
+        last = self.search([
+            ('company_id', '=', company.id),
+            ('currency_id', '=', currency.id),
+            ('state', '!=', 'cancel'),
+        ], order='date desc', limit=1)
+        if last:
+            period = last.date + relativedelta(days=1)
+        else:
+            period = fields.Date.context_today(self) + relativedelta(months=-1)
+        return '%02d' % period.month, period.year
+
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        context = self.env.context
+        if ('month' in fields_list and 'year' in fields_list
+                and 'default_month' not in context
+                and 'default_year' not in context):
+            company = self.env['res.company'].browse(
+                res.get('company_id')) or self.env.company
+            currency = self.env['res.currency'].browse(res.get('currency_id'))
+            if currency:
+                res['month'], res['year'] = self._l10n_pe_next_period(
+                    company, currency)
+        return res
 
     @api.depends('line_ids.adjustment', 'line_ids.analytic_distribution',
                  'journal_id', 'state')
@@ -529,6 +598,10 @@ class L10nPeExchangeClosure(models.Model):
     def action_compute(self):
         for closure in self:
             closure._check_editable()
+            # Sin T.C. se trae solo: el usuario no necesita pulsar antes
+            # «Traer T.C.» (sigue disponible para refrescarlo).
+            if closure.rate_purchase <= 0 or closure.rate_sale <= 0:
+                closure.action_fetch_rate()
             closure._check_ready()
             closure.line_ids.unlink()
             company_currency = closure.company_currency_id
@@ -544,13 +617,13 @@ class L10nPeExchangeClosure(models.Model):
                 vals.append(Command.create(line_vals))
             closure.line_ids = vals
             closure.state = 'computed'
-            closure._l10n_pe_warn_unmarked_accounts()
         return True
 
-    def _l10n_pe_warn_unmarked_accounts(self):
-        """Avisa de los saldos en la moneda del cierre que quedan fuera por
-        estar en cuentas por cobrar, por pagar o de bancos sin marcar (p. ej. una 1213 de clientes
-        con facturas en dólares): sin el aviso se omitirían en silencio."""
+    def _l10n_pe_unmarked_balances(self):
+        """Saldos en la moneda del cierre que quedan fuera por estar en
+        cuentas por cobrar, por pagar o de bancos sin marcar (p. ej. una 1213
+        de clientes con facturas en dólares): el formulario los avisa para
+        que no se omitan en silencio. Devuelve [(cuenta, saldo M.E.)]."""
         self.ensure_one()
         domain = [
             ('parent_state', '=', 'posted'),
@@ -565,18 +638,40 @@ class L10nPeExchangeClosure(models.Model):
         ]
         groups = self.env['account.move.line']._read_group(
             domain, ['account_id'], ['amount_currency:sum'])
-        pending = [(account, amount) for account, amount in groups
-                   if not self.currency_id.is_zero(amount)]
-        if pending:
-            self.message_post(body=_(
-                'Saldos en %(currency)s fuera del cierre porque su cuenta no está marcada para el '
-                'cierre de tipo de cambio: %(accounts)s. Si son partidas monetarias, márquelas en el '
-                'plan de cuentas (Cierre de tipo de cambio) y vuelva a calcular.',
-                currency=self.currency_id.name,
-                accounts=', '.join('%s (%s)' % (account.display_name,
-                                               self.currency_id.format(amount))
-                                   for account, amount in pending)))
-        return pending
+        return [(account, amount) for account, amount in groups
+                if not self.currency_id.is_zero(amount)]
+
+    def action_review_accounts(self):
+        """Asistente con casillas para marcar las cuentas sin marcar."""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'l10n_pe.exchange.closure.account.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'name': _('Cuentas fuera del cierre'),
+            'context': {'default_closure_id': self.id},
+        }
+
+    def action_next_closure(self):
+        """Abre el cierre del mes siguiente con el período ya propuesto."""
+        self.ensure_one()
+        month, year = self._l10n_pe_next_period(self.company_id, self.currency_id)
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'view_mode': 'form',
+            'target': 'current',
+            'name': _('Cierre de tipo de cambio'),
+            'context': {
+                'default_currency_id': self.currency_id.id,
+                'default_journal_id': self.journal_id.id,
+                'default_rate_day': self.rate_day,
+                'default_analytic_source': self.analytic_source,
+                'default_month': month,
+                'default_year': year,
+            },
+        }
 
     def action_post(self):
         for closure in self:

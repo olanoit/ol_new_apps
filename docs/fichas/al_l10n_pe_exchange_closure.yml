@@ -440,6 +440,12 @@ faq:
       historial del cierre.
 
 novedades:
+  - version: '20261209.3'
+    fecha: 09/12/2026
+    cambios:
+      - "Proceso guiado: propone el mes siguiente al último cierre, Calcular trae el T.C. si falta y muestra el cierre anterior."
+      - "Aviso en el formulario de las cuentas con saldo en moneda extranjera sin marcar y asistente con casillas para incluirlas y recalcular."
+      - "Botones según el estado: Contabilizar solo con ajuste y con confirmación, Volver a calcular, Actualizar T.C. y Cierre del mes siguiente."
   - version: '20261209.2'
     fecha: 09/12/2026
     cambios:

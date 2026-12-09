@@ -7,15 +7,22 @@
         <field name="arch" type="xml">
             <form string="Cierre de tipo de cambio">
                 <header>
-                    <button name="action_fetch_rate" type="object"
-                            string="Traer T.C." class="btn-secondary"
-                            invisible="state not in ('draft', 'computed')"/>
                     <button name="action_compute" type="object"
                             string="Calcular" class="btn-primary"
-                            invisible="state not in ('draft', 'computed')"/>
+                            invisible="state != 'draft'"/>
                     <button name="action_post" type="object"
                             string="Contabilizar" class="btn-primary"
+                            invisible="state != 'computed' or not has_adjustment"
+                            confirm="Se contabilizará el asiento de ajuste al cierre del mes. ¿Continuar?"/>
+                    <button name="action_compute" type="object"
+                            string="Volver a calcular" class="btn-secondary"
                             invisible="state != 'computed'"/>
+                    <button name="action_fetch_rate" type="object"
+                            string="Actualizar T.C." class="btn-secondary"
+                            invisible="state not in ('draft', 'computed')"/>
+                    <button name="action_next_closure" type="object"
+                            string="Cierre del mes siguiente" class="btn-primary"
+                            invisible="state != 'posted'"/>
                     <button name="action_cancel" type="object"
                             string="Cancelar"
                             invisible="state in ('draft', 'cancel')"
@@ -27,6 +34,28 @@
                            statusbar_visible="draft,computed,posted"/>
                 </header>
                 <sheet>
+                    <field name="has_adjustment" invisible="1"/>
+                    <field name="unmarked_account_count" invisible="1"/>
+                    <div class="alert alert-warning d-flex align-items-center gap-3" role="alert"
+                         invisible="not unmarked_account_count">
+                        <div class="flex-grow-1">
+                            <strong>Saldos en moneda extranjera fuera del cierre:</strong>
+                            <field name="unmarked_summary" class="d-inline"/>.
+                            Sus cuentas no están marcadas para el cierre de tipo de cambio.
+                        </div>
+                        <button name="action_review_accounts" type="object"
+                                string="Revisar cuentas" class="btn btn-warning"/>
+                    </div>
+                    <div class="alert alert-info" role="alert"
+                         invisible="state != 'draft'">
+                        Pulse <strong>Calcular</strong>: el tipo de cambio de cierre se trae solo si
+                        falta y se revalúan los saldos acumulados de las cuentas marcadas.
+                    </div>
+                    <div class="alert alert-success" role="alert"
+                         invisible="state != 'computed' or has_adjustment">
+                        No hay diferencia de cambio que ajustar este mes: los saldos ya están al
+                        tipo de cambio de cierre.
+                    </div>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_open_move" type="object"
                                 class="oe_stat_button" icon="book"
@@ -46,6 +75,8 @@
                             <field name="year"
                                    readonly="state not in ('draft', 'computed')"/>
                             <field name="date"/>
+                            <field name="previous_closure_id" invisible="not previous_closure_id"
+                                   options="{'no_create': True}"/>
                             <field name="company_id" readonly="1" groups="base.group_multi_company"
                                    options="{'no_create': True}"/>
                             <field name="company_currency_id" invisible="1"/>
