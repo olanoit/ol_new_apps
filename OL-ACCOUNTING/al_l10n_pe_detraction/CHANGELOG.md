@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_detraction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.2 — 09/12/2026
+
+- El tipo de detracción se encuentra escribiendo su código (p. ej. 022), además del nombre.
+
 ## 20261209.1 — 09/12/2026
 
 - Depósito masivo: si ningún comprobante puede incluirse, el mensaje lista cada uno con su motivo (antes pedía revisar un detalle que no llegaba a mostrarse).

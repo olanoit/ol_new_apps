@@ -86,6 +86,12 @@ class TestDetraction(TransactionCase):
             self.env['l10n_pe.detraction.type'].create({
                 'code': '998', 'name': 'Inválido', 'percentage': 150.0})
 
+    def test_type_searchable_by_code(self):
+        """El tipo se muestra con su código y se encuentra escribiéndolo."""
+        dtype = self.env['l10n_pe.detraction.type'].search([], limit=1)
+        found = self.env['l10n_pe.detraction.type'].name_search(dtype.code)
+        self.assertIn(dtype.id, [r[0] for r in found])
+
     def test_product_sync_native_fields(self):
         self.assertEqual(self.service.l10n_pe_withhold_code, '037')
         self.assertEqual(self.service.l10n_pe_withhold_percentage, 12.0)

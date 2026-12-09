@@ -12,6 +12,8 @@ class L10nPeDetractionType(models.Model):
     _description = 'Tipo de detracción SPOT (catálogo 54 SUNAT)'
     _inherit = ['mail.thread']
     _order = 'code'
+    # Se muestra como «[022] Otros…»: se busca también por el código.
+    _rec_names_search = ['code', 'name']
 
     code = fields.Char(string='Código', size=3, required=True)
     name = fields.Char(string='Descripción', required=True, translate=False)
