@@ -224,6 +224,10 @@ faq:
       mismo número.
 
 novedades:
+  - version: '20261209.2'
+    fecha: 09/12/2026
+    cambios:
+      - "Reponer solo aparece cuando la caja chica tiene gastos por reponer."
   - version: '20261209.1'
     fecha: 09/12/2026
     cambios:
