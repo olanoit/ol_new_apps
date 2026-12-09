@@ -26,9 +26,11 @@ título físico y no devenga intereses de la letra.
    mínimo, **En cartera**.
 2. En la compañía, configure las cuentas de las operaciones con el banco:
    obligación (4511), intereses (6734), gastos (6391) y redondeo.
-3. Cree los diarios generales de letras: su nombre debe contener «letra» y
-   «cobrar» (clientes) o «letra» y «pagar» (proveedores), y deben estar
-   marcados como diarios de letras.
+3. Cree los diarios generales de letras y márquelos en **Diario de letras**
+   (por cobrar o por pagar). La moneda del canje es la del diario: para letras
+   en dólares, use un diario en US$. Si las letras no son preimpresas, indique
+   una **Numeración de letras** en el diario y se numerarán solas al canjear.
+   Con un solo diario de letras, el canje lo propone automáticamente.
 4. Cree las cuentas **Redondeo** de tipo gasto y de otros ingresos.
 5. Asigne a los usuarios el grupo **Gestión de letras**.
 
@@ -37,9 +39,9 @@ título físico y no devenga intereses de la letra.
 | Término | Significado | En Odoo |
 |---|---|---|
 | Canje | Reemplazo de facturas pendientes por letras: CLC para clientes, CLP para proveedores | **Perú ‣ Clientes ‣ Letras por cobrar ‣ Canje de letras** |
-| En cartera | Letra en poder de la empresa | Tipo de letra |
-| Cobranza libre | Letra entregada al banco solo para cobrarla | Tipo de letra (cuenta 1233) |
-| Descuento | El banco adelanta el dinero antes del vencimiento; es una deuda con el banco hasta que el cliente paga | Tipo de letra (cuenta 1234, obligación 4511) |
+| En cartera | Letra en poder de la empresa | Situación de la letra |
+| Cobranza libre | Letra entregada al banco solo para cobrarla | Situación (cuenta 1233) |
+| Descuento | El banco adelanta el dinero antes del vencimiento; es una deuda con el banco hasta que el cliente paga | Situación (cuenta 1234, obligación 4511) |
 | Protesto | Constancia de que la letra no se pagó | Asistente **Protesto** |
 | Refinanciación | Lo adeudado de un canje pasa a un canje nuevo con otros vencimientos | Canje ‣ **Refinanciar** |
 
@@ -55,7 +57,7 @@ flowchart TD
     C --> D[Crear letras: cantidad, primer vencimiento y días entre letras]
     D --> E[Numerar cada letra y Canjear]
     E --> F[Asiento del canje: 1232 letras contra 1212 factura conciliada]
-    F --> G{¿Qué se hace con cada letra?}
+    F --> G{Enviar al banco}
     G -- En cartera --> H[Cobro directo del cliente]
     G -- Cobranza libre --> I[Envío: 1233 contra 1232]
     G -- Descuento --> J[Envío: 1234 contra 1232]
@@ -70,15 +72,23 @@ flowchart TD
 ## Canjear facturas por letras
 
 1. Vaya a **Perú ‣ Clientes ‣ Letras por cobrar ‣ Canje de letras** y haga clic
-   en **Nuevo**. Elija el socio, el diario de letras y la fecha.
-2. En **Facturas**, haga clic en **Agregar una línea**, elija primero el
-   **Tipo de documento** (por ejemplo, **(01) Factura**) y luego la factura
-   pendiente. Haga clic en **Confirmar**: el canje pasa a **Comprobado**.
-3. En **Letras**, haga clic en **Crear letras** e indique la cantidad, el primer
-   vencimiento y los días entre letras: el sistema reparte importes y
-   vencimientos.
-4. Numere cada letra y haga clic en **Canjear**. Se genera el asiento del
-   canje, la factura queda conciliada y en estado **Canjeado**.
+   en **Nuevo**. Elija el cliente; el diario y la fecha (hoy) vienen propuestos.
+2. En **Facturas**, haga clic en **Agregar documentos**, marque las facturas
+   pendientes del cliente y haga clic en **Agregar**. También puede elegir un
+   documento en **Agregar una línea**: el tipo se llena solo. Para un saldo de
+   apertura o una letra (refinanciación) elija antes el tipo **00** o **99**.
+   Revise **Importe a canjear** y haga clic en **Confirmar**: el canje pasa a
+   **Confirmado**.
+3. En **Letras**, indique si canjea el **Saldo total** o un **Importe
+   parcial**, la **Cantidad de letras**, el **Primer vencimiento** y los **Días
+   entre letras**, y haga clic en **Crear letras**: el sistema reparte importes
+   y vencimientos. **Por distribuir** debe quedar en cero.
+4. Numere cada letra (o déjelas vacías si el diario tiene numeración) y haga
+   clic en **Canjear**. Se genera el asiento del canje, la factura queda
+   conciliada y el canje, **Canjeado**.
+
+El sistema no permite repetir un número de letra para el mismo cliente y
+diario, ni una letra que venza en la fecha del canje o antes.
 
 ![Crear letras con cantidad, primer vencimiento y días entre letras](bills_of_exchange/create-letters.png)
 
@@ -123,9 +133,17 @@ diferencia iría a la cuenta de redondeo.
 
 ## Enviar las letras al banco
 
-En el canje, haga clic en **Canje** y elija el **Tipo de canje**: **Todas las
-letras** o **Por letra**, para enviar una sola. Indique el tipo de letra
-(**Cobranza libre** o **Descuento**), la fecha, el banco y el código.
+En el canje, haga clic en **Enviar al banco** y elija **Todas las letras en
+cartera** o **Una letra**. Indique la **Modalidad** (**Cobranza libre** o
+**Descuento**), la fecha de envío y la **Cuenta bancaria** de la compañía: el
+banco se toma de ella. El **N.º de planilla del banco** es opcional. Para
+enviar varios canjes a la vez, selecciónelos en la lista y use **Enviar al
+banco**.
+
+Después, el canje muestra solo las operaciones que admiten sus letras:
+**Liquidar descuento** (letras descontadas sin liquidar), **Cobro del banco** y
+**Protesto**. Los asistentes traen las letras y la cuenta bancaria cuando no
+hay duda.
 
 ![Asistente de envío al banco por letra, con tipo Descuento](bills_of_exchange/send-to-bank-wizard.png)
 
@@ -182,7 +200,10 @@ Si el protesto se registra fuera del plazo legal, el canje lo anota: revíselo
 con el área legal.
 
 Para refinanciar, haga clic en **Refinanciar** en el canje, o use **Acciones ‣
-Refinanciación masiva**. El canje nuevo trae solo lo que se debe: las letras
+Refinanciación masiva**. Si alguna letra sigue en el banco (cobranza libre o
+descuento sin protestar), el asistente lo advierte: registre antes su cobro o
+su protesto. La fecha no puede ser anterior al protesto. El canje nuevo trae
+solo lo que se debe: las letras
 protestadas (desde el apunte del protesto) y las que siguen en cartera; las
 cobradas no entran. Confirme, cree las letras nuevas con otras fechas y
 **Canjear**: el asiento cierra los saldos de origen sin perder su rastro.
@@ -200,8 +221,12 @@ solo registro; los canjes de origen pasan a **Historial de canje**.
 
 ## Reportes
 
+- **Canje de letras**: cada canje con su total, saldo y próximo vencimiento
+  (en rojo si venció sin cobrarse). Filtros **Con saldo**, **Vencidas sin
+  cobrar** y por situación de las letras (en cartera, cobranza libre,
+  descuento, protestadas); busque por **N.º de letra**.
 - **Perú ‣ Clientes ‣ Letras por cobrar ‣ Letras por cobrar** y **Letras por pagar**: saldo,
-  vencidas en rojo, por banco y por tipo.
+  vencidas en rojo, por banco y por situación.
 - **Análisis de letras**: tabla dinámica por tipo, moneda y mes de vencimiento.
 - Los asientos van al libro diario y al libro de inventarios y balances (detalle
   de las cuentas 12 y 42) de los [libros electrónicos](../fiscal_localizations/peru/ple.md).
@@ -213,8 +238,9 @@ solo registro; los canjes de origen pasan a **Historial de canje**.
 
 | Situación | Qué pasa | Qué hacer |
 |---|---|---|
-| No aparece ningún diario en el canje | Solo se ofrecen diarios con «letra» y «cobrar» o «pagar» en el nombre | Renombrar o crear el diario |
-| No aparece la factura | Solo se ofrecen apuntes publicados, con saldo, del socio y de la moneda del diario | Revisar el socio, la moneda y el tipo de documento |
+| No aparece ningún diario en el canje | Solo se ofrecen diarios marcados en **Diario de letras** (o, si ninguno lo está, con «letra» y «cobrar» o «pagar» en el nombre) | Marcar o crear el diario |
+| No aparece la factura | Solo se ofrecen documentos publicados, con saldo, del socio y de la moneda del diario | Revisar el socio y la moneda; para dólares, usar un diario de letras en US$ |
+| «La letra … ya existe» | El número se repite para el mismo cliente y diario | Corregir el número o usar la numeración del diario |
 | «No se ha configurado la cuenta» al enviar al banco | Falta la fila de cuenta para ese tipo de letra y moneda | Completar **Cuentas de letras** |
 | Se intenta cobrar con **Pagar**, un pago múltiple o una aplicación de documentos una letra que está en el banco (cobranza libre o descuento) | Bloqueado: la letra la cobra el banco | **Cobro del banco** en el canje cuando el banco abone, o **Protesto** si no se pagó (protestada, se puede cobrar directo) |
 
