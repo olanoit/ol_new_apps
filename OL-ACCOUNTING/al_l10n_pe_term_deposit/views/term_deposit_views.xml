@@ -66,7 +66,7 @@
                     <group>
                         <group string="Depósito">
                             <field name="deposit_type" readonly="state != 'draft'" widget="radio"/>
-                            <field name="partner_id" readonly="state != 'draft'" options="{'no_quick_create': True}"/>
+                            <field name="partner_id" readonly="state != 'draft'" options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="reference"/>
                             <field name="journal_id" readonly="state != 'draft'" options="{'no_create': True}"/>
                             <field name="currency_id" readonly="state != 'draft'" options="{'no_create': True}"

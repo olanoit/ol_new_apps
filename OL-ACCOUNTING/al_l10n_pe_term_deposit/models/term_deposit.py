@@ -65,7 +65,8 @@ class L10nPeTermDeposit(models.Model):
                                          help='Al renovar, los intereses se suman al capital del nuevo depósito.')
     journal_id = fields.Many2one(
         'account.journal', string='Banco', required=True, check_company=True,
-        domain="[('type', 'in', ('bank', 'cash'))]",
+        domain="[('type', 'in', ('bank', 'cash')), '|', ('currency_id', '=', currency_id), "
+               "'&', ('currency_id', '=', False), ('company_id.currency_id', '=', currency_id)]",
         help='Cuenta bancaria de la que sale el dinero y a la que vuelve.')
     misc_journal_id = fields.Many2one(
         'account.journal', string='Diario de intereses', required=True, check_company=True,
