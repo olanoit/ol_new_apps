@@ -7,23 +7,26 @@
             <form string="Agregar documentos">
                 <field name="letter_id" invisible="1"/>
                 <field name="currency_id" invisible="1"/>
-                <field name="available_line_ids" invisible="1"/>
                 <p class="text-muted">
                     Documentos publicados del socio, en la moneda del diario y con saldo pendiente.
+                    Marque los que va a canjear.
                 </p>
-                <field name="move_line_ids" widget="many2many"
-                       options="{'no_create': True, 'no_create_edit': True}">
-                    <list>
-                        <field name="move_name" string="Documento"/>
-                        <field name="date" string="Emisión"/>
-                        <field name="date_maturity" string="Vencimiento"/>
-                        <field name="amount_currency" string="Total"/>
-                        <field name="amount_residual_currency" string="Saldo"/>
+                <field name="line_ids" nolabel="1">
+                    <list editable="bottom" create="0" delete="0" no_open="1">
+                        <field name="selected" widget="boolean_toggle"/>
+                        <field name="move_name"/>
+                        <field name="document_type_id" optional="show"/>
+                        <field name="date"/>
+                        <field name="date_maturity"/>
+                        <field name="amount_total" optional="hide"/>
+                        <field name="amount_residual" sum="Saldo"/>
                         <field name="currency_id" column_invisible="1"/>
+                        <field name="move_line_id" column_invisible="1"/>
                     </list>
                 </field>
                 <footer>
                     <button name="action_add" string="Agregar" type="object" class="btn-primary"/>
+                    <button name="action_select_all" string="Marcar todos" type="object" class="btn-secondary"/>
                     <button string="Cancelar" class="btn-secondary" special="cancel"/>
                 </footer>
             </form>

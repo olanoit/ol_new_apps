@@ -154,6 +154,13 @@ class L10nPeLetter(models.Model):
         default=fields.Date.context_today,
     )
 
+    def _l10n_pe_pending_documents(self):
+        """Documentos del socio que se pueden agregar al canje: los mismos que
+        ofrece una línea nueva sin tipo de documento."""
+        self.ensure_one()
+        probe = self.env['l10n_pe.letter.invoice.line'].new({'letter_id': self.id})
+        return probe.domain_move_line_id._origin
+
     @api.model
     def default_get(self, fields_list):
         res = super().default_get(fields_list)

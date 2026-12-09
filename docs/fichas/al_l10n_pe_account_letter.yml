@@ -630,6 +630,10 @@ faq:
       debe ser igual o posterior a la fecha de canje.
 
 novedades:
+  - version: '20261209.5'
+    fecha: 09/12/2026
+    cambios:
+      - "«Agregar documentos» muestra los documentos pendientes con una casilla y «Marcar todos», sin abrir otra ventana ni permitir crear apuntes."
   - version: '20261209.4'
     fecha: 09/12/2026
     cambios:

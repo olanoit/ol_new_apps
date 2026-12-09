@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_account_letter.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.5 — 09/12/2026
+
+- «Agregar documentos» muestra los documentos pendientes con una casilla y «Marcar todos», sin abrir otra ventana ni permitir crear apuntes.
+
 ## 20261209.4 — 09/12/2026
 
 - Proceso más corto: botón «Agregar documentos» para marcar varias facturas a la vez, la factura se elige sin escoger antes el tipo, diario y fecha propuestos y numeración automática opcional por diario.

@@ -91,15 +91,18 @@ class TestLetterUx(TestLetterV9BankOperations):
         letter = self.env['l10n_pe.letter'].create({
             'partner_id': self.partner.id, 'type': 'out_invoice',
             'journal_id': self.letter_journal.id})
-        wizard = self.env['l10n_pe.letter.add.invoice.wizard'].create({'letter_id': letter.id})
+        Wizard = self.env['l10n_pe.letter.add.invoice.wizard'].with_context(default_letter_id=letter.id)
+        wizard = Wizard.create({})
         terms = invoices.line_ids.filtered(lambda l: l.display_type == 'payment_term')
-        self.assertTrue(terms <= wizard.available_line_ids)
-        wizard.move_line_ids = terms
+        self.assertTrue(terms <= wizard.line_ids.move_line_id)
+        with self.assertRaises(UserError):
+            wizard.action_add()
+        wizard.line_ids.filtered(lambda l: l.move_line_id in terms).selected = True
         wizard.action_add()
         self.assertEqual(sorted(letter.invoice_line_ids.mapped('imp_div')), [300.0, 400.0])
         self.assertEqual(letter.invoice_line_ids.account_id, terms.account_id)
-        again = self.env['l10n_pe.letter.add.invoice.wizard'].create({'letter_id': letter.id})
-        self.assertFalse(terms & again.available_line_ids, 'no se ofrece dos veces el mismo documento')
+        again = Wizard.create({})
+        self.assertFalse(terms & again.line_ids.move_line_id, 'no se ofrece dos veces el mismo documento')
 
     def test_fecha_del_canje_por_defecto(self):
         letter = self.env['l10n_pe.letter'].with_context(default_type='out_invoice').create({
