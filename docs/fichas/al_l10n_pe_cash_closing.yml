@@ -88,6 +88,11 @@ faq:
       métodos de pago, en los asientos de esa caja.
 
 novedades:
+  - version: '20261209.1'
+    fecha: 09/12/2026
+    cambios:
+      - "Avisa y no deja cerrar con pagos de la caja sin asiento (método de pago sin cuenta de pagos pendientes)."
+      - "Los billetes y monedas del arqueo aparecen al elegir la caja, antes de guardar."
   - version: '20261027.3'
     fecha: 27/10/2026
     cambios:

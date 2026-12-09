@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_cash_closing.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.1 — 09/12/2026
+
+- Avisa y no deja cerrar con pagos de la caja sin asiento (método de pago sin cuenta de pagos pendientes).
+- Los billetes y monedas del arqueo aparecen al elegir la caja, antes de guardar.
+
 ## 20261027.3 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.

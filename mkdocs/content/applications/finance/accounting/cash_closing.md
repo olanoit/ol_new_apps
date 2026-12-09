@@ -48,6 +48,11 @@ leerlos de los libros; al cerrar se actualizan solos.
   borrador asientos de la caja de esa fecha o anteriores. Las otras cajas y los días
   siguientes siguen abiertos.
 - No se puede cerrar con pagos de la caja en borrador.
+- Tampoco con pagos de la caja **sin asiento**. En Odoo 19, si el método de pago del
+  diario no tiene **cuenta de pagos pendientes**, el pago queda «En proceso» sin asiento
+  y no suma al saldo según libros; el cierre lo avisa arriba del formulario. Indique la
+  cuenta de la caja como cuenta de pagos pendientes en los métodos de pago del diario
+  (pestañas Pagos entrantes y Pagos salientes) y vuelva a confirmar esos pagos.
 
 ## Imprimir
 

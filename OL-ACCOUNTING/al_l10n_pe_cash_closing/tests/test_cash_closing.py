@@ -3,7 +3,7 @@ from datetime import date
 
 from odoo import Command
 from odoo.exceptions import UserError, ValidationError
-from odoo.tests import TransactionCase, tagged
+from odoo.tests import Form, TransactionCase, tagged
 from odoo.tools import mute_logger
 
 from odoo.addons.al_account_base.tests.common import use_pe_company
@@ -161,6 +161,23 @@ class TestCashClosing(TransactionCase):
             'amount': 5, 'date': D1, 'journal_id': self.cash.id})
         with self.assertRaisesRegex(UserError, 'borrador'):
             closing.action_close()
+
+    def test_payment_without_entry_blocks_close(self):
+        """Método de pago sin cuenta de pendientes: el pago queda sin asiento
+        y el cierre lo avisa en vez de dar un sobrante falso."""
+        payment = self._payment('inbound', 200, D1, journal=self.other_cash)
+        self.assertFalse(payment.move_id)
+        closing = self._closing(journal=self.other_cash)
+        self.assertEqual(closing.unbooked_payment_ids, payment)
+        self._count(closing, 200.0)
+        with self.assertRaisesRegex(UserError, 'no tienen asiento'):
+            closing.action_close()
+
+    def test_denominations_on_journal_onchange(self):
+        with Form(self.env['l10n_pe.cash.closing']) as form:
+            form.journal_id = self.cash
+            self.assertTrue(len(form.count_ids))
+            form.date = D2
 
     # ------------------------------------------------------------------ bloqueo
     def test_closed_day_is_locked(self):
