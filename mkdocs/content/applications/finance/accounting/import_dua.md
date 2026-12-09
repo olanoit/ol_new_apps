@@ -46,9 +46,10 @@ producto importado.
 ## Registrar la DUA
 
 1. Vaya a **Perú ‣ Proveedores ‣ Comprobantes ‣ DUA de importación** y haga clic en **Nuevo**.
-2. Elija la Aduana como proveedor, el diario de compras y el tipo de documento
-   **(50) Declaración Única de Aduanas - Importación definitiva**. La fecha de la
-   factura es la de numeración de la DAM.
+2. La DUA nueva ya trae la Aduana como proveedor, el **Diario de las DUA** y el
+   tipo de documento **(50) Declaración Única de Aduanas - Importación
+   definitiva**, y muestra la pestaña **DUA**. Para una DSI cambie el tipo a 52.
+   Escriba la **Fecha de la factura**: es la de numeración de la DAM.
 3. En la pestaña **DUA**, complete el número de la DAM y la liquidación: **Valor en
    aduana**, **Ad valorem**, **ISC**, **Otros derechos** y **Percepción aduanera**,
    en soles al tipo de cambio de la fecha de numeración.
@@ -78,8 +79,9 @@ las líneas reemplaza las anteriores sin duplicarlas.
 
 Al publicar la DUA, si tiene percepción aduanera y está instalado el módulo de
 percepciones, se crea y publica su **percepción recibida** (régimen importación,
-documento DUA). Se ve en el botón **Percepción** de la DUA y entra en el resumen
-del formulario 621.
+documento DUA). Su número es el de la DAM (por ejemplo, `118-2026-10-204519`):
+la serie es el código de aduana. Se ve en el botón **Percepción** de la DUA y
+entra en el resumen del formulario 621.
 
 ## Vincular la importación
 
@@ -96,13 +98,22 @@ En la pestaña **DUA**:
 
 1. Elija el método en **Repartir costos**: por cantidad, por peso, por volumen,
    por costo actual o en partes iguales.
-2. Con la DUA publicada, haga clic en **Costos en destino**. Odoo crea el costo
+2. Con la DUA publicada, haga clic en **Costos en destino** (no en **Crear
+   costos en destino**, que es el botón nativo de Odoo y no toma la DUA). Odoo crea el costo
    en destino con los derechos de la DUA y las líneas de costo de los gastos de
    aduana, sobre las recepciones, y lo calcula.
 3. Revise los **Ajustes de valoración** y haga clic en **Validar**: el costo del
    producto sube con la importación.
 
 ![Costo en destino creado desde la DUA](import_dua/landed-cost.png)
+
+El costo en destino nace con la fecha del día; cámbiela antes de validar si
+debe ser la de la DUA.
+
+!!! warning "Importante"
+    No vincule en **Gastos de aduana** las facturas que ya entraron en otro costo
+    en destino de las mismas recepciones (por ejemplo, el flete o el agente
+    cargados antes de la DUA): el costo se sumaría dos veces.
 
 !!! warning "Importante"
     Solo los productos con valoración perpetua (en tiempo real) generan el asiento
@@ -121,6 +132,7 @@ En la pestaña **DUA**:
 |---|---|
 | Declaración simplificada (DSI) | Use el tipo 52 con los mismos pasos |
 | La DUA se corrige después de numerada | Restablezca a borrador, corrija la liquidación, genere las líneas y publique; la percepción ya registrada no se duplica |
+| Cambia el importe de la percepción | Antes de publicar de nuevo, anule la percepción desde el botón **Percepción**: al publicar se crea una nueva con el importe corregido. Si no la anula, se conserva la anterior |
 | Importación sin percepción | Deje la percepción en cero |
 | Gastos con IGV (agente, flete local) | Registre su factura normal con el IGV y use un producto de costo en destino en la línea del servicio |
 
