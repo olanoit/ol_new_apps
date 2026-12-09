@@ -73,8 +73,9 @@ flowchart TD
 
 1. Vaya a **Perú ‣ Clientes ‣ Letras por cobrar ‣ Canje de letras** y haga clic
    en **Nuevo**. Elija el cliente; el diario y la fecha (hoy) vienen propuestos.
-2. En **Facturas**, haga clic en **Agregar documentos**, marque las facturas
-   pendientes del cliente y haga clic en **Agregar**. También puede elegir un
+2. En **Facturas**, haga clic en **Agregar documentos**: se listan las
+   facturas pendientes del cliente con una casilla. Active las que va a canjear
+   (o **Marcar todos**) y haga clic en **Agregar**. También puede elegir un
    documento en **Agregar una línea**: el tipo se llena solo. Para un saldo de
    apertura o una letra (refinanciación) elija antes el tipo **00** o **99**.
    Revise **Importe a canjear** y haga clic en **Confirmar**: el canje pasa a
@@ -135,8 +136,8 @@ diferencia iría a la cuenta de redondeo.
 
 En el canje, haga clic en **Enviar al banco** y elija **Todas las letras en
 cartera** o **Una letra**. Indique la **Modalidad** (**Cobranza libre** o
-**Descuento**), la fecha de envío y la **Cuenta bancaria** de la compañía: el
-banco se toma de ella. El **N.º de planilla del banco** es opcional. Para
+**Descuento**), la fecha de envío y la **Cuenta bancaria** de la compañía (solo
+se ofrecen las de la moneda de las letras): el banco se toma de ella. El **N.º de planilla del banco** es opcional. Para
 enviar varios canjes a la vez, selecciónelos en la lista y use **Enviar al
 banco**.
 
