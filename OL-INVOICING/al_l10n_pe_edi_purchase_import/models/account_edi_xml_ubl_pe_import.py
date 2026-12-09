@@ -264,6 +264,12 @@ class AccountEdiXmlUblPeImport(models.AbstractModel):
             elif origin_number:
                 logs.append(self.env._('El comprobante que modifica (%s) no está registrado.',
                                        origin_number))
+        # Al contado (o sin fecha de pago en el XML) vence el día de emisión,
+        # no el día en que se importó.
+        has_due = tree.find('./{*}DueDate') is not None or tree.find('.//{*}PaymentDueDate') is not None
+        if (not has_due and invoice.invoice_date and not invoice.invoice_payment_term_id
+                and invoice.invoice_date_due != invoice.invoice_date):
+            vals['invoice_date_due'] = invoice.invoice_date
         if vals:
             invoice.write(vals)
         return logs

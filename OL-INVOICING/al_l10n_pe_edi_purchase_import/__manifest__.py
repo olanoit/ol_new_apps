@@ -47,7 +47,7 @@ pida a sus proveedores que envíen ahí el XML.
     'countries': ['pe'],
     'category': 'OL-INVOICING/Apps',
     'icon': '/al_l10n_pe_edi_purchase_import/static/description/icon.png',
-    'version': '20261129.2',
+    'version': '20261209.1',
     'license': 'OPL-1',
     'depends': [
         'al_account_base',

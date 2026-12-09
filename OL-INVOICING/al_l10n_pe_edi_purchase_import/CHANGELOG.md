@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_edi_purchase_import.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261209.1 — 09/12/2026
+
+- El comprobante al contado (sin fecha de vencimiento en el XML) vence el día de emisión y no el día en que se importó.
+
 ## 20261129.2 — 29/11/2026
 
 - El producto se busca por el código del proveedor y no por nuestra referencia interna, que podía elegir otro producto.

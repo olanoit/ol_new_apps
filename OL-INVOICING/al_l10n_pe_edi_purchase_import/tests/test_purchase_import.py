@@ -76,6 +76,7 @@ class TestPurchaseImport(TransactionCase):
         self.assertEqual(move.commercial_partner_id.l10n_latam_identification_type_id,
                          self.env.ref('l10n_pe.it_RUC'))
         self.assertEqual(str(move.invoice_date), '2026-11-20')
+        self.assertEqual(str(move.invoice_date_due), '2026-12-20')
         self.assertAlmostEqual(move.amount_total, 288.18, places=2)
         self.assertAlmostEqual(move.amount_tax, 36.18, places=2)
         if move.l10n_latam_use_documents:
@@ -113,6 +114,8 @@ class TestPurchaseImport(TransactionCase):
         move = self._import('factura_detraccion.xml')
         self.assertAlmostEqual(move.amount_untaxed, 900.0, places=2)
         self.assertAlmostEqual(move.amount_total, 1062.0, places=2)
+        # Al contado y sin DueDate: vence el día de emisión, no el de la importación.
+        self.assertEqual(str(move.invoice_date_due), '2026-11-21')
         discount = move.invoice_line_ids.filtered(lambda l: l.price_subtotal < 0)
         self.assertAlmostEqual(discount.price_subtotal, -100.0, places=2)
         self.assertEqual(discount.tax_ids.l10n_pe_edi_tax_code, '1000')
