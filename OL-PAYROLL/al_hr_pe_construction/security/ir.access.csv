@@ -20,7 +20,6 @@ conafovicer_company_rule,CONAFOVICER: solo de la compañía,l10n_pe.hr.conafovic
 access_conafovicer_line_user,conafovicer line user,l10n_pe.hr.conafovicer.line,hr_payroll.group_hr_payroll_user,crud,
 conafovicer_line_company_rule,Detalle CONAFOVICER: solo de la compañía,l10n_pe.hr.conafovicer.line,,crud,"[('company_id', 'in', company_ids)]"
 access_construction_wage_import_manager,wage import manager,l10n_pe.hr.construction.wage.import,hr_payroll.group_hr_payroll_manager,crud,
-access_conafovicer_line_manager,conafovicer line manager,l10n_pe.hr.conafovicer.line,hr_payroll.group_hr_payroll_manager,crud,
 access_construction_wage_check_user,wage check user,l10n_pe.hr.construction.wage.check,hr_payroll.group_hr_payroll_user,r,
 access_construction_wage_check_manager,wage check manager,l10n_pe.hr.construction.wage.check,hr_payroll.group_hr_payroll_manager,cru,
 access_construction_wage_check_line_user,wage check line user,l10n_pe.hr.construction.wage.check.line,hr_payroll.group_hr_payroll_user,r,

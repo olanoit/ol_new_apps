@@ -17,11 +17,6 @@ rule_construction_request_line_reviewer,Línea de requerimiento de obra: por rev
 rule_construction_request_line_all,Línea de requerimiento de obra: todas,construction.material.request.line,al_construction_material_request.group_construction_logistics,crud,
 rule_construction_request_line_internal_own_1,Línea de requerimiento de obra: mis internos,construction.material.request.line,al_construction_material_request.group_construction_internal_requester,cru,"[('request_id.request_type', '=', 'internal'), ('request_id.requested_by', '=', user.id)]"
 rule_construction_request_line_company,Línea de requerimiento de obra: multicompañía,construction.material.request.line,,crud,"[('company_id', 'in', company_ids)]"
-access_account_analytic_account_construction_internal,account.analytic.account construction internal requester (áreas),account.analytic.account,group_construction_internal_requester,r,
-access_construction_request_requester,construction.material.request requester,construction.material.request,group_construction_requester,crud,
-access_construction_request_line_requester,construction.material.request.line requester,construction.material.request.line,group_construction_requester,crud,
-access_account_analytic_account_construction_requester,account.analytic.account construction requester (áreas),account.analytic.account,group_construction_requester,r,
-access_construction_request_internal,construction.material.request internal requester,construction.material.request,group_construction_internal_requester,cru,
-access_construction_request_line_internal,construction.material.request.line internal requester,construction.material.request.line,group_construction_internal_requester,cru,
+access_account_analytic_account_construction_internal,account.analytic.account construction internal requester (áreas),account.analytic.account,al_construction_material_request.group_construction_internal_requester,r,
 access_construction_request_close_wizard,construction.request.close.wizard,construction.request.close.wizard,al_construction_material_request.group_construction_requester,crud,
 access_construction_request_close_wizard_line,construction.request.close.wizard.line,construction.request.close.wizard.line,al_construction_material_request.group_construction_requester,crud,
