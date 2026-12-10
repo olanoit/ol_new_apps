@@ -56,10 +56,12 @@ que deja la [contabilización de planillas](accounting.md).
    neto quincenal).
 4. En **Contactos ‣ Configuración ‣ Cuentas bancarias**, registre el tipo de
    cuenta y, en el banco, su formato y sus datos propios:
-    - BCP: subtipo e IDC;
+    - BCP: subtipo, IDC y tipo de la cuenta de cargo (corriente o maestra);
     - BBVA: tipo y hora de proceso;
     - Interbank: códigos de empresa y servicio;
-    - Scotiabank: forma y tipo de cargo;
+    - Scotiabank: modalidad y tipo de cargo y régimen laboral (quinta categoría u
+      otros regímenes). La forma de pago (corriente, ahorros o interbancaria)
+      sale de la cuenta de cada trabajador y el concepto, de la glosa;
     - BanBif: subtipo.
 5. En cada trabajador, registre sus cuentas de haberes y de CTS y su correo
    laboral.

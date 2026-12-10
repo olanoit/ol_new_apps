@@ -75,7 +75,9 @@ from odoo.addons.al_hr_pe_benefits.models.hr_benefits_engine import \
 #   process_type / process_hour / owner_validation / alert_indicator: BBVA
 #   idc_flag / subtype:                                               BCP
 #   person_type:                                                Interbank
-#   payment_way:                                               Scotiabank
+#   labor_regime:      régimen laboral Scotiabank (1 quinta, 2 otros)
+#   bcp_charge_type:   tipo de la cuenta de cargo BCP (C corriente,
+#                      M maestra)
 #   subtype_banbif:                                                BanBif
 #   cts_dollars:       True si el depósito CTS se abona en USD
 #   cts_name:          nombre del registro CTS (referencia/concepto)
@@ -249,7 +251,7 @@ def bcp_haberes_txt(header, lines):
                count=txt_field(count, 'int', 6, left=False),
                date=txt_field(header['payment_date'], 'date'),
                subtype=header['subtype'],
-               charge_type='C',
+               charge_type=header.get('bcp_charge_type') or 'C',
                currency=currency,
                account=txt_field(header['charge_acc'], 'str', 20),
                total=txt_field(total, 'float', 17, left=False,
@@ -360,10 +362,21 @@ def _digits(value):
     return ''.join(char for char in (value or '') if char.isdigit())
 
 
+# Forma de pago de Scotiabank por tipo de la cuenta destino: la macro
+# oficial «Sueldos_WIN» la toma de cada fila (corriente 2, ahorros 3,
+# interbancaria 4), no de la planilla.
+SCOTIABANK_PAYMENT_WAYS = {'0': '2', '1': '3', '3': '4'}
+
+
 def scotiabank_haberes_txt(header, lines):
-    """TXT Scotiabank haberes (port de ``get_scotiabank_hr_txt_2``, la
-    variante viva del v18 — sin línea de cabecera)."""
+    """TXT Scotiabank haberes, igual al de la macro oficial del banco
+    «Sueldos_WIN» (SCOTIA EN LÍNEA): sin cabecera, una fila de 140
+    posiciones por trabajador. La forma de pago sale de la cuenta de cada
+    trabajador, el régimen laboral de la planilla (1 quinta categoría,
+    2 otros regímenes) y el concepto de la glosa (20 posiciones). El
+    banco pasa el nombre a mayúsculas."""
     doc_type = SCOTIABANK_DOC_TYPES
+    concept = (header.get('glosa') or '').strip() or 'HABERES'
     out = []
     for line in lines:
         if line['amount'] <= 0:
@@ -375,8 +388,10 @@ def scotiabank_haberes_txt(header, lines):
                        doc_type=doc_type.get(line['doc_sunat'], ' '),
                        doc_number=txt_field(
                            (line['doc_number'] or '').strip(), 'str', 12),
-                       employee_name=txt_field(line['name'], 'str', 60),
-                       payment_way=header['payment_way'],
+                       employee_name=txt_field(
+                           (line['name'] or '').upper(), 'str', 60),
+                       payment_way=SCOTIABANK_PAYMENT_WAYS.get(
+                           line['acc_type'], '3'),
                        # sin guiones antes de truncar: «970-0123456» se
                        # convertía en otra cuenta
                        acc_number=txt_field(
@@ -386,10 +401,10 @@ def scotiabank_haberes_txt(header, lines):
                            _digits(line['acc_number']) if is_cci else '', 'str', 20),
                        amount=txt_field(line['amount'], 'float', 11,
                                         left=False),
-                       labor_regime='1',
+                       labor_regime=header.get('labor_regime') or '1',
                        currency='00' if header['currency'] == 'PEN'
                        else '01',
-                       concept=txt_field('HABERES', 'str', 20),
+                       concept=txt_field(concept.upper(), 'str', 20),
                        payment_type='02',
                    ))
     return ''.join(out)
@@ -854,6 +869,11 @@ class HrAutomateMultipayment(models.Model):
     # --- Configuración BCP ---
     idc_flag = fields.Boolean(
         string='Validar IDC vs cuenta', default=True)
+    bcp_charge_type = fields.Selection(
+        selection=[('C', 'Corriente'), ('M', 'Maestra')],
+        string='Tipo de la cuenta de cargo (BCP)', default='C',
+        help='Tipo de la cuenta de cargo que pide la cabecera del archivo '
+             'de haberes del BCP.')
     subtype = fields.Selection(
         selection=[('G', 'Gratificación'), ('V', 'Vacaciones'),
                    ('M', 'Movilidad'), ('P', 'Pensionista'),
@@ -884,11 +904,12 @@ class HrAutomateMultipayment(models.Model):
     charge_type = fields.Selection(
         selection=[('DU', 'Urgencia'), ('NO', 'Normal')],
         string='Tipo de abono', default='DU')
-    payment_way = fields.Selection(
-        selection=[('2', 'Abono cuenta cte.'),
-                   ('3', 'Abono cuenta ahorro'),
-                   ('4', 'Abono CCI')],
-        string='Forma de pago', default='3')
+    labor_regime = fields.Selection(
+        selection=[('1', 'Quinta categoría'), ('2', 'Otros regímenes')],
+        string='Régimen laboral (Scotiabank)', default='1',
+        help='Lo pide el archivo de sueldos de Scotiabank. La forma de '
+             'pago (corriente, ahorros o interbancaria) sale de la cuenta '
+             'de cada trabajador.')
     # --- Configuración BanBif ---
     subtype_banbif = fields.Selection(
         selection=[('4', 'Cuarta categoría'), ('5', 'Quinta categoría')],
@@ -1218,7 +1239,8 @@ class HrAutomateMultipayment(models.Model):
             'idc_flag': self.idc_flag,
             'subtype': self.subtype,
             'person_type': self.person_type,
-            'payment_way': self.payment_way,
+            'labor_regime': self.labor_regime,
+            'bcp_charge_type': self.bcp_charge_type,
             'subtype_banbif': self.subtype_banbif,
             'cts_dollars': self.cts_dollars,
             'cts_name': self.cts_id.name or '',
