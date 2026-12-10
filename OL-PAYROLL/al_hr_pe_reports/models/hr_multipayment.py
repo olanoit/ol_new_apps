@@ -719,7 +719,7 @@ class ResBank(models.Model):
             ('scotiabank', 'Formato Scotiabank'),
             ('banbif', 'Formato BanBif'),
         ],
-        string='Formato de TXT',
+        string='Formato de TXT (planillas)',
         help='Layout propietario del TXT de pago masivo de haberes/CTS '
              'que genera este banco.')
 
@@ -737,7 +737,7 @@ class ResPartnerBank(models.Model):
             ('3', 'CCI'),
             ('4', 'Otros'),
         ],
-        string='Tipo de cuenta',
+        string='Tipo de cuenta (planillas)',
         help='Clasificación peruana: la CCI (Código de Cuenta '
              'Interbancario) tiene 20 dígitos; la cuenta de '
              'detracciones SUNAT, 11.')
