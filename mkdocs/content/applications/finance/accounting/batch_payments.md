@@ -57,6 +57,9 @@ Solo se proponen cuentas marcadas como de confianza.
    se genera el archivo, se adjunta al lote y quedan el **Registros del archivo** y
    el **Total del archivo** para cuadrar con el banco.
 4. Descargue el archivo y súbalo en la banca por internet de la empresa.
+5. Para el visto bueno, **Imprimir** saca el lote en PDF con el formato de los
+   demás documentos: banco y cuenta de cargo, cada proveedor con su cuenta o CCI
+   y sus comprobantes, el total y las firmas.
 
 ### Qué controla el lote
 

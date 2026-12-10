@@ -146,3 +146,12 @@ class TestPaymentReceipt(TransactionCase):
         with self.assertRaises(UserError):
             payment.action_l10n_pe_receipt_print()
         self.assertEqual(self._payment().action_l10n_pe_receipt_print()['type'], 'ir.actions.report')
+
+    def test_native_receipt_uses_common_layout(self):
+        """El «Recibo de pago» nativo sale con el comprobante de la suite."""
+        payment = self._pay(self._invoice(300.0))
+        html, _type = self.env['ir.actions.report']._render_qweb_pdf(
+            'account.report_payment_receipt', payment.ids)
+        html = html.decode()
+        self.assertIn('TRESCIENTOS Y 00/100 SOLES', html)
+        self.assertIn('pe-doc-table', html)

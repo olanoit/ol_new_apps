@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- «Imprimir» del lote (account_batch_payment.print_batch_payment) con el
+         formato común de la suite (al_report_base). Se reemplaza la raíz de la
+         plantilla nativa: nadie más la hereda. El papel lo pone
+         ir.actions.report.get_paperformat (paperformat_pe_a4). -->
+    <template id="print_batch_payment_pe" inherit_id="account_batch_payment.print_batch_payment">
+        <xpath expr="/t" position="replace">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="o">
+                    <t t-call="al_l10n_pe_batch_payment.report_batch_payment_document"/>
+                </t>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="report_batch_payment_document">
+        <t t-set="company" t-value="o.journal_id.company_id"/>
+        <t t-set="outbound" t-value="o.batch_type == 'outbound'"/>
+        <t t-set="charge" t-value="o.journal_id.bank_account_id"/>
+        <t t-call="al_report_base.report_pe_page">
+            <t t-set="doc_title" t-value="'Lote de pago a proveedores' if outbound else 'Lote de cobros'"/>
+            <t t-set="doc_number" t-value="o.name"/>
+            <t t-set="doc_extra" t-value="o.date and o.date.strftime('%d/%m/%Y')"/>
+            <table class="pe-doc-table mb-3">
+                <tr>
+                    <td class="pe-doc-label" style="width: 18%;">Banco</td>
+                    <td class="pe-doc-value" style="width: 37%;"><span t-out="o.journal_id.bank_id.name or o.journal_id.name"/></td>
+                    <td class="pe-doc-label" style="width: 20%;"><t t-if="outbound">Cuenta de cargo</t><t t-else="">Cuenta de abono</t></td>
+                    <td class="pe-doc-value" style="width: 25%;"><span t-out="charge.acc_number or '—'"/></td>
+                </tr>
+                <tr>
+                    <td class="pe-doc-label">Diario</td>
+                    <td class="pe-doc-value"><span t-out="o.journal_id.name"/></td>
+                    <td class="pe-doc-label">Moneda</td>
+                    <td class="pe-doc-value"><span t-out="o.currency_id.name"/></td>
+                </tr>
+                <tr>
+                    <td class="pe-doc-label">Método</td>
+                    <td class="pe-doc-value"><span t-out="o.payment_method_id.name"/></td>
+                    <td class="pe-doc-label">Estado</td>
+                    <td class="pe-doc-value"><span t-field="o.state"/></td>
+                </tr>
+                <tr>
+                    <td class="pe-doc-label">N.º de pagos</td>
+                    <td class="pe-doc-value"><span t-out="len(o.payment_ids)"/></td>
+                    <td class="pe-doc-label">Total</td>
+                    <td class="pe-doc-value pe-doc-fs-14"><strong t-out="o.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                </tr>
+            </table>
+
+            <table class="pe-doc-table pe-doc-lines mb-3">
+                <thead>
+                    <tr class="pe-doc-thead">
+                        <td style="width: 4%;">N.º</td>
+                        <td><t t-if="outbound">Proveedor</t><t t-else="">Cliente</t></td>
+                        <td style="width: 12%;">RUC / DNI</td>
+                        <td style="width: 22%;">Banco y cuenta</td>
+                        <td style="width: 20%;">Documentos</td>
+                        <td class="text-end" style="width: 14%;">Importe</td>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="o.payment_ids" t-as="payment">
+                        <t t-set="account" t-value="payment.partner_bank_id"/>
+                        <t t-set="bills" t-value="payment.reconciled_bill_ids if outbound else payment.reconciled_invoice_ids"/>
+                        <td><span t-out="payment_index + 1"/></td>
+                        <td>
+                            <span t-out="payment.partner_id.commercial_partner_id.name"/>
+                            <div t-if="account.acc_holder_name and account.acc_holder_name != payment.partner_id.commercial_partner_id.name"
+                                 class="pe-doc-fs-11">Titular: <span t-out="account.acc_holder_name"/></div>
+                        </td>
+                        <td><span t-out="payment.partner_id.commercial_partner_id.vat or '—'"/></td>
+                        <td>
+                            <t t-if="account">
+                                <span t-out="account.bank_id.name"/><br/>
+                                <span t-out="account.acc_number"/>
+                                <div t-if="account.l10n_pe_cci" class="pe-doc-fs-11">CCI <span t-out="account.l10n_pe_cci"/></div>
+                            </t>
+                            <t t-else="">—</t>
+                        </td>
+                        <td>
+                            <t t-if="bills"><span t-out="', '.join(bills.mapped('name'))"/></t>
+                            <t t-else=""><span t-out="payment.memo or '—'"/></t>
+                        </td>
+                        <td class="text-end"><span t-out="payment.amount" t-options="{'widget': 'monetary', 'display_currency': payment.currency_id}"/></td>
+                    </tr>
+                    <tr class="pe-doc-total">
+                        <td colspan="5" class="text-end">Total</td>
+                        <td class="text-end"><span t-out="o.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <table class="pe-doc-plain pe-doc-signatures pe-doc-keep">
+                <tr>
+                    <td><div class="pe-doc-sign-line">Elaborado por<br/><span t-out="o.create_uid.name"/></div></td>
+                    <td><div class="pe-doc-sign-line">Aprobado por<br/>Nombre y firma</div></td>
+                </tr>
+            </table>
+        </t>
+    </template>
+</odoo>
