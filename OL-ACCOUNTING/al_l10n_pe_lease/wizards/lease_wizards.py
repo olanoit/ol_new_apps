@@ -331,8 +331,12 @@ class L10nPeLeaseTaxReport(models.TransientModel):
             assets = lease.asset_id | lease.asset_id.children_ids
             depreciation = sum(assets.depreciation_move_ids.filtered(
                 lambda m: in_year(m) and m.asset_move_type == 'depreciation').mapped('depreciation_value'))
-            interest = sum(line.interest for line in lease._loans().line_ids
-                           if line.generated_move_ids.filtered(lambda m: m.is_loan_payment_move and in_year(m)))
+            # Gasto por interés del ejercicio tal como quedó en libros: cuotas
+            # del préstamo más los devengos y extornos del pago adelantado.
+            # Con solo las cuotas faltaba el devengo del último mes.
+            moves = (lease._loans().line_ids.generated_move_ids | lease.bill_ids).filtered(in_year)
+            interest = self.currency_id.round(sum(moves.line_ids.filtered(
+                lambda l: l.account_id == lease.interest_account_id).mapped('balance')))
             rent = sum(abs(bill.amount_untaxed_signed) * (1 if bill.move_type == 'in_invoice' else -1)
                        for bill in lease._vendor_bills().filtered(in_year))
             if not (depreciation or interest or rent):

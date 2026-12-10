@@ -265,6 +265,10 @@ campos:
       - [Gasto de alquiler, Contratos exentos, 6352, —]
 
 novedades:
+  - version: '20261210.1'
+    fecha: 10/12/2026
+    cambios:
+      - "El reporte de diferencias temporales toma el interés de libros, con los devengos del pago adelantado: antes omitía el devengo del último mes."
   - version: '20261206.8'
     fecha: 06/12/2026
     cambios:
