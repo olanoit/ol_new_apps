@@ -123,10 +123,12 @@ final. Si el enlace venció, reenvíe la boleta: el enlace se renueva.
 
 ## Pago masivo bancario
 
-1. Desde el lote, la quincena, la CTS, la gratificación o las vacaciones, use
-   **Generar pago masivo**: se crea un documento por diario de cargo.
-2. En el pago masivo, cargue las líneas y use **Generar TXT**: el archivo queda
-   adjunto. Generarlo de nuevo reemplaza el anterior.
+1. Desde el lote (menú de su tarjeta), la quincena, la CTS, la gratificación o
+   las vacaciones, use **Generar TXT banco**: se crea un pago masivo por diario
+   de cargo, y **Pagos bancarios** los abre.
+2. En el pago masivo, revise las líneas (**Recargar líneas** si cambiaron) y use
+   **Generar TXT banco**: el archivo queda adjunto. Generarlo de nuevo reemplaza
+   el anterior.
 3. Suba el TXT a la banca por internet del banco.
 4. Use **Finalizar**: los datos quedan de solo lectura. Un pago finalizado
    vuelve a borrador para corregirlo.
