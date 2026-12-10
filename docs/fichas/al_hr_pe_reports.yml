@@ -521,6 +521,11 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261210.2'
+    fecha: 10/12/2026
+    cambios:
+      - "Los certificados de trabajo, de 5.ª categoría y la carta de CTS concuerdan con el sexo del trabajador («identificada», «la interesada»)."
+      - "El certificado de 5.ª muestra el puesto de trabajo, como la boleta y el certificado de trabajo."
   - version: '20261210.1'
     fecha: 10/12/2026
     cambios:

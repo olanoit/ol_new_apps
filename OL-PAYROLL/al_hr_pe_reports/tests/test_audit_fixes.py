@@ -177,6 +177,41 @@ class TestReportsAuditFixes(TransactionCase, _PayslipCase):
             self.assertEqual(values['company_id'], self.company.id, model)
             self.assertEqual(values['city'], 'Arequipa', model)
 
+    def test_certificate_agrees_with_female_worker(self):
+        """Certificado de trabajo y de 5.ª en femenino para una
+        trabajadora, con el cargo del puesto en ambos (10/12/2026)."""
+        job = self.env['hr.job'].create({
+            'name': 'Operaria de costura', 'company_id': self.company.id})
+        self.employee.version_id.write({
+            'sex': 'female', 'job_id': job.id,
+            'job_title': 'Otro título'})
+        Param = self.env['hr.main.parameter']
+        if not Param.search([('company_id', '=', self.company.id)]):
+            Param.create({'company_id': self.company.id})
+        form = Form(self.env['hr.certificate.wizard'].with_company(self.company).with_context(
+            default_employee_id=self.employee.id))
+        form.date_fin = date(2026, 6, 30)
+        wizard = form.save()
+        html = self.env['ir.actions.report']._render_qweb_html(
+            'al_hr_pe_reports.report_certificate', wizard.ids)[0].decode()
+        self.assertIn('identificada', html)
+        self.assertIn('la interesada', html)
+        from unittest.mock import patch
+        Param.search([('company_id', '=', self.company.id)]).action_generate_brackets(2026)
+        fifth = self.env['hr.fifth.certificate.wizard'].create({
+            'year': 2026, 'company_id': self.company.id,
+            'employee_ids': [(6, 0, self.employee.ids)]})
+        Line = type(self.env['hr.fifth.category.line'])
+        with patch.object(type(Param), 'check_fifth_values', lambda self: True), \
+                patch.object(Line, '_sum_payslip_rule_totals', lambda self, *args: 0.0), \
+                patch.object(Line, '_get_quinta_rule',
+                             lambda self, company: self.env['hr.salary.rule']):
+            html = self.env['ir.actions.report']._render_qweb_html(
+                'al_hr_pe_reports.report_fifth_certificate', fifth.ids)[0].decode()
+        self.assertIn('identificada', html)
+        self.assertIn('Operaria de costura', html)
+        self.assertNotIn('Otro título', html)
+
     def test_certificate_dates_follow_selected_employee(self):
         """Cambiar de trabajador en el asistente trae sus fechas, no las
         del trabajador con que se abrió."""

@@ -49,7 +49,7 @@
 
                     <p>
                         Que, <t t-out="doc.des_empl"/>
-                        <strong t-field="doc.employee_id.name"/>, identificado con
+                        <strong t-field="doc.employee_id.name"/>, <t t-out="'identificado' if doc.des_empl == 'el Sr.' else 'identificada'"/> con
                         <t t-out="doc.employee_id.l10n_pe_document_type_id.name or 'documento'"/>
                         N° <t t-out="doc.employee_id.identification_id or ''"/>,
                         laboró en esta empresa desde el
@@ -63,7 +63,7 @@
 
                     <p>
                         Se expide el presente documento de acuerdo a ley, para los
-                        fines que el interesado crea conveniente.
+                        fines que <t t-out="'el interesado' if doc.des_empl == 'el Sr.' else 'la interesada'"/> crea conveniente.
                     </p>
 
                     <p style="margin-top: 24px;">
@@ -102,7 +102,7 @@
 
                     <p>
                         Por la presente comunicamos que <t t-out="doc.des_empl"/>
-                        <strong t-field="doc.employee_id.name"/>, identificado con
+                        <strong t-field="doc.employee_id.name"/>, <t t-out="'identificado' if doc.des_empl == 'el Sr.' else 'identificada'"/> con
                         <t t-out="doc.employee_id.l10n_pe_document_type_id.name or 'documento'"/>
                         N° <t t-out="doc.employee_id.identification_id or ''"/>,
                         ha dejado de laborar en nuestra empresa a partir del
