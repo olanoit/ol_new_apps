@@ -11,7 +11,20 @@
             <xpath expr="//form" position="inside">
                 <app data-string="Perú" string="Perú" name="al_account_base"
                      groups="account.group_account_manager">
-                    <block title="Contabilidad (PE)" name="pe_accounting_block"/>
+                    <block title="Contabilidad (PE)" name="pe_accounting_block">
+                        <!-- Los demás módulos agregan sus bloques después de
+                             este; sin contenido propio el bloque salía vacío. -->
+                        <setting string="Diarios" id="pe_journals_setting"
+                                 help="Naturaleza del diario (movimiento, apertura o cierre) y exclusión del PLE.">
+                            <button name="%(account.action_account_journal_form)d" type="action"
+                                    icon="oi-arrow-right" string="Diarios" class="btn-link p-0"/>
+                        </setting>
+                        <setting string="Cuentas bancarias" id="pe_bank_accounts_setting"
+                                 help="Código SUNAT del banco (tabla 3) de cada cuenta, para el PLE y los pagos.">
+                            <button name="%(base.action_res_partner_bank_account_form)d" type="action"
+                                    icon="oi-arrow-right" string="Cuentas bancarias" class="btn-link p-0"/>
+                        </setting>
+                    </block>
                 </app>
             </xpath>
         </field>

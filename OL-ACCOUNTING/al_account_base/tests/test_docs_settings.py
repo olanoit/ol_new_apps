@@ -39,3 +39,11 @@ class TestDocsSettings(TransactionCase):
         app = arch[start:end]
         self.assertIn('name="pe_docs_block"', app)
         self.assertNotIn('<block', app[app.index('name="pe_docs_block"'):])
+
+    def test_accounting_block_is_not_empty(self):
+        """El bloque «Contabilidad (PE)» tiene contenido propio: antes solo
+        era el ancla de los demás módulos y se veía vacío (10/12/2026)."""
+        from lxml import etree
+        arch = etree.fromstring(self.env['res.config.settings'].get_view(view_type='form')['arch'])
+        block = arch.xpath("//app[@name='al_account_base']//block[@name='pe_accounting_block']")[0]
+        self.assertTrue(block.xpath('.//setting'))

@@ -324,6 +324,10 @@ faq:
       dependencia y se instala con ellos.
 
 novedades:
+  - version: '20261210.1'
+    fecha: 10/12/2026
+    cambios:
+      - "El bloque «Contabilidad (PE)» de Ajustes ▸ Perú ya no sale vacío: trae accesos a Diarios y Cuentas bancarias, donde se configuran la naturaleza del diario, la exclusión del PLE y el código SUNAT del banco."
   - version: '20261205.21'
     fecha: 05/12/2026
     cambios:
