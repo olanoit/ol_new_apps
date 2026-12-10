@@ -45,6 +45,7 @@
                 <field name="l10n_pe_batch_company_code" invisible="l10n_pe_batch_format != 'interbank'"/>
                 <field name="l10n_pe_batch_process_type" invisible="l10n_pe_batch_format != 'bbva'"/>
                 <field name="l10n_pe_batch_itf_exempt" invisible="l10n_pe_batch_format != 'bcp'"/>
+                <field name="l10n_pe_batch_bcp_master" invisible="l10n_pe_batch_format != 'bcp'"/>
                 <field name="l10n_pe_batch_validate_idc" invisible="l10n_pe_batch_format != 'bcp'"/>
                 <field name="l10n_pe_batch_documents" invisible="l10n_pe_batch_format != 'bcp'"/>
             </field>

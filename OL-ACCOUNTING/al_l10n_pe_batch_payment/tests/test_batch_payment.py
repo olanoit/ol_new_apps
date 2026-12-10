@@ -211,6 +211,47 @@ class TestBatchPayment(TransactionCase):
         self.assertTrue(all(row[1] == 'F' for row in rows[2:]))
         self.assertEqual((batch.l10n_pe_export_count, batch.l10n_pe_export_total), (1, 1500.0))
 
+    def test_bcp_matches_bank_macro(self):
+        """El ejemplo de la plantilla del BCP («Archivo Excel Proveedores
+        Input»), armado campo por campo como lo hace su macro: cabecera
+        con cuenta maestra, abono por RUC y un comprobante."""
+        header = {
+            'currency': 'PEN', 'payment_date': date(2023, 8, 24),
+            'charge_acc': '1919864095021', 'company_name': 'Ref Emp 10106381696',
+            'reference': 'Referencia PaP',
+            'options': {'itf_exempt': False, 'charge_master': True, 'validate_idc': True},
+        }
+        line = {
+            'doc_type': '6', 'doc_number': '10106381696', 'name': 'AQUINO LLOCLLA EBER ORLANDO',
+            'account': '19422496979019', 'is_cci': False, 'account_kind': 'savings',
+            'amount': 318.6, 'reference': 'Referencia Beneficiario 10106381696',
+            'documents': [{'type': 'F', 'number': 'E001-25', 'amount': 318.6}],
+        }
+        rows = bank_formats.bcp_txt(header, [line]).split('\r\n')[:-1]
+        checksum = str(int('22496979019') + int('9864095021')).rjust(15, '0')
+        self.assertEqual(rows, [
+            '1' + '000001' + '20230824' + 'M' + '0001' + '1919864095021'.ljust(20)
+            + '318.60'.rjust(17, '0') + 'Referencia PaP'.ljust(40) + 'N' + checksum,
+            '2' + 'A' + '19422496979019'.ljust(20) + '1' + '6' + '10106381696'.ljust(12)
+            + '   ' + 'AQUINO LLOCLLA EBER ORLANDO'.ljust(75)
+            + 'Referencia Beneficiario 10106381696'.ljust(40)
+            + 'Ref Emp 10106381696'.ljust(20) + '0001' + '318.60'.rjust(17, '0') + 'S',
+            '3' + 'F' + 'E00125'.rjust(15, '0') + '318.60'.rjust(17, '0'),
+        ])
+        self.assertEqual([len(row) for row in rows], [113, 196, 34])
+
+    def test_bcp_document_letters(self):
+        """Letras del BCP: la boleta y el recibo por honorarios van como D
+        (otros); la B del banco es la nota de débito de la empresa."""
+        batch = self.env['account.batch.payment']
+        letters = {
+            code: batch._l10n_pe_document_code(self.env['account.move'].new({
+                'l10n_latam_document_type_id': self.env.ref('l10n_pe.' + xmlid).id}))
+            for code, xmlid in [('01', 'document_type01'), ('02', 'document_type03'),
+                                ('03', 'document_type02'), ('07', 'document_type07'),
+                                ('08', 'document_type08')]}
+        self.assertEqual(letters, {'01': 'F', '02': 'D', '03': 'D', '07': 'N', '08': 'C'})
+
     def test_bcp_without_documents_option(self):
         partner, bank = self.s1
         self.j_bcp.l10n_pe_batch_documents = False

@@ -21,6 +21,10 @@ class AccountJournal(models.Model):
         string='Exonerado del ITF (BCP)',
         help='Marca de exoneración del ITF de la cabecera del archivo BCP. Solo si el banco '
              'tiene registrada la exoneración de la cuenta de cargo.')
+    l10n_pe_batch_bcp_master = fields.Boolean(
+        string='Cuenta de cargo maestra (BCP)',
+        help='La cabecera del archivo BCP distingue la cuenta corriente (C) de la cuenta '
+             'maestra (M). Márquelo si la cuenta de cargo del diario es maestra.')
     l10n_pe_batch_validate_idc = fields.Boolean(
         string='Validar documento del beneficiario (BCP)', default=True,
         help='El banco comprueba que el RUC o documento del proveedor sea el titular de la '

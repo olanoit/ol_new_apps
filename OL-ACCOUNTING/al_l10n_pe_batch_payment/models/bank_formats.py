@@ -115,8 +115,12 @@ BCP_PAYMENT_MODE = '1'  # abono en cuenta
 def bcp_txt(header, lines):
     """``lines`` ya agrupadas por beneficiario (``group_by_beneficiary``).
 
+    Estructura de la macro del banco («Archivo Excel Proveedores Input»):
+    cabecera de 113 posiciones, abono de 196 y comprobante de 34.
+
     Opciones del diario: ``itf_exempt`` (marca de exoneración del ITF de la
-    cabecera), ``validate_idc`` (el banco comprueba que el documento del
+    cabecera), ``charge_master`` (cuenta de cargo maestra, M en lugar de
+    C), ``validate_idc`` (el banco comprueba que el documento del
     beneficiario sea el titular de la cuenta) y ``documents`` (registros
     «3» con los comprobantes de cada abono).
 
@@ -129,7 +133,8 @@ def bcp_txt(header, lines):
                 for line in lines]
     accounts.append(int(digits(header['charge_acc'])[3:] or 0))
     out = ['1' + number(len(lines), 6) + header['payment_date'].strftime('%Y%m%d')
-           + 'C' + currency + alpha(header['charge_acc'], 20)
+           + ('M' if options.get('charge_master') else 'C')
+           + currency + alpha(header['charge_acc'], 20)
            + amount(total(lines), 17, point=True) + alpha(header['reference'], 40)
            + ('S' if options.get('itf_exempt') else 'N')
            + number(sum(accounts), 15) + EOL]
