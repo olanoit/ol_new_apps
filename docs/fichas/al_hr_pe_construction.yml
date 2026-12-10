@@ -607,6 +607,10 @@ faq:
       TXT publicado que implementar.
 
 novedades:
+  - version: '20261210.1'
+    fecha: 10/12/2026
+    cambios:
+      - "La boleta de construcción civil ubica el jornal básico por una clase estable de la plantilla base."
   - version: '20261208.1'
     fecha: 08/12/2026
     cambios:

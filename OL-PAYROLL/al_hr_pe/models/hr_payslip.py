@@ -24,6 +24,11 @@ class HrPayslip(models.Model):
     periodo_id = fields.Many2one(
         'hr.period', string='Periodo', check_company=True, index=True,
         compute='_compute_periodo_id', store=True, readonly=False)
+    l10n_pe_wage = fields.Float(
+        string='Remuneración básica pactada', readonly=True, copy=False,
+        help='Sueldo de la versión del contrato al calcular la boleta. La '
+             'boleta impresa lo usa para no cambiar si después se edita la '
+             'ficha del trabajador.')
     l10n_pe_is_older = fields.Boolean(
         string='Mayor de 65 años', compute='_compute_l10n_pe_snapshot', store=True,
         help='Edad a la fecha de cierre del periodo: los mayores de 65 no '
@@ -120,6 +125,13 @@ class HrPayslip(models.Model):
                 p.date_start <= d_from and p.date_end >= d_to)
             slip.periodo_id = min(periods, key=lambda p: p.duration_days) \
                 if periods else False
+
+    def compute_sheet(self):
+        # Se fotografía el sueldo pactado junto con el cálculo, como la RMV
+        # y las tasas AFP.
+        for slip in self.filtered(lambda s: s.state == 'draft'):
+            slip.l10n_pe_wage = slip.version_id.wage
+        return super().compute_sheet()
 
     def _l10n_pe_health_min_base(self):
         """Base mínima de EsSalud: la RMV en proporción a los días no

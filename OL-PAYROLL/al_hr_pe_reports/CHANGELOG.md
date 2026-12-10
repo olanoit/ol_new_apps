@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261210.1 — 10/12/2026
+
+- La boleta impresa muestra la remuneración básica con que se calculó, aunque después se edite la ficha del trabajador.
+
 ## 20261204.26 — 04/12/2026
 
 - Certificado de trabajo y carta de retiro de CTS: al cambiar de trabajador en el asistente se cargan sus fechas de ingreso y cese y su tratamiento; antes se quedaban las del trabajador anterior.

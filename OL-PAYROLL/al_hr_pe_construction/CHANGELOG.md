@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_construction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261210.1 — 10/12/2026
+
+- La boleta de construcción civil ubica el jornal básico por una clase estable de la plantilla base.
+
 ## 20261208.1 — 08/12/2026
 
 - El año se muestra sin separador de miles (2026, no 2,026): la opción de Odoo 19 es enable_formatting.

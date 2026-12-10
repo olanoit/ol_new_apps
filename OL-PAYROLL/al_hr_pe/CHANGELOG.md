@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261210.1 — 10/12/2026
+
+- La boleta guarda al calcularse la remuneración básica pactada de la versión del contrato.
+
 ## 20261205.47 — 05/12/2026
 
 - La cuenta CTS sigue al contacto de trabajo cuando este cambia (por ejemplo, al darle un usuario al trabajador), como Odoo hace con las cuentas de sueldo, y queda pendiente de validar. Una migración pasa al contacto actual las cuentas CTS que quedaron en uno anterior.
