@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_exchange_closure.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261210.1 — 10/12/2026
+
+- El año del cierre se muestra sin separador de miles y el aviso de cuentas sin marcar separa el título de la lista.
+
 ## 20261209.4 — 09/12/2026
 
 - Proceso guiado: propone el mes siguiente al último cierre, Calcular trae el T.C. si falta y muestra el cierre anterior.
