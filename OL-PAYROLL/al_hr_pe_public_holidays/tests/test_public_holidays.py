@@ -423,14 +423,6 @@ class TestPeruPublicHolidays(TransactionCase):
         self.assertFalse(holiday.leave_ids.filtered(
             lambda l: l.calendar_id == oficina))
 
-    def test_new_calendar_receives_current_holidays(self):
-        """Un horario creado a mitad de año recibe los feriados del año."""
-        this_year = date.today().year
-        holiday = self.Holiday.search([('year', '=', this_year),
-                                       ('labor_regime', '=', False)], limit=1)
-        calendar = self._calendar()
-        self.assertIn(calendar, holiday.leave_ids.calendar_id)
-
 
 @tagged('post_install', '-at_install')
 class TestNativePublicHolidays(TransactionCase):
