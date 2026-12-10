@@ -323,7 +323,7 @@ faq:
       después de instalar el módulo.
 
 novedades:
-  - version: '20261210.2'
+  - version: '20261210.3'
     fecha: 10/12/2026
     cambios:
       - "El feriado de construcción civil ya no llega a los horarios generales cuando se aplica sin la planilla PE, y al volver a aplicar se retira de los horarios que no le tocan."
