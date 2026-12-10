@@ -67,6 +67,7 @@ Solo se proponen cuentas marcadas como de confianza.
 | Proveedor de otro banco con CCI de 20 dígitos | Las transferencias interbancarias van al CCI |
 | Moneda de la cuenta del proveedor igual a la del lote | Soles y dólares se pagan en lotes distintos |
 | Proveedor con RUC o documento | El banco lo informa y lo valida |
+| BCP: cuenta corriente de 13 dígitos y de ahorros de 14 (también la de cargo, de 13) | La macro del banco rechaza otras longitudes |
 | Ningún depósito de detracción | La detracción se deposita en el Banco de la Nación con su propio archivo |
 
 ### BCP: un abono por proveedor y sus comprobantes

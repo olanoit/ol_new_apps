@@ -74,6 +74,10 @@ pasos:
     imagen: screenshots/03-diario.png
 
 novedades:
+  - version: '20261210.2'
+    fecha: 10/12/2026
+    cambios:
+      - "BCP: el lote no se valida si la cuenta del proveedor no tiene los dígitos de su tipo (13 la corriente, 14 la de ahorros) o si la cuenta de cargo no tiene 13, como exige la macro del banco."
   - version: '20261210.1'
     fecha: 10/12/2026
     cambios:
