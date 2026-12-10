@@ -234,15 +234,17 @@ def bcp_haberes_txt(header, lines):
 
     Checksum de cabecera: suma de las cuentas destino con monto > 0
     (CCI: dígitos desde la posición 10; resto: desde la 3) más la cuenta
-    de cargo (desde la 3), a 15 posiciones con ceros."""
+    de cargo (desde la 3), a 15 posiciones con ceros. Las cuentas van
+    solo con sus dígitos: la macro del banco no admite guiones."""
     account_type = {'0': 'C', '1': 'A', '3': 'B'}
     acc_numbers, count = [], 0
     for line in lines:
         if line['amount'] > 0:
             start = 10 if line['acc_type'] == '3' else 3
-            acc_numbers.append(int(line['acc_number'][start:]))
+            acc_numbers.append(int(_digits(line['acc_number'])[start:] or 0))
             count += 1
-    acc_numbers.append(int(header['charge_acc'][3:]))
+    charge_acc = _digits(header['charge_acc'])
+    acc_numbers.append(int(charge_acc[3:] or 0))
     checksum = str(sum(acc_numbers)).strip().rjust(15, '0')
     total = sum(custom_round(line['amount'], 2) for line in lines)
     currency = '0001' if header['currency'] == 'PEN' else '1001'
@@ -253,7 +255,7 @@ def bcp_haberes_txt(header, lines):
                subtype=header['subtype'],
                charge_type=header.get('bcp_charge_type') or 'C',
                currency=currency,
-               account=txt_field(header['charge_acc'], 'str', 20),
+               account=txt_field(charge_acc, 'str', 20),
                total=txt_field(total, 'float', 17, left=False,
                                decimal_point=True),
                reference=txt_field(header['glosa'] or '', 'str', 40),
@@ -266,7 +268,8 @@ def bcp_haberes_txt(header, lines):
                    '{beneficiary_name}{beneficiary_ref}{company_ref}'
                    '{currency}{amount}{flag}\r\n'.format(
                        account_type=account_type.get(line['acc_type'], ' '),
-                       payment_doc=txt_field(line['acc_number'], 'str', 20),
+                       payment_doc=txt_field(
+                           _digits(line['acc_number']), 'str', 20),
                        p_doc_type=line['doc_bcp'],
                        p_doc_num=txt_field(line['doc_number'], 'str', 12),
                        beneficiary_name=txt_field(line['name'], 'str', 75),
@@ -515,9 +518,10 @@ def bcp_cts_txt(header, lines):
     # Solo las cuentas que van en el archivo (las de la moneda emitida y con
     # importe): con un lote mixto PEN/USD el checksum no cuadraba y BCP
     # rechazaba el archivo.
-    emitted_accs = [line['acc_number'] for line in lines if line['amount'] > 0]
+    emitted_accs = [_digits(line['acc_number']) for line in lines
+                    if line['amount'] > 0]
     checksum = str(
-        int(header['charge_acc'][3:])
+        int(_digits(header['charge_acc'])[3:] or 0)
         + sum(int(acc[3:]) for acc in emitted_accs if acc[3:].isdigit())
     ).rjust(15, '0')
     out = ['1{count}{date}{charge_type}{currency}{account}{company_doc}'
@@ -526,7 +530,7 @@ def bcp_cts_txt(header, lines):
                date=txt_field(header['payment_date'], 'date'),
                charge_type='C',
                currency=currency,
-               account=txt_field(header['charge_acc'], 'str', 20),
+               account=txt_field(_digits(header['charge_acc']), 'str', 20),
                company_doc=6,
                company_ruc=txt_field(header['company_vat'], 'str', 12),
                total=txt_field(total, 'float', 17, left=False,
@@ -540,7 +544,7 @@ def bcp_cts_txt(header, lines):
         out.append('2{payment_doc}{p_doc_type}{p_doc_num}'
                    '{beneficiary_name}{beneficiary_ref}{company_ref}'
                    '{currency}{amount}\r\n'.format(
-                       payment_doc=txt_field(line['acc_number'], 'str', 20),
+                       payment_doc=txt_field(_digits(line['acc_number']), 'str', 20),
                        p_doc_type=line['doc_bcp'],
                        p_doc_num=txt_field(line['doc_number'], 'str', 15),
                        beneficiary_name=txt_field(line['name'], 'str', 75),
@@ -1135,8 +1139,11 @@ class HrAutomateMultipayment(models.Model):
                 'La cuenta %s tiene un tipo de cuenta diferente a '
                 'Corriente, Ahorros o Interbancaria\n'
             ) % account.acc_number
-        if account.type_of_account == '3' \
-                and len(account.acc_number) != 20:
+        # BCP y Scotiabank escriben la cuenta solo con sus dígitos: se
+        # admite registrarla con guiones («191-1234567-0-11»).
+        number = _digits(account.acc_number) \
+            if bank in ('bcp', 'scotiabank') else account.acc_number
+        if account.type_of_account == '3' and len(number) != 20:
             log += self.env._(
                 'La cuenta %s debe tener 20 dígitos\n'
             ) % account.acc_number
@@ -1147,13 +1154,11 @@ class HrAutomateMultipayment(models.Model):
                     'La cuenta %s debe tener 20 dígitos\n'
                 ) % account.acc_number
         elif bank == 'bcp':
-            if account.type_of_account == '0' \
-                    and len(account.acc_number) != 13:
+            if account.type_of_account == '0' and len(number) != 13:
                 log += self.env._(
                     'La cuenta %s debe tener 13 dígitos\n'
                 ) % account.acc_number
-            if account.type_of_account == '1' \
-                    and len(account.acc_number) != 14:
+            if account.type_of_account == '1' and len(number) != 14:
                 log += self.env._(
                     'La cuenta %s debe tener 14 dígitos\n'
                 ) % account.acc_number

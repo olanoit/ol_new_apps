@@ -75,3 +75,14 @@ class TestBankMacros(TransactionCase):
                          + 'ALTA LATAM SAC'.ljust(20) + '0001'
                          + '318.60'.rjust(17, '0') + 'S')
         self.assertEqual([len(row) for row in result], [113, 195])
+
+    def test_bcp_accounts_with_hyphens(self):
+        """Cuentas registradas con guiones («194-9887183-0-33»): el TXT
+        del BCP lleva solo los dígitos, como la macro."""
+        plain = bcp_haberes_txt(
+            make_header(charge_acc='1949887183033'),
+            [make_line(acc_number='19422496979019')])
+        hyphens = bcp_haberes_txt(
+            make_header(charge_acc='194-9887183-0-33'),
+            [make_line(acc_number='194-22496979-0-19')])
+        self.assertEqual(hyphens, plain)

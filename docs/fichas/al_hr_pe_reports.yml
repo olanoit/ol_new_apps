@@ -521,6 +521,10 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261210.5'
+    fecha: 10/12/2026
+    cambios:
+      - "BCP: las cuentas registradas con guiones («194-9887183-0-33») salen solo con sus dígitos en los TXT de haberes y CTS; antes la validación las rechazaba."
   - version: '20261210.4'
     fecha: 10/12/2026
     cambios:
