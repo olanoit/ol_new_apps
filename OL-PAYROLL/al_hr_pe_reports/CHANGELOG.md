@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261210.2 — 10/12/2026
+
+- Los certificados de trabajo, de 5.ª categoría y la carta de CTS concuerdan con el sexo del trabajador («identificada», «la interesada»).
+- El certificado de 5.ª muestra el puesto de trabajo, como la boleta y el certificado de trabajo.
+
 ## 20261210.1 — 10/12/2026
 
 - La boleta impresa muestra la remuneración básica con que se calculó, aunque después se edite la ficha del trabajador.
