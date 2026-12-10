@@ -7,6 +7,14 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_batch_payment.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261210.3 — 10/12/2026
+
+- Los campos del banco y de la cuenta se llaman «Formato de pago masivo (proveedores)» y «Tipo de cuenta (proveedores)», para no confundirlos con los de planillas.
+
+## 20261210.2 — 10/12/2026
+
+- BCP: el lote no se valida si la cuenta del proveedor no tiene los dígitos de su tipo (13 la corriente, 14 la de ahorros) o si la cuenta de cargo no tiene 13, como exige la macro del banco.
+
 ## 20261210.1 — 10/12/2026
 
 - BCP: el archivo de proveedores sale igual al de la macro del banco. La boleta y el recibo por honorarios van como otros documentos (D): la B del BCP es la nota de débito de la empresa.

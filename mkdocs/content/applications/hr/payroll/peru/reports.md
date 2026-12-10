@@ -54,8 +54,10 @@ que deja la [contabilización de planillas](accounting.md).
 3. En **Configuración principal** (botón **Abrir configuración principal**),
    indique las categorías de la boleta y la **regla de neto a pagar** (y la de
    neto quincenal).
-4. En **Contactos ‣ Configuración ‣ Cuentas bancarias**, registre el tipo de
-   cuenta y, en el banco, su formato y sus datos propios:
+4. En **Contactos ‣ Configuración ‣ Cuentas bancarias**, registre el **Tipo de
+   cuenta (planillas)** y, en el banco, su **Formato de TXT (planillas)**. Son
+   campos distintos del tipo de cuenta y del formato de pago a proveedores. En
+   el pago masivo, los datos propios de cada banco:
     - BCP: subtipo, IDC y tipo de la cuenta de cargo (corriente o maestra);
     - BBVA: tipo y hora de proceso;
     - Interbank: códigos de empresa y servicio;

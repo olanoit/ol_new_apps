@@ -21,7 +21,7 @@ Solo se proponen cuentas marcadas como de confianza.
 1. Instale **Pagos masivos a proveedores** (`al_l10n_pe_batch_payment`). Requiere
    Odoo Enterprise (lotes de pago).
 2. Vaya a **Contabilidad ‣ Configuración ‣ Bancos**, abra el banco de la empresa y
-   elija su **Formato de pago masivo**.
+   elija su **Formato de pago masivo (proveedores)**.
 3. Vaya a **Contabilidad ‣ Configuración ‣ Diarios**, abra el diario del banco y
    revise:
     - **Número de cuenta bancaria**: la cuenta de cargo.
@@ -36,7 +36,7 @@ Solo se proponen cuentas marcadas como de confianza.
       comprobantes**.
     - En **Pagos salientes**, el método **Pago masivo (TXT de banco peruano)**.
 4. En cada proveedor, registre su cuenta en **Facturación ‣ Cuentas bancarias**:
-   banco, número, **Tipo de cuenta** y **CCI** de 20 dígitos. Márquela como de
+   banco, número, **Tipo de cuenta (proveedores)** y **CCI** de 20 dígitos. Márquela como de
    confianza para poder pagarle.
 
 ![Cuenta bancaria del proveedor con su CCI](batch_payments/02-cuenta-cci.png)

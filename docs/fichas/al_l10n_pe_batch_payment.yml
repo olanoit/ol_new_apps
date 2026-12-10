@@ -74,6 +74,10 @@ pasos:
     imagen: screenshots/03-diario.png
 
 novedades:
+  - version: '20261210.3'
+    fecha: 10/12/2026
+    cambios:
+      - "Los campos del banco y de la cuenta se llaman «Formato de pago masivo (proveedores)» y «Tipo de cuenta (proveedores)», para no confundirlos con los de planillas."
   - version: '20261210.2'
     fecha: 10/12/2026
     cambios:

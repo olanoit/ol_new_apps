@@ -14,6 +14,6 @@ class ResBank(models.Model):
     _inherit = 'l10n_pe.bank'
 
     l10n_pe_batch_format = fields.Selection(
-        BATCH_FORMATS, string='Formato de pago masivo',
+        BATCH_FORMATS, string='Formato de pago masivo (proveedores)',
         help='Archivo TXT de pago a proveedores que genera un lote de pagos cuyo diario '
              'es una cuenta de este banco.')

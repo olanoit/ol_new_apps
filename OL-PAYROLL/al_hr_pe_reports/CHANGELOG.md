@@ -7,6 +7,14 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261210.7 — 10/12/2026
+
+- Los campos del banco y de la cuenta se llaman «Formato de TXT (planillas)» y «Tipo de cuenta (planillas)», para no confundirlos con los de pago a proveedores.
+
+## 20261210.6 — 10/12/2026
+
+- El TXT bancario no se genera sin abonos: antes salía un archivo con solo la cabecera, que el banco rechaza.
+
 ## 20261210.5 — 10/12/2026
 
 - BCP: las cuentas registradas con guiones («194-9887183-0-33») salen solo con sus dígitos en los TXT de haberes y CTS; antes la validación las rechazaba.

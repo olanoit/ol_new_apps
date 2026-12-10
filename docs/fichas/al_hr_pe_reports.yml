@@ -521,6 +521,10 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261210.7'
+    fecha: 10/12/2026
+    cambios:
+      - "Los campos del banco y de la cuenta se llaman «Formato de TXT (planillas)» y «Tipo de cuenta (planillas)», para no confundirlos con los de pago a proveedores."
   - version: '20261210.6'
     fecha: 10/12/2026
     cambios:

@@ -11,7 +11,7 @@ class ResPartnerBank(models.Model):
         help='Código de Cuenta Interbancario de 20 dígitos: lo usa el pago masivo cuando la '
              'cuenta del proveedor es de otro banco que el de la empresa.')
     l10n_pe_account_kind = fields.Selection(
-        [('checking', 'Corriente'), ('savings', 'Ahorros')], string='Tipo de cuenta',
+        [('checking', 'Corriente'), ('savings', 'Ahorros')], string='Tipo de cuenta (proveedores)',
         default='checking',
         help='Tipo de la cuenta en su banco; algunos formatos de pago masivo lo informan.')
 
