@@ -694,9 +694,12 @@ class TestFase7MultipaymentOrigen(TransactionCase):
         self.assertIn(self.employee.name, result['params']['message'])
 
         param.l10n_pe_cci_journal_id = journal
-        Multipayment._generate_for_origin(self.lote, 'payslip_run_id', '04-2026')
+        # Desde el kanban agrupado por estado llega default_state del lote.
+        Multipayment.with_context(default_state='02_close')._generate_for_origin(
+            self.lote, 'payslip_run_id', '04-2026')
         pago = self.lote.multipayment_ids
         self.assertEqual(pago.journal_id, journal)
+        self.assertEqual(pago.state, 'draft')
         self.assertEqual(pago.line_ids.bank_account_id, self.account)
         line = pago._line_dict(pago.line_ids)
         self.assertEqual(line['acc_type'], '3')

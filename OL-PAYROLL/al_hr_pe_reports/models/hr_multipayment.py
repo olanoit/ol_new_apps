@@ -52,6 +52,7 @@ import re
 from odoo import api, fields, models
 from odoo.addons.al_hr_pe.models.display_name import pe_join
 from odoo.exceptions import UserError
+from odoo.tools import clean_context
 
 from odoo.addons.al_hr_pe.tools import custom_round
 from odoo.addons.al_hr_pe_benefits.models.hr_benefits_engine import \
@@ -1480,6 +1481,9 @@ class HrAutomateMultipayment(models.Model):
         tenga un formato presente en las cuentas destino del origen
         (port del ``generate_multipayments`` v18, compartido por los 5
         orígenes)."""
+        # El kanban agrupado del origen manda default_state y otros
+        # default_*: no deben llegar al pago masivo que se crea.
+        self = self.with_context(clean_context(self.env.context))
         if origin.multipayment_ids.filtered(lambda m: m.state == 'done'):
             raise UserError(self.env._(
                 'No se puede generar pagos si ya existen registros de '
