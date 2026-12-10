@@ -1,5 +1,5 @@
 ---
-modulos: [al_l10n_pe_treasury, al_l10n_pe_treasury_batch_payment]
+modulos: [al_l10n_pe_treasury, al_l10n_pe_treasury_batch_payment, al_hr_pe_treasury]
 ---
 
 # Tesorería
@@ -86,6 +86,17 @@ disponible* grafica las posiciones guardadas.
 
 *Documentos programados* lista lo que está por pagar, por proveedor y
 programación.
+
+## Pagos masivos
+
+*Tesorería ‣ Operaciones ‣ Pagos masivos (TXT banco)* reúne los archivos que
+se suben a la banca por internet:
+
+- **Lotes de pago a proveedores**: los lotes de los
+  [pagos masivos](accounting/batch_payments.md), con su archivo TXT.
+- **Pagos de planilla**: los pagos de haberes, CTS, gratificación, quincena y
+  vacaciones creados desde Nómina con «Generar TXT banco». Solo los ve quien
+  tiene acceso a Nómina.
 
 ## Transferencias y cambio de moneda
 

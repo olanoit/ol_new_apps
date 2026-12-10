@@ -13,6 +13,10 @@ destacados:
       la programación.
 
 novedades:
+  - version: '20261210.1'
+    fecha: 10/12/2026
+    cambios:
+      - "«Lotes de pago a proveedores» en Tesorería ‣ Operaciones ‣ Pagos masivos (TXT banco)."
   - version: '20261027.2'
     fecha: 27/10/2026
     cambios:

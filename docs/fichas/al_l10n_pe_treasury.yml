@@ -96,6 +96,10 @@ faq:
       «Devolver» deja la programación en borrador y borra las firmas.
 
 novedades:
+  - version: '20261210.1'
+    fecha: 10/12/2026
+    cambios:
+      - "Sección «Pagos masivos (TXT banco)» en Operaciones, para los lotes de proveedores y los pagos de planilla."
   - version: '20261205.4'
     fecha: 05/12/2026
     cambios:

@@ -1,0 +1,20 @@
+titulo: Pagos de planilla en Tesorería
+subtitulo: >-
+  Los pagos masivos de haberes y CTS se consultan también desde la app Tesorería.
+categoria: Localización Perú · Planillas
+etiquetas: [Tesorería, Pagos masivos, TXT bancario]
+
+destacados:
+  - icono: "✓"
+    titulo: Todo el pago al banco en un lugar
+    texto: >-
+      Tesorería ‣ Operaciones ‣ Pagos masivos reúne los lotes de proveedores y los pagos
+      de planilla.
+
+novedades:
+  - version: '20261210.1'
+    fecha: 10/12/2026
+    cambios:
+      - "Primera versión: «Pagos de planilla» en Tesorería."
+
+relacionados: [al_l10n_pe_treasury, al_hr_pe_reports, al_l10n_pe_treasury_batch_payment]

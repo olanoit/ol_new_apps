@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_treasury_batch_payment_out" name="Lotes de pago a proveedores"
+              parent="al_l10n_pe_treasury.menu_treasury_operations_mass"
+              action="account_batch_payment.action_batch_payment_out" sequence="10"/>
+</odoo>
