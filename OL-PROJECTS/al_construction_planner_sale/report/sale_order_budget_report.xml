@@ -175,8 +175,10 @@
                 <t t-set="doc" t-value="sale_order"/>
             </t>
         </xpath>
+        <!-- Oculta y no quitada: la interacción del portal de sale_management
+             (SaleUpdateLineButton) lee table#sales_order_table al empezar. -->
         <xpath expr="//div[@name='sol_table']" position="attributes">
-            <attribute name="t-if">not construction_budget</attribute>
+            <attribute name="t-att-style">'display: none;' if construction_budget else None</attribute>
         </xpath>
         <xpath expr="//div[@id='total']" position="attributes">
             <attribute name="t-if">not construction_budget</attribute>
