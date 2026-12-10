@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_lease.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261210.1 — 10/12/2026
+
+- El reporte de diferencias temporales toma el interés de libros, con los devengos del pago adelantado: antes omitía el devengo del último mes.
+
 ## 20261206.8 — 06/12/2026
 
 - La remedición y la terminación anticipada de un contrato pagado por adelantado conservan el interés ya devengado del mes anterior: se suma al pasivo que se remide o se da de baja, en lugar de perderse.

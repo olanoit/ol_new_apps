@@ -302,3 +302,12 @@ class TestLeaseLifecycle(TransactionCase):
         self.assertEqual(line.tax_expense, 9000.0, 'nueve cuotas de 1 000 sin IGV')
         self.assertAlmostEqual(line.difference, line.depreciation + line.interest - 9000.0, places=2)
         self.assertAlmostEqual(line.deferred_tax, line.difference * 0.295, places=2)
+        # El interés es el de libros: incluye el devengo del último mes del
+        # pago adelantado, no solo las cuotas del préstamo (10/12/2026).
+        moves = lease.loan_id.line_ids.generated_move_ids | lease.bill_ids
+        book = self.env['account.move.line'].search([
+            ('move_id', 'in', moves.ids), ('account_id', '=', lease.interest_account_id.id),
+            ('parent_state', '=', 'posted'), ('date', '>=', date(2026, 1, 1)), ('date', '<=', date(2026, 12, 31))])
+        self.assertAlmostEqual(line.interest, sum(book.mapped('balance')), places=2)
+        self.assertTrue(lease.bill_ids.filtered(
+            lambda m: m.l10n_pe_lease_accrual_due and m.state == 'posted'), 'hay devengos en el ejercicio')
