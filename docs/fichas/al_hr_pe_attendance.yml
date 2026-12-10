@@ -563,10 +563,12 @@ faq:
       la boleta para que relea los días trabajados.
 
 novedades:
-  - version: '20261210.1'
+  - version: '20261210.2'
     fecha: 10/12/2026
     cambios:
       - "El ciclo atípico nuevo ya no se muestra como «False (0×0)» y no repite el patrón cuando el nombre ya lo trae."
+      - "Los turnos generados desde la asignación de ciclo llevan las horas de la plantilla (12 h) y no las que caben en el horario habitual del trabajador."
+      - "La asignación muestra la fecha de inicio en formato peruano."
   - version: '20261027.23'
     fecha: 27/10/2026
     cambios:

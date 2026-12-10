@@ -35,6 +35,8 @@ from odoo import Command, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools.date_utils import float_to_time
 
+from odoo.addons.al_hr_pe.models.display_name import pe_date
+
 
 class PlanningRole(models.Model):
     """El rol nativo hace de «tipo de turno» v18 (``attendance.activity``)."""
@@ -254,10 +256,13 @@ class L10nPeHrShiftCycleAssignment(models.Model):
     @api.depends('employee_id', 'cycle_id', 'date_start')
     def _compute_display_name(self):
         for assignment in self:
+            if not (assignment.cycle_id or assignment.employee_id):
+                assignment.display_name = self.env._('Nueva asignación')
+                continue
             parts = [assignment.cycle_id.display_name or '?',
                      assignment.employee_id.name or '?']
             if assignment.date_start:
-                parts.append(fields.Date.to_string(assignment.date_start))
+                parts.append(pe_date(self.env, assignment.date_start))
             assignment.display_name = ' — '.join(parts)
 
     @api.constrains('template_id', 'cycle_id')
@@ -386,6 +391,11 @@ class L10nPeHrShiftCycleAssignment(models.Model):
                     'end_datetime': end_utc,
                     'role_id': template.role_id.id,
                     'l10n_pe_cycle_assignment_id': assignment.id,
+                    # Planeación calcula las horas cruzando el turno con el
+                    # horario habitual del trabajador: un 07:00-19:00 sobre
+                    # un horario de 14:00 a 22:00 daba 5 h en vez de 12.
+                    'allocated_hours': duration,
+                    'allocated_percentage': 100.0,
                 })
             if conflicts:
                 raise UserError(self.env._(
