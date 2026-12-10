@@ -62,8 +62,10 @@ class ConstructionContractSettlement(models.Model):
     plan_id = fields.Many2one(
         'construction.resource.plan', string='Plan', check_company=True, readonly=True,
         help='Plan vigente de la obra al preparar la liquidación.')
+    # Paquete 13, CR-106: se elige en la valorización en borrador sin líneas
+    # (la vista decide cuándo).
     purchase_order_id = fields.Many2one(
-        'purchase.order', string='OC de servicio', check_company=True, readonly=True,
+        'purchase.order', string='OC de servicio', check_company=True,
         help='La OC abierta de la contrata en la obra que recibe la liquidación.')
     period_start = fields.Date(string='Inicio del periodo', required=True, tracking=True)
     period_end = fields.Date(

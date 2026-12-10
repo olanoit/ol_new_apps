@@ -56,6 +56,7 @@
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='name']" position="after">
                 <field name="construction_line_role" optional="hide"/>
+                <field name="construction_footer_pct" column_invisible="True"/>
             </xpath>
             <!-- Costo real, holguras y precio (CREVAL v1.0, 6.5): columnas internas. -->
             <xpath expr="//field[@name='order_line']/list/field[@name='product_uom_qty']" position="before">
@@ -78,6 +79,16 @@
                 <div class="alert alert-warning mb-0" role="alert" invisible="not construction_layers_warning">
                     <field name="construction_layers_warning" nolabel="1"/>
                 </div>
+            </xpath>
+            <!-- Paquete 13, CR-104: con líneas del pie, el bloque «Pie del presupuesto»
+                 va en el lugar de los totales; la lista no muestra esas líneas. -->
+            <xpath expr="//field[@name='tax_totals']" position="attributes">
+                <attribute name="invisible">construction_has_footer</attribute>
+            </xpath>
+            <xpath expr="//field[@name='tax_totals']" position="before">
+                <field name="construction_has_footer" invisible="1"/>
+                <field name="construction_footer_html" nolabel="1" colspan="2" readonly="1"
+                       class="o_cp_sale_footer w-100" invisible="not construction_has_footer"/>
             </xpath>
             <xpath expr="//field[@name='tax_totals']" position="after">
                 <field name="construction_amount_real" invisible="not construction_amount_real"/>

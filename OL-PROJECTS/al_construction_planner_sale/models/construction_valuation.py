@@ -625,7 +625,7 @@ class ConstructionValuation(models.Model):
                         sign * invoiced, sign * line.amount_confirmed) > 0:
                     errors.append(self.env._(
                         '%(partida)s: facturado %(invoiced)s, confirmado %(confirmed)s',
-                        partida=line.sale_line_id.name.splitlines()[0],
+                        partida=line.sale_line_id._construction_line_label(),
                         invoiced=round(invoiced, 2), confirmed=round(line.amount_confirmed, 2)))
             if errors:
                 raise UserError(self.env._(
@@ -681,7 +681,7 @@ class ConstructionValuation(models.Model):
                     '%(partida)s: el %% acumulado confirmado (%(pct)s %%) no alcanza una unidad '
                     'facturable con la precisión de la cantidad. Suba la precisión de «Product '
                     'Unit» o facture junto con la siguiente valorización.',
-                    partida=sale_line.name.splitlines()[0],
+                    partida=sale_line._construction_line_label(),
                     pct=round(line.progress_confirmed * 100, 2)))
             amount = company.currency_id._convert(
                 line.amount_confirmed, order.currency_id, company, invoice_date)
@@ -947,7 +947,7 @@ class ConstructionValuation(models.Model):
 class ConstructionValuationLine(models.Model):
     _name = 'construction.valuation.line'
     _description = 'Línea de la valorización (partida)'
-    _order = 'valuation_id, sale_line_id'
+    _order = 'valuation_id, is_footer, sale_line_id'
     _check_company_auto = True
 
     valuation_id = fields.Many2one(
@@ -1030,14 +1030,14 @@ class ConstructionValuationLine(models.Model):
             if amount < 0:
                 raise UserError(self.env._(
                     '%s: el porcentaje es menor que lo ya confirmado al cliente.',
-                    line.sale_line_id.name.splitlines()[0]))
+                    line.sale_line_id._construction_line_label()))
             super(ConstructionValuationLine, line).write({
                 'amount_delivered': amount, 'amount_confirmed': amount,
                 'progress_delivered': target / 100.0})
             if pct:
                 line.valuation_id.message_post(body=self.env._(
                     '%(partida)s: %(pct)s %% escrito a mano (la regla proponía %(rule)s %%). '
-                    'Motivo: %(reason)s', partida=line.sale_line_id.name.splitlines()[0],
+                    'Motivo: %(reason)s', partida=line.sale_line_id._construction_line_label(),
                     pct=round(pct, 2), rule=round(line.pct_rule, 2), reason=line.manual_reason))
         return res
 
@@ -1083,7 +1083,7 @@ class ConstructionValuationLine(models.Model):
                     currency.compare_amounts(line.amount_confirmed, high) > 0:
                 raise ValidationError(self.env._(
                     '%s: lo confirmado va de cero a lo entregado.',
-                    line.sale_line_id.name.splitlines()[0]))
+                    line.sale_line_id._construction_line_label()))
 
 
 class ConstructionValuationMilestone(models.Model):

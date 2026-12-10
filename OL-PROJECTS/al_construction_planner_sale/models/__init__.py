@@ -24,3 +24,4 @@ from . import construction_indicators
 from . import construction_portfolio
 from . import ir_ui_menu
 from . import construction_contract_sale_price
+from . import sale_order_footer

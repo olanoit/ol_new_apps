@@ -159,7 +159,9 @@
                                     <field name="price_unit"/>
                                     <field name="amount" sum="Total"/>
                                     <field name="origin"/>
+                                    <field name="is_footer" column_invisible="True"/>
                                     <field name="allocated_pct" string="% asignado"
+                                           invisible="is_footer"
                                            decoration-success="allocated_pct == 100"
                                            decoration-warning="allocated_pct != 100"/>
                                     <field name="currency_id" column_invisible="True"/>
@@ -275,7 +277,7 @@
         <field name="model">construction.contract.sale.allocation</field>
         <field name="arch" type="xml">
             <list editable="bottom" default_order="price_line_id, id"
-                  decoration-muted="not pct">
+                  decoration-muted="not pct or line_state == 'footer'">
                 <header>
                     <button name="action_confirm_allocation" type="object"
                             string="Confirmar asignación" class="btn-primary" display="always"/>
@@ -287,14 +289,20 @@
                 <field name="line_state" column_invisible="True"/>
                 <field name="price_line_id" options="{'no_create': True, 'no_open': True}"/>
                 <field name="line_amount"/>
-                <field name="partida_id" options="{'no_create': True}" width="260px"/>
+                <field name="partida_id" options="{'no_create': True}" width="260px"
+                       readonly="line_state == 'footer'"/>
                 <field name="specialty_account_id" width="180px"/>
                 <field name="out_of_sale" string="Fuera de la venta" widget="boolean" optional="show"/>
-                <field name="pct" sum="%"/>
-                <field name="amount" sum="Importe asignado"/>
+                <field name="pct" sum="%" readonly="line_state == 'footer'"
+                       invisible="line_state == 'footer'"/>
+                <field name="amount" sum="Importe asignado" invisible="line_state == 'footer'"/>
+                <!-- Paquete 13, CR-105: el pie va aparte; partidas + pie = total sin IGV. -->
+                <field name="footer_amount" sum="Pie" optional="show"
+                       invisible="line_state != 'footer'"/>
                 <field name="line_state_label" string="Estado" widget="badge"
                        decoration-success="line_state == 'complete'"
-                       decoration-warning="line_state == 'partial'"/>
+                       decoration-warning="line_state == 'partial'"
+                       decoration-muted="line_state == 'footer'"/>
             </list>
         </field>
     </record>

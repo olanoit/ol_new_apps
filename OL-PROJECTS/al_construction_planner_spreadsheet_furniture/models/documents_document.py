@@ -216,7 +216,8 @@ class DocumentsDocument(models.Model):
         master = (sheets or {}).get('master') or {}
         others = (sheets or {}).get('other') or {}
         needed = max([len(spec.get('rows') or []) for spec in master.values()] + [0])
-        rows = max(project.construction_spreadsheet_rows or DEFAULT_ROWS,
+        rows = max(project.construction_spreadsheet_rows or
+                   (project.company_id or self.env.company)._construction_sheet_default_rows(),
                    self.construction_sheet_rows, int(needed * 1.1) + 1, 10)
         self._construction_copy_version(self.env._('Antes de actualizar a la plantilla vigente'))
         data = project._construction_spreadsheet_data(rows)

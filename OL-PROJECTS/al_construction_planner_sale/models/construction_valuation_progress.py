@@ -9,6 +9,7 @@ proporción (CR-12).
 * Las líneas de la venta marcadas como gastos generales, imprevistos,
   utilidad o descuento no son partidas: quedan fuera de los niveles y del
   plan y se valorizan en la proporción del costo directo valorizado."""
+import re
 from collections import defaultdict
 
 from odoo import Command, api, fields, models
@@ -57,12 +58,43 @@ class SaleOrderLine(models.Model):
              'descuento: fuera de los niveles y del plan; se valorizan en proporción al costo '
              'directo. Se propone por el nombre de la línea.')
 
+    # Paquete 13 de CREVAL, CR-104: el porcentaje de la línea del pie, que
+    # escribe «Pasar a la cotización»; la impresión lo toma de aquí.
+    construction_footer_pct = fields.Float(
+        string='% del pie', digits=(16, 4), copy=True,
+        help='Porcentaje de gastos generales, imprevistos, utilidad o descuento con que «Pasar a '
+             'la cotización» calculó la línea.')
+
     @api.depends('name')
     def _compute_construction_line_role(self):
         for line in self:
             name = norm((line.name or '').splitlines()[0] if line.name else '')
             line.construction_line_role = next(
                 (role for prefix, role in ROLE_PREFIXES if name.startswith(prefix)), 'partida')
+
+    def _construction_line_label(self):
+        """CR-109: cómo se lee la línea en la entrega semanal, la valorización
+        y sus asistentes: la partida por su ítem y su descripción para el
+        cliente; la línea del pie por su concepto y porcentaje."""
+        self.ensure_one()
+        first = (self.name or '').splitlines()[0].strip() if self.name else ''
+        if self.construction_line_role and self.construction_line_role != 'partida':
+            if self.construction_footer_pct and not re.search(r'\d\s*%', first):
+                return '%s %s %%' % (first or dict(LINE_ROLES)[self.construction_line_role],
+                                     round(self.construction_footer_pct, 4))
+            return first or dict(LINE_ROLES)[self.construction_line_role]
+        item = self.construction_budget_item or ''
+        if item and first and not first.startswith(item):
+            return '%s %s' % (item, first)
+        return first or item or self.product_id.display_name or ''
+
+    @api.depends('name', 'construction_line_role', 'construction_footer_pct')
+    @api.depends_context('construction_line_label')
+    def _compute_display_name(self):
+        if not self.env.context.get('construction_line_label'):
+            return super()._compute_display_name()
+        for line in self:
+            line.display_name = line._construction_line_label()
 
 
 class ProjectProject(models.Model):
@@ -499,6 +531,14 @@ class ConstructionValuationLine(models.Model):
 
     line_role = fields.Selection(related='sale_line_id.construction_line_role',
                                  string='Rol en la obra')
+    # CR-109: las líneas del pie van al final de la lista.
+    is_footer = fields.Boolean(string='Pie del presupuesto', compute='_compute_is_footer',
+                               store=True)
+
+    @api.depends('sale_line_id.construction_line_role')
+    def _compute_is_footer(self):
+        for line in self:
+            line.is_footer = line.line_role not in (False, 'partida')
 
     def write(self, vals):
         if 'pct_manual' in vals and any(

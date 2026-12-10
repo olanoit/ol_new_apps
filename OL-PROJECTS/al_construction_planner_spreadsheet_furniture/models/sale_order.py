@@ -7,7 +7,7 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 from .labor_budget_sheet import date_to_serial, serial_to_date
-from .sale_sheet import SALE_ROWS, SaleSheetBuilder
+from .sale_sheet import SaleSheetBuilder
 
 SALE_PHASES = [
     ('in_progress', 'Venta en curso'),
@@ -106,8 +106,10 @@ class SaleOrder(models.Model):
         tax = self.company_id.account_sale_tax_id
         return {'igv': str(tax.amount) if tax else False, 'moneda': self.currency_id.name}
 
-    def _construction_sale_sheet_data(self, rows=SALE_ROWS):
+    def _construction_sale_sheet_data(self, rows=None):
         self.ensure_one()
+        # Paquete 13 de CREVAL, CR-108: las filas del parámetro de la compañía.
+        rows = rows or self.company_id._construction_sheet_default_rows()
         Parameter = self.env['construction.sheet.parameter']
         Parameter._construction_ensure(self.company_id)
         obra = dict(self._construction_sale_obra_values())
@@ -171,12 +173,13 @@ class SaleOrder(models.Model):
             document = self.env['documents.document'].create({
                 'name': self.env._('Hoja de venta · %s', self.name),
                 'mimetype': 'application/o-spreadsheet', 'handler': 'spreadsheet',
-                'datas': base64.b64encode(json.dumps(self._construction_sale_sheet_data()).encode()),
+                'datas': base64.b64encode(json.dumps(self._construction_sale_sheet_data(
+                    rows=self.company_id._construction_sheet_default_rows())).encode()),
                 'folder_id': self._construction_spreadsheet_folder().id,
                 'construction_sale_order_id': self.id,
                 'construction_sheet_kind': SALE_SHEET_KIND,
                 'construction_sale_phase': self._construction_sale_phase_for_state(),
-                'construction_sheet_rows': SALE_ROWS,
+                'construction_sheet_rows': self.company_id._construction_sheet_default_rows(),
             })
         return document.action_open_spreadsheet()
 

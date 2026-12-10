@@ -20,7 +20,9 @@ from .sheet_migration import last_part
 
 SPREADSHEET_VERSION = '18.5.10'
 HEADER_STYLE, TITLE_STYLE, CALC_STYLE, DATA_STYLE, WRAP_STYLE = 1, 2, 3, 4, 5
-DEFAULT_ROWS = 300
+# Sin el parámetro de la compañía «Filas de la hoja de trabajo» (paquete 13
+# de CREVAL, CR-108).
+DEFAULT_ROWS = 600
 INSTRUCTIONS = [
     'Hoja de trabajo de presupuesto y plan (Planificación de obra)',
     '',
@@ -659,8 +661,9 @@ class ProjectProject(models.Model):
                 'name': name, 'mimetype': 'application/o-spreadsheet', 'handler': 'spreadsheet',
                 'datas': base64.b64encode(json.dumps(data).encode()),
                 'construction_project_id': self.id, 'construction_sheet_kind': kind,
-                'construction_sheet_rows': max(self.construction_spreadsheet_rows or
-                                               DEFAULT_ROWS, 10),
+                'construction_sheet_rows': max(
+                    self.construction_spreadsheet_rows or
+                    (self.company_id or self.env.company)._construction_sheet_default_rows(), 10),
                 'construction_sale_order_id': self.construction_sale_order_id.id
                 if kind == 'budget' else False,
                 'construction_sheet_layout': BUDGET_LAYOUT if kind == 'budget' else FURNITURE_LAYOUT,
@@ -1259,7 +1262,9 @@ class ProjectProject(models.Model):
             'A18': 'Por corregir', 'B18': '=%s' % to_fix,
             'A19': 'Costo directo', 'B19': '=SUM(%s)' % rng('cost_real'),
             'A20': 'Total con IGV',
-            'B20': '=SUM(%s)*(1+IFERROR(VALUE(%s),0)/100)' % (rng('subtotal'), obra('IGV %')),
+            # Paquete 13 de CREVAL, CR-108: el total del pie (con gastos
+            # generales, imprevistos, utilidad y descuento).
+            'B20': "='PIE DE PRESUPUESTO'!$B$11",
             # CREVAL 8, CR-69: cuántos títulos trae la hoja.
             'A21': 'Títulos', 'B21': '=COUNTIF(%s,"Título")' % states,
         })
@@ -1512,7 +1517,8 @@ class ProjectProject(models.Model):
             (order.company_id if order else False) or self.env.company
         # CREVAL, paquete 5, CR-43: días de un precio antiguo en INSUMOS.
         price_days = company.construction_budget_price_days or 90
-        rows = max((project.construction_spreadsheet_rows if project else 0) or DEFAULT_ROWS,
+        rows = max((project.construction_spreadsheet_rows if project else 0) or
+                   company._construction_sheet_default_rows(),
                    max(len(v) for v in values.values()) + 100)
         last = rows + 1
         sheets = []
@@ -1529,9 +1535,22 @@ class ProjectProject(models.Model):
             obra_styles['B%s' % index] = DATA_STYLE
             if given.get(label) not in (None, ''):
                 obra_cells['B%s' % index] = cell_text(given[label])
+        # Paquete 13 de CREVAL, CR-108: Moneda, Tipo de contrato y Formato de
+        # impresión se eligen de una lista.
+        currencies = self.env['res.currency'].search([('active', '=', True)]).mapped('name')
+        obra_rules = []
+        for label, options in (('Moneda', currencies),
+                               ('Tipo de contrato', LISTS['Tipo de contrato']),
+                               ('Formato de impresión', LISTS['Formato de impresión'])):
+            row = OBRA_LABELS.index(label) + 1
+            obra_rules.append({
+                'id': 'OBRA_%s' % row, 'isBlocking': True, 'ranges': ['B%s' % row],
+                'criterion': {'type': 'isValueInList', 'displayStyle': 'arrow',
+                              'values': options}})
         sheets.append({'id': 'sheet_obra', 'name': 'OBRA', 'colNumber': 4, 'rowNumber': 30,
                        'cells': obra_cells, 'styles': obra_styles,
-                       'cols': {'0': {'size': 220}, '1': {'size': 260}}})
+                       'cols': {'0': {'size': 220}, '1': {'size': 260}},
+                       'dataValidationRules': obra_rules})
         letters_by_sheet = {}
         # CR-43: la lista de productos va en LISTAS, después de las unidades.
         product_start = len(LISTS) * 2 + 3

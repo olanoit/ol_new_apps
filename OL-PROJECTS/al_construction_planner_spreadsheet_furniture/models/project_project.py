@@ -63,7 +63,9 @@ STYLES = {str(HEADER_STYLE): {'bold': True, 'fillColor': design.HEADER_CALC_COLO
 PICK_SEPARATOR = ' · '
 CODE_FROM_PICK = ('=IF({p}{r}="","",IF(LEFT({p}{r},1)="[",IFERROR(MID({p}{r},2,FIND("]",{p}{r})'
                   '-2),{p}{r}),IFERROR(%s,{p}{r})))' % last_part('{p}{r}', '"%s"' % PICK_SEPARATOR))
-DEFAULT_ROWS = 300
+# Sin el parámetro «Filas de la hoja de trabajo» de la compañía (paquete 13 de
+# CREVAL, CR-108).
+DEFAULT_ROWS = 600
 MAX_PRODUCTS = 20000
 # Paquete 1.13, M113-06 punto 7: materiales base de la obra (tablero, canto,
 # bisagra…). Van primero en la lista de su categoría.
@@ -827,7 +829,8 @@ class ProjectProject(models.Model):
     def _construction_spreadsheet_data(self, rows=None):
         """Hoja de trabajo con la estructura del piloto (M18-22)."""
         self.ensure_one()
-        rows = max(rows or self.construction_spreadsheet_rows or DEFAULT_ROWS, 10)
+        rows = max(rows or self.construction_spreadsheet_rows or
+                   (self.company_id or self.env.company)._construction_sheet_default_rows(), 10)
         layout = self._construction_sheet_layout()
         last_product = layout['last_product']
         n_products = layout['n_products']

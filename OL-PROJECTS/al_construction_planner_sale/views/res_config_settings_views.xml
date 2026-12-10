@@ -48,6 +48,11 @@
                                 <div class="row"><label class="col-lg-5" for="construction_budget_control_pct"/><field name="construction_budget_control_pct" class="oe_inline"/> %</div>
                             </div>
                         </setting>
+                        <!-- Paquete 13 de CREVAL, CR-108. -->
+                        <setting company_dependent="1" id="construction_worksheet_rows" string="Filas de la hoja de trabajo"
+                                 help="Filas con que nace una hoja nueva de presupuesto, de planificación o de venta, en las dos verticales. «Filas» de la obra manda si está lleno.">
+                            <field name="construction_worksheet_rows" class="oe_inline"/>
+                        </setting>
                     </block>
                     <block title="Ingresos" name="construction_planner_income">
                         <setting company_dependent="1" id="construction_valuation_calendar" string="Calendario de valorización"

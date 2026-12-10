@@ -41,6 +41,17 @@ class ResCompany(models.Model):
     construction_budget_control_pct = fields.Float(
         string='Umbral de CONTROL (%)', default=5.0,
         help='CONTROL marca en rojo la partida planificada que supera lo vendido en más de este porcentaje.')
+    # Paquete 13 de CREVAL, CR-108: filas con que nacen las hojas de trabajo
+    # (presupuesto, planificación y venta) de las dos verticales.
+    construction_worksheet_rows = fields.Integer(
+        string='Filas de la hoja de trabajo', default=600,
+        help='Filas de datos con que nace una hoja nueva de presupuesto, de planificación o de '
+             'venta, con sus listas, su estado y su pie. «Filas» de la obra manda si está '
+             'lleno; al cargar datos se suman 100 filas a lo cargado.')
+
+    def _construction_sheet_default_rows(self):
+        self.ensure_one()
+        return max(self.construction_worksheet_rows or 600, 10)
 
     # Ruta del ingreso (P-21): valores por defecto del calendario de
     # valorización, facturación y cobranza de las obras nuevas.

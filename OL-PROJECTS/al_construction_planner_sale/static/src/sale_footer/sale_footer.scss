@@ -1,0 +1,33 @@
+// Paquete 13 de CREVAL, CR-104: bloque «Pie del presupuesto» de la cotización.
+.o_cp_sale_footer {
+    max-width: 440px;
+    margin-left: auto;
+    text-align: left;
+
+    .o_cp_footer_box {
+        border: 1px solid $border-color;
+        border-radius: 4px;
+        padding: 8px 12px;
+        background-color: rgba($o-action, .04);
+    }
+    .o_cp_footer_title {
+        font-weight: 600;
+        color: $o-action;
+        margin-bottom: 4px;
+    }
+    table {
+        width: 100%;
+        td { padding: 2px 4px; }
+        .o_cp_pct { color: $text-muted; text-align: right; white-space: nowrap; }
+        .o_cp_amount { text-align: right; white-space: nowrap; }
+        .o_cp_strong td { font-weight: 600; }
+        .o_cp_subtotal td { border-top: 1px solid $border-color; }
+        .o_cp_total td { border-top: 1px solid $gray-700; font-size: 1.1em; }
+    }
+    .o_cp_footer_note { color: $text-muted; font-size: .85em; margin-top: 4px; }
+}
+
+// CR-109: las líneas del pie de la valorización, con fondo gris claro.
+.o_cp_valuation_lines .o_data_row.text-muted > td {
+    background-color: $gray-100;
+}

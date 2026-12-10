@@ -173,6 +173,7 @@ class ConstructionValuationConfirmWizardLine(models.TransientModel):
     valuation_line_id = fields.Many2one(
         'construction.valuation.line', string='Línea', required=True, readonly=True)
     sale_line_id = fields.Many2one(related='valuation_line_id.sale_line_id', string='Partida')
+    is_footer = fields.Boolean(related='valuation_line_id.is_footer')
     amount_delivered = fields.Monetary(
         related='valuation_line_id.amount_delivered', string='Entregado')
     amount_confirmed = fields.Monetary(string='Confirmado')
