@@ -700,3 +700,19 @@ class TestFase7MultipaymentOrigen(TransactionCase):
         self.assertEqual(pago.line_ids.bank_account_id, self.account)
         line = pago._line_dict(pago.line_ids)
         self.assertEqual(line['acc_type'], '3')
+
+    def test_txt_sin_abonos(self):
+        """Sin líneas no se genera un TXT con solo la cabecera: el banco
+        lo rechazaría."""
+        charge = self.env['res.partner.bank'].create({
+            'acc_number': '1949887183033', 'partner_id': self.company.partner_id.id,
+            'bank_id': self.bank.id, 'type_of_account': '0',
+            'currency_id': self.company.currency_id.id, 'company_id': self.company.id})
+        journal = self.env['account.journal'].create({
+            'name': 'Banco vacío', 'type': 'bank', 'code': 'BVAC',
+            'company_id': self.company.id, 'bank_account_id': charge.id})
+        pago = self.env['hr.automate.multipayment'].create({
+            'company_id': self.company.id, 'journal_id': journal.id,
+            'payment_date': date(2026, 5, 5)})
+        with self.assertRaisesRegex(UserError, 'No hay abonos'):
+            pago.action_generate_txt()

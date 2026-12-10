@@ -1434,6 +1434,13 @@ class HrAutomateMultipayment(models.Model):
         # el archivo.
         line_dicts = [self._line_dict(line) for line in lines]
         line_dicts = [line for line in line_dicts if line['amount'] > 0]
+        if not line_dicts:
+            # Un archivo con solo la cabecera lo rechaza el banco.
+            raise UserError(self.env._(
+                'No hay abonos para el TXT: cargue las líneas desde el '
+                'origen (lote, quincena, CTS, gratificación o vacaciones) '
+                'y revise que los trabajadores tengan cuenta en un banco '
+                'con el formato del diario.'))
         if self.cts_id:
             content = cts_fn(header, line_dicts)
             filename = '%s_CTS.txt' % label
