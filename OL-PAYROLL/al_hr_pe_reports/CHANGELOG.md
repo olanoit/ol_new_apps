@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261210.3 — 10/12/2026
+
+- Scotiabank: el TXT de sueldos sale igual al de la macro del banco. La forma de pago se toma de la cuenta de cada trabajador (corriente, ahorros o interbancaria), el concepto de la glosa y el régimen laboral se elige en el pago masivo.
+- BCP: la cuenta de cargo del archivo de haberes puede ser corriente o maestra.
+
 ## 20261210.2 — 10/12/2026
 
 - Los certificados de trabajo, de 5.ª categoría y la carta de CTS concuerdan con el sexo del trabajador («identificada», «la interesada»).

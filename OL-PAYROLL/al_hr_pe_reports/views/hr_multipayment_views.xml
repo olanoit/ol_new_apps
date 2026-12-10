@@ -75,6 +75,7 @@
                                 </group>
                                 <group>
                                     <field name="idc_flag" readonly="state == 'done'"/>
+                                    <field name="bcp_charge_type" readonly="state == 'done'"/>
                                 </group>
                             </group>
                             <group name="interbank" string="Datos Interbank" invisible="format_bank != 'interbank'">
@@ -90,7 +91,7 @@
                             <group name="scotiabank" string="Datos Scotiabank" invisible="format_bank != 'scotiabank'">
                                 <group>
                                     <field name="charge_way" readonly="state == 'done'"/>
-                                    <field name="payment_way" readonly="state == 'done'"/>
+                                    <field name="labor_regime" readonly="state == 'done'"/>
                                 </group>
                                 <group>
                                     <field name="charge_type" readonly="state == 'done'"/>

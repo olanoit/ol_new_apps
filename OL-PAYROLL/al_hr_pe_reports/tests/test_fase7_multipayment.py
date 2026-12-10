@@ -350,7 +350,7 @@ class TestFase7MultipaymentFormats(TransactionCase):
     # ------------------------------------------------------------------
     def test_scotiabank_haberes(self):
         """Sin cabecera; fila de 140 con monto de 11 posiciones sin
-        punto y concepto fijo HABERES."""
+        punto y la glosa como concepto."""
         header = make_header(charge_acc='12345678901234')
         lines = [make_line(account_number='1234567890'),
                  make_line(amount=0.0)]
@@ -367,7 +367,7 @@ class TestFase7MultipaymentFormats(TransactionCase):
         self.assertEqual(row[104:115], '00000150050')
         self.assertEqual(row[115], '1')  # régimen laboral
         self.assertEqual(row[116:118], '00')  # soles
-        self.assertEqual(row[118:138], 'HABERES'.ljust(20))
+        self.assertEqual(row[118:138], 'JUL 2026'.ljust(20))
         self.assertEqual(row[138:140], '02')
 
     def test_scotiabank_cts(self):
