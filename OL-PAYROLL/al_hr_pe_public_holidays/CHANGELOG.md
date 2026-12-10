@@ -7,7 +7,7 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_public_holidays.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
-## 20261210.2 — 10/12/2026
+## 20261210.3 — 10/12/2026
 
 - El feriado de construcción civil ya no llega a los horarios generales cuando se aplica sin la planilla PE, y al volver a aplicar se retira de los horarios que no le tocan.
 - La tarea programada corre cada semana (antes una vez al año): los horarios creados después reciben los feriados.
