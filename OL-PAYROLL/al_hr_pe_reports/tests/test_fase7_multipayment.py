@@ -603,3 +603,34 @@ class TestFase7MultipaymentOrigen(TransactionCase):
         self.account.currency_id = other
         self.assertFalse(pago._get_txt_lines(),
                          'una cuenta en otra moneda no cabe en el TXT')
+
+    def test_cci_de_otro_banco(self):
+        """Un trabajador con CCI en un banco sin diario de pago masivo se
+        paga desde el diario elegido para CCI (BCP tipo B); sin ese
+        diario queda fuera del TXT y se avisa."""
+        self.slip.write({'state': 'validated'})
+        other_bank = self.env['res.bank'].create({
+            'name': 'Banco sin diario', 'format_bank': 'interbank'})
+        self.account.write({
+            'bank_id': other_bank.id, 'type_of_account': '3',
+            'acc_number': '00320000300123456713',
+            'currency_id': self.company.currency_id.id})
+        journal = self.env['account.journal'].create({
+            'name': 'Banco CCI', 'type': 'bank', 'code': 'BCCI',
+            'company_id': self.company.id, 'bank_id': self.bank.id,
+        })
+        param = self.env['hr.main.parameter'].get_main_parameter(self.company)
+        param.journals_banks = journal
+        Multipayment = self.env['hr.automate.multipayment']
+        result = Multipayment._generate_for_origin(
+            self.lote, 'payslip_run_id', '04-2026')
+        self.assertFalse(self.lote.multipayment_ids)
+        self.assertIn(self.employee.name, result['params']['message'])
+
+        param.l10n_pe_cci_journal_id = journal
+        Multipayment._generate_for_origin(self.lote, 'payslip_run_id', '04-2026')
+        pago = self.lote.multipayment_ids
+        self.assertEqual(pago.journal_id, journal)
+        self.assertEqual(pago.line_ids.bank_account_id, self.account)
+        line = pago._line_dict(pago.line_ids)
+        self.assertEqual(line['acc_type'], '3')

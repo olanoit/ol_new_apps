@@ -271,6 +271,8 @@
                 <page string="Pagos bancarios" name="multipayment">
                     <group>
                         <field name="journals_banks" widget="many2many_tags"/>
+                        <field name="l10n_pe_cci_journal_id"
+                               domain="[('id', 'in', journals_banks)]"/>
                     </group>
                 </page>
             </xpath>
