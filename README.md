@@ -228,7 +228,7 @@ módulo | versión | licencia | resumen
 [al_hr_pe_benefits](OL-PAYROLL/al_hr_pe_benefits/) | 20261205.31 | OPL-1 | CTS, gratificaciones, liquidaciones, renta 5ta, provisiones, subsidios, utilidades, vacaciones, préstamos y quincena.
 [al_hr_pe_construction](OL-PAYROLL/al_hr_pe_construction/) | 20261208.1 | OPL-1 | Régimen de construcción civil: tabla salarial por convenio, categorías, BUC, BAE, bonificaciones por condiciones de trabajo, obras y CONAFOVICER.
 [al_hr_pe_import](OL-PAYROLL/al_hr_pe_import/) | 20261101.12 | OPL-1 | Framework de importación Excel (openpyxl) con lotes, progreso en vivo y reporte de errores por fila para toda la suite de planillas Perú.
-[al_hr_pe_public_holidays](OL-PAYROLL/al_hr_pe_public_holidays/) | 20261204.14 | OPL-1 | Calendario completo de 10 años de días festivos de Peru, listo para Odoo HR. Festivos nacionales y religiosos — aplicados automáticamente al resource.calendar como ausencias.
+[al_hr_pe_public_holidays](OL-PAYROLL/al_hr_pe_public_holidays/) | 20261210.1 | OPL-1 | Calendario completo de 10 años de días festivos de Peru, listo para Odoo HR. Festivos nacionales y religiosos — aplicados automáticamente al resource.calendar como ausencias.
 [al_hr_pe_reports](OL-PAYROLL/al_hr_pe_reports/) | 20261204.26 | OPL-1 | Boleta de pago, certificados, contratos y archivos TXT de pago masivo bancario.
 
 ### OL-POS

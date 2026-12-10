@@ -876,7 +876,8 @@ Se valida la nómina peruana de lo básico a lo complejo: calendario, ficha y pl
 |---|---|---|---|
 | 7.1.1 | Revisar el calendario | **Vacaciones ‣ Feriados de Perú ‣ Feriados**, filtre 2026 | 16 feriados nacionales; Semana Santa el jueves 02/04 y viernes 03/04 |
 | 7.1.2 | Aplicar a los calendarios | Active las compañías en el selector, seleccione los feriados y use **Aplicar a los calendarios**; abra el botón **Calendarios** de uno | Un descanso por horario, de 00:00 a 23:59 en la zona horaria de cada horario (06/08 queda 05:00 → 04:59 del día siguiente en UTC) |
-| 7.1.3 | Aplicar dos veces (caso límite) | Repita **Aplicar a los calendarios** sobre los mismos feriados | El descanso se actualiza; no se duplica |
+| 7.1.3 | Aplicar dos veces (caso límite) | Repita **Aplicar a los calendarios** sobre los mismos feriados | El descanso se actualiza; no se duplica; el 25/10 se retira de los horarios que no son de construcción civil |
+| 7.1.6 | Horario nuevo | Cree un horario en **Nómina ‣ Configuración ‣ Horarios de trabajo** | Trae los feriados del año en curso y del siguiente sin aplicar a mano |
 | 7.1.4 | Feriado de medio día | **Nuevo**, marque **Medio día** con hora 13:00 y aplíquelo | Descanso de 00:00 a 13:00 en Lima (05:00 → 18:00 UTC) |
 | 7.1.5 | Zona horaria errónea (error esperado) | Cambie la zona de un horario de prueba y aplique | El feriado aparece corrido un día; se corrige la zona y se vuelve a aplicar. Los horarios de una compañía no activa no se tocan |
 
