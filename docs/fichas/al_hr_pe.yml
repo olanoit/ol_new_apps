@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261210.1'
+    fecha: 10/12/2026
+    cambios:
+      - "La boleta guarda al calcularse la remuneración básica pactada de la versión del contrato."
   - version: '20261205.47'
     fecha: 05/12/2026
     cambios:

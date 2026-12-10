@@ -23,9 +23,8 @@
                    position="replace">
                 <td class="pe-doc-label">Jornal básico</td>
             </xpath>
-            <xpath expr="//span[@t-out=&quot;'{:,.2f}'.format(v.wage or 0.0)&quot;]"
-                   position="replace">
-                <span t-out="'{:,.2f}'.format(o.l10n_pe_daily_wage or 0.0)"/>
+            <xpath expr="//span[hasclass('pe-boleta-wage')]" position="replace">
+                <span class="pe-boleta-wage" t-out="'{:,.2f}'.format(o.l10n_pe_daily_wage or 0.0)"/>
             </xpath>
 
             <!-- Categoría y obra: son los datos que identifican el puesto

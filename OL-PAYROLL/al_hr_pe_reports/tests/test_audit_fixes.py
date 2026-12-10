@@ -124,6 +124,23 @@ class TestReportsAuditFixes(TransactionCase, _PayslipCase):
         self.assertEqual(data['dias_vacaciones'], 7)
         self.assertEqual(data['dias_no_laborados'], 0)
 
+    def test_voucher_keeps_the_wage_of_the_calculation(self):
+        """La boleta impresa muestra el sueldo con que se calculó aunque
+        después se edite la versión (10/12/2026)."""
+        from unittest.mock import patch
+        from odoo.addons.hr_payroll.models.hr_payslip import HrPayslip
+        Param = self.env['hr.main.parameter']
+        if not Param.search([('company_id', '=', self.slip.company_id.id)]):
+            Param.create({'company_id': self.slip.company_id.id})
+        with patch.object(HrPayslip, 'compute_sheet', lambda recs: True):
+            self.slip.compute_sheet()
+        self.assertEqual(self.slip.l10n_pe_wage, 2500.0)
+        self.employee.version_id.wage = 1230.0
+        html = self.env['ir.actions.report']._render_qweb_html(
+            'al_hr_pe_reports.report_l10n_pe_boleta_pago_document', self.slip.ids)[0]
+        self.assertIn('2,500.00', html.decode())
+        self.assertNotIn('1,230.00', html.decode())
+
     def test_contract_template_is_sanitized(self):
         """El cuerpo se sanea pero conserva placeholders y estilos."""
         template = self.env['l10n_pe.hr.contract.template'].create({

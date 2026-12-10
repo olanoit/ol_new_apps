@@ -87,9 +87,9 @@
                     <tr>
                         <td class="pe-doc-label">Remuneración básica</td>
                         <td class="pe-doc-value">
-                            <!-- v19: wage vive en hr.version (el payslip ya no
-                                 tiene campo wage propio) -->
-                            S/ <span t-out="'{:,.2f}'.format(v.wage or 0.0)"/>
+                            <!-- el sueldo fotografiado al calcular; las boletas
+                                 anteriores a ese campo leen la versión -->
+                            S/ <span class="pe-boleta-wage" t-out="'{:,.2f}'.format(o.l10n_pe_wage or v.wage or 0.0)"/>
                         </td>
                         <td class="pe-doc-label">Cuenta de abono</td>
                         <td class="pe-doc-value">

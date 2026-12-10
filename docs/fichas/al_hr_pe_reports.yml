@@ -521,6 +521,10 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261210.1'
+    fecha: 10/12/2026
+    cambios:
+      - "La boleta impresa muestra la remuneración básica con que se calculó, aunque después se edite la ficha del trabajador."
   - version: '20261204.26'
     fecha: 04/12/2026
     cambios:
