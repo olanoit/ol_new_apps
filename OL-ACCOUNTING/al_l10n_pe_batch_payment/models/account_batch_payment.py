@@ -9,9 +9,12 @@ from odoo.tools.float_utils import float_compare
 from .bank_formats import FORMATS, digits, group_by_beneficiary
 
 METHOD = 'pe_bank_txt'
-# Tipo de comprobante del registro «3» del BCP según la tabla 10 de SUNAT;
-# los demás (recibo por honorarios, liquidación de compra…) van como factura.
-BCP_DOCUMENT_TYPES = {'01': 'F', '03': 'B', '07': 'N', '08': 'C'}
+# Tipo de comprobante del registro «3» del BCP (plantilla «Archivo Excel
+# Proveedores Input» del banco) según la tabla 10 de SUNAT: F factura,
+# N nota de crédito y C nota de débito del proveedor. El BCP no tiene
+# letra para la boleta ni para el recibo por honorarios: van como D
+# (otros). La B del BCP es la nota de débito de la empresa.
+BCP_DOCUMENT_TYPES = {'01': 'F', '07': 'N', '08': 'C'}
 
 
 class AccountBatchPayment(models.Model):
@@ -119,7 +122,7 @@ class AccountBatchPayment(models.Model):
         return ' '.join(names) or payment.memo or payment.name
 
     def _l10n_pe_document_code(self, move):
-        return BCP_DOCUMENT_TYPES.get(move.l10n_latam_document_type_id.code, 'F')
+        return BCP_DOCUMENT_TYPES.get(move.l10n_latam_document_type_id.code, 'D')
 
     def _l10n_pe_payment_documents(self, payment):
         """Comprobantes que salda el pago, con el importe de cada uno en la
@@ -194,6 +197,7 @@ class AccountBatchPayment(models.Model):
                 'company_code': journal.l10n_pe_batch_company_code,
                 'process_type': journal.l10n_pe_batch_process_type,
                 'itf_exempt': journal.l10n_pe_batch_itf_exempt,
+                'charge_master': journal.l10n_pe_batch_bcp_master,
                 'validate_idc': journal.l10n_pe_batch_validate_idc,
                 'documents': journal.l10n_pe_batch_documents,
             },

@@ -29,7 +29,8 @@ Solo se proponen cuentas marcadas como de confianza.
       proveedores (Interbank: servicio, 04; Scotiabank: forma de pago, 1).
     - **Código de la empresa** (Interbank) y **Proceso** (BBVA: inmediato o en la
       fecha del lote).
-    - En BCP: **Exonerado del ITF** (solo si el banco registró la exoneración de
+    - En BCP: **Cuenta de cargo maestra** (si la cuenta del diario es maestra y no
+      corriente), **Exonerado del ITF** (solo si el banco registró la exoneración de
       la cuenta de cargo), **Validar documento del beneficiario** (el banco
       rechaza el abono si el RUC no es el titular de la cuenta) y **Detalle de
       comprobantes**.
@@ -70,13 +71,16 @@ Solo se proponen cuentas marcadas como de confianza.
 
 ### BCP: un abono por proveedor y sus comprobantes
 
-El archivo de Telecrédito para proveedores tiene tres tipos de registro:
+El archivo de Telecrédito para proveedores tiene tres tipos de registro, con la
+misma estructura que genera la macro del banco (plantilla «Archivo Excel
+Proveedores Input»): cabecera de 113 posiciones, abono de 196 y comprobante de
+34.
 
 | Registro | Contenido |
 |---|---|
 | 1 · Cabecera | Número de abonos, fecha, cuenta de cargo, total, referencia del lote, marca de exoneración del ITF y suma de control de las cuentas |
 | 2 · Abono | Tipo y número de cuenta (o CCI), modalidad (abono en cuenta), documento y nombre del proveedor, importe y marca de validación del documento |
-| 3 · Comprobante | Debajo de cada abono, cada factura (F), boleta (B) o nota de débito (C) que se paga, con su número y el importe que el pago salda |
+| 3 · Comprobante | Debajo de cada abono, cada factura (F) o nota de débito (C) que se paga, con su número y el importe que el pago salda; la boleta y el recibo por honorarios van como otros (D) |
 
 Los pagos al mismo proveedor y a la misma cuenta van en **un solo abono** con la
 suma; sus comprobantes se listan debajo y el proveedor los ve en su estado de

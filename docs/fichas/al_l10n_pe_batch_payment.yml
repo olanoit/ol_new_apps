@@ -74,6 +74,11 @@ pasos:
     imagen: screenshots/03-diario.png
 
 novedades:
+  - version: '20261210.1'
+    fecha: 10/12/2026
+    cambios:
+      - "BCP: el archivo de proveedores sale igual al de la macro del banco. La boleta y el recibo por honorarios van como otros documentos (D): la B del BCP es la nota de débito de la empresa."
+      - "BCP: cuenta de cargo maestra en el diario (M en la cabecera en lugar de C)."
   - version: '20261209.1'
     fecha: 09/12/2026
     cambios:
