@@ -124,18 +124,29 @@ class PeruPublicHoliday(models.Model):
         vigentes de ese régimen.
         """
         self.ensure_one()
-        calendars = self.env["resource.calendar"].search([
-            ("company_id", "in", list(self.env.companies.ids) + [False]),
-        ])
-        if not self.labor_regime \
-                or "l10n_pe_labor_regime" not in self.env["hr.version"]._fields:
+        calendars = self._scope_calendars()
+        if not self.labor_regime:
             return calendars
+        if "l10n_pe_labor_regime" not in self.env["hr.version"]._fields:
+            # Sin la planilla PE no se sabe quién es del régimen: antes se
+            # devolvían todos los calendarios y el 25/10 de construcción
+            # civil llegaba a los horarios de oficina.
+            return calendars.browse()
         # Versión vigente de cada trabajador (no las históricas).
         employees = self.env["hr.employee"].search([
             ("company_id", "in", self.env.companies.ids),
         ]).filtered(
             lambda e: e.version_id.l10n_pe_labor_regime == self.labor_regime)
         return calendars & employees.resource_calendar_id
+
+    def _scope_calendars(self):
+        """Calendarios que se revisan: los de las compañías activas o, al
+        crear un horario, solo los nuevos (contexto pe_holiday_calendar_ids)."""
+        domain = [("company_id", "in", list(self.env.companies.ids) + [False])]
+        only = self.env.context.get("pe_holiday_calendar_ids")
+        if only:
+            domain.append(("id", "in", only))
+        return self.env["resource.calendar"].search(domain)
 
     def action_apply_to_calendars(self):
         Leaves = self.env["resource.calendar.leaves"]
@@ -148,9 +159,19 @@ class PeruPublicHoliday(models.Model):
         if default_type:
             self.filtered(lambda h: not h.work_entry_type_id).write(
                 {"work_entry_type_id": default_type.id})
+        removed = 0
         for holiday in self:
             holiday_calendars = holiday._target_calendars()
             calendars |= holiday_calendars
+            # Descansos de este feriado en calendarios que ya no le tocan
+            # (p. ej. un feriado de régimen aplicado antes a todos).
+            stale = Leaves.search([
+                ("pe_public_holiday_id", "=", holiday.id),
+                ("calendar_id", "in", holiday._scope_calendars().ids),
+                ("calendar_id", "not in", holiday_calendars.ids),
+            ])
+            removed += len(stale)
+            stale.unlink()
             for cal in holiday_calendars:
                 date_from, date_to = holiday._holiday_datetime_range(cal)
                 vals = {
@@ -213,9 +234,10 @@ class PeruPublicHoliday(models.Model):
             "params": {
                 "title": _("Feriados aplicados"),
                 "message": _(
-                    "%(created)d descansos creados y %(updated)d actualizados "
-                    "en %(calendars)d calendario(s).",
-                    created=created, updated=updated, calendars=len(calendars)),
+                    "%(created)d descansos creados, %(updated)d actualizados y "
+                    "%(removed)d retirados en %(calendars)d calendario(s).",
+                    created=created, updated=updated, removed=removed,
+                    calendars=len(calendars)),
                 "type": "success",
             },
         }
@@ -280,3 +302,25 @@ class ResourceCalendarLeaves(models.Model):
         help="Feriado peruano que generó este descanso. Permite volver a "
              "aplicarlo sin duplicarlo y quitarlo al borrar el feriado.",
     )
+
+
+class ResourceCalendar(models.Model):
+    _inherit = "resource.calendar"
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Un horario nuevo recibe los feriados del año en curso y del
+        siguiente: sin esto los horarios creados después del cron anual
+        quedaban sin feriados y la nómina contaba esos días como laborados."""
+        calendars = super().create(vals_list)
+        this_year = fields.Date.context_today(self).year
+        holidays = self.env["pe.public.holiday"].search(
+            [("year", "in", (this_year, this_year + 1))])
+        if holidays:
+            for company in calendars.company_id:
+                holidays.with_company(company).with_context(
+                    allowed_company_ids=company.ids,
+                    pe_holiday_calendar_ids=calendars.filtered(
+                        lambda c, co=company: c.company_id == co).ids,
+                ).action_apply_to_calendars()
+        return calendars

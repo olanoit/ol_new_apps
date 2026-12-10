@@ -390,3 +390,28 @@ class TestPeruPublicHolidays(TransactionCase):
                                 labor_regime='construccion')
         holiday.action_apply_to_calendars()
         self.assertEqual(holiday.leave_ids.calendar_id & (obra | oficina), obra)
+
+    def test_regime_holiday_is_removed_from_other_calendars(self):
+        """Volver a aplicar retira el feriado de régimen de los horarios que
+        no son del régimen (quedaba de una aplicación anterior)."""
+        oficina = self._calendar()
+        holiday = self._holiday(day=date(2045, 10, 25), holiday_type='regime',
+                                labor_regime='construccion')
+        self.Leaves.create({
+            'name': holiday.name, 'calendar_id': oficina.id,
+            'company_id': self.company.id,
+            'date_from': datetime(2045, 10, 25, 5, 0),
+            'date_to': datetime(2045, 10, 26, 4, 59),
+            'pe_public_holiday_id': holiday.id,
+        })
+        holiday.action_apply_to_calendars()
+        self.assertFalse(holiday.leave_ids.filtered(
+            lambda l: l.calendar_id == oficina))
+
+    def test_new_calendar_receives_current_holidays(self):
+        """Un horario creado a mitad de año recibe los feriados del año."""
+        this_year = date.today().year
+        holiday = self.Holiday.search([('year', '=', this_year),
+                                       ('labor_regime', '=', False)], limit=1)
+        calendar = self._calendar()
+        self.assertIn(calendar, holiday.leave_ids.calendar_id)
