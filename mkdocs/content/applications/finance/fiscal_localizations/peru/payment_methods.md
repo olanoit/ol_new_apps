@@ -36,7 +36,7 @@ es el nativo del pago.
 
 ## Configuración
 
-1. Instale el módulo: el catálogo de 20 medios (001 a 011, 101 a 108 y 999)
+1. Instale el módulo: el catálogo de 22 medios (001 a 013, 101 a 108 y 999)
    se carga solo.
 2. Vaya a **Perú ‣ Configuración ‣ Tributos SUNAT ‣ Medios de pago** y revise
    la marca **Para detracción** (en el catálogo inicial, 003 Transferencia de
