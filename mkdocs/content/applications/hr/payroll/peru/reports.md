@@ -64,7 +64,9 @@ que deja la [contabilización de planillas](accounting.md).
       sale de la cuenta de cada trabajador y el concepto, de la glosa;
     - BanBif: subtipo.
 5. En cada trabajador, registre sus cuentas de haberes y de CTS y su correo
-   laboral.
+   laboral. Si su cuenta es de un banco donde la empresa no tiene diario de
+   pago masivo, regístrela como **CCI** (20 dígitos) y elija en **Ajustes ‣
+   Nómina ‣ Perú ‣ CCI de otros bancos** el diario que la paga.
 6. En **Nómina ‣ Configuración ‣ Tipos y plantillas ‣ Plantillas de contrato**,
    cree o revise las plantillas y asígnelas en la ficha del trabajador.
 7. Configure el servidor de correo saliente para el envío de boletas.

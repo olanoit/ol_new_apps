@@ -521,6 +521,10 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261210.4'
+    fecha: 10/12/2026
+    cambios:
+      - "Trabajadores con CCI en un banco sin diario de pago masivo: se pagan desde el diario elegido en Ajustes ▸ Nómina ▸ «CCI de otros bancos», como permiten los archivos del BCP y de Scotiabank. Sin ese diario siguen fuera del TXT con aviso."
   - version: '20261210.3'
     fecha: 10/12/2026
     cambios:

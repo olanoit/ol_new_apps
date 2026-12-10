@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_batch_payment.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261210.1 — 10/12/2026
+
+- BCP: el archivo de proveedores sale igual al de la macro del banco. La boleta y el recibo por honorarios van como otros documentos (D): la B del BCP es la nota de débito de la empresa.
+- BCP: cuenta de cargo maestra en el diario (M en la cabecera en lugar de C).
+
 ## 20261209.1 — 09/12/2026
 
 - El lote no se valida si incluye pagos en otra moneda que la del diario: antes sumaba los dólares como soles en el TXT.

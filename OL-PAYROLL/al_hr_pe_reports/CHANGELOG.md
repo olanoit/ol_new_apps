@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261210.4 — 10/12/2026
+
+- Trabajadores con CCI en un banco sin diario de pago masivo: se pagan desde el diario elegido en Ajustes ▸ Nómina ▸ «CCI de otros bancos», como permiten los archivos del BCP y de Scotiabank. Sin ese diario siguen fuera del TXT con aviso.
+
 ## 20261210.3 — 10/12/2026
 
 - Scotiabank: el TXT de sueldos sale igual al de la macro del banco. La forma de pago se toma de la cuenta de cada trabajador (corriente, ahorros o interbancaria), el concepto de la glosa y el régimen laboral se elige en el pago masivo.

@@ -19,6 +19,12 @@
                                    domain="[('type', '=', 'bank'), ('company_id', 'parent_of', company_id)]"
                                    options="{'no_create': True}"/>
                         </div>
+                        <div class="row mt8">
+                            <label for="l10n_pe_payroll_cci_journal_id" string="CCI de otros bancos" class="col-lg-4 o_light_label"/>
+                            <field name="l10n_pe_payroll_cci_journal_id"
+                                   domain="[('id', 'in', l10n_pe_payroll_payment_journal_ids)]"
+                                   options="{'no_create': True}"/>
+                        </div>
                     </div>
                 </setting>
             </xpath>

@@ -809,6 +809,32 @@ class HrMainParameter(models.Model):
              'la CTS; al generar los pagos se crea un registro por '
              'diario cuyo banco tenga formato TXT presente en las '
              'cuentas destino.')
+    l10n_pe_cci_journal_id = fields.Many2one(
+        'account.journal', string='Diario para CCI de otros bancos',
+        domain=[('type', '=', 'bank')], check_company=True,
+        help='Los trabajadores con cuenta interbancaria (CCI) en un banco '
+             'sin diario de pago masivo se pagan desde este diario, con '
+             'su CCI de 20 dígitos (BCP: tipo B; Scotiabank: forma 4). '
+             'Sin él, quedan fuera del TXT.')
+
+    def _l10n_pe_journal_formats(self, company):
+        """Formatos de los diarios de pago masivo de la compañía."""
+        formats = set(self.journals_banks.filtered(
+            lambda j: j.company_id == company).mapped('bank_account_id.l10n_pe_bank_id.format_bank'))
+        formats.discard(False)
+        return formats
+
+    def _l10n_pe_cci_journal(self, account, company):
+        """Diario que paga ``account`` por su CCI: la cuenta es
+        interbancaria, su banco no tiene diario de pago masivo y la
+        compañía eligió un diario para estos casos."""
+        journal = self.l10n_pe_cci_journal_id
+        if not journal or journal.company_id != company \
+                or journal not in self.journals_banks \
+                or not account or account.type_of_account != '3' \
+                or account.l10n_pe_bank_id.format_bank in self._l10n_pe_journal_formats(company):
+            return self.env['account.journal']
+        return journal
 
 
 # ======================================================================
@@ -1061,10 +1087,14 @@ class HrAutomateMultipayment(models.Model):
                 raise UserError(self.env._(
                     'Solo se pueden recargar líneas en borrador.'))
             record.line_ids.unlink()
+            param = self.env['hr.main.parameter'].get_main_parameter(
+                record.company_id)
             vals_list = []
             for raw in record._iter_origin_lines():
                 account = raw['account']
-                if account.l10n_pe_bank_id.format_bank != record.format_bank:
+                if account.l10n_pe_bank_id.format_bank != record.format_bank \
+                        and param._l10n_pe_cci_journal(
+                            account, record.company_id) != record.journal_id:
                     continue
                 vals_list.append({
                     'multipayment_id': record.id,
@@ -1456,8 +1486,11 @@ class HrAutomateMultipayment(models.Model):
         raw_lines = list(template._iter_origin_lines())
         formats = {raw['account'].l10n_pe_bank_id.format_bank
                    for raw in raw_lines if raw['account']}
+        cci_journals = {param._l10n_pe_cci_journal(raw['account'], company)
+                        for raw in raw_lines}
         for journal in journals:
-            if journal.bank_account_id.l10n_pe_bank_id.format_bank not in formats:
+            if journal.bank_account_id.l10n_pe_bank_id.format_bank not in formats \
+                    and journal not in cci_journals:
                 continue
             multipayment = self.with_company(company).create({
                 'company_id': company.id,
@@ -1473,7 +1506,9 @@ class HrAutomateMultipayment(models.Model):
         journal_formats.discard(False)
         excluded = [raw['employee'].name for raw in raw_lines
                     if raw['account'].l10n_pe_bank_id.format_bank
-                    not in journal_formats]
+                    not in journal_formats
+                    and not param._l10n_pe_cci_journal(
+                        raw['account'], company)]
         # Y, salvo en CTS (la moneda la elige el proceso), quienes tienen
         # la cuenta en una moneda que ningún diario de su banco carga.
         if field_name != 'cts_id':
