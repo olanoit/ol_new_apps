@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Mismo registro que Nómina ‣ Recibos de nómina ‣ Pagos masivos
+         bancarios; los permisos siguen siendo los de Nómina. -->
+    <menuitem id="menu_treasury_payroll_multipayment" name="Pagos de planilla"
+              parent="al_l10n_pe_treasury.menu_treasury_operations_mass"
+              action="al_hr_pe_reports.action_hr_automate_multipayment" sequence="20"
+              groups="hr_payroll.group_hr_payroll_user"/>
+</odoo>

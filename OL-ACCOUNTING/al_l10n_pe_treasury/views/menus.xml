@@ -34,6 +34,11 @@
               sequence="30"/>
     <menuitem id="menu_treasury_customer_payments" name="Cobros de clientes"
               parent="menu_treasury_operations_payments" action="account.action_account_payments" sequence="40"/>
+    <!-- Pagos masivos: sección sin acciones propias; la llenan los puentes con
+         pagos a proveedores (al_l10n_pe_treasury_batch_payment) y con planillas
+         (al_hr_pe_treasury). Sin hijos, Odoo no la muestra. -->
+    <menuitem id="menu_treasury_operations_mass" name="Pagos masivos (TXT banco)"
+              parent="menu_treasury_operations_root" sequence="15"/>
     <menuitem id="menu_treasury_operations_banks" name="Bancos" parent="menu_treasury_operations_root"
               sequence="20"/>
     <menuitem id="menu_treasury_transfer" name="Transferencias y cambio de moneda"
