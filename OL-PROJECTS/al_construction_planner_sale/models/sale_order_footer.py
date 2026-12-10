@@ -133,7 +133,9 @@ class SaleOrder(models.Model):
                 for key in ('section', 'subsection'):
                     if current.get(key):
                         current[key]['total'] += line.price_subtotal
-        # El ítem de un título sale del de su primera partida (01.02.01 → 01.02).
+        # El ítem de un título sale del de su primera partida: 01.02.01 → 01 y
+        # 01.02; en el formato compacto del libro, 2.0105 → 2 y 2.01.
+        section_item = False
         for index, row in enumerate(rows):
             if row['kind'] not in ('section', 'subsection'):
                 continue
@@ -142,12 +144,29 @@ class SaleOrder(models.Model):
             for other in rows[index + 1:]:
                 if other['kind'] == 'section' or (depth == 2 and other['kind'] == 'subsection'):
                     break
-                if other['kind'] == 'partida':
+                if other['kind'] == 'partida' and other['item']:
                     item = other['item']
                     break
-            parts = item.split('.') if item else []
-            row['item'] = '.'.join(parts[:depth]) if len(parts) > depth else row['number']
+            row['item'] = self._construction_title_item(item, depth)
+            if depth == 1:
+                row['item'] = row['item'] or row['number']
+                section_item = row['item']
+            elif not row['item']:
+                row['item'] = '%s.%s' % (section_item or row['number'].split('.')[0],
+                                         row['number'].split('.')[1])
         return rows
+
+    @api.model
+    def _construction_title_item(self, item, depth):
+        """Ítem del título de nivel ``depth`` (1 especialidad, 2
+        sub-especialidad) a partir del ítem de una partida suya; False si no se
+        puede leer."""
+        parts = item.split('.') if item else []
+        if len(parts) > depth:
+            return '.'.join(parts[:depth])
+        if depth == 2 and len(parts) == 2 and len(parts[1]) > 2:
+            return '%s.%s' % (parts[0], parts[1][:2])
+        return False
 
     @api.model
     def _construction_client_description(self, line):
