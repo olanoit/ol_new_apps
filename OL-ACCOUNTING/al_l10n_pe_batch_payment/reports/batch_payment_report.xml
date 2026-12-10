@@ -45,7 +45,7 @@
                     <td class="pe-doc-label">N.º de pagos</td>
                     <td class="pe-doc-value"><span t-out="len(o.payment_ids)"/></td>
                     <td class="pe-doc-label">Total</td>
-                    <td class="pe-doc-value pe-doc-fs-14"><strong t-out="o.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                    <td class="pe-doc-value pe-doc-fs-14"><strong t-out="abs(o.amount)" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
                 </tr>
             </table>
 
@@ -87,7 +87,7 @@
                     </tr>
                     <tr class="pe-doc-total">
                         <td colspan="5" class="text-end">Total</td>
-                        <td class="text-end"><span t-out="o.amount" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
+                        <td class="text-end"><span t-out="abs(o.amount)" t-options="{'widget': 'monetary', 'display_currency': o.currency_id}"/></td>
                     </tr>
                 </tbody>
             </table>
