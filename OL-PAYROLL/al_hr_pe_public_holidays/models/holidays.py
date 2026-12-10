@@ -140,13 +140,9 @@ class PeruPublicHoliday(models.Model):
         return calendars & employees.resource_calendar_id
 
     def _scope_calendars(self):
-        """Calendarios que se revisan: los de las compañías activas o, al
-        crear un horario, solo los nuevos (contexto pe_holiday_calendar_ids)."""
-        domain = [("company_id", "in", list(self.env.companies.ids) + [False])]
-        only = self.env.context.get("pe_holiday_calendar_ids")
-        if only:
-            domain.append(("id", "in", only))
-        return self.env["resource.calendar"].search(domain)
+        """Calendarios de las compañías activas."""
+        return self.env["resource.calendar"].search(
+            [("company_id", "in", list(self.env.companies.ids) + [False])])
 
     def action_apply_to_calendars(self):
         Leaves = self.env["resource.calendar.leaves"]
@@ -303,24 +299,3 @@ class ResourceCalendarLeaves(models.Model):
              "aplicarlo sin duplicarlo y quitarlo al borrar el feriado.",
     )
 
-
-class ResourceCalendar(models.Model):
-    _inherit = "resource.calendar"
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        """Un horario nuevo recibe los feriados del año en curso y del
-        siguiente: sin esto los horarios creados después del cron anual
-        quedaban sin feriados y la nómina contaba esos días como laborados."""
-        calendars = super().create(vals_list)
-        this_year = fields.Date.context_today(self).year
-        holidays = self.env["pe.public.holiday"].search(
-            [("year", "in", (this_year, this_year + 1))])
-        if holidays:
-            for company in calendars.company_id:
-                holidays.with_company(company).with_context(
-                    allowed_company_ids=company.ids,
-                    pe_holiday_calendar_ids=calendars.filtered(
-                        lambda c, co=company: c.company_id == co).ids,
-                ).action_apply_to_calendars()
-        return calendars

@@ -66,9 +66,10 @@ La Semana Santa se calcula para cada año: 2026 jueves 02/04 y viernes 03/04;
 
 Aplicar dos veces actualiza el descanso, no lo duplica. Si se elimina un
 feriado, se eliminan sus descansos. La tarea programada **Feriados de Perú:
-aplicación anual** corre el 2 de enero y aplica el año en curso y el siguiente
-a todas las compañías, incluidas las creadas después de instalar. Un horario
-nuevo recibe al crearse los feriados del año en curso y del siguiente.
+aplicación a los horarios** corre cada semana y aplica el año en curso y el
+siguiente a todas las compañías, incluidas las creadas después de instalar: un
+horario nuevo recibe los feriados en la semana. Para tenerlos de inmediato, use
+**Aplicar a los calendarios**.
 
 El feriado de régimen (25/10, construcción civil) solo llega a los horarios de
 los trabajadores de ese régimen; sin la planilla PE instalada no se aplica a

@@ -170,8 +170,15 @@ class L10nPeHrShiftCycle(models.Model):
     @api.depends('name', 'days_work', 'days_rest')
     def _compute_display_name(self):
         for cycle in self:
-            cycle.display_name = '%s (%d×%d)' % (
-                cycle.name, cycle.days_work, cycle.days_rest)
+            pattern = '%d×%d' % (cycle.days_work, cycle.days_rest)
+            if not cycle.name:
+                # registro nuevo: sin esto se mostraba «False (0×0)»
+                cycle.display_name = self.env._('Nuevo ciclo')
+            elif pattern in cycle.name:
+                # «Atípico 14×7 — 12 horas» ya dice su patrón
+                cycle.display_name = cycle.name
+            else:
+                cycle.display_name = '%s (%s)' % (cycle.name, pattern)
 
 
 class L10nPeHrShiftCycleAssignment(models.Model):
