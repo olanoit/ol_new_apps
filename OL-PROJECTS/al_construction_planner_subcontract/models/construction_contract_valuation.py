@@ -249,13 +249,14 @@ class ConstructionContractSettlement(models.Model):
 
     @api.onchange('partner_id', 'project_id')
     def _onchange_construction_propose_order(self):
-        """Con una sola orden abierta con condiciones de la contrata en la
-        obra, se propone sola."""
-        if self.state != 'draft' or self.line_ids or not self.partner_id or not self.project_id:
+        """Con una sola orden abierta con condiciones de la contrata (en la
+        obra, si ya está elegida), se propone sola y trae su obra."""
+        if self.state != 'draft' or self.line_ids or not self.partner_id:
             return
         order = self.purchase_order_id
-        if order and order.construction_project_id == self.project_id and \
-                order.partner_id.commercial_partner_id == self.partner_id.commercial_partner_id:
+        if order and order.partner_id.commercial_partner_id == \
+                self.partner_id.commercial_partner_id and \
+                (not self.project_id or order.construction_project_id == self.project_id):
             return
         orders = self._construction_open_terms_orders(self.partner_id, self.project_id)
         if len(orders) == 1:

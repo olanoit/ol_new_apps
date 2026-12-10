@@ -58,7 +58,8 @@ compañía.
   confirmadas de la contrata y de la obra.
 - Al elegirla, el `onchange` llena contrata, obra, «Con condiciones», número y
   el inicio del periodo siguiente (`_terms_next_start`). Con una sola orden
-  abierta con condiciones de la contrata en la obra, se propone sola.
+  abierta con condiciones de la contrata (en la obra, si ya está elegida), se
+  propone sola y trae la obra.
 - «Actualizar avances» sin orden, con órdenes con condiciones en la obra,
   devuelve el aviso «Elija la orden de contrata…».
 - `write` numera y marca «Con condiciones» si la orden se cambia después.

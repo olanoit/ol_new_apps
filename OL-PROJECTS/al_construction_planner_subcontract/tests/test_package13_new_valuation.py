@@ -66,6 +66,16 @@ class TestPackage13NewValuation(ContractTermsCommon):
         self.assertTrue(settlement.line_ids)
         self.assertEqual(settlement.amount_direct, 500 * 38.20)
 
+    def test_contractor_alone_proposes_order(self):
+        """Con la contrata sola, su única orden abierta se propone y trae la
+        obra."""
+        order = self._confirmed_order()
+        form = self._new_form()
+        form.partner_id = self.contractor
+        self.assertEqual(form.purchase_order_id, order)
+        self.assertEqual(form.project_id, self.project)
+        self.assertTrue(form.uses_terms)
+
     def test_two_orders_must_choose(self):
         """Criterio 2: con dos órdenes en la obra no se propone ninguna; se
         elige y llena contrata, obra y periodo."""
