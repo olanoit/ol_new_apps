@@ -31,11 +31,11 @@ Registro de control de asistencia: D.S. 004-2006-TR obliga al
 empleador a registrar ingreso y salida del personal; este monitor es
 la vista de fiscalización en tiempo real de ese registro.
 
-TODO(fase6-revisar): el monitor solo cubre días con turno publicado o
-descansos de ciclo atípico. El v18 generaba línea para *todos* los
-días del rango planificado; si algún cliente planifica con horario
-fijo sin publicar slots (work_entry_source = 'calendar'), evaluar una
-tercera rama UNION desde ``resource.calendar.attendance``.
+Horario fijo: los trabajadores sin turnos publicados ni ciclo atípico
+toman los días de su horario (``resource.calendar.attendance``) de los
+últimos 92 días hasta hoy; los días sin horario son de descanso. El
+turno nocturno partido por Odoo en 22-24 y 0-6 se lee como un turno
+que entra a las 22:00 y sale a las 06:00 del día siguiente.
 TODO(fase6-revisar): se eliminaron las columnas ``ref_*`` del régimen
 de 4 marcaciones: con varias ``hr.attendance`` por día la suma de
 ``worked_hours`` ya descuenta el refrigerio; confirmar con el usuario
@@ -133,9 +133,10 @@ class L10nPeHrAttendanceMonitor(models.Model):
     def _get_monitor_sql(self):
         """SELECT que materializa la vista.
 
-        Dos ramas UNION: (1) una fila por ``planning.slot`` publicado;
+        Tres ramas UNION: (1) una fila por ``planning.slot`` publicado;
         (2) los días de descanso de cada asignación de ciclo atípico
-        (que no tienen slot). Marcaciones, ausencias y feriados se
+        (que no tienen slot); (3) los días del horario fijo de quien no
+        tiene turno ni ciclo ese día. Marcaciones, ausencias y feriados se
         cuelgan con LATERAL para no duplicar filas. «Asistió» se marca
         desde el check-in (monitoreo en tiempo real: no espera la
         marcación de salida como hacía el v18).
@@ -225,6 +226,69 @@ base AS (
               AND (s2.start_datetime AT TIME ZONE 'UTC' AT TIME ZONE
                    COALESCE(NULLIF(rr2.tz, ''), 'UTC'))::date
                   = d.fecha::date)
+
+    UNION ALL
+
+    -- Rama 3: horario fijo (sin turno publicado ni ciclo atípico ese día)
+    SELECT hef.id AS employee_id,
+           hef.company_id,
+           z.tz,
+           d.fecha::date AS fecha,
+           NULL::integer AS slot_id,
+           NULL::integer AS role_id,
+           NULL::integer AS cycle_assignment_id,
+           h.hora_ing,
+           h.hora_sal,
+           h.duration_asis,
+           h.duration_asis IS NULL AS is_day_rest
+      FROM hr_employee hef
+      JOIN hr_version vf ON vf.id = hef.current_version_id
+      JOIN resource_calendar cal ON cal.id = vf.resource_calendar_id
+      LEFT JOIN resource_resource rrf ON rrf.id = hef.resource_id
+     CROSS JOIN LATERAL (
+           SELECT COALESCE(NULLIF(rrf.tz, ''), NULLIF(cal.tz, ''), 'UTC') AS tz) z
+     CROSS JOIN LATERAL generate_series(
+           GREATEST(COALESCE(vf.contract_date_start, CURRENT_DATE - 92),
+                    CURRENT_DATE - 92)::timestamp,
+           LEAST(COALESCE(vf.contract_date_end, CURRENT_DATE),
+                 CURRENT_DATE)::timestamp,
+           interval '1 day') AS d(fecha)
+      LEFT JOIN LATERAL (
+           SELECT CASE WHEN MAX(rca.hour_from) FILTER (
+                              WHERE rca.hour_to >= 24 AND rca.hour_from > 0)
+                            IS NOT NULL
+                       THEN MAX(rca.hour_from) FILTER (
+                              WHERE rca.hour_to >= 24 AND rca.hour_from > 0)
+                       ELSE MIN(rca.hour_from) END AS hora_ing,
+                  CASE WHEN MAX(rca.hour_from) FILTER (
+                              WHERE rca.hour_to >= 24 AND rca.hour_from > 0)
+                            IS NOT NULL
+                       THEN COALESCE(MAX(rca.hour_to) FILTER (
+                              WHERE rca.hour_from = 0), 0)
+                       ELSE MAX(rca.hour_to) END AS hora_sal,
+                  SUM(rca.hour_to - rca.hour_from) AS duration_asis
+             FROM resource_calendar_attendance rca
+            WHERE rca.calendar_id = cal.id
+              AND rca.dayofweek = (EXTRACT(ISODOW FROM d.fecha)::int - 1)::text
+              AND COALESCE(rca.day_period, '') != 'lunch'
+              AND (NOT COALESCE(cal.two_weeks_calendar, FALSE)
+                   OR rca.week_type = MOD((d.fecha::date - DATE '0001-01-01') / 7, 2)::text)
+           HAVING COUNT(*) > 0) h ON TRUE
+     WHERE hef.active
+       AND NOT EXISTS (
+           SELECT 1
+             FROM planning_slot s3
+             JOIN resource_resource rr3 ON rr3.id = s3.resource_id
+            WHERE s3.employee_id = hef.id
+              AND s3.state = 'published'
+              AND (s3.start_datetime AT TIME ZONE 'UTC' AT TIME ZONE
+                   COALESCE(NULLIF(rr3.tz, ''), 'UTC'))::date
+                  = d.fecha::date)
+       AND NOT EXISTS (
+           SELECT 1
+             FROM l10n_pe_hr_shift_cycle_assignment a3
+            WHERE a3.employee_id = hef.id
+              AND d.fecha::date BETWEEN a3.date_start AND a3.date_end)
 )
 SELECT ROW_NUMBER() OVER (ORDER BY b.employee_id, b.fecha, b.hora_ing)
            AS id,

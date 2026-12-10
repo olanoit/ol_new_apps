@@ -90,7 +90,11 @@ tareajes y las asignaciones son por compañía.
 1. Los trabajadores marcan en Asistencias; en cada marcación se puede indicar
    el centro de costo u obra.
 2. Vaya a **Nómina ‣ Entradas de trabajo ‣ Asistencia ‣ Monitor de asistencia**: compara día por
-   día lo planificado con lo marcado, en lista o tabla dinámica.
+   día lo planificado con lo marcado, en lista o tabla dinámica. Lo planificado
+   sale de los turnos publicados en Planeación, de los ciclos atípicos o, si el
+   trabajador no tiene ninguno, de su horario de trabajo fijo (últimos 92 días
+   hasta hoy; un turno de 22:00 a 06:00 se ve como un solo turno). Los
+   feriados aplicados al horario se muestran como **Día feriado**.
 3. Para justificar una falta, haga clic en **Reg. ausencia** en su fila.
 
 ![Monitor de asistencia con lo planificado y lo marcado](attendance/attendance-monitor.png)

@@ -7,3 +7,4 @@ from . import test_cost_distribution
 from . import test_review_tareaje
 from . import test_worked_holiday_hours
 from . import test_shift_cycle
+from . import test_monitor_fixed_calendar
