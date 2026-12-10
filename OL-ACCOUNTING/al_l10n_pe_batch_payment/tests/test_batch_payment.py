@@ -344,5 +344,6 @@ class TestBatchPayment(TransactionCase):
         self.assertIn('Lote de pago a proveedores', html)
         self.assertIn('pe-doc-table', html)
         self.assertIn(self.s1[0].name, html)
+        self.assertNotIn('-1,330.50', html, 'el total del lote de pagos va sin signo')
         report = Report._get_report('account_batch_payment.print_batch_payment')
         self.assertEqual(report.get_paperformat(), self.env.ref('al_report_base.paperformat_pe_a4'))
