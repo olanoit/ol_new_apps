@@ -7,8 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_attendance.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
-## 20261210.2 — 10/12/2026
+## 20261210.3 — 10/12/2026
 
+- El monitor de asistencia cubre a los trabajadores con horario fijo (sin turnos publicados ni ciclo atípico), con el turno nocturno leído como uno solo.
+- El monitor reconoce los feriados aplicados a cada horario por la localización (antes solo los globales).
 - El ciclo atípico nuevo ya no se muestra como «False (0×0)» y no repite el patrón cuando el nombre ya lo trae.
 - Los turnos generados desde la asignación de ciclo llevan las horas de la plantilla (12 h) y no las que caben en el horario habitual del trabajador.
 - La asignación muestra la fecha de inicio en formato peruano.
