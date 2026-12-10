@@ -70,6 +70,10 @@ faq:
       como el asistente de pago.
 
 novedades:
+  - version: '20261210.1'
+    fecha: 10/12/2026
+    cambios:
+      - "El «Recibo de pago» de Odoo sale con este mismo comprobante, en el formato común."
   - version: '20261027.3'
     fecha: 27/10/2026
     cambios:

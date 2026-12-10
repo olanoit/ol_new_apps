@@ -32,12 +32,13 @@ afiliada: valide el primer archivo con el banco antes de pagar.
     'category': 'OL-ACCOUNTING/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_l10n_pe_batch_payment/static/description/icon.png',
-    'version': '20261210.3',
+    'version': '20261210.4',
     'license': 'OPL-1',
-    'depends': ['account_batch_payment', 'al_account_payments', 'l10n_pe'],
+    'depends': ['account_batch_payment', 'al_account_payments', 'al_report_base', 'l10n_pe'],
     'data': [
         'data/account_payment_method_data.xml',
         'views/views.xml',
+        'reports/batch_payment_report.xml',
     ],
     # Solo en bases con datos de demostración, en «PE Company» (l10n_pe).
     'demo': ['demo/al_l10n_pe_batch_payment_demo.xml'],

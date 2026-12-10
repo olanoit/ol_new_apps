@@ -74,6 +74,10 @@ pasos:
     imagen: screenshots/03-diario.png
 
 novedades:
+  - version: '20261210.4'
+    fecha: 10/12/2026
+    cambios:
+      - "«Imprimir» del lote sale con el formato común de los documentos (A4, encabezado de la compañía, detalle por proveedor con banco, cuenta, CCI y comprobantes, y firmas)."
   - version: '20261210.3'
     fecha: 10/12/2026
     cambios:

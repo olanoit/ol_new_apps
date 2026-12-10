@@ -333,3 +333,16 @@ class TestBatchPayment(TransactionCase):
         self.assertEqual([g['amount'] for g in groups], [150.0, 70.0])
         self.assertEqual(groups[0]['documents'], [], 'un pago sin comprobantes: sin detalle')
         self.assertEqual(groups[1]['documents'], [], 'el detalle no suma el abono')
+
+    def test_batch_pdf_common_layout(self):
+        """«Imprimir» del lote sale con el formato común de la suite, en A4."""
+        batch = self._batch(self.j_bcp, self._payments(self.j_bcp))
+        Report = self.env['ir.actions.report']
+        html, _type = Report._render_qweb_html(
+            'account_batch_payment.print_batch_payment', batch.ids)
+        html = html.decode()
+        self.assertIn('Lote de pago a proveedores', html)
+        self.assertIn('pe-doc-table', html)
+        self.assertIn(self.s1[0].name, html)
+        report = Report._get_report('account_batch_payment.print_batch_payment')
+        self.assertEqual(report.get_paperformat(), self.env.ref('al_report_base.paperformat_pe_a4'))
