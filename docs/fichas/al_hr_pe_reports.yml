@@ -521,6 +521,10 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261210.8'
+    fecha: 10/12/2026
+    cambios:
+      - "«Generar TXT banco» desde la vista de lotes agrupada por estado ya no falla: el pago masivo se crea siempre en borrador."
   - version: '20261210.7'
     fecha: 10/12/2026
     cambios:
