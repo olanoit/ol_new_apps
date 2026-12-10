@@ -39,8 +39,8 @@
                     <div class="alert alert-warning d-flex align-items-center gap-3" role="alert"
                          invisible="not unmarked_account_count">
                         <div class="flex-grow-1">
-                            <strong>Saldos en moneda extranjera fuera del cierre:</strong>&#160;
-                            <field name="unmarked_summary" class="d-inline"/>.
+                            <strong>Saldos en moneda extranjera fuera del cierre:</strong>
+                            <field name="unmarked_summary" class="d-inline ms-1"/>.
                             Sus cuentas no están marcadas para el cierre de tipo de cambio.
                         </div>
                         <button name="action_review_accounts" type="object"
@@ -72,7 +72,7 @@
                         <group name="period" string="Período">
                             <field name="month"
                                    readonly="state not in ('draft', 'computed')"/>
-                            <field name="year" options="{'format': false}"
+                            <field name="year" options="{'enable_formatting': false}"
                                    readonly="state not in ('draft', 'computed')"/>
                             <field name="date"/>
                             <field name="previous_closure_id" invisible="not previous_closure_id"

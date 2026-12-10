@@ -440,6 +440,10 @@ faq:
       historial del cierre.
 
 novedades:
+  - version: '20261210.1'
+    fecha: 10/12/2026
+    cambios:
+      - "El año del cierre se muestra sin separador de miles y el aviso de cuentas sin marcar separa el título de la lista."
   - version: '20261209.4'
     fecha: 09/12/2026
     cambios:
