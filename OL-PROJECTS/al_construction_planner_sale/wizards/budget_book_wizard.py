@@ -1574,6 +1574,11 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         partidas = sum(lines.filtered(
             lambda l: l.construction_line_role == 'partida').mapped('price_subtotal'))
         before_discount = partidas
+        # CR-104: el pie va al final de la cotización, después de la última
+        # partida (y de cualquier línea que no sea del pie).
+        sequence = max([sequence] + order.order_line.filtered(
+            lambda l: l.construction_line_role in (False, 'partida') or l.display_type
+        ).mapped('sequence'))
         for key, label, sign in FOOTER_LINES:
             pct = _number(book['obra'].get(key))
             role = key[:-len('_pct')]
@@ -1587,7 +1592,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             values = {'name': '%s %s %%' % (label, round(pct, 4)), 'product_uom_qty': 1.0,
                       'sequence': sequence,
                       'price_unit': currency.round(sign * base * pct / 100.0),
-                      'construction_line_role': role}
+                      'construction_line_role': role, 'construction_footer_pct': pct}
             if line:
                 line.write(values)
             else:

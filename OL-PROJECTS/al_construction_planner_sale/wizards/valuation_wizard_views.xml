@@ -32,7 +32,7 @@
                 <separator string="Monto por partida"/>
                 <field name="line_ids" readonly="1">
                     <list>
-                        <field name="sale_line_id"/>
+                        <field name="sale_line_id" string="Partida" context="{'construction_line_label': True}" options="{'no_open': True}"/>
                         <field name="progress_delivered" widget="percentage" string="% acumulado"/>
                         <field name="progress_period" widget="percentage" optional="show"/>
                         <field name="amount_delivered" sum="Total"/>
@@ -84,13 +84,16 @@
                     </group>
                 </group>
                 <field name="line_ids">
-                    <list editable="bottom" create="0" delete="0">
-                        <field name="sale_line_id"/>
+                    <list editable="bottom" create="0" delete="0" class="o_cp_valuation_lines"
+                          decoration-muted="is_footer">
+                        <field name="is_footer" column_invisible="True"/>
+                        <field name="sale_line_id" string="Partida" context="{'construction_line_label': True}" options="{'no_open': True}"/>
                         <field name="amount_delivered" sum="Total"/>
                         <field name="amount_confirmed" sum="Total"/>
                         <field name="amount_difference" sum="Total"
                                decoration-warning="amount_difference &gt; 0"/>
-                        <field name="valuation_line_id" column_invisible="True"/>
+                        <!-- Paquete 13, CR-107: la línea se envía al confirmar. -->
+                        <field name="valuation_line_id" column_invisible="True" force_save="1"/>
                         <field name="currency_id" column_invisible="True"/>
                     </list>
                 </field>

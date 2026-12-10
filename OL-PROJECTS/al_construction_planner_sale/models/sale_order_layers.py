@@ -31,9 +31,11 @@ class SaleOrder(models.Model):
              'el metrado medido, de modo que la holgura de metrado no se cobra.')
     construction_print_format = fields.Selection(
         PRINT_FORMATS, string='Formato de impresión', default='prices',
-        help='Solo precios: el cliente ve el precio de cada partida. Desglosado: además el costo '
-             'directo, los gastos generales, los imprevistos y la utilidad. Las columnas '
-             'internas (metrado real, costo del APU, costo ofertado, margen) no se imprimen.')
+        help='Solo precios: el detalle de las partidas y el pie del presupuesto (costo directo, '
+             'gastos generales, imprevistos, utilidad, descuento, total sin IGV, IGV y total). '
+             'Desglosado: una primera página de resumen con el total de cada especialidad y el '
+             'mismo pie, y después el detalle. Las columnas internas (metrado real, costo del '
+             'APU, costo ofertado, margen) no se imprimen.')
     construction_amount_real = fields.Monetary(
         string='Costo directo real', compute='_compute_construction_layers',
         help='Metrado real × costo del APU: el presupuesto meta del plan.')

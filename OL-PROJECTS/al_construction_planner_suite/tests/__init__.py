@@ -101,3 +101,4 @@ from . import test_package_127_e1
 from . import test_package_127_e2
 from . import test_package_127_e3
 from . import test_package_127_e4
+from . import test_package13_footer

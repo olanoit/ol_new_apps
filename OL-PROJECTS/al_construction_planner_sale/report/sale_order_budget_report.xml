@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 13 de CREVAL, CR-104: pie del presupuesto en la cotización de una
+         obra por partidas, en la pantalla, la impresión, el correo y la vista previa
+         del portal. Las cotizaciones sin partidas del libro ni pie, como siempre. -->
+
+    <!-- Bloque «Pie del presupuesto» de la pantalla (campo construction_footer_html). -->
+    <template id="construction_footer_block">
+        <t t-set="cur" t-value="footer['currency']"/>
+        <div class="o_cp_footer_box">
+            <div class="o_cp_footer_title">Pie del presupuesto</div>
+            <table>
+                <tr class="o_cp_strong">
+                    <td>Costo directo</td><td/>
+                    <td class="o_cp_amount" t-out="cur.format(footer['direct'])"/>
+                </tr>
+                <tr t-foreach="footer['rows']" t-as="row">
+                    <td t-out="row['label']"/>
+                    <td class="o_cp_pct">(<t t-out="'%.2f' % row['pct']"/> %)</td>
+                    <td class="o_cp_amount" t-out="cur.format(row['amount'])"/>
+                </tr>
+                <tr class="o_cp_strong o_cp_subtotal">
+                    <td>Subtotal (sin IGV)</td><td/>
+                    <td class="o_cp_amount" t-out="cur.format(footer['untaxed'])"/>
+                </tr>
+                <tr t-foreach="footer['taxes']" t-as="tax">
+                    <td t-out="tax['label']"/>
+                    <td class="o_cp_pct"><t t-if="tax['pct'] is not None">(<t t-out="'%.2f' % tax['pct']"/> %)</t></td>
+                    <td class="o_cp_amount" t-out="cur.format(tax['amount'])"/>
+                </tr>
+                <tr class="o_cp_strong o_cp_total">
+                    <td>Total</td><td/>
+                    <td class="o_cp_amount" t-out="cur.format(footer['total'])"/>
+                </tr>
+            </table>
+            <div class="o_cp_footer_note">Los porcentajes se cambian en la hoja de presupuesto (pestaña OBRA) y «Pasar a la cotización».</div>
+        </div>
+    </template>
+
+    <!-- Pie impreso: 60 % del ancho, a la derecha. -->
+    <template id="construction_quote_footer">
+        <t t-set="cur" t-value="footer['currency']"/>
+        <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': cur}"/>
+        <div class="row" style="page-break-inside: avoid;">
+            <div class="col-7 ms-auto">
+                <table class="table table-borderless table-sm o_cp_quote_footer" style="width: 100%;">
+                    <tr>
+                        <td><strong>Costo directo</strong></td><td/>
+                        <td class="text-end"><strong t-out="footer['direct']" t-options="money"/></td>
+                    </tr>
+                    <tr t-foreach="footer['rows']" t-as="row">
+                        <td t-out="row['label']"/>
+                        <td class="text-end text-muted">(<t t-out="'%.2f' % row['pct']"/> %)</td>
+                        <td class="text-end" t-out="row['amount']" t-options="money"/>
+                    </tr>
+                    <tr style="border-top: 1px solid #222;">
+                        <td><strong>Total (sin IGV)</strong></td><td/>
+                        <td class="text-end"><strong t-out="footer['untaxed']" t-options="money"/></td>
+                    </tr>
+                    <tr t-foreach="footer['taxes']" t-as="tax">
+                        <td t-out="tax['label']"/>
+                        <td class="text-end text-muted"><t t-if="tax['pct'] is not None">(<t t-out="'%.2f' % tax['pct']"/> %)</t></td>
+                        <td class="text-end" t-out="tax['amount']" t-options="money"/>
+                    </tr>
+                    <tr style="border-top: 1px solid #222; border-bottom: 1px solid #222;">
+                        <td><strong>Total (con IGV)</strong></td><td/>
+                        <td class="text-end"><strong t-out="footer['total']" t-options="money"/></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </template>
+
+    <!-- Resumen por especialidad (formato «Desglosado»), detalle y pie. -->
+    <template id="construction_quote_body">
+        <t t-set="footer" t-value="doc._construction_footer_data()"/>
+        <t t-set="cur" t-value="doc.currency_id"/>
+        <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': cur}"/>
+        <t t-set="two" t-value="{'widget': 'float', 'precision': 2}"/>
+        <t t-set="budget_rows" t-value="doc._construction_budget_sections()"/>
+        <div t-if="doc.construction_print_format == 'breakdown'" class="o_cp_quote_summary">
+            <table class="table table-sm o_cp_quote_table">
+                <thead>
+                    <tr>
+                        <th style="width: 90px;">Ítem</th>
+                        <th>Especialidad</th>
+                        <th class="text-end" style="width: 120px;">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="[r for r in budget_rows if r['kind'] == 'section']" t-as="row">
+                        <td t-out="row['item']"/>
+                        <td t-out="row['name']"/>
+                        <td class="text-end" t-out="row['total']" t-options="money"/>
+                    </tr>
+                </tbody>
+            </table>
+            <t t-call="al_construction_planner_sale.construction_quote_footer"/>
+            <div style="page-break-after: always;"/>
+        </div>
+        <table class="table table-sm o_cp_quote_table o_cp_quote_detail">
+            <thead style="display: table-header-group;">
+                <tr>
+                    <th style="width: 80px;">Ítem</th>
+                    <th>Descripción</th>
+                    <th style="width: 50px;">Unidad</th>
+                    <th class="text-end" style="width: 62px;">Cantidad</th>
+                    <th class="text-end" style="width: 80px;">Precio unit.</th>
+                    <th class="text-end" style="width: 84px;">Subtotal</th>
+                    <th class="text-end" style="width: 88px;">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                <t t-foreach="budget_rows" t-as="row">
+                    <tr t-if="row['kind'] == 'section'" style="background-color: #f2f2f2; page-break-inside: avoid;">
+                        <td><strong t-out="row['item']"/></td>
+                        <td colspan="5"><strong t-out="row['name']"/></td>
+                        <td class="text-end"><strong t-out="row['total']" t-options="money"/></td>
+                    </tr>
+                    <tr t-elif="row['kind'] == 'subsection'" style="page-break-inside: avoid;">
+                        <td><strong t-out="row['item']"/></td>
+                        <td colspan="5"><strong t-out="row['name']"/></td>
+                        <td class="text-end"><strong t-out="row['total']" t-options="money"/></td>
+                    </tr>
+                    <tr t-elif="row['kind'] == 'note'">
+                        <td/>
+                        <td colspan="6"><em t-out="row['name']"/></td>
+                    </tr>
+                    <tr t-else="" style="page-break-inside: avoid;">
+                        <t t-set="line" t-value="row['line']"/>
+                        <td t-out="row['item']"/>
+                        <td t-out="row['name']"/>
+                        <td t-out="line.product_uom_id.name"/>
+                        <td class="text-end" t-out="line.product_uom_qty" t-options="two"/>
+                        <td class="text-end" t-out="line.price_unit" t-options="two"/>
+                        <td class="text-end" t-out="line.price_subtotal" t-options="two"/>
+                        <td/>
+                    </tr>
+                </t>
+            </tbody>
+        </table>
+        <t t-call="al_construction_planner_sale.construction_quote_footer"/>
+    </template>
+
+    <template id="report_saleorder_document_construction_budget" inherit_id="sale.report_saleorder_document">
+        <xpath expr="//div[@id='informations']" position="before">
+            <t t-set="construction_budget" t-value="doc._construction_is_budget_quote()"/>
+        </xpath>
+        <xpath expr="//div[@id='informations']" position="inside">
+            <div t-if="construction_budget and doc.project_id" class="col" name="informations_construction_site">
+                <strong>Obra</strong>
+                <div t-out="doc.project_id.display_name"/>
+            </div>
+        </xpath>
+        <xpath expr="//table[hasclass('o_main_table')]" position="before">
+            <t t-if="construction_budget" t-call="al_construction_planner_sale.construction_quote_body"/>
+        </xpath>
+        <xpath expr="//table[hasclass('o_main_table')]" position="attributes">
+            <attribute name="t-if">not construction_budget</attribute>
+        </xpath>
+        <xpath expr="//div[@name='so_total_summary']" position="attributes">
+            <attribute name="t-if">not construction_budget</attribute>
+        </xpath>
+        <xpath expr="//span[@name='order_note']" position="before">
+            <div t-if="construction_budget and not is_html_empty(doc.note)" class="mt-3">
+                <strong>Consideraciones</strong>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="sale_order_portal_content_construction_budget" inherit_id="sale.sale_order_portal_content">
+        <xpath expr="//div[@name='sol_table']" position="before">
+            <t t-set="construction_budget" t-value="sale_order._construction_is_budget_quote()"/>
+            <t t-if="construction_budget" t-call="al_construction_planner_sale.construction_quote_body">
+                <t t-set="doc" t-value="sale_order"/>
+            </t>
+        </xpath>
+        <xpath expr="//div[@name='sol_table']" position="attributes">
+            <attribute name="t-if">not construction_budget</attribute>
+        </xpath>
+        <xpath expr="//div[@id='total']" position="attributes">
+            <attribute name="t-if">not construction_budget</attribute>
+        </xpath>
+        <xpath expr="//section[@id='terms']/h4" position="attributes">
+            <attribute name="t-if">not construction_budget</attribute>
+        </xpath>
+        <xpath expr="//section[@id='terms']/h4" position="before">
+            <h4 t-if="construction_budget">Consideraciones</h4>
+        </xpath>
+    </template>
+</odoo>

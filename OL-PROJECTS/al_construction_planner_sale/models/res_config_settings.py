@@ -45,6 +45,7 @@ class ResConfigSettings(models.TransientModel):
     construction_budget_margin_pct = fields.Float(related='company_id.construction_budget_margin_pct', readonly=False)
     construction_budget_price_days = fields.Integer(related='company_id.construction_budget_price_days', readonly=False)
     construction_budget_control_pct = fields.Float(related='company_id.construction_budget_control_pct', readonly=False)
+    construction_worksheet_rows = fields.Integer(related='company_id.construction_worksheet_rows', readonly=False)
     construction_default_progress_source = fields.Selection(
         related='company_id.construction_default_progress_source', readonly=False)
     construction_change_product_id = fields.Many2one(

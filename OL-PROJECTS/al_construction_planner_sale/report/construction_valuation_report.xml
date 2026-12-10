@@ -76,7 +76,7 @@
                 </thead>
                 <tbody>
                     <tr t-foreach="o.line_ids" t-as="line">
-                        <td><t t-out="line.sale_line_id.name.splitlines()[0]"/></td>
+                        <td><t t-out="line.sale_line_id._construction_line_label()"/></td>
                         <td class="text-end"><t t-out="line.price" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
                         <td class="text-end"><t t-out="'%.2f' % (line.progress_prev * 100)"/> %</td>
                         <td class="text-end"><t t-out="'%.2f' % (line.progress_period * 100)"/> %</td>
@@ -122,7 +122,7 @@
                 <strong>Porcentajes manuales:</strong>
                 <ul class="mb-0">
                     <li t-foreach="manual_lines" t-as="line">
-                        <t t-out="line.sale_line_id.name.splitlines()[0]"/>:
+                        <t t-out="line.sale_line_id._construction_line_label()"/>:
                         <t t-out="'%.2f' % line.pct_manual"/> % escrito por <t t-out="line.manual_user_id.name"/>
                         (la regla proponía <t t-out="'%.2f' % line.pct_rule"/> %). Motivo: <t t-out="line.manual_reason"/>
                     </li>

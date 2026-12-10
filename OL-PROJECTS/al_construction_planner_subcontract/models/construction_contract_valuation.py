@@ -208,6 +208,95 @@ class ConstructionContractSettlement(models.Model):
                     'La orden %s ya tiene una valorización abierta: apruébela o anúlela antes.',
                     settlement.purchase_order_id.name))
 
+    # ------------------------------------------------------------------
+    # Paquete 13 de CREVAL, CR-106: la valorización creada con «Nuevo» toma
+    # su orden de contrata.
+    # ------------------------------------------------------------------
+    @api.model
+    def _construction_open_terms_orders(self, partner, project=None):
+        """Órdenes de contrata confirmadas, abiertas y con condiciones de la
+        contrata (y de la obra, si está elegida)."""
+        if not partner:
+            return self.env['purchase.order']
+        domain = [('state', '=', 'purchase'), ('construction_uses_terms', '=', True),
+                  ('construction_closed', '=', False),
+                  ('partner_id.commercial_partner_id', '=', partner.commercial_partner_id.id)]
+        if project:
+            domain.append(('construction_project_id', '=', project.id))
+        # sudo: quien prepara la valorización no siempre tiene acceso a
+        # compras; solo se lee qué órdenes tiene la contrata en la obra.
+        return self.env['purchase.order'].sudo().search(domain)
+
+    def _construction_apply_order(self, order):
+        """Contrata, obra, condiciones, número y periodo siguiente de la
+        orden, como al crearla desde la orden."""
+        self.ensure_one()
+        self.partner_id = order.partner_id
+        self.project_id = order.construction_project_id
+        self.uses_terms = order.construction_uses_terms
+        if order.construction_uses_terms and self.settlement_type != 'opening':
+            self.number = max(order.construction_settlement_ids.filtered(
+                lambda s: s.state != 'cancel' and s.id != self._origin.id).mapped('number')
+                or [0]) + 1
+            start = self._terms_next_start(order)
+            if start:
+                self.period_start = start
+
+    @api.onchange('purchase_order_id')
+    def _onchange_construction_purchase_order(self):
+        if self.state == 'draft' and self.purchase_order_id:
+            self._construction_apply_order(self.purchase_order_id)
+
+    @api.onchange('partner_id', 'project_id')
+    def _onchange_construction_propose_order(self):
+        """Con una sola orden abierta con condiciones de la contrata en la
+        obra, se propone sola."""
+        if self.state != 'draft' or self.line_ids or not self.partner_id or not self.project_id:
+            return
+        order = self.purchase_order_id
+        if order and order.construction_project_id == self.project_id and \
+                order.partner_id.commercial_partner_id == self.partner_id.commercial_partner_id:
+            return
+        orders = self._construction_open_terms_orders(self.partner_id, self.project_id)
+        if len(orders) == 1:
+            self.purchase_order_id = orders.id
+            self._construction_apply_order(orders)
+        elif order:
+            self.purchase_order_id = False
+            self.uses_terms = False
+
+    def action_refresh(self):
+        """Sin orden, cuando la contrata tiene órdenes con condiciones en la
+        obra, avisa: sus avances van a la valorización de la orden."""
+        res = super().action_refresh()
+        missing = self.filtered(lambda s: not s.purchase_order_id and
+                                self._construction_open_terms_orders(s.partner_id, s.project_id))
+        if missing:
+            return {
+                'type': 'ir.actions.client', 'tag': 'display_notification',
+                'params': {
+                    'type': 'warning', 'sticky': True,
+                    'message': self.env._('Elija la orden de contrata: sus avances se valorizan '
+                                          'en la valorización de la orden.'),
+                    'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
+                },
+            }
+        return res
+
+    def write(self, vals):
+        """La orden elegida en borrador marca «Con condiciones» y numera,
+        como en ``create``."""
+        if vals.get('purchase_order_id'):
+            order = self.env['purchase.order'].browse(vals['purchase_order_id'])
+            if order.construction_uses_terms:
+                vals.setdefault('uses_terms', True)
+                for settlement in self.filtered(
+                        lambda s: s.purchase_order_id != order and not s.number
+                        and s.settlement_type != 'opening'):
+                    settlement.number = max(order.construction_settlement_ids.filtered(
+                        lambda s: s.state != 'cancel').mapped('number') or [0]) + 1
+        return super().write(vals)
+
     @api.model_create_multi
     def create(self, vals_list):
         Order = self.env['purchase.order']

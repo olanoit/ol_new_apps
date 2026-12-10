@@ -46,6 +46,11 @@ class ConstructionContractSalePrice(models.Model):
         'construction.contract.sale.allocation', 'price_line_id', string='Asignación')
     allocated_pct = fields.Float(string='% asignado', compute='_compute_allocated_pct',
                                  store=True, digits=(16, 2))
+    # Paquete 13 de CREVAL, CR-105: gastos generales, imprevistos, utilidad y
+    # descuento no se asignan a partidas.
+    line_role = fields.Selection(related='sale_line_id.construction_line_role', store=True,
+                                 string='Rol en la obra')
+    is_footer = fields.Boolean(string='Pie del presupuesto', compute='_compute_is_footer')
 
     _sale_line_unique = models.Constraint(
         'unique(contract_id, sale_line_id)',
@@ -56,9 +61,15 @@ class ConstructionContractSalePrice(models.Model):
         for line in self:
             line.allocated_pct = sum(line.allocation_ids.mapped('pct'))
 
+    @api.depends('line_role')
+    def _compute_is_footer(self):
+        for line in self:
+            line.is_footer = bool(line.line_role) and line.line_role != 'partida'
+
     def _construction_is_complete(self):
         self.ensure_one()
-        return float_compare(self.allocated_pct, 100.0, precision_digits=2) == 0
+        return self.is_footer or float_compare(self.allocated_pct, 100.0,
+                                               precision_digits=2) == 0
 
 
 class ConstructionContractSaleAllocation(models.Model):
@@ -92,8 +103,12 @@ class ConstructionContractSaleAllocation(models.Model):
         help='La partida la agregó la obra y no estaba en la venta (CR-84, punto 11.5).')
     line_pct = fields.Float(related='price_line_id.allocated_pct', string='% de la línea')
     line_state = fields.Selection(
-        [('complete', 'Completa'), ('partial', 'Incompleta')], string='Estado',
-        compute='_compute_line_state')
+        [('complete', 'Completa'), ('partial', 'Incompleta'), ('footer', 'Pie')],
+        string='Estado', compute='_compute_line_state')
+    footer_amount = fields.Monetary(
+        string='Pie', compute='_compute_line_state', currency_field='currency_id',
+        help='Gastos generales, imprevistos, utilidad y descuento: no se asignan a partidas; el '
+             'cierre de ingresos los reparte en proporción al costo directo (CR-105).')
     line_state_label = fields.Char(string='Estado de la línea', compute='_compute_line_state')
 
     @api.depends('partida_id', 'project_id')
@@ -116,13 +131,28 @@ class ConstructionContractSaleAllocation(models.Model):
                 record.price_line_id.amount * record.pct / 100.0) if record.currency_id \
                 else record.price_line_id.amount * record.pct / 100.0
 
-    @api.depends('price_line_id.allocated_pct')
+    @api.depends('price_line_id.allocated_pct', 'price_line_id.line_role',
+                 'price_line_id.amount')
     def _compute_line_state(self):
         for record in self:
             line = record.price_line_id
+            if line.is_footer:
+                record.line_state = 'footer'
+                record.line_state_label = self.env._('Pie')
+                record.footer_amount = line.amount
+                continue
             complete = bool(line) and line._construction_is_complete()
             record.line_state = 'complete' if complete else 'partial'
             record.line_state_label = self.env._('%s %%', '%g' % round(line.allocated_pct, 2))
+            record.footer_amount = 0.0
+
+    @api.constrains('pct', 'partida_id', 'price_line_id')
+    def _check_footer(self):
+        for record in self:
+            if record.price_line_id.is_footer and (record.pct or record.partida_id):
+                raise ValidationError(self.env._(
+                    '«%s» es del pie del presupuesto: no se asigna a partidas.',
+                    record.price_line_id.name))
 
     @api.constrains('pct')
     def _check_pct(self):
@@ -195,10 +225,32 @@ class ConstructionContractSaleAllocation(models.Model):
             [('project_id', '=', project.id), ('state', '!=', 'cancel'),
              ('sale_allocation_state', '=', 'confirmed')])
         amounts = defaultdict(float)
-        for allocation_sudo in contracts_sudo.sale_allocation_ids:
-            key = allocation_sudo.partida_id if by == 'partida' \
+
+        def key(allocation_sudo):
+            return allocation_sudo.partida_id if by == 'partida' \
                 else allocation_sudo.specialty_account_id
-            amounts[key] += allocation_sudo.amount
+
+        sections = project._construction_line_sections() \
+            if project.construction_proportional_scope == 'section' else {}
+        for contract_sudo in contracts_sudo:
+            direct_sudo = contract_sudo.sale_allocation_ids.filtered(
+                lambda a: not a.price_line_id.is_footer)
+            for allocation_sudo in direct_sudo:
+                amounts[key(allocation_sudo)] += allocation_sudo.amount
+            # CR-105: el pie se reparte en proporción al costo directo, con
+            # la regla de prorrateo de la obra (toda la venta o su sección;
+            # sin partidas en la sección, toda la venta).
+            for footer_sudo in contract_sudo.sale_price_line_ids.filtered('is_footer'):
+                section = sections.get(footer_sudo.sale_line_id)
+                base_sudo = direct_sudo.filtered(
+                    lambda a, s=section: s and sections.get(a.price_line_id.sale_line_id) == s) \
+                    or direct_sudo
+                base_total = sum(base_sudo.mapped('amount'))
+                if not base_total:
+                    continue
+                for allocation_sudo in base_sudo:
+                    amounts[key(allocation_sudo)] += \
+                        footer_sudo.amount * allocation_sudo.amount / base_total
         total = sum(amounts.values())
         if not total:
             return {}
@@ -281,11 +333,18 @@ class ConstructionContract(models.Model):
                     price_sudo.write(vals)
                 else:
                     price_sudo = Price_sudo.create(dict(vals, contract_id=contract.id))
+                if price_sudo.is_footer:
+                    # CR-105: el pie no se asigna; una fila sin partida ni
+                    # porcentaje lo muestra en la lista con el estado «Pie».
+                    price_sudo.allocation_ids.filtered(
+                        lambda a: a.pct or a.partida_id).with_context(
+                        construction_allocation_confirm=True).unlink()
                 if not price_sudo.allocation_ids:
                     Allocation_sudo.create({
                         'contract_id': contract.id, 'price_line_id': price_sudo.id,
-                        'partida_id': price_sudo.partida_id.id,
-                        'pct': 100.0 if price_sudo.partida_id else 0.0})
+                        'partida_id': False if price_sudo.is_footer else price_sudo.partida_id.id,
+                        'pct': 100.0 if price_sudo.partida_id and not price_sudo.is_footer
+                        else 0.0})
             Price_sudo.browse([price.id for price in existing.values()]).unlink()
             contract_sudo._construction_refresh_allocation_state()
         return True
@@ -334,7 +393,7 @@ class ConstructionContract(models.Model):
         Allocation.check_access('write')
         Partida = self.env['construction.partida']
         suggested = 0
-        for line in self.sale_price_line_ids:
+        for line in self.sale_price_line_ids.filtered(lambda l: not l.is_footer):
             if any(a.pct and a.partida_id for a in line.allocation_ids):
                 continue
             # sudo: la unidad se lee de la línea de la orden.
@@ -359,7 +418,7 @@ class ConstructionContract(models.Model):
         self.ensure_one()
         self.env['construction.contract.sale.allocation'].check_access('write')
         problems = []
-        for line in self.sale_price_line_ids:
+        for line in self.sale_price_line_ids.filtered(lambda l: not l.is_footer):
             label = ' '.join(filter(None, [line.item, line.name]))
             if any(a.pct and not a.partida_id for a in line.allocation_ids):
                 problems.append(self.env._('«%s»: hay un porcentaje sin partida.', label))
@@ -370,7 +429,9 @@ class ConstructionContract(models.Model):
         if problems:
             raise UserError('\n'.join(
                 [self.env._('La asignación no se confirmó:')] + problems))
-        self.sale_allocation_ids.filtered(lambda a: not a.pct).with_context(
+        # Las filas del pie quedan, con su estado «Pie» (CR-105).
+        self.sale_allocation_ids.filtered(
+            lambda a: not a.pct and not a.price_line_id.is_footer).with_context(
             construction_allocation_confirm=True).unlink()
         # sudo: el estado del reparto lo marca el sistema; quien reparte no
         # siempre escribe en el contrato (ya se comprobó que puede repartir).

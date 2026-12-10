@@ -73,7 +73,8 @@
                         <page string="Partidas" name="lines">
                             <field name="line_ids" nolabel="1">
                                 <list create="0" delete="0">
-                                    <field name="sale_line_id"/>
+                                    <field name="sale_line_id" string="Partida"
+                                           context="{'construction_line_label': True}"/>
                                     <field name="price"/>
                                     <field name="progress_prev" widget="percentage"/>
                                     <field name="progress_end" widget="percentage"/>
@@ -251,9 +252,12 @@
                     <notebook>
                         <page string="Partidas" name="lines">
                             <field name="line_ids" nolabel="1" readonly="state != 'draft'">
-                                <list create="0" delete="0" editable="bottom" decoration-warning="is_manual">
-                                    <field name="sale_line_id" readonly="1"/>
-                                    <field name="line_role" optional="hide"/>
+                                <list create="0" delete="0" editable="bottom" class="o_cp_valuation_lines"
+                                      decoration-warning="is_manual" decoration-muted="is_footer">
+                                    <field name="is_footer" column_invisible="True"/>
+                                    <field name="sale_line_id" string="Partida" readonly="1"
+                                           context="{'construction_line_label': True}"/>
+                                    <field name="line_role" optional="show"/>
                                     <field name="price" readonly="1"/>
                                     <field name="progress_prev" widget="percentage"/>
                                     <field name="progress_period" widget="percentage"/>

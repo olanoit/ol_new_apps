@@ -91,7 +91,7 @@
                         <group>
                             <field name="partner_id" readonly="id" options="{'no_create': True}"/>
                             <field name="project_id" readonly="id" options="{'no_create': True}"/>
-                            <field name="purchase_order_id"/>
+                            <field name="purchase_order_id" readonly="1"/>
                             <field name="plan_id" invisible="not plan_id"/>
                             <field name="invoice_id" invisible="not invoice_id"/>
                             <field name="invoice_payment_state" invisible="not invoice_id"/>
