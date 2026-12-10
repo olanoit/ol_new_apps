@@ -6,7 +6,7 @@ Cargas masivas desde Excel con plantilla descargable, proceso por lotes,
 progreso en vivo y un informe de errores que dice fila por fila qué
 corregir.
 
-> **Versión** 2.20260722 · **Depende de** los cinco módulos `al_hr_pe_*` y
+> **Versión** 20260722.2 · **Depende de** los cinco módulos `al_hr_pe_*` y
 > de `openpyxl` · **Licencia** OPL-1
 
 ---

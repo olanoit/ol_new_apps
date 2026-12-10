@@ -40,24 +40,24 @@ configuracion:
   - "Cree los puntos de control en **Farmacia ▸ Control ambiental ▸ Puntos de control**."
 
 novedades:
-  - version: '5.20261102'
+  - version: '20261102.5'
     fecha: 02/11/2026
     cambios:
       - "Multicompañía: lo que se enlaza en sus registros y asistentes (obras, documentos, empleados, diarios…) se valida en el servidor contra la compañía del registro, el campo Compañía queda de solo lectura en sus vistas y sus ajustes por compañía llevan el ícono de Odoo «valores por compañía»."
-  - version: '4.20261027'
+  - version: '20261027.4'
     fecha: 27/10/2026
     cambios:
       - "Ícono nuevo: el isotipo de ALTA."
-  - version: '3.20261019'
+  - version: '20261019.3'
     fecha: 19/10/2026
     cambios:
       - "Precio por vencer: escalas de descuento por días al vencimiento (opcionalmente por categoría) y lista de lotes por vencer con su precio sugerido."
       - "Canje con la droguería: lotes por vencer o vencidos por proveedor, salida al proveedor, nota de crédito en borrador y acta en PDF."
-  - version: 2.20261018
+  - version: 20261018.2
     fecha: 18/10/2026
     cambios:
       - "Datos de demostración: lotes con vencimiento y existencias (uno por vencer), lote en cuarentena, control ambiental con una lectura fuera de rango, compra 12 + 1 con su recepción por inspeccionar, alerta sanitaria y acta de baja en borrador."
-  - version: 1.20261018
+  - version: 20261018.1
     fecha: 18/10/2026
     cambios:
       - "Primera versión (entrega 1 del plan)."

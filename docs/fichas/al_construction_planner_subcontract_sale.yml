@@ -20,19 +20,19 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_subcontract` y `al_construction_planner_sale`.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
-- version: '4.20261112'
+- version: '20261112.4'
   fecha: 16/11/2026
   cambios:
     - "Las escrituras del sistema sobre un plan aprobado usan la marca del servidor PLAN_FORCE (un contexto enviado por el cliente ya no abre el plan)."
-- version: '3.20261102'
+- version: '20261102.3'
   fecha: 02/11/2026
   cambios:
   - "Multicompañía: lo que se enlaza en sus registros y asistentes (obras, documentos, empleados, diarios…) se valida en el servidor contra la compañía del registro, el campo Compañía queda de solo lectura en sus vistas y sus ajustes por compañía llevan el ícono de Odoo «valores por compañía»."
-- version: '2.20261027'
+- version: '20261027.2'
   fecha: 27/10/2026
   cambios:
     - "Ícono nuevo: el isotipo de ALTA."
-- version: '1.20261023'
+- version: '20261023.1'
   fecha: 23/10/2026
   cambios:
   - "Puente nuevo (requerimiento CREVAL v1.0, 3.9): «Agregar a la orden de contrata» desde el cambio de obra aprobado, con la ampliación por aprobar cuando la orden pasa su monto aprobado."

@@ -2,7 +2,7 @@
 
 Documentación funcional: [Servidor MCP](../../mkdocs/content/applications/general/mcp_server.md)
 
-> **Versión:** 8.20261009 · **Licencia:** OPL-1 · **Autor:** CRISTÓBAL OCH &lt;olanoit@gmail.com&gt;
+> **Versión:** 20261009.8 · **Licencia:** OPL-1 · **Autor:** CRISTÓBAL OCH &lt;olanoit@gmail.com&gt;
 
 Convierte Odoo en un servidor de herramientas listo para IA. Conecta Claude, ChatGPT, Gemini, Cursor, n8n, LangChain y cualquier cliente compatible con MCP a datos en vivo de Odoo — con gobernanza OAuth 2.0, registros de auditoría, herramientas de BI, páginas de portal, trabajos asíncronos y generación de módulos impulsada por IA.
 

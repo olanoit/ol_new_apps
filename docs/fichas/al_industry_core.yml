@@ -24,7 +24,7 @@ configuracion:
   - "Para otra compañía: cámbiese a ella y use **Aplicar a la compañía activa** en Ajustes ▸ Usuarios y compañías ▸ Industrias."
 
 novedades:
-  - version: '1.20261108'
+  - version: '20261108.1'
     fecha: 08/11/2026
     cambios:
       - "Primera versión: el registro de industrias sale de `al_industry_base` para que los paquetes sin comprobantes electrónicos puedan usarlo en Odoo Community."

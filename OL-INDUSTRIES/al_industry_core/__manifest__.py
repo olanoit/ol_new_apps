@@ -24,7 +24,7 @@ de este módulo y funcionan en Odoo Community.
     'countries': ['pe'],
     'category': 'OL-INDUSTRIES/Apps',
     'icon': '/al_industry_core/static/description/icon.png',
-    'version': '1.20261108',
+    'version': '20261108.1',
     'license': 'OPL-1',
     'depends': [
         # Catálogo CIIU y actividades económicas del contacto (sin EDI).

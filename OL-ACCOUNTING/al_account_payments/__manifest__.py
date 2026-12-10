@@ -28,7 +28,7 @@ dependencia muerta de ``al_account_dua``.
     'category': 'OL-ACCOUNTING/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_account_payments/static/description/icon.png',
-    'version': '12.20261030',
+    'version': '20261030.12',
     'license': 'OPL-1',
     'depends': [
         'account',

@@ -26,7 +26,7 @@ Adaptación a la suite AL de la impresora de red del TPV de Mobilize
     'category': 'OL-POS/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_pos_network_printer/static/description/icon.png',
-    'version': '6.20261030',
+    'version': '20261030.6',
     'license': 'OPL-1',
     # Odoo 19 ya imprime por red sin IoT Box, pero solo en Epson (ePOS-XML:
     # ``pos.config.epson_printer_ip`` y ``printer_type = 'epson_epos'``). Este

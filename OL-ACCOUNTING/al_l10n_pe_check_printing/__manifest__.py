@@ -20,7 +20,7 @@ adapta al_l10n_pe_check.
     'website': 'https://www.altabpo.com',
     'category': 'OL-ACCOUNTING/Apps',
     'icon': '/al_l10n_pe_check_printing/static/description/icon.png',
-    'version': '3.20261102',
+    'version': '20261102.3',
     'license': 'OPL-1',
     'countries': ['pe'],
     'depends': ['al_l10n_pe_check'],

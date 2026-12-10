@@ -5,7 +5,7 @@ Documentación funcional: [Feriados](../../mkdocs/content/applications/hr/payrol
 Diez años de feriados oficiales —2026 a 2035— aplicados a los calendarios
 laborales con un clic, y renovados solos cada año.
 
-> **Versión** 2.20260802 · **Depende de** `hr_holidays`, `hr_work_entry` ·
+> **Versión** 20260802.2 · **Depende de** `hr_holidays`, `hr_work_entry` ·
 > **Licencia** OPL-1
 
 ---

@@ -5,7 +5,7 @@ Documentación funcional: [Reportes y documentos](../../mkdocs/content/applicati
 La boleta legal peruana con un solo botón de imprimir, los certificados,
 los contratos y los archivos de pago masivo de los cinco bancos.
 
-> **Versión** 4.20260802 · **Depende de** `al_hr_pe_benefits` ·
+> **Versión** 20260802.4 · **Depende de** `al_hr_pe_benefits` ·
 > **Licencia** OPL-1
 
 ---

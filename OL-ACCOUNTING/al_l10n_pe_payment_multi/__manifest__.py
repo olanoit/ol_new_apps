@@ -21,7 +21,7 @@ Pago múltiple
     'website': 'https://www.altabpo.com',
     'category': 'OL-ACCOUNTING/Apps',
     'icon': '/al_l10n_pe_payment_multi/static/description/icon.png',
-    'version': '4.20261102',
+    'version': '20261102.4',
     'license': 'OPL-1',
     'countries': ['pe'],
     'depends': ['al_l10n_pe_payment_application'],

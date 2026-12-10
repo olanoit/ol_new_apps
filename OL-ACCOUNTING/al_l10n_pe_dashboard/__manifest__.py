@@ -22,7 +22,7 @@ o desinstalar módulos de la localización. Filtros por periodo y por cliente o 
     'maintainer': 'CRISTÓBAL OCH <olanoit@gmail.com>',
     'website': 'https://www.altabpo.com',
     'category': 'OL-ACCOUNTING/Apps',
-    'version': '3.20261102',
+    'version': '20261102.3',
     'license': 'OPL-1',
     'countries': ['pe'],
     'depends': ['al_account_base', 'l10n_pe_edi', 'spreadsheet_dashboard'],

@@ -22,7 +22,7 @@ facturan desde Odoo dependen solo de ``al_industry_core``.
     'website': 'https://www.altabpo.com',
     'countries': ['pe'],
     'category': 'OL-INDUSTRIES/Apps',
-    'version': '3.20261108',
+    'version': '20261108.3',
     'license': 'OPL-1',
     'depends': [
         'al_industry_core',

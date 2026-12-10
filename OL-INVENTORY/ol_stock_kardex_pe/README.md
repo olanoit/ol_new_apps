@@ -74,7 +74,7 @@ En v19 ya no existe `stock.valuation.layer`; el módulo se apoya en:
   Lo que corrige un usuario (historial de movimientos o botón «Documento del
   kardex» de la transferencia) queda marcado y el llenado automático no lo
   cambia. Sin documento guardado, el kardex lo calcula al vuelo como antes.
-  La migración a la 5.20261006 llena el historial (solo los vacíos).
+  La migración a la 20261006.5 llena el historial (solo los vacíos).
 
 ## Sin datos
 

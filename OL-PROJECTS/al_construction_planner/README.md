@@ -388,7 +388,7 @@ Estados del plan: `draft` › `to_approve` › `approved` › `in_progress` ›
   liquidación, baja), turnos (horas, fechas, recurso, baja) y hojas de horas
   (alta, cambio, baja). Red de seguridad: acción programada horaria
   `ir_cron_refresh_plan_control` (los turnos terminan con el paso del tiempo)
-  y el botón «Actualizar control». La migración `6.20261010` los calcula para
+  y el botón «Actualizar control». La migración `20261010.6` los calcula para
   las líneas existentes.
 - **Análisis de control (P-13).** Pestaña «Control» del plan
   (`control_html`: etapa › tipo de recurso con planificado, comprometido,
@@ -450,7 +450,7 @@ Estados del plan: `draft` › `to_approve` › `approved` › `in_progress` ›
   `date_end`. Pertenece al ambiente, no a la versión del plan. `_sync_from_plan`
   crea las que faltan al generar el plan (una semana por etapa desde el
   inicio del ambiente o del plan, de lunes a viernes); botón «Crear etapas
-  del cronograma» y migración `7.20261010` para los planes ya generados.
+  del cronograma» y migración `20261010.7` para los planes ya generados.
   `partner_id`, `role_id`, `amount_planned` y `progress_pct` se calculan en
   lote desde las líneas del plan vigente (`_resources_by_stage`,
   `_progress_by_stage`); `predecessor_id`, por el orden de las etapas.

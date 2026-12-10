@@ -38,19 +38,19 @@ configuracion:
   - "Cree los tratamientos en **Farmacia ▸ Dispensación ▸ Tratamientos crónicos** o desde la receta."
 
 novedades:
-  - version: '4.20261102'
+  - version: '20261102.4'
     fecha: 02/11/2026
     cambios:
       - "Multicompañía: lo que se enlaza en sus registros y asistentes (obras, documentos, empleados, diarios…) se valida en el servidor contra la compañía del registro, el campo Compañía queda de solo lectura en sus vistas y sus ajustes por compañía llevan el ícono de Odoo «valores por compañía»."
-  - version: '3.20261101'
+  - version: '20261101.3'
     fecha: 01/11/2026
     cambios:
       - "La actividad «Recompra de tratamiento» vuelve a mostrar su ícono: Odoo 20 usa los íconos de Material Symbols y ya no los de Font Awesome."
-  - version: '2.20261027'
+  - version: '20261027.2'
     fecha: 27/10/2026
     cambios:
       - "Ícono nuevo: el isotipo de ALTA."
-  - version: '1.20261019'
+  - version: '20261019.1'
     fecha: 19/10/2026
     cambios:
       - "Primera versión (mejora E5): tratamientos crónicos, recompra, adherencia, WhatsApp y aviso en la caja."

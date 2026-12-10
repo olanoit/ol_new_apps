@@ -37,7 +37,7 @@ Sugerido de compra por local:
     'website': 'https://www.altabpo.com',
     'category': 'OL-HEALTH/Apps',
     'icon': '/al_pharmacy_replenishment/static/description/icon.png',
-    'version': '3.20261102',
+    'version': '20261102.3',
     'license': 'OPL-1',
     'depends': ['al_pharmacy_pos', 'purchase_stock'],
     'data': [
