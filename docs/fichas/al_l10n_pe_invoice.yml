@@ -168,7 +168,8 @@ pasos:
       Encabezado con el recuadro SUNAT, datos del cliente y del documento,
       detalle con código, cantidad, unidad y precio, y el **monto en letras**
       junto a los totales. Si la factura está sujeta a detracción se añade
-      **Información de la detracción — SPOT**. Al pie, la información legal
+      el bloque «Operación sujeta al Sistema de Pago de Obligaciones
+      Tributarias (detracción)». Al pie, la información legal
       con el **código QR** y las cuentas bancarias de la empresa.
     puntos:
       - La **Cta. Banco de la Nación** aparece solo si la compañía tiene una cuenta en ese banco; en la demostración no la hay.

@@ -49,7 +49,7 @@ El comprobante impreso muestra:
 |---|---|---|
 | Op. gravadas, exoneradas e inafectas | Bases según la afectación del IGV (códigos de tributo 1000, 9997 y 9998) | Filas de totales |
 | ICBPER | Impuesto al consumo de bolsas plásticas (tributo 7152) | Fila ICBPER |
-| SPOT | Sistema de detracciones: porcentaje que el cliente deposita en el Banco de la Nación | Bloque **Información de la detracción — SPOT** |
+| SPOT | Sistema de detracciones: porcentaje que el cliente deposita en el Banco de la Nación | Bloque «Operación sujeta al Sistema de Pago de Obligaciones Tributarias (detracción)» |
 | Forma de pago crédito | Factura con vencimiento posterior a la emisión | **CRÉDITO** y cuadro de cuotas |
 | QR | Datos del comprobante y del XML firmado para verificarlo | Pie del comprobante |
 
