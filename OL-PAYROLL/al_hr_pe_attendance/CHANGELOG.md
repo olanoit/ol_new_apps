@@ -7,9 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_attendance.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
-## 20261210.1 — 10/12/2026
+## 20261210.2 — 10/12/2026
 
 - El ciclo atípico nuevo ya no se muestra como «False (0×0)» y no repite el patrón cuando el nombre ya lo trae.
+- Los turnos generados desde la asignación de ciclo llevan las horas de la plantilla (12 h) y no las que caben en el horario habitual del trabajador.
+- La asignación muestra la fecha de inicio en formato peruano.
 
 ## 20261027.23 — 27/10/2026
 
