@@ -136,7 +136,7 @@ Detalle: [Tipo de cambio](../applications/finance/fiscal_localizations/peru/exch
 
 | N.º | Caso | Cómo | Resultado esperado |
 |---|---|---|---|
-| 1.4.1 | Catálogo cargado | Abra **Perú ‣ Configuración ‣ Tributos SUNAT ‣ Medios de pago** | Hay 20 medios (001 a 011, 101 a 108 y 999); 003 Transferencia de fondos marcado **Para detracción** |
+| 1.4.1 | Catálogo cargado | Abra **Perú ‣ Configuración ‣ Tributos SUNAT ‣ Medios de pago** | Hay 22 medios (001 a 013, 101 a 108 y 999); 003 Transferencia de fondos marcado **Para detracción** |
 | 1.4.2 | Pago con medio y operación | En **Contabilidad ‣ Proveedores ‣ Facturas**, **Pagar**, busque el **Medio pago** por «003» o «transf» y escriba el **Número de operación banco**; **Crear pago** | El pago guarda medio y número; confirmado, quedan de solo lectura |
 | 1.4.3 | Pago agrupado | Seleccione dos facturas del mismo proveedor, **Pagar**, active **Agrupar pagos** | Se crea un solo pago con los datos del asistente |
 | 1.4.4 | Fecha de pago futura (límite) | En el asistente **Pagar**, ponga una **Fecha de pago** posterior a hoy | Aparece un aviso; el pago se crea y el aviso queda en el historial |

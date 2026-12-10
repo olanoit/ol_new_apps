@@ -54,7 +54,7 @@ class TestPePaymentMethod(TransactionCase):
     # Catálogo
     # ------------------------------------------------------------------
     def test_catalog_data_loaded(self):
-        """Los 20 medios del catálogo 1 de SUNAT están cargados."""
+        """Los 22 medios del catálogo 1 de SUNAT están cargados."""
         self.assertGreaterEqual(
             self.Catalog.search_count([]), 20,
             'el data del catálogo 1 de SUNAT debe estar cargado')

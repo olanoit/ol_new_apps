@@ -14,7 +14,7 @@ destacados:
   - icono: "001"
     titulo: Catálogo SUNAT cargado
     texto: >-
-      Los 20 medios de pago de la tabla de SUNAT, del 001 Depósito en cuenta al
+      Los 22 medios de pago de la tabla de SUNAT, del 001 Depósito en cuenta al
       999 Otros medios de pago, listos al instalar.
   - icono: "→"
     titulo: Desde el asistente de pago
@@ -230,7 +230,7 @@ funcionalidades:
   - grupo: Catálogo
     items:
       - "Modelo **Medios de pago** con código, descripción, código de facturador y marca **Para detracción**."
-      - 20 medios de pago SUNAT cargados al instalar (001 a 011, 101 a 108 y 999).
+      - 22 medios de pago SUNAT cargados al instalar (001 a 013, 101 a 108 y 999).
       - Registros mostrados como «código - descripción» y búsqueda por cualquiera de los dos.
       - Archivado de medios que no se usan.
   - grupo: Pagos
