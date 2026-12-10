@@ -129,6 +129,18 @@ class TestBatchPayment(TransactionCase):
         with self.assertRaises(RedirectWarning):
             batch.validate_batch()
 
+    def test_bcp_account_length_by_kind(self):
+        """BCP: 13 dígitos la corriente y 14 la de ahorros, como exige la
+        macro del banco; con el tipo correcto el lote pasa."""
+        partner, bank = self.s1
+        bank.l10n_pe_account_kind = 'savings'
+        batch = self._batch(self.j_bcp, self._payments(self.j_bcp, (100.0,), [self.s1]))
+        titles = [error['title'] for error in batch.check_payments_for_errors()]
+        self.assertTrue(any('dígitos que no corresponde' in title for title in titles))
+        bank.l10n_pe_account_kind = 'checking'
+        titles = [error['title'] for error in batch.check_payments_for_errors()]
+        self.assertFalse(any('dígitos' in title for title in titles))
+
     def test_journal_without_format(self):
         self.bcp.l10n_pe_batch_format = False
         batch = self._batch(self.j_bcp, self._payments(self.j_bcp, (100.0,), [self.s1]))

@@ -80,6 +80,31 @@ class AccountBatchPayment(models.Model):
                 'records': wrong_account,
                 'help': self.env._('Un proveedor con cuenta en otro banco se paga por su CCI.'),
             })
+        if journal.l10n_pe_batch_format == 'bcp':
+            # La macro del BCP exige 13 dígitos a la cuenta corriente o
+            # maestra y 14 a la de ahorros (SSSCCCCCCCCMDD).
+            def wrong_bcp(payment):
+                account, is_cci = self._l10n_pe_payment_account(payment)
+                if is_cci or not account:
+                    return False
+                kind = payment.partner_bank_id.l10n_pe_account_kind or 'checking'
+                return len(account) != (14 if kind == 'savings' else 13)
+
+            wrong_bcp_account = (payments - no_account - wrong_account).filtered(wrong_bcp)
+            if wrong_bcp_account:
+                errors.append({
+                    'title': self.env._('Cuentas BCP con un número de dígitos que no corresponde a su tipo.'),
+                    'records': wrong_bcp_account,
+                    'help': self.env._('En el BCP la cuenta corriente tiene 13 dígitos y la de '
+                                       'ahorros 14: revise el número o el tipo de cuenta del '
+                                       'proveedor.'),
+                })
+            if len(digits(journal.bank_account_id.acc_number)) != 13:
+                errors.append({
+                    'title': self.env._('La cuenta de cargo BCP del diario %s debe tener 13 dígitos.',
+                                        journal.display_name),
+                    'records': payments,
+                })
         other_currency = (payments - no_account).filtered(
             lambda p: p.partner_bank_id.currency_id and p.partner_bank_id.currency_id != self.currency_id)
         if other_currency:
