@@ -158,6 +158,16 @@ class TestPackage13Footer(TransactionCase):
                        if r['kind'] == 'subsection']
         self.assertEqual(subsections, [('01.01', 412.35), ('01.02', 900.4)])
 
+    def test_title_item_formats(self):
+        """El ítem de los títulos se lee de los dos formatos del libro."""
+        order = self.env['sale.order']
+        self.assertEqual(order._construction_title_item('01.02.01', 1), '01')
+        self.assertEqual(order._construction_title_item('01.02.01', 2), '01.02')
+        self.assertEqual(order._construction_title_item('2.0105', 1), '2')
+        self.assertEqual(order._construction_title_item('2.0105', 2), '2.01')
+        self.assertFalse(order._construction_title_item('2.01', 2))
+        self.assertFalse(order._construction_title_item(False, 1))
+
     def test_plain_order_prints_as_before(self):
         """Una cotización sin partidas del libro ni pie se imprime como hoy."""
         order = self.env['sale.order'].create({
