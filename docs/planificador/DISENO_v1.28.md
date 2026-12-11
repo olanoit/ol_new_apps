@@ -309,6 +309,15 @@ una sesión sin guardar.
   pedido pasa ahora `construction_excess_preapproved` en el contexto y el
   puente no publica el aviso. Prueba:
   `TestPackage128Delivery1.test_approved_in_the_approvals_app`.
+- **M128-03, monto de la solicitud.** La solicitud de Aprobaciones medía el
+  monto en planchas enteras (S/ 122.87 en RQF 22) y la ventana de envío y la
+  orden de corte, contra el plan exacto (S/ 196.59): la orden registraba
+  aprobado un monto que el aprobador no vio. Decisión del 11-dic: la
+  solicitud usa el plan exacto. Las cantidades de sus líneas siguen en
+  planchas enteras (M128-02); el monto de cada línea y el total, contra el
+  plan exacto, y el porcentaje sobre el plan de todo el requerimiento, como
+  la orden. Prueba:
+  `TestPackage128Delivery1.test_approval_amount_uses_the_exact_plan`.
 
 ## 5. Alternativas descartadas
 

@@ -19,7 +19,7 @@ requerimiento queda «Aprobado»; rechazada o cancelada, vuelve a «En análisis
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_mrp_furniture_approvals/static/description/icon.png',
-    'version': '20261211.2',
+    'version': '20261211.3',
     'license': 'LGPL-3',
     'depends': ['al_construction_planner_mrp_furniture', 'al_construction_planner_approvals_mrp'],
     'data': [],

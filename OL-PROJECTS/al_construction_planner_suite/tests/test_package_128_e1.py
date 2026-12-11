@@ -142,6 +142,23 @@ class TestPackage128Delivery1(TestPackage127Analysis):
         self.as_manager.action_analysis_approve()
         self.assertIn('Aprobó el requerimiento', self.request.event_ids.mapped('name'))
 
+    def test_approval_amount_uses_the_exact_plan(self):
+        """Visto en dev1: la solicitud de Aprobaciones medía el monto en
+        planchas enteras (S/ 122.87) y la ventana y la orden de corte, contra
+        el plan exacto (S/ 196.59). Pedido 19, plan 17.40, 18 en planchas."""
+        Request = type(self.request)
+        versus = {'rows': [{'product_id': self.board.id, 'plan': 17.40}], 'plan_amount': 3345.28}
+        with patch.object(Request, '_excess_rows', lambda req, stage: [(self.board, 19.0, 18.0)]), \
+                patch.object(Request, '_versus', lambda req, space_ids=None: versus), \
+                patch.object(Request, '_plan_prices', lambda req, stage='cut': {self.board: 122.87}):
+            info = self.request._construction_approval_info()
+        self.assertAlmostEqual(info['amount'], 196.59, 2)
+        self.assertAlmostEqual(info['percent'], 196.59 / 3345.28 * 100, 2)
+        line = info['lines'][0]
+        # Las cantidades siguen en planchas enteras (M128-02).
+        self.assertEqual((line['construction_qty_planned'], line['construction_qty_diff']), (18.0, 1.0))
+        self.assertAlmostEqual(line['construction_amount_diff'], 196.59, 2)
+
     def test_approved_in_the_approvals_app(self):
         self.company.construction_approval_engine = 'approvals'
         self.plan_126.sudo().exceed_policy_production = 'approval'

@@ -19,6 +19,10 @@ configuracion:
 requisitos_nota: Requiere `al_construction_planner_mrp_furniture` y `al_construction_planner_approvals_mrp`.
   Licencia LGPL-3.
 novedades:
+- version: '20261211.3'
+  fecha: 11/12/2026
+  cambios:
+    - "Paquete 1.28, M128-03: la solicitud de Aprobaciones del desvío lleva el monto y el porcentaje contra el plan exacto de todo el requerimiento, los mismos de la ventana de envío y de la orden de corte; las cantidades siguen en planchas enteras."
 - version: '20261211.2'
   fecha: 11/12/2026
   cambios:

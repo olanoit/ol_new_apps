@@ -31,20 +31,26 @@ class ConstructionManufacturingRequest(models.Model):
         if not rows:
             return super()._construction_approval_info()
         prices = self._plan_prices('cut')
-        lines, amount, plan_amount = [], 0.0, 0.0
+        # Paquete 1.28, M128-03: las cantidades, en planchas enteras (M128-02);
+        # el monto y el porcentaje, contra el plan exacto de todo el
+        # requerimiento, como la ventana de envío y la orden de corte.
+        versus = self._versus()
+        exact = {row['product_id']: row['plan'] for row in versus['rows']}
+        lines, amount = [], 0.0
         for product, qty, plan in rows:
             price = prices.get(product, product.standard_price)
             diff = qty - plan
-            amount += diff * price
-            plan_amount += plan * price
+            amount_diff = (qty - exact.get(product.id, plan)) * price
+            amount += amount_diff
             lines.append({
                 'product_id': product.id, 'description': product.display_name,
                 'quantity': qty, 'product_uom_id': product.uom_id.id,
                 'construction_change_type': 'quantity' if plan else 'material',
                 'construction_qty_planned': plan, 'construction_qty_diff': min(qty, diff),
                 'construction_diff_pct': diff / plan * 100 if plan else 100.0,
-                'construction_amount_diff': diff * price,
+                'construction_amount_diff': amount_diff,
             })
+        plan_amount = versus['plan_amount']
         percent = amount / plan_amount * 100 if plan_amount else 100.0
         values = {'all': {'percent': percent, 'amount': amount}}
         for change in ('material', 'quantity'):
