@@ -114,6 +114,17 @@ class TestPackage128Delivery4(TestPackage127Tree):
         self.assertEqual(data['legacy_action'],
                          'al_construction_planner_mrp.action_construction_manufacturing_request')
 
+    def test_home_column_follows_the_board_stage(self):
+        """Visto en dev1: piezas por recibir con un armado empezado salían en
+        «Despacho de piezas» en el tablero y en «Armado» en el inicio."""
+        request, _wizard = self._request(self.floor)
+        cases = [('analysis', 0, 'analysis'), ('cut', 0, 'order'), ('cut', 1, 'wait'),
+                 ('cut', 2, 'cut'), ('pieces', 3, 'dispatch'), ('pieces', 4, 'dispatch'),
+                 ('assembly', 4, 'assembly'), ('stock', 5, 'assembly')]
+        for stage, step, column in cases:
+            request.sudo().board_stage = stage
+            self.assertEqual(request._home_column(step), column, (stage, step))
+
     def test_form_shows_the_analysis_state(self):
         arch = self.env[REQUEST].get_view(view_type='form')['arch']
         self.assertIn('o_cr_analysis_tag', arch)

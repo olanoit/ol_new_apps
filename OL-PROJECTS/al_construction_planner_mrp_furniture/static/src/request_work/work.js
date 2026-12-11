@@ -463,8 +463,9 @@ export class RequestWork extends Component {
     isOver(row) {
         // Paquete 1.28, M128-02: el tablero en planchas enteras, contra su plan en planchas.
         const plan = row.plan_whole || row.plan;
+        const qty = row.plan_whole ? row.qty_whole || row.qty : row.qty;
         return plan
-            ? (row.qty - plan) / plan * 100 > (this.stage.tolerance || 0) + 1e-6
+            ? (qty - plan) / plan * 100 > (this.stage.tolerance || 0) + 1e-6
             : row.qty > 0;
     }
     wholeText(row) {
@@ -480,7 +481,7 @@ export class RequestWork extends Component {
         if (row.plan_whole) {
             const plan = _t("plan %(plan)s · %(whole)s", {
                 plan: formatQty(row.plan, row.decimals), whole: this.wholeText(row) });
-            return `${sheetsDiff(row.qty - row.plan_whole)} · ${plan}`;
+            return `${sheetsDiff((row.qty_whole || row.qty) - row.plan_whole)} · ${plan}`;
         }
         if (this.isOver(row)) {
             return _t("+%s % sobre plan", formatQty((row.qty - row.plan) / row.plan * 100, 0));

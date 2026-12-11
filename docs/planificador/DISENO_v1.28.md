@@ -292,6 +292,17 @@ una sesión sin guardar.
   también se mide en planchas enteras, como sale del almacén. Los montos en
   soles no cambian. Prueba:
   `TestPackage128Delivery2.test_without_real_the_exact_plan_is_not_a_deviation`.
+- **M128-02, pestaña Material.** El mismo defecto en el cliente: la barra y el
+  texto comparaban lo pedido sin redondear contra el plan en planchas. La fila
+  trae `qty_whole` (lo pedido en planchas enteras cuando no hay real) y la
+  pantalla la usa. La misma prueba lo comprueba.
+- **M128-09, columna del inicio.** Después del corte, el inicio del jefe de
+  planta sacaba la columna del avance de las unidades y el tablero de su
+  etapa: RQF con piezas por recibir y un mueble en armado salían en
+  «Despacho de piezas» en uno y en «Armado» en el otro. Ahora el inicio sigue
+  la etapa del tablero; el paso solo reparte el corte en por pedir, esperando
+  material y cortando. Prueba:
+  `TestPackage128Delivery4.test_home_column_follows_the_board_stage`.
 
 ## 5. Alternativas descartadas
 

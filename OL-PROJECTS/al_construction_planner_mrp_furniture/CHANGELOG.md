@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.6 — 11/12/2026
+
+- Paquete 1.28, M128-02: la pestaña Material, sin real, mide lo pedido en planchas enteras como el versus; ya no marca en rojo un tablero que sale justo.
+- Paquete 1.28, M128-09: en el inicio del jefe de planta, después del corte la columna sigue la etapa del tablero; piezas por recibir con un armado empezado salen en «Despacho de piezas» en las dos pantallas.
+
 ## 20261211.5 — 11/12/2026
 
 - Paquete 1.28, M128-02: sin real cargado, lo pedido del tablero se mide en planchas enteras como su plan; ya no sale un desvío negativo por el redondeo.

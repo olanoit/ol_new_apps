@@ -63,6 +63,10 @@ class TestPackage128Delivery2(TestPackage127Analysis):
         self.assertAlmostEqual(row['pct'], 0.0)
         self.assertFalse(row['under'])
         self.assertAlmostEqual(row['real'], 6.3)
+        # La pestaña Material dice «igual»: lo pedido sale en 7 planchas.
+        data = self.as_manager.get_work_data()
+        line = next(l for l in data['stages']['cut']['lines'] if l['product_id'] == self.board.id)
+        self.assertEqual((line['qty_whole'], line['plan_whole']), (7, 7))
 
     def test_one_more_sheet_is_a_deviation(self):
         self._fraction_plan()

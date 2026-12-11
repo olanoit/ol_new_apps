@@ -199,9 +199,14 @@ class ConstructionManufacturingRequest(models.Model):
     def _home_column(self, step):
         """M128-09: la columna sale de la etapa del tablero; el corte se abre
         en por pedir, esperando material y cortando."""
-        if self.board_stage == 'analysis':
+        stage = self.board_stage
+        if stage == 'analysis':
             return 'analysis'
-        return HOME_COLUMNS[min(step, 4) + 1]
+        if stage == 'cut':
+            return HOME_COLUMNS[min(step, 2) + 1]
+        # Después del corte manda la etapa del tablero, para que el mismo
+        # requerimiento tenga el mismo nombre en las dos pantallas.
+        return 'dispatch' if stage == 'pieces' else 'assembly'
 
     def _home_card(self, step):
         alerts = []
@@ -502,6 +507,9 @@ class ConstructionManufacturingRequest(models.Model):
                 'id': line.id, 'qty': line.qty, 'plan': plan,
                 # M128-02: plan en planchas enteras del tablero indivisible.
                 'plan_whole': compare if compare != plan else False,
+                # Lo pedido, como sale del almacén (planchas enteras).
+                'qty_whole': self._compare_plan(line.product_id, line.qty)
+                if compare != plan else False,
                 'task_key': str(line.task_id.id) if line.task_id else 'root',
                 'over': line.product_id.id in excess and not line.task_id,
                 'remnant': bool(row['kind'] == 'board' and self._remnant_covers(line)),

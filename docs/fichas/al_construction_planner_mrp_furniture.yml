@@ -30,6 +30,11 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261211.6'
+  fecha: 11/12/2026
+  cambios:
+    - "Paquete 1.28, M128-02: la pestaña Material, sin real, mide lo pedido en planchas enteras como el versus; ya no marca en rojo un tablero que sale justo."
+    - "Paquete 1.28, M128-09: en el inicio del jefe de planta, después del corte la columna sigue la etapa del tablero; piezas por recibir con un armado empezado salen en «Despacho de piezas» en las dos pantallas."
 - version: '20261211.5'
   fecha: 11/12/2026
   cambios:

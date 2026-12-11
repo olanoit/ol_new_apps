@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.5 — 11/12/2026
+
+- Paquete 1.28: pruebas de la pestaña Material sin real y de la columna del inicio según la etapa del tablero.
+
 ## 20261211.4 — 11/12/2026
 
 - Paquete 1.28, entrega 4: pruebas de la traducción de «Plan», el asistente con ambientes ya en una orden, «En OF», los textos de la vista de trabajo y el avance igual al de antes.
