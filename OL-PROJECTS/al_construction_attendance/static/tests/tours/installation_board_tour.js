@@ -94,16 +94,12 @@ registry.category("web_tour.tours").add("al_construction_installation_board", {
             run: "click",
         },
         {
+            // Se espera a que termine la carga al volver (en una corrida lenta
+            // la comprobación llegaba antes que los datos).
             content: "El tablero conserva el período, las etapas y el piso elegido",
             trigger: ".o_cib_title:contains('producción e instalación')",
-            run: () => {
-                if (!document.querySelector(".o_cib_shortcut_all.o_cib_active")) {
-                    throw new Error("El tablero no conservó el período");
-                }
-                if (!document.querySelector(".o_cib_floor_selected")) {
-                    throw new Error("El tablero no conservó el piso elegido");
-                }
-            },
         },
+        { content: "Conserva el período", trigger: ".o_cib_shortcut_all.o_cib_active" },
+        { content: "Conserva el piso elegido", trigger: ".o_cib_floor_selected" },
     ],
 });

@@ -576,13 +576,17 @@ class DocumentsDocument(models.Model):
         """
         self.ensure_one()
         version = self.construction_version
-        copy = self.copy({
+        # sudo: Odoo 20 exige leer la carpeta de destino para copiar y quien
+        # edita la hoja puede no tenerlo; la copia es suya (dueño) para que
+        # la pueda abrir y restaurar.
+        copy = self.sudo().copy({
             'name': '%s · v%s' % (self.name, version),
             'folder_id': self.folder_id.id,
+            'owner_id': self.env.user.id,
             'construction_source_id': self.id,
             'construction_version': version,
             'construction_version_reason': reason,
-        })
+        }).with_env(self.env)
         self.construction_version = version + 1
         body = Markup('%s: <a href="#" data-oe-model="documents.document" data-oe-id="%s">%s</a>'
                       ) % (reason, copy.id, copy.name)

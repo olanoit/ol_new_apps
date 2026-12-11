@@ -1,5 +1,11 @@
 import { registry } from "@web/core/registry";
 
+/** Odoo 20: la celda con fórmula no trae content; se pide su fórmula. */
+function writtenContent(getters, position) {
+    const cell = getters.getCell(position);
+    return cell?.isFormula ? cell.compiledFormula.toFormulaString(getters) : cell?.content;
+}
+
 /**
  * Paquete 1.23, entrega 2, M123-04, con Oficina Técnica: Ctrl+V de un bloque
  * mayor que la pestaña (ofrece ampliar y pega con fórmulas) y Ctrl+V en
@@ -83,7 +89,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2", {
         { trigger: ".o-sheet-list .o-sheet.active:contains('INICIO')" },
         {
             content: "Pegar en VARIANTES A2 (panel inmovilizado)",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 select("VARIANTES", 0, 1);
                 pasteText("G1\tPiso 2\t201\tCocina");
@@ -92,7 +98,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2", {
         { trigger: ".o_notification:contains('Pegado: 1 filas')" },
         {
             content: "Sin el error de panel inmovilizado",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 const text = document.body.innerText;
                 if (/inmovilizado|frozen pane/i.test(text) || document.querySelector(".o_error_dialog")) {
@@ -102,7 +108,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2", {
         },
         {
             content: "Pegar en BOM un bloque mayor que la pestaña",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 select("BOM", 0, 1);
                 const lines = [];
@@ -120,7 +126,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2", {
         },
         {
             content: "Cada fila pegada tiene su fórmula",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 const model = sheetModel();
                 const sheetId = model.getters.getSheetIdByName("BOM");
@@ -150,7 +156,7 @@ async function waitFor(check, message) {
 }
 
 function cellContent(sheetId, col, row) {
-    return sheetModel().getters.getCell({ sheetId, col, row })?.content || "";
+    return writtenContent(sheetModel().getters, { sheetId, col, row }) || "";
 }
 
 /**
@@ -179,7 +185,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2_pick", {
         { trigger: ".o-sheet-list .o-sheet.active:contains('INICIO')" },
         {
             content: "Producto por nombre y categoría por su último nivel",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 40000,
             run: async () => {
                 const model = sheetModel();
@@ -253,7 +259,7 @@ function metradoContents() {
     for (let row = 0; row < 8; row++) {
         const values = [];
         for (let col = 0; col < model.getters.getNumberCols(sheetId); col++) {
-            values.push(model.getters.getCell({ sheetId, col, row })?.content ?? "");
+            values.push(writtenContent(model.getters, { sheetId, col, row }) ?? "");
         }
         rows.push(values);
     }
@@ -283,7 +289,9 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2_restore"
         { trigger: ".o-sheet-list .o-sheet:contains('METRADO')" },
         {
             content: "METRADO lleno y una versión guardada",
-            trigger: ".o_action_manager",
+            trigger: "body",
+            // Odoo 20: el libro tarda más en recalcular; las escrituras van en lote.
+            timeout: 60000,
             run: async () => {
                 const model = sheetModel();
                 const sheetId = select("METRADO", 0, 1);
@@ -295,11 +303,14 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2_restore"
                 const cols = ["Tipología", "Nombre", "Partida", "Ítem de la obra", "Medida del detalle"].map(
                     (text) => headerCol(sheetId, text)
                 );
+                const commands = [];
                 values.forEach((row, offset) =>
                     row.forEach((content, index) =>
-                        model.dispatch("UPDATE_CELL", { sheetId, col: cols[index], row: offset + 1, content })
+                        commands.push(["UPDATE_CELL", { sheetId, col: cols[index], row: offset + 1, content }])
                     )
                 );
+                odoo.loader.modules.get("@al_construction_planner_spreadsheet/send_to_planner")
+                    .dispatchBatch(model, commands);
                 await new Promise((resolve) => setTimeout(resolve, 1500));
                 window.__m123Metrado = metradoContents();
                 await odoo.__WOWL_DEBUG__.root.env.services.orm.call(
@@ -318,7 +329,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2_restore"
         { trigger: ".modal .o_construction_restore_confirm:not([disabled])", run: "click" },
         {
             content: "METRADO igual a la versión, celda por celda",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 30000,
             run: async () => {
                 const expected = JSON.stringify(window.__m123Metrado);

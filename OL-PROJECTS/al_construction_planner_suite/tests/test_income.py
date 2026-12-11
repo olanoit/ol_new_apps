@@ -31,8 +31,9 @@ class IncomeCommon(TransactionCase):
             [('model', '=', 'construction.resource.plan')]).active = False
         cls.company = cls.env.company
         # Calendario de lunes a viernes y feriado del 25/12 (P-21, nota 2).
-        # Odoo 20: la zona horaria es de la compañía, no del calendario.
-        cls.company.tz = 'America/Lima'
+        # Odoo 20: el calendario ya no tiene zona horaria y el de ingresos
+        # solo aporta los días de la semana; la zona de la compañía no se
+        # toca (los feriados ya sincronizados se leen con la de la compañía).
         cls.calendar = cls.env['resource.calendar'].create({
             'name': 'Lunes a viernes (test)', 'company_id': cls.company.id,
             'attendance_ids': [Command.clear()] + [Command.create({

@@ -23,6 +23,7 @@ import {
 } from "@al_construction_planner_spreadsheet/send_to_planner";
 import { applyImport } from "./sheet_import";
 import { SheetPreviewDialog, comparePreview, readSheets } from "./sheet_restore";
+import { cellContent } from "@al_construction_planner_spreadsheet/cell_content";
 
 const { topbarMenuRegistry } = registries;
 
@@ -97,9 +98,9 @@ export function writeCurrentParameters(model, current) {
     }
     const commands = [];
     for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
-        const key = getters.getCell({ sheetId, col: 6, row })?.content;
+        const key = cellContent(getters, { sheetId, col: 6, row });
         const value = key && current[key];
-        if (key && value !== undefined && (getters.getCell({ sheetId, col: 9, row })?.content || "") !== value) {
+        if (key && value !== undefined && (cellContent(getters, { sheetId, col: 9, row }) || "") !== value) {
             commands.push(["UPDATE_CELL", { sheetId, col: 9, row, content: value }]);
         }
     }
@@ -119,13 +120,13 @@ export function writeForcedParameters(model, forced) {
     }
     const commands = [];
     for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
-        const key = getters.getCell({ sheetId, col: 6, row })?.content;
+        const key = cellContent(getters, { sheetId, col: 6, row });
         const value = key && forced[key];
         if (value === undefined || !key) {
             continue;
         }
         for (const col of [2, 5, 9]) {
-            if ((getters.getCell({ sheetId, col, row })?.content || "") !== value) {
+            if ((cellContent(getters, { sheetId, col, row }) || "") !== value) {
                 commands.push(["UPDATE_CELL", { sheetId, col, row, content: value }]);
             }
         }
@@ -147,7 +148,7 @@ function refreshSaleObra(model, data, env) {
     const commands = [];
     const changed = [];
     for (let row = 1; row < 30; row++) {
-        const name = getters.getCell({ sheetId, col: 0, row })?.content;
+        const name = cellContent(getters, { sheetId, col: 0, row });
         if (name && values[name] !== undefined) {
             const current = String(getters.getEvaluatedCell({ sheetId, col: 1, row }).value ?? "");
             // M123-09, punto 1: lo escrito en Proyecto y Solicitante se conserva
@@ -186,12 +187,12 @@ function writePendingVersion(model, data, env) {
     const sheetId = sheetIdOf(model, "OBRA");
     const commands = [];
     for (let row = 1; row < 30; row++) {
-        if (getters.getCell({ sheetId, col: 0, row })?.content === "Versión de la cotización") {
+        if (cellContent(getters, { sheetId, col: 0, row }) === "Versión de la cotización") {
             commands.push(["UPDATE_CELL", { sheetId, col: 1, row, content: version }]);
         }
     }
     let free = 1;
-    while (getters.getCell({ sheetId, col: 3, row: free })?.content) {
+    while (cellContent(getters, { sheetId, col: 3, row: free })) {
         free++;
     }
     commands.push(
@@ -566,7 +567,7 @@ export function writeDayFactors(model, factors) {
     factors.forEach((factor, index) => {
         const row = index + 1;
         const content = String(factor);
-        if ((getters.getCell({ sheetId, col: 1, row })?.content || "") !== content) {
+        if ((cellContent(getters, { sheetId, col: 1, row }) || "") !== content) {
             commands.push(["UPDATE_CELL", { sheetId, col: 1, row, content }]);
         }
     });
@@ -584,11 +585,11 @@ function bringProductivity(env) {
     const getters = model.getters;
     const commands = [];
     for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
-        const key = getters.getCell({ sheetId, col: 6, row })?.content;
+        const key = cellContent(getters, { sheetId, col: 6, row });
         if (!key || !key.startsWith("rend:") || current[key] === undefined) {
             continue;
         }
-        if ((getters.getCell({ sheetId, col: 5, row })?.content || "") !== current[key]) {
+        if ((cellContent(getters, { sheetId, col: 5, row }) || "") !== current[key]) {
             commands.push(["UPDATE_CELL", { sheetId, col: 5, row, content: current[key] }]);
         }
     }

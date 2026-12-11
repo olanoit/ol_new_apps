@@ -11,6 +11,7 @@ import { Dialog } from "@web/core/dialog/dialog";
 import { _t } from "@web/core/l10n/translation";
 import { keyColumns, lastDataRow, normText } from "@al_construction_planner_spreadsheet/send_to_planner";
 import { applyImport, setCancelHandler } from "./sheet_import";
+import { cellContent } from "@al_construction_planner_spreadsheet/cell_content";
 
 const { topbarMenuRegistry } = registries;
 
@@ -58,7 +59,7 @@ function readDataRows(model, name, keys) {
     const bottom = lastDataRow(getters, sheetId);
     for (let row = 1; row <= bottom; row++) {
         const values = columns.map(
-            ({ col }) => getters.getCell({ sheetId, col, row })?.content ?? ""
+            ({ col }) => cellContent(getters, { sheetId, col, row }) ?? ""
         );
         if (values.some((value) => value !== "")) {
             rows.push(values);

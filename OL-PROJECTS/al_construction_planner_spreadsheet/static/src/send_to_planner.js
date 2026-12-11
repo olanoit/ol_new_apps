@@ -6,6 +6,7 @@ import { _t } from "@web/core/l10n/translation";
 import { NotificationPlugin } from "@web/core/notifications/notification_plugin";
 import { patch } from "@web/core/utils/patch";
 import { useSubEnv } from "@web/owl2/utils";
+import { cellContent } from "@al_construction_planner_spreadsheet/cell_content";
 
 const { evaluationPluginRegistry, corePluginRegistry, featurePluginRegistry, topbarMenuRegistry } =
     registries;
@@ -305,7 +306,7 @@ export function clearCells(model, sheetId, target) {
             (zone) =>
                 row >= zone.top && row <= zone.bottom && col >= zone.left && col <= zone.right
         );
-        if (inside && getters.getCell({ sheetId, col, row })?.content) {
+        if (inside && cellContent(getters, { sheetId, col, row })) {
             commands.push(["UPDATE_CELL", { sheetId, col, row, content: "" }]);
         }
     }

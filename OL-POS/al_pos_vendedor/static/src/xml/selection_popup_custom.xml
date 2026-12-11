@@ -63,7 +63,7 @@
                                   t-att-class="this.state.defaultId === item.id ? 'alv-star--on' : ''"
                                   t-att-title="this.state.defaultId === item.id ? 'Vendedor predeterminado de la sesión' : 'Fijar como predeterminado de la sesión'"
                                   t-on-click="(ev) => this.toggleDefault(item, ev)">
-                                <i t-att-data-icon="this.state.defaultId === item.id ? 'star' : 'star'"/>
+                                <i class="oi" data-icon="star" t-att-class="this.state.defaultId === item.id ? 'oi-filled' : ''"/>
                             </span>
 
                             <!-- Avatar -->

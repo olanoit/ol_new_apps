@@ -9,6 +9,7 @@
  */
 import { registries, UIPlugin } from "@odoo/o-spreadsheet";
 import { keyColumns, normText } from "@al_construction_planner_spreadsheet/send_to_planner";
+import { cellContent } from "@al_construction_planner_spreadsheet/cell_content";
 
 const { featurePluginRegistry } = registries;
 
@@ -32,7 +33,7 @@ export class ConstructionProductPickPlugin extends UIPlugin {
         }
         let start = -1;
         for (let col = 0; col < getters.getNumberCols(sheetId); col++) {
-            if (getters.getCell({ sheetId, col, row: 0 })?.content === LIST_HEADER) {
+            if (cellContent(getters, { sheetId, col, row: 0 }) === LIST_HEADER) {
                 start = col;
                 break;
             }
@@ -41,12 +42,12 @@ export class ConstructionProductPickPlugin extends UIPlugin {
             return this.products;
         }
         for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
-            const pick = getters.getCell({ sheetId, col: start, row })?.content;
+            const pick = cellContent(getters, { sheetId, col: start, row });
             if (!pick) {
                 continue;
             }
             this.products[normText(pick)] = LIST_KEYS.map(
-                (_key, offset) => getters.getCell({ sheetId, col: start + offset + 1, row })?.content ?? ""
+                (_key, offset) => cellContent(getters, { sheetId, col: start + offset + 1, row }) ?? ""
             );
         }
         return this.products;
@@ -65,7 +66,7 @@ export class ConstructionProductPickPlugin extends UIPlugin {
         if (name !== "INSUMOS" || !cmd.row || !cmd.content) {
             return;
         }
-        const header = getters.getCell({ sheetId: cmd.sheetId, col: cmd.col, row: 0 })?.content;
+        const header = cellContent(getters, { sheetId: cmd.sheetId, col: cmd.col, row: 0 });
         if (header !== PICK_HEADER) {
             return;
         }

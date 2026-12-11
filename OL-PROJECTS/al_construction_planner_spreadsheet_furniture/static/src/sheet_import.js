@@ -22,6 +22,7 @@ export { columnsOf, ensureRows };
 import { TREE_SHEET, clearFloorGroups, groupTreeByFloor } from "./floor_groups";
 import { writeActivitiesToMatrix } from "./activity_matrix";
 import { CancelledError, openProgress } from "./sheet_progress";
+import { cellContent } from "@al_construction_planner_spreadsheet/cell_content";
 
 const { topbarMenuRegistry } = registries;
 
@@ -203,7 +204,7 @@ function writeParameters(model, parameters) {
     }
     const commands = [];
     for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
-        const key = getters.getCell({ sheetId, col: 6, row })?.content;
+        const key = cellContent(getters, { sheetId, col: 6, row });
         if (key && parameters[key]) {
             const [value, reason] = parameters[key];
             commands.push(["UPDATE_CELL", { sheetId, col: 2, row, content: value ?? "" }]);
@@ -222,7 +223,7 @@ function writeObra(model, obra) {
     }
     const commands = [];
     for (let row = 1; row < 40; row++) {
-        const name = getters.getCell({ sheetId, col: 0, row })?.content;
+        const name = cellContent(getters, { sheetId, col: 0, row });
         if (name && obra[name] !== undefined) {
             commands.push(["UPDATE_CELL", { sheetId, col: 1, row, content: obra[name] }]);
         }

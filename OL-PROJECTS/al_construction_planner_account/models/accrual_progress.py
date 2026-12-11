@@ -296,7 +296,9 @@ class ConstructionAccrualProgressLine(models.Model):
 
     def _accrual_reports_action(self, pending_only=False):
         progress = self.progress_id[:1]
-        domain = [('plan_line_id', 'in', self.plan_line_ids.ids),
+        # sudo: solo los ids para el dominio; Odoo 20 filtra el Many2many por
+        # los permisos de quien lo lee y contabilidad no lee el plan.
+        domain = [('plan_line_id', 'in', self.sudo().plan_line_ids.ids),
                   ('date', '<=', progress.cutoff_date)]
         if pending_only:
             domain.append(('state', '=', 'draft'))

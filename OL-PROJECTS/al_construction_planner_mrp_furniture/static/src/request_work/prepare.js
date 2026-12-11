@@ -62,9 +62,13 @@ export class RequestPrepare extends Component {
     }
     async save(row, done, qty) {
         Object.assign(row, { done, qty });
+        // Los cambios van al servidor en orden y «Entregar» espera al último:
+        // si no, la entrega podía leer el material antes de la última marca.
+        const call = () => this.orm.silent.call(PICKING, "action_prepare_move",
+            [this.state.id, row.id, done, qty]);
+        this.saving = (this.saving || Promise.resolve()).catch(() => {}).then(call);
         try {
-            await this.orm.silent.call(PICKING, "action_prepare_move",
-                [this.state.id, row.id, done, qty]);
+            await this.saving;
         } catch (error) {
             await this.load();
             throw error;
@@ -84,6 +88,7 @@ export class RequestPrepare extends Component {
     async deliver() {
         this.state.busy = true;
         try {
+            await (this.saving || Promise.resolve()).catch(() => {});
             const result = await this.orm.call(PICKING, "action_deliver_to_cut", [this.state.id]);
             if (result && result.type) {
                 // Odoo pide algo más (un lote, una confirmación): se abre ahí.

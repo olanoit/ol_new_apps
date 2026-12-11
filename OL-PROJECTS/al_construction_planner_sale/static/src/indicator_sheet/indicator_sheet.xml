@@ -16,7 +16,7 @@
                 <div class="o_cp_is_header d-flex flex-wrap align-items-center gap-2 mb-2">
                     <button class="btn btn-link p-0 o_cp_is_star" t-on-click="this.toggleFavorite"
                             t-att-title="this.data.is_favorite ? 'Quitar de favoritas' : 'Marcar como favorita'">
-                        <i t-att-data-icon="this.data.is_favorite ? 'star' : 'star'"/>
+                        <i class="oi" data-icon="star" t-att-class="this.data.is_favorite ? 'oi-filled text-warning' : 'text-muted'"/>
                     </button>
                     <span t-attf-class="o_cp_dot o_cp_dot_{{this.data.light or 'none'}}"/>
                     <h4 class="m-0" t-out="this.data.name"/>

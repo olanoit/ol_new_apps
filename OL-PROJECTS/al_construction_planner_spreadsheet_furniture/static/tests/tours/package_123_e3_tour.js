@@ -51,6 +51,7 @@ async function waitFor(check, message) {
 }
 
 const openLastSheet = {
+    // Odoo 20: __WOWL_DEBUG__ existe cuando el cliente web ya montó.
     trigger: ".o_action_manager",
     run: async () => {
         const env = odoo.__WOWL_DEBUG__.root.env;
@@ -101,7 +102,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e3", {
         { trigger: ".o-grid", run: "click" },
         {
             content: "M123-06: planchas, costo y aviso sin m² útiles",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 60000,
             run: async () => {
                 const model = sheetModel();

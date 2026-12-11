@@ -74,7 +74,7 @@ registry.category("web_tour.tours").add("al_construction_plan_subpartida", {
         { trigger: ".o_notification:contains('Venta traída')" },
         {
             content: "PLAN activa, en la partida 01.01",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 const { model, sheetId, value, headerCol } = plan();
                 expect(value(sheetId, 0, 1) === "01.01", `PLAN A2: ${value(sheetId, 0, 1)}`);
@@ -92,7 +92,7 @@ registry.category("web_tour.tours").add("al_construction_plan_subpartida", {
         ...insert,
         {
             content: "La subpartida 01.01.01 queda debajo, con origen «Obra»",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 const { model, sheetId, value, headerCol } = plan();
                 expect(value(sheetId, 0, 2) === "01.01.01", `PLAN A3: ${value(sheetId, 0, 2)}`);
@@ -113,7 +113,7 @@ registry.category("web_tour.tours").add("al_construction_plan_subpartida", {
         ...insert,
         {
             content: "CONTROL: una fila por fila de PLAN y el aviso del metrado",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 const { model, sheetId, controlId, value, headerCol } = plan();
                 const site = headerCol("Metrado de obra");

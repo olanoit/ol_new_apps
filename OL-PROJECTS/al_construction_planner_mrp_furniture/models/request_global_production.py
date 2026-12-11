@@ -100,9 +100,19 @@ class MrpProduction(models.Model):
                 request_sudo._store_piece_costs(outputs)
                 return res
             prices = request_sudo._store_cut_costs(self, consumed_moves, outputs)
+        # Odoo 20 valora cada salida con el costo total de la orden por su
+        # cost_share (el producto principal se lleva el resto), no con su
+        # price_unit: la parte de cada salida va como su cost_share.
+        main_qty = sum(m.uom_id._compute_quantity(m.quantity, m.product_id.uom_id)
+                       for m in outputs if m.product_id == self.product_id)
+        native_total = abs(sum(consumed_moves.mapped('value'))) + sum(
+            wo._cal_cost() for wo in self.workorder_ids) + self.extra_cost * main_qty
         for move in outputs:
             product = move.product_id
             if product.cost_method in ('fifo', 'average') and product in prices \
                     and quantities[product]:
                 move.price_unit = prices[product] / quantities[product]
+                if product != self.product_id and native_total:
+                    qty = move.uom_id._compute_quantity(move.quantity, product.uom_id)
+                    move.cost_share = move.price_unit * qty / native_total * 100
         return res

@@ -436,14 +436,14 @@ class TestPackage126Flow(Package126Flow):
         delivery.action_deliver_to_cut()
         self.as_manager.action_cut_start()
         self.as_manager.action_cut_finish()
-        total = sum(cut.move_raw_ids.mapped('value')) + sum(
+        total = abs(sum(cut.move_raw_ids.mapped('value'))) + sum(
             wo._cal_cost() for wo in cut.workorder_ids)
         units = self.request.unit_ids
         self.assertAlmostEqual(sum(units.mapped('cost')), total, 1)
         self.assertEqual(set(units.mapped('cost_rule')), {'area'})
         # Áreas: cocina 301 = 2, cocina 302 = 1, closet = 1; canto: 2 m y 1 m.
-        board = sum(cut.move_raw_ids.filtered(lambda m: m.product_id == self.board).mapped('value'))
-        edge = sum(cut.move_raw_ids.filtered(lambda m: m.product_id == self.edge).mapped('value'))
+        board = abs(sum(cut.move_raw_ids.filtered(lambda m: m.product_id == self.board).mapped('value')))
+        edge = abs(sum(cut.move_raw_ids.filtered(lambda m: m.product_id == self.edge).mapped('value')))
         self.assertAlmostEqual(self._unit('Cocina', 'Dpto 302').cost, board / 4, 1)
         self.assertAlmostEqual(self._unit('Cocina', 'Dpto 301').cost, board / 2 + edge * 2 / 3, 1)
         closet_move = cut.move_finished_ids.filtered(lambda m: m.product_id == closet)
@@ -567,7 +567,7 @@ class TestPackage126Flow(Package126Flow):
         delivery.action_prepare_move(delivery.get_prepare_data()['rows'][0]['id'], True)
         delivery.action_deliver_to_cut()
         self.as_manager.action_cut_finish(production_id=order.id)
-        self.assertAlmostEqual(unit.cost_complement, sum(order.move_raw_ids.mapped('value'))
+        self.assertAlmostEqual(unit.cost_complement, abs(sum(order.move_raw_ids.mapped('value')))
                                + sum(w._cal_cost() for w in order.workorder_ids), 2)
         self.assertEqual(self.env['stock.quant']._get_available_quantity(
             closet_product, self.pieces_location), 1)
@@ -616,7 +616,7 @@ class TestPackage126Flow(Package126Flow):
             delivery.action_prepare_move(row['id'], True)
         delivery.action_deliver_to_cut()
         self.as_manager.action_cut_finish()
-        total = sum(cut.move_raw_ids.mapped('value')) + sum(
+        total = abs(sum(cut.move_raw_ids.mapped('value'))) + sum(
             wo._cal_cost() for wo in cut.workorder_ids)
         self.assertAlmostEqual(sum(self.request.unit_ids.mapped('cost')), total, 1)
         chain = self.request._levels(self.request._piece_moves(

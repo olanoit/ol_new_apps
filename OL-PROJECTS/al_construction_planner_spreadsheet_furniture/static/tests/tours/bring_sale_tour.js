@@ -1,5 +1,11 @@
 import { registry } from "@web/core/registry";
 
+/** Odoo 20: la celda con fórmula no trae content; se pide su fórmula. */
+function writtenContent(getters, position) {
+    const cell = getters.getCell(position);
+    return cell?.isFormula ? cell.compiledFormula.toFormulaString(getters) : cell?.content;
+}
+
 function findModel(node) {
     if (node.component?.model?.getters?.getSheetIdByName) {
         return node.component.model;
@@ -21,7 +27,7 @@ function countRows(sheet, col) {
     const sheetId = getters.getSheetIdByName(sheet);
     let count = 0;
     for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
-        if (getters.getCell({ sheetId, col, row })?.content) {
+        if (writtenContent(getters, { sheetId, col, row })) {
             count++;
         }
     }
@@ -67,7 +73,7 @@ registry.category("web_tour.tours").add("al_construction_bring_sale", {
         },
         {
             content: "Las filas llegaron",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 const tree = countRows("ARBOL", 3);
                 if (tree < 18) {
@@ -81,7 +87,7 @@ registry.category("web_tour.tours").add("al_construction_bring_sale", {
         },
         {
             content: "Una fila de VENTA cambiada a mano queda desmarcada",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 const model = sheetModel();
                 const sheetId = model.getters.getSheetIdByName("VENTA");
@@ -109,7 +115,7 @@ registry.category("web_tour.tours").add("al_construction_bring_sale", {
         },
         {
             content: "No duplicó filas ni pisó lo editado",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 30000,
             run: () => {
                 const tree = countRows("ARBOL", 3);
@@ -118,14 +124,14 @@ registry.category("web_tour.tours").add("al_construction_bring_sale", {
                 }
                 const getters = sheetModel().getters;
                 const sheetId = getters.getSheetIdByName("VENTA");
-                if (getters.getCell({ sheetId, col: 2, row: 1 })?.content !== "1234") {
+                if (writtenContent(getters, { sheetId, col: 2, row: 1 }) !== "1234") {
                     throw new Error("Se pisó el precio editado a mano");
                 }
             },
         },
         {
             content: "M117-22, punto 8: datos para las propuestas de tablero",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 const model = sheetModel();
                 const getters = model.getters;
@@ -176,12 +182,12 @@ registry.category("web_tour.tours").add("al_construction_bring_sale", {
         { trigger: ".modal .o_construction_board_apply", run: "click" },
         {
             content: "Aplicar escribe el producto solo en las piezas de frentes",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 30000,
             run: async () => {
                 const getters = sheetModel().getters;
                 const sheetId = getters.getSheetIdByName("PIEZAS");
-                const read = (row) => getters.getCell({ sheetId, col: 4, row })?.content;
+                const read = (row) => writtenContent(getters, { sheetId, col: 4, row });
                 for (let attempt = 0; attempt < 40 && read(1) !== "TABLERO ROVERE"; attempt++) {
                     await new Promise((resolve) => setTimeout(resolve, 250));
                 }
@@ -222,11 +228,11 @@ registry.category("web_tour.tours").add("al_construction_sale_reopen", {
         },
         {
             content: "OBRA tiene la versión, la fila de cambios y el proyecto nuevo",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 const getters = sheetModel().getters;
                 const sheetId = getters.getSheetIdByName("OBRA");
-                const read = (col, row) => getters.getCell({ sheetId, col, row })?.content;
+                const read = (col, row) => writtenContent(getters, { sheetId, col, row });
                 if (read(1, 3) !== "N2" || read(4, 1) !== "N2" || !read(3, 1)) {
                     throw new Error(`Versión: ${read(1, 3)} / ${read(4, 1)} / ${read(3, 1)}`);
                 }

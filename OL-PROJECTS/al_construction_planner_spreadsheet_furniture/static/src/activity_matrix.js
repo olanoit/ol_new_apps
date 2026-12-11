@@ -5,6 +5,7 @@
  */
 import { registries, UIPlugin } from "@odoo/o-spreadsheet";
 import { _t } from "@web/core/l10n/translation";
+import { cellContent } from "@al_construction_planner_spreadsheet/cell_content";
 
 const { featurePluginRegistry } = registries;
 
@@ -16,7 +17,7 @@ export const FIRST_ROW = 6;
 const WRITABLE = "data";
 
 export function isMatrixSheet(getters, sheetId) {
-    return getters.getCell({ sheetId, col: 0, row: CODE_ROW })?.content === MATRIX_CODE_LABEL;
+    return cellContent(getters, { sheetId, col: 0, row: CODE_ROW }) === MATRIX_CODE_LABEL;
 }
 
 /** Si la celda de la matriz se escribe a mano (amarilla). */
@@ -25,7 +26,7 @@ export function isWritableCell(getters, sheetId, col, row) {
         return false;
     }
     const kind = getters.getEvaluatedCell({ sheetId, col, row: KIND_ROW }).value;
-    const codeContent = getters.getCell({ sheetId, col, row: CODE_ROW })?.content || "";
+    const codeContent = cellContent(getters, { sheetId, col, row: CODE_ROW }) || "";
     const spare = codeContent.startsWith("=");
     if (row === 0) {
         // El encabezado de una columna libre: la actividad que se agrega.
@@ -60,7 +61,7 @@ export function writeActivitiesToMatrix(model, spec, stageTab) {
         for (let col = 1; col <= right; col++) {
             const codeCell = getters.getCell({ sheetId, col, row: CODE_ROW });
             const code = getters.getEvaluatedCell({ sheetId, col, row: CODE_ROW }).value;
-            if (codeCell?.content?.startsWith("=")) {
+            if (codeCell?.isFormula) {
                 if (code) {
                     codes[code] = col;
                 } else {

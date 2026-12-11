@@ -55,7 +55,7 @@ registry.category("web_tour.tours").add("al_construction_package_120_screens", {
         },
         {
             content: "Abrir el plan aprobado",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: async () => {
                 const env = odoo.__WOWL_DEBUG__.root.env;
                 const [plan] = await env.services.orm.searchRead(
@@ -82,7 +82,7 @@ registry.category("web_tour.tours").add("al_construction_package_120_screens", {
         { trigger: "body:not(:has(.modal))" },
         {
             content: "La ficha de una actividad de obra",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: async () => {
                 const env = odoo.__WOWL_DEBUG__.root.env;
                 const [activity] = await env.services.orm.searchRead(

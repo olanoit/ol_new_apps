@@ -11,6 +11,7 @@
  */
 import { registries, UIPlugin } from "@odoo/o-spreadsheet";
 import { keyColumns, normText } from "@al_construction_planner_spreadsheet/send_to_planner";
+import { cellContent } from "@al_construction_planner_spreadsheet/cell_content";
 
 const { featurePluginRegistry } = registries;
 
@@ -41,7 +42,7 @@ export class ConstructionPartidaPickPlugin extends UIPlugin {
         }
         let start = -1;
         for (let col = 0; col < getters.getNumberCols(sheetId); col++) {
-            if (getters.getCell({ sheetId, col, row: 0 })?.content === PARTIDA_LIST_HEADER) {
+            if (cellContent(getters, { sheetId, col, row: 0 }) === PARTIDA_LIST_HEADER) {
                 start = col;
                 break;
             }
@@ -50,12 +51,12 @@ export class ConstructionPartidaPickPlugin extends UIPlugin {
             return this.partidas;
         }
         for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
-            const pick = getters.getCell({ sheetId, col: start, row })?.content;
+            const pick = cellContent(getters, { sheetId, col: start, row });
             if (!pick) {
                 continue;
             }
             this.partidas[normText(pick)] = PARTIDA_LIST_KEYS.map(
-                (_key, offset) => getters.getCell({ sheetId, col: start + offset + 1, row })?.content ?? ""
+                (_key, offset) => cellContent(getters, { sheetId, col: start + offset + 1, row }) ?? ""
             );
         }
         return this.partidas;
@@ -92,7 +93,7 @@ export class ConstructionPartidaPickPlugin extends UIPlugin {
         if (name !== "PRESUPUESTO" || !cmd.row || !cmd.content) {
             return;
         }
-        const header = getters.getCell({ sheetId: cmd.sheetId, col: cmd.col, row: 0 })?.content;
+        const header = cellContent(getters, { sheetId: cmd.sheetId, col: cmd.col, row: 0 });
         if (header !== PARTIDA_PICK_HEADER) {
             return;
         }
@@ -108,7 +109,7 @@ export class ConstructionPartidaPickPlugin extends UIPlugin {
                 if (col === undefined || col === cmd.col || key === "state") {
                     return;
                 }
-                const current = getters.getCell({ sheetId: cmd.sheetId, col, row: cmd.row })?.content;
+                const current = cellContent(getters, { sheetId: cmd.sheetId, col, row: cmd.row });
                 // La descripción para el cliente y el APU no se pisan si ya
                 // están escritos; el APU base solo si la hoja lo tiene en APU.
                 if ((key === "client_description" || key === "apu_pick") && current) {

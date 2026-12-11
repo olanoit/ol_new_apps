@@ -1,5 +1,11 @@
 import { registry } from "@web/core/registry";
 
+/** Odoo 20: la celda con fórmula no trae content; se pide su fórmula. */
+function writtenContent(getters, position) {
+    const cell = getters.getCell(position);
+    return cell?.isFormula ? cell.compiledFormula.toFormulaString(getters) : cell?.content;
+}
+
 function findModel(node) {
     if (node.component?.model?.getters?.getSheetIdByName) {
         return node.component.model;
@@ -27,15 +33,20 @@ function position(ref) {
 function write(sheet, rows, firstRow = 2) {
     const model = sheetModel();
     const sheetId = model.getters.getSheetIdByName(sheet);
+    const commands = [];
     rows.forEach((values, rowIndex) => {
         Object.entries(values).forEach(([letter, content]) => {
-            model.dispatch("UPDATE_CELL", {
+            commands.push(["UPDATE_CELL", {
                 sheetId,
                 ...position(`${letter}${firstRow + rowIndex}`),
                 content: String(content),
-            });
+            }]);
         });
     });
+    // Odoo 20: cada escritura suelta recalcula el libro (más de 1 s en la
+    // hoja de venta de 600 filas); en lote se recalcula una vez.
+    odoo.loader.modules.get("@al_construction_planner_spreadsheet/send_to_planner")
+        .dispatchBatch(model, commands);
 }
 
 function value(sheet, ref) {
@@ -92,7 +103,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
         },
         {
             content: "Datos de la grabación: precios y metrado",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 60000,
             run: async () => {
                 write("ACABADOS", [
@@ -125,7 +136,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
                 const model = sheetModel();
                 const parameters = model.getters.getSheetIdByName("PARAMETROS");
                 for (let row = 1; row < 40; row++) {
-                    const key = model.getters.getCell({ sheetId: parameters, col: 6, row })?.content;
+                    const key = writtenContent(model.getters, { sheetId: parameters, col: 6, row });
                     if (key === "factor_costo") {
                         model.dispatch("UPDATE_CELL", { sheetId: parameters, col: 2, row, content: "1.5" });
                         model.dispatch("UPDATE_CELL", { sheetId: parameters, col: 7, row, content: "Prueba" });
@@ -173,7 +184,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
         },
         {
             content: "Un rango que se cruza se marca al escribirlo",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 60000,
             run: async () => {
                 write("EDIFICIO", [{ B: 10, C: 12, D: 1, F: "Departamento", G: "Cocina", H: "C01" }], 6);
@@ -182,7 +193,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
         },
         {
             content: "RESUMEN VENTA: subtotal, IGV y total, y el descuento",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 60000,
             run: async () => {
                 // Solo C01 en el edificio: se quita el cruce para no contarlo.
@@ -221,7 +232,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
         },
         {
             content: "El ítem nuevo del catálogo llegó, y el escrito a mano se conserva",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 60000,
             run: async () => {
                 await expectValues([
@@ -255,7 +266,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
         },
         {
             content: "La copia agrega las filas y no cambia las de C01",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 60000,
             run: async () => {
                 await expectValues([
@@ -283,7 +294,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
         },
         {
             content: "Se quita lo que falta y vuelve a intentar",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: async () => {
                 write("EDIFICIO", [
                     { G: "", H: "" },
@@ -316,7 +327,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
         },
         {
             content: "INICIO dice lo que falta",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 60000,
             run: async () => {
                 await expectValues([

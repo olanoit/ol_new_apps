@@ -12,6 +12,7 @@ import { registries } from "@odoo/o-spreadsheet";
 import { _t } from "@web/core/l10n/translation";
 // El menú «Planificación de obra» lo registra send_to_planner: va primero.
 import "@al_construction_planner_spreadsheet/send_to_planner";
+import { cellContent } from "@al_construction_planner_spreadsheet/cell_content";
 
 const { cellMenuRegistry, rowMenuRegistry, topbarMenuRegistry } = registries;
 
@@ -21,7 +22,7 @@ export const MOTHER_HEADER = "Partida madre (calc.)";
 /** Columna (0…) del encabezado ``header`` en la fila 1, o -1. */
 export function headerColumn(getters, sheetId, header) {
     for (let col = 0; col < getters.getNumberCols(sheetId); col++) {
-        if (getters.getCell({ sheetId, col, row: 0 })?.content === header) {
+        if (cellContent(getters, { sheetId, col, row: 0 }) === header) {
             return col;
         }
     }
@@ -69,7 +70,7 @@ export function insertRowWithFormulas(model, sheetId, row, rows) {
     const getters = model.getters;
     const formulas = [];
     for (let col = 0; col < getters.getNumberCols(sheetId); col++) {
-        const content = getters.getCell({ sheetId, col, row })?.content;
+        const content = cellContent(getters, { sheetId, col, row });
         if (content && content.startsWith("=")) {
             formulas.push([col, shiftFormulaRows(content, rows)]);
         }

@@ -159,8 +159,9 @@ class ConstructionPartidaImportWizard(models.TransientModel):
         if key in ('', 'todos', 'todos los clientes'):
             return self.env['res.partner']
         if key not in cache:
+            # Odoo 20: is_company se deduce del RUC; basta la entidad comercial.
             partners = self.env['res.partner'].search([('name', 'ilike', self._text(name)),
-                                                       ('is_company', '=', True)], limit=5)
+                                                       ('parent_id', '=', False)], limit=5)
             cache[key] = partners.filtered(lambda p: normalize_name(p.name) == key)[:1] \
                 or partners[:1]
         return cache[key]

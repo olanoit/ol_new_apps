@@ -140,7 +140,8 @@ class ConstructionManufacturingRequest(models.Model):
             product = move.product_id
             if product.construction_is_remnant:
                 product = product.construction_remnant_source_tmpl_id.product_variant_id
-            by_product[product] += move.value
+            # Odoo 20: el consumo vale en negativo; el costo es su valor absoluto.
+            by_product[product] += abs(move.value)
         # El retazo se descuenta de su tablero.
         for move in fixed:
             by_product[move.product_id.construction_remnant_source_tmpl_id.product_variant_id] \

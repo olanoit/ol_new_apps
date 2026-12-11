@@ -18,6 +18,7 @@ import { norm } from "@al_construction_planner_spreadsheet/bring_preview";
 import { upgradeSheet } from "./planning_panel";
 import { importExcel, writeWithProgress } from "./sheet_import";
 import { restoreVersion } from "./sheet_restore";
+import { cellContent } from "@al_construction_planner_spreadsheet/cell_content";
 
 const { topbarMenuRegistry } = registries;
 
@@ -59,7 +60,7 @@ function readRates(model) {
     const sheetId = getters.getSheetIdByName("TARIFARIO");
     const rows = [];
     for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
-        const cell = (col) => getters.getCell({ sheetId, col, row })?.content ?? "";
+        const cell = (col) => cellContent(getters, { sheetId, col, row }) ?? "";
         if (cell(1) === "") {
             continue;
         }
@@ -233,7 +234,7 @@ export function itemsOutsideRates(model, rates) {
         }
         for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
             const value = (col) =>
-                String(getters.getCell({ sheetId, col, row })?.content ?? "").trim();
+                String(cellContent(getters, { sheetId, col, row }) ?? "").trim();
             const partida = value(partidaCol);
             const item = value(itemCol);
             if (!item || known.has(key(partida, item))) {
@@ -279,7 +280,7 @@ export function measureBlocks(model) {
     const blocks = {};
     let last = 0;
     for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
-        const content = (col) => getters.getCell({ sheetId, col, row })?.content ?? "";
+        const content = (col) => cellContent(getters, { sheetId, col, row }) ?? "";
         if (content(MEASURE.item) === "") {
             continue;
         }
@@ -388,7 +389,7 @@ async function copyTypology(env) {
             blocks[source].forEach((origin, index) => {
                 const row = last + 1 + index;
                 for (const col of [MEASURE.item, MEASURE.detail, MEASURE.plan, MEASURE.note]) {
-                    const content = getters.getCell({ sheetId, col, row: origin })?.content ?? "";
+                    const content = cellContent(getters, { sheetId, col, row: origin }) ?? "";
                     commands.push(["UPDATE_CELL", { sheetId, col, row, content }]);
                 }
                 if (index === 0) {
@@ -425,8 +426,8 @@ function copyBuildingRows(model, source, code, commands, position = "") {
     const rows = [];
     let last = 0;
     for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
-        const value = getters.getCell({ sheetId, col: TYPOLOGY, row })?.content;
-        if (value || getters.getCell({ sheetId, col: 6, row })?.content) {
+        const value = cellContent(getters, { sheetId, col: TYPOLOGY, row });
+        if (value || cellContent(getters, { sheetId, col: 6, row })) {
             last = row;
         }
         if (value === source) {
@@ -436,7 +437,7 @@ function copyBuildingRows(model, source, code, commands, position = "") {
     rows.forEach((origin, index) => {
         const row = last + 1 + index;
         for (const col of [0, 1, 2, 4, 5, 6]) {
-            const content = getters.getCell({ sheetId, col, row: origin })?.content ?? "";
+            const content = cellContent(getters, { sheetId, col, row: origin }) ?? "";
             commands.push(["UPDATE_CELL", { sheetId, col, row, content }]);
         }
         commands.push(

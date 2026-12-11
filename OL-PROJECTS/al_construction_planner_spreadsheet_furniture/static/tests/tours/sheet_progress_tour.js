@@ -1,5 +1,11 @@
 import { registry } from "@web/core/registry";
 
+/** Odoo 20: la celda con fórmula no trae content; se pide su fórmula. */
+function writtenContent(getters, position) {
+    const cell = getters.getCell(position);
+    return cell?.isFormula ? cell.compiledFormula.toFormulaString(getters) : cell?.content;
+}
+
 function findModel(node) {
     if (node.component?.model?.getters?.getSheetIdByName) {
         return node.component.model;
@@ -18,7 +24,7 @@ const treeRows = () => {
     const sheetId = getters.getSheetIdByName("ARBOL");
     let count = 0;
     for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
-        if (getters.getCell({ sheetId, col: 3, row })?.content) {
+        if (writtenContent(getters, { sheetId, col: 3, row })) {
             count++;
         }
     }
@@ -31,13 +37,13 @@ const summaryRows = () => {
     const sheetId = getters.getSheetIdByName("ARBOL");
     let col = -1;
     for (let c = 0; c < getters.getNumberCols(sheetId); c++) {
-        if (getters.getCell({ sheetId, col: c, row: 0 })?.content === "Resumen del piso") {
+        if (writtenContent(getters, { sheetId, col: c, row: 0 }) === "Resumen del piso") {
             col = c;
         }
     }
     let count = 0;
     for (let row = 1; col >= 0 && row < getters.getNumberRows(sheetId); row++) {
-        if (getters.getCell({ sheetId, col, row })?.content) {
+        if (writtenContent(getters, { sheetId, col, row })) {
             count++;
         }
     }
@@ -50,7 +56,7 @@ const summaryRows = () => {
  * paso real, alarga la espera de las cargas lentas.
  */
 const waitLonger = (done) => ({
-    trigger: ".o_action_manager",
+    trigger: "body",
     timeout: 60000,
     run: async () => {
         const end = performance.now() + 55000;
@@ -141,7 +147,7 @@ registry.category("web_tour.tours").add("al_construction_sheet_progress", {
             timeout: 60000,
         },
         {
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 60000,
             run: () => {
                 if (treeRows() !== 0) {
@@ -166,7 +172,7 @@ registry.category("web_tour.tours").add("al_construction_sheet_progress", {
                 const sheetId = getters.getSheetIdByName("ARBOL");
                 let evaluated = 0;
                 for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
-                    const floor = getters.getCell({ sheetId, col: 1, row })?.content;
+                    const floor = writtenContent(getters, { sheetId, col: 1, row });
                     const value = getters.getEvaluatedCell({ sheetId, col: 6, row }).value;
                     if (floor && value === floor) {
                         evaluated++;
@@ -179,7 +185,7 @@ registry.category("web_tour.tours").add("al_construction_sheet_progress", {
         },
         {
             content: "El nombre del módulo sale de la lista de su tipología",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 const model = findModel(odoo.__WOWL_DEBUG__.root.__owl__);
                 const getters = model.getters;
@@ -224,7 +230,7 @@ registry.category("web_tour.tours").add("al_construction_sheet_progress", {
         },
         {
             content: "Una regla que se solapa sigue recortando a la anterior",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 const model = findModel(odoo.__WOWL_DEBUG__.root.__owl__);
                 const getters = model.getters;
@@ -260,7 +266,7 @@ registry.category("web_tour.tours").add("al_construction_sheet_progress", {
         },
         {
             content: "Otra importación sobre la hoja agrupada por piso",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 if (summaryRows() !== 38) {
                     throw new Error(`ARBOL tiene ${summaryRows()} filas de resumen`);
@@ -286,12 +292,14 @@ registry.category("web_tour.tours").add("al_construction_sheet_progress", {
                     throw new Error(`ARBOL tiene ${groups.length} grupos`);
                 }
                 let col = 0;
-                while (getters.getCell({ sheetId, col, row: 0 })?.content !== "Resumen del piso") {
-                    col++;
+                while (writtenContent(getters, { sheetId, col, row: 0 }) !== "Resumen del piso") {
+                    if (++col >= getters.getNumberCols(sheetId)) {
+                        throw new Error("ARBOL sin la columna «Resumen del piso»");
+                    }
                 }
                 for (const group of groups) {
                     const summary = getters.getEvaluatedCell({ sheetId, col, row: group.start - 1 });
-                    const floor = getters.getCell({ sheetId, col: 1, row: group.start })?.content;
+                    const floor = writtenContent(getters, { sheetId, col: 1, row: group.start });
                     const size = group.end - group.start + 1;
                     if (!String(summary.value).startsWith(`${floor} · ${size} ambientes`)) {
                         throw new Error(`Resumen «${summary.value}» sobre ${floor} (${size} filas)`);

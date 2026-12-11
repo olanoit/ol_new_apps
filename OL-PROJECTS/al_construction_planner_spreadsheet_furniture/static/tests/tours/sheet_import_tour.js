@@ -1,5 +1,11 @@
 import { registry } from "@web/core/registry";
 
+/** Odoo 20: la celda con fórmula no trae content; se pide su fórmula. */
+function writtenContent(getters, position) {
+    const cell = getters.getCell(position);
+    return cell?.isFormula ? cell.compiledFormula.toFormulaString(getters) : cell?.content;
+}
+
 function findModel(node) {
     if (node.component?.model?.getters?.getSheetIdByName) {
         return node.component.model;
@@ -37,7 +43,7 @@ function checkFamilyList() {
 const cellContent = (sheet, col, row) => {
     const getters = sheetModel().getters;
     const sheetId = getters.getSheetIdByName(sheet);
-    return getters.getCell({ sheetId, col, row })?.content || "";
+    return writtenContent(getters, { sheetId, col, row }) || "";
 };
 
 /**
@@ -127,7 +133,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_sheet_import"
         },
         {
             content: "M117-03: las pestañas de la plantilla conservan sus fórmulas",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 checkFamilyList();
                 if (cellContent("INICIO", 0, 0) === "OBRA DE OTRA HOJA") {
@@ -194,13 +200,13 @@ registry.category("web_tour.tours").add("al_construction_furniture_sheet_import"
         },
         {
             content: "La hoja volvió a como estaba y conserva sus listas",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => {
                 const getters = sheetModel().getters;
                 const sheetId = getters.getSheetIdByName("ARBOL");
                 for (let row = 1; row < 20; row++) {
                     for (let col = 0; col < 6; col++) {
-                        const content = getters.getCell({ sheetId, col, row })?.content;
+                        const content = writtenContent(getters, { sheetId, col, row });
                         if (content && !content.startsWith("=")) {
                             throw new Error(`ARBOL sigue con datos: ${content}`);
                         }
@@ -240,7 +246,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_control_pendi
         },
         {
             content: "El servidor recibió el resultado de CONTROL",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: async () => {
                 const orm = odoo.__WOWL_DEBUG__.root.env.services.orm;
                 for (let attempt = 0; attempt < 40; attempt++) {

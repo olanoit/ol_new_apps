@@ -55,7 +55,8 @@ class MrpProduction(models.Model):
         su costo, y lo consumido queda en el costo de su mueble."""
         self.ensure_one()
         request_sudo = self.construction_mrp_request_id.sudo()
-        total = sum(consumed_moves.mapped('value')) + sum(
+        # Odoo 20: el consumo vale en negativo; el costo es su valor absoluto.
+        total = abs(sum(consumed_moves.mapped('value'))) + sum(
             wo._cal_cost() for wo in self.workorder_ids)
         units = self.construction_complement_unit_ids.sudo()
         areas = {unit: request_sudo._unit_area(unit) for unit in units}

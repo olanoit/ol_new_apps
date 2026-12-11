@@ -15,6 +15,7 @@ import {
     keyColumns,
     normText,
 } from "@al_construction_planner_spreadsheet/send_to_planner";
+import { cellContent } from "@al_construction_planner_spreadsheet/cell_content";
 
 export const TRACE = "_HUELLA";
 
@@ -88,7 +89,7 @@ export function readTab(model, name, spec, keys) {
             if (columns[key] === undefined) {
                 continue;
             }
-            const content = getters.getCell({ sheetId, col: columns[key], row })?.content ?? "";
+            const content = cellContent(getters, { sheetId, col: columns[key], row }) ?? "";
             values[key] = content;
             filled = filled || content !== "";
         }
@@ -110,9 +111,9 @@ export function readTrace(model) {
         return trace;
     }
     for (let row = 0; row < model.getters.getNumberRows(sheetId); row++) {
-        const id = model.getters.getCell({ sheetId, col: 0, row })?.content;
+        const id = cellContent(model.getters, { sheetId, col: 0, row });
         if (id) {
-            trace[id] = JSON.parse(model.getters.getCell({ sheetId, col: 1, row })?.content || "{}");
+            trace[id] = JSON.parse(cellContent(model.getters, { sheetId, col: 1, row }) || "{}");
         }
     }
     return trace;

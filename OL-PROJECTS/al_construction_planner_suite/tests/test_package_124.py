@@ -150,7 +150,9 @@ class TestPackage124(Package124Common):
         self.assertIn(self.rubro['kitchen'].id, accounts)
         self.assertIn(self.project.account_id.id, accounts)
         self.assertNotIn(self.rubro['closet'].id, accounts)
-        self.assertEqual(set(hinge.construction_allocation_ids.plan_line_id.space_task_id.ids),
+        # Odoo 20 filtra el One2many por los permisos de quien lo lee (el
+        # solicitante no lee el plan): se miran los datos con sudo.
+        self.assertEqual(set(hinge.sudo().construction_allocation_ids.plan_line_id.space_task_id.ids),
                          {self.space_501.id, self.space_502.id})
 
     def test_fetch_two_types_and_no_repeat(self):

@@ -28,9 +28,10 @@ class ConstructionAccrualIncomeBilling(models.Model):
     amount = fields.Monetary(string='Acumulado al corte', readonly=True)
 
     @property
-    def _table_query(self):
+    def _table_sql(self):
+        # Odoo 20: _table_query pasó a _table_sql (consulta entre paréntesis).
         return SQL(
-            """
+            """(
             SELECT i.id * 3 + k.position AS id, i.id AS income_id, i.period_id, i.project_id,
                    i.company_id, p.cutoff_date, k.kind,
                    CASE k.position WHEN 0 THEN i.income_cumulative
@@ -38,5 +39,5 @@ class ConstructionAccrualIncomeBilling(models.Model):
               FROM construction_accrual_income i
               JOIN construction_accrual_period p ON p.id = i.period_id
              CROSS JOIN (VALUES (0, %s), (1, %s), (2, %s)) AS k(position, kind)
-             WHERE i.state != 'excluded'
+             WHERE i.state != 'excluded')
             """, KINDS[0][0], KINDS[1][0], KINDS[2][0])

@@ -84,7 +84,7 @@
                                                 <div class="d-flex align-items-start gap-2">
                                                     <button class="btn btn-link p-0 o_cp_home_star" t-on-click="() => this.toggleFavorite(work)"
                                                             t-att-title="work.is_favorite ? 'Quitar de favoritas' : 'Marcar como favorita'">
-                                                        <i t-att-data-icon="work.is_favorite ? 'star' : 'star'"/>
+                                                        <i class="oi" data-icon="star" t-att-class="work.is_favorite ? 'oi-filled text-warning' : 'text-muted'"/>
                                                     </button>
                                                     <span t-att-class="this.lightClass(work.indicators and work.indicators.light)" class="mt-1"/>
                                                     <div>

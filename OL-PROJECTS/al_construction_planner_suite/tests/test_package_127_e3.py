@@ -145,12 +145,12 @@ class TestPackage127Unmatched(Package126Flow):
         delivery.action_deliver_to_cut()
         self.as_manager.action_cut_start()
         self.as_manager.action_cut_finish()
-        total = sum(cut.move_raw_ids.mapped('value')) + sum(
+        total = abs(sum(cut.move_raw_ids.mapped('value'))) + sum(
             wo._cal_cost() for wo in cut.workorder_ids)
         units = self.request.unit_ids
         self.assertAlmostEqual(sum(units.mapped('cost')), total, 1)
-        board = sum(cut.move_raw_ids.filtered(lambda m: m.product_id == self.board).mapped('value'))
-        edge = sum(cut.move_raw_ids.filtered(lambda m: m.product_id == self.edge).mapped('value'))
+        board = abs(sum(cut.move_raw_ids.filtered(lambda m: m.product_id == self.board).mapped('value')))
+        edge = abs(sum(cut.move_raw_ids.filtered(lambda m: m.product_id == self.edge).mapped('value')))
         # Tablero: 4 m² cortados, 1 m² sin mueble que va 3/7, 3/7 y 1/7 por el
         # plan. Canto: 3 m, 1 m sin mueble; el plan no lo trae: partes iguales.
         self.assertAlmostEqual(self._unit('Closet', 'Dpto 301').cost,

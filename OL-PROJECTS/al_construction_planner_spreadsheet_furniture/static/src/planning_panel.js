@@ -40,6 +40,7 @@ import { CARD_SHEET, originRows, selectedTypology, showCard } from "./planning";
 import { ensureCapacity } from "./sheet_import";
 import { growPlanning } from "./paste_rows";
 import { referenceIndex, resolveProduct } from "./product_pick";
+import { contentOf } from "@al_construction_planner_spreadsheet/cell_content";
 
 const { sidePanelRegistry, cellMenuRegistry, topbarMenuRegistry } = registries;
 const { Section } = components;
@@ -981,8 +982,10 @@ export async function upgradeSheet(env, method = "construction_sheet_upgrade") {
         for (const { id } of Object.values(getters.getCells(sheetId))) {
             const position = getters.getCellPosition(id);
             const cell = getters.getCell(position);
-            if (cell?.content) {
-                cells[`${columnName(position.col)}${position.row + 1}`] = cell.content;
+            // Odoo 20: la celda con fórmula no trae content; va su fórmula.
+            const content = contentOf(getters, cell);
+            if (content) {
+                cells[`${columnName(position.col)}${position.row + 1}`] = content;
             }
         }
         other[name] = { cells };

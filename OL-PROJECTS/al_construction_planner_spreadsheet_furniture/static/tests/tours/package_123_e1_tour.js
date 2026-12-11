@@ -81,7 +81,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e1", {
         },
         { trigger: ".o-sheet-list .o-sheet.active:contains('INICIO')" },
         {
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: async () => {
                 // M123-02, punto 1: ninguna celda de la ruta muestra un error.
                 await waitFor(
@@ -115,7 +115,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e1", {
             timeout: 30000,
         },
         {
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: async () => {
                 // M123-01: fechas dd/mm con día mayor y menor que 12.
                 const start = obraRow("Inicio");
@@ -132,7 +132,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e1", {
             timeout: 30000,
         },
         {
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: async () => {
                 // M123-02, punto 3: validar y después cambiar la hoja.
                 write("ERRORES", 0, 0, "Validada el 07/12/2026 10:00 · 0 errores · 0 avisos");

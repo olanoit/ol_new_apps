@@ -6,6 +6,8 @@ from odoo import Command
 from odoo.exceptions import UserError
 from odoo.tests import HttpCase, TransactionCase, tagged
 
+from odoo.addons.al_construction_planner_spreadsheet_furniture.models.sale_sheet import SALE_ROWS
+
 from .test_package_117_e3b import SaleSheetCommon, _summary
 
 
@@ -223,14 +225,17 @@ class TestPackage117Bring(BringCommon, TransactionCase):
 
     def test_add_rows_keeps_the_data(self):
         document = self.order._construction_sale_sheet().sudo(False)
-        self.assertEqual(document.construction_sheet_rows, 300)
+        # La hoja nace con las filas de la compañía (paquete 13, CR-108) y
+        # cada ampliación suma SALE_ROWS.
+        start = self.env.company._construction_sheet_default_rows()
+        self.assertEqual(document.construction_sheet_rows, start)
         document.construction_sale_add_rows({'master': {}, 'other': {
             'METRADO': {'cells': {'A2': 'C01', 'E2': '=1.27+1.27'}}}})
-        self.assertEqual(document.construction_sheet_rows, 600)
+        self.assertEqual(document.construction_sheet_rows, start + SALE_ROWS)
         data = json.loads(document.with_context(bin_size=False).spreadsheet_data)
         cells = next(sheet for sheet in data['sheets'] if sheet['name'] == 'METRADO')['cells']
         self.assertEqual(cells['E2'], '=1.27+1.27')
-        self.assertIn('N601', cells)
+        self.assertIn('N%s' % (start + SALE_ROWS + 1), cells)
 
 
 @tagged('post_install', '-at_install')

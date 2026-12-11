@@ -243,13 +243,13 @@ class TestCrevalPackage5(TestBudgetBook):
         plantilla vigente» rehace la hoja «Presupuesto y plan» como hoja de
         venta, con lo escrito en ella; la Especialidad escrita en cada fila
         pasa a filas de título."""
-        import base64
         import json
         from io import BytesIO
 
         from openpyxl import load_workbook
 
-        book = load_workbook(BytesIO(base64.b64decode(self._book())))
+        # Odoo 20: _book() ya da los bytes del archivo (BinaryBytes).
+        book = load_workbook(BytesIO(self._book().content))
         sheets = {name: [['' if value is None else value for value in row]
                          for row in book[name].iter_rows(values_only=True)]
                   for name in book.sheetnames}

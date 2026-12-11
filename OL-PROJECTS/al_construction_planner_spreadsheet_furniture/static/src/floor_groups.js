@@ -13,6 +13,7 @@ import {
     normText,
     resumeEvaluation,
 } from "@al_construction_planner_spreadsheet/send_to_planner";
+import { contentOf } from "@al_construction_planner_spreadsheet/cell_content";
 
 export const TREE_SHEET = "ARBOL";
 export const SUMMARY_HEADER = "Resumen del piso";
@@ -128,7 +129,8 @@ export function clearFloorGroups(model) {
     const remove = [];
     for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
         const cell = getters.getCell({ sheetId, col, row });
-        if (!cell || !cell.content) {
+        // Odoo 20: la celda con fórmula no trae content.
+        if (!contentOf(getters, cell)) {
             continue;
         }
         if (calcCol >= 0 && getters.getCell({ sheetId, col: calcCol, row })?.isFormula) {

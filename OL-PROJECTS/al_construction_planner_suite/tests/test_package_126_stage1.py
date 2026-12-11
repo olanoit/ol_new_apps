@@ -41,7 +41,10 @@ class TestPackage126Stage1(TestStageChainV110):
                                         (cls.hinge, cls.wh_asm, 500)):
             cls.env['stock.quant']._update_available_quantity(
                 product, warehouse.lot_stock_id, qty)
-        cls.contract_partner = cls.env['res.partner'].create({'name': 'Contrata A (test)'})
+        # Odoo 20: es empresa (is_company) quien tiene RUC; la contrata lo tiene.
+        cls.contract_partner = cls.env['res.partner'].create({
+            'name': 'Contrata A (test)', 'vat': '20600000005',
+            'country_id': cls.env.ref('base.pe').id})
 
     def setUp(self):
         super().setUp()
@@ -374,7 +377,7 @@ class TestPackage126Stage1(TestStageChainV110):
         values = {m.product_id: m.quantity * m.price_unit for m in cut.move_finished_ids}
         plan_kitchens = sum(weights[s] for s in kitchens.construction_space_task_ids)
         self.assertAlmostEqual(values[package], plan_kitchens, 2)
-        consumed = sum(cut.move_raw_ids.mapped('value'))
+        consumed = abs(sum(cut.move_raw_ids.mapped('value')))
         self.assertAlmostEqual(
             self.request.cut_cost_difference, consumed - sum(weights.values()), 2)
         self.assertEqual(self.request._step(), 3)

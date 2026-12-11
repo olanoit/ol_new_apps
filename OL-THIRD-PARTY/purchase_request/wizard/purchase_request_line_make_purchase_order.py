@@ -167,7 +167,9 @@ class PurchaseRequestLineMakePurchaseOrder(models.TransientModel):
             # Odoo 20 ya no pone el nombre del producto en la descripción:
             # se fija aquí para que las líneas se sigan agrupando por ella.
             "name": self._get_purchase_line_name(po, item),
-            "price_unit": 0.0,
+            # Odoo 20: sin price_unit, el cálculo nativo pone el precio del
+            # proveedor al crear; un 0.0 explícito se quedaba si luego la
+            # cantidad no cambiaba.
             "product_qty": qty,
             "analytic_distribution": item.line_id.analytic_distribution,
             "purchase_request_lines": [(4, item.line_id.id)],

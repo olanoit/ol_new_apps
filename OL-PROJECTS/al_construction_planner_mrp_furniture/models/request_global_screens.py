@@ -573,9 +573,10 @@ class ConstructionManufacturingRequest(models.Model):
                 'partner_id': partner.id, 'name': partner.name or '', 'space_ids': spaces.ids,
                 'spaces': ' · '.join('%s %s' % (name, ', '.join(filter(None, where)))
                                      for name, where in sorted(labels.items()))})
-        # Las contratas de las obras de la compañía, para elegir.
+        # Las contratas de las obras de la compañía, para elegir (Odoo 20: la
+        # obra puede no tener compañía; sus líneas también cuentan).
         partners = self.env['construction.resource.plan.line'].sudo().search([
-            ('company_id', '=', self.company_id.id), ('resource_type', '=', 'contract'),
+            ('company_id', 'in', [self.company_id.id, False]), ('resource_type', '=', 'contract'),
             ('partner_id', '!=', False)]).partner_id if 'company_id' in self.env[
                 'construction.resource.plan.line']._fields else self.env['res.partner']
         if not partners:

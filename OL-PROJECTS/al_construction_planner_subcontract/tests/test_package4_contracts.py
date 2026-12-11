@@ -64,14 +64,20 @@ class TestPackage4Contracts(ContractTermsCommon):
         action = self._browser_wizard(order, wall_po).action_confirm()
         intervention = self.env['construction.contract.intervention'].browse(action['res_id'])
         # En la prueba todo ocurre en la misma transacción: la confirmación
-        # se mueve un minuto atrás.
+        # se mueve un minuto atrás (Odoo 20: antes se guarda lo pendiente de
+        # la confirmación, que vuelve a validar el avance anterior).
+        self.env.flush_all()
         self.env.cr.execute(SQL(
             "UPDATE construction_contract_intervention "
             "SET create_date = create_date - interval '1 minute' WHERE id = %s",
             intervention.id))
         intervention.invalidate_recordset(['create_date'])
+        # El avance que la contrata reporta después (con su nombre: la línea
+        # del plan ya no la tiene) no se registra.
         with self.assertRaisesRegex(ValidationError, intervention.name):
-            self._report(self.partida, self.act_wall, 5.0, date(2026, 11, 25))
+            self.env['construction.task.progress'].create({
+                'task_id': self.partida.id, 'activity_id': self.act_wall.id,
+                'date': date(2026, 11, 25), 'qty': 5.0, 'partner_id': self.contractor.id})
 
     def test_cr33_cancelled_order_frees_the_plan_line(self):
         _wizard, order = self._assign()

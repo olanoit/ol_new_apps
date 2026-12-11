@@ -748,7 +748,9 @@ class ConstructionPartidaAlias(models.Model):
     company_id = fields.Many2one(related='partida_id.company_id', store=True, index=True)
     name = fields.Char(string='Alias', required=True)
     partner_id = fields.Many2one(
-        'res.partner', string='Cliente', domain="[('is_company', '=', True)]",
+        # Odoo 20: is_company se deduce del RUC; el cliente es la entidad
+        # comercial (sin empresa madre), tenga o no RUC.
+        'res.partner', string='Cliente', domain="[('parent_id', '=', False)]",
         help='Vacío: todos los clientes.')
     customer_code = fields.Char(string='Código del cliente')
     origin = fields.Selection(ALIAS_ORIGINS, string='Origen', required=True, default='manual')

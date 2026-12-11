@@ -20,6 +20,11 @@ class RequestDialog extends Component {
         useHotkey("enter", () => this.confirm(), { bypassEditableProtection: false });
         onWillStart(async () => {
             const data = await this.orm.call(REQUEST, this.dataMethod, [this.props.requestId]);
+            // Owl 3: una clave que no existe al leerla no avisa cuando se
+            // escribe; la contrata elegida nace vacía.
+            for (const group of data.groups || []) {
+                group.chosen ??= "";
+            }
             this.state.data = data;
             this.state.date = data.date;
         });

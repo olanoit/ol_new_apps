@@ -131,7 +131,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_panel", {
         { trigger: ".o_notification:contains('Importado de panel.xlsx')" },
         {
             content: "ARBOL agrupado por piso, con su fila de resumen",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 30000,
             run: async () => {
                 await waitFor(() => {
@@ -158,7 +158,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_panel", {
         { trigger: ".o_notification:contains('8 ambientes nuevos')", timeout: 30000 },
         {
             content: "Pisos 3 y 4 con sus dptos 301 y 401, y agrupados",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 30000,
             run: async () => {
                 await waitFor(() => {
@@ -177,7 +177,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_panel", {
         { trigger: ".o_notification:contains('6 ambientes numerados')", timeout: 30000 },
         {
             content: "Elegir la fila del «Closet 2» del piso 2",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: async () => {
                 const model = sheetModel();
                 const id = sheetId("ARBOL");
@@ -199,7 +199,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_panel", {
         { trigger: ".o_notification:contains('Tipología CL01 en 1 ambientes')", timeout: 30000 },
         {
             content: "TIPOLOGIAS: la fila de C01",
-            trigger: ".o_action_manager",
+            trigger: "body",
             run: () => select("TIPOLOGIAS", 0, 1),
         },
         { trigger: ".o-al-planning:contains('Crear variante de C01')" },
@@ -207,7 +207,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_panel", {
         { trigger: ".o_notification:contains('Variante C01A creada')", timeout: 30000 },
         {
             content: "La variante está en TIPOLOGIAS, MODULOS y BOM",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 30000,
             run: async () => {
                 await waitFor(() => {
@@ -238,7 +238,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_panel", {
         },
         {
             content: "BOM ya calcula el código nuevo",
-            trigger: ".o_action_manager",
+            trigger: "body",
             timeout: 30000,
             run: async () => {
                 await waitFor(() => {

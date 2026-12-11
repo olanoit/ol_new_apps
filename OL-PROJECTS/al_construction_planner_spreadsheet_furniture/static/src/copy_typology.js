@@ -11,6 +11,7 @@ import { registries } from "@odoo/o-spreadsheet";
 import { Dialog } from "@web/core/dialog/dialog";
 import { _t } from "@web/core/l10n/translation";
 import { dispatchBatch } from "@al_construction_planner_spreadsheet/send_to_planner";
+import { cellContent } from "@al_construction_planner_spreadsheet/cell_content";
 
 const { topbarMenuRegistry } = registries;
 
@@ -39,7 +40,7 @@ function rowsByTypology(getters, sheetId, col) {
     let last = 0;
     const rows = getters.getNumberRows(sheetId);
     for (let row = 1; row < rows; row++) {
-        const value = getters.getCell({ sheetId, col, row })?.content ?? "";
+        const value = cellContent(getters, { sheetId, col, row }) ?? "";
         if (value === "") {
             continue;
         }
@@ -56,7 +57,7 @@ function typologyCodes(getters) {
     }
     const codes = [];
     for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
-        const code = getters.getCell({ sheetId, col: 0, row })?.content ?? "";
+        const code = cellContent(getters, { sheetId, col: 0, row }) ?? "";
         if (code !== "" && !codes.includes(code)) {
             codes.push(code);
         }

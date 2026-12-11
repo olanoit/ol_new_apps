@@ -8,6 +8,8 @@ Aplicar un perfil desde la interfaz avisa qué menús y funciones cambian."""
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase, new_test_user
 
+from odoo.addons.al_construction_planner.models.construction_level_labels import LEVEL_NUMBER
+
 REF = 'al_construction_planner.'
 MEASUREMENT_MENUS = ('menu_planner_measurements', 'menu_planner_measurement_lines',
                      'menu_planner_measurement_generate')
@@ -69,14 +71,16 @@ class TestVerticalTerms(TransactionCase):
         fields = self.env['construction.resource.plan.line'].fields_get(
             ['space_task_id', 'module_task_id', 'level_1_id', 'level_3_id'], ['string'])
         # Los nombres son los de la plantilla del perfil (datos del módulo).
+        # CR-37: la marca «(N3)» de los nombres numerados no se muestra.
         lines = self.construction.level_template_id.line_ids.sorted(lambda l: (l.sequence, l.id))
-        space = lines.filtered(lambda l: l.role == 'space').name
+        shown = lambda line: LEVEL_NUMBER.sub('', line.name or '')  # noqa: E731
+        space = shown(lines.filtered(lambda l: l.role == 'space'))
         self.assertEqual(fields['space_task_id']['string'], space)
         module = lines.filtered(lambda l: l.role == 'module')
         if module:
-            self.assertEqual(fields['module_task_id']['string'], module.name)
-        self.assertEqual(fields['level_1_id']['string'], lines[0].name)
-        self.assertEqual(fields['level_3_id']['string'], lines[2].name)
+            self.assertEqual(fields['module_task_id']['string'], shown(module))
+        self.assertEqual(fields['level_1_id']['string'], shown(lines[0]))
+        self.assertEqual(fields['level_3_id']['string'], shown(lines[2]))
         task_fields = self.env['project.task'].fields_get(['construction_space_task_id'], ['string'])
         self.assertEqual(task_fields['construction_space_task_id']['string'], space)
         site = self.env['project.project'].create({'name': 'Obra por partidas (test)',

@@ -104,8 +104,9 @@ class TestServerGuards(ConstructionRequestCommon):
         self._set_stock(self.cement, self.loc_cement, 100)
         request.with_user(self.logistics).action_process()
         # (el requerimiento es del solicitante: la transferencia se toma con el
-        # entorno del test)
-        picking = self.env['stock.picking'].browse(request.picking_ids.ids)
+        # entorno del test; Odoo 20 filtra picking_ids por los permisos del
+        # solicitante, que no lee transferencias)
+        picking = self.env['stock.picking'].browse(request.sudo().picking_ids.ids)
         picking.move_ids.quantity = 60
         picking.move_ids.picked = True
         picking.with_user(self.logistics).with_context(

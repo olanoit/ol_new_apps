@@ -15,6 +15,9 @@ registry.category("web_tour.tours").add("al_construction_planner_account_home", 
         { trigger: ".o_accrual_open_period", content: "Abrir el cierre", run: "click" },
         { trigger: ".o_form_view .o_statusbar_status", content: "Ficha del periodo" },
         { trigger: '.o_notebook button.nav-link:contains("Estado por obra")', content: "Estado por obra", run: "click" },
+        // Odoo 20: dos cambios de pestaña antes de un render dejan el panel
+        // sin «show» (invisible); se espera a ver la primera.
+        { trigger: ".o_notebook .tab-pane.show .o_accrual_site_status", content: "Estado por obra visible" },
         { trigger: '.o_notebook button.nav-link:contains("Pasos del cierre")', content: "Pasos del cierre", run: "click" },
         { trigger: ".o_notebook .o_data_row", content: "Ocho pasos" },
         // Paquete 10, CR-95, c: cada paso dice lo que hace su botón.
