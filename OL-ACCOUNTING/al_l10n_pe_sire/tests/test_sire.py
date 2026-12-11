@@ -272,6 +272,14 @@ class TestSire(TransactionCase):
         self.assertEqual(len(line.car_sunat), 27)
         self.assertTrue(line.car_sunat.startswith(RUC_TEST))
 
+    def test_rvie_native_numbering(self):
+        """Numeración nativa («F FSI-…»): la serie es FFSI, la del XML."""
+        invoice = self._make_invoice('out_invoice', document_number='F FSI-00000007')
+        self.assertEqual(invoice.l10n_latam_document_number, 'FSI-00000007')
+        self.rvie.action_load_system()
+        line = self.rvie.system_line_ids.filtered(lambda l: l.move_id == invoice)
+        self.assertEqual((line.serie_cp, line.nro_cp), ('FFSI', '7'))
+
     def test_rce_system_lines(self):
         bill = self._make_invoice('in_invoice', document_number='F002-34')
         bill.l10n_pe_sire_goods_class = '1'

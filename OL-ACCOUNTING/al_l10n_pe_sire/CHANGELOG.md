@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_sire.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.1 — 11/12/2026
+
+- Las ventas llevan al registro la serie y el número con que se emitió el CPE: con la numeración nativa de Odoo (por ejemplo «B BQB-00000003») la serie es BBQB y antes se tomaba «BQB», que el control al publicar marcaba como errónea.
+
 ## 20261208.2 — 08/12/2026
 
 - Liquidación de compra (04) en el RCE: el IGV y la renta retenidos al vendedor ya no se informan como «otros tributos»; la validación previa no la marca como descuadrada.

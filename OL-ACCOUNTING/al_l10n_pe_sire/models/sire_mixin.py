@@ -1,6 +1,7 @@
 import base64
 import io
 import logging
+import re
 import zipfile
 from datetime import datetime, timedelta
 
@@ -451,6 +452,17 @@ class L10nPeSireMixin(models.AbstractModel):
     # ------------------------------------------------------------------
 
     def _sire_serie_folio(self, move):
+        """Serie y número como los conoce SUNAT.
+
+        En las ventas, los del XML del CPE (``_l10n_pe_edi_get_serie_folio``,
+        el mismo criterio que el PLE 14.1 nativo): con la numeración nativa
+        el nombre «B BQB-00000003» se emite con la serie BBQB y el número del
+        documento solo trae «BQB». En las compras, la serie es la del
+        documento del proveedor.
+        """
+        if move.is_sale_document(include_receipts=True) and re.search(r'\d', move.name or ''):
+            found = move._l10n_pe_edi_get_serie_folio()
+            return found['serie'] or '', (found['folio'] or '').lstrip('0')
         number = move.l10n_latam_document_number or move.name or ''
         parts = number.split('-')
         serie = parts[0] if parts else ''
