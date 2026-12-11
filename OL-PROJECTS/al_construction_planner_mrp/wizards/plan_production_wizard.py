@@ -34,6 +34,11 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         'construction.plan.production.wizard.line', 'wizard_id', string='Vista previa',
         compute='_compute_line_ids', store=True, readonly=False)
     note = fields.Text(string='Avisos', compute='_compute_line_ids', store=True)
+    # Paquete 1.28, M128-11: las órdenes que ya tienen los ambientes elegidos.
+    busy_production_ids = fields.Many2many(
+        'mrp.production', string='Órdenes con los ambientes', compute='_compute_line_ids',
+        store=True)
+    nothing_new = fields.Boolean(compute='_compute_line_ids', store=True)
 
     def _get_spaces(self):
         """Ambientes de la selección (los de los módulos marcados, también)."""
@@ -50,21 +55,30 @@ class ConstructionPlanProductionWizard(models.TransientModel):
     def _compute_line_ids(self):
         for wizard in self:
             commands = [Command.clear()]
-            notes = []
+            notes, values, busy = [], [], self.env['mrp.production']
             if wizard.plan_id:
                 values, notes = wizard._prepare_lines()
                 commands += [Command.create(vals) for vals in values]
+                busy = wizard._busy_productions()
             wizard.line_ids = commands
+            wizard.busy_production_ids = busy
+            wizard.nothing_new = bool(wizard.plan_id and not values and busy)
             wizard.note = '\n'.join(notes) or False
+
+    def _busy_productions(self, spaces=None):
+        """Órdenes no anuladas de la obra con alguno de los ambientes."""
+        spaces = self._get_spaces() if spaces is None else spaces
+        return self.env['mrp.production'].search([
+            ('construction_plan_id.project_id', '=', self.plan_id.project_id.id),
+            ('state', '!=', 'cancel'),
+            ('construction_space_task_ids', 'in', spaces.ids),
+        ])
 
     def _prepare_lines(self):
         self.ensure_one()
         spaces = self._get_spaces()
-        busy = self.env['mrp.production'].search([
-            ('construction_plan_id.project_id', '=', self.plan_id.project_id.id),
-            ('state', '!=', 'cancel'),
-            ('construction_space_task_ids', 'in', spaces.ids),
-        ]).construction_space_task_ids
+        productions = self._busy_productions(spaces)
+        busy = productions.construction_space_task_ids
         # Metrado con diferencia sin aprobar (v1.6, M16-04): la OF del
         # ambiente espera la aprobación de la jefatura.
         pending = self.env['construction.measurement']._construction_blocked_spaces(spaces - busy)
@@ -82,8 +96,17 @@ class ConstructionPlanProductionWizard(models.TransientModel):
             group[1] += qty
         notes = []
         if spaces & busy:
-            notes.append(self.env._('Ya en una OF: %s.', ', '.join(
-                self._space_label(space) for space in (spaces & busy))))
+            # Paquete 1.28, M128-11: cada ambiente con su orden.
+            labels = ', '.join('%s (%s)' % (self._space_label(space), ', '.join(
+                productions.filtered(lambda p: space in p.construction_space_task_ids)
+                .mapped('name'))) for space in (spaces & busy))
+            if not spaces - busy:
+                notes.append(self.env._(
+                    'Los %(count)s ambientes elegidos ya están en una orden de fabricación. No '
+                    'hay nada nuevo que pedir.', count=len(spaces)) if len(spaces) > 1 else
+                    self.env._('El ambiente elegido ya está en una orden de fabricación. No hay '
+                               'nada nuevo que pedir.'))
+            notes.append(self.env._('Ya en una OF: %s.', labels))
         if pending:
             notes.append(self.env._('Metrado con diferencia por aprobar: %s.', ', '.join(
                 self._space_label(space) for space in pending)))
@@ -103,10 +126,19 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         return values, notes
 
     def _space_label(self, space):
-        """«Departamento / ambiente» en los avisos (paquete 1.7 parte 2,
-        M17-25): «Cocina» sola no dice de qué departamento es."""
-        apartment = space.construction_apartment_task_id
-        return ' / '.join(filter(None, [apartment.name, space.name]))
+        """«401 · Cocina · COCINA07» en los avisos y en la selección
+        (paquete 1.7 parte 2, M17-25; paquete 1.28, M128-11): «Cocina» sola no
+        dice de qué departamento es."""
+        return space._construction_space_label()
+
+    def action_view_busy_orders(self):
+        """«Ver órdenes» (M128-11)."""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window', 'name': self.env._('Órdenes de fabricación'),
+            'res_model': 'mrp.production', 'view_mode': 'list,form',
+            'domain': [('id', 'in', self.busy_production_ids.ids)],
+        }
 
     def _production_source(self, space):
         """(producto, BOM, cantidad, tipología) que fabrica el nivel: la línea de

@@ -335,6 +335,9 @@ class ProjectProject(models.Model):
         for stage in self.env['construction.space.stage'].search([('project_id', '=', self.id)]):
             stages[(stage.space_task_id.id, stage.stage)] = (stage.date_start, stage.date_end)
         result = {}
+        # Paquete 1.28, M128-13: los días de un mismo tramo se calculan una
+        # vez (muchas líneas comparten la etapa de su ambiente).
+        spans = {}
         for sale_line, plan_lines in lines_by_partida.items():
             amounts = defaultdict(float)
             for line in plan_lines:
@@ -343,9 +346,11 @@ class ProjectProject(models.Model):
                 if not start:
                     continue
                 end = max(end or start, start)
-                days = [start + timedelta(days=n) for n in range((end - start).days + 1)]
-                working = [d for d in days if company._construction_is_working_day(d, cache)]
-                days = working or days
+                if (start, end) not in spans:
+                    days = [start + timedelta(days=n) for n in range((end - start).days + 1)]
+                    working = [d for d in days if company._construction_is_working_day(d, cache)]
+                    spans[start, end] = working or days
+                days = spans[start, end]
                 share = line.amount_planned / len(days)
                 for day in days:
                     amounts[day] += share

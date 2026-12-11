@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.4 — 11/12/2026
+
+- Paquete 1.28, M128-10: «Plan» se lee «Plan» en la grilla y el pie (traducción propia del módulo).
+- M128-11: en el árbol de recursos, los ambientes que ya están en una orden de fabricación llevan «En OF» y el resumen de la selección dice cuántos.
+- M128-12: «Atrasado N días» junto a la fecha de necesidad; el tipo con un solo ambiente no se repite en el árbol; línea «Solo lectura» para quien no es jefe de planta; Manufactura abre el tablero del 1.27 a quien no es jefe de planta; el formulario muestra el estado del análisis.
+
 ## 20261211.3 — 11/12/2026
 
 - Paquete 1.28, M128-04: «Cargar despiece» y «Registrar a mano» como dos botones con texto; durante el registro, «Terminar registro» va en el pie y los totales se recalculan con cada cantidad.

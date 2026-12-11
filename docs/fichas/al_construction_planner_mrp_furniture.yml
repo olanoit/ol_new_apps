@@ -30,6 +30,12 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261211.4'
+  fecha: 11/12/2026
+  cambios:
+    - "Paquete 1.28, M128-10: «Plan» se lee «Plan» en la grilla y el pie (traducción propia del módulo)."
+    - "M128-11: en el árbol de recursos, los ambientes que ya están en una orden de fabricación llevan «En OF» y el resumen de la selección dice cuántos."
+    - "M128-12: «Atrasado N días» junto a la fecha de necesidad; el tipo con un solo ambiente no se repite en el árbol; línea «Solo lectura» para quien no es jefe de planta; Manufactura abre el tablero del 1.27 a quien no es jefe de planta; el formulario muestra el estado del análisis."
 - version: '20261211.3'
   fecha: 11/12/2026
   cambios:

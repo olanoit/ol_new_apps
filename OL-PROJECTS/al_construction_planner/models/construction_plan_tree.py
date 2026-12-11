@@ -186,11 +186,15 @@ class ConstructionResourcePlan(models.Model):
                 groupby, ['amount:sum']):
             group = key(row[0]) if group_field else False
             executed[group] = executed.get(group, 0.0) + (row[-1] or 0.0)
-        for line in Line.search(domain + [('resource_type', '=', 'labor')]):
-            if line._is_hour_based():
-                group = line[group_field].id if group_field else False
-                executed[group] = executed.get(group, 0.0) + \
-                    line.qty_executed * line.price_unit_planned
+        # Paquete 1.28, M128-13: la unidad se mira una vez por unidad y no
+        # por línea (con 56 obras, miles de líneas de personal propio).
+        labor = Line.search(domain + [('resource_type', '=', 'labor')])
+        sample = {line.product_uom_id: line for line in labor}
+        hourly = {uom: line._is_hour_based() for uom, line in sample.items()}
+        for line in labor.filtered(lambda l: hourly.get(l.product_uom_id)):
+            group = line[group_field].id if group_field else False
+            executed[group] = executed.get(group, 0.0) + \
+                line.qty_executed * line.price_unit_planned
         return {group: (executed.get(group, 0.0), planned.get(group, 0.0))
                 for group in set(planned) | set(executed)}
 
@@ -401,6 +405,7 @@ class ConstructionResourcePlan(models.Model):
                                children._construction_driver_progress().items()
                                if ratio is not None}
         unit_labels = dict(UNIT_STATES)
+        marks = self._tree_node_marks(children)
         nodes = []
         for task in children:
             node = self._tree_amounts(groups.get(task.id, []))
@@ -414,9 +419,21 @@ class ConstructionResourcePlan(models.Model):
                 'unit_state': task.construction_unit_state or False,
                 'unit_state_label': unit_labels.get(task.construction_unit_state, ''),
                 'has_children': bool(has_children.get(task.id)),
+                'marks': marks.get(task.id, []),
             })
             nodes.append(node)
         return nodes
+
+    def _tree_node_marks(self, tasks):
+        """Gancho (paquete 1.28, M128-11): ``{task_id: [rótulo, …]}`` con
+        las marcas que un puente o una vertical agregan al nodo (p. ej. «En
+        OF»). Aquí, ninguna."""
+        return {}
+
+    def _selection_marks_text(self, spaces):
+        """Gancho (M128-11): lo que se agrega al resumen de la selección
+        (p. ej. «3 ya en OF»). Aquí, nada."""
+        return ''
 
     def _tree_group_nodes(self, groups, filters):
         """Agrupadores (torre, etapa): suman los nodos de los pisos que tienen
@@ -509,6 +526,7 @@ class ConstructionResourcePlan(models.Model):
             'modules': len(spaces) if no_modules else Task.search_count(module_domain),
             'spaces': len(spaces),
             'ml': round(ml, 2),
+            'marks_text': self._selection_marks_text(spaces),
         })
 
         if (filters or {}).get('space_types'):

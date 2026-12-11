@@ -64,11 +64,14 @@ class TestPackage127Tree(TestStageChainV110):
         self.assertEqual([n['name'] for n in children], ['Closet', 'Closet 2'])
         self.assertTrue(children[0]['sub'].startswith('modelo CL01B · '))
         self.assertEqual(children[0]['level'], closets['level'] + 1)
-        # Un solo ambiente del tipo: singular.
-        kitchen = next(n for n in tree if n.get('virtual') and n['parent'] == apartment['key']
+        # Un solo ambiente del tipo: sin nivel de tipo (paquete 1.28, M128-12).
+        self.assertFalse([n for n in tree if n.get('virtual') and n['parent'] == apartment['key']
+                          and n['kind'] == 'kitchen'])
+        kitchen = next(n for n in tree if n['parent'] == apartment['key']
                        and n['kind'] == 'kitchen')
-        self.assertEqual(kitchen['name'], 'Cocina')
-        self.assertEqual(kitchen['sub'], '1 modelo')
+        self.assertTrue(kitchen['space'])
+        self.assertEqual(kitchen['level'], apartment['level'] + 1)
+        self.assertTrue(kitchen['sub'].startswith('modelo '))
         # Cada nodo va seguido de sus hijos.
         index = tree.index(closets)
         self.assertEqual(tree[index + 1:index + 3], children)

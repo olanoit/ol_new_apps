@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.1 — 11/12/2026
+
+- Paquete 1.28, M128-11: el árbol de recursos admite marcas por nodo y un texto en el resumen de la selección que aportan los puentes (ganchos `_tree_node_marks` y `_selection_marks_text`).
+- M128-13: el Inicio carga la cartera primero y trae los pendientes y las franjas en llamadas aparte («Cargando pendientes…»); saldo y avance solo se calculan para la tabla de planes; el avance decide «por horas» una vez por unidad. Mismas cifras.
+
 ## 20261207.5 — 07/12/2026
 
 - Paquete 1.27, M127-06: el Inicio muestra las franjas que aportan los puentes debajo de cada obra (gancho `_work_bands`).

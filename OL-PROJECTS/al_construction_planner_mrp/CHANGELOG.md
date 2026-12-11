@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.1 — 11/12/2026
+
+- Paquete 1.28, M128-11: el asistente «Requerimiento de fabricación» nombra los ambientes con su departamento («401 · Cocina · COCINA07»); si todos ya están en una orden, lo dice con cada orden, ofrece «Ver órdenes» y deja el botón deshabilitado.
+- M128-12: la nota de «Revisar y confirmar fecha» muestra la fecha como «sáb 14/08» y avisa «(vencida)».
+
 ## 20261207.30 — 07/12/2026
 
 - M127-08: la orden de corte global, el despiece, las piezas y el costo por mueble del paquete 1.26 pasan al módulo nuevo «Fabricación en bloque (mobiliario)»; el requerimiento de fabricación del 1.25 se queda aquí. Al actualizar, una migración traslada sus identificadores sin mover datos e instala el módulo nuevo donde está la vertical de mobiliario.

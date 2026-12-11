@@ -43,6 +43,14 @@
                 <button name="action_open_assembly" type="object" string="Armado" invisible="not global_cut_id" groups="al_construction_planner_mrp_furniture.group_plant_manager,al_construction_planner_mrp_furniture.group_assembly_supervisor"/>
                 <button name="action_open_finished" type="object" string="Terminados" invisible="not global_cut_id" groups="stock.group_stock_user"/>
             </xpath>
+            <!-- Paquete 1.28, M128-12: el estado del análisis junto al número. -->
+            <xpath expr="//div[hasclass('oe_title')]/h1" position="inside">
+                <field name="analysis_state" widget="badge" class="ms-2 fs-6 align-middle o_cr_analysis_tag"
+                       invisible="not analysis_state"
+                       decoration-muted="analysis_state == 'analysis'"
+                       decoration-danger="analysis_state == 'pending'"
+                       decoration-success="analysis_state == 'approved'"/>
+            </xpath>
             <field name="picking_type_id" position="after">
                 <field name="is_global" invisible="1"/>
                 <field name="global_cut_id" invisible="not global_cut_id"/>

@@ -8,6 +8,7 @@ etapas siguientes como en el Gantt."""
 from datetime import datetime, time
 
 from odoo import SUPERUSER_ID, fields, models
+from odoo.tools.misc import format_date
 
 DATE_REVIEW_ACTIVITY = 'al_construction_planner_mrp.mail_activity_production_date_review'
 
@@ -76,9 +77,17 @@ class MrpProduction(models.Model):
         self.ensure_one()
         stages = self._construction_production_stages()
         proposed = max(stages.mapped('date_end')) if stages else False
-        return self.env._('Fecha del cronograma: %s.', proposed) if proposed else \
+        return self.env._('Fecha del cronograma: %s.', self._construction_review_day(proposed)) \
+            if proposed else \
             self.env._('Los ambientes de la orden no tienen etapa de producción en el '
                        'cronograma.')
+
+    def _construction_review_day(self, day):
+        """Paquete 1.28, M128-12: «sáb 14/08» y, si ya pasó, «(vencida)»."""
+        text = format_date(self.env, day, date_format='EEE dd/MM').replace('.', '')
+        if day < fields.Date.context_today(self):
+            text = self.env._('%s (vencida)', text)
+        return text
 
     def _construction_schedule_date_review(self):
         """Actividad «Revisar y confirmar fecha» al jefe de producción, por

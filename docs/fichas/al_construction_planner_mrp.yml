@@ -27,6 +27,11 @@ configuracion:
 requisitos_nota: Requiere Fabricación (`project_mrp`). Licencia LGPL-3 porque el planificador
   depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261211.1'
+  fecha: 11/12/2026
+  cambios:
+    - "Paquete 1.28, M128-11: el asistente «Requerimiento de fabricación» nombra los ambientes con su departamento («401 · Cocina · COCINA07»); si todos ya están en una orden, lo dice con cada orden, ofrece «Ver órdenes» y deja el botón deshabilitado."
+    - "M128-12: la nota de «Revisar y confirmar fecha» muestra la fecha como «sáb 14/08» y avisa «(vencida)»."
 - version: '20261207.30'
   fecha: 07/12/2026
   cambios:

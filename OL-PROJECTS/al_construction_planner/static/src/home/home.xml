@@ -244,7 +244,10 @@
                                         </div>
                                     </div>
                                 </t>
-                                <div t-if="state.data and !pending.length" class="list-group-item text-muted small">
+                                <div t-if="state.pendingLoading" class="list-group-item text-muted small o_cp_home_pending_loading">
+                                    <i class="fa fa-circle-o-notch fa-spin me-1" role="img" aria-label="Cargando"/>Cargando pendientes…
+                                </div>
+                                <div t-elif="state.data and !pending.length" class="list-group-item text-muted small">
                                     Sus grupos no atienden pendientes del planificador.
                                 </div>
                             </div>

@@ -16,3 +16,4 @@ from . import manufacturing_texts
 from . import plan_header
 from . import manufacturing_request
 from . import mrp_production_request
+from . import project_task

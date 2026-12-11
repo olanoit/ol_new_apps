@@ -34,8 +34,9 @@ class TestPackage111V3Production(PlannerCommon):
     # M17-25: el aviso dice el departamento, no solo «Cocina».
     def test_space_label_with_apartment(self):
         Wizard = self.env['construction.plan.production.wizard']
-        self.assertEqual(Wizard._space_label(self.space_501), 'Dpto 501 / Cocina')
-        self.assertEqual(Wizard._space_label(self.space_502), 'Dpto 502 / Cocina')
+        # Paquete 1.28, M128-11: «departamento · ambiente · tipología».
+        self.assertTrue(Wizard._space_label(self.space_501).startswith('Dpto 501 · Cocina'))
+        self.assertTrue(Wizard._space_label(self.space_502).startswith('Dpto 502 · Cocina'))
 
     # M17-18: actividad al jefe y fecha confirmada en la orden y el cronograma.
     def test_confirmed_date_moves_production_stage(self):
@@ -43,7 +44,8 @@ class TestPackage111V3Production(PlannerCommon):
         activity = self.production.activity_ids.filtered(
             lambda a: a.activity_type_id == self.env.ref(DATE_REVIEW))
         self.assertEqual(activity.user_id, self.head)
-        self.assertIn(str(self.stage.date_end), activity.note)
+        # Paquete 1.28, M128-12: la fecha como «sáb 14/08».
+        self.assertIn(self.production._construction_review_day(self.stage.date_end), activity.note)
         confirmed = self.stage.date_end + timedelta(days=7)
         duration = self.stage.date_end - self.stage.date_start
         # El jefe de producción solo tiene «Fabricación: usuario».

@@ -19,8 +19,8 @@ Construcción por partidas no cambia.
 |---|---|---|
 | 1 | M128-01, M128-03 y M128-06 | Programada (adccc901) |
 | 2 | M128-02 y M128-07 | Programada (7604a05f) |
-| 3 | M128-04, M128-05, M128-08 y M128-09 | Programada (c56861bf) |
-| 4 | M128-10 a M128-13 | Pendiente |
+| 3 | M128-04, M128-05, M128-08 y M128-09 | Programada (acfb9723) |
+| 4 | M128-10 a M128-13 | Programada (cb177968) |
 
 ## 1. Entrega 1 · fechas y aprobación
 
@@ -204,7 +204,79 @@ Construcción por partidas no cambia.
 - **Vista de trabajo.** Los botones de segmento y de cabecera no parten el
   texto, y la cabecera del panel pasa a una segunda línea si no cabe.
 
-## 4. Alternativas descartadas
+## 4. Entrega 4 · textos, asistente y rendimiento
+
+### M128-10 · «Plan»
+
+El módulo trae `i18n/es.po` con «Plan» → «Plan». En Odoo 19, `_t` busca primero
+la traducción del módulo y solo después la global. Antes tomaba «Planificar»
+de `web_gantt` y `hr_work_entry_enterprise`. Se revisaron todos los textos JS y
+XML del módulo contra los `es`, `es_419` y `es_PE` de todos los módulos
+instalables, y «Plan» es el único que se leía distinto.
+
+### M128-11 · Asistente con ambientes ya en una orden (puente de Fabricación)
+
+- **Botón y aviso.** Sin líneas, «Crear requerimiento de fabricación» queda
+  deshabilitado. El aviso lista cada ambiente con su orden («Los N ambientes
+  elegidos ya están en una orden de fabricación. No hay nada nuevo que pedir.
+  Ya en una OF: …») y ofrece «Ver órdenes», con `busy_production_ids` y
+  `action_view_busy_orders`.
+- **Etiquetas.** `project.task._construction_space_label()` da «401 · Cocina ·
+  COCINA07». La usan el aviso y, con el contexto `construction_space_label`,
+  las etiquetas de la selección. En construcción por partidas queda solo el
+  nombre.
+- **Árbol de recursos.** El núcleo suma dos ganchos neutros,
+  `_tree_node_marks` y `_selection_marks_text`. Mobiliario los usa
+  (`plan_tree_marks.py`) para marcar «En OF» los ambientes con una orden no
+  anulada y para agregar «N ya en OF» al resumen.
+
+### M128-12 · Textos y avisos
+
+1. **Necesidad vencida.** `_late_text`: «Atrasado N días» en rojo junto a «Se
+   necesita el …», mientras el corte no termine.
+2. **Tipo con un solo ambiente.** No se repite: el ambiente queda bajo el
+   departamento, con «modelo …» en su detalle.
+3. **Sin el grupo.** `readonly_text`: «Solo lectura: analiza y pide el jefe de
+   planta de producción».
+4. **Nota de la actividad.** «Fecha del cronograma: sáb 14/08 (vencida)», con
+   `_construction_review_day` del puente.
+5. **Menú de Manufactura.** Con «Fabricación en bloque» y su tablero, quien no
+   es jefe de planta abre el tablero y la lista del 1.27
+   (`_legacy_home_action`). El jefe de planta sigue en su inicio.
+6. **Formulario.** El estado del análisis se muestra junto al número.
+
+### M128-13 · Carga del Inicio del planificador
+
+Medido en dev1 el 11-dic, con la jefatura de proyectos y 56 obras (10 con
+plan). Se perfiló con `cProfile` y se cronometró sin el perfilador, siempre en
+una sesión sin guardar.
+
+- **La primera medición fallaba en la primera obra.** Cuatro módulos del
+  paquete 13 estaban atrasados en la base y el Inicio no podía leer las
+  ventas. Con permiso del usuario se actualizaron en dev1 y dev2.
+- **Antes: 27,5 s reales.**
+
+  | Parte | Tiempo | Origen |
+  |---|---|---|
+  | Saldo del plan | 14 s | `amount_remaining` → `_compute_execution` → cantidades pedidas, compradas y consumidas de cada línea (`_compute_execution_qty` y `_compute_quantities` de las asignaciones), que no se guardan |
+  | Pendientes | 5 s | Alertas de abastecimiento: el tablero de cada plan |
+  | Indicadores | 5,5 s | Recálculo diario de la cartera y franjas |
+  | Hito | 2,2 s | |
+
+- **Cambios, con las mismas cifras y la misma pantalla.**
+  1. Saldo y avance solo se muestran en la tabla de planes, que aparece sin
+     indicadores. Con indicadores, el Inicio ya no los calcula.
+  2. Carga diferida. El cliente pide la cartera con `defer` y, en paralelo,
+     `get_home_pending` (pendientes) y `get_home_bands` (franjas por obra). El
+     panel muestra «Cargando pendientes…» hasta que llegan. Sin `defer`,
+     `get_home_data` devuelve todo, como antes.
+  3. `_progress_amounts` decide «por horas» una vez por unidad.
+  4. El planificado por día calcula los días hábiles una vez por tramo de
+     etapa.
+  5. `test_progress_amounts_are_the_same` compara el avance nuevo con el
+     cálculo anterior, por obra, piso y ambiente.
+
+## 5. Alternativas descartadas
 
 - **M128-01, cambiar `date_deadline` de la orden de corte.** El requerimiento
   pide que la fecha límite no cambie, y la fecha programada de la entrega
@@ -219,7 +291,7 @@ Construcción por partidas no cambia.
   reservar ni mover stock. La prioridad de reserva es una decisión de
   configuración pendiente (CFG-128-04).
 
-## 5. Diferencias frente al requerimiento
+## 6. Diferencias frente al requerimiento
 
 - **M128-01.** Si la fecha pedida es hoy o ya pasó, los avisos vencen hoy y la
   entrega queda para ahora. Un aviso con fecha pasada nacería vencido.
@@ -231,12 +303,24 @@ Construcción por partidas no cambia.
   como «registrado a mano» y la versión anterior se guarda al empezar.
 - **M128-08.** «ver detalle» despliega los materiales del momento bajo el
   evento, en vez de abrir el versus completo.
+- **M128-12, punto 5.** El jefe de planta sigue abriendo su inicio de
+  requerimientos desde Manufactura (paquete 1.26). Los demás abren el tablero.
+- **M128-13.** La cartera llega antes de 5 s. Los pendientes de abastecimiento
+  siguen tardando unos 15 s en dev1 y llegan después. Mientras tanto se ve
+  «Cargando pendientes…». Su costo sale de lo consumido por línea del plan,
+  que se calcula en cada lectura y comparte el tablero de abastecimiento de
+  las dos verticales. Guardarlo o cachearlo por día es un cambio del núcleo de
+  abastecimiento: queda propuesto para un paquete aparte.
+- **M128-11 y M128-12, pruebas del 1.11.** `TestPackage111V3Production`
+  comprobaba los textos que este paquete cambia («Dpto 501 / Cocina» y la
+  fecha ISO en la nota). Sus dos aserciones se ajustaron al texto nuevo. Las
+  demás pruebas de la suite (840) pasan sin cambios.
 - **M128-07.** En la ventana de pedido, el disponible se lee en la ubicación de
   existencias del almacén del corte, que es el origen de la entrega de dos
   pasos. Con otra ruta, el disponible real de «Preparar material» sale del
   origen de cada movimiento.
 
-## 6. Pruebas
+## 7. Pruebas
 
 En `al_construction_planner_suite`, base `test_pe_creval`, con usuarios sin
 administrador: jefe de planta, jefatura de proyectos y almacenero.
@@ -260,11 +344,25 @@ administrador: jefe de planta, jefatura de proyectos y almacenero.
   - el día, la hora y el puesto de cada evento;
   - «Ver entrega» con la entrega pendiente;
   - las columnas del inicio según el tablero.
+- `TestPackage128Delivery4` (11 pruebas):
+  - la traducción propia de «Plan»;
+  - el asistente con todo en una orden;
+  - las etiquetas con el departamento;
+  - «En OF» en el árbol y en el resumen;
+  - «Atrasado N días»;
+  - el tipo con un solo ambiente;
+  - la línea de solo lectura;
+  - la nota con día y «(vencida)»;
+  - el menú de Manufactura;
+  - el estado en el formulario;
+  - el avance igual al de antes.
+- `TestPackage127Tree.test_tree_by_apartment` ya no espera el nivel «Cocina»
+  con un solo ambiente (M128-12).
 - `TestPackage127Analysis.test_new_request_is_in_analysis` busca la tarjeta en
   la columna «Análisis». Los tours 1.27 E2 y E3 cambian por la columna nueva y
   por la regla en una línea.
 
-## 7. Tabla final por código
+## 8. Tabla final por código
 
 | Código | Commit | Versión | Pruebas | Diferencias |
 |---|---|---|---|---|
@@ -273,7 +371,11 @@ administrador: jefe de planta, jefatura de proyectos y almacenero.
 | M128-03 | adccc901 | mrp_furniture 20261211.1, _approvals 20261211.1 | Delivery1 | — |
 | M128-06 | adccc901 | mrp_furniture 20261211.1 | Delivery1 | 5 |
 | M128-07 | 7604a05f | mrp_furniture 20261211.2 | Delivery2 | 5 |
-| M128-04 | c56861bf | mrp_furniture 20261211.3 | Delivery3, tour 1.27 E3 | 5 |
-| M128-05 | c56861bf | mrp_furniture 20261211.3, _approvals 20261211.2 | Delivery3, tour 1.27 E2 | — |
-| M128-08 | c56861bf | mrp_furniture 20261211.3 | Delivery3 | 5 |
-| M128-09 | c56861bf | mrp_furniture 20261211.3 | Delivery3 | — |
+| M128-04 | acfb9723 | mrp_furniture 20261211.3 | Delivery3, tour 1.27 E3 | 5 |
+| M128-05 | acfb9723 | mrp_furniture 20261211.3, _approvals 20261211.2 | Delivery3, tour 1.27 E2 | — |
+| M128-08 | acfb9723 | mrp_furniture 20261211.3 | Delivery3 | 5 |
+| M128-09 | acfb9723 | mrp_furniture 20261211.3 | Delivery3 | — |
+| M128-10 | cb177968 | mrp_furniture 20261211.4 | Delivery4 | — |
+| M128-11 | cb177968 | mrp 20261211.1, mrp_furniture 20261211.4, núcleo 20261211.1 | Delivery4 | — |
+| M128-12 | cb177968 | mrp_furniture 20261211.4, mrp 20261211.1 | Delivery4 | 6 |
+| M128-13 | cb177968 | núcleo 20261211.1, sale 20261211.1 | Delivery4 | 6 |

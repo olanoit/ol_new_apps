@@ -231,6 +231,9 @@ $rw-error: #a3212f;
         small { display: block; font-size: 12.5px; color: $rw-muted; }
         .btn { min-height: 44px; min-width: 44px; } }
     &_bul { font-weight: 700; color: $rw-ok; }
+    // Paquete 1.28, M128-12: necesidad vencida.
+    &_late_tag { display: inline-block; background: #fdecee; color: $rw-error; border-radius: 10px;
+        padding: 1px 8px; font-size: 12px; font-weight: 600; }
     // Paquete 1.28: tabla del desvío (M128-05) y detalle de un evento (M128-08).
     &_excess > div, &_event_rows > div { display: grid; gap: 10px; align-items: center; padding: 4px 0;
         border-top: 1px solid #eef0f2; font-size: 13px; }

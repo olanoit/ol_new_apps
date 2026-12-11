@@ -91,6 +91,7 @@
                     <t t-if="state.summary.type_label"><span class="o_cp_summary_type" t-esc="state.summary.type_label"/> · </t>
                     <t t-if="state.terms.has_modules"><span class="o_cp_summary_modules" t-esc="state.summary.modules"/>&#160;<t t-esc="state.terms.details.toLowerCase()"/> · </t>
                     <span t-esc="state.summary.spaces"/> <t t-esc="state.terms.spaces.toLowerCase()"/> ·
+                    <t t-if="state.summary.marks_text"><span class="o_cp_summary_marks" t-esc="state.summary.marks_text"/> · </t>
                     <t t-if="state.terms.show_ml"><span t-esc="fmt(state.summary.ml)"/> ML · </t>
                     <t t-if="state.terms.show_amounts">S/ <span class="o_cp_summary_total" t-esc="fmt(state.summary.total)"/></t>
                 </span>
@@ -159,6 +160,7 @@
                                         <span t-else="" t-esc="node.name"/>
                                         <span class="o_cp_lvl" t-esc="node.level_name || levelLabel(node.level)"/>
                                         <span t-if="node.has_apu" class="badge text-bg-info ms-1" title="Lleva APU">APU</span>
+                                        <span t-foreach="node.marks or []" t-as="mark" t-key="mark" class="badge text-bg-light border ms-1 o_cp_node_mark" t-esc="mark"/>
                                     </td>
                                     <td t-if="state.terms.show_typology" t-esc="node.typology"/>
                                     <td t-if="state.terms.has_modules" class="text-end" t-esc="node.modules"/>

@@ -84,6 +84,7 @@ export class ConstructionPlannerHome extends Component {
             sort,
             month: false,
             openAreas: {},
+            pendingLoading: false,
         });
         onWillStart(() => this.load());
     }
@@ -93,11 +94,42 @@ export class ConstructionPlannerHome extends Component {
         try {
             this.state.data = await this.orm.call(HOME, "get_home_data", [], {
                 month: this.state.month || false,
+                defer: true,
             });
             this.state.month = this.state.data.month;
         } finally {
             this.state.loading = false;
         }
+        this.loadDeferred();
+    }
+
+    /**
+     * Paquete 1.28, M128-13: los pendientes y las franjas de cada obra llegan
+     * en llamadas aparte, en paralelo, sin demorar la cartera. Si mientras
+     * tanto se recargó la pantalla, la respuesta vieja se descarta.
+     */
+    loadDeferred() {
+        const data = this.state.data;
+        const current = () => status(this) !== "destroyed" && this.state.data === data;
+        this.state.pendingLoading = true;
+        const pending = this.orm.call(HOME, "get_home_pending", []).then((items) => {
+            if (current()) {
+                data.pending = items;
+            }
+        });
+        pending.finally(() => {
+            if (current()) {
+                this.state.pendingLoading = false;
+            }
+        }).catch(() => {});
+        const bands = this.orm.call(HOME, "get_home_bands", []).then((byProject) => {
+            if (current()) {
+                for (const work of data.works) {
+                    work.bands = byProject[work.project_id] || [];
+                }
+            }
+        });
+        return Promise.allSettled([pending, bands]);
     }
 
     // ------------------------------------------------------------------

@@ -37,22 +37,21 @@ class ConstructionPlannerHome(models.AbstractModel):
     @api.model
     def _get_works(self, today):
         Plan = self.env['construction.resource.plan']
-        plans = Plan.search([('state', 'not in', ('cancel', 'replaced'))])
         states = dict(Plan._fields['state']._description_selection(self.env))
         works = []
         show_amounts = can_see_amounts(self.env)
         mine = self._my_project_ids()
-        for project in plans.project_id.sorted('name'):
-            # CR-59: una obra con el plan cerrado sigue en la cartera
-            # (Postventa).
-            plan = project._construction_portfolio_plan()
-            if not plan:
-                continue
+        # CR-59: una obra con el plan cerrado sigue en la cartera (Postventa).
+        for project, plan in self._home_plans().items():
             approved = plan.state not in ('draft', 'to_approve')
-            amounts = Plan._progress_amounts([('plan_id', '=', plan.id)])
+            portfolio = self._work_portfolio_values(project, plan, mine)
+            # Paquete 1.28, M128-13: saldo y avance solo se muestran en la
+            # tabla de planes (sin indicadores); con indicadores no se calculan.
+            table = approved and not portfolio.get('indicators')
+            amounts = Plan._progress_amounts([('plan_id', '=', plan.id)]) if table else {}
             milestone = self._next_milestone(project, plan, today)
             works.append({
-                **self._work_portfolio_values(project, plan, mine),
+                **portfolio,
                 'project_id': project.id,
                 'project_name': project.display_name,
                 'plan_id': plan.id,
@@ -60,9 +59,9 @@ class ConstructionPlannerHome(models.AbstractModel):
                 'period': '%s → %s' % (format_date(self.env, plan.date_start, date_format='dd/MM'),
                                        format_date(self.env, plan.date_end, date_format='dd/MM')),
                 'amount_total': plan.amount_total if approved and show_amounts else False,
-                'amount_remaining': plan.amount_remaining if approved and show_amounts
+                'amount_remaining': plan.amount_remaining if table and show_amounts
                 else False,
-                'progress': Plan._progress_ratio(amounts, False) if approved else False,
+                'progress': Plan._progress_ratio(amounts, False) if table else False,
                 'milestone': milestone['label'],
                 'milestone_date': milestone['date'] and fields.Date.to_string(milestone['date']),
                 'state': plan.state,
@@ -96,7 +95,10 @@ class ConstructionPlannerHome(models.AbstractModel):
                                   format_date(self.env, end, date_format='dd/MM/yy'))
             if start and end else '',
             'indicators': self._work_indicators(project, plan),
-            'bands': self._work_bands(project, plan),
+            # M128-13: con la carga diferida, las franjas llegan aparte
+            # (``get_home_bands``).
+            'bands': [] if self.env.context.get('construction_home_defer')
+            else self._work_bands(project, plan),
         }
 
     @api.model
@@ -285,9 +287,36 @@ class ConstructionPlannerHome(models.AbstractModel):
         return dict(context)
 
     @api.model
-    def get_home_data(self, month=False):
+    def _home_plans(self):
+        """{obra: plan de la cartera} de las obras con plan, por nombre."""
+        plans = self.env['construction.resource.plan'].search(
+            [('state', 'not in', ('cancel', 'replaced'))])
+        result = {}
+        for project in plans.project_id.sorted('name'):
+            plan = project._construction_portfolio_plan()
+            if plan:
+                result[project] = plan
+        return result
+
+    @api.model
+    def get_home_pending(self):
+        """Paquete 1.28, M128-13: los pendientes de hoy en una llamada aparte,
+        para que la cartera se vea sin esperarlos."""
+        return self._get_pending(fields.Date.context_today(self))
+
+    @api.model
+    def get_home_bands(self):
+        """M128-13: {obra: franjas} en una llamada aparte."""
+        return {project.id: self._work_bands(project, plan)
+                for project, plan in self._home_plans().items()}
+
+    @api.model
+    def get_home_data(self, month=False, defer=False):
+        """Datos del Inicio. Con ``defer`` (el cliente), los pendientes y las
+        franjas quedan para ``get_home_pending`` y ``get_home_bands``."""
         today = fields.Date.context_today(self)
-        home = self.with_context(construction_portfolio_month=month or False)
+        home = self.with_context(construction_portfolio_month=month or False,
+                                 construction_home_defer=defer)
         return {
             'areas': [list(area) for area in PENDING_AREAS],
             'month': (fields.Date.to_date(month) if month else today.replace(day=1)).isoformat(),
@@ -295,7 +324,8 @@ class ConstructionPlannerHome(models.AbstractModel):
             'today_label': format_date(self.env, today, date_format='EEEE dd/MM/yyyy'),
             'works': home._get_works(today),
             'unplanned': self._get_unplanned_works(),
-            'pending': self._get_pending(today),
+            'pending': False if defer else self._get_pending(today),
+            'deferred': bool(defer),
             'can_plan': self.env.user.has_group(GROUP + 'planner'),
             # El cronograma valorizado es del puente de ventas.
             'has_schedule_report': 'construction.schedule.report' in self.env,

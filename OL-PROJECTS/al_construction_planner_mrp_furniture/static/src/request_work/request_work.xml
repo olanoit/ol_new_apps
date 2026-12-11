@@ -60,9 +60,10 @@
                     <div class="o_rw_ctx"><t t-esc="state.data.header.context"/></div>
                     <h1 class="o_rw_title" t-esc="state.data.header.title"/>
                     <div class="o_rw_meta">
-                        <span t-foreach="state.data.header.meta" t-as="item" t-key="item_index"><t t-if="!item_index"><b t-esc="item[0]"/> <t t-esc="item[1]"/></t><t t-else=""><t t-esc="item[1]"/> <b t-esc="item[0]"/></t></span>
+                        <span t-foreach="state.data.header.meta" t-as="item" t-key="item_index"><t t-if="!item_index"><b t-esc="item[0]"/> <t t-esc="item[1]"/></t><t t-else=""><t t-esc="item[1]"/> <b t-esc="item[0]"/></t><span t-if="item[2]" class="o_rw_late_tag ms-1" t-esc="item[2]"/></span>
                         <button type="button" class="o_rw_link" t-on-click="openNative">Ver en Odoo</button>
                     </div>
+                    <div t-if="state.data.readonly_text" class="o_rw_cap o_rw_readonly mt-1" t-esc="state.data.readonly_text"/>
                 </div>
                 <div class="o_rw_go">
                     <button t-if="state.data.excess_approval" type="button" class="o_rw_second me-2 o_rw_approve" t-on-click="approveExcess">Aprobar exceso</button>

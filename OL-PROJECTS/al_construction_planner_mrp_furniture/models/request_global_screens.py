@@ -184,8 +184,17 @@ class ConstructionManufacturingRequest(models.Model):
             'columns': columns, 'mine': mine, 'opened': opened,
             'is_manager': self.env.user.has_group(PLANT_MANAGER_GROUP),
             'use_global': self.env.company.construction_global_order,
-            'legacy_action': 'al_construction_planner_mrp.action_construction_manufacturing_request',
+            'legacy_action': self._legacy_home_action(),
         }
+
+    def _legacy_home_action(self):
+        """Paquete 1.28, M128-12: quien no es jefe de planta abre, con
+        «Fabricación en bloque» y su tablero, el tablero y la lista del 1.27;
+        si no, la lista del 1.25."""
+        company = self.env.company
+        if company.construction_global_order and company.construction_block_board:
+            return MODULE + '.action_construction_request_board'
+        return 'al_construction_planner_mrp.action_construction_manufacturing_request'
 
     def _home_column(self, step):
         """M128-09: la columna sale de la etapa del tablero; el corte se abre
@@ -245,6 +254,9 @@ class ConstructionManufacturingRequest(models.Model):
             # Paquete 1.28, M128-08: «Ver entrega» del paso 3 abre esta entrega.
             'delivery_id': self._pending_cut_delivery().id,
             'tree': self._tree_data(), 'tree_type': self._tree_data('type'), 'can_edit': can_edit,
+            # Paquete 1.28, M128-12: por qué no hay botones.
+            'readonly_text': '' if can_edit else self.env._(
+                'Solo lectura: analiza y pide el jefe de planta de producción'),
             'can_cancel': bool(can_edit and self.global_cut_id
                                and self._stage_state('cut') == 'ordered'
                                and self._step() == 1),
@@ -271,7 +283,8 @@ class ConstructionManufacturingRequest(models.Model):
             if len(apartments) > 1 else '')]]
         needed = self.date_cut or self._needed_date()
         if needed:
-            meta.append([self._day_label(needed), self.env._('Se necesita el')])
+            meta.append([self._day_label(needed), self.env._('Se necesita el'),
+                         self._late_text()])
         cut, assembly = self._warehouse_label('cut'), self._warehouse_label('assembly')
         if cut:
             meta.append([cut, self.env._('Corte en')])
@@ -284,6 +297,17 @@ class ConstructionManufacturingRequest(models.Model):
                 day=self._day_label(fields.Datetime.context_timestamp(self, self.date).date())),
             'title': self._title(), 'meta': meta,
         }
+
+    def _late_text(self):
+        """Paquete 1.28, M128-12: «Atrasado N días» si la necesidad del plan
+        ya pasó y el corte no terminó."""
+        needed = self._needed_date()
+        today = fields.Date.context_today(self)
+        if not needed or needed >= today or self._step() > 2:
+            return ''
+        days = (today - needed).days
+        return self.env._('Atrasado 1 día') if days == 1 else \
+            self.env._('Atrasado %s días', days)
 
     def _tree_data(self, view='apartment'):
         """Nodos en orden, con su nivel visual (paquete 1.26; jerarquía del
@@ -417,6 +441,16 @@ class ConstructionManufacturingRequest(models.Model):
                 parent = key
             nodes.append(space_node(space, parent, by_key[parent]['level'] + 1, space.name,
                                     group))
+        # Paquete 1.28, M128-12: un tipo con un solo ambiente no se repite
+        # («Cocina › Cocina»): el ambiente queda bajo el departamento.
+        single = {node['key']: node for node in nodes
+                  if node.get('virtual') and node.get('label') and len(node['spaces']) == 1}
+        if single:
+            for node in nodes:
+                group = single.get(node['parent'])
+                if group:
+                    node.update(parent=group['parent'], level=group['level'])
+            nodes = [node for node in nodes if node['key'] not in single]
         # La lista se dibuja en orden: cada nodo seguido de sus hijos, en el
         # orden en que aparecieron (un departamento con «Cocina, Closet 1, Baño,
         # Closet 2» muestra los dos closets juntos).

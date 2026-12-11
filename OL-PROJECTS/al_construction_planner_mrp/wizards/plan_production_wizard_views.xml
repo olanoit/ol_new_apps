@@ -12,7 +12,8 @@
                 <group>
                     <group string="Selección">
                         <field name="whole_project"/>
-                        <field name="task_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <field name="task_ids" widget="many2many_tags" options="{'no_create': True}"
+                               context="{'construction_space_label': True}"/>
                         <field name="group_by" widget="radio"/>
                     </group>
                     <group string="Fabricación">
@@ -35,6 +36,10 @@
                 </field>
                 <div class="alert alert-warning" role="alert" invisible="not note">
                     <field name="note" nolabel="1"/>
+                    <field name="busy_production_ids" invisible="1"/>
+                    <field name="nothing_new" invisible="1"/>
+                    <button name="action_view_busy_orders" type="object" string="Ver órdenes"
+                            class="btn-link p-0 o_cp_busy_orders" invisible="not busy_production_ids"/>
                 </div>
                 <p class="text-muted small">
                     Las OF quedan en borrador con los componentes de la BOM, cada una en la planta
@@ -42,7 +47,11 @@
                     el saldo de las etapas que fabrica cada orden en sus ambientes.
                 </p>
                 <footer>
-                    <button name="action_create" type="object" string="Crear requerimiento de fabricación" class="btn-primary" data-hotkey="q"/>
+                    <button name="action_create" type="object" string="Crear requerimiento de fabricación" class="btn-primary" data-hotkey="q"
+                            invisible="not line_ids"/>
+                    <!-- Paquete 1.28, M128-11: sin líneas, el botón queda deshabilitado. -->
+                    <button string="Crear requerimiento de fabricación" class="btn-primary o_cp_create_disabled"
+                            invisible="line_ids" disabled="1"/>
                     <button string="Descartar" special="cancel" data-hotkey="x"/>
                 </footer>
             </form>
