@@ -3,6 +3,8 @@
 /** Ventanas de pedido: M126-03 (pantalla 4) y M126-04 (pantalla 5). */
 import { Component, onMounted, onWillStart, useRef, useState } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
+import { _t } from "@web/core/l10n/translation";
+import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
 import { REQUEST, formatQty } from "./common";
@@ -42,12 +44,40 @@ class RequestDialog extends Component {
     }
 }
 
+/** «lun 14/12» de una fecha ISO, como las pantallas del servidor. */
+export function dayLabel(iso) {
+    if (!iso) {
+        return "";
+    }
+    return luxon.DateTime.fromISO(iso).setLocale(user.lang?.replace("_", "-") || "es")
+        .toFormat("ccc dd/LL").replaceAll(".", "");
+}
+
 export class CutDialog extends RequestDialog {
     static template = "al_construction_planner_mrp_furniture.CutDialog";
+    static props = { ...RequestDialog.props, onVersus: { type: Function, optional: true } };
     dataMethod = "get_cut_dialog_data";
     confirmMethod = "action_request_cut";
     get args() {
         return [this.props.requestId, this.state.date];
+    }
+    /** Paquete 1.28, M128-06: aviso si la necesidad pasó o la fecha va después. */
+    get lateText() {
+        const data = this.state.data;
+        if (!data.needed_date || !this.state.date
+                || (!data.late && this.state.date <= data.needed_date)) {
+            return "";
+        }
+        return _t(
+            "El plan necesitaba las piezas el %(needed)s: el requerimiento ya va atrasado. Con esta fecha, el corte se pide para el %(day)s.",
+            { needed: dayLabel(data.needed_date), day: dayLabel(this.state.date) });
+    }
+    get dayText() {
+        return dayLabel(this.state.date);
+    }
+    openVersus() {
+        this.props.close();
+        this.props.onVersus?.();
     }
 }
 

@@ -5,6 +5,7 @@ de producto ni de ubicación."""
 import copy
 import re
 from collections import defaultdict
+from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, UserError
@@ -531,6 +532,7 @@ class ConstructionManufacturingRequest(models.Model):
             parts.append(self.env._('%s m de canto', formatLang(self.env, edges, digits=0)))
         needed = self._needed_date()
         count, assembly = len(self.space_task_ids), len(self._assembly_spaces())
+        rows, approved = self._cut_dialog_excess(self._excess_rows('cut'))
         # «12 %» sobre el plan, con quién aprueba.
         excess = [self.env._(
             '%(name)s va %(pct)s %% sobre el plan (%(qty)s contra %(plan)s). El pedido sale '
@@ -542,11 +544,16 @@ class ConstructionManufacturingRequest(models.Model):
                 '%s no está en el plan. El pedido sale igual; la jefatura de proyectos lo '
                 'aprueba antes de terminar el corte.',
                 product.construction_plant_name or product.name)
-            for product, qty, plan in self._excess_rows('cut')]
+            for product, qty, plan in rows]
+        today = fields.Date.context_today(self)
         return {
             'title': self._title(),
-            'date': fields.Date.to_string(needed or fields.Date.context_today(self)),
-            'needed': self._day_label(needed), 'total': ' · '.join(parts),
+            # Paquete 1.28, M128-06: la necesidad, si no pasó; si pasó, el día hábil siguiente.
+            'date': fields.Date.to_string(self._proposed_cut_date(needed)),
+            'needed': self._day_label(needed),
+            'needed_date': fields.Date.to_string(needed) if needed else False,
+            'late': bool(needed and needed < today),
+            'total': ' · '.join(parts),
             'materials': len(totals), 'warehouse': self._warehouse_label('cut'),
             'breakdown': bool(self.breakdown_date),
             'blocked': bool(self.company_id.construction_use_breakdown
@@ -554,8 +561,29 @@ class ConstructionManufacturingRequest(models.Model):
                             and not self.breakdown_date),
             'spaces': count, 'noun': self._noun(count), 'assembly': assembly,
             'cut_only': count - assembly, 'assembly_warehouse': self._warehouse_label('assembly'),
-            'excess': excess,
+            'excess': excess, 'approved': approved,
         }
+
+    def _cut_dialog_excess(self, rows):
+        """Gancho (M128-03): ([(producto, pedido, plan)] que se avisan, línea
+        del desvío ya aprobado o falso)."""
+        return rows, False
+
+    def _proposed_cut_date(self, needed):
+        """M128-06: la fecha de necesidad si no pasó; si pasó (o no hay), el
+        día hábil siguiente según el calendario de la compañía."""
+        today = fields.Date.context_today(self)
+        if needed and needed >= today:
+            return needed
+        if not needed:
+            return today
+        calendar = self.company_id.resource_calendar_id
+        day = today + timedelta(days=1)
+        for _attempt in range(14):
+            if not calendar or calendar._works_on_date(day):
+                return day
+            day += timedelta(days=1)
+        return today + timedelta(days=1)
 
     def get_assembly_dialog_data(self):
         self._check_screen()
@@ -756,7 +784,7 @@ class StockPicking(models.Model):
         managers = request.sudo()._plant_managers()
         if names:
             request._schedule('material_short', managers, note=' · '.join(names))
-        request._schedule('start_cut', managers)
+        request._schedule('start_cut', managers, date=request.date_cut)
         # El aviso lo cierra su paso, aunque sea de otra persona.
         self.sudo().activity_feedback(['al_construction_planner_mrp_furniture.mail_activity_prepare_material'])
         if names:

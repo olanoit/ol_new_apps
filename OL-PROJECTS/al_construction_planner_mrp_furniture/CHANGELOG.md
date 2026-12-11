@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.1 — 11/12/2026
+
+- Paquete 1.28, M128-01: la entrega de material para corte se programa para el día de «¿Para cuándo?», y «Preparar material» e «Iniciar corte» vencen ese día.
+- M128-03: con el desvío aprobado en el análisis, la ventana «Pedir material para corte» muestra una línea verde (quién, cuándo, dónde y cuántos materiales) y avisa solo lo que subió después; la aprobación aparece en la línea de tiempo.
+- M128-06: la ventana propone la fecha de necesidad si no pasó y, si pasó, el día hábil siguiente; avisa en ámbar cuando el requerimiento ya va atrasado y el pie dice para qué día recibe el almacén «Preparar material».
+
 ## 20261207.7 — 07/12/2026
 
 - Tablero: los filtros rápidos (Abiertos, Excede el plan, Por aprobar desvío, Mis obras) se combinan entre sí en lugar de sumarse.

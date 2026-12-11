@@ -5,7 +5,9 @@ M126-01 y M126-02: el material por etapa, en un bloque o por nivel.
 M126-03: el pedido para corte y la orden de corte global.
 M126-04: el pedido para armado, uno por requerimiento y con sus contratas."""
 from collections import defaultdict
+from datetime import datetime, time
 
+import pytz
 from markupsafe import Markup, escape
 
 from odoo import Command, api, fields, models
@@ -376,9 +378,12 @@ class ConstructionManufacturingRequest(models.Model):
                 'El plan bloquea el exceso:\n%s',
                 cut._construction_excess_text(cut._construction_get_excess())))
         cut.with_context(**confirm).action_confirm()
-        if exceeded:
-            cut.construction_exceed_state = 'approved' if preapproved else 'exceeded'
+        if preapproved:
+            request._cut_mark_preapproved(cut)
+        elif exceeded:
+            cut.construction_exceed_state = 'exceeded'
         request._confirm_assembly(assembly, date)
+        request._schedule_cut_pickings(date)
         assembly.move_raw_ids.filtered(
             lambda m: m.construction_supply_stage == 'pieces')._construction_release_supply()
         request._link_pieces_to_cut(cut, assembly.move_raw_ids.filtered(
@@ -396,6 +401,42 @@ class ConstructionManufacturingRequest(models.Model):
     def _cut_excess_preapproved(self):
         """Gancho: el exceso del corte ya se aprobó antes de pedirlo."""
         return False
+
+    def _cut_mark_preapproved(self, cut):
+        """El exceso del corte queda aprobado por la aprobación del análisis.
+        El puente con Aprobaciones de Fabricación anota quién, cuándo y cuánto
+        (paquete 1.28, M128-03)."""
+        cut.construction_exceed_state = 'approved'
+
+    def _cut_start_moment(self, date):
+        """Paquete 1.28, M128-01: el inicio previsto del corte. Hoy o antes,
+        ahora; un día futuro, la primera hora de trabajo de ese día en la zona
+        horaria de quien pide (sin calendario, las 8:00)."""
+        self.ensure_one()
+        now = fields.Datetime.now()
+        if not date or date <= fields.Date.context_today(self):
+            return now
+        tz = pytz.timezone(self.env.user.tz or self.company_id.partner_id.tz or 'UTC')
+        calendar = self.company_id.resource_calendar_id
+        hours = calendar.attendance_ids.filtered(
+            lambda a: int(a.dayofweek) == date.weekday() and a.day_period != 'lunch'
+        ).mapped('hour_from')
+        hour = min(hours) if hours else 8.0
+        local = tz.localize(datetime.combine(date, time(int(hour), int(round(hour % 1 * 60)))))
+        return local.astimezone(pytz.utc).replace(tzinfo=None)
+
+    def _schedule_cut_pickings(self, date):
+        """M128-01: la entrega de material para corte, para el día pedido."""
+        self.ensure_one()
+        moment = self._cut_start_moment(date)
+        for picking in self._stage_pickings('cut').filtered(
+                lambda p: p.state not in ('done', 'cancel')):
+            picking.scheduled_date = moment
+
+    def _activity_day(self, date):
+        """M128-01: un aviso vence el día pedido; si ya pasó, hoy."""
+        today = fields.Date.context_today(self)
+        return max(date, today) if date else today
 
     def _needed_date(self):
         """La fecha de necesidad del plan: fin de la etapa de corte."""
@@ -417,7 +458,8 @@ class ConstructionManufacturingRequest(models.Model):
             'product_uom_id': main.uom_id.id,
             'picking_type_id': picking_type.id,
             'origin': '%s · %s' % (self.name, self.env._('Corte')),
-            'date_start': fields.Datetime.now(),
+            # Paquete 1.28, M128-01: la entrega al corte se programa para el día pedido.
+            'date_start': self._cut_start_moment(date),
             'company_id': self.company_id.id,
             'project_id': self.project_id.id,
             'construction_plan_id': self.plan_id.id,
@@ -745,13 +787,14 @@ class ConstructionManufacturingRequest(models.Model):
         return self.production_head_ids or self.company_id._construction_production_heads() \
             or self.user_id
 
-    def _schedule(self, name, users, record=None, note=None):
+    def _schedule(self, name, users, record=None, note=None, date=None):
+        """``date``: el día en que vence (M128-01); sin él, hoy."""
         record = record if record is not None else self
         for user in users:
             # El aviso es del sistema: quien pide no asigna actividades a otros.
             record.sudo().activity_schedule(
                 ACTIVITY % name, user_id=user.id, note=note,
-                date_deadline=fields.Date.context_today(self))
+                date_deadline=self._activity_day(date))
 
     def _notify_keeper(self, stage):
         for picking in self.sudo()._stage_pickings(stage).filtered(
@@ -759,7 +802,7 @@ class ConstructionManufacturingRequest(models.Model):
             users = picking.picking_type_id.warehouse_id.construction_keeper_id \
                 or self._plant_managers()
             self._schedule('prepare_material' if stage == 'cut' else 'prepare_accessories',
-                           users, picking)
+                           users, picking, date=self.date_cut if stage == 'cut' else None)
 
     def _log_event(self, text):
         self.message_post(body='%s: %s' % (self.env.user.name, text))

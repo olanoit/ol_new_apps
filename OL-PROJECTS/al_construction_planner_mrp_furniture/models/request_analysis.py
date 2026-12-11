@@ -53,6 +53,11 @@ class ConstructionManufacturingRequest(models.Model):
     analysis_approved_by = fields.Many2one(
         'res.users', string='Aprobado por', readonly=True, copy=False)
     analysis_approved_date = fields.Datetime(string='Aprobado el', readonly=True, copy=False)
+    analysis_approved_in = fields.Selection(
+        [('view', 'En la vista'), ('approvals', 'En Aprobaciones')], string='Aprobado en',
+        readonly=True, copy=False,
+        help='Dónde se aprobó el desvío: la vista del requerimiento o la aplicación '
+             'Aprobaciones (paquete 1.28, M128-03).')
     analysis_comment = fields.Text(string='Comentario para la jefatura', readonly=True, copy=False)
     real_source = fields.Selection(
         [('breakdown', 'Despiece'), ('manual', 'Registrado a mano')], string='Origen de lo real',
@@ -69,7 +74,7 @@ class ConstructionManufacturingRequest(models.Model):
     def _construction_protected_fields(self):
         return super()._construction_protected_fields() | {
             'analysis_state', 'analysis_approved_by', 'analysis_approved_date',
-            'analysis_comment', 'analysis_alert', 'real_source', 'real_date', 'real_previous'}
+            'analysis_approved_in', 'analysis_comment', 'analysis_alert', 'real_source', 'real_date', 'real_previous'}
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -362,10 +367,12 @@ class ConstructionManufacturingRequest(models.Model):
             self.env._('Desvío de producción en %s (Solo alerta):', self.name),
             self._analysis_versus_html(rows)))
 
-    def _analysis_set_approved(self, approver, rows, reason=None):
+    def _analysis_set_approved(self, approver, rows, reason=None, channel='view'):
+        """``channel``: dónde se aprobó el desvío, la vista o Aprobaciones."""
         self.ensure_one()
         self.write({'analysis_state': 'approved', 'analysis_approved_by': approver.id,
-                    'analysis_approved_date': fields.Datetime.now()})
+                    'analysis_approved_date': fields.Datetime.now(),
+                    'analysis_approved_in': channel if rows else False})
         for line in self._stage_lines('cut'):
             line.qty_approved = line.qty
         plan_sudo = self.plan_id
@@ -386,6 +393,14 @@ class ConstructionManufacturingRequest(models.Model):
         self.message_post(body=Markup('%s<br/>%s%s') % (
             self.env._('%s aprobó el requerimiento.', approver.name), ' · '.join(figures),
             Markup('<br/>%s') % escape(reason) if reason else ''))
+        # Paquete 1.28, M128-03: la aprobación es un evento de la línea de tiempo.
+        if not rows:
+            name = self.env._('Aprobó el requerimiento')
+        elif channel == 'approvals':
+            name = self.env._('Aprobó el desvío en Aprobaciones')
+        else:
+            name = self.env._('Aprobó el desvío')
+        self._add_event(name, role=approver.name)
         self.activity_feedback([ACTIVITY % 'analysis_approval'])
 
     def action_analysis_approve_deviation(self, reason=None):
@@ -417,7 +432,8 @@ class ConstructionManufacturingRequest(models.Model):
         request = self.sudo()
         request._analysis_cancel_approval()
         request.write({'analysis_state': 'analysis', 'analysis_approved_by': False,
-                       'analysis_approved_date': False, 'analysis_alert': False})
+                       'analysis_approved_date': False, 'analysis_approved_in': False,
+                       'analysis_alert': False})
         request._stage_lines('cut').write({'qty_approved': 0.0})
         request.activity_unlink([ACTIVITY % 'analysis_approval'])
         self._log_event(self.env._('Volvió a analizar el requerimiento: se anuló la aprobación.'))
@@ -457,7 +473,8 @@ class ConstructionManufacturingRequest(models.Model):
                 and any(line.product_uom_id.compare(line.qty, line.qty_approved) > 0
                         for line in request._stage_lines('cut')):
             request.write({'analysis_state': 'analysis', 'analysis_approved_by': False,
-                           'analysis_approved_date': False, 'analysis_alert': False})
+                           'analysis_approved_date': False, 'analysis_approved_in': False,
+                           'analysis_alert': False})
             self._log_event(self.env._(
                 'Cambió el material para corte después de aprobar: vuelve a análisis.'))
 
@@ -476,6 +493,39 @@ class ConstructionManufacturingRequest(models.Model):
             return super()._cut_excess_preapproved()
         return all(line.product_uom_id.compare(line.qty, line.qty_approved) <= 0
                    for line in self._stage_lines('cut'))
+
+    def _approved_qty(self):
+        """{producto: cantidad aprobada en el análisis} del material para corte."""
+        approved = defaultdict(float)
+        for line in self._stage_lines('cut'):
+            approved[line.product_id] += line.qty_approved
+        return approved
+
+    def _cut_dialog_excess(self, rows):
+        """Paquete 1.28, M128-03: con el desvío aprobado en el análisis, una
+        línea con quién, cuándo y dónde lo aprobó; se avisa solo lo que subió
+        después."""
+        rows, approved = super()._cut_dialog_excess(rows)
+        if not self.analysis_approved_date or not rows:
+            return rows, approved
+        approved_qty = self._approved_qty()
+        pending = [row for row in rows
+                   if row[0].uom_id.compare(row[1], approved_qty.get(row[0], 0.0)) > 0]
+        covered = len(rows) - len(pending)
+        if not covered:
+            return pending, approved
+        where = self.env._('en Aprobaciones') if self.analysis_approved_in == 'approvals' \
+            else self.env._('en la vista')
+        count = self.env._('1 material sobre la tolerancia') if covered == 1 else self.env._(
+            '%s materiales sobre la tolerancia', covered)
+        moment = self._moment_label(self.analysis_approved_date)
+        if fields.Datetime.context_timestamp(self, self.analysis_approved_date).date() \
+                != fields.Date.context_today(self):
+            moment = self.env._('el %s', moment)
+        return pending, {
+            'who': self.analysis_approved_by.name or '',
+            'text': '%s %s · %s' % (moment, where, count),
+        }
 
     # ------------------------------------------------------------------
     # Datos de la vista de trabajo

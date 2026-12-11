@@ -67,7 +67,7 @@ class ConstructionManufacturingRequest(models.Model):
         approver = request.approver_ids.filtered(lambda a: a.status == 'approved')[-1:].user_id
         self.sudo()._analysis_set_approved(
             approver or self.env.user, self.sudo()._analysis_excess(),
-            self.env._('Aprobado en %s.', request.name))
+            self.env._('Aprobado en %s.', request.name), channel='approvals')
 
     def _construction_approval_refused(self, request):
         self.ensure_one()
@@ -80,6 +80,21 @@ class ConstructionManufacturingRequest(models.Model):
             body = self.env._('La solicitud %s se canceló.', request.name)
         self.sudo().analysis_state = 'analysis'
         self.message_post(body=body)
+
+    def _cut_mark_preapproved(self, cut):
+        """Paquete 1.28, M128-03: la orden de corte lleva los datos de la
+        aprobación del análisis. Sin el monto aprobado, el recálculo del exceso
+        al terminar el corte devolvería la orden a «excede»."""
+        super()._cut_mark_preapproved(cut)
+        # sudo: la aprobación la registra el sistema con los datos del análisis.
+        cut_sudo = cut.sudo()
+        cut_sudo._construction_refresh_versus()
+        cut_sudo.write({
+            'construction_exceed_state': 'approved',
+            'construction_excess_approved_amount': cut_sudo.construction_excess_amount,
+            'construction_excess_approved_by': self.analysis_approved_by.id,
+            'construction_excess_approved_date': self.analysis_approved_date,
+        })
 
     def _analysis_open_approval(self):
         return self.construction_approval_id or super()._analysis_open_approval()

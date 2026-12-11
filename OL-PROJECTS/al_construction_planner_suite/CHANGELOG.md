@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.1 — 11/12/2026
+
+- Paquete 1.28, entrega 1: pruebas de la fecha pedida, la fecha propuesta y la aprobación del desvío en la orden de corte.
+
 ## 20261207.5 — 07/12/2026
 
 - Paquete 1.27, entrega 4: pruebas del tablero de requerimientos y su tour.

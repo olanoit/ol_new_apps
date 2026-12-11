@@ -19,6 +19,10 @@ configuracion:
 requisitos_nota: Requiere `al_construction_planner_mrp_furniture` y `al_construction_planner_approvals_mrp`.
   Licencia LGPL-3.
 novedades:
+- version: '20261211.1'
+  fecha: 11/12/2026
+  cambios:
+    - "Paquete 1.28, M128-03: la orden de corte pedida con el desvío ya aprobado lleva «aprobado por», «fecha» y «monto aprobado»; al terminar el corte sigue aprobada y no vuelve a pedir «Aprobar exceso»."
 - version: '20261207.1'
   fecha: 07/12/2026
   cambios:

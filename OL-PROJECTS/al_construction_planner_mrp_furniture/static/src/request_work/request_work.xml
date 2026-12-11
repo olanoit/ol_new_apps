@@ -299,7 +299,8 @@
             <div class="o_rw_two">
                 <div><label class="o_rw_cap" for="o_rw_date">¿Para cuándo?</label>
                     <input id="o_rw_date" type="date" class="form-control" t-model="state.date" t-ref="date"/>
-                    <div t-if="state.data.needed" class="o_rw_cap">El plan necesita las piezas el <t t-esc="state.data.needed"/></div></div>
+                    <div t-if="lateText" class="o_rw_warn o_rw_late mt-2" t-esc="lateText"/>
+                    <div t-elif="state.data.needed" class="o_rw_cap">El plan necesita las piezas el <t t-esc="state.data.needed"/></div></div>
                 <div><div class="o_rw_cap">Material para corte</div><div class="o_rw_huge" t-esc="state.data.total"/>
                     <div class="o_rw_cap"><t t-esc="state.data.materials"/> <t t-esc="state.data.materials === 1 ? 'material' : 'materiales'"/> en un solo pedido al almacén <t t-esc="state.data.warehouse"/></div></div>
             </div>
@@ -310,11 +311,12 @@
                 <div><b><t t-esc="state.data.assembly"/> para armar</b><span class="o_rw_cap">Viajan a <t t-esc="state.data.assembly_warehouse or 'armado'"/></span></div><span>→</span>
                 <div><b><t t-esc="state.data.cut_only"/> solo corte</b><span class="o_rw_cap">El destino se elige al despachar</span></div>
             </div>
+            <div t-if="state.data.approved" class="o_rw_good o_rw_approved"><b>Desvío aprobado</b> por <t t-esc="state.data.approved.who"/> <t t-esc="state.data.approved.text"/> · <button type="button" class="o_rw_link" t-on-click="openVersus">Ver versus</button></div>
             <div t-foreach="state.data.excess" t-as="text" t-key="text_index" class="o_rw_warn" t-esc="text"/>
             <div t-if="!state.data.breakdown" class="o_rw_note">Sin despiece: las cantidades son las del plan corregidas en el bloque.</div>
             <div t-if="state.data.assembly" class="o_rw_note">El material para armado (accesorios y herrajes) se pide aparte, desde la pestaña «Para armado», cuando decidas.</div>
             <t t-set-slot="footer">
-                <span class="o_rw_cap me-auto">Al pedir, el almacén <t t-esc="state.data.warehouse"/> recibe el aviso «Preparar material»</span>
+                <span class="o_rw_cap me-auto o_rw_cut_footer">Al pedir, el almacén <t t-esc="state.data.warehouse"/> recibe «Preparar material»<t t-if="dayText"> para el <t t-esc="dayText"/></t></span>
                 <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="disabled" t-on-click="confirm">Pedir material para corte</button>
                 <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
             </t>

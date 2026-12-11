@@ -636,9 +636,11 @@ export class RequestWork extends Component {
     // Pedidos
     // ------------------------------------------------------------------
     openRequest() {
-        this.dialog.add(this.state.stage === "cut" ? CutDialog : AssemblyDialog, {
-            requestId: this.requestId, onDone: () => this.load(),
-        });
+        const props = { requestId: this.requestId, onDone: () => this.load() };
+        if (this.state.stage === "cut") {
+            props.onVersus = () => this.setTab("versus");
+        }
+        this.dialog.add(this.state.stage === "cut" ? CutDialog : AssemblyDialog, props);
     }
     cancelCut() {
         this.state.menu = false;
