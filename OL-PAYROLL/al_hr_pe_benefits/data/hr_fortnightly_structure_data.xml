@@ -10,7 +10,7 @@
         <record id="fortnightly_structure" model="hr.payroll.structure">
             <field name="name">Adelanto quincenal</field>
             <field name="code">ADE_QUINCENAL</field>
-            <field name="type_id" ref="hr.structure_type_employee"/>
+            <field name="type_id" ref="al_hr_pe.structure_type_monthly"/>
             <field name="use_worked_day_lines" eval="True"/>
             <field name="country_id" ref="base.pe"/>
             <field name="rule_ids" eval="[(5, 0, 0)]"/>

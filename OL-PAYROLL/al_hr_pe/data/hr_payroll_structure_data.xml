@@ -10,10 +10,15 @@
                hr_salary_rule_data.xml. -->
         <record id="base_structure" model="hr.payroll.structure">
             <field name="name">BASE</field>
-            <field name="type_id" ref="hr.structure_type_employee"/>
+            <field name="type_id" ref="structure_type_monthly"/>
             <field name="use_worked_day_lines" eval="True"/>
             <field name="country_id" ref="base.pe"/>
             <field name="rule_ids" eval="[(5, 0, 0)]"/>
+        </record>
+
+        <!-- La boleta suelta propone BASE (por lote ya la indica el lote). -->
+        <record id="structure_type_monthly" model="hr.payroll.structure.type">
+            <field name="default_struct_id" ref="base_structure"/>
         </record>
     </data>
 </odoo>

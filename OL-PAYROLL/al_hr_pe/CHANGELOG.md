@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.1 — 11/12/2026
+
+- El tipo de estructura «Mensual» es propio del módulo. En Odoo 20 la nómina archiva su tipo «Employee», que se usaba como «Mensual», y con eso desaparecía al crear contratos y la boleta suelta no proponía la estructura BASE. Una migración pasa al tipo nuevo los contratos y las estructuras, y la boleta suelta propone BASE.
+
 ## 20261210.1 — 10/12/2026
 
 - La boleta guarda al calcularse la remuneración básica pactada de la versión del contrato.

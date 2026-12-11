@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261211.1'
+    fecha: 11/12/2026
+    cambios:
+      - "El tipo de estructura «Mensual» es propio del módulo. En Odoo 20 la nómina archiva su tipo «Employee», que se usaba como «Mensual», y con eso desaparecía al crear contratos y la boleta suelta no proponía la estructura BASE. Una migración pasa al tipo nuevo los contratos y las estructuras, y la boleta suelta propone BASE."
   - version: '20261210.1'
     fecha: 10/12/2026
     cambios:

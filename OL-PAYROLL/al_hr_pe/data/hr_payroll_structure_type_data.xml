@@ -2,10 +2,10 @@
 <odoo>
     <data noupdate="1">
         <!-- Tipos de estructura salarial PE (port de hr_fields v18).
-             v18 sobreescribía hr_contract.structure_type_employee; en v19
-             el módulo hr_contract se fusionó en hr y el xml id nativo es
-             hr.structure_type_employee. -->
-        <record id="hr.structure_type_employee" model="hr.payroll.structure.type">
+             Odoo 20: hr_payroll archiva hr.structure_type_employee en cada
+             actualización, así que MENSUAL es un tipo propio (la migración
+             20261211.1 pasa a él los contratos y estructuras). -->
+        <record id="structure_type_monthly" model="hr.payroll.structure.type">
             <field name="name">MENSUAL</field>
             <field name="country_id" ref="base.pe"/>
             <field name="wage_type">monthly</field>
