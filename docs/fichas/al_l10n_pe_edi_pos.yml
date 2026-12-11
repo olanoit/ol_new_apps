@@ -206,6 +206,10 @@ faq:
       porque pueden mezclar boletas y facturas.
 
 novedades:
+  - version: '20261211.2'
+    fecha: 11/12/2026
+    cambios:
+      - "El ticket del TPV imprime la serie y el número con que se emitió el CPE (BBQB-00000004 y no BQB-00000004)."
   - version: '20261211.1'
     fecha: 11/12/2026
     cambios:

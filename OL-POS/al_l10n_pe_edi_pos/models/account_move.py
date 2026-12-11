@@ -23,9 +23,19 @@ class AccountMove(models.Model):
     l10n_pe_pos_qr_str = fields.Char(
         string='QR de representación impresa (PE)',
         compute='_compute_l10n_pe_pos_qr_str')
+    l10n_pe_pos_doc_number = fields.Char(
+        string='Serie y número impresos (PE)',
+        compute='_compute_l10n_pe_pos_doc_number',
+        help='Los del XML del CPE (con la numeración nativa, BBQB-00000004).')
     l10n_pe_pos_igv_label = fields.Char(
         string='Etiqueta del IGV (PE)', compute='_compute_l10n_pe_pos_igv_label',
         help='«IGV (18%)» o «IGV (10.5%)» según la tasa aplicada (MYPE de restaurantes).')
+
+    @api.depends('name', 'l10n_latam_document_number', 'move_type')
+    def _compute_l10n_pe_pos_doc_number(self):
+        for move in self:
+            move.l10n_pe_pos_doc_number = (
+                move._l10n_pe_report_number() if move.is_invoice() else False)
 
     @api.depends('invoice_line_ids.tax_ids')
     def _compute_l10n_pe_pos_igv_label(self):
@@ -104,7 +114,7 @@ class AccountMove(models.Model):
         if self.env.company.country_id.code == 'PE':
             result += [
                 'state', 'amount_untaxed', 'amount_tax', 'amount_total',
-                'l10n_latam_document_number', 'l10n_pe_pos_doc_code',
+                'l10n_latam_document_number', 'l10n_pe_pos_doc_number', 'l10n_pe_pos_doc_code',
                 'l10n_pe_pos_amount_text', 'l10n_pe_pos_qr_str',
                 'l10n_pe_edi_amount_base', 'l10n_pe_edi_amount_igv',
                 'l10n_pe_edi_amount_exonerated',

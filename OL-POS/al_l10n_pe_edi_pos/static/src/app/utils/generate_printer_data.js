@@ -98,7 +98,7 @@ patch(GeneratePrinterData.prototype, {
             issued,
             doc_label: order.peDocTypeLabel,
             doc_label_lower: (order.peDocTypeLabel || "").toLowerCase(),
-            doc_number: issued ? move.l10n_latam_document_number : "",
+            doc_number: issued ? move.l10n_pe_pos_doc_number || move.l10n_latam_document_number : "",
             partner_name: partner?.name || "CLIENTE VARIOS",
             partner_vat_label: order.peVatLabel,
             partner_vat: order.peVatNumber,

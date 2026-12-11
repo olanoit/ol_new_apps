@@ -316,4 +316,6 @@ class TestPosPeEdi(TestPoSCommon):
         self.assertEqual(parts[0], self.company.vat or '')
         self.assertEqual(parts[8], self.partner_ruc.vat)
         self.assertTrue(move.l10n_pe_pos_amount_text)
+        # Serie y número impresos: los del XML, como el QR.
+        self.assertEqual(move.l10n_pe_pos_doc_number, '%s-%s' % (parts[2], parts[3]))
 

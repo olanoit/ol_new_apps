@@ -39,7 +39,7 @@
                 <div class="cpe-ticket-doc">
                     <div>R.U.C. <span t-field="o.company_id.partner_id.vat"/></div>
                     <div><span t-out="o.l10n_latam_document_type_id.report_name"/></div>
-                    <div>N.º <span t-out="o.l10n_latam_document_number or o.name"/></div>
+                    <div>N.º <span t-out="o._l10n_pe_report_number()"/></div>
                 </div>
 
                 <!-- DATOS DEL CLIENTE: etiqueta y valor en dos columnas -->
@@ -171,7 +171,7 @@
                     t-if="o.l10n_latam_document_type_id.code in ('07', '08')">
                     <li t-if="origin_move">
                         <strong>Modifica a:</strong>
-                        <span t-out="origin_move.l10n_latam_document_number or origin_move.name"/>
+                        <span t-out="origin_move._l10n_pe_report_number()"/>
                     </li>
                     <li t-if="o.l10n_latam_document_type_id.code == '07' and o.l10n_pe_edi_refund_reason">
                         <strong>Motivo:</strong>

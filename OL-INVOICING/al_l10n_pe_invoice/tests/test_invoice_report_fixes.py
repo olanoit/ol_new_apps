@@ -129,11 +129,22 @@ class TestInvoiceReportFixes(AccountTestInvoicingCommon):
             'l10n_pe_edi_refund_reason': '01',
         }])
         self.assertEqual(refund._l10n_pe_report_origin_move(), invoice)
-        origin_number = invoice.l10n_latam_document_number or invoice.name
+        origin_number = invoice._l10n_pe_report_number()
         for report in (self.a4, self.ticket):
             html = self._html(report, refund)
             self.assertIn(origin_number, html)
             self.assertIn('Motivo', html)
+
+    def test_printed_number_is_the_cpe_series(self):
+        """Numeración nativa: «F FFI-00000001» se emite con la serie FFFI;
+        el número del documento («FFI-00000001») no la trae completa."""
+        invoice = self._invoice([('Servicio', 100.0, self._tax('1000'), 0.0)])
+        found = invoice._l10n_pe_edi_get_serie_folio()
+        expected = '%s-%s' % (found['serie'], found['folio'])
+        self.assertEqual(len(found['serie']), 4)
+        self.assertEqual(invoice._l10n_pe_report_number(), expected)
+        for report in (self.a4, self.ticket):
+            self.assertIn(expected, self._html(report, invoice))
 
     def test_debit_note_prints_origin_from_debit_origin(self):
         """La ND guarda el origen en ``debit_origin_id``: antes el ticket
@@ -145,7 +156,7 @@ class TestInvoiceReportFixes(AccountTestInvoicingCommon):
             l10n_latam_document_type_id=self.env.ref('l10n_pe.document_type08').id,
             l10n_pe_edi_charge_reason='01')
         self.assertEqual(debit._l10n_pe_report_origin_move(), invoice)
-        origin_number = invoice.l10n_latam_document_number or invoice.name
+        origin_number = invoice._l10n_pe_report_number()
         for report in (self.a4, self.ticket):
             html = self._html(report, debit)
             self.assertIn('Documento que modifica' if report == self.a4 else 'Modifica a', html)

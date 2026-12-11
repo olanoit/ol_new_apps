@@ -30,7 +30,7 @@
                 <t t-call="al_account_base.report_pe_document_header"
                     company="o.company_id"
                     doc_title="o.l10n_latam_document_type_id.report_name"
-                    doc_number="o.l10n_latam_document_number or o.name"
+                    doc_number="o._l10n_pe_report_number()"
                     doc_address="o._l10n_pe_report_company_address()">
                     <li t-if="o.company_id.active_fep_signatures and o.company_id.company_eslogan_pdf">
                         <em><span t-field="o.company_id.company_eslogan_pdf"/></em>
@@ -63,7 +63,7 @@
                         <td>
                             <t t-if="origin_move">
                                 <span t-out="origin_move.l10n_latam_document_type_id.report_name"/>
-                                <span t-out="origin_move.l10n_latam_document_number or origin_move.name"/>
+                                <span t-out="origin_move._l10n_pe_report_number()"/>
                                 <t t-if="origin_move.invoice_date">
                                     del <span t-field="origin_move.invoice_date"
                                               t-options="{'widget': 'date', 'format': 'dd/MM/yyyy'}"/>
