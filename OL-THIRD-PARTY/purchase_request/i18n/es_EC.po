@@ -11,8 +11,7 @@ msgstr ""
 "POT-Creation-Date: 2016-09-17 00:52+0000\n"
 "PO-Revision-Date: 2019-11-16 23:36+0000\n"
 "Last-Translator: Cristian Salamea <ovnicraft@gmail.com>\n"
-"Language-Team: Spanish (Ecuador) (https://www.transifex.com/oca/teams/23907/"
-"es_EC/)\n"
+"Language-Team: Spanish (Ecuador) (https://www.transifex.com/oca/teams/23907/es_EC/)\n"
 "Language: es_EC\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -32,8 +31,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/purchase_request/models/purchase_request_allocation.py:0
 msgid ""
-"<li><b>%(product_name)s</b>: Received quantity %(product_qty)s %"
-"(product_uom)s</li>"
+"<li><b>%(product_name)s</b>: Received quantity %(product_qty)s "
+"%(product_uom)s</li>"
 msgstr ""
 
 #. module: purchase_request
@@ -43,27 +42,24 @@ msgstr ""
 
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.report_purchase_request
-#, fuzzy
 msgid ""
 "<strong>Assigned to:</strong>\n"
 "                                <br/>"
-msgstr "<strong>Asignado a:</strong><br/>"
+msgstr ""
 
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.report_purchase_request
-#, fuzzy
 msgid ""
 "<strong>Creation Date:</strong>\n"
 "                                <br/>"
-msgstr "<strong>Fecha creación:</strong><br/>"
+msgstr ""
 
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.report_purchase_request
-#, fuzzy
 msgid ""
 "<strong>Description:</strong>\n"
 "                                <br/>"
-msgstr "<strong>Descripción:</strong><br/>"
+msgstr ""
 
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.report_purchase_request
@@ -77,11 +73,10 @@ msgstr "<strong>Costo Estimado</strong>"
 
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.report_purchase_request
-#, fuzzy
 msgid ""
 "<strong>Picking Type:</strong>\n"
 "                                <br/>"
-msgstr "<strong>Tipo de picking:</strong><br/>"
+msgstr ""
 
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.report_purchase_request
@@ -95,11 +90,10 @@ msgstr "<strong>Cant</strong>"
 
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.report_purchase_request
-#, fuzzy
 msgid ""
 "<strong>Request Reference:</strong>\n"
 "                                <br/>"
-msgstr "<strong>Referencia:</strong><br/>"
+msgstr ""
 
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.report_purchase_request
@@ -108,19 +102,17 @@ msgstr "<strong>Fecha requisito</strong>"
 
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.report_purchase_request
-#, fuzzy
 msgid ""
 "<strong>Requested by:</strong>\n"
 "                                <br/>"
-msgstr "<strong>Solicitado por:</strong><br/>"
+msgstr ""
 
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.report_purchase_request
-#, fuzzy
 msgid ""
 "<strong>Source:</strong>\n"
 "                                <br/>"
-msgstr "<strong>Fuente:</strong><br/>"
+msgstr ""
 
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.report_purchase_request
@@ -135,8 +127,7 @@ msgid ""
 "            available at a certain point in time."
 msgstr ""
 "Una requisición es una instrucción de comprar para abastecer\n"
-"            Una cierta cantidad de materiales o servicios, que estarán "
-"disponibles\n"
+"            Una cierta cantidad de materiales o servicios, que estarán disponibles\n"
 "En cierto punto del tiempo."
 
 #. module: purchase_request
@@ -146,8 +137,8 @@ msgid ""
 "A sale/manufacturing order that generated this purchase request has been "
 "cancelled/deleted. Check if an action is needed."
 msgstr ""
-"Una orden de venta/MO que generó esta requisición ha sido cancelada/borrada. "
-"Activa si una acción es requerida."
+"Una orden de venta/MO que generó esta requisición ha sido cancelada/borrada."
+" Activa si una acción es requerida."
 
 #. module: purchase_request
 #: model:ir.model.fields,field_description:purchase_request.field_purchase_request__message_needaction
@@ -448,7 +439,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/purchase_request/models/purchase_request_allocation.py:0
 msgid ""
-"From last reception this quantity has been allocated to this purchase request"
+"From last reception this quantity has been allocated to this purchase "
+"request"
 msgstr ""
 "Desde la última recepción esta cantidad ha sido asignada para esta "
 "requisición"
@@ -653,9 +645,8 @@ msgstr "Nro de acciones"
 #. module: purchase_request
 #: model:ir.model.fields,field_description:purchase_request.field_purchase_request__message_has_error_counter
 #: model:ir.model.fields,field_description:purchase_request.field_purchase_request_line__message_has_error_counter
-#, fuzzy
 msgid "Number of errors"
-msgstr "Nro de error"
+msgstr ""
 
 #. module: purchase_request
 #: model:ir.model.fields,help:purchase_request.field_purchase_request__message_needaction_counter
@@ -990,14 +981,14 @@ msgid ""
 "Quantity of the purchase request line allocated to the stockmove, in the "
 "default UoM of the product"
 msgstr ""
-"Cantidad del detalle de requisición asignado al movimiento de inventario, en "
-"la UdM del producto"
+"Cantidad del detalle de requisición asignado al movimiento de inventario, en"
+" la UdM del producto"
 
 #. module: purchase_request
 #: model:ir.model.fields,help:purchase_request.field_purchase_request_allocation__requested_product_uom_qty
 msgid ""
-"Quantity of the purchase request line allocated to thestock move, in the UoM "
-"of the Purchase Request Line"
+"Quantity of the purchase request line allocated to thestock move, in the UoM"
+" of the Purchase Request Line"
 msgstr ""
 "Cantidad de item de requisición asignada en el movimiento de inventario, en "
 "la UdM de la requisición"
@@ -1021,7 +1012,8 @@ msgstr ""
 #. module: purchase_request
 #. odoo-python
 #: code:addons/purchase_request/models/stock_move_line.py:0
-msgid "Receipt confirmation %(picking_name)s for your Request %(request_name)s"
+msgid ""
+"Receipt confirmation %(picking_name)s for your Request %(request_name)s"
 msgstr ""
 
 #. module: purchase_request
@@ -1179,8 +1171,8 @@ msgid ""
 "Set true if you want to keep the descriptions provided in the wizard in the "
 "new PO."
 msgstr ""
-"Activar si deseas mantener la descripción dada en el asistente para la nueva "
-"PO."
+"Activar si deseas mantener la descripción dada en el asistente para la nueva"
+" PO."
 
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.view_purchase_request_form
@@ -1398,8 +1390,8 @@ msgstr "Historial de comunicación"
 #. module: purchase_request
 #: model:ir.model.fields,help:purchase_request.field_purchase_request_line_make_purchase_order__sync_data_planned
 msgid ""
-"When checked, PO lines on the selected purchase order are only reused if the "
-"scheduled date matches as well."
+"When checked, PO lines on the selected purchase order are only reused if the"
+" scheduled date matches as well."
 msgstr ""
 
 #. module: purchase_request
@@ -1419,16 +1411,15 @@ msgstr ""
 #. odoo-python
 #: code:addons/purchase_request/models/purchase_request.py:0
 msgid ""
-"You can't request an approval for a purchase request which is empty. (%"
-"(name)s)"
+"You can't request an approval for a purchase request which is empty. "
+"(%(name)s)"
 msgstr ""
 
 #. module: purchase_request
 #. odoo-python
 #: code:addons/purchase_request/models/purchase_request.py:0
-#, fuzzy
 msgid "You cannot delete a purchase request which is not draft."
-msgstr "No puedes solicitar aprobación de una requisición vacía. (%s)"
+msgstr ""
 
 #. module: purchase_request
 #. odoo-python
@@ -1477,15 +1468,14 @@ msgstr "Has seleccionado líneas de la misma compañía."
 #~ msgstr "No puedes solicitar aprobación de una requisición vacía. (%s)"
 
 #~ msgid ""
-#~ "You cannot create a single purchase order from purchase requests that "
-#~ "have different procurement group."
+#~ "You cannot create a single purchase order from purchase requests that have "
+#~ "different procurement group."
 #~ msgstr ""
 #~ "No puedes crear solo una orden de compra desde una requisición que tiene "
 #~ "diferentes grupos de abastecimiento."
 
-#, fuzzy
 #~ msgid "SMS Delivery error"
-#~ msgstr "Mensaje de error"
+#~ msgstr ""
 
 #~ msgid "Purchase Request %s is not approved"
 #~ msgstr "Requisición %s no está aprobada"
@@ -1549,8 +1539,8 @@ msgstr "Has seleccionado líneas de la misma compañía."
 #~ "The following requested items from Purchase Request %s have now been "
 #~ "confirmed in Purchase Order %s:"
 #~ msgstr ""
-#~ "Los siguientes items de la requisición %s han sido confirmados en la "
-#~ "orden de compra %s:"
+#~ "Los siguientes items de la requisición %s han sido confirmados en la orden "
+#~ "de compra %s:"
 
 #~ msgid ""
 #~ "The following requested items from Purchase Request %s have now been "
@@ -1563,15 +1553,15 @@ msgstr "Has seleccionado líneas de la misma compañía."
 #~ "The following requested items from Purchase Request %s have now been "
 #~ "received in Incoming Shipment %s:"
 #~ msgstr ""
-#~ "Los siguientes items de la requisición %s han sido recibidos en el "
-#~ "ingreso %s:"
+#~ "Los siguientes items de la requisición %s han sido recibidos en el ingreso "
+#~ "%s:"
 
 #~ msgid ""
-#~ "The following requested items from Purchase Request %s requested by %s "
-#~ "have now been received in %s:"
+#~ "The following requested items from Purchase Request %s requested by %s have "
+#~ "now been received in %s:"
 #~ msgstr ""
-#~ "Los siguientes items de la requisición %s realizada por %s ha sido "
-#~ "recibida en %s:"
+#~ "Los siguientes items de la requisición %s realizada por %s ha sido recibida "
+#~ "en %s:"
 
 #~ msgid ""
 #~ "The following requested services from Purchase Request %s requested by %s "

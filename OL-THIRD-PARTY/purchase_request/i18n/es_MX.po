@@ -11,8 +11,7 @@ msgstr ""
 "POT-Creation-Date: 2016-11-17 03:38+0000\n"
 "PO-Revision-Date: 2021-08-09 18:49+0000\n"
 "Last-Translator: Jesús Alan Ramos Rodríguez <alan.ramos@jarsa.com.mx>\n"
-"Language-Team: Spanish (Mexico) (http://www.transifex.com/oca/OCA-purchase-"
-"workflow-10-0/language/es_MX/)\n"
+"Language-Team: Spanish (Mexico) (http://www.transifex.com/oca/OCA-purchase-workflow-10-0/language/es_MX/)\n"
 "Language: es_MX\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -32,8 +31,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/purchase_request/models/purchase_request_allocation.py:0
 msgid ""
-"<li><b>%(product_name)s</b>: Received quantity %(product_qty)s %"
-"(product_uom)s</li>"
+"<li><b>%(product_name)s</b>: Received quantity %(product_qty)s "
+"%(product_uom)s</li>"
 msgstr ""
 
 #. module: purchase_request
@@ -142,8 +141,7 @@ msgid ""
 "            available at a certain point in time."
 msgstr ""
 "Una requisición de compras es una instrucción para Compras para abastecer\n"
-"            una cierta cantidad de materiales o servicios, para que se "
-"encuentren\n"
+"            una cierta cantidad de materiales o servicios, para que se encuentren\n"
 "            disponibles a un cierto punto en el tiempo."
 
 #. module: purchase_request
@@ -457,7 +455,8 @@ msgstr "Icono Font Awesome ej. fa-tasks"
 #. odoo-python
 #: code:addons/purchase_request/models/purchase_request_allocation.py:0
 msgid ""
-"From last reception this quantity has been allocated to this purchase request"
+"From last reception this quantity has been allocated to this purchase "
+"request"
 msgstr ""
 "Desde la última recepción, esta cantidad se ha asignado a esta requisición "
 "de compra"
@@ -998,14 +997,14 @@ msgid ""
 "Quantity of the purchase request line allocated to the stockmove, in the "
 "default UoM of the product"
 msgstr ""
-"Cantidad de la línea de solicitud de compra asignada al movimiento de stock, "
-"en la UdM predeterminada del producto"
+"Cantidad de la línea de solicitud de compra asignada al movimiento de stock,"
+" en la UdM predeterminada del producto"
 
 #. module: purchase_request
 #: model:ir.model.fields,help:purchase_request.field_purchase_request_allocation__requested_product_uom_qty
 msgid ""
-"Quantity of the purchase request line allocated to thestock move, in the UoM "
-"of the Purchase Request Line"
+"Quantity of the purchase request line allocated to thestock move, in the UoM"
+" of the Purchase Request Line"
 msgstr ""
 
 #. module: purchase_request
@@ -1027,7 +1026,8 @@ msgstr ""
 #. module: purchase_request
 #. odoo-python
 #: code:addons/purchase_request/models/stock_move_line.py:0
-msgid "Receipt confirmation %(picking_name)s for your Request %(request_name)s"
+msgid ""
+"Receipt confirmation %(picking_name)s for your Request %(request_name)s"
 msgstr ""
 
 #. module: purchase_request
@@ -1386,9 +1386,8 @@ msgstr ""
 #. module: purchase_request
 #: model:ir.model.fields,field_description:purchase_request.field_purchase_request__website_message_ids
 #: model:ir.model.fields,field_description:purchase_request.field_purchase_request_line__website_message_ids
-#, fuzzy
 msgid "Website Messages"
-msgstr "Mensajes no leídos"
+msgstr ""
 
 #. module: purchase_request
 #: model:ir.model.fields,help:purchase_request.field_purchase_request__website_message_ids
@@ -1399,8 +1398,8 @@ msgstr ""
 #. module: purchase_request
 #: model:ir.model.fields,help:purchase_request.field_purchase_request_line_make_purchase_order__sync_data_planned
 msgid ""
-"When checked, PO lines on the selected purchase order are only reused if the "
-"scheduled date matches as well."
+"When checked, PO lines on the selected purchase order are only reused if the"
+" scheduled date matches as well."
 msgstr ""
 
 #. module: purchase_request
@@ -1420,8 +1419,8 @@ msgstr ""
 #. odoo-python
 #: code:addons/purchase_request/models/purchase_request.py:0
 msgid ""
-"You can't request an approval for a purchase request which is empty. (%"
-"(name)s)"
+"You can't request an approval for a purchase request which is empty. "
+"(%(name)s)"
 msgstr ""
 
 #. module: purchase_request
@@ -1502,9 +1501,8 @@ msgstr ""
 #~ msgid "Product Template"
 #~ msgstr "Plantilla de Producto"
 
-#, fuzzy
 #~ msgid "Unread Messages Counter"
-#~ msgstr "Mensajes no leídos"
+#~ msgstr ""
 
 #~ msgid "<li><b>%s</b>: Ordered quantity %s %s, Planned date %s</li>"
 #~ msgstr "<li><b>%s</b>: Cantidad ordenada %s %s, Fecha planeada %s</li>"
