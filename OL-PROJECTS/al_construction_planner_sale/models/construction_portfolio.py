@@ -77,6 +77,16 @@ class ProjectProject(models.Model):
                 'construction_indicators_stale': False,
             })
 
+    def _construction_indicators_inputs_changed(self, plan):
+        """Paquete 1.28, M128-13: una obra sin indicadores guardados hoy se
+        recalcula solo si su plan o su venta cambiaron después de guardarlos
+        (antes se recalculaba en cada carga del Inicio)."""
+        self.ensure_one()
+        saved = self.write_date
+        changed = [record.write_date for record in (plan, self.construction_sale_order_id)
+                   if record and record.write_date]
+        return not saved or any(moment >= saved for moment in changed)
+
     def _construction_mark_indicators_stale(self):
         projects = self.filtered(lambda p: p.is_construction_site
                                  and not p.construction_indicators_stale)
@@ -113,7 +123,8 @@ class ConstructionPlannerHome(models.AbstractModel):
         if month == today.replace(day=1):
             if (project.construction_indicators_stale
                     or project.construction_indicators_date != today
-                    or not project.construction_indicators_cache):
+                    or (not project.construction_indicators_cache
+                        and project._construction_indicators_inputs_changed(plan))):
                 project._construction_refresh_indicators()
             values = project.construction_indicators_cache or {}
         else:

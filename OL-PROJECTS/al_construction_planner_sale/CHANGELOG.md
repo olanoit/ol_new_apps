@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.2 — 11/12/2026
+
+- Paquete 1.28, M128-13: la cartera no recalcula en cada carga los indicadores de una obra que hoy no tiene: los recalcula si cambió su plan o su venta.
+
 ## 20261211.1 — 11/12/2026
 
 - Paquete 1.28, M128-13: el planificado por día calcula los días hábiles una vez por tramo de etapa; los indicadores de la cartera se recalculan más rápido, con las mismas cifras.

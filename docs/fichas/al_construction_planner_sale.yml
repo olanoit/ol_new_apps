@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261211.2'
+  fecha: 11/12/2026
+  cambios:
+    - "Paquete 1.28, M128-13: la cartera no recalcula en cada carga los indicadores de una obra que hoy no tiene: los recalcula si cambió su plan o su venta."
 - version: '20261211.1'
   fecha: 11/12/2026
   cambios:

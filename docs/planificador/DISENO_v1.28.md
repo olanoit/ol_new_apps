@@ -275,7 +275,12 @@ una sesión sin guardar.
   3. `_progress_amounts` decide «por horas» una vez por unidad.
   4. El planificado por día calcula los días hábiles una vez por tramo de
      etapa.
-  5. `test_progress_amounts_are_the_same` compara el avance nuevo con el
+  5. Indicadores vacíos. Una obra sin indicadores (por ejemplo, una venta
+     con partidas sin familia) guarda `{}`, y el Inicio la recalculaba en
+     cada carga: 2 obras de dev1, unos 3 s. Ahora la recalcula si está
+     vencida, si es otro día o si su plan o su venta cambiaron después de
+     guardarla (`_construction_indicators_inputs_changed`).
+  6. `test_progress_amounts_are_the_same` compara el avance nuevo con el
      cálculo anterior, por obra, piso y ambiente.
 
 ## 5. Alternativas descartadas
@@ -380,4 +385,4 @@ administrador: jefe de planta, jefatura de proyectos y almacenero.
 | M128-10 | 6bc331a0 | mrp_furniture 20261211.4 | Delivery4 | — |
 | M128-11 | 6bc331a0 | mrp 20261211.1, mrp_furniture 20261211.4, núcleo 20261211.2 | Delivery4 | — |
 | M128-12 | 6bc331a0 | mrp_furniture 20261211.4, mrp 20261211.1 | Delivery4 | 6 |
-| M128-13 | 6bc331a0 | núcleo 20261211.2, sale 20261211.1 | Delivery4 | 6 |
+| M128-13 | 6bc331a0, d1216067 y el siguiente | núcleo 20261211.2, sale 20261211.2 | Delivery4 | 6 |
