@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261211.2'
+  fecha: 11/12/2026
+  cambios:
+    - "Paquete 1.28, M128-13: el Inicio calcula saldo y avance de las obras solo cuando muestra la tabla de planes (ninguna obra con indicadores)."
 - version: '20261211.1'
   fecha: 11/12/2026
   cambios:

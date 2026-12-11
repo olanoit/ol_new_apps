@@ -45,10 +45,6 @@ class ConstructionPlannerHome(models.AbstractModel):
         for project, plan in self._home_plans().items():
             approved = plan.state not in ('draft', 'to_approve')
             portfolio = self._work_portfolio_values(project, plan, mine)
-            # Paquete 1.28, M128-13: saldo y avance solo se muestran en la
-            # tabla de planes (sin indicadores); con indicadores no se calculan.
-            table = approved and not portfolio.get('indicators')
-            amounts = Plan._progress_amounts([('plan_id', '=', plan.id)]) if table else {}
             milestone = self._next_milestone(project, plan, today)
             works.append({
                 **portfolio,
@@ -59,15 +55,24 @@ class ConstructionPlannerHome(models.AbstractModel):
                 'period': '%s → %s' % (format_date(self.env, plan.date_start, date_format='dd/MM'),
                                        format_date(self.env, plan.date_end, date_format='dd/MM')),
                 'amount_total': plan.amount_total if approved and show_amounts else False,
-                'amount_remaining': plan.amount_remaining if table and show_amounts
-                else False,
-                'progress': Plan._progress_ratio(amounts, False) if table else False,
+                'amount_remaining': False,
+                'progress': False,
                 'milestone': milestone['label'],
                 'milestone_date': milestone['date'] and fields.Date.to_string(milestone['date']),
                 'state': plan.state,
                 'state_label': states[plan.state],
                 'currency_symbol': plan.currency_id.symbol,
             })
+        # Paquete 1.28, M128-13: saldo y avance solo se muestran en la tabla
+        # de planes, que el Inicio usa cuando ninguna obra trae indicadores.
+        if not any(work['indicators'] for work in works):
+            for work in works:
+                plan = Plan.browse(work['plan_id'])
+                if plan.state in ('draft', 'to_approve'):
+                    continue
+                amounts = Plan._progress_amounts([('plan_id', '=', plan.id)])
+                work['amount_remaining'] = plan.amount_remaining if show_amounts else False
+                work['progress'] = Plan._progress_ratio(amounts, False)
         return works
 
     @api.model

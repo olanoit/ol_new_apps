@@ -20,7 +20,7 @@ Construcción por partidas no cambia.
 | 1 | M128-01, M128-03 y M128-06 | Programada (adccc901) |
 | 2 | M128-02 y M128-07 | Programada (7604a05f) |
 | 3 | M128-04, M128-05, M128-08 y M128-09 | Programada (acfb9723) |
-| 4 | M128-10 a M128-13 | Programada (cb177968) |
+| 4 | M128-10 a M128-13 | Programada (6bc331a0) |
 
 ## 1. Entrega 1 · fechas y aprobación
 
@@ -264,8 +264,10 @@ una sesión sin guardar.
   | Hito | 2,2 s | |
 
 - **Cambios, con las mismas cifras y la misma pantalla.**
-  1. Saldo y avance solo se muestran en la tabla de planes, que aparece sin
-     indicadores. Con indicadores, el Inicio ya no los calcula.
+  1. Saldo y avance solo se muestran en la tabla de planes, que aparece
+     cuando ninguna obra trae indicadores. En ese caso el Inicio los calcula
+     para todas las obras; si alguna trae indicadores, no los calcula para
+     ninguna.
   2. Carga diferida. El cliente pide la cartera con `defer` y, en paralelo,
      `get_home_pending` (pendientes) y `get_home_bands` (franjas por obra). El
      panel muestra «Cargando pendientes…» hasta que llegan. Sin `defer`,
@@ -375,7 +377,7 @@ administrador: jefe de planta, jefatura de proyectos y almacenero.
 | M128-05 | acfb9723 | mrp_furniture 20261211.3, _approvals 20261211.2 | Delivery3, tour 1.27 E2 | — |
 | M128-08 | acfb9723 | mrp_furniture 20261211.3 | Delivery3 | 5 |
 | M128-09 | acfb9723 | mrp_furniture 20261211.3 | Delivery3 | — |
-| M128-10 | cb177968 | mrp_furniture 20261211.4 | Delivery4 | — |
-| M128-11 | cb177968 | mrp 20261211.1, mrp_furniture 20261211.4, núcleo 20261211.1 | Delivery4 | — |
-| M128-12 | cb177968 | mrp_furniture 20261211.4, mrp 20261211.1 | Delivery4 | 6 |
-| M128-13 | cb177968 | núcleo 20261211.1, sale 20261211.1 | Delivery4 | 6 |
+| M128-10 | 6bc331a0 | mrp_furniture 20261211.4 | Delivery4 | — |
+| M128-11 | 6bc331a0 | mrp 20261211.1, mrp_furniture 20261211.4, núcleo 20261211.2 | Delivery4 | — |
+| M128-12 | 6bc331a0 | mrp_furniture 20261211.4, mrp 20261211.1 | Delivery4 | 6 |
+| M128-13 | 6bc331a0 | núcleo 20261211.2, sale 20261211.1 | Delivery4 | 6 |

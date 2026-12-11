@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.2 — 11/12/2026
+
+- Paquete 1.28, M128-13: el Inicio calcula saldo y avance de las obras solo cuando muestra la tabla de planes (ninguna obra con indicadores).
+
 ## 20261211.1 — 11/12/2026
 
 - Paquete 1.28, M128-11: el árbol de recursos admite marcas por nodo y un texto en el resumen de la selección que aportan los puentes (ganchos `_tree_node_marks` y `_selection_marks_text`).
