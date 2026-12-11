@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_edi_pos.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.1 — 11/12/2026
+
+- El QR de la representación impresa lleva la serie con que se emitió el CPE (con la numeración nativa, BBQB y no BQB).
+
 ## 20261027.17 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.

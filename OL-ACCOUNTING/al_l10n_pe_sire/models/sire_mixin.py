@@ -1,5 +1,6 @@
 import io
 import logging
+import re
 import zipfile
 from datetime import datetime, timedelta
 
@@ -451,6 +452,17 @@ class L10nPeSireMixin(models.AbstractModel):
     # ------------------------------------------------------------------
 
     def _sire_serie_folio(self, move):
+        """Serie y número como los conoce SUNAT.
+
+        En las ventas, los del XML del CPE (``_l10n_pe_edi_get_serie_folio``,
+        el mismo criterio que el PLE 14.1 nativo): con la numeración nativa
+        el nombre «B BQB-00000003» se emite con la serie BBQB y el número del
+        documento solo trae «BQB». En las compras, la serie es la del
+        documento del proveedor.
+        """
+        if move.is_sale_document(include_receipts=True) and re.search(r'\d', move.name or ''):
+            found = move._l10n_pe_edi_get_serie_folio()
+            return found['serie'] or '', (found['folio'] or '').lstrip('0')
         number = move.l10n_latam_document_number or move.name or ''
         parts = number.split('-')
         serie = parts[0] if parts else ''
@@ -506,6 +518,12 @@ class L10nPeSireMixin(models.AbstractModel):
             # una cuenta puente y no está en amount_total).
             return move._l10n_pe_customs_total()
         return abs(move.amount_total_signed) + self._sire_withheld(move)
+
+    def _sire_partner_doc_number(self, partner):
+        """Número de documento del contacto, el del XML del CPE. En Odoo 20
+        el DNI y los demás documentos que no son RUC están en los
+        identificadores adicionales, no en ``vat``."""
+        return (partner.l10n_pe_sunat_id_value or partner.vat or '').strip()
 
     def _sire_partner_doc_type(self, partner):
         """Tipo de documento (tabla 2) del contacto. El tipo «VAT» genérico

@@ -152,7 +152,7 @@ class L10nPeSireRvie(models.Model):
             'serie_cp': serie,
             'nro_cp': folio,
             'tipo_doc_identidad': self._sire_partner_doc_type(partner),
-            'nro_doc_identidad': partner.vat or '',
+            'nro_doc_identidad': self._sire_partner_doc_number(partner),
             'razon_social': partner.name or '',
             'valor_exportacion': amount(amounts['export']),
             'bi_gravada': 0.0 if discount_columns else amount(taxed),

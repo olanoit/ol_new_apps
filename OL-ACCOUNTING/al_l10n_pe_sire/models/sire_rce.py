@@ -155,7 +155,7 @@ class L10nPeSireRce(models.Model):
             'serie_cp': serie,
             'nro_cp': folio,
             'tipo_doc_identidad': self._sire_partner_doc_type(partner),
-            'nro_doc_identidad': partner.vat or '',
+            'nro_doc_identidad': self._sire_partner_doc_number(partner),
             'razon_social': partner.name or '',
             # El destino (DG, DGNG, DNG) sale del grupo del impuesto. Nota 3
             # del anexo 11: el ISC de un ítem gravado va en su base; IVAP y

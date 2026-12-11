@@ -58,10 +58,11 @@ class AccountMove(models.Model):
                     or not move.l10n_latam_document_type_id):
                 move.l10n_pe_pos_qr_str = False
                 continue
-            # Serie/folio desde l10n_latam_document_number ("B001-00000001"):
-            # el helper _l10n_pe_edi_get_serie_folio parte del name y
-            # arrastra la letra del tipo de documento ("BB001").
-            serie, _sep, folio = (move.l10n_latam_document_number or '').partition('-')
+            # Serie y número del XML: con la numeración nativa el nombre
+            # «B BQB-00000003» se emite con la serie BBQB, que el número del
+            # documento («BQB-00000003») no trae.
+            found = move._l10n_pe_edi_get_serie_folio()
+            serie, folio = found['serie'] or '', found['folio'] or ''
             move.l10n_pe_pos_qr_str = '|'.join([
                 move.company_id.vat or '',
                 move.l10n_latam_document_type_id.code or '',
