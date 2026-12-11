@@ -1,11 +1,12 @@
 /** @odoo-module **/
 
 /** M126-01 · Inicio en Manufactura (pantalla 1). */
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, proxy, usePlugin, useProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
 import { REQUEST } from "./common";
+import { ActionPlugin } from "@web/webclient/actions/action_plugin";
 
 const COLUMNS = [
     { key: "order", label: _t("Por pedir") },
@@ -17,13 +18,13 @@ const COLUMNS = [
 
 export class RequestHome extends Component {
     static template = "al_construction_planner_mrp_furniture.RequestHome";
-    static props = ["*"];
+    props = useProps();
 
     setup() {
         this.orm = useService("orm");
-        this.action = useService("action");
+        this.action = usePlugin(ActionPlugin);
         this.columns = COLUMNS;
-        this.state = useState({ mine: true, opened: true, data: null });
+        this.state = proxy({ mine: true, opened: true, data: null });
         onWillStart(() => this.load());
     }
     async load() {

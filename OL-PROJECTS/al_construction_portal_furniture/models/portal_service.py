@@ -282,7 +282,7 @@ class ConstructionPortalService(models.AbstractModel):
         department = None
         taken = Task
         for move in moves:
-            qty = move.product_uom._compute_quantity(move.product_uom_qty, move.product_id.uom_id)
+            qty = move.uom_id._compute_quantity(move.product_uom_qty, move.product_id.uom_id)
             tasks = move.construction_module_task_ids.filtered(
                 lambda t: t.construction_level == 'module')
             if not tasks and picking.construction_apartment_task_id:
@@ -389,7 +389,7 @@ class ConstructionPortalService(models.AbstractModel):
         for move, tasks in modules.items():
             count = len(tasks & arrived)
             lines.append({'move_id': move.id, 'qty': move.product_id.uom_id._compute_quantity(
-                count, move.product_uom)})
+                count, move.uom_id)})
         before = {task.id: task.construction_unit_state for task in expected.values()}
         result = self.reception({
             'uuid': values.get('uuid'), 'project_id': project.id, 'picking_id': picking.id,
@@ -414,7 +414,7 @@ class ConstructionPortalService(models.AbstractModel):
         La validación nativa marca por producto y cantidad; aquí se deja lo
         que la persona marcó módulo por módulo. No crea movimientos."""
         Task = self.env['project.task'].sudo()
-        expected = Task.union(*modules.values())
+        expected = Task.union(modules.values())
         missing = expected - arrived
         backorder = self.env['stock.picking'].sudo().search(
             [('backorder_id', '=', picking.id)], order='id desc', limit=1)
@@ -524,7 +524,7 @@ class ConstructionPortalService(models.AbstractModel):
         # obra de cada ambiente (project_task.py). El autor sigue siendo ella.
         wizard_sudo = self.env['construction.space.measured.wizard'].sudo().with_context(
             construction_portal_measure=PORTAL_MEASURE).create({
-                'task_ids': [(6, 0, spaces.ids)], 'date': day, 'file': first.datas,
+                'task_ids': [(6, 0, spaces.ids)], 'date': day, 'file': first.raw,
                 'file_name': first.name, 'note': (values.get('note') or '').strip() or False})
         wizard_sudo.action_confirm()
         # El asistente guarda su copia del primer archivo en cada ambiente.

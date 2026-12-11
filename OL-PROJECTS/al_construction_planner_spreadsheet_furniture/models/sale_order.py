@@ -173,7 +173,7 @@ class SaleOrder(models.Model):
             document = self.env['documents.document'].create({
                 'name': self.env._('Hoja de venta · %s', self.name),
                 'mimetype': 'application/o-spreadsheet', 'handler': 'spreadsheet',
-                'datas': base64.b64encode(json.dumps(self._construction_sale_sheet_data(
+                'raw': (json.dumps(self._construction_sale_sheet_data(
                     rows=self.company_id._construction_sheet_default_rows())).encode()),
                 'folder_id': self._construction_spreadsheet_folder().id,
                 'construction_sale_order_id': self.id,

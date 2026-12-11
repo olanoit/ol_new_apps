@@ -1,21 +1,22 @@
 /** @odoo-module **/
 
 /** Ventanas de pedido: M126-03 (pantalla 4) y M126-04 (pantalla 5). */
-import { Component, onMounted, onWillStart, useRef, useState } from "@odoo/owl";
+import { Component, onMounted, onWillStart, proxy, signal, usePlugin, useProps } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
 import { useService } from "@web/core/utils/hooks";
 import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
 import { REQUEST, formatQty } from "./common";
+import { ActionPlugin } from "@web/webclient/actions/action_plugin";
 
 class RequestDialog extends Component {
     static components = { Dialog };
-    static props = { requestId: Number, onDone: Function, close: Function };
+    props = useProps();
     setup() {
         this.orm = useService("orm");
         // Sin useAutofocus: pone el cursor al final y un campo de fecha no lo admite.
-        const date = useRef("date");
-        onMounted(() => date.el?.focus());
-        this.state = useState({ data: null, date: "", busy: false });
+        this.dateRef = signal.ref();
+        onMounted(() => this.dateRef()?.focus());
+        this.state = proxy({ data: null, date: "", busy: false });
         useHotkey("enter", () => this.confirm(), { bypassEditableProtection: false });
         onWillStart(async () => {
             const data = await this.orm.call(REQUEST, this.dataMethod, [this.props.requestId]);
@@ -72,10 +73,10 @@ export class AssemblyDialog extends RequestDialog {
 export class ConfirmCancelCut extends Component {
     static template = "al_construction_planner_mrp_furniture.ConfirmCancelCut";
     static components = { Dialog };
-    static props = { requestId: Number, onDone: Function, close: Function };
+    props = useProps();
     setup() {
         this.orm = useService("orm");
-        this.state = useState({ busy: false });
+        this.state = proxy({ busy: false });
     }
     async confirm() {
         this.state.busy = true;
@@ -94,11 +95,11 @@ export class ConfirmCancelCut extends Component {
 export class AnalysisDialog extends Component {
     static template = "al_construction_planner_mrp_furniture.AnalysisDialog";
     static components = { Dialog };
-    static props = { requestId: Number, onDone: Function, close: Function };
+    props = useProps();
     setup() {
         this.orm = useService("orm");
-        this.action = useService("action");
-        this.state = useState({ data: null, comment: "", busy: false });
+        this.action = usePlugin(ActionPlugin);
+        this.state = proxy({ data: null, comment: "", busy: false });
         onWillStart(async () => {
             this.state.data = await this.orm.call(REQUEST, "get_analysis_dialog_data", [this.props.requestId]);
         });

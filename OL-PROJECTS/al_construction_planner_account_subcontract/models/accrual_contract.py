@@ -144,8 +144,8 @@ class ConstructionAccrualContract(models.Model):
                 continue
             qty = progress.qty_weighted
             activity_uom = progress.activity_id.uom_id
-            if activity_uom and po_line.product_uom_id and activity_uom != po_line.product_uom_id:
-                qty = activity_uom._compute_quantity(qty, po_line.product_uom_id)
+            if activity_uom and po_line.uom_id and activity_uom != po_line.uom_id:
+                qty = activity_uom._compute_quantity(qty, po_line.uom_id)
             result[po_line] += qty * po_line.price_unit
         return result
 

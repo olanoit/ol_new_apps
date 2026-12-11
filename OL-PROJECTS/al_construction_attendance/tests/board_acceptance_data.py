@@ -231,7 +231,7 @@ def load(env):
             plan.sudo().with_context(construction_approval_granted=granted)._write_approved()
 
     # Avances validados de las contratas y la cuadrilla propia.
-    photo = env['ir.attachment'].create({'name': 'avance.png', 'datas': b'eA=='})
+    photo = env['ir.attachment'].create({'name': 'avance.png', 'raw': 'eA=='})
     Progress = env['construction.task.progress']
     for floor in FLOORS:
         for stage in ('installation', 'finishing', 'cleaning'):
@@ -254,7 +254,7 @@ def load(env):
             quantity = float(sum(MODULES))
             production = env['mrp.production'].create({
                 'product_id': product.id, 'product_qty': quantity,
-                'product_uom_id': product.uom_id.id, 'bom_id': bom.id,
+                'uom_id': product.uom_id.id, 'bom_id': bom.id,
                 'construction_plan_id': plan.id,
                 'construction_space_task_ids': [(6, 0, [s.id for s in floor_spaces])]})
             pct = final_pct(floor, stage)

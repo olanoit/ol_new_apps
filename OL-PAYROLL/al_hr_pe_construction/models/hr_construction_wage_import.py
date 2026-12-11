@@ -92,7 +92,7 @@ class L10nPeHrConstructionWageTable(models.Model):
     @api.model
     def _l10n_pe_watched_pages(self, year=None):
         """Páginas que revisa la acción planificada, con {year} ya resuelto."""
-        value = self.env['ir.config_parameter'].sudo().get_param(PAGES_PARAM)
+        value = self.env['ir.config_parameter'].sudo().get_str(PAGES_PARAM)
         pages = DEFAULT_PAGES if value is False else value.splitlines()
         pages = [line.strip() for line in pages
                  if line.strip() and not line.strip().startswith('#')]

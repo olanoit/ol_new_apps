@@ -42,11 +42,11 @@
 
             <!-- Precio y, debajo, el desglose de la tarifa (descuento o recargo). -->
             <div class="alpv-list-row__price-block text-end me-3">
-                <div class="pos-product-list-row__price fw-bolder" t-esc="props.priceLabel"/>
-                <small t-if="props.priceDetail"
+                <div class="pos-product-list-row__price fw-bolder" t-out="this.props.priceLabel"/>
+                <small t-if="this.props.priceDetail"
                        class="alpv-list-row__price-detail d-block fst-italic text-muted">
-                    <i class="fa fa-tag me-1" aria-hidden="true"/>
-                    <t t-esc="props.priceDetail"/>
+                    <i class="oi me-1" data-icon="label" aria-hidden="true"/>
+                    <t t-out="this.props.priceDetail"/>
                 </small>
             </div>
 
@@ -56,10 +56,10 @@
                   t-out="this.props.productCartQty"/>
 
             <!-- Stock de la caja (solo productos almacenables), al día. -->
-            <span t-if="showStock"
-                  t-attf-class="pos-product-list-row__stock badge rounded-pill me-2 {{ outOfStock ? 'text-bg-danger' : 'text-bg-success' }}"
-                  t-att-title="stockTitle"
-                  t-esc="stockLabel"/>
+            <span t-if="this.showStock"
+                  t-attf-class="pos-product-list-row__stock badge rounded-pill me-2 {{ this.outOfStock ? 'text-bg-danger' : 'text-bg-success' }}"
+                  t-att-title="this.stockTitle"
+                  t-out="this.stockLabel"/>
 
             <!-- Botón de información -->
             <button type="button"

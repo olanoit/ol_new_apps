@@ -80,13 +80,13 @@ class L10nPeCpeDownload(models.AbstractModel):
 
     def _l10n_pe_cpe_url(self, issuer_vat, doc_type, series, number):
         params = self.env['ir.config_parameter'].sudo()
-        template = params.get_param(URL_PARAM) or DEFAULT_URL
+        template = params.get_str(URL_PARAM) or DEFAULT_URL
         number = str(number or '').strip()
         try:
             url = template.format(
                 emisor=issuer_vat, tipo=doc_type, serie=(series or '').strip().upper(),
                 numero=str(int(number)) if number.isdigit() else number,
-                origen=params.get_param(ORIGIN_PARAM) or DEFAULT_ORIGIN)
+                origen=params.get_str(ORIGIN_PARAM) or DEFAULT_ORIGIN)
         except (KeyError, IndexError, ValueError) as error:
             raise UserError(self.env._(
                 'La ruta de la descarga de SUNAT (%(param)s) no es válida: %(error)s',

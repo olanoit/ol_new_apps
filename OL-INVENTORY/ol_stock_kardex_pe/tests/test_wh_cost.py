@@ -245,7 +245,7 @@ class TestWarehouseCost(TestSaleCommon):
         # Promedio de la compañía: (150 + 200) / 20 = 17,5; la venta de 3 sale a 52,5.
         self.assertAlmostEqual(line.cost_total_out, 52.5, places=2)
         self.assertAlmostEqual(line.balance_value, 297.5, places=2)
-        odoo_value = self.product._run_average_batch(at_date=self.delivery.move_ids.date)[1][self.product.id]
+        odoo_value = self.product._run_avco(at_date=self.delivery.move_ids.date)[1][self.product.id]
         self.assertAlmostEqual(line.balance_value, odoo_value, places=2)
         rows, i_value_in = self._ple_rows('2024-01-01', '2024-01-31')
         self.assertEqual(rows[-1][i_value_in + 6], '297.50')

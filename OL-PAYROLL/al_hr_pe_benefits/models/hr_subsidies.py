@@ -412,7 +412,16 @@ class HrSubsidies(models.Model):
         suspensión o, si se cargó a mano, de las suspensiones contiguas
         del mismo tipo."""
         self.ensure_one()
-        suspension = self.suspension_id
+        codes = (MATERNITY_SUSPENSION_CODE,) if self.type == 'maternity' \
+            else (EMPLOYER_SUSPENSION_CODE, ILLNESS_SUSPENSION_CODE)
+        # Un subsidio cargado a mano, sin su suspensión: la que cubre su
+        # inicio.
+        suspension = self.suspension_id or self.env['hr.work.suspension'].search([
+            ('employee_id', '=', self.employee_id.id),
+            ('suspension_type_id.code', 'in', codes),
+            ('date_from', '<=', self.date_start),
+            ('date_to', '>=', self.date_start),
+        ], limit=1)
         if suspension.leave_id.request_date_from:
             return min(suspension.leave_id.request_date_from,
                        self.date_start)
@@ -725,7 +734,7 @@ class HrPayslip(models.Model):
         (SMAR/SENF): el subsidio del mes se paga en la semana en que se
         importa."""
         ensure_slips_draft(self)
-        log = ''
+        log = warnings = ''
         for slip in self:
             param = self.env['hr.main.parameter'].get_main_parameter(
                 slip.company_id)
@@ -744,11 +753,33 @@ class HrPayslip(models.Model):
             ])
             if not pending:
                 continue
-            for subsidy_type, input_field in (
-                    ('maternity', 'maternidad_input_id'),
-                    ('illness', 'enfermedad_input_id')):
-                lines = pending.filtered(
+            # Con todo lo del periodo, también lo importado antes: una
+            # segunda importación pisaba el importe de la primera.
+            imported = self.env['hr.subsidies.periodo'].search([
+                ('periodo_id', '=', periodo.id),
+                ('employee_id', '=', slip.employee_id.id),
+                ('company_id', '=', slip.company_id.id),
+                ('validation', '=', 'paid out'),
+            ])
+            for subsidy_type, input_field, day_code in (
+                    ('maternity', 'maternidad_input_id', 'SMAR'),
+                    ('illness', 'enfermedad_input_id', 'SENF')):
+                if subsidy_type not in pending.subsidies_id.mapped('type'):
+                    continue
+                lines = (pending | imported).filtered(
                     lambda p: p.subsidies_id.type == subsidy_type)
+                slip_days = sum(slip.worked_days_line_ids.filtered(
+                    lambda wd: wd.code == day_code).mapped('number_of_days'))
+                subsidy_days = sum(lines.mapped('days'))
+                if slip_days < subsidy_days:
+                    warnings += self.env._(
+                        '%(employee)s: %(days)d días subsidiados, pero la '
+                        'boleta tiene %(slip_days)d días %(code)s. Los demás '
+                        'se pagarían dos veces si siguen como descanso '
+                        'médico o laborados.\n',
+                        employee=slip.employee_id.display_name,
+                        days=subsidy_days, slip_days=slip_days,
+                        code=day_code)
                 if lines:
                     input_type = getattr(param, input_field)
                     slip._set_pe_input_amount(
@@ -758,6 +789,18 @@ class HrPayslip(models.Model):
                         sum(lines.mapped('total_sub')))
             pending.turn_paid_out()
             log += '%s\n' % slip.employee_id.display_name
+        if warnings:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'type': 'warning',
+                    'sticky': True,
+                    'message': self.env._(
+                        'Se importaron los subsidios, pero revise los días '
+                        'de estas boletas:\n%(log)s', log=warnings),
+                },
+            }
         if log:
             return notify_success(self.env._(
                 'Se importaron los subsidios de los siguientes '

@@ -38,7 +38,7 @@ planificador y Documentos.
     'depends': ['al_construction_planner_sale', 'documents_spreadsheet'],
     'data': [
         'security/budget_groups.xml',
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'views/project_views.xml',
         'views/construction_vertical_profile_views.xml',
     ],

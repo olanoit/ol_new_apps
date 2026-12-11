@@ -936,7 +936,7 @@ class DocumentsDocument(models.Model):
         pdf, _kind = self.env['ir.actions.report'].sudo()._render_qweb_pdf(report, order.ids)
         self.env['ir.attachment'].create({
             'name': 'Cotizacion_%s_N%s.pdf' % (order.name, version),
-            'datas': base64.b64encode(pdf), 'res_model': copy._name, 'res_id': copy.id,
+            'raw': (pdf), 'res_model': copy._name, 'res_id': copy.id,
             'mimetype': 'application/pdf'})
 
     def construction_sale_pending_done(self):
@@ -1001,7 +1001,7 @@ class DocumentsDocument(models.Model):
         output = BytesIO()
         workbook.save(output)
         attachment = self.env['ir.attachment'].create({
-            'name': 'formato_hoja_de_venta.xlsx', 'datas': base64.b64encode(output.getvalue()),
+            'name': 'formato_hoja_de_venta.xlsx', 'raw': (output.getvalue()),
             'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             'res_model': self._name, 'res_id': self.id})
         return {'type': 'ir.actions.act_url', 'target': 'self',
@@ -1043,7 +1043,7 @@ class DocumentsDocument(models.Model):
                 obra[ref] = str(content)
         self._construction_upgrade_parameters(by_name[PARAMETERS_SHEET],
                                               others.get(PARAMETERS_SHEET))
-        self.write({'datas': base64.b64encode(json.dumps(data).encode()),
+        self.write({'raw': (json.dumps(data).encode()),
                     'construction_sheet_rows': rows})
         self._delete_collaborative_data()
         return self.action_open_spreadsheet()

@@ -15,7 +15,7 @@
                             <field name="model_id" options="{'no_create': True, 'no_open': True}"/>
                         </group>
                         <group>
-                            <button name="action_al_sync_elements" type="object" icon="fa-refresh"
+                            <button name="action_al_sync_elements" type="object" icon="refresh"
                                     string="Releer botones, pestañas y filtros" class="btn-link"
                                     invisible="not id or not model_id" colspan="2"/>
                         </group>

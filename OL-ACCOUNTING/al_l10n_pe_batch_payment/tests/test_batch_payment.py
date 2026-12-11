@@ -309,13 +309,12 @@ class TestBatchPayment(TransactionCase):
         (antes Odoo lo omitía sin avisar)."""
         partner = self.env['res.partner'].create({
             'name': 'Proveedor Cuatro (test)', 'is_company': True, 'vat': '20100128056',
-            'l10n_latam_identification_type_id': self.env.ref('l10n_pe.it_RUC').id,
             'country_id': self.env.ref('base.pe').id})
         Bank = self.env['res.partner.bank']
-        Bank.create({'partner_id': partner.id, 'bank_id': self.bbva.id,
-                     'acc_number': '0011-0999-0200000001', 'allow_out_payment': False})
-        bcp_account = Bank.create({'partner_id': partner.id, 'bank_id': self.bcp.id,
-                                   'acc_number': '191-0000009-0-09', 'allow_out_payment': True})
+        Bank.create({'partner_id': partner.id, 'l10n_pe_bank_id': self.bbva.id,
+                     'account_number': '0011-0999-0200000001', 'allow_out_payment': False})
+        bcp_account = Bank.create({'partner_id': partner.id, 'l10n_pe_bank_id': self.bcp.id,
+                                   'account_number': '191-0000009-0-09', 'allow_out_payment': True})
         bills = self._bill(partner, 100.0) | self._bill(self.s1[0], 50.0)
         payments = self._pay_bills(bills, self.j_bcp)
         self.assertEqual(len(payments), 2)

@@ -1,3 +1,0 @@
-id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_accrual_contract_user,construction.accrual.contract usuario,model_construction_accrual_contract,base.group_user,1,0,0,0
-access_accrual_contract_line_user,construction.accrual.contract.line usuario,model_construction_accrual_contract_line,base.group_user,1,0,0,0

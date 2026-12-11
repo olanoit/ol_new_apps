@@ -45,7 +45,7 @@
                             <field name="match"/>
                             <field name="state" column_invisible="1"/>
                             <field name="wizard_id" column_invisible="1"/>
-                            <button name="action_confirm" type="object" string="Confirmar" icon="fa-check" invisible="state != 'review'"/>
+                            <button name="action_confirm" type="object" string="Confirmar" icon="check" invisible="state != 'review'"/>
                         </list>
                     </field>
                     <field name="group_ids" invisible="only_review">
@@ -59,7 +59,7 @@
                             <field name="match"/>
                             <field name="state" column_invisible="1"/>
                             <field name="wizard_id" column_invisible="1"/>
-                            <button name="action_confirm" type="object" string="Confirmar" icon="fa-check" invisible="state != 'review'"/>
+                            <button name="action_confirm" type="object" string="Confirmar" icon="check" invisible="state != 'review'"/>
                         </list>
                     </field>
                     <p class="text-muted">Abra un grupo para separar un nombre o unirlo con otro grupo.</p>
@@ -106,7 +106,7 @@
                         <field name="project_names"/>
                         <field name="uom_id"/>
                         <field name="account_id"/>
-                        <button name="action_split" type="object" string="Separar" icon="fa-scissors"/>
+                        <button name="action_split" type="object" string="Separar" icon="content_cut"/>
                     </list>
                 </field>
             </form>

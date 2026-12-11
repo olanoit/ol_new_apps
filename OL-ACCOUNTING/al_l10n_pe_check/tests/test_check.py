@@ -145,7 +145,7 @@ class TestPeCheck(TransactionCase):
         from odoo.addons.al_l10n_pe_check.hooks import ISSUER_VAT_LABEL, _set_peruvian_labels
         self.env['res.lang']._activate_lang('es_PE')
         _set_peruvian_labels(self.env)
-        self.env.registry.clear_cache()
+        self.env.transaction.invalidate_ormcache()
         for model in ('l10n_latam.check', 'l10n_latam.payment.register.check'):
             string = self.env[model].with_context(lang='es_PE').fields_get(
                 ['issuer_vat'], ['string'])['issuer_vat']['string']
@@ -167,7 +167,7 @@ class TestPeCheck(TransactionCase):
             active_model='account.move', active_ids=invoice.ids).create({
                 'journal_id': self.portfolio.id, 'payment_method_line_id': line.id,
                 'l10n_latam_new_check_ids': [Command.create({
-                    'name': '00099001', 'bank_id': self.check_bank.id,
+                    'name': '00099001',
                     'issuer_vat': self.customer.vat, 'payment_date': date(2026, 10, 6),
                     'amount': 500.0})]})
         self.assertIn('00099001', wizard.l10n_pe_check_duplicate_msg or '')

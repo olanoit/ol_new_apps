@@ -60,11 +60,11 @@
                         t-att-class="this.schedule.currentStages.length or this.schedule.onlyLate ? 'active' : ''"
                         data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
                         title="Filas por su etapa actual y su plazo">
-                    <i class="fa fa-flag me-1"/><t t-esc="currentFilterLabel"/>
+                    <i class="oi oi-filled me-1" data-icon="flag"/><t t-out="this.currentFilterLabel"/>
                 </button>
                 <div class="dropdown-menu p-2">
                     <div class="dropdown-item o_cp_current_all" t-on-click.stop="() => this.clearCurrentFilters()">
-                        <span t-att-class="'o_cp_check o_cp_' + (schedule.currentStages.length or schedule.onlyLate ? 'off' : 'on')"/>
+                        <span t-att-class="'o_cp_check o_cp_' + (this.schedule.currentStages.length or this.schedule.onlyLate ? 'off' : 'on')"/>
                         Sin filtro de etapa
                     </div>
                     <div class="dropdown-item o_cp_only_late" t-on-click.stop="() => this.toggleOnlyLate()">
@@ -129,20 +129,20 @@
             <p class="text-muted small" t-if="!this.schedule.planId">
                 La obra no tiene plan de recursos: genérelo para ver sus etapas.
             </p>
-            <p class="text-muted small" t-elif="!schedule.summary">
+            <p class="text-muted small" t-elif="!this.schedule.summary">
                 Marque filas o etapas en la primera columna.
             </p>
             <t t-else="">
                 <div class="o_cp_schedule_summary small mb-2">
-                    <div><span class="o_cp_summary_modules" t-esc="schedule.summary.modules"/>&#160;<t t-esc="(schedule.summary.modules === 1 ? schedule.terms.detail : schedule.terms.details).toLowerCase()"/>
-                        <t t-if="schedule.terms.show_ml"> · <t t-esc="schedule.summary.ml"/> ML</t></div>
+                    <div><span class="o_cp_summary_modules" t-out="this.schedule.summary.modules"/>&#160;<t t-out="(this.schedule.summary.modules === 1 ? this.schedule.terms.detail : this.schedule.terms.details).toLowerCase()"/>
+                        <t t-if="this.schedule.terms.show_ml"> · <t t-out="this.schedule.summary.ml"/> ML</t></div>
                     <!-- CR-37: el total de cada tipo de recurso de la selección. -->
-                    <div t-if="showAmounts and schedule.summary.groups" class="o_cp_summary_types">
-                        <t t-foreach="schedule.summary.groups" t-as="group" t-key="group.type_id or group_index">
-                            <t t-if="!group_first"> · </t><t t-esc="group.name"/> S/ <t t-esc="fmt(group.amount)"/>
+                    <div t-if="this.showAmounts and this.schedule.summary.groups" class="o_cp_summary_types">
+                        <t t-foreach="this.schedule.summary.groups" t-as="group" t-key="group.type_id or group_index">
+                            <t t-if="!group_first"> · </t><t t-out="group.name"/> S/ <t t-out="this.fmt(group.amount)"/>
                         </t>
                     </div>
-                    <div>Avance <t t-esc="pct(schedule.summary.progress)"/></div>
+                    <div>Avance <t t-out="this.pct(this.schedule.summary.progress)"/></div>
                 </div>
                 <div class="d-flex justify-content-end">
                     <button class="btn btn-link btn-sm p-0 o_cp_panel_by_stage" t-on-click="() => this.togglePanelByStage()">

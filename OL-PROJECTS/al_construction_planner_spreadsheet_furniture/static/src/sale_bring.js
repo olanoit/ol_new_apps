@@ -3,7 +3,7 @@
  * en un solo sentido: de la venta a la planificación. Lo escrito a mano no se pisa
  * sin que el analista lo marque: la huella oculta guarda lo que trajo la vez anterior.
  */
-import { Component, onMounted, useState, xml } from "@odoo/owl";
+import { Component, onMounted, xml, useProps, proxy } from "@odoo/owl";
 import {
     BringDialog,
     compareBring,
@@ -163,31 +163,31 @@ export function boardProposals(model) {
 
 class BoardDialog extends Component {
     static components = { Dialog };
-    static props = ["close", "groups", "missing", "apply"];
+    props = useProps();
     static template = xml`
-        <Dialog title="title" size="'lg'">
-            <div t-foreach="props.missing" t-as="finish" t-key="finish" class="alert alert-warning py-1">
-                <t t-esc="finish"/> sin tablero: elíjalo en ACABADOS DE OBRA
+        <Dialog title="this.title" size="'lg'">
+            <div t-foreach="this.props.missing" t-as="finish" t-key="finish" class="alert alert-warning py-1">
+                <t t-out="finish"/> sin tablero: elíjalo en ACABADOS DE OBRA
             </div>
             <table class="table table-sm o_main_table o_construction_board_preview">
                 <thead><tr><th/><th>Tipología</th><th>Grupo</th><th>Zona</th><th>Tablero</th>
                     <th class="text-end">Piezas</th></tr></thead>
                 <tbody>
-                    <tr t-foreach="state.groups" t-as="group" t-key="group.id">
+                    <tr t-foreach="this.state.groups" t-as="group" t-key="group.id">
                         <td><input type="checkbox" t-att-checked="group.marked"
                                    t-on-change="(ev) => group.marked = ev.target.checked"/></td>
-                        <td t-esc="group.typology"/>
-                        <td t-esc="group.group"/>
-                        <td t-esc="group.zone === 'fronts' ? zones.fronts : zones.structure"/>
-                        <td t-esc="group.board"/>
-                        <td class="text-end" t-esc="group.rows.length"/>
+                        <td t-out="group.typology"/>
+                        <td t-out="group.group"/>
+                        <td t-out="group.zone === 'fronts' ? this.zones.fronts : this.zones.structure"/>
+                        <td t-out="group.board"/>
+                        <td class="text-end" t-out="group.rows.length"/>
                     </tr>
                 </tbody>
             </table>
             <t t-set-slot="footer">
                 <button class="btn btn-secondary" t-on-click="() => this.mark(true)">Marcar todo</button>
-                <button class="btn btn-primary o_construction_board_apply" t-on-click="apply">Aplicar seleccionadas</button>
-                <button class="btn btn-secondary" t-on-click="props.close">Cerrar</button>
+                <button class="btn btn-primary o_construction_board_apply" t-on-click="this.apply">Aplicar seleccionadas</button>
+                <button class="btn btn-secondary" t-on-click="this.props.close">Cerrar</button>
             </t>
         </Dialog>
     `;
@@ -195,7 +195,7 @@ class BoardDialog extends Component {
     setup() {
         this.title = _t("Propuestas de tablero");
         this.zones = { fronts: _t("Frentes"), structure: _t("Estructura") };
-        this.state = useState({ groups: this.props.groups });
+        this.state = proxy({ groups: this.props.groups });
     }
 
     mark(value) {

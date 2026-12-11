@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <t t-name="al_construction_planner_account.Home">
         <div class="o_accrual_home o_action h-100 overflow-auto p-3">
-            <t t-set="data" t-value="state.data"/>
+            <t t-set="data" t-value="this.state.data"/>
             <div t-if="data" class="container-fluid">
                 <div class="row g-3">
                     <!-- Fila 1: periodo en curso -->
@@ -11,28 +11,28 @@
                             <div class="card-body">
                                 <div class="d-flex justify-content-between align-items-start">
                                     <div>
-                                        <h5 class="mb-1">Periodo <t t-esc="data.period.name"/></h5>
+                                        <h5 class="mb-1">Periodo <t t-out="data.period.name"/></h5>
                                         <div class="text-muted small">
-                                            Corte <t t-esc="date(data.period.cutoff_date)"/> · desde <t t-esc="date(data.period.date_from)"/>
+                                            Corte <t t-out="this.date(data.period.cutoff_date)"/> · desde <t t-out="this.date(data.period.date_from)"/>
                                         </div>
                                     </div>
-                                    <span class="badge text-bg-secondary o_accrual_state" t-esc="data.period.state_label"/>
+                                    <span class="badge text-bg-secondary o_accrual_state" t-out="data.period.state_label"/>
                                 </div>
                                 <div class="mt-2 small">
-                                    <t t-esc="data.period.state_label"/> · paso
-                                    <t t-esc="data.period.next_step ? data.period.next_step.sequence : data.period.step_count"/>
-                                    de <t t-esc="data.period.step_count"/>
+                                    <t t-out="data.period.state_label"/> · paso
+                                    <t t-out="data.period.next_step ? data.period.next_step.sequence : data.period.step_count"/>
+                                    de <t t-out="data.period.step_count"/>
                                 </div>
                                 <div class="d-flex gap-1 my-2 o_accrual_steps">
                                     <div t-foreach="data.period.steps" t-as="step" t-key="step.sequence"
-                                         class="flex-fill rounded o_accrual_step" t-att-class="stepClass(step)"
+                                         class="flex-fill rounded o_accrual_step" t-att-class="this.stepClass(step)"
                                          t-att-title="step.sequence + '. ' + step.name"/>
                                 </div>
                                 <div t-if="data.period.next_step" class="small o_accrual_next">
-                                    <strong>Sigue: <t t-esc="data.period.next_step.name"/></strong>
-                                    <span t-if="data.period.next_step.missing" class="text-muted"> · <t t-esc="data.period.next_step.missing"/></span>
+                                    <strong>Sigue: <t t-out="data.period.next_step.name"/></strong>
+                                    <span t-if="data.period.next_step.missing" class="text-muted"> · <t t-out="data.period.next_step.missing"/></span>
                                 </div>
-                                <button class="btn btn-link px-0 o_accrual_open_period" t-on-click="openPeriod">Abrir el cierre</button>
+                                <button class="btn btn-link px-0 o_accrual_open_period" t-on-click="this.openPeriod">Abrir el cierre</button>
                             </div>
                         </div>
                     </div>
@@ -40,22 +40,22 @@
                     <div t-if="data.kpis.cost !== null and data.kpis.cost !== undefined" class="col-6 col-lg-2">
                         <div class="card h-100 o_accrual_kpi"><div class="card-body">
                             <small class="text-muted">Costo devengado del periodo</small>
-                            <h4 class="mb-0" t-esc="amount(data.kpis.cost)"/>
-                            <small t-if="data.kpis.cost_variation !== null" class="text-muted">vs. anterior <t t-esc="pct(data.kpis.cost_variation)"/></small>
+                            <h4 class="mb-0" t-out="this.amount(data.kpis.cost)"/>
+                            <small t-if="data.kpis.cost_variation !== null" class="text-muted">vs. anterior <t t-out="this.pct(data.kpis.cost_variation)"/></small>
                         </div></div>
                     </div>
                     <div t-if="data.kpis.income !== null and data.kpis.income !== undefined" class="col-6 col-lg-2">
                         <div class="card h-100 o_accrual_kpi"><div class="card-body">
                             <small class="text-muted">Ingreso del periodo</small>
-                            <h4 class="mb-0" t-esc="amount(data.kpis.income)"/>
-                            <small t-if="data.kpis.margin !== null" class="text-muted">Margen <t t-esc="pct(data.kpis.margin)"/></small>
+                            <h4 class="mb-0" t-out="this.amount(data.kpis.income)"/>
+                            <small t-if="data.kpis.margin !== null" class="text-muted">Margen <t t-out="this.pct(data.kpis.margin)"/></small>
                         </div></div>
                     </div>
                     <div t-if="data.kpis.unbilled !== null and data.kpis.unbilled !== undefined" class="col-12 col-lg-3">
                         <div class="card h-100 o_accrual_kpi"><div class="card-body">
                             <small class="text-muted">Devengado por facturar</small>
-                            <h4 class="mb-0" t-esc="amount(data.kpis.unbilled)"/>
-                            <small class="text-muted"><t t-esc="data.kpis.unbilled_count"/> obras · <t t-esc="Math.round(data.kpis.unbilled_days)"/> días<t t-if="data.kpis.unbilled_cutoff"> al <t t-esc="data.kpis.unbilled_cutoff"/></t><t t-if="data.kpis.unbilled_late"> · <span class="text-danger"><t t-esc="data.kpis.unbilled_late"/> fuera de plazo</span></t></small>
+                            <h4 class="mb-0" t-out="this.amount(data.kpis.unbilled)"/>
+                            <small class="text-muted"><t t-out="data.kpis.unbilled_count"/> obras · <t t-out="Math.round(data.kpis.unbilled_days)"/> días<t t-if="data.kpis.unbilled_cutoff"> al <t t-out="data.kpis.unbilled_cutoff"/></t><t t-if="data.kpis.unbilled_late"> · <span class="text-danger"><t t-out="data.kpis.unbilled_late"/> fuera de plazo</span></t></small>
                         </div></div>
                     </div>
                     <!-- Por hacer (míos) -->
@@ -68,8 +68,8 @@
                                     <li t-foreach="data.todo" t-as="row" t-key="row.key"
                                         class="d-flex justify-content-between py-1 border-bottom o_accrual_todo_row"
                                         role="button" t-on-click="() => this.openTodo(row)">
-                                        <span class="o_accrual_todo_label" t-esc="row.label"/>
-                                        <span class="badge rounded-pill o_accrual_count" t-esc="row.count"/>
+                                        <span class="o_accrual_todo_label" t-out="row.label"/>
+                                        <span class="badge rounded-pill o_accrual_count" t-out="row.count"/>
                                     </li>
                                 </ul>
                             </div>
@@ -81,14 +81,14 @@
                             <h6>Costo devengado por fuente</h6>
                             <div class="o_accrual_bars">
                                 <div t-foreach="data.charts.cost_by_source" t-as="col" t-key="col.label" class="o_accrual_bar_col">
-                                    <div class="o_accrual_stack" t-att-style="'height:' + barHeight(col) + 'px'">
-                                        <div t-foreach="sources" t-as="src" t-key="src.key" t-att-class="'o_accrual_seg o_accrual_seg_' + src.key" t-att-style="'flex-grow:' + (col[src.key] || 0)" t-att-title="src.label + ': ' + amount(col[src.key])"/>
+                                    <div class="o_accrual_stack" t-att-style="'height:' + this.barHeight(col) + 'px'">
+                                        <div t-foreach="this.sources" t-as="src" t-key="src.key" t-att-class="'o_accrual_seg o_accrual_seg_' + src.key" t-att-style="'flex-grow:' + (col[src.key] || 0)" t-att-title="src.label + ': ' + this.amount(col[src.key])"/>
                                     </div>
-                                    <small t-esc="col.label"/>
+                                    <small t-out="col.label"/>
                                 </div>
                             </div>
                             <div class="o_accrual_legend small">
-                                <span t-foreach="sources" t-as="src" t-key="src.key"><i t-att-class="'o_accrual_seg_' + src.key"/> <t t-esc="src.label"/></span>
+                                <span t-foreach="this.sources" t-as="src" t-key="src.key"><i t-att-class="'o_accrual_seg_' + src.key"/> <t t-out="src.label"/></span>
                             </div>
                         </div></div>
                     </div>
@@ -98,18 +98,18 @@
                             <!-- Paquete 10, CR-95, b: líneas acumuladas por periodo. -->
                             <svg class="o_accrual_lines w-100" viewBox="0 0 300 130" preserveAspectRatio="none" role="img" aria-label="Devengado, facturado y cobrado acumulados por periodo">
                                 <line x1="0" y1="120" x2="300" y2="120" class="o_accrual_axis"/>
-                                <t t-foreach="billingSeries" t-as="serie" t-key="serie.key">
-                                    <polyline t-att-points="billingPoints(serie.key)" t-att-class="'o_accrual_polyline o_accrual_stroke_' + serie.key"/>
-                                    <circle t-foreach="billingDots(serie.key)" t-as="dot" t-key="dot.x" t-att-cx="dot.x" t-att-cy="dot.y" r="3" t-att-class="'o_accrual_fill_' + serie.key">
-                                        <title><t t-esc="dot.label"/> · <t t-esc="serie.label"/>: <t t-esc="amount(dot.value)"/></title>
+                                <t t-foreach="this.billingSeries" t-as="serie" t-key="serie.key">
+                                    <polyline t-att-points="this.billingPoints(serie.key)" t-att-class="'o_accrual_polyline o_accrual_stroke_' + serie.key"/>
+                                    <circle t-foreach="this.billingDots(serie.key)" t-as="dot" t-key="dot.x" t-att-cx="dot.x" t-att-cy="dot.y" r="3" t-att-class="'o_accrual_fill_' + serie.key">
+                                        <title><t t-out="dot.label"/> · <t t-out="serie.label"/>: <t t-out="this.amount(dot.value)"/></title>
                                     </circle>
                                 </t>
                             </svg>
                             <div class="d-flex justify-content-between small text-muted">
-                                <span t-foreach="data.charts.billing" t-as="row" t-key="row.label" t-esc="row.label"/>
+                                <span t-foreach="data.charts.billing" t-as="row" t-key="row.label" t-out="row.label"/>
                             </div>
                             <div class="o_accrual_legend small mt-1">
-                                <span t-foreach="billingSeries" t-as="serie" t-key="serie.key"><i t-att-class="'o_accrual_fill_bg_' + serie.key"/> <t t-esc="serie.label"/> <b t-esc="amount(billingLast(serie.key))"/></span>
+                                <span t-foreach="this.billingSeries" t-as="serie" t-key="serie.key"><i t-att-class="'o_accrual_fill_bg_' + serie.key"/> <t t-out="serie.label"/> <b t-out="this.amount(this.billingLast(serie.key))"/></span>
                             </div>
                         </div></div>
                     </div>
@@ -117,9 +117,9 @@
                         <div class="card h-100 o_accrual_chart_origin"><div class="card-body text-center">
                             <h6 class="text-start">Aprobado frente a calculado</h6>
                             <div class="o_accrual_donut" t-att-style="'--pct:' + Math.round(data.charts.approved_vs_calculated.pct * 100)">
-                                <span t-esc="pct(data.charts.approved_vs_calculated.pct)"/>
+                                <span t-out="this.pct(data.charts.approved_vs_calculated.pct)"/>
                             </div>
-                            <small class="text-muted"><t t-esc="amount(data.charts.approved_vs_calculated.calculated)"/> calculados por el sistema, por ajustar en el periodo siguiente</small>
+                            <small class="text-muted"><t t-out="this.amount(data.charts.approved_vs_calculated.calculated)"/> calculados por el sistema, por ajustar en el periodo siguiente</small>
                         </div></div>
                     </div>
                     <!-- Fila 3: estado de las obras -->
@@ -150,20 +150,20 @@
                                             <tr t-foreach="data.works" t-as="work" t-key="work.project_id"
                                                 class="o_accrual_work" role="button" t-on-click="() => this.openWork(work)">
                                                 <td><span class="o_accrual_dot" t-att-class="'o_accrual_dot_' + work.light"/></td>
-                                                <td t-esc="work.name"/>
-                                                <td t-esc="work.coordinator"/>
+                                                <td t-out="work.name"/>
+                                                <td t-out="work.coordinator"/>
                                                 <td class="text-end">
-                                                    <t t-esc="pct(work.physical)"/>
+                                                    <t t-out="this.pct(work.physical)"/>
                                                     <small t-if="work.at_cutoff" class="text-muted"> al corte</small>
                                                 </td>
-                                                <td class="text-end" t-esc="pct(work.planned)"/>
-                                                <td t-if="data.flags.see_cost" class="text-end" t-esc="amount(work.cost)"/>
-                                                <td class="text-end" t-esc="index(work.cpi)"/>
-                                                <td t-if="data.flags.see_sale" class="text-end" t-esc="pct(work.margin_pct)"/>
-                                                <td t-if="data.flags.see_sale" class="text-end" t-esc="amount(work.income_cumulative)"/>
-                                                <td t-if="data.flags.see_sale" class="text-end" t-esc="amount(work.unbilled)"/>
-                                                <td t-if="data.flags.see_cost" class="text-end"><span t-if="work.approved_pct !== null" class="badge o_accrual_origin" t-esc="pct(work.approved_pct) + ' aprobado'"/></td>
-                                                <td class="small"><t t-esc="work.alerts.join(' · ')"/></td>
+                                                <td class="text-end" t-out="this.pct(work.planned)"/>
+                                                <td t-if="data.flags.see_cost" class="text-end" t-out="this.amount(work.cost)"/>
+                                                <td class="text-end" t-out="this.index(work.cpi)"/>
+                                                <td t-if="data.flags.see_sale" class="text-end" t-out="this.pct(work.margin_pct)"/>
+                                                <td t-if="data.flags.see_sale" class="text-end" t-out="this.amount(work.income_cumulative)"/>
+                                                <td t-if="data.flags.see_sale" class="text-end" t-out="this.amount(work.unbilled)"/>
+                                                <td t-if="data.flags.see_cost" class="text-end"><span t-if="work.approved_pct !== null" class="badge o_accrual_origin" t-out="this.pct(work.approved_pct) + ' aprobado'"/></td>
+                                                <td class="small"><t t-out="work.alerts.join(' · ')"/></td>
                                             </tr>
                                         </tbody>
                                     </table>

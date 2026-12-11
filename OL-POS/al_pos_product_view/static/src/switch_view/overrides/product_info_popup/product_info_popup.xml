@@ -69,7 +69,7 @@
             <div class="pos-info-banner mb-3 text-start"
                  t-if="props.info?.productInfo?.warehouses?.length > 0">
                 <span class="pos-info-panel__title alpv-info-panel__title--large d-block">
-                    <i class="fa fa-cubes me-1"/>
+                    <i class="oi me-1" data-icon="inventory_2"/>
                     Inventario
                     <t t-if="this.pos.session.update_stock_at_closing">(al momento de apertura)</t>
                 </span>
@@ -79,21 +79,21 @@
                         <article t-attf-class="alpv-info-stock-card rounded-3 border p-2 {{ isCurrent ? 'alpv-info-stock-card--current' : '' }} {{ isOutOfStock(warehouse) ? 'alpv-info-stock-card--empty' : '' }}"
                                  t-att-title="isCurrent ? 'Esta caja vende desde este almacén' : 'Otro almacén, no es el de esta caja'">
                             <div class="alpv-info-stock-card__header d-flex align-items-start gap-2">
-                                <i t-attf-class="fa {{ isCurrent ? 'fa-map-marker' : 'fa-building-o' }} mt-1"/>
-                                <span class="alpv-info-stock-card__name flex-grow-1" t-esc="warehouse.name"/>
+                                <i t-attf-class="oi {{ isCurrent ? '' : '' }} mt-1" t-attf-data-icon="{{ isCurrent ? 'location_on' : 'business' }}"/>
+                                <span class="alpv-info-stock-card__name flex-grow-1" t-out="warehouse.name"/>
                                 <span t-if="isCurrent" class="alpv-info-stock-card__badge badge text-bg-primary">Esta caja</span>
                             </div>
                             <div class="alpv-info-stock-card__qty d-flex align-items-baseline flex-wrap gap-2">
-                                <span class="alpv-info-stock-card__qty-value" t-esc="formatStockQty(warehouse.free_qty)"/>
-                                <span class="alpv-info-stock-card__uom" t-esc="warehouse.uom"/>
+                                <span class="alpv-info-stock-card__qty-value" t-out="formatStockQty(warehouse.free_qty)"/>
+                                <span class="alpv-info-stock-card__uom" t-out="warehouse.uom"/>
                             </div>
                             <div class="alpv-info-stock-card__status">
                                 <t t-if="isOutOfStock(warehouse)">Sin stock</t>
                                 <t t-else="">Disponible</t>
                             </div>
                             <div class="alpv-info-stock-card__forecast">
-                                <i class="fa fa-line-chart me-1"/>
-                                Previsto: <b t-esc="formatStockQty(warehouse.forecasted_quantity)"/>
+                                <i class="oi me-1" data-icon="show_chart"/>
+                                Previsto: <b t-out="formatStockQty(warehouse.forecasted_quantity)"/>
                             </div>
                         </article>
                     </t>

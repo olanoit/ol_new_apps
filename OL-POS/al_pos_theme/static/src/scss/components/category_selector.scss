@@ -80,7 +80,7 @@
     background-color: var(--alpt-surface);
     color: var(--alpt-text);
 
-    > .fa-th-large {
+    > [data-icon='view_module'] {
         font-size: 13px;
         color: var(--alpt-text-muted);
     }

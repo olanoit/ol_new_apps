@@ -26,8 +26,7 @@ orden de compra.
     'license': 'LGPL-3',
     'depends': ['al_construction_planner_account', 'al_construction_planner_subcontract'],
     'data': [
-        'security/ir.model.access.csv',
-        'security/ir_rule.xml',
+        'security/ir.access.csv',
         'views/accrual_contract_views.xml',
     ],
     'installable': True,

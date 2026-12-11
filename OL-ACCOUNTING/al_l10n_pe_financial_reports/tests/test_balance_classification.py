@@ -68,7 +68,7 @@ class TestBalanceClassification(AccountTestInvoicingCommon):
         for line in report._get_lines(options):
             line_id = report._get_res_id_from_line_id(line['id'], 'account.report.line')
             if line_id in codes and not report._get_res_id_from_line_id(line['id'], 'account.account'):
-                result[codes[line_id]] = line['columns'][0].get('no_format') or 0.0
+                result[codes[line_id]] = line['columns'][0].no_format or 0.0
         return result
 
     def test_lines_follow_the_pcge(self):

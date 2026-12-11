@@ -171,22 +171,22 @@ class AccountEdiXmlUblPeImport(models.AbstractModel):
         """Proveedor por su RUC (o DNI); si no existe, se crea con el tipo de
         identificación peruano y se completa con la consulta RUC/DNI."""
         scheme = kwargs.pop('l10n_pe_scheme', None)
-        id_types = {'6': 'l10n_pe.it_RUC', '1': 'l10n_pe.it_DNI'}
-        if not vat or scheme not in id_types:
+        # Odoo 20: el RUC es ``vat``; el DNI, el identificador adicional PE_DNI.
+        if not vat or scheme not in ('6', '1'):
             return super()._import_partner(
                 company_id, name, phone, email, vat, peppol_eas=peppol_eas,
                 peppol_endpoint=peppol_endpoint, postal_address=postal_address, **kwargs)
         Partner = self.env['res.partner']
         partner = Partner.with_context(active_test=False).search([
             *Partner._check_company_domain(company_id),
-            ('vat', '=', vat), ('parent_id', '=', False),
+            ('vat' if scheme == '6' else 'l10n_pe_sunat_id_value', '=', vat),
+            ('parent_id', '=', False),
         ], order='active desc, company_id, id', limit=1)
         logs = []
         if not partner:
             partner = Partner.with_company(company_id).create({
                 'name': name or vat,
-                'vat': vat,
-                'l10n_latam_identification_type_id': self.env.ref(id_types[scheme]).id,
+                **({'vat': vat} if scheme == '6' else {'additional_identifiers': {'PE_DNI': vat}}),
                 'country_id': self.env.ref('base.pe').id,
                 'is_company': scheme == '6',
                 'street': postal_address.get('street'),

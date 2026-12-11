@@ -39,9 +39,9 @@ class StockMove(models.Model):
     def _construction_bound_for(self, site):
         """Movimiento hacia un tránsito con la obra como ubicación final
         (paquete 1.21, M121-01)."""
-        return bool(self) and bool(site) and bool(self.location_final_id) \
+        return bool(self) and bool(site) and bool(self.forecasted_location_id) \
             and not self.location_dest_id._child_of(site) \
-            and self.location_final_id._child_of(site)
+            and self.forecasted_location_id._child_of(site)
 
     def _assign_picking(self):
         """Paquete 1.21, M121-02: la recepción en obra que crea la regla de

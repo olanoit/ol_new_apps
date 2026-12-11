@@ -388,7 +388,7 @@ class TestKardexPleBridge(TestKardexReport):
             move = self.env['stock.move'].create({
                 'product_id': self.product_kdx.id,
                 'product_uom_qty': 2.0,
-                'product_uom': self.product_kdx.uom_id.id,
+                'uom_id': self.product_kdx.uom_id.id,
                 'location_id': stock.id,
                 'location_dest_id': production.id,
             })
@@ -436,13 +436,15 @@ class TestKardexPleBridge(TestKardexReport):
         stock = self.env['stock.warehouse'].search(
             [('company_id', '=', self.env.company.id)], limit=1).lot_stock_id
         with freeze_time('2024-01-20'):
-            scrap = self.env['stock.scrap'].create({
+            # Odoo 20: el desecho es un movimiento con is_scrap.
+            move = self.env['stock.move'].create({
+                'is_scrap': True,
                 'product_id': self.product_kdx.id,
-                'scrap_qty': 1.0,
+                'quantity': 1.0,
                 'location_id': stock.id,
+                'location_dest_id': self.env.company.scrap_location_id.id,
             })
-            scrap.do_scrap()
-        move = scrap.move_ids
+            move._action_scrap()
         self.assertTrue(move)
         wizard, rows = self._ple_rows()
         i_folio = wizard._l10n_pe_kardex_columns()[3]

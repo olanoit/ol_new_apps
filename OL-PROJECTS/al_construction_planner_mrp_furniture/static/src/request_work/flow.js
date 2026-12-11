@@ -1,31 +1,33 @@
 /** @odoo-module **/
 
 /** Pantallas 7 a 13: cortar, piezas, llegada, armado y terminados. */
-import { Component, onWillStart, onWillUnmount, useState } from "@odoo/owl";
+import { Component, onWillStart, onWillUnmount, proxy, usePlugin, useProps } from "@odoo/owl";
 import { scanBarcode } from "@web/core/barcode/barcode_dialog";
 import { Dialog } from "@web/core/dialog/dialog";
+import { NotificationPlugin } from "@web/core/notifications/notification_plugin";
 import { registry } from "@web/core/registry";
 import { useBus, useService } from "@web/core/utils/hooks";
 import { getDataURLFromFile } from "@web/core/utils/urls";
 import { _t } from "@web/core/l10n/translation";
 import { REQUEST, RwStepper, RwSteps, nodeIcon } from "./common";
+import { ActionPlugin } from "@web/webclient/actions/action_plugin";
 
 /** Base: elige el requerimiento y carga los datos de la pantalla. */
 class RequestScreen extends Component {
     static components = { RwSteps, RwStepper };
-    static props = ["*"];
+    props = useProps();
     screen = "";
     method = "";
     heading = "";
 
     setup() {
         this.orm = useService("orm");
-        this.action = useService("action");
+        this.action = usePlugin(ActionPlugin);
         this.dialog = useService("dialog");
-        this.notification = useService("notification");
+        this.notification = usePlugin(NotificationPlugin);
         this.nodeIcon = nodeIcon;
         const action = this.props.action;
-        this.state = useState({
+        this.state = proxy({
             id: action.params?.request_id || action.context?.active_id
                 || this.props.state?.request_id || false,
             productionId: action.params?.production_id || this.props.state?.production_id || false,
@@ -94,9 +96,9 @@ class RequestScreen extends Component {
 export class FinishCutDialog extends Component {
     static template = "al_construction_planner_mrp_furniture.FinishCutDialog";
     static components = { Dialog, RwStepper };
-    static props = { data: Object, onFinish: Function, close: Function };
+    props = useProps();
     setup() {
-        this.state = useState({ remnants: [], busy: false });
+        this.state = proxy({ remnants: [], busy: false });
         this.now = new Date().toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit" });
     }
     add() {
@@ -141,7 +143,7 @@ export class RequestCut extends RequestScreen {
 
     setup() {
         super.setup();
-        this.clock = useState({ seconds: 0 });
+        this.clock = proxy({ seconds: 0 });
         const timer = setInterval(() => {
             if (this.state.data?.running) {
                 this.clock.seconds++;
@@ -185,10 +187,10 @@ export class RequestCut extends RequestScreen {
 export class DispatchDialog extends Component {
     static template = "al_construction_planner_mrp_furniture.DispatchDialog";
     static components = { Dialog };
-    static props = { data: Object, onDispatch: Function, close: Function };
+    props = useProps();
     setup() {
         const ready = this.props.data.units.filter((u) => u.state === "received");
-        this.state = useState({
+        this.state = proxy({
             assembly: ready.filter((u) => u.assembly), assemblyOn: true, busy: false,
             solo: ready.filter((u) => !u.assembly).map((u) => ({ ...u, on: true })),
             vehicle: "", driver: "", route: "",
@@ -245,7 +247,7 @@ export class RequestPieces extends RequestScreen {
 
     setup() {
         super.setup();
-        this.edit = useState({ id: false, count: 1, printed: [] });
+        this.edit = proxy({ id: false, count: 1, printed: [] });
     }
     received(unit) {
         return !["waiting", "cut"].includes(unit.state);
@@ -286,7 +288,7 @@ export class RequestArrival extends RequestScreen {
 
     setup() {
         super.setup();
-        this.arrival = useState({ guide: null, lines: {}, scanned: {}, scanning: false });
+        this.arrival = proxy({ guide: null, lines: {}, scanned: {}, scanning: false });
         useBus(this.env.services.barcode.bus, "barcode_scanned", (ev) =>
             this.onScan(ev.detail.barcode));
     }
@@ -414,7 +416,7 @@ export class RequestAssembly extends RequestScreen {
 
     setup() {
         super.setup();
-        this.filter = useState({ workcenter: "", contract: null, more: false });
+        this.filter = proxy({ workcenter: "", contract: null, more: false });
     }
     onLoaded() {
         const { contracts } = this.state.data;
@@ -472,7 +474,7 @@ export class RequestFinished extends RequestScreen {
 
     setup() {
         super.setup();
-        this.marked = useState({});
+        this.marked = proxy({});
     }
     onLoaded() {
         for (const unit of this.state.data.units) {

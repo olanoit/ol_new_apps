@@ -25,7 +25,7 @@ class ConstructionManufacturingRequest(models.Model):
             move.move_line_ids.unlink()
             self.env['stock.move.line'].create([{
                 'move_id': move.id, 'company_id': move.company_id.id,
-                'product_id': move.product_id.id, 'product_uom_id': move.product_uom.id,
+                'product_id': move.product_id.id, 'uom_id': move.uom_id.id,
                 'lot_id': self.plan_id._module_lot(move.product_id, apartment).id,
                 'quantity': qty, 'location_id': move.location_id.id,
                 'location_dest_id': move.location_dest_id.id,

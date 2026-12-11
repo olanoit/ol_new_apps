@@ -26,9 +26,6 @@ Generado desde `docs/fichas/al_construction_material_request.yml` (sección `nov
 - M117-12: la solicitud de presupuesto toma el precio del proveedor en vez del costo interno, y avisa si el proveedor no tiene precio.
 - M117-14: los vales y el requerimiento imprimen la ruta completa del nivel cuando el plan la conoce.
 
-## 20261103.33
-
-
 ## 20261103.34 — 03/11/2026
 
 - El consumo interno conserva su analítica aunque otro módulo cambie la cuenta de gasto.

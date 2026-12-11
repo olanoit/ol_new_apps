@@ -206,10 +206,11 @@ class TestMrpCost(AccountTestInvoicingCommon):
         """Odoo solo contabiliza lo que sigue en el almacén: lo ya salido va
         a la cuenta de lo ya vendido contra la misma contrapartida."""
         production = self._produce(qty=2.0)
-        scrap = self.env['stock.scrap'].create({
-            'product_id': self.table.id, 'scrap_qty': 1.0, 'location_id': self.stock.id,
-        })
-        scrap.action_validate()
+        # Odoo 20: el desecho es un movimiento con is_scrap.
+        self.env['stock.move'].create({
+            'is_scrap': True, 'product_id': self.table.id, 'quantity': 1.0,
+            'location_id': self.stock.id, 'location_dest_id': self.env.company.scrap_location_id.id,
+        })._action_scrap()
         account_69 = self._pe_account('69')
         self.company.l10n_pe_mrp_sold_account_id = account_69
         self._overhead(300.0, basis='quantity')
@@ -240,10 +241,11 @@ class TestMrpCost(AccountTestInvoicingCommon):
         moves.write({'date': moment})
         moves.move_line_ids.write({'date': moment})
         production.date_finished = moment
-        scrap = self.env['stock.scrap'].create({
-            'product_id': self.table.id, 'scrap_qty': 1.0, 'location_id': self.stock.id,
-        })
-        scrap.action_validate()
+        # Odoo 20: el desecho es un movimiento con is_scrap.
+        self.env['stock.move'].create({
+            'is_scrap': True, 'product_id': self.table.id, 'quantity': 1.0,
+            'location_id': self.stock.id, 'location_dest_id': self.env.company.scrap_location_id.id,
+        })._action_scrap()
         self.company.l10n_pe_mrp_sold_account_id = self._pe_account('69')
         self._overhead(300.0, basis='quantity', entry_date=previous_end)
         close = self.env['l10n_pe.mrp.cost.close'].create({
@@ -272,10 +274,11 @@ class TestMrpCost(AccountTestInvoicingCommon):
         moves.write({'date': moment})
         moves.move_line_ids.write({'date': moment})
         production.date_finished = moment
-        scrap = self.env['stock.scrap'].create({
-            'product_id': self.table.id, 'scrap_qty': 1.0, 'location_id': self.stock.id,
-        })
-        scrap.action_validate()
+        # Odoo 20: el desecho es un movimiento con is_scrap.
+        self.env['stock.move'].create({
+            'is_scrap': True, 'product_id': self.table.id, 'quantity': 1.0,
+            'location_id': self.stock.id, 'location_dest_id': self.env.company.scrap_location_id.id,
+        })._action_scrap()
         account_69 = self._pe_account('69')
         self.company.l10n_pe_mrp_sold_account_id = account_69
         self._overhead(300.0, basis='quantity', entry_date=previous_end)

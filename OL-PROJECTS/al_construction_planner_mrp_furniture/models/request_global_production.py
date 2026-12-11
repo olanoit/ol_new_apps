@@ -88,10 +88,10 @@ class MrpProduction(models.Model):
             return res
         outputs = self.move_finished_ids.filtered(
             lambda m: m.state not in ('done', 'cancel') and not m.construction_fixed_cost
-            and m.product_uom.compare(m.quantity, 0) > 0)
+            and m.uom_id.compare(m.quantity, 0) > 0)
         quantities = defaultdict(float)
         for move in outputs:
-            quantities[move.product_id] += move.product_uom._compute_quantity(
+            quantities[move.product_id] += move.uom_id._compute_quantity(
                 move.quantity, move.product_id.uom_id)
         if self.construction_is_global_cut:
             request_sudo = self.construction_mrp_request_id.sudo()

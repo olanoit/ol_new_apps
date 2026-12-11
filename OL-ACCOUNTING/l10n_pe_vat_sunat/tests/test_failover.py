@@ -34,8 +34,7 @@ class TestFailover(TransactionCase):
         cls.first = Connection.create(dict(common, name='Principal', sequence=1))
         cls.second = Connection.create(dict(common, name='Respaldo', sequence=2))
         cls.partner = cls.env['res.partner'].with_company(cls.company).create({
-            'name': 'TMP', 'is_company': True, 'country_id': pe.id,
-            'l10n_latam_identification_type_id': cls.env.ref('l10n_pe.it_RUC').id, 'vat': RUC})
+            'name': 'TMP', 'is_company': True, 'country_id': pe.id, 'vat': RUC})
 
     def _run(self, answers, button=True):
         """``answers``: {nombre de conexión: dict de valores o excepción}."""

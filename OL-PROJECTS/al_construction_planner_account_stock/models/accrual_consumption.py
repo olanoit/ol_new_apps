@@ -269,7 +269,7 @@ class ConstructionAccrualConsumption(models.Model):
             if entering == leaving:
                 continue
             product = move.product_id
-            qty = move.product_uom._compute_quantity(move.quantity, product.uom_id)
+            qty = move.uom_id._compute_quantity(move.quantity, product.uom_id)
             on_hand, average = balance.get(product, (0.0, 0.0))
             if leaving:
                 balance[product] = (max(on_hand - qty, 0.0), average)
@@ -629,7 +629,7 @@ class ConstructionAccrualConsumption(models.Model):
             'location_dest_id': self.consumption_location_id.id,
             'origin': self.name, 'company_id': self.company_id.id,
             'move_ids': [(0, 0, {
-                'product_id': line.product_id.id, 'product_uom': line.uom_id.id,
+                'product_id': line.product_id.id, 'uom_id': line.uom_id.id,
                 'product_uom_qty': line.qty_reported, 'location_id': self.location_id.id,
                 'location_dest_id': self.consumption_location_id.id,
                 'company_id': self.company_id.id,
@@ -674,7 +674,7 @@ class ConstructionAccrualConsumption(models.Model):
             'location_dest_id': picking.location_id.id,
             'origin': self.env._('Devolución de %s', picking.name),
             'move_ids': [(0, 0, {
-                'product_id': move.product_id.id, 'product_uom': move.product_uom.id,
+                'product_id': move.product_id.id, 'uom_id': move.uom_id.id,
                 'product_uom_qty': move.quantity, 'location_id': move.location_dest_id.id,
                 'location_dest_id': move.location_id.id, 'company_id': move.company_id.id,
                 'analytic_distribution': move.analytic_distribution,

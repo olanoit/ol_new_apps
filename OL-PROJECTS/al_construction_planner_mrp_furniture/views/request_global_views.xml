@@ -199,7 +199,7 @@
         <field name="inherit_id" ref="al_construction_planner_mrp.project_project_view_form_mrp_request"/>
         <field name="arch" type="xml">
             <xpath expr="//button[@name='action_view_construction_mrp_requests']" position="after">
-                <button name="action_construction_open_production" type="object" icon="fa-cogs" class="btn-secondary" string="Producción" invisible="not construction_mrp_request_count" groups="al_construction_planner.group_planner_user"/>
+                <button name="action_construction_open_production" type="object" icon="settings_applications" class="btn-secondary" string="Producción" invisible="not construction_mrp_request_count" groups="al_construction_planner.group_planner_user"/>
             </xpath>
         </field>
     </record>

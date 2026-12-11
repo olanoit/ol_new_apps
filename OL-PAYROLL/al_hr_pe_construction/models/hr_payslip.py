@@ -119,23 +119,19 @@ class HrPayslip(models.Model):
         return super()._issues_dependencies() + [
             'version_id.l10n_pe_is_construction', 'l10n_pe_wage_line_id']
 
-    def _get_warnings_by_slip(self):
-        """El aviso va donde Odoo muestra los demás: en la boleta y en el lote."""
-        warnings_by_slip = super()._get_warnings_by_slip()
-        missing = self._l10n_pe_wage_table_missing()
-        if missing:
-            action = self.env['ir.actions.act_window']._for_xml_id(
-                'al_hr_pe_construction.action_construction_wage_table')
-            for payslip in missing:
-                warnings_by_slip[payslip].append({
-                    'message': _('No hay tabla salarial activa de construcción civil para el '
-                                 '%s: el jornal saldrá en cero.',
-                                 payslip.date_to.strftime('%d/%m/%Y')),
-                    'action_text': _('Tablas salariales'),
-                    'action': action,
-                    'level': 'warning',
-                })
-        return warnings_by_slip
+    def _l10n_pe_wage_table_issue(self):
+        """Aviso de la boleta sin tabla salarial activa. Lo muestra el aviso
+        de nómina ``hr_payroll_warning_wage_table`` (Odoo 20 arma los avisos
+        de la boleta desde ``hr.payroll.warning``), en la boleta y en el lote."""
+        self.ensure_one()
+        return {
+            'message': _('No hay tabla salarial activa de construcción civil para el '
+                         '%s: el jornal saldrá en cero.', self.date_to.strftime('%d/%m/%Y')),
+            'action_text': _('Tablas salariales'),
+            'action': self.env['ir.actions.act_window']._for_xml_id(
+                'al_hr_pe_construction.action_construction_wage_table'),
+            'level': 'warning',
+        }
 
     def _voucher_extra_hour_types(self, param, wd_types):
         """La boleta también cuenta como sobretiempo las extras al 60 %.

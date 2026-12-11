@@ -724,7 +724,7 @@ class StockPicking(models.Model):
         if not move:
             raise UserError(self.env._('El material ya no está en esta entrega.'))
         qty = move.product_uom_qty if qty is None else float(qty)
-        if qty < 0 or move.product_uom.compare(qty, move.product_uom_qty) > 0:
+        if qty < 0 or move.uom_id.compare(qty, move.product_uom_qty) > 0:
             raise UserError(self.env._('Se entrega entre 0 y lo pedido.'))
         if done:
             move.quantity = qty
@@ -744,7 +744,7 @@ class StockPicking(models.Model):
                                        total=len(self.move_ids)))
         request = self.construction_mrp_request_id
         short = self.move_ids.filtered(
-            lambda m: m.product_uom.compare(m.quantity, m.product_uom_qty) < 0)
+            lambda m: m.uom_id.compare(m.quantity, m.product_uom_qty) < 0)
         names = [self.env._(
             '%(name)s: %(qty)s de %(demand)s',
             name=m.product_id.construction_plant_name or m.product_id.name,

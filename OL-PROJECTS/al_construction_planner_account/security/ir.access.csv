@@ -1,0 +1,42 @@
+id,name,model_id,group_id/id,operation,domain
+access_accrual_scope_user,construction.accrual.scope usuario,construction.accrual.scope,base.group_user,r,
+access_accrual_scope_manager,construction.accrual.scope administrador,construction.accrual.scope,al_construction_planner.group_planner_manager,crud,
+access_accrual_period_user,construction.accrual.period usuario,construction.accrual.period,base.group_user,r,
+access_accrual_period_step_user,construction.accrual.period.step usuario,construction.accrual.period.step,base.group_user,r,
+access_accrual_site_status_user,construction.accrual.site.status usuario,construction.accrual.site.status,base.group_user,r,
+access_accrual_progress_user,construction.accrual.progress usuario,construction.accrual.progress,base.group_user,r,
+access_accrual_progress_line_user,construction.accrual.progress.line usuario,construction.accrual.progress.line,base.group_user,r,
+access_accrual_reason_wizard_user,construction.accrual.reason.wizard usuario,construction.accrual.reason.wizard,base.group_user,cru,
+access_accrual_cost_closing_user,construction.accrual.cost.closing usuario,construction.accrual.cost.closing,base.group_user,r,
+access_accrual_cost_closing_account,construction.accrual.cost.closing contabilidad,construction.accrual.cost.closing,account.group_account_invoice,ru,
+access_accrual_cost_line_user,construction.accrual.cost.line usuario,construction.accrual.cost.line,base.group_user,r,
+access_accrual_cost_site_user,construction.accrual.cost.site usuario,construction.accrual.cost.site,base.group_user,r,
+access_accrual_cost_other_user,construction.accrual.cost.other usuario,construction.accrual.cost.other,base.group_user,r,
+access_accrual_cost_other_account,construction.accrual.cost.other contabilidad,construction.accrual.cost.other,account.group_account_invoice,crud,
+access_accrual_cost_deferral_user,construction.accrual.cost.deferral usuario,construction.accrual.cost.deferral,base.group_user,r,
+access_accrual_cost_deferral_account,construction.accrual.cost.deferral contabilidad,construction.accrual.cost.deferral,account.group_account_invoice,ru,
+access_accrual_income_user,construction.accrual.income usuario,construction.accrual.income,base.group_user,r,
+access_accrual_income_account,construction.accrual.income contabilidad,construction.accrual.income,account.group_account_invoice,ru,
+access_accrual_income_adjustment_user,construction.accrual.income.adjustment usuario,construction.accrual.income.adjustment,base.group_user,r,
+access_accrual_income_adjustment_account,construction.accrual.income.adjustment contabilidad,construction.accrual.income.adjustment,account.group_account_invoice,crud,
+access_accrual_site_sheet_user,construction.accrual.site.sheet usuario,construction.accrual.site.sheet,base.group_user,cru,
+access_accrual_site_sheet_period_user,construction.accrual.site.sheet.period usuario,construction.accrual.site.sheet.period,base.group_user,cru,
+access_accrual_site_sheet_partida_user,construction.accrual.site.sheet.partida usuario,construction.accrual.site.sheet.partida,base.group_user,cru,
+access_accrual_site_sheet_move_user,construction.accrual.site.sheet.move usuario,construction.accrual.site.sheet.move,base.group_user,cru,
+access_accrual_site_sheet_source_user,construction.accrual.site.sheet.source usuario,construction.accrual.site.sheet.source,base.group_user,cru,
+access_accrual_confirm_wizard_user,construction.accrual.confirm.wizard usuario,construction.accrual.confirm.wizard,base.group_user,cru,
+access_accrual_income_billing_user,construction.accrual.income.billing usuario,construction.accrual.income.billing,base.group_user,r,
+rule_accrual_scope_company,Alcance por puesto: compañías del usuario,construction.accrual.scope,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_period_company,Periodo de cierre: compañías del usuario,construction.accrual.period,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_period_step_company,Paso del cierre: compañías del usuario,construction.accrual.period.step,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_site_status_company,Estado por obra: compañías del usuario,construction.accrual.site.status,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_progress_company,Avance al corte: compañías del usuario,construction.accrual.progress,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_progress_line_company,Avance al corte por partida: compañías del usuario,construction.accrual.progress.line,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_cost_closing_company,Cierre de costos: compañías del usuario,construction.accrual.cost.closing,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_cost_line_company,Línea del cierre de costos: compañías del usuario,construction.accrual.cost.line,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_cost_site_company,Cierre de costos por obra: compañías del usuario,construction.accrual.cost.site,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_cost_other_company,Otro costo del contador: compañías del usuario,construction.accrual.cost.other,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_cost_deferral_company,Costo posterior al corte: compañías del usuario,construction.accrual.cost.deferral,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_income_company,Cierre de ingresos: compañías del usuario,construction.accrual.income,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_income_billing_company,"Devengado, facturado y cobrado: compañías del usuario",construction.accrual.income.billing,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_income_adjustment_company,Ajuste del cierre de ingresos: compañías del usuario,construction.accrual.income.adjustment,,crud,"[('company_id', 'in', company_ids)]"

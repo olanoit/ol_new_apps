@@ -119,7 +119,7 @@ class ResConfigSettings(models.TransientModel):
         self.env['ir.config_parameter'].sudo().set_str(
             SHARE_ASSIGNEES_PARAM, 'True' if self.al_gantt_ai_share_assignees else 'False',
         )
-        self.env['ir.config_parameter'].sudo().set_param(
+        self.env['ir.config_parameter'].sudo().set_str(
             VOICE_INPUT_PARAM, 'True' if self.al_gantt_ai_voice_input else 'False',
         )
 

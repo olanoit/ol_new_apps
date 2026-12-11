@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_construction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.1 — 11/12/2026
+
+- Odoo 20: el aviso de boleta sin tabla salarial activa es un aviso de nómina nativo (hr.payroll.warning) y se muestra en la boleta y en el lote.
+
 ## 20261210.1 — 10/12/2026
 
 - La boleta de construcción civil ubica el jornal básico por una clase estable de la plantilla base.

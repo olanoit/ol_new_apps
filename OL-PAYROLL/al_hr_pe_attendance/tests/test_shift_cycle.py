@@ -29,8 +29,8 @@ class TestShiftCycle(TransactionCase):
         """Las horas del turno son las de la plantilla, no las del horario
         habitual del trabajador."""
         calendar = self.env['resource.calendar'].create({
-            'name': 'Tarde 14-22', 'tz': 'America/Lima',
-            'attendance_ids': [(0, 0, {'name': 'L', 'dayofweek': str(d), 'hour_from': 14,
+            'name': 'Tarde 14-22',
+            'attendance_ids': [(0, 0, {'dayofweek': str(d), 'hour_from': 14,
                                        'hour_to': 22, 'day_period': 'afternoon'})
                                for d in range(7)]})
         employee = self.env['hr.employee'].create({

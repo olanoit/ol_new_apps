@@ -104,8 +104,8 @@ class TestInvoiceReportV12(AccountTestInvoicingCommon):
         })
         self.env['res.partner.bank'].create({
             'partner_id': self.company.partner_id.id,
-            'bank_id': self.env.ref('l10n_pe.peruvian_national_bank').id,
-            'acc_number': '00000000000', 'allow_out_payment': True})
+            'l10n_pe_bank_id': self.env.ref('al_account_base.bank_nacion').id,
+            'account_number': '00000000000', 'allow_out_payment': True})
         move = self._invoice(
             invoice_payment_term_id=self.term_30.id,
             invoice_line_ids=[Command.create({

@@ -249,7 +249,7 @@
                         <notebook>
                             <page id="invoice_tab" name="invoice_tab" string="Facturas">
                                 <button name="%(action_l10n_pe_letter_add_invoice_wizard)d" type="action"
-                                        string="Agregar documentos" icon="fa-plus" class="btn-secondary mb-2"
+                                        string="Agregar documentos" icon="add" class="btn-secondary mb-2"
                                         invisible="state not in ('draft', 'checked') or not partner_id or not journal_id"/>
                                 <field name="invoice_line_ids"
                                        readonly="state in ('redeemed','banked')">

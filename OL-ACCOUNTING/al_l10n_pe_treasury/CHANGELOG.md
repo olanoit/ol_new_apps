@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_treasury.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261210.1 — 10/12/2026
+
+- Sección «Pagos masivos (TXT banco)» en Operaciones, para los lotes de proveedores y los pagos de planilla.
+
 ## 20261205.4 — 05/12/2026
 
 - La posición de tesorería cuenta en tránsito las cuotas de préstamo, comisiones y demás asientos de banco sin pago que aún no se concilian con el extracto.

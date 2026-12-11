@@ -117,7 +117,7 @@ class TestPackage122Annex(TransactionCase):
         valuation._action_confirm({
             'confirm_date': date(2026, 11, 17), 'confirm_name': 'Ing. Marta Salas',
             'confirm_role': 'Residente',
-            'confirm_attachment_ids': [Command.create({'name': 'ok.pdf', 'datas': PDF})],
+            'confirm_attachment_ids': [Command.create({'name': 'ok.pdf', 'raw': PDF.decode()})],
         }, {line: line.amount_delivered for line in valuation.line_ids})
         self.assertEqual(valuation.state, 'confirmed')
         return valuation

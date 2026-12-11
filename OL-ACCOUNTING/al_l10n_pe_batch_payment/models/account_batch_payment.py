@@ -99,7 +99,7 @@ class AccountBatchPayment(models.Model):
                                        'ahorros 14: revise el número o el tipo de cuenta del '
                                        'proveedor.'),
                 })
-            if len(digits(journal.bank_account_id.acc_number)) != 13:
+            if len(digits(journal.bank_account_id.account_number)) != 13:
                 errors.append({
                     'title': self.env._('La cuenta de cargo BCP del diario %s debe tener 13 dígitos.',
                                         journal.display_name),

@@ -529,14 +529,15 @@ class L10nPeLease(models.Model):
     @staticmethod
     def _l10n_pe_accrues(line):
         """Con pago adelantado, la cuota del día 1 paga el interés del mes
-        anterior, pero el préstamo de Odoo lo registra al cierre del mes de la
-        cuota: ese interés se devenga al cierre del mes anterior."""
+        anterior, pero el préstamo de Odoo lo registra con la cuota: ese
+        interés se devenga al cierre del mes anterior."""
         return bool(line.interest) and line.date.day == 1
 
     def _l10n_pe_create_accruals(self, lines, company_lines):
         """Devenga al cierre de cada mes el interés que paga la cuota del día
-        1 siguiente y lo extorna al cierre del mes de la cuota, cuando el
-        préstamo registra la cuota con su interés (NIIF 16 párr. 36)."""
+        1 siguiente y lo extorna el día de la cuota, cuando el préstamo
+        registra la cuota con su interés (Odoo 20 la fecha el primer día de
+        su mes; NIIF 16 párr. 36)."""
         self.ensure_one()
         today = fields.Date.context_today(self)
         vals_list = []
@@ -548,7 +549,7 @@ class L10nPeLease(models.Model):
                 sign = -1 if reversal else 1
                 vals_list.append({
                     'move_type': 'entry', 'journal_id': self.journal_id.id, 'company_id': self.company_id.id,
-                    'date': _end_of_month(line.date) if reversal else line.date - relativedelta(days=1),
+                    'date': _accrual_date(line.date) if reversal else line.date - relativedelta(days=1),
                     'ref': self.env._('Extorno: %s', label) if reversal else label, 'auto_post': 'at_date',
                     'l10n_pe_lease_id': self.id, 'l10n_pe_lease_accrual_due': line.date,
                     'l10n_pe_lease_accrual_reversal': reversal,
@@ -579,7 +580,13 @@ class L10nPeLease(models.Model):
         for due, pair in pairs.items():
             accrual = pair.filtered(lambda m: not m.l10n_pe_lease_accrual_reversal)
             reversal = pair - accrual
-            if due == date and accrual and reversal.state == 'draft':
+            if due == date and accrual and reversal:
+                # Odoo 20 extorna el día 1 (la fecha del asiento de la cuota en
+                # account.loan): a la fecha de la remedición el extorno ya
+                # puede estar contabilizado. Es un asiento propio del
+                # contrato: vuelve a borrador para convertirlo en el traslado.
+                if reversal.state == 'posted':
+                    reversal.button_draft()
                 interest_lines = reversal.line_ids.filtered(lambda l: l.account_id == self.interest_account_id)
                 reversal.write({
                     'date': accrual.date, 'auto_post': 'at_date',
@@ -612,8 +619,17 @@ class L10nPeLease(models.Model):
         self.ensure_one()
         if self.payment_timing != 'advance':
             return 0.0
-        return sum(line.interest for line in self.line_ids if self._l10n_pe_accrues(line)
-                   and line.date - relativedelta(days=1) <= date < _end_of_month(line.date))
+        accrued = sum(line.interest for line in self.line_ids if self._l10n_pe_accrues(line)
+                      and line.date - relativedelta(days=1) <= date < _accrual_date(line.date))
+        # La cuota del día de una remedición o terminación sale de la tabla,
+        # pero el interés que pagaba ya se devengó la víspera y sigue en el
+        # pasivo hasta ese día (``_l10n_pe_drop_accruals``): es lo que el
+        # evento midió de más sobre el capital.
+        for event in self.event_ids:
+            if event.kind in ('remeasurement', 'termination') \
+                    and event.date - relativedelta(days=1) <= date < event.date:
+                accrued += event.old_liability - self._principal_before(event.date)
+        return accrued
 
     def action_cancel(self):
         for lease in self:

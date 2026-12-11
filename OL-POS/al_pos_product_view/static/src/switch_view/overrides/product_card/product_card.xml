@@ -44,7 +44,7 @@
             <span t-if="!props.isComboPopup and showStock"
                   t-attf-class="alpv-card-stock badge rounded-pill position-absolute top-0 start-0 m-1 {{ outOfStock ? 'text-bg-danger' : 'text-bg-success' }}"
                   t-att-title="stockTitle"
-                  t-esc="stockLabel"/>
+                  t-out="stockLabel"/>
         </xpath>
     </t>
 

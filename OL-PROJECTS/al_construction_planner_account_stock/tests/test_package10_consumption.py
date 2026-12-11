@@ -37,7 +37,7 @@ class TestPackage10Consumption(ConsumptionCommon):
             [('company_id', '=', self.company.id)], limit=1)
         self.env['stock.quant']._update_available_quantity(product, warehouse.lot_stock_id, qty)
         move = self.env['stock.move'].create({
-            'product_id': product.id, 'product_uom': product.uom_id.id,
+            'product_id': product.id, 'uom_id': product.uom_id.id,
             'product_uom_qty': qty, 'location_id': warehouse.lot_stock_id.id,
             'location_dest_id': self.site.construction_location_id.id,
             'company_id': self.company.id})

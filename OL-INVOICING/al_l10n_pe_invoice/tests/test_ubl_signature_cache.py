@@ -18,7 +18,7 @@ class TestUblSignatureCache(TransactionCase):
         self.assertFalse(arch.xpath("//*[@t-call='%s']" % SIGNATURE))
 
     def test_signature_alone_after_voided_documents(self):
-        self.env.registry.clear_cache('templates')
+        self.env.transaction.invalidate_ormcache('templates')
         company = self.env.company
         self.env['ir.qweb']._render('l10n_pe_edi.ubl_pe_21_voided_documents', {
             'company': company, 'records': [], 'reference_date': '2026-01-01',

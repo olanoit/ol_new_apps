@@ -387,22 +387,25 @@ class HrGratification(models.Model):
         self._load_provisions()
         return super().action_open_move_wizard()
 
-    def _load_provisions(self):
+    def _provision_totals(self):
+        """Provisionado en el semestre por trabajador:
+        ``{employee_id: (gratificación, bono)}``."""
         self.ensure_one()
         date_from, date_to = self._grati_semester_range()
-        totals = {}
-        for employee, prov, boni in \
-                self.env['hr.provisiones.grati.line']._read_group([
-                    ('provision_id.company_id', '=', self.company_id.id),
-                    ('provision_id.payslip_run_id.date_end', '>=',
-                     date_from),
-                    ('provision_id.payslip_run_id.date_end', '<=',
-                     date_to),
-                ], ['employee_id'],
-                    ['provisiones_grati:sum', 'boni_grati:sum']):
-            totals[employee.id] = (prov or 0.0) + (boni or 0.0)
+        return {
+            employee.id: (prov or 0.0, boni or 0.0)
+            for employee, prov, boni in
+            self.env['hr.provisiones.grati.line']._read_group([
+                ('provision_id.company_id', '=', self.company_id.id),
+                ('provision_id.payslip_run_id.date_end', '>=', date_from),
+                ('provision_id.payslip_run_id.date_end', '<=', date_to),
+            ], ['employee_id'], ['provisiones_grati:sum', 'boni_grati:sum'])}
+
+    def _load_provisions(self):
+        self.ensure_one()
+        totals = self._provision_totals()
         for line in self.line_ids:
-            line.prov_acumulado = totals.get(line.employee_id.id, 0.0)
+            line.prov_acumulado = sum(totals.get(line.employee_id.id, (0.0, 0.0)))
 
     def _get_move_lines(self):
         self.ensure_one()
@@ -413,14 +416,26 @@ class HrGratification(models.Model):
             'grati_payable_account_id'])
         move_lines = []
         expense = {}
+        # El bono se provisiona en su propia cuenta: se revierte en ella, si
+        # no el cargo no concilia con su provisión (queda el saldo del bono).
+        boni_account = param.boni_haber_account_id
+        split_bonus = boni_account and boni_account != param.grati_haber_account_id
+        provisions = self._provision_totals() if split_bonus else {}
         for line in self.line_ids:
             partner_id = self._employee_partner(line.employee_id)
             prov = _round(line.prov_acumulado)
-            if prov:
+            bonus = _round(min(provisions.get(line.employee_id.id, (0.0, 0.0))[1], prov)) \
+                if split_bonus and prov > 0 else 0.0
+            if prov - bonus:
                 move_lines.append(self._make_line(
                     param.grati_haber_account_id,
                     self.env._('Provisión de gratificación'),
-                    debit=prov, partner_id=partner_id))
+                    debit=_round(prov - bonus), partner_id=partner_id))
+            if bonus:
+                move_lines.append(self._make_line(
+                    boni_account,
+                    self.env._('Provisión del bono extraordinario'),
+                    debit=bonus, partner_id=partner_id))
             self._accumulate(
                 expense,
                 param._benefits_analytic_distribution(line.version_id),

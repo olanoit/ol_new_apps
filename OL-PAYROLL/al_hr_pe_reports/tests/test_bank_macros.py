@@ -28,7 +28,7 @@ class TestBankMacros(TransactionCase):
         header = make_header(glosa='Quincena marzo', labor_regime='1')
         line = make_line(doc_sunat='1', doc_number='10470135',
                          name='Miriam Janett Jiménez Campos',
-                         acc_number='833-0113236', acc_type='1',
+                         account_number='833-0113236', acc_type='1',
                          amount=3000.0)
         expected = ('1' + '10470135'.ljust(12)
                     + 'MIRIAM JANETT JIMENEZ CAMPOS'.ljust(60)
@@ -42,9 +42,9 @@ class TestBankMacros(TransactionCase):
         corriente 2, ahorros 3 e interbancaria 4 en el mismo archivo."""
         header = make_header(labor_regime='2')
         lines = [
-            make_line(acc_number='1234567890', acc_type='0'),
-            make_line(acc_number='1234567891', acc_type='1'),
-            make_line(acc_number='00219100112233445566', acc_type='3'),
+            make_line(account_number='1234567890', acc_type='0'),
+            make_line(account_number='1234567891', acc_type='1'),
+            make_line(account_number='00219100112233445566', acc_type='3'),
         ]
         result = rows(scotiabank_haberes_txt(header, lines))
         self.assertEqual([row[73] for row in result], ['2', '3', '4'])
@@ -60,7 +60,7 @@ class TestBankMacros(TransactionCase):
                              payment_date=date(2026, 7, 15))
         line = make_line(doc_bcp='1', doc_number='10470135',
                          name='JIMENEZ CAMPOS MIRIAM',
-                         acc_number='19422496979019', acc_type='1',
+                         account_number='19422496979019', acc_type='1',
                          amount=318.6, reference='Referencia Beneficiario')
         result = rows(bcp_haberes_txt(header, [line]))
         checksum = str(int('22496979019') + int('9864095021')).rjust(15, '0')
@@ -81,8 +81,8 @@ class TestBankMacros(TransactionCase):
         del BCP lleva solo los dígitos, como la macro."""
         plain = bcp_haberes_txt(
             make_header(charge_acc='1949887183033'),
-            [make_line(acc_number='19422496979019')])
+            [make_line(account_number='19422496979019')])
         hyphens = bcp_haberes_txt(
             make_header(charge_acc='194-9887183-0-33'),
-            [make_line(acc_number='194-22496979-0-19')])
+            [make_line(account_number='194-22496979-0-19')])
         self.assertEqual(hyphens, plain)

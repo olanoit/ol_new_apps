@@ -35,8 +35,7 @@ Entrega 1:
     'depends': ['al_construction_planner_sale', 'account', 'hr'],
     'data': [
         'security/security.xml',
-        'security/ir.model.access.csv',
-        'security/ir_rule.xml',
+        'security/ir.access.csv',
         'wizards/accrual_reason_wizard_views.xml',
         'views/accrual_period_views.xml',
         'views/accrual_progress_views.xml',

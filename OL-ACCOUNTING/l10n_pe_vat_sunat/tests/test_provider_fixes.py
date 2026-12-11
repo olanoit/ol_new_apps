@@ -117,8 +117,7 @@ class TestProviderFixes(TransactionCase):
             return _response(data)
 
         partner = self.env['res.partner'].with_company(self.company).create({
-            'name': 'TMP', 'is_company': True, 'country_id': self.pe.id, 'vat': RUC,
-            'l10n_latam_identification_type_id': self.env.ref('l10n_pe.it_RUC').id})
+            'name': 'TMP', 'is_company': True, 'country_id': self.pe.id, 'vat': RUC,})
         with patch.object(http_service, 'request', request):
             action = partner.action_update_document()
         return partner, urls, action
@@ -151,12 +150,12 @@ class TestProviderFixes(TransactionCase):
     # Migración
     # ------------------------------------------------------------------
     def _migrate(self):
-        path = file_path('l10n_pe_vat_sunat/migrations/19.0.20261203.28/post-migrate.py')
+        path = file_path('l10n_pe_vat_sunat/migrations/20261203.28/post-migrate.py')
         spec = importlib.util.spec_from_file_location('post_migrate_28', path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         self.env.flush_all()
-        module.migrate(self.env.cr, '19.0.20261129.27')
+        module.migrate(self.env.cr, '20.0.20261129.27')
         self.env.flush_all()
         self.env.invalidate_all()
 

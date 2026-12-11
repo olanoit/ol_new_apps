@@ -19,11 +19,12 @@ class TestBatchOnly(AccountCaseBase):
         cls.slip = cls.batch.slip_ids
 
     def _messages(self):
+        # Odoo 20: los avisos de la boleta salen de hr.payroll.warning.
         self.slip.invalidate_recordset()
-        return [w['action_text'] for w in
-                self.slip._get_warnings_by_slip()[self.slip]
+        self.slip.with_context(hr_payroll_force_compute_issue=True)._compute_issues()
+        return [w['action_text'] for w in (self.slip.issues or {}).values()
                 if w.get('action_text')
-                and w['action'].get('res_model') == 'hr.payroll.structure']
+                and (w.get('action') or {}).get('res_model') == 'hr.payroll.structure']
 
     def _revalidate(self):
         self.slip.action_payslip_draft()
@@ -71,7 +72,7 @@ class TestBatchOnly(AccountCaseBase):
 
     def test_migration_enables_only_where_batch_was_used(self):
         path = file_path(
-            'al_hr_pe_account/migrations/19.0.20261203.16/post-migrate.py')
+            'al_hr_pe_account/migrations/20261203.16/post-migrate.py')
         spec = importlib.util.spec_from_file_location('post_migrate_16', path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
@@ -79,12 +80,12 @@ class TestBatchOnly(AccountCaseBase):
             [('country_id.code', '=', 'PE')]).with_company(self.company)
         structures.journal_id = self.journal
         self.env.flush_all()
-        module.migrate(self.env.cr, '19.0.20261104.15')
+        module.migrate(self.env.cr, '20.0.20261104.15')
         self.env.invalidate_all()
         self.assertFalse(self.param.move_batch_only)
         structures.journal_id = False
         self.env.flush_all()
-        module.migrate(self.env.cr, '19.0.20261104.15')
+        module.migrate(self.env.cr, '20.0.20261104.15')
         self.env.flush_all()
         self.env.invalidate_all()
         self.assertTrue(self.param.move_batch_only)

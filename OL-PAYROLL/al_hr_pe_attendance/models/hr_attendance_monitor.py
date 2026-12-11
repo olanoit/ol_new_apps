@@ -246,7 +246,7 @@ base AS (
       JOIN resource_calendar cal ON cal.id = vf.resource_calendar_id
       LEFT JOIN resource_resource rrf ON rrf.id = hef.resource_id
      CROSS JOIN LATERAL (
-           SELECT COALESCE(NULLIF(rrf.tz, ''), NULLIF(cal.tz, ''), 'UTC') AS tz) z
+           SELECT COALESCE(NULLIF(rrf.tz, ''), 'UTC') AS tz) z
      CROSS JOIN LATERAL generate_series(
            GREATEST(COALESCE(vf.contract_date_start, CURRENT_DATE - 92),
                     CURRENT_DATE - 92)::timestamp,
@@ -269,18 +269,37 @@ base AS (
                   SUM(rca.hour_to - rca.hour_from) AS duration_asis
              FROM resource_calendar_attendance rca
             WHERE rca.calendar_id = cal.id
-              AND rca.dayofweek = (EXTRACT(ISODOW FROM d.fecha)::int - 1)::text
               AND COALESCE(rca.day_period, '') != 'lunch'
-              AND (NOT COALESCE(cal.two_weeks_calendar, FALSE)
-                   OR rca.week_type = MOD((d.fecha::date - DATE '0001-01-01') / 7, 2)::text)
+              -- Odoo 20: horario fijo = líneas semanales sin fecha; horario
+              -- variable = líneas con fecha, sueltas o con recurrencia.
+              AND (
+                   (rca.date IS NULL
+                    AND rca.dayofweek = (EXTRACT(ISODOW FROM d.fecha)::int - 1)::text)
+                OR (rca.date IS NOT NULL AND NOT COALESCE(rca.recurrency, FALSE)
+                    AND rca.date = d.fecha::date)
+                OR (rca.date IS NOT NULL AND rca.recurrency
+                    AND d.fecha::date >= rca.date
+                    AND (rca.recurrency_end_type = 'forever'
+                         OR rca.recurrency_until IS NULL
+                         OR d.fecha::date <= rca.recurrency_until)
+                    AND CASE WHEN rca.recurrency_type = 'days'
+                             THEN MOD(d.fecha::date - rca.date, GREATEST(rca.recurrency_interval, 1)) = 0
+                             ELSE MOD(d.fecha::date - rca.date, 7) = 0
+                                  AND MOD((d.fecha::date - rca.date) / 7,
+                                          GREATEST(rca.recurrency_interval, 1)) = 0
+                        END
+                    AND NOT COALESCE(rca.recurrency_excluded_occurences::jsonb, '[]'::jsonb)
+                            ? to_char(d.fecha, 'YYYY-MM-DD')))
            HAVING COUNT(*) > 0) h ON TRUE
      WHERE hef.active
        AND NOT EXISTS (
            SELECT 1
              FROM planning_slot s3
-             JOIN resource_resource rr3 ON rr3.id = s3.resource_id
-            WHERE s3.employee_id = hef.id
-              AND s3.state = 'published'
+             JOIN planning_slot_resource_resource_rel srel3
+               ON srel3.planning_slot_id = s3.id
+             JOIN resource_resource rr3 ON rr3.id = srel3.resource_resource_id
+            WHERE rr3.id = hef.resource_id
+              AND s3.state = '2_published'
               AND (s3.start_datetime AT TIME ZONE 'UTC' AT TIME ZONE
                    COALESCE(NULLIF(rr3.tz, ''), 'UTC'))::date
                   = d.fecha::date)

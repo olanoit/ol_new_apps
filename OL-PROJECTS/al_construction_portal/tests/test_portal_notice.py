@@ -85,7 +85,7 @@ class TestPortalNotice(ResidentCommon):
         picking = self.env['stock.picking'].create({
             'picking_type_id': warehouse.int_type_id.id, 'location_id': warehouse.lot_stock_id.id,
             'location_dest_id': site.id, 'move_ids': [(0, 0, {
-                'product_id': product.id, 'product_uom_qty': 3, 'product_uom': product.uom_id.id,
+                'product_id': product.id, 'product_uom_qty': 3, 'uom_id': product.uom_id.id,
                 'location_id': warehouse.lot_stock_id.id, 'location_dest_id': site.id})]})
         picking.action_confirm()
         picking.action_assign()

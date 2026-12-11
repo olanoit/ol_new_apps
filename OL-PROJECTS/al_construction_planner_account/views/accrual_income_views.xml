@@ -74,7 +74,7 @@
                 </div>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_open_partidas" type="object" class="oe_stat_button" icon="fa-tasks" string="Avance por partida" invisible="not progress_id"/>
+                        <button name="action_open_partidas" type="object" class="oe_stat_button" icon="checklist" string="Avance por partida" invisible="not progress_id"/>
                     </div>
                     <div class="oe_title"><h1><field name="name" readonly="1"/></h1></div>
                     <group>
@@ -401,7 +401,7 @@
         <field name="inherit_id" ref="al_construction_planner.project_project_view_form_construction_planner"/>
         <field name="arch" type="xml">
             <xpath expr="//div[@name='button_box']" position="inside">
-                <button name="action_construction_accrual_sheet" type="object" class="oe_stat_button" icon="fa-balance-scale" invisible="not is_construction_site" groups="al_construction_planner_account.group_planner_feature_accrual">
+                <button name="action_construction_accrual_sheet" type="object" class="oe_stat_button" icon="balance" invisible="not is_construction_site" groups="al_construction_planner_account.group_planner_feature_accrual">
                     <div class="o_field_widget o_stat_info">
                         <span class="o_stat_value"><field name="construction_accrual_unbilled" widget="monetary" options="{'currency_field': 'construction_accounting_currency_id'}" decoration-danger="construction_accrual_unbilled_light == 'red'" decoration-warning="construction_accrual_unbilled_light == 'amber'"/></span>
                         <span class="o_stat_text">Devengado por facturar</span>

@@ -25,13 +25,13 @@
             <button name="action_construction_open_schedule" position="after">
                 <field name="construction_budget_site" invisible="1"/>
                 <button name="action_construction_open_spreadsheet" type="object"
-                        string="Hoja de trabajo" icon="fa-table" class="btn-secondary"
+                        string="Hoja de trabajo" icon="table_chart" class="btn-secondary"
                         invisible="construction_budget_site"
                         groups="al_construction_planner.group_planner_plan_planner"/>
                 <!-- CREVAL, paquete 5, CR-38 y CR-47: la obra por partidas
                      planifica en su propia hoja. -->
                 <button name="action_construction_open_plan_sheet" type="object"
-                        string="Hoja de planificación" icon="fa-table" class="btn-secondary"
+                        string="Hoja de planificación" icon="table_chart" class="btn-secondary"
                         invisible="not construction_budget_site"
                         groups="al_construction_planner.group_planner_plan_planner"/>
             </button>
@@ -97,7 +97,7 @@
         <field name="arch" type="xml">
             <xpath expr="//div[@name='board_control']" position="inside">
                 <button name="action_construction_open_spreadsheet" type="object"
-                        class="oe_stat_button" icon="fa-table"
+                        class="oe_stat_button" icon="table_chart"
                         groups="al_construction_planner.group_planner_plan_planner">
                     <div class="o_field_widget o_stat_info">
                         <span class="o_stat_text">Hoja de trabajo</span>

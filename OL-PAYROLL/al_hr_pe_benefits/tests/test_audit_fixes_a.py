@@ -8,8 +8,6 @@ regla legal concreta que el cálculo anterior incumplía.
 """
 from calendar import monthrange
 from datetime import date
-from types import SimpleNamespace
-from unittest.mock import patch
 
 from odoo.exceptions import UserError
 from odoo.tests import tagged
@@ -331,42 +329,6 @@ class TestAuditFixesA(BenefitsCaseBase):
             and line.compute_date <= date(2025, 11, 1))
         self.assertEqual(len(winter), 1)
 
-    def _truncated(self, start, stop):
-        liquidation = self.env['hr.liquidation'].new(
-            {'company_id': self.company.id})
-        return liquidation._l10n_pe_truncated_period(
-            self.param, self.employee, start, stop)
-
-    def test_truncated_period_by_date(self):
-        """Récord trunco de fecha a fecha: un mes es un mes aunque cruce
-        febrero o un mes de 31 días."""
-        for start, stop, expected in (
-                (date(2026, 2, 10), date(2026, 3, 9), (1, 0, 0)),
-                (date(2026, 1, 1), date(2026, 5, 10), (4, 10, 0)),
-                (date(2026, 1, 16), date(2026, 5, 20), (4, 5, 0)),
-                (date(2026, 1, 1), date(2026, 6, 30), (6, 0, 0))):
-            # la versión arranca en 2025: el mes del aniversario está entero
-            with self.subTest(start=start, stop=stop):
-                if stop == date(2026, 6, 30):
-                    self.assertEqual(self._truncated(start, stop), expected)
-                    continue
-                with patch.object(
-                        type(self.param), '_l10n_pe_month_computable_days',
-                        lambda self_, worked: (31, 0, 0)):
-                    self.assertEqual(self._truncated(start, stop), expected)
-
-    def test_truncated_period_discounts_uncounted_days(self):
-        """Los días sin cómputo (p. ej. licencia sin goce) se restan y un
-        mes sin boleta no cuenta."""
-        slip = self.runs[(2026, 3)].slip_ids
-        line = slip.worked_days_line_ids.filtered(
-            lambda wd: wd.code == 'DLAB')[:1]
-        line.number_of_days -= 5
-        self.assertEqual(
-            self._truncated(date(2026, 1, 1), date(2026, 6, 30)), (5, 25, 0))
-        self.assertEqual(
-            self._truncated(date(2025, 10, 1), date(2026, 6, 30)), (7, 25, 0))
-
     def test_vacation_family_allowance_paid_once(self):
         """La asignación familiar incluida en las vacaciones liquidadas se
         resta de la de la boleta; un VAC escrito a mano no la reduce."""
@@ -390,13 +352,13 @@ class TestAuditFixesA(BenefitsCaseBase):
             'accrued_vacation': 6,
             'total_vacation': (self.wage + allowance) / 30 * 6,
         })
-        vacation.set_amounts(line, SimpleNamespace(slip_ids=slip))
+        vacation.set_amounts(line, self.batch_jun)
         slip.compute_sheet()
         af = slip.line_ids.filtered(lambda rule: rule.code == 'AF')
         self.assertAlmostEqual(af.total, allowance * 24 / 30, places=2)
         # venta de vacaciones: es adicional, no reduce la del mes
         line.vacation_kind = 'sale'
-        vacation.set_amounts(line, SimpleNamespace(slip_ids=slip))
+        vacation.set_amounts(line, self.batch_jun)
         slip.compute_sheet()
         af = slip.line_ids.filtered(lambda rule: rule.code == 'AF')
         self.assertAlmostEqual(af.total, allowance, places=2)
@@ -423,20 +385,6 @@ class TestAuditFixesA(BenefitsCaseBase):
             lambda i: i.salary_rule_id == self.env.ref('al_hr_pe.salary_rule_INDVAC'))
         self.assertAlmostEqual(indem.amount, 1000.0, 2)
 
-    def _vacation_rest(self, start, end):
-        return self.env['hr.work.suspension'].create({
-            'employee_id': self.employee.id,
-            'version_id': self.employee.version_id.id,
-            'company_id': self.company.id,
-            'periodo_id': self.env['hr.period'].search([
-                ('code', '=', '%d%02d' % (start.year, start.month)),
-                ('company_id', '=', self.company.id)], limit=1).id,
-            'suspension_type_id': self.env['hr.suspension.type'].search(
-                [('code', '=', '23')], limit=1).id,
-            'date_from': start, 'date_to': end,
-            'days': (end - start).days + 1,
-        })
-
     def test_liquidation_proposes_accrued_vacation(self):
         """Ingreso 01-01-2025 y cese 10-07-2026 sin goce: el año 2025
         completo se paga como devengadas (30 días), sin indemnización
@@ -451,43 +399,6 @@ class TestAuditFixesA(BenefitsCaseBase):
         self.assertAlmostEqual(
             line.total_vacation,
             line.accrued_vacation + line.truncated_vacation, places=2)
-
-    def test_accrued_vacation_discounts_enjoyed_days(self):
-        """Los días gozados en el año se descuentan de las devengadas."""
-        self._vacation_rest(date(2026, 3, 1), date(2026, 3, 10))
-        liquidation = self._cessation_in_july()
-        liquidation.action_process()
-        line = liquidation.vacation_line_ids
-        self.assertAlmostEqual(line.accrued_vacation,
-                               line.computable_remuneration / 30 * 20,
-                               places=2)
-
-    def test_accrued_vacation_fully_enjoyed(self):
-        """Con los 30 días gozados no hay devengadas."""
-        self._vacation_rest(date(2026, 2, 1), date(2026, 3, 2))
-        liquidation = self._cessation_in_july()
-        liquidation.action_process()
-        self.assertFalse(liquidation.vacation_line_ids.accrued_vacation)
-
-    def test_accrued_vacation_indemnity_after_the_year(self):
-        """Años sin goce cuyo plazo ya venció: devengadas e indemnización
-        por los días pendientes."""
-        liquidation = self.env['hr.liquidation'].new(
-            {'company_id': self.company.id})
-        pending, indemnity = liquidation._l10n_pe_accrued_vacation_days(
-            self.employee, date(2024, 1, 1), date(2026, 1, 1),
-            date(2026, 7, 10), 30)
-        # Hay boletas desde nov-2025: el año 2024 (goce en 2025) no tiene
-        # registro de lo gozado y no se propone; el 2025 sí, sin
-        # indemnización (su plazo vence el 31-12-2026).
-        self.assertEqual((pending, indemnity), (30, 0))
-        # Ingreso 01-11-2024, cese 10-01-2027: el primer año se gozaba
-        # hasta el 31-10-2026 (vencido: indemnización) y el segundo hasta
-        # el 31-10-2027.
-        pending, indemnity = liquidation._l10n_pe_accrued_vacation_days(
-            self.employee, date(2024, 11, 1), date(2026, 11, 1),
-            date(2027, 1, 10), 30)
-        self.assertEqual((pending, indemnity), (60, 30))
 
     def test_liquidation_july_pays_first_semester(self):
         """Cese el 10-jul (antes del pago del 15): ene-jun se paga

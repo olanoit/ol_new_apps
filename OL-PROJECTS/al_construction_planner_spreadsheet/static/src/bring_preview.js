@@ -5,7 +5,7 @@
  * escrito a mano no se pisa sin que se marque: la pestaña oculta _HUELLA
  * guarda lo que se trajo la vez anterior.
  */
-import { Component, useState, xml } from "@odoo/owl";
+import { Component, xml, useProps, proxy } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
 import { _t } from "@web/core/l10n/translation";
 import {
@@ -198,24 +198,24 @@ export function compareBring(model, data) {
 
 export class BringDialog extends Component {
     static components = { Dialog };
-    static props = ["close", "tabs", "warnings", "apply"];
+    props = useProps();
     static template = xml`
-        <Dialog title="title" size="'xl'">
-            <div t-foreach="props.warnings" t-as="warning" t-key="warning_index"
-                 class="alert alert-warning py-1" t-esc="warning"/>
+        <Dialog title="this.title" size="'xl'">
+            <div t-foreach="this.props.warnings" t-as="warning" t-key="warning_index"
+                 class="alert alert-warning py-1" t-out="warning"/>
             <table class="table table-sm o_main_table o_construction_bring_preview">
                 <thead><tr><th>Pestaña</th><th class="text-end">Nuevo</th><th class="text-end">Cambia</th>
                     <th class="text-end">Igual</th><th class="text-end">Sobra</th><th/></tr></thead>
                 <tbody>
-                    <t t-foreach="state.tabs" t-as="tab" t-key="tab.name">
+                    <t t-foreach="this.state.tabs" t-as="tab" t-key="tab.name">
                         <tr>
-                            <td t-esc="tab.name"/>
-                            <td class="text-end" t-esc="count(tab, 'new')"/>
-                            <td class="text-end" t-esc="count(tab, 'change')"/>
-                            <td class="text-end" t-esc="count(tab, 'same')"/>
-                            <td class="text-end" t-esc="count(tab, 'extra')"/>
+                            <td t-out="tab.name"/>
+                            <td class="text-end" t-out="this.count(tab, 'new')"/>
+                            <td class="text-end" t-out="this.count(tab, 'change')"/>
+                            <td class="text-end" t-out="this.count(tab, 'same')"/>
+                            <td class="text-end" t-out="this.count(tab, 'extra')"/>
                             <td class="text-end">
-                                <button t-if="selectable(tab).length or tab.spec.table" class="btn btn-link btn-sm p-0"
+                                <button t-if="this.selectable(tab).length or tab.spec.table" class="btn btn-link btn-sm p-0"
                                         t-on-click="() => tab.open = !tab.open">Ver filas</button>
                             </td>
                         </tr>
@@ -223,7 +223,7 @@ export class BringDialog extends Component {
                             <td colspan="6">
                                 <table class="table table-sm mb-0 o_construction_bring_table">
                                     <thead><tr><th>Traer</th>
-                                        <th t-foreach="tab.spec.table" t-as="title" t-key="title_index" t-esc="title"/>
+                                        <th t-foreach="tab.spec.table" t-as="title" t-key="title_index" t-out="title"/>
                                         <th>Cambio</th></tr></thead>
                                     <tbody>
                                         <tr t-foreach="tab.items" t-as="item" t-key="item.id">
@@ -231,22 +231,22 @@ export class BringDialog extends Component {
                                                        t-att-disabled="item.kind === 'same'"
                                                        t-on-change="(ev) => item.marked = ev.target.checked"/></td>
                                             <td t-foreach="tab.spec.keys" t-as="key" t-key="key"
-                                                t-esc="item.record?.[key]"/>
-                                            <td t-foreach="item.info" t-as="extra" t-key="extra_index" t-esc="extra"/>
+                                                t-out="item.record?.[key]"/>
+                                            <td t-foreach="item.info" t-as="extra" t-key="extra_index" t-out="extra"/>
                                             <td t-if="!item.info.length"/>
                                             <td t-if="!item.info.length"/>
-                                            <td t-esc="change(item, tab)"/>
+                                            <td t-out="this.change(item, tab)"/>
                                         </tr>
                                     </tbody>
                                 </table>
                             </td>
                         </tr>
                         <t t-if="tab.open and !tab.spec.table">
-                            <tr t-foreach="selectable(tab)" t-as="item" t-key="item.id" class="table-light">
+                            <tr t-foreach="this.selectable(tab)" t-as="item" t-key="item.id" class="table-light">
                                 <td colspan="5">
                                     <label><input type="checkbox" t-att-checked="item.marked"
                                                   t-on-change="(ev) => item.marked = ev.target.checked"/>
-                                        <t t-esc="labels[item.kind]"/> · <t t-esc="item.label"/></label>
+                                        <t t-out="this.labels[item.kind]"/> · <t t-out="item.label"/></label>
                                 </td>
                                 <td/>
                             </tr>
@@ -255,8 +255,8 @@ export class BringDialog extends Component {
                 </tbody>
             </table>
             <t t-set-slot="footer">
-                <button class="btn btn-primary o_construction_bring_confirm" t-on-click="confirm">Confirmar</button>
-                <button class="btn btn-secondary" t-on-click="props.close">Cancelar</button>
+                <button class="btn btn-primary o_construction_bring_confirm" t-on-click="this.confirm">Confirmar</button>
+                <button class="btn btn-secondary" t-on-click="this.props.close">Cancelar</button>
             </t>
         </Dialog>
     `;
@@ -264,7 +264,7 @@ export class BringDialog extends Component {
     setup() {
         this.title = _t("Traer la venta");
         this.labels = { new: _t("Nuevo"), change: _t("Cambia"), extra: _t("Sobra") };
-        this.state = useState({ tabs: this.props.tabs });
+        this.state = proxy({ tabs: this.props.tabs });
     }
 
     /** «Cambio» de la tabla por partida: qué pasa con la fila. */

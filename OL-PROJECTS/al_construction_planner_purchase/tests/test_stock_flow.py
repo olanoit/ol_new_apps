@@ -107,7 +107,7 @@ class TestStockFlow(TransactionCase):
             'location_id': self.supplier_location.id, 'location_dest_id': self.stock.id,
             'move_ids': [(0, 0, {
                 'product_id': product.id, 'product_uom_qty': 2,
-                'product_uom': product.uom_id.id, 'location_id': self.supplier_location.id,
+                'uom_id': product.uom_id.id, 'location_id': self.supplier_location.id,
                 'location_dest_id': self.stock.id}) for product in products]})
         picking.action_confirm()
         picking.move_ids.quantity = 2
@@ -147,7 +147,7 @@ class TestStockFlow(TransactionCase):
             'picking_type_id': self.warehouse.int_type_id.id,
             'location_id': self.stock.id, 'location_dest_id': self.site.id,
             'move_ids': [(0, 0, {
-                'product_id': self.product.id, 'product_uom_qty': 2, 'product_uom': dozen.id,
+                'product_id': self.product.id, 'product_uom_qty': 2, 'uom_id': dozen.id,
                 'location_id': self.stock.id, 'location_dest_id': self.site.id})]})
         picking.action_confirm()
         picking.action_assign()
@@ -155,7 +155,7 @@ class TestStockFlow(TransactionCase):
         picking.button_validate()
         self.assertEqual(picking.state, 'done')
         moves = self.env['stock.move'].search(domain)
-        one_by_one = sum(move.product_uom._compute_quantity(
+        one_by_one = sum(move.uom_id._compute_quantity(
             move.quantity, self.product.uom_id, rounding_method='HALF-UP') for move in moves)
         self.assertAlmostEqual(one_by_one, 31.5)
         self.assertAlmostEqual(Allocation._construction_done_qty(self.product, domain), 31.5)

@@ -70,11 +70,11 @@ _COPY_SQL = {
 # --------------------------------------------------------------------- #
 
 def get_param(env, key, default=''):
-    return env['ir.config_parameter'].sudo().get_param(PARAM + key, default)
+    return env['ir.config_parameter'].sudo().get_str(PARAM + key, default)
 
 
 def set_param(env, key, value):
-    env['ir.config_parameter'].sudo().set_param(PARAM + key, value or '')
+    env['ir.config_parameter'].sudo().set_str(PARAM + key, value or '')
 
 
 def get_scope(env):

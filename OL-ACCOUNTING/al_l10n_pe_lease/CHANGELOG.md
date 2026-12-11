@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_lease.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.1 — 11/12/2026
+
+- Odoo 20: el extorno del interés devengado se fecha el día de la cuota (el préstamo la registra el primer día del mes). Al remedir o terminar el contrato ese día, el extorno ya contabilizado vuelve a borrador y se convierte en el traslado del interés al pasivo; la tabla cuenta ese interés hasta la víspera, así que el libro y la tabla cuadran.
+
 ## 20261210.1 — 10/12/2026
 
 - El reporte de diferencias temporales toma el interés de libros, con los devengos del pago adelantado: antes omitía el devengo del último mes.

@@ -4,21 +4,22 @@
  * manda el servidor (``construction_header_actions``) con su grupo, su estado y
  * las de cada puente; un grupo sin opciones no se muestra.
  */
-import { Component, status } from "@odoo/owl";
+import { Component, status, usePlugin, useProps } from "@odoo/owl";
 import { Dropdown } from "@web/core/dropdown/dropdown";
 import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { standardWidgetProps } from "@web/views/widgets/standard_widget_props";
+import { ActionPlugin } from "@web/webclient/actions/action_plugin";
 
 export class ConstructionPlanActions extends Component {
     static template = "al_construction_planner.ConstructionPlanActions";
     static components = { Dropdown, DropdownItem };
-    static props = { ...standardWidgetProps };
+    props = useProps();
 
     setup() {
-        this.action = useService("action");
+        this.action = usePlugin(ActionPlugin);
         this.orm = useService("orm");
         this.menus = [
             { key: "program", label: _t("Programar") },

@@ -58,7 +58,7 @@
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_open_tasks" type="object" class="oe_stat_button" icon="fa-building-o">
+                        <button name="action_open_tasks" type="object" class="oe_stat_button" icon="business">
                             <field name="project_count" widget="statinfo" string="Obras"/>
                         </button>
                     </div>
@@ -98,7 +98,7 @@
                                     <field name="partner_id" placeholder="Todos"/>
                                     <field name="customer_code"/>
                                     <field name="origin"/>
-                                    <button name="action_split" type="object" string="Separar como partida" icon="fa-scissors" groups="al_construction_planner.group_planner_catalog_admin,al_construction_planner.group_planner_manager"/>
+                                    <button name="action_split" type="object" string="Separar como partida" icon="content_cut" groups="al_construction_planner.group_planner_catalog_admin,al_construction_planner.group_planner_manager"/>
                                 </list>
                             </field>
                         </page>

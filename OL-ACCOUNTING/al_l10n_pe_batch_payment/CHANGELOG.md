@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_batch_payment.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261210.5 — 10/12/2026
+
+- «Imprimir» del lote sale con el formato común de los documentos (A4, encabezado de la compañía, detalle por proveedor con banco, cuenta, CCI y comprobantes, y firmas).
+
 ## 20261210.3 — 10/12/2026
 
 - Los campos del banco y de la cuenta se llaman «Formato de pago masivo (proveedores)» y «Tipo de cuenta (proveedores)», para no confundirlos con los de planillas.

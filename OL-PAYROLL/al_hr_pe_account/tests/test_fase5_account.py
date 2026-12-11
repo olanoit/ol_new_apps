@@ -193,8 +193,10 @@ class TestFase5Account(AccountCaseBase):
             'debit': ctx['default_debit'], 'credit': ctx['default_credit'],
         }).action_generate_move()
         lines = grati.account_move_id.line_ids
+        # El bono provisionado se revierte en su propia cuenta.
         reversed_ = sum(lines.filtered(
-            lambda l: l.account_id == self.acc_grati_haber).mapped('debit'))
+            lambda l: l.account_id in self.acc_grati_haber | self.acc_boni_haber
+        ).mapped('debit'))
         expense = sum(lines.filtered(
             lambda l: l.account_id == self.acc_grati_debe).mapped('balance'))
         self.assertAlmostEqual(reversed_, provisioned, places=2)

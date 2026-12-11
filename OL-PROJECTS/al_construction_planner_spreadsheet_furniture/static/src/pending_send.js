@@ -4,7 +4,7 @@
  * plan y deja elegir entre volver a la hoja (por defecto) o enviar igual. Lo
  * enviado con pendientes queda anotado en la conversación de la obra.
  */
-import { Component, xml } from "@odoo/owl";
+import { Component, xml, useProps } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
 import { _t } from "@web/core/l10n/translation";
 import {
@@ -46,14 +46,14 @@ export function pendingSteps(model) {
 
 class PendingSendDialog extends Component {
     static components = { Dialog };
-    static props = ["close", "pending", "resolve"];
+    props = useProps();
     static template = xml`
-        <Dialog title="title" size="'lg'">
+        <Dialog title="this.title" size="'lg'">
             <p>La ruta de INICIO tiene pasos pendientes. Lo que se envíe así llega incompleto al planificador:</p>
             <ul class="o_construction_pending_list">
-                <li t-foreach="props.pending" t-as="item" t-key="item_index">
-                    <strong t-esc="item.text"/>
-                    <div t-if="item.effect" class="text-muted small" t-esc="item.effect"/>
+                <li t-foreach="this.props.pending" t-as="item" t-key="item_index">
+                    <strong t-out="item.text"/>
+                    <div t-if="item.effect" class="text-muted small" t-out="item.effect"/>
                 </li>
             </ul>
             <t t-set-slot="footer">

@@ -803,6 +803,12 @@ faq:
       en microempresa solo se provisionan vacaciones.
 
 novedades:
+  - version: '20261211.1'
+    fecha: 11/12/2026
+    cambios:
+      - "Subsidios: una segunda importación al mismo periodo suma lo ya importado en lugar de pisarlo, y avisa si la boleta tiene menos días SENF/SMAR que los subsidiados."
+      - "Subsidios: un subsidio cargado a mano, sin su suspensión, toma como inicio de la contingencia el de las suspensiones contiguas que cubren su fecha."
+      - "Quincena: el adelanto y el préstamo de quincena solo se importan a boletas en borrador, como las demás importaciones."
   - version: '20261205.31'
     fecha: 05/12/2026
     cambios:

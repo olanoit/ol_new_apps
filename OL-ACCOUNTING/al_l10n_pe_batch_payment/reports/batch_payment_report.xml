@@ -18,16 +18,17 @@
         <t t-set="company" t-value="o.journal_id.company_id"/>
         <t t-set="outbound" t-value="o.batch_type == 'outbound'"/>
         <t t-set="charge" t-value="o.journal_id.bank_account_id"/>
-        <t t-call="al_report_base.report_pe_page">
-            <t t-set="doc_title" t-value="'Lote de pago a proveedores' if outbound else 'Lote de cobros'"/>
-            <t t-set="doc_number" t-value="o.name"/>
-            <t t-set="doc_extra" t-value="o.date and o.date.strftime('%d/%m/%Y')"/>
+        <!-- Odoo 20: los parámetros de t-call van como atributos. -->
+        <t t-call="al_report_base.report_pe_page"
+            doc_title="'Lote de pago a proveedores' if outbound else 'Lote de cobros'"
+            doc_number="o.name"
+            doc_extra="o.date and o.date.strftime('%d/%m/%Y')">
             <table class="pe-doc-table mb-3">
                 <tr>
                     <td class="pe-doc-label" style="width: 18%;">Banco</td>
-                    <td class="pe-doc-value" style="width: 37%;"><span t-out="o.journal_id.bank_id.name or o.journal_id.name"/></td>
+                    <td class="pe-doc-value" style="width: 37%;"><span t-out="o.journal_id.bank_account_id.l10n_pe_bank_id.name or o.journal_id.name"/></td>
                     <td class="pe-doc-label" style="width: 20%;"><t t-if="outbound">Cuenta de cargo</t><t t-else="">Cuenta de abono</t></td>
-                    <td class="pe-doc-value" style="width: 25%;"><span t-out="charge.acc_number or '—'"/></td>
+                    <td class="pe-doc-value" style="width: 25%;"><span t-out="charge.account_number or '—'"/></td>
                 </tr>
                 <tr>
                     <td class="pe-doc-label">Diario</td>
@@ -67,14 +68,14 @@
                         <td><span t-out="payment_index + 1"/></td>
                         <td>
                             <span t-out="payment.partner_id.commercial_partner_id.name"/>
-                            <div t-if="account.acc_holder_name and account.acc_holder_name != payment.partner_id.commercial_partner_id.name"
-                                 class="pe-doc-fs-11">Titular: <span t-out="account.acc_holder_name"/></div>
+                            <div t-if="account.holder_name and account.holder_name != payment.partner_id.commercial_partner_id.name"
+                                 class="pe-doc-fs-11">Titular: <span t-out="account.holder_name"/></div>
                         </td>
                         <td><span t-out="payment.partner_id.commercial_partner_id.vat or '—'"/></td>
                         <td>
                             <t t-if="account">
-                                <span t-out="account.bank_id.name"/><br/>
-                                <span t-out="account.acc_number"/>
+                                <span t-out="account.l10n_pe_bank_id.name or account.bank_name"/><br/>
+                                <span t-out="account.account_number"/>
                                 <div t-if="account.l10n_pe_cci" class="pe-doc-fs-11">CCI <span t-out="account.l10n_pe_cci"/></div>
                             </t>
                             <t t-else="">—</t>

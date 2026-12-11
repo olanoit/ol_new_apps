@@ -17,7 +17,7 @@ Generado desde `docs/fichas/al_l10n_pe_check.yml` (sección `novedades`) con
 
 ## 20261209.2 — 09/12/2026
 
-- Al cobrar con cheque desde la factura, el asistente avisa si ya hay un cheque con el mismo número, banco y emisor (Odoo solo lo decía en el pago ya publicado).
+- Al cobrar con cheque desde la factura, el asistente avisa si ya hay un cheque con el mismo número y emisor (Odoo solo lo decía en el pago ya publicado).
 
 ## 20261209.1 — 09/12/2026
 

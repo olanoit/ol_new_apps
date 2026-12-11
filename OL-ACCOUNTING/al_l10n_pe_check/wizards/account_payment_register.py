@@ -11,22 +11,23 @@ class AccountPaymentRegister(models.TransientModel):
         string='Aviso de cheque repetido', compute='_compute_l10n_pe_check_duplicate_msg')
 
     @api.depends('payment_method_code', 'company_id', 'l10n_latam_new_check_ids.name',
-                 'l10n_latam_new_check_ids.bank_id', 'l10n_latam_new_check_ids.issuer_vat')
+                 'l10n_latam_new_check_ids.issuer_vat')
     def _compute_l10n_pe_check_duplicate_msg(self):
         Check = self.env['l10n_latam.check']
         for wizard in self:
             found = Check
             if wizard.payment_method_code == 'new_third_party_checks':
                 for line in wizard.l10n_latam_new_check_ids.filtered(
-                        lambda l: l.name and l.bank_id and l.issuer_vat):
+                        lambda l: l.name and l.issuer_vat):
+                    # Odoo 20: el cheque ya no guarda el banco; se identifica
+                    # por su número y el documento del emisor.
                     found |= Check.search([
                         ('company_id', '=', wizard.company_id.id),
-                        ('bank_id', '=', line.bank_id.id),
                         ('issuer_vat', '=', line.issuer_vat),
                         ('name', '=', line.name),
                         ('payment_id.state', 'not in', ['draft', 'canceled']),
                     ], limit=1)
             wizard.l10n_pe_check_duplicate_msg = found and self.env._(
-                'Ya hay un cheque con el mismo número, banco y emisor: %(checks)s. '
+                'Ya hay un cheque con el mismo número y emisor: %(checks)s. '
                 'Revise que no lo esté registrando dos veces.',
                 checks=', '.join(found.mapped(lambda c: '%s (%s)' % (c.name, c.payment_id.name)))) or False

@@ -597,7 +597,7 @@ export class GanttPage extends Interaction {
         if (isRealTask && editable && this.payload.meta?.can_create) {
             actions.push({
                 label: _t("Añadir subtarea"),
-                icon: "fa-level-down",
+                icon: "subdirectory_arrow_right",
                 run: () =>
                     this.gantt.createTask(
                         {

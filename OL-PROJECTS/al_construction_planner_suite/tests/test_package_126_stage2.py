@@ -660,7 +660,7 @@ class TestScreens126Flow(HttpCase, Package126Flow):
         self._setup_breakdown()
         self.company.construction_breakdown_required = True
         self.env['ir.attachment'].create({
-            'name': 'm126_tour.xlsx', 'datas': self._xlsx(), 'public': True})
+            'name': 'm126_tour.xlsx', 'raw': self._xlsx(), 'public': True})
         self._tour('breakdown', 'm126_planta')
         self.assertEqual(sum(self.request.piece_ids.mapped('qty')), 6)
 

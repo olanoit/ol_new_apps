@@ -50,13 +50,13 @@
                     t-att-title="alptClearMethodLabel(paymentMethod)"
                     t-att-aria-label="alptClearMethodLabel(paymentMethod)"
                     t-on-click.stop.prevent="() => this.alptClearMethod(paymentMethod)">
-                <i class="fa fa-times" aria-hidden="true"/>
+                <i class="oi" data-icon="close" aria-hidden="true"/>
             </button>
         </xpath>
         <xpath expr="//span[hasclass('payment-name')]" position="after">
             <span t-if="alptMethodState(paymentMethod)" class="alpt-method-used">
-                <i class="fa fa-check" aria-hidden="true"/>
-                <t t-esc="alptMethodAmountLabel(paymentMethod)"/>
+                <i class="oi" data-icon="check" aria-hidden="true"/>
+                <t t-out="alptMethodAmountLabel(paymentMethod)"/>
             </span>
         </xpath>
     </t>

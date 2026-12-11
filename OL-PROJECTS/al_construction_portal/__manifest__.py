@@ -43,7 +43,6 @@ por WhatsApp:
     ],
     'data': [
         'security/ir.access.csv',
-        'security/portal_security.xml',
         'data/portal_reason_data.xml',
         'data/portal_notice_data.xml',
         'views/portal_app_templates.xml',

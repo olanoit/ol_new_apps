@@ -1,9 +1,10 @@
 /** @odoo-module **/
 
-import { Component, useExternalListener } from "@odoo/owl";
+import { Component, useListener, usePlugin, useProps } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
-import { useService } from "@web/core/utils/hooks";
+import { UIPlugin } from "@web/core/ui/ui_plugin";
 import { usePos } from "@point_of_sale/app/hooks/pos_hook";
+
 
 export function getStockFilterOptions() {
     return new Map([
@@ -27,12 +28,12 @@ export function getStockFilterOptions() {
  */
 export class AlpvCatalogFilter extends Component {
     static template = "al_pos_product_view.CatalogFilter";
-    static props = {};
+    props = useProps();
 
     setup() {
         this.pos = usePos();
-        this.ui = useService("ui");
-        useExternalListener(window, "click", () => {
+        this.ui = usePlugin(UIPlugin);
+        useListener(window, "click", () => {
             this.pos.alpvFiltersOpen = false;
         });
     }
@@ -75,7 +76,7 @@ export class AlpvCatalogFilter extends Component {
             const text = this.options.get(stockFilter).text;
             facets.push({
                 id: "stock",
-                icon: "fa-cubes",
+                icon: "inventory_2",
                 text,
                 title: text,
                 remove: () => this.pos.alpvSetStockFilter("all"),
@@ -86,7 +87,7 @@ export class AlpvCatalogFilter extends Component {
             const others = tagNames.length - 1;
             facets.push({
                 id: "tags",
-                icon: "fa-tags",
+                icon: "sell",
                 text: others ? `${tagNames[0]} +${others}` : tagNames[0],
                 title: tagNames.join(", "),
                 remove: () => this.pos.clearPosTagFilter(),

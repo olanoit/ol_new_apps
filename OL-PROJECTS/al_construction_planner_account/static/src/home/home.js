@@ -8,23 +8,24 @@
  * puesto: trae solo las obras que la persona ve y deja en `null` los montos
  * que no ve. Aquí no se filtra ni se calcula nada.
  */
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, proxy, usePlugin, useProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { formatFloat } from "@web/core/utils/numbers";
 import { formatDate, deserializeDate } from "@web/core/l10n/dates";
 import { _t } from "@web/core/l10n/translation";
+import { ActionPlugin } from "@web/webclient/actions/action_plugin";
 
 const HOME = "construction.accrual.home";
 
 export class ConstructionAccrualHome extends Component {
     static template = "al_construction_planner_account.Home";
-    static props = ["*"];
+    props = useProps();
 
     setup() {
         this.orm = useService("orm");
-        this.action = useService("action");
-        this.state = useState({ data: null });
+        this.action = usePlugin(ActionPlugin);
+        this.state = proxy({ data: null });
         onWillStart(() => this.load());
     }
 

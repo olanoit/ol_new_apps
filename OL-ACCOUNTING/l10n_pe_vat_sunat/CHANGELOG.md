@@ -32,9 +32,6 @@ Generado desde `docs/fichas/l10n_pe_vat_sunat.yml` (sección `novedades`) con
 - Nuevas conexiones ApiInti y Factiliza, con plan gratuito de 100 consultas al mes: quedan deshabilitadas hasta poner su token.
 - Se reconocen los estados SUNAT «BAJA NO ACTIV. SISEV» y «BAJA PROV. POR OFICIO» cuando llega cortado a 20 caracteres.
 
-## 20261128.24 — 28/11/2026
-
-
 ## 20261102.24 — 02/11/2026
 
 - Cada conexión enlaza la documentación oficial de su proveedor (campo «Documentación», en el formulario y en la lista): apiperu.dev, json.pe, Decolecta (también para apis.net.pe, que migró a ella) y el portal de consulta RUC de SUNAT. Las conexiones ya creadas lo reciben al actualizar.

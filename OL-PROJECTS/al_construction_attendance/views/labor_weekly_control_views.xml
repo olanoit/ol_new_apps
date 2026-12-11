@@ -37,8 +37,8 @@
                 <field name="first_over_budget" widget="boolean_toggle" readonly="1" optional="show"/>
                 <field name="warning"/>
                 <field name="single_activity_id" column_invisible="1"/>
-                <button name="action_open_details" type="object" icon="fa-search" title="Avances y marcaciones"/>
-                <button name="action_use_as_measured" type="object" icon="fa-tachometer"
+                <button name="action_open_details" type="object" icon="search" title="Avances y marcaciones"/>
+                <button name="action_use_as_measured" type="object" icon="speed"
                         title="Usar como rendimiento medido"
                         invisible="not single_activity_id or not real_productivity"
                         groups="al_construction_planner.group_planner_plan_planner"
@@ -122,7 +122,7 @@
         <field name="arch" type="xml">
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button name="action_open_construction_labor_control" type="object" class="oe_stat_button"
-                        icon="fa-line-chart" string="Control de MO"
+                        icon="show_chart" string="Control de MO"
                         invisible="not is_construction_site or not construction_labor_budget_count"
                         groups="al_construction_planner.group_planner_user"/>
             </xpath>
@@ -142,7 +142,7 @@
         <field name="arch" type="xml">
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button name="action_open_installation_board" type="object" class="oe_stat_button"
-                        icon="fa-building" string="Control semanal"
+                        icon="business" string="Control semanal"
                         invisible="not is_construction_site"
                         groups="al_construction_planner.group_planner_feature_installation_board"/>
             </xpath>

@@ -4,7 +4,7 @@
  * reescribe por clave las columnas de dato. La hoja sigue vinculada a su obra y
  * guarda antes su estado actual, así que la restauración también se deshace.
  */
-import { Component, useState, xml } from "@odoo/owl";
+import { Component, xml, useProps, proxy } from "@odoo/owl";
 import { registries } from "@odoo/o-spreadsheet";
 import { fetchSpreadsheetModel } from "@spreadsheet/helpers/model";
 import { Dialog } from "@web/core/dialog/dialog";
@@ -116,28 +116,28 @@ export function comparePreview(current, version) {
  */
 export class SheetPreviewDialog extends Component {
     static components = { Dialog };
-    static props = ["close", "title", "intro", "rows", "confirm"];
+    props = useProps();
     static template = xml`
-        <Dialog title="props.title" size="'lg'">
-            <p t-esc="props.intro"/>
+        <Dialog title="this.props.title" size="'lg'">
+            <p t-out="this.props.intro"/>
             <table class="table table-sm o_main_table o_construction_sheet_preview">
                 <thead>
                     <tr><th>Pestaña</th><th class="text-end">Nuevo</th>
                         <th class="text-end">Cambia</th><th class="text-end">Igual</th></tr>
                 </thead>
                 <tbody>
-                    <tr t-foreach="props.rows" t-as="row" t-key="row.name">
-                        <td t-esc="row.name"/>
-                        <td class="text-end" t-esc="row.added"/>
-                        <td class="text-end" t-esc="row.changed"/>
-                        <td class="text-end" t-esc="row.same"/>
+                    <tr t-foreach="this.props.rows" t-as="row" t-key="row.name">
+                        <td t-out="row.name"/>
+                        <td class="text-end" t-out="row.added"/>
+                        <td class="text-end" t-out="row.changed"/>
+                        <td class="text-end" t-out="row.same"/>
                     </tr>
                 </tbody>
             </table>
             <t t-set-slot="footer">
                 <button class="btn btn-primary o_construction_preview_confirm"
-                        t-on-click="confirm">Confirmar</button>
-                <button class="btn btn-secondary" t-on-click="props.close">Cancelar</button>
+                        t-on-click="this.confirm">Confirmar</button>
+                <button class="btn btn-secondary" t-on-click="this.props.close">Cancelar</button>
             </t>
         </Dialog>
     `;
@@ -150,19 +150,19 @@ export class SheetPreviewDialog extends Component {
 
 class RestoreVersionDialog extends Component {
     static components = { Dialog };
-    static props = ["close", "versions", "preview", "restore"];
+    props = useProps();
     static template = xml`
-        <Dialog title="title" size="'lg'">
-            <p t-if="!props.versions.length">Esta hoja todavía no tiene versiones guardadas.</p>
-            <t t-elif="!state.selected">
+        <Dialog title="this.title" size="'lg'">
+            <p t-if="!this.props.versions.length">Esta hoja todavía no tiene versiones guardadas.</p>
+            <t t-elif="!this.state.selected">
                 <p>Elija la versión a la que quiere volver.</p>
                 <table class="table table-sm o_main_table">
                     <thead><tr><th>Versión</th><th>Fecha</th><th>Antes de</th><th/></tr></thead>
                     <tbody>
-                        <tr t-foreach="props.versions" t-as="version" t-key="version.id">
-                            <td t-esc="version.version"/>
-                            <td t-esc="version.date"/>
-                            <td t-esc="version.reason or '—'"/>
+                        <tr t-foreach="this.props.versions" t-as="version" t-key="version.id">
+                            <td t-out="version.version"/>
+                            <td t-out="version.date"/>
+                            <td t-out="version.reason or '—'"/>
                             <td class="text-end">
                                 <button class="btn btn-sm btn-secondary o_construction_restore_pick"
                                         t-on-click="() => this.pick(version)">Elegir</button>
@@ -173,39 +173,39 @@ class RestoreVersionDialog extends Component {
             </t>
             <t t-else="">
                 <p>
-                    Versión <t t-esc="state.selected.version"/> del
-                    <t t-esc="state.selected.date"/>. La hoja sigue vinculada a su obra y guarda
+                    Versión <t t-out="this.state.selected.version"/> del
+                    <t t-out="this.state.selected.date"/>. La hoja sigue vinculada a su obra y guarda
                     antes su estado actual.
                 </p>
-                <p t-if="!state.rows">Leyendo la versión…</p>
+                <p t-if="!this.state.rows">Leyendo la versión…</p>
                 <table t-else="" class="table table-sm o_main_table o_construction_restore_preview">
                     <thead>
                         <tr><th>Pestaña</th><th class="text-end">Nuevo</th>
                             <th class="text-end">Cambia</th><th class="text-end">Igual</th></tr>
                     </thead>
                     <tbody>
-                        <tr t-foreach="state.rows" t-as="row" t-key="row.name">
-                            <td t-esc="row.name"/>
-                            <td class="text-end" t-esc="row.added"/>
-                            <td class="text-end" t-esc="row.changed"/>
-                            <td class="text-end" t-esc="row.same"/>
+                        <tr t-foreach="this.state.rows" t-as="row" t-key="row.name">
+                            <td t-out="row.name"/>
+                            <td class="text-end" t-out="row.added"/>
+                            <td class="text-end" t-out="row.changed"/>
+                            <td class="text-end" t-out="row.same"/>
                         </tr>
                     </tbody>
                 </table>
             </t>
             <t t-set-slot="footer">
-                <button t-if="state.rows" class="btn btn-primary o_construction_restore_confirm"
-                        t-att-disabled="state.busy" t-on-click="confirm">Restaurar</button>
-                <button t-if="state.selected" class="btn btn-secondary"
-                        t-on-click="back">Volver</button>
-                <button class="btn btn-secondary" t-on-click="props.close">Cancelar</button>
+                <button t-if="this.state.rows" class="btn btn-primary o_construction_restore_confirm"
+                        t-att-disabled="this.state.busy" t-on-click="this.confirm">Restaurar</button>
+                <button t-if="this.state.selected" class="btn btn-secondary"
+                        t-on-click="this.back">Volver</button>
+                <button class="btn btn-secondary" t-on-click="this.props.close">Cancelar</button>
             </t>
         </Dialog>
     `;
 
     setup() {
         this.title = _t("Restaurar versión");
-        this.state = useState({ selected: null, rows: null, busy: false });
+        this.state = proxy({ selected: null, rows: null, busy: false });
     }
 
     async pick(version) {

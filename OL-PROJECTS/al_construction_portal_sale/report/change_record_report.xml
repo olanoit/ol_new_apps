@@ -7,7 +7,6 @@
         <field name="model">construction.change.order</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">al_construction_portal_sale.report_change_record</field>
-        <field name="report_file">al_construction_portal_sale.report_change_record</field>
         <field name="print_report_name">('Constancia %s' % object.name).replace('/', '-')</field>
         <field name="paperformat_id" ref="al_report_base.paperformat_pe_a4"/>
         <field name="binding_model_id" ref="al_construction_planner_sale.model_construction_change_order"/>
@@ -17,11 +16,12 @@
     <template id="report_change_record">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
-                <t t-call="al_report_base.report_pe_page">
-                    <t t-set="company" t-value="o.company_id"/>
-                    <t t-set="doc_title" t-value="'Constancia de cambio en obra'"/>
-                    <t t-set="doc_number" t-value="o.name"/>
-                    <t t-set="doc_extra" t-value="o.date.strftime('%d/%m/%Y') if o.date else ''"/>
+                <!-- Odoo 20: los parámetros de t-call van como atributos. -->
+                <t t-call="al_report_base.report_pe_page"
+                    company="o.company_id"
+                    doc_title="'Constancia de cambio en obra'"
+                    doc_number="o.name"
+                    doc_extra="o.date.strftime('%d/%m/%Y') if o.date else ''">
                     <table class="pe-doc-table mb-3">
                         <tr>
                             <td class="pe-doc-label">Obra</td>
@@ -57,7 +57,7 @@
                             <t t-foreach="range(0, len(photos), 3)" t-as="start">
                                 <tr class="pe-doc-keep">
                                     <td t-foreach="photos[start:start + 3]" t-as="photo" style="width: 33%; text-align: center;">
-                                        <img t-att-src="image_data_uri(photo.datas)" style="max-width: 100%; max-height: 180px;"/>
+                                        <img t-att-src="image_data_uri(photo.raw)" style="max-width: 100%; max-height: 180px;"/>
                                     </td>
                                 </tr>
                             </t>

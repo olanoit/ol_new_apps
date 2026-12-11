@@ -215,8 +215,8 @@ class TestRev2CtsGrat(BenefitsCaseBase):
                                round(self.wage / 12 / 30 * 27, 2), places=2)
 
     def test_provision_sexto_sin_elegir_gratificacion(self):
-        """Lote de abril sin ``gratificacion_id``: el sexto sale de la
-        gratificación de Navidad del año anterior."""
+        """Lote de abril sin ``gratificacion_id``: la provisión propone la
+        gratificación de Navidad del año anterior y el sexto sale de ella."""
         grati = self.env['hr.gratification'].create({
             'company_id': self.company.id, 'year': 2025, 'type': '12',
             'payslip_run_id': self.runs[(2025, 12)].id,
@@ -227,7 +227,7 @@ class TestRev2CtsGrat(BenefitsCaseBase):
             'version_id': self.employee.version_id.id, 'total_grat': 3000.0,
         })
         provision = self._provision(self.batch)
-        self.assertFalse(provision.gratificacion_id)
+        self.assertEqual(provision.gratificacion_id, grati)
         self.assertAlmostEqual(provision.cts_lines.un_sexto_grati, 500.0,
                                places=2)
 

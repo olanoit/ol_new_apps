@@ -455,7 +455,7 @@ class ProjectProject(models.Model):
         medido del control semanal."""
         self.ensure_one()
         self._construction_productivity_ensure(
-            self.env['construction.labor.activity'].union(*values.keys()))
+            self.env['construction.labor.activity'].union(values.keys()))
         rows = {row.activity_id: row for row in self.construction_productivity_ids}
         for activity, (productivity, reason) in values.items():
             row = rows[activity]

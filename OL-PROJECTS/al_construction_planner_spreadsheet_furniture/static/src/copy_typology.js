@@ -6,7 +6,7 @@
  * celdas escritas de su fila; las grises se calculan solas. Si el destino ya
  * tiene filas, se reemplazan o se agregan. Antes guarda una versión.
  */
-import { Component, useState, xml } from "@odoo/owl";
+import { Component, xml, useProps, proxy } from "@odoo/owl";
 import { registries } from "@odoo/o-spreadsheet";
 import { Dialog } from "@web/core/dialog/dialog";
 import { _t } from "@web/core/l10n/translation";
@@ -157,45 +157,45 @@ export function copyTypologyCommands(getters, { source, target, tabs, replace })
 
 class CopyPlanningTypologyDialog extends Component {
     static components = { Dialog };
-    static props = ["close", "codes", "existing", "copy"];
+    props = useProps();
     static template = xml`
-        <Dialog title="title">
+        <Dialog title="this.title">
             <div class="row mb-2">
                 <div class="col">
                     <label class="form-label">Copiar de</label>
-                    <select class="form-select o_copy_source" t-model="state.source">
-                        <option t-foreach="props.codes" t-as="code" t-key="code" t-att-value="code" t-esc="code"/>
+                    <select class="form-select o_copy_source" t-model.proxy="this.state.source">
+                        <option t-foreach="this.props.codes" t-as="code" t-key="code" t-att-value="code" t-out="code"/>
                     </select>
                 </div>
                 <div class="col">
                     <label class="form-label">A la tipología</label>
-                    <select class="form-select o_copy_target" t-model="state.target">
-                        <option t-foreach="props.codes" t-as="code" t-key="code" t-att-value="code" t-esc="code"/>
+                    <select class="form-select o_copy_target" t-model.proxy="this.state.target">
+                        <option t-foreach="this.props.codes" t-as="code" t-key="code" t-att-value="code" t-out="code"/>
                     </select>
                 </div>
             </div>
             <div class="mb-2">
-                <div t-foreach="tabs" t-as="tab" t-key="tab.key" class="form-check">
+                <div t-foreach="this.tabs" t-as="tab" t-key="tab.key" class="form-check">
                     <input class="form-check-input" type="checkbox" t-att-id="'copy_' + tab.key"
-                           t-att-checked="state.tabs.includes(tab.key)" t-on-change="() => this.toggle(tab.key)"/>
-                    <label class="form-check-label" t-att-for="'copy_' + tab.key" t-esc="tab.label"/>
+                           t-att-checked="this.state.tabs.includes(tab.key)" t-on-change="() => this.toggle(tab.key)"/>
+                    <label class="form-check-label" t-att-for="'copy_' + tab.key" t-out="tab.label"/>
                 </div>
             </div>
-            <div t-if="hasRows" class="mb-2">
+            <div t-if="this.hasRows" class="mb-2">
                 <div class="text-warning small mb-1">La tipología de destino ya tiene filas.</div>
                 <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="radio" id="copy_replace" t-att-checked="state.replace" t-on-change="() => state.replace = true"/>
+                    <input class="form-check-input" type="radio" id="copy_replace" t-att-checked="this.state.replace" t-on-change="() => this.state.replace = true"/>
                     <label class="form-check-label" for="copy_replace">Reemplazar</label>
                 </div>
                 <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="radio" id="copy_add" t-att-checked="!state.replace" t-on-change="() => state.replace = false"/>
+                    <input class="form-check-input" type="radio" id="copy_add" t-att-checked="!this.state.replace" t-on-change="() => this.state.replace = false"/>
                     <label class="form-check-label" for="copy_add">Agregar</label>
                 </div>
             </div>
             <t t-set-slot="footer">
-                <button class="btn btn-primary o_copy_confirm" t-att-disabled="state.source === state.target"
-                        t-on-click="confirm">Copiar</button>
-                <button class="btn btn-secondary" t-on-click="props.close">Cancelar</button>
+                <button class="btn btn-primary o_copy_confirm" t-att-disabled="this.state.source === this.state.target"
+                        t-on-click="this.confirm">Copiar</button>
+                <button class="btn btn-secondary" t-on-click="this.props.close">Cancelar</button>
             </t>
         </Dialog>
     `;
@@ -206,7 +206,7 @@ class CopyPlanningTypologyDialog extends Component {
             ...ROW_TABS.map((key) => ({ key, label: key })),
             { key: "MATRIZ", label: _t("Pestañas de actividades (ACT …)") },
         ];
-        this.state = useState({
+        this.state = proxy({
             source: this.props.codes[0],
             target: this.props.codes[1] || this.props.codes[0],
             tabs: this.tabs.map((tab) => tab.key),

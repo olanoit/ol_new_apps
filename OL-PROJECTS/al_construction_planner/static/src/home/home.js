@@ -10,7 +10,7 @@
  * aquí; el orden elegido se recuerda por usuario en el navegador. Sin
  * indicadores (sin el puente de ventas) queda la tabla de planes de P-01.
  */
-import { Component, onWillStart, status, useState } from "@odoo/owl";
+import { Component, onWillStart, proxy, status, usePlugin, useProps } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
@@ -24,6 +24,7 @@ import {
     formatIndicator,
     indicatorClass,
 } from "@al_construction_planner/core/indicator_blocks";
+import { ActionPlugin } from "@web/webclient/actions/action_plugin";
 
 const HOME = "construction.planner.home";
 const STATE_BADGES = {
@@ -59,11 +60,11 @@ function sum(works, getter) {
 export class ConstructionPlannerHome extends Component {
     static template = "al_construction_planner.Home";
     static components = { ConstructionIndicatorBlocks };
-    static props = ["*"];
+    props = useProps();
 
     setup() {
         this.orm = useService("orm");
-        this.action = useService("action");
+        this.action = usePlugin(ActionPlugin);
         this.tabs = TABS;
         this.sorts = SORTS;
         this.blocks = INDICATOR_BLOCKS;
@@ -74,7 +75,7 @@ export class ConstructionPlannerHome extends Component {
         } catch {
             // Sin almacenamiento del navegador: orden por nombre.
         }
-        this.state = useState({
+        this.state = proxy({
             data: null,
             loading: false,
             tab: "execution",

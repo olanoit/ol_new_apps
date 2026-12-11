@@ -257,7 +257,7 @@ class TestCrevalPackage5(TestBudgetBook):
             self.order, self.project)
         old = self.env['documents.document'].create({
             'name': 'Presupuesto y plan (test)', 'mimetype': 'application/o-spreadsheet',
-            'handler': 'spreadsheet', 'datas': base64.b64encode(json.dumps(data).encode()),
+            'handler': 'spreadsheet', 'raw': (json.dumps(data).encode()),
             'construction_sale_order_id': self.order.id,
             'construction_project_id': self.project.id, 'construction_sheet_kind': 'budget',
             'construction_sheet_layout': 0})

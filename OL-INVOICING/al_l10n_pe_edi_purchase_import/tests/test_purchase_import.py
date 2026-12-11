@@ -73,8 +73,7 @@ class TestPurchaseImport(TransactionCase):
         move = self._import('factura_gravada.xml')
         self.assertEqual(move.move_type, 'in_invoice')
         self.assertEqual(move.commercial_partner_id.vat, SUPPLIER_RUC)
-        self.assertEqual(move.commercial_partner_id.l10n_latam_identification_type_id,
-                         self.env.ref('l10n_pe.it_RUC'))
+        self.assertEqual(move.commercial_partner_id.l10n_pe_sunat_id_code, '6')
         self.assertEqual(str(move.invoice_date), '2026-11-20')
         self.assertEqual(str(move.invoice_date_due), '2026-12-20')
         self.assertAlmostEqual(move.amount_total, 288.18, places=2)
@@ -120,7 +119,7 @@ class TestPurchaseImport(TransactionCase):
         self.assertAlmostEqual(discount.price_subtotal, -100.0, places=2)
         self.assertEqual(discount.tax_ids.l10n_pe_edi_tax_code, '1000')
         # La cuenta del Banco de la Nación no es cuenta del proveedor.
-        self.assertNotIn('00-000-999999', move.commercial_partner_id.bank_ids.mapped('acc_number'))
+        self.assertNotIn('00-000-999999', move.commercial_partner_id.bank_ids.mapped('account_number'))
         if 'l10n_pe_detraction_type_id' in move._fields:
             detraction_type = self.env['l10n_pe.detraction.type'].search([('code', '=', '037')], limit=1)
             if detraction_type:
@@ -167,7 +166,6 @@ class TestPurchaseImport(TransactionCase):
         partner = self.env['res.partner'].create({
             'name': 'DISTRIBUIDORA (ya registrada)', 'vat': SUPPLIER_RUC,
             'country_id': self.env.ref('base.pe').id,
-            'l10n_latam_identification_type_id': self.env.ref('l10n_pe.it_RUC').id,
         })
         move = self._import('factura_gravada.xml')
         self.assertEqual(move.partner_id, partner)

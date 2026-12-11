@@ -192,7 +192,7 @@ class ConstructionMaterialRequest(models.Model):
             'construction_request_line_id': line.id,
             'construction_analytic_distribution': line.analytic_distribution,
             # M121-01: con tránsito, la obra es la ubicación final.
-            'location_final_id': picking.location_dest_id.usage == 'transit'
+            'forecasted_location_id': picking.location_dest_id.usage == 'transit'
             and line._get_site_location() != picking.location_dest_id
             and line._get_site_location().id,
         }

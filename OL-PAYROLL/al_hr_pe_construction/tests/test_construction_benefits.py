@@ -38,7 +38,7 @@ class TestConstructionBenefits(TransactionCase):
         employee = self.env['hr.employee'].create({
             'name': 'Obrero Beneficios %d' % self._doc_seq,
             'company_id': self.company.id,
-            'identification_id': '4123456%d' % self._doc_seq,
+            'identification_id': '41%06d' % self._doc_seq,
             'l10n_pe_document_type_id': self.dni.id})
         employee.version_id.write({
             'l10n_pe_labor_regime': 'construccion',

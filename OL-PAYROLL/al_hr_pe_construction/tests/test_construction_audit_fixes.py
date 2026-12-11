@@ -56,7 +56,7 @@ class TestConstructionAuditFixes(TransactionCase):
         employee = self.env['hr.employee'].create({
             'name': 'Obrero Auditoría %d' % seq,
             'company_id': self.company.id,
-            'identification_id': '4700000%d' % seq,
+            'identification_id': '47%06d' % seq,
             'l10n_pe_document_type_id': self.dni.id})
         employee.version_id.write({
             'contract_date_start': date(2026, 1, 1),

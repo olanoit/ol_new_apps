@@ -1,7 +1,7 @@
 import { registry } from "@web/core/registry";
 import { SelectMenu } from "@web/core/select_menu/select_menu";
 import { standardFieldProps } from "@web/views/fields/standard_field_props";
-import { Component } from "@odoo/owl";
+import { Component, useProps } from "@odoo/owl";
 
 /**
  * Selector «Tipo de ambiente» (paquete 1.24, M124-01). Los tipos no son
@@ -12,11 +12,7 @@ import { Component } from "@odoo/owl";
 export class ConstructionScopeTypes extends Component {
     static template = "al_construction_planner_purchase.ScopeTypes";
     static components = { SelectMenu };
-    static props = {
-        ...standardFieldProps,
-        optionsField: { type: String },
-        placeholder: { type: String, optional: true },
-    };
+    props = useProps();
 
     get options() {
         return this.props.record.data[this.props.optionsField] || [];

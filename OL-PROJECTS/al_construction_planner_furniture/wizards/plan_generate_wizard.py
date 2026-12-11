@@ -679,8 +679,8 @@ class ConstructionPlanGenerateWizard(models.TransientModel):
     def _background_threshold(self):
         """Líneas desde las que «Generar» va en segundo plano (D 09-nov:
         2,000); se cambia con el parámetro del sistema."""
-        return int(self.env['ir.config_parameter'].sudo().get_param(
-            'al_construction_planner_furniture.generate_background_lines', 2000))
+        return self.env['ir.config_parameter'].sudo().get_int(
+            'al_construction_planner_furniture.generate_background_lines', 2000)
 
     def _background_params(self, spaces):
         self.ensure_one()

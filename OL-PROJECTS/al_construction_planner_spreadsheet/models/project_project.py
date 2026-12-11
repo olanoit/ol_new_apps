@@ -622,7 +622,7 @@ class ProjectProject(models.Model):
             vals = {
                 'name': self.env._('Planificación de obra · %s', self.name),
                 'mimetype': 'application/o-spreadsheet', 'handler': 'spreadsheet',
-                'datas': base64.b64encode(json.dumps(data).encode()),
+                'raw': (json.dumps(data).encode()),
                 'construction_project_id': self.id,
                 'construction_sale_order_id': order.id or False,
                 'construction_sheet_kind': 'budget',
@@ -1854,7 +1854,7 @@ class SaleOrder(models.Model):
                                    order=self.name,
                                    partner=self.partner_id.commercial_partner_id.name or ''),
                 'mimetype': 'application/o-spreadsheet', 'handler': 'spreadsheet',
-                'datas': base64.b64encode(json.dumps(data).encode()),
+                'raw': (json.dumps(data).encode()),
                 'folder_id': self.sudo()._construction_spreadsheet_folder().id,
                 'owner_id': self.env.uid,
                 'construction_sale_order_id': self.id,

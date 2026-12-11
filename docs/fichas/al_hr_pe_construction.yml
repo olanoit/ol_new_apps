@@ -607,6 +607,10 @@ faq:
       TXT publicado que implementar.
 
 novedades:
+  - version: '20261211.1'
+    fecha: 11/12/2026
+    cambios:
+      - "Odoo 20: el aviso de boleta sin tabla salarial activa es un aviso de nómina nativo (hr.payroll.warning) y se muestra en la boleta y en el lote."
   - version: '20261210.1'
     fecha: 10/12/2026
     cambios:

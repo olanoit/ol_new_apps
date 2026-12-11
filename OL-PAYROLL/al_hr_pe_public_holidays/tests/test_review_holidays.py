@@ -50,10 +50,10 @@ class TestReviewHolidays(TransactionCase):
     # ------------------------------------------------------------------
     # #18 Calendarios creados durante el año
     # ------------------------------------------------------------------
-    def test_18_cron_runs_every_month(self):
-        """El cron es idempotente y corre cada mes: un calendario o una
+    def test_18_cron_runs_every_week(self):
+        """El cron es idempotente y corre cada semana: un calendario o una
         obra creados en el año reciben los feriados sin esperar a enero."""
         cron = self.env.ref(
             'al_hr_pe_public_holidays.ir_cron_apply_yearly_holidays')
         self.assertEqual((cron.interval_number, cron.interval_type),
-                         (1, 'months'))
+                         (1, 'weeks'))

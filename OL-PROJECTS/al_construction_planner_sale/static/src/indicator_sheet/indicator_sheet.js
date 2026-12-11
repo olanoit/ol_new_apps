@@ -7,7 +7,7 @@
  * curva S de costo, y las tablas de valorizaciones, especialidades y cambios.
  * Todo lo calcula `construction.project.indicators.get_indicator_sheet`.
  */
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, proxy, usePlugin, useProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
@@ -17,6 +17,7 @@ import {
     formatPct,
     formatThousands,
 } from "@al_construction_planner/core/indicator_blocks";
+import { ActionPlugin } from "@web/webclient/actions/action_plugin";
 
 const MODEL = "construction.project.indicators";
 const CHART = { width: 900, height: 240, left: 56, right: 16, top: 12, bottom: 26 };
@@ -28,13 +29,13 @@ function toTime(date) {
 export class ConstructionIndicatorSheet extends Component {
     static template = "al_construction_planner_sale.IndicatorSheet";
     static components = { ConstructionIndicatorBlocks };
-    static props = ["*"];
+    props = useProps();
 
     setup() {
         this.orm = useService("orm");
-        this.action = useService("action");
+        this.action = usePlugin(ActionPlugin);
         this.chart = CHART;
-        this.state = useState({ data: null, loading: false });
+        this.state = proxy({ data: null, loading: false });
         this.projectId = this.props.action?.context?.construction_project_id;
         onWillStart(() => this.load());
     }

@@ -20,7 +20,7 @@
                         </ul>
                     </div>
                     <button name="%(base_tier_validation.tier_definition_action)d" type="action"
-                            string="Validación por niveles" class="btn-link" icon="oi-arrow-right"
+                            string="Validación por niveles" class="btn-link" icon="east"
                             context="{'search_default_name': 'Consumo de obra', 'search_default_all': 1}"/>
                 </setting>
             </setting>

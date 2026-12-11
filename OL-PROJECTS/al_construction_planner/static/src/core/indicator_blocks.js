@@ -8,7 +8,7 @@
  * porcentajes con un decimal. Sin el grupo «Ve montos» los montos llegan en
  * `false` y se muestra «—».
  */
-import { Component } from "@odoo/owl";
+import { Component, useProps } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { formatFloat } from "@web/core/utils/numbers";
 
@@ -92,14 +92,7 @@ export function indicatorClass(item, budget, executed, lights = {}) {
 
 export class ConstructionIndicatorBlocks extends Component {
     static template = "al_construction_planner.IndicatorBlocks";
-    static props = {
-        budget: Object,
-        executed: Object,
-        lights: { type: Object, optional: true },
-        monthLabel: { type: String, optional: true },
-        monthTitle: { type: String, optional: true },
-        extraClose: { type: Array, optional: true },
-    };
+    props = useProps();
 
     get blocks() {
         return INDICATOR_BLOCKS;

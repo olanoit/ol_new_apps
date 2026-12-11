@@ -63,7 +63,7 @@ class TestPackage116Stage2b(PlannerCommon):
                               'construction_has_apu': True})
 
     def _path_key(self, *accounts):
-        accounts = self.env['account.analytic.account'].union(*accounts)
+        accounts = self.env['account.analytic.account'].union(accounts)
         return ','.join(str(i) for i in sorted(accounts.ids))
 
     # ------------------------------------------------------------------

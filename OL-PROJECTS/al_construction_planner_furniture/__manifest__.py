@@ -35,7 +35,6 @@ Paquete 1.8 (M18-15 a M18-20, M17-15, M17-18 a M17-20):
     'license': 'LGPL-3',
     'depends': ['al_construction_planner_mrp'],
     'data': [
-        'security/ir.access.csv',
         'data/furniture_type_data.xml',
         'data/furniture_catalog_data.xml',
         'data/module_product_data.xml',

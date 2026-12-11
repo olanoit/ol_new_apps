@@ -552,7 +552,7 @@ class ConstructionManufacturingRequest(models.Model):
         attachments = self.env['ir.attachment']
         if content:
             attachments = self.env['ir.attachment'].sudo().create({
-                'name': filename or self.env._('Orden de corte impresa'), 'datas': content,
+                'name': filename or self.env._('Orden de corte impresa'), 'raw': content,
                 'res_model': self._name, 'res_id': self.id})
         text = self.env._('Registró a mano el material real desde la orden impresa.')
         if replaced == 'breakdown':

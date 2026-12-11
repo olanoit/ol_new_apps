@@ -8,75 +8,75 @@
                 <!-- CT-07: cabecera -->
                 <div class="o_cib_head">
                     <div>
-                        <a t-if="fromProject and state.data and !state.data.empty" href="#" class="o_cib_crumb" t-on-click.prevent="openProject">Obras / <t t-esc="state.data.project"/></a>
-                        <select t-if="!fromProject" class="form-select form-select-sm w-auto o_cib_project" t-on-change="onProject">
+                        <a t-if="this.fromProject and this.state.data and !this.state.data.empty" href="#" class="o_cib_crumb" t-on-click.prevent="this.openProject">Obras / <t t-out="this.state.data.project"/></a>
+                        <select t-if="!this.fromProject" class="form-select form-select-sm w-auto o_cib_project" t-on-change="this.onProject">
                             <option value="">Elija la obra…</option>
-                            <t t-foreach="state.projects" t-as="project" t-key="project.id">
-                                <option t-att-value="project.id" t-att-selected="project.id === state.projectId" t-esc="project.name"/>
+                            <t t-foreach="this.state.projects" t-as="project" t-key="project.id">
+                                <option t-att-value="project.id" t-att-selected="project.id === this.state.projectId" t-out="project.name"/>
                             </t>
                         </select>
-                        <h1 class="o_cib_title" t-esc="state.data and !state.data.empty ? state.data.title : 'Control semanal de instalación'"/>
+                        <h1 class="o_cib_title" t-out="this.state.data and !this.state.data.empty ? this.state.data.title : 'Control semanal de instalación'"/>
                     </div>
-                    <div t-if="state.data and !state.data.empty" class="o_cib_stages">
+                    <div t-if="this.state.data and !this.state.data.empty" class="o_cib_stages">
                         <span class="o_cib_sub">Etapas (una o ambas):</span>
-                        <button t-att-class="'o_cib_btn o_cib_toggle_installation' + (state.installation ? ' o_cib_active' : '')" t-att-aria-pressed="state.installation ? 'true' : 'false'" t-on-click="() => this.toggle('installation')">
-                            <span aria-hidden="true" t-esc="state.installation ? '✓' : '+'"/> Instalación
+                        <button t-att-class="'o_cib_btn o_cib_toggle_installation' + (this.state.installation ? ' o_cib_active' : '')" t-att-aria-pressed="this.state.installation ? 'true' : 'false'" t-on-click="() => this.toggle('installation')">
+                            <span aria-hidden="true" t-out="this.state.installation ? '✓' : '+'"/> Instalación
                         </button>
-                        <button t-if="state.data.has_production" t-att-class="'o_cib_btn o_cib_toggle_production' + (state.production ? ' o_cib_active' : '')" t-att-aria-pressed="state.production ? 'true' : 'false'" t-on-click="() => this.toggle('production')">
-                            <span aria-hidden="true" t-esc="state.production ? '✓' : '+'"/> Producción
+                        <button t-if="this.state.data.has_production" t-att-class="'o_cib_btn o_cib_toggle_production' + (this.state.production ? ' o_cib_active' : '')" t-att-aria-pressed="this.state.production ? 'true' : 'false'" t-on-click="() => this.toggle('production')">
+                            <span aria-hidden="true" t-out="this.state.production ? '✓' : '+'"/> Producción
                         </button>
                     </div>
                 </div>
-                <div t-if="!state.projectId" class="o_cib_card o_cib_empty">Elija una obra para ver su control semanal.</div>
-                <div t-elif="state.data and state.data.empty" class="o_cib_card o_cib_empty">La obra no tiene plan vigente ni etapas en el Cronograma.</div>
-                <t t-elif="state.data">
-                    <t t-set="ind" t-value="state.data.indicators"/>
+                <div t-if="!this.state.projectId" class="o_cib_card o_cib_empty">Elija una obra para ver su control semanal.</div>
+                <div t-elif="this.state.data and this.state.data.empty" class="o_cib_card o_cib_empty">La obra no tiene plan vigente ni etapas en el Cronograma.</div>
+                <t t-elif="this.state.data">
+                    <t t-set="ind" t-value="this.state.data.indicators"/>
                     <!-- CT-08: semanas -->
                     <div class="o_cib_card o_cib_weeks">
                         <span class="o_cib_sub fw-bold">Semanas:</span>
                         <button class="o_cib_btn" aria-label="Período anterior" t-on-click="() => this.move(-1)">‹</button>
                         <label class="o_cib_sub" for="o_cib_from">Desde</label>
-                        <select id="o_cib_from" class="o_cib_btn o_cib_from" t-on-change="onFrom">
-                            <t t-foreach="state.data.weeks" t-as="week" t-key="week.number">
-                                <option t-att-value="week.number" t-att-selected="week.number === state.weekFrom" t-esc="weekOption(week)"/>
+                        <select id="o_cib_from" class="o_cib_btn o_cib_from" t-on-change="this.onFrom">
+                            <t t-foreach="this.state.data.weeks" t-as="week" t-key="week.number">
+                                <option t-att-value="week.number" t-att-selected="week.number === this.state.weekFrom" t-out="this.weekOption(week)"/>
                             </t>
                         </select>
                         <label class="o_cib_sub" for="o_cib_to">Hasta</label>
-                        <select id="o_cib_to" class="o_cib_btn o_cib_to" t-on-change="onTo">
-                            <t t-foreach="state.data.weeks" t-as="week" t-key="week.number">
-                                <option t-att-value="week.number" t-att-selected="week.number === state.weekTo" t-esc="weekOption(week)"/>
+                        <select id="o_cib_to" class="o_cib_btn o_cib_to" t-on-change="this.onTo">
+                            <t t-foreach="this.state.data.weeks" t-as="week" t-key="week.number">
+                                <option t-att-value="week.number" t-att-selected="week.number === this.state.weekTo" t-out="this.weekOption(week)"/>
                             </t>
                         </select>
                         <button class="o_cib_btn" aria-label="Período siguiente" t-on-click="() => this.move(1)">›</button>
                         <span class="o_cib_gap"/>
-                        <button t-att-class="'o_cib_btn o_cib_shortcut_one' + (shortcutActive('one') ? ' o_cib_active' : '')" t-on-click="() => this.shortcut('one')">Una semana</button>
-                        <button t-att-class="'o_cib_btn o_cib_shortcut_four' + (shortcutActive('four') ? ' o_cib_active' : '')" t-on-click="() => this.shortcut('four')">Últimas 4</button>
-                        <button t-att-class="'o_cib_btn o_cib_shortcut_all' + (shortcutActive('all') ? ' o_cib_active' : '')" t-on-click="() => this.shortcut('all')">Desde el inicio</button>
-                        <span class="o_cib_period"><b t-esc="state.data.period_label"/><br/><span class="o_cib_sub" t-esc="periodState()"/></span>
+                        <button t-att-class="'o_cib_btn o_cib_shortcut_one' + (this.shortcutActive('one') ? ' o_cib_active' : '')" t-on-click="() => this.shortcut('one')">Una semana</button>
+                        <button t-att-class="'o_cib_btn o_cib_shortcut_four' + (this.shortcutActive('four') ? ' o_cib_active' : '')" t-on-click="() => this.shortcut('four')">Últimas 4</button>
+                        <button t-att-class="'o_cib_btn o_cib_shortcut_all' + (this.shortcutActive('all') ? ' o_cib_active' : '')" t-on-click="() => this.shortcut('all')">Desde el inicio</button>
+                        <span class="o_cib_period"><b t-out="this.state.data.period_label"/><br/><span class="o_cib_sub" t-out="this.periodState()"/></span>
                     </div>
                     <!-- CT-09: indicadores -->
                     <div class="o_cib_kpis">
-                        <t t-set="k1" t-value="kpiPeriod()"/>
+                        <t t-set="k1" t-value="this.kpiPeriod()"/>
                         <div class="o_cib_card o_cib_kpi">
-                            <span class="o_cib_lbl" t-esc="k1.label"/>
-                            <span t-att-class="'o_cib_big ' + k1.tone" t-esc="k1.value"/>
-                            <span class="o_cib_sub" t-esc="k1.note"/>
+                            <span class="o_cib_lbl" t-out="k1.label"/>
+                            <span t-att-class="'o_cib_big ' + k1.tone" t-out="k1.value"/>
+                            <span class="o_cib_sub" t-out="k1.note"/>
                         </div>
                         <div class="o_cib_card o_cib_kpi">
                             <span class="o_cib_lbl">Pisos atrasados</span>
-                            <span t-att-class="'o_cib_big ' + (ind.late.count ? 'o_cib_tone_bad' : 'o_cib_tone_ok')" t-esc="ind.late.count"/>
-                            <span class="o_cib_sub" t-esc="lateText()"/>
+                            <span t-att-class="'o_cib_big ' + (ind.late.count ? 'o_cib_tone_bad' : 'o_cib_tone_ok')" t-out="ind.late.count"/>
+                            <span class="o_cib_sub" t-out="this.lateText()"/>
                         </div>
                         <div class="o_cib_card o_cib_kpi">
                             <span class="o_cib_lbl">Pisos terminados</span>
-                            <span class="o_cib_big"><t t-esc="ind.finished.done"/> de <t t-esc="ind.finished.total"/></span>
-                            <span class="o_cib_sub" t-esc="finishedText()"/>
+                            <span class="o_cib_big"><t t-out="ind.finished.done"/> de <t t-out="ind.finished.total"/></span>
+                            <span class="o_cib_sub" t-out="this.finishedText()"/>
                         </div>
-                        <t t-set="lab" t-value="labor()"/>
-                        <button class="o_cib_card o_cib_kpi o_cib_kpi_labor" t-on-click="openControl" title="Abrir el control semanal de mano de obra">
-                            <span class="o_cib_lbl" t-esc="lab.label"/>
-                            <span t-att-class="'o_cib_big ' + lab.tone" t-esc="lab.value"/>
-                            <span class="o_cib_sub" t-esc="lab.note"/>
+                        <t t-set="lab" t-value="this.labor()"/>
+                        <button class="o_cib_card o_cib_kpi o_cib_kpi_labor" t-on-click="this.openControl" title="Abrir el control semanal de mano de obra">
+                            <span class="o_cib_lbl" t-out="lab.label"/>
+                            <span t-att-class="'o_cib_big ' + lab.tone" t-out="lab.value"/>
+                            <span class="o_cib_sub" t-out="lab.note"/>
                         </button>
                     </div>
                     <div class="o_cib_body">
@@ -93,28 +93,28 @@
                                 </span>
                             </div>
                             <div class="o_cib_scroll">
-                                <table class="o_cib_table" t-att-style="'min-width: ' + (state.data.stages.length > 3 ? 820 : 520) + 'px'">
+                                <table class="o_cib_table" t-att-style="'min-width: ' + (this.state.data.stages.length > 3 ? 820 : 520) + 'px'">
                                     <thead>
                                         <tr>
                                             <th class="o_cib_th" style="width: 80px;">Piso</th>
-                                            <t t-foreach="state.data.stages" t-as="stage" t-key="stage.code">
-                                                <th class="o_cib_th" t-esc="stage.label"/>
+                                            <t t-foreach="this.state.data.stages" t-as="stage" t-key="stage.code">
+                                                <th class="o_cib_th" t-out="stage.label"/>
                                             </t>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <t t-foreach="state.data.floors" t-as="floor" t-key="floor.id">
+                                        <t t-foreach="this.state.data.floors" t-as="floor" t-key="floor.id">
                                             <tr>
                                                 <td class="o_cib_floor_td">
-                                                    <button t-att-class="'o_cib_floor' + (isFloorSelected(floor) ? ' o_cib_floor_selected' : '')" t-att-aria-label="'Radiografía del ' + floor.name" t-on-click="() => this.selectFloor(floor)" t-esc="floor.name"/>
+                                                    <button t-att-class="'o_cib_floor' + (this.isFloorSelected(floor) ? ' o_cib_floor_selected' : '')" t-att-aria-label="'Radiografía del ' + floor.name" t-on-click="() => this.selectFloor(floor)" t-out="floor.name"/>
                                                 </td>
                                                 <t t-foreach="floor.cells" t-as="cell" t-key="cell.stage">
                                                     <td class="o_cib_cell_td">
-                                                        <button t-att-class="'o_cib_cell o_cib_' + cell.status + (inPeriod(cell) ? ' o_cib_in_period' : '') + (isCellSelected(cell) ? ' o_cib_selected' : '')"
-                                                                t-att-aria-label="floor.name + ', ' + cell.stage_label + ': ' + cellMain(cell)"
+                                                        <button t-att-class="'o_cib_cell o_cib_' + cell.status + (this.inPeriod(cell) ? ' o_cib_in_period' : '') + (this.isCellSelected(cell) ? ' o_cib_selected' : '')"
+                                                                t-att-aria-label="floor.name + ', ' + cell.stage_label + ': ' + this.cellMain(cell)"
                                                                 t-on-click="() => this.selectCell(floor, cell)">
-                                                            <span class="o_cib_bar" aria-hidden="true" t-att-style="'width:' + barWidth(cell) + '%'"/>
-                                                            <span class="o_cib_text"><span t-esc="cellMain(cell)"/><span class="o_cib_note" t-esc="cellNote(cell)"/></span>
+                                                            <span class="o_cib_bar" aria-hidden="true" t-att-style="'width:' + this.barWidth(cell) + '%'"/>
+                                                            <span class="o_cib_text"><span t-out="this.cellMain(cell)"/><span class="o_cib_note" t-out="this.cellNote(cell)"/></span>
                                                         </button>
                                                     </td>
                                                 </t>
@@ -128,8 +128,8 @@
                         <div class="o_cib_side">
                             <div class="o_cib_card o_cib_xray">
                                 <span class="o_cib_lbl">Radiografía</span>
-                                <div t-if="!state.selection" class="o_cib_sub">Haga clic en un piso o en una de sus celdas para ver su situación al cierre del período.</div>
-                                <t t-elif="state.selection.kind === 'cell'">
+                                <div t-if="!this.state.selection" class="o_cib_sub">Haga clic en un piso o en una de sus celdas para ver su situación al cierre del período.</div>
+                                <t t-elif="this.state.selection.kind === 'cell'">
                                     <t t-call="al_construction_attendance.InstallationBoardCell"/>
                                 </t>
                                 <t t-else="">
@@ -138,10 +138,10 @@
                             </div>
                             <div class="o_cib_card o_cib_curves">
                                 <span class="o_cib_lbl">Pisos terminados por semana</span>
-                                <t t-foreach="state.data.curves" t-as="curve" t-key="curve.stage">
-                                    <t t-set="geo" t-value="curveGeometry(curve)"/>
+                                <t t-foreach="this.state.data.curves" t-as="curve" t-key="curve.stage">
+                                    <t t-set="geo" t-value="this.curveGeometry(curve)"/>
                                     <div>
-                                        <div class="o_cib_curve_head"><b t-esc="curve.stage"/><span class="o_cib_sub" t-esc="curveText(curve, curve_index)"/></div>
+                                        <div class="o_cib_curve_head"><b t-out="curve.stage"/><span class="o_cib_sub" t-out="this.curveText(curve, curve_index)"/></div>
                                         <svg viewBox="0 0 300 70" preserveAspectRatio="none" class="o_cib_curve" role="img" t-att-aria-label="curve.stage + ': pisos terminados frente al programa'">
                                             <line x1="0" x2="300" y1="66" y2="66" stroke="#D8DADD"/>
                                             <rect t-att-x="geo.rangeX" y="2" t-att-width="geo.rangeW" height="64" fill="#EDE4EB"/>
@@ -162,90 +162,90 @@
 
     <!-- CT-12: radiografía de una celda -->
     <t t-name="al_construction_attendance.InstallationBoardCell">
-        <t t-set="cell" t-value="state.selection.cell"/>
-        <t t-set="floor" t-value="state.selection.floor"/>
-        <span class="o_cib_xray_title"><t t-esc="cell.floor"/> · <t t-esc="cell.stage_label"/></span>
-        <span t-att-class="'o_cib_badge o_cib_badge_' + cell.status" t-esc="statusLabel(cell.status)"/>
-        <span class="o_cib_sub" t-esc="closeHint()"/>
+        <t t-set="cell" t-value="this.state.selection.cell"/>
+        <t t-set="floor" t-value="this.state.selection.floor"/>
+        <span class="o_cib_xray_title"><t t-out="cell.floor"/> · <t t-out="cell.stage_label"/></span>
+        <span t-att-class="'o_cib_badge o_cib_badge_' + cell.status" t-out="this.statusLabel(cell.status)"/>
+        <span class="o_cib_sub" t-out="this.closeHint()"/>
         <div class="o_cib_chips">
-            <t t-foreach="[['Plazo', plazo(cell)], ['Presupuesto', presupuesto(cell)], ['Alcance', alcance(cell)]]" t-as="row" t-key="row[0]">
+            <t t-foreach="[['Plazo', this.plazo(cell)], ['Presupuesto', this.presupuesto(cell)], ['Alcance', this.alcance(cell)]]" t-as="row" t-key="row[0]">
                 <div t-att-class="'o_cib_chip o_cib_chip_' + row[1].light">
-                    <div class="o_cib_chip_label" t-esc="row[0]"/>
-                    <div class="o_cib_chip_value" t-esc="row[1].value"/>
-                    <div class="o_cib_chip_note" t-esc="row[1].note"/>
+                    <div class="o_cib_chip_label" t-out="row[0]"/>
+                    <div class="o_cib_chip_value" t-out="row[1].value"/>
+                    <div class="o_cib_chip_note" t-out="row[1].note"/>
                 </div>
             </t>
         </div>
         <div class="o_cib_facts">
-            <t t-foreach="facts(cell)" t-as="fact" t-key="fact.k">
-                <span class="o_cib_fact_k" t-esc="fact.k"/><span t-esc="fact.v"/>
+            <t t-foreach="this.facts(cell)" t-as="fact" t-key="fact.k">
+                <span class="o_cib_fact_k" t-out="fact.k"/><span t-out="fact.v"/>
             </t>
         </div>
         <span class="o_cib_lbl">Cocinas del piso</span>
         <table class="o_cib_units_table">
-            <thead><tr><th class="o_cib_th">Dpto</th><th class="o_cib_th">Cocina</th><th class="o_cib_th text-end" t-esc="cell.unit || 'Cantidad'"/><th class="o_cib_th">Estado</th></tr></thead>
+            <thead><tr><th class="o_cib_th">Dpto</th><th class="o_cib_th">Cocina</th><th class="o_cib_th text-end" t-out="cell.unit || 'Cantidad'"/><th class="o_cib_th">Estado</th></tr></thead>
             <tbody>
                 <t t-foreach="cell.spaces" t-as="space" t-key="space.id">
-                    <t t-set="unitState" t-value="spaceState(cell, space)"/>
+                    <t t-set="unitState" t-value="this.spaceState(cell, space)"/>
                     <tr>
-                        <td t-esc="space.apartment"/>
-                        <td t-esc="space.typology"/>
-                        <td class="text-end" t-esc="formatQty(space.qty)"/>
-                        <td t-att-class="'fw-bold o_cib_unit_' + unitState.kind" t-esc="unitState.text"/>
+                        <td t-out="space.apartment"/>
+                        <td t-out="space.typology"/>
+                        <td class="text-end" t-out="this.formatQty(space.qty)"/>
+                        <td t-att-class="'fw-bold o_cib_unit_' + unitState.kind" t-out="unitState.text"/>
                     </tr>
                 </t>
             </tbody>
         </table>
-        <div class="o_cib_missing"><b>Qué falta:</b> <t t-esc="cellMissing(cell)"/></div>
+        <div class="o_cib_missing"><b>Qué falta:</b> <t t-out="this.cellMissing(cell)"/></div>
         <div t-if="cell.productions and cell.productions.length" class="o_cib_sub">
             <b>Órdenes de fabricación:</b>
             <t t-foreach="cell.productions" t-as="production" t-key="production.id">
-                <a href="#" class="ms-1" t-on-click.prevent="() => this.openProduction(production)" t-esc="production.name"/>
+                <a href="#" class="ms-1" t-on-click.prevent="() => this.openProduction(production)" t-out="production.name"/>
             </t>
         </div>
-        <a t-if="cell.line_ids.length" href="#" class="o_cib_link o_cib_link_progress" t-on-click.prevent="() => this.openProgress(cell)" t-esc="'Ver avances y marcaciones de ' + cell.stage_label + ' en el ' + floor.name.toLowerCase()"/>
+        <a t-if="cell.line_ids.length" href="#" class="o_cib_link o_cib_link_progress" t-on-click.prevent="() => this.openProgress(cell)" t-out="'Ver avances y marcaciones de ' + cell.stage_label + ' en el ' + floor.name.toLowerCase()"/>
         <a t-if="cell.line_ids.length" href="#" class="o_cib_link o_cib_link_attendance" t-on-click.prevent="() => this.openAttendance(cell)">Marcaciones del período</a>
     </t>
 
     <!-- CT-13: radiografía de un piso -->
     <t t-name="al_construction_attendance.InstallationBoardFloor">
-        <t t-set="floor" t-value="state.selection.floor"/>
-        <t t-set="worst" t-value="worstStatus(floor)"/>
-        <span class="o_cib_xray_title" t-esc="floorTitle(floor)"/>
-        <span t-att-class="'o_cib_badge o_cib_badge_' + worst" t-esc="statusLabel(worst)"/>
-        <span class="o_cib_sub">Todas las sub etapas visibles, al cierre de la semana <t t-esc="state.weekTo"/>.</span>
+        <t t-set="floor" t-value="this.state.selection.floor"/>
+        <t t-set="worst" t-value="this.worstStatus(floor)"/>
+        <span class="o_cib_xray_title" t-out="this.floorTitle(floor)"/>
+        <span t-att-class="'o_cib_badge o_cib_badge_' + worst" t-out="this.statusLabel(worst)"/>
+        <span class="o_cib_sub">Todas las sub etapas visibles, al cierre de la semana <t t-out="this.state.weekTo"/>.</span>
         <div class="o_cib_floor_stages">
             <t t-foreach="floor.cells" t-as="cell" t-key="cell.stage">
                 <button class="o_cib_floor_stage" t-on-click="() => this.selectCell(floor, cell)">
-                    <span class="o_cib_floor_stage_name" t-esc="cell.stage_label"/>
-                    <span t-att-class="'o_cib_mini o_cib_chip_' + plazo(cell).light" t-esc="plazo(cell).value"/>
-                    <span t-att-class="'o_cib_mini o_cib_chip_' + presupuesto(cell).light" t-esc="presupuesto(cell).value"/>
-                    <span t-att-class="'o_cib_mini o_cib_chip_' + alcance(cell).light" t-esc="alcance(cell).value"/>
+                    <span class="o_cib_floor_stage_name" t-out="cell.stage_label"/>
+                    <span t-att-class="'o_cib_mini o_cib_chip_' + this.plazo(cell).light" t-out="this.plazo(cell).value"/>
+                    <span t-att-class="'o_cib_mini o_cib_chip_' + this.presupuesto(cell).light" t-out="this.presupuesto(cell).value"/>
+                    <span t-att-class="'o_cib_mini o_cib_chip_' + this.alcance(cell).light" t-out="this.alcance(cell).value"/>
                 </button>
             </t>
             <span class="o_cib_sub">Plazo · Presupuesto · Alcance. Clic en una sub etapa para su detalle.</span>
         </div>
-        <t t-set="ftable" t-value="floorTable(floor)"/>
+        <t t-set="ftable" t-value="this.floorTable(floor)"/>
         <span class="o_cib_lbl">Departamentos y muebles del piso</span>
         <div class="o_cib_units">
             <table class="o_cib_units_table">
                 <thead>
                     <tr>
-                        <th class="o_cib_th">Dpto</th><th class="o_cib_th">Cocina</th><th class="o_cib_th text-end" t-esc="floor.unit || 'Cantidad'"/>
+                        <th class="o_cib_th">Dpto</th><th class="o_cib_th">Cocina</th><th class="o_cib_th text-end" t-out="floor.unit || 'Cantidad'"/>
                         <t t-foreach="ftable.columns" t-as="col" t-key="col.cell.stage">
-                            <th class="o_cib_th text-center" t-esc="col.label"/>
+                            <th class="o_cib_th text-center" t-out="col.label"/>
                         </t>
                     </tr>
                 </thead>
                 <tbody>
                     <t t-foreach="ftable.rows" t-as="row" t-key="row.id">
                         <tr>
-                            <td t-esc="row.apartment"/>
-                            <td t-esc="row.typology"/>
-                            <td class="text-end" t-esc="formatQty(row.qty)"/>
+                            <td t-out="row.apartment"/>
+                            <td t-out="row.typology"/>
+                            <td class="text-end" t-out="this.formatQty(row.qty)"/>
                             <t t-foreach="ftable.columns" t-as="col" t-key="col.cell.stage">
-                                <td t-att-class="'text-center o_cib_mark o_cib_mark_' + markKind(col.cell, row.marks[col.cell.stage])"
-                                    t-esc="unitMark(row.marks[col.cell.stage])"/>
+                                <td t-att-class="'text-center o_cib_mark o_cib_mark_' + this.markKind(col.cell, row.marks[col.cell.stage])"
+                                    t-out="this.unitMark(row.marks[col.cell.stage])"/>
                             </t>
                         </tr>
                     </t>
@@ -254,14 +254,14 @@
                     <tr>
                         <td colspan="3">Hechos</td>
                         <t t-foreach="ftable.columns" t-as="col" t-key="col.cell.stage">
-                            <td class="text-center"><t t-esc="col.done"/>/<t t-esc="ftable.total"/></td>
+                            <td class="text-center"><t t-out="col.done"/>/<t t-out="ftable.total"/></td>
                         </t>
                     </tr>
                 </tfoot>
             </table>
         </div>
         <span class="o_cib_sub">✓ hecho · ◐ en curso · · pendiente</span>
-        <div class="o_cib_missing"><b>Qué falta:</b> <t t-esc="floorMissing(floor)"/></div>
-        <a href="#" class="o_cib_link o_cib_link_tree" t-on-click.prevent="() => this.openTree(floor)" t-esc="'Ver el ' + floor.name.toLowerCase() + ' en el árbol de la obra'"/>
+        <div class="o_cib_missing"><b>Qué falta:</b> <t t-out="this.floorMissing(floor)"/></div>
+        <a href="#" class="o_cib_link o_cib_link_tree" t-on-click.prevent="() => this.openTree(floor)" t-out="'Ver el ' + floor.name.toLowerCase() + ' en el árbol de la obra'"/>
     </t>
 </templates>

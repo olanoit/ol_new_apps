@@ -69,7 +69,7 @@ class TestConstructionFifth(TransactionCase):
         employee = cls.env['hr.employee'].create({
             'name': 'Obrero Quinta %d' % seq,
             'company_id': cls.company.id,
-            'identification_id': '4800000%d' % seq,
+            'identification_id': '48%06d' % seq,
             'l10n_pe_document_type_id': cls.dni.id})
         employee.version_id.write({
             'contract_date_start': date(2026, 1, 1),

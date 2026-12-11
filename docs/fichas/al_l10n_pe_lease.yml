@@ -265,6 +265,10 @@ campos:
       - [Gasto de alquiler, Contratos exentos, 6352, —]
 
 novedades:
+  - version: '20261211.1'
+    fecha: 11/12/2026
+    cambios:
+      - "Odoo 20: el extorno del interés devengado se fecha el día de la cuota (el préstamo la registra el primer día del mes). Al remedir o terminar el contrato ese día, el extorno ya contabilizado vuelve a borrador y se convierte en el traslado del interés al pasivo; la tabla cuenta ese interés hasta la víspera, así que el libro y la tabla cuadran."
   - version: '20261210.1'
     fecha: 10/12/2026
     cambios:

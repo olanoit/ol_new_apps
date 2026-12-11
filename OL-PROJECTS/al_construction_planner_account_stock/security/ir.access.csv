@@ -1,0 +1,6 @@
+id,name,model_id,group_id/id,operation,domain
+access_accrual_consumption_user,construction.accrual.consumption usuario,construction.accrual.consumption,base.group_user,r,
+access_accrual_consumption_line_user,construction.accrual.consumption.line usuario,construction.accrual.consumption.line,base.group_user,r,
+access_consumption_return_wizard_user,construction.consumption.return.wizard usuario,construction.consumption.return.wizard,base.group_user,cru,
+rule_accrual_consumption_company,Reporte de consumo: compañías del usuario,construction.accrual.consumption,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_consumption_line_company,Material del reporte de consumo: compañías del usuario,construction.accrual.consumption.line,,crud,"[('company_id', 'in', company_ids)]"

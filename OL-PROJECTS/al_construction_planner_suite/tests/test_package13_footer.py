@@ -258,7 +258,7 @@ class TestPackage13Footer(TransactionCase):
         line = order.order_line.filtered(lambda l: l.construction_budget_item == '01.02.01')
         valuation = self._valuation(order, [(line, 675.26)])
         attachment = self.env['ir.attachment'].with_user(self.user).create({
-            'name': 'conformidad.pdf', 'datas': PDF})
+            'name': 'conformidad.pdf', 'raw': PDF.decode()})
         Wizard = self.env['construction.valuation.confirm.wizard'].with_user(
             self.user).with_context(default_valuation_id=valuation.id)
         form = Form(Wizard)

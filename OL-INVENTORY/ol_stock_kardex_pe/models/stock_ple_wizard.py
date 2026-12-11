@@ -505,7 +505,7 @@ class L10nPeStockPleWizard(models.TransientModel):
             return '10'
         if operation_type == '27':
             return operation_type
-        if move.scrap_id:
+        if move.is_scrap:
             return '13'
         direction = 'in' if move.is_in else 'out'
         other = move.location_id if move.is_in else move.location_dest_id

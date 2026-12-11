@@ -1,24 +1,25 @@
 /** @odoo-module **/
 
 /** M126-05 · Preparar material para corte (pantalla 6, tablet). */
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, proxy, usePlugin, useProps } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
 import { RwStepper, RwSteps, formatQty } from "./common";
+import { ActionPlugin } from "@web/webclient/actions/action_plugin";
 
 const PICKING = "stock.picking";
 
 export class RequestPrepare extends Component {
     static template = "al_construction_planner_mrp_furniture.RequestPrepare";
     static components = { RwStepper, RwSteps };
-    static props = ["*"];
+    props = useProps();
 
     setup() {
         this.orm = useService("orm");
-        this.action = useService("action");
+        this.action = usePlugin(ActionPlugin);
         const action = this.props.action;
-        this.state = useState({
+        this.state = proxy({
             id: action.params?.picking_id || action.context?.active_id
                 || this.props.state?.picking_id || false,
             data: null, list: [], short: {}, busy: false,

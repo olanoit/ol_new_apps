@@ -2,51 +2,51 @@
 <templates xml:space="preserve">
     <t t-name="al_construction_planner_mrp_furniture.RwSteps">
         <ol class="o_rw_steps">
-            <li t-foreach="steps" t-as="label" t-key="label_index"
-                t-att-class="label_index lt current ? 'o_rw_done' : label_index === current ? 'o_rw_now' : ''"
-                t-att-aria-current="label_index === current ? 'step' : undefined">
-                <i t-esc="label_index lt current ? '✓' : label_index + 1"/><t t-esc="label"/>
+            <li t-foreach="this.steps" t-as="label" t-key="label_index"
+                t-att-class="label_index lt this.current ? 'o_rw_done' : label_index === this.current ? 'o_rw_now' : ''"
+                t-att-aria-current="label_index === this.current ? 'step' : undefined">
+                <i t-out="label_index lt this.current ? '✓' : label_index + 1"/><t t-out="label"/>
             </li>
         </ol>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.RwStepper">
         <span class="o_rw_stepper">
-            <button type="button" aria-label="Menos" t-on-click="() => this.set(props.value - 1)">−</button>
-            <input type="text" inputmode="decimal" t-att-aria-label="props.label" t-att-value="text"
-                   t-on-change="onInput" t-on-keydown="onKeydown" t-on-focus="(ev) => ev.target.select()"/>
-            <button type="button" aria-label="Más" t-on-click="() => this.set(props.value + 1)">+</button>
+            <button type="button" aria-label="Menos" t-on-click="() => this.set(this.props.value - 1)">−</button>
+            <input type="text" inputmode="decimal" t-att-aria-label="this.props.label" t-att-value="this.text"
+                   t-on-change="this.onInput" t-on-keydown="this.onKeydown" t-on-focus="(ev) => ev.target.select()"/>
+            <button type="button" aria-label="Más" t-on-click="() => this.set(this.props.value + 1)">+</button>
         </span>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.RequestHome">
-        <div class="o_rw o_rw_home" t-if="state.data">
+        <div class="o_rw o_rw_home" t-if="this.state.data">
             <header class="o_rw_head">
                 <div>
                     <div class="o_rw_ctx">Manufactura · inicio del jefe de planta de producción</div>
                     <h1 class="o_rw_title">Requerimientos de fabricación</h1>
-                    <div class="o_rw_meta" t-esc="counters"/>
+                    <div class="o_rw_meta" t-out="this.counters"/>
                 </div>
                 <div class="o_rw_go">
-                    <button type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': state.mine}" t-att-aria-pressed="state.mine"
+                    <button type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': this.state.mine}" t-att-aria-pressed="this.state.mine"
                             t-on-click="() => this.toggle('mine')">Mis requerimientos</button>
-                    <button type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': state.opened}" t-att-aria-pressed="state.opened"
+                    <button type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': this.state.opened}" t-att-aria-pressed="this.state.opened"
                             t-on-click="() => this.toggle('opened')">Abiertos</button>
-                    <div class="o_rw_why"><button type="button" class="o_rw_link" t-on-click="showList">Ver en Odoo</button></div>
+                    <div class="o_rw_why"><button type="button" class="o_rw_link" t-on-click="this.showList">Ver en Odoo</button></div>
                 </div>
             </header>
-            <div t-if="empty" class="p-4 o_rw_empty">No tienes requerimientos abiertos. Cuando la jefatura de proyectos pida uno, aparece aquí.</div>
+            <div t-if="this.empty" class="p-4 o_rw_empty">No tienes requerimientos abiertos. Cuando la jefatura de proyectos pida uno, aparece aquí.</div>
             <div class="o_rw_board">
-                <section t-foreach="columns" t-as="column" t-key="column.key" t-att-data-column="column.key">
-                    <t t-set="cards" t-value="state.data.columns[column.key]"/>
-                    <h5><t t-esc="column.label"/><span t-esc="cards.length"/></h5>
+                <section t-foreach="this.columns" t-as="column" t-key="column.key" t-att-data-column="column.key">
+                    <t t-set="cards" t-value="this.state.data.columns[column.key]"/>
+                    <h5><t t-out="column.label"/><span t-out="cards.length"/></h5>
                     <div t-if="!cards.length" class="o_rw_empty">Nada en este paso</div>
                     <article t-foreach="cards" t-as="card" t-key="card.id" class="o_rw_card">
-                        <b t-esc="card.title"/>
-                        <span t-esc="card.detail"/>
+                        <b t-out="card.title"/>
+                        <span t-out="card.detail"/>
                         <div t-if="card.progress !== null" class="o_rw_prog mt-2"><i t-attf-style="width: {{card.progress}}%"/></div>
-                        <div><span t-foreach="card.alerts" t-as="alert" t-key="alert" class="o_rw_tag" t-esc="alert"/></div>
-                        <button type="button" class="btn btn-primary btn-sm" t-on-click="() => this.open(card)" t-esc="card.button or 'Abrir'"/>
+                        <div><span t-foreach="card.alerts" t-as="alert" t-key="alert" class="o_rw_tag" t-out="alert"/></div>
+                        <button type="button" class="btn btn-primary btn-sm" t-on-click="() => this.open(card)" t-out="card.button or 'Abrir'"/>
                     </article>
                 </section>
             </div>
@@ -54,178 +54,178 @@
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.RequestWork">
-        <div class="o_rw o_rw_work" t-if="state.data">
+        <div class="o_rw o_rw_work" t-if="this.state.data">
             <header class="o_rw_head">
                 <div>
-                    <div class="o_rw_ctx"><t t-esc="state.data.header.context"/></div>
-                    <h1 class="o_rw_title" t-esc="state.data.header.title"/>
+                    <div class="o_rw_ctx"><t t-out="this.state.data.header.context"/></div>
+                    <h1 class="o_rw_title" t-out="this.state.data.header.title"/>
                     <div class="o_rw_meta">
-                        <span t-foreach="state.data.header.meta" t-as="item" t-key="item_index"><t t-if="!item_index"><b t-esc="item[0]"/> <t t-esc="item[1]"/></t><t t-else=""><t t-esc="item[1]"/> <b t-esc="item[0]"/></t></span>
-                        <button type="button" class="o_rw_link" t-on-click="openNative">Ver en Odoo</button>
+                        <span t-foreach="this.state.data.header.meta" t-as="item" t-key="item_index"><t t-if="!item_index"><b t-out="item[0]"/> <t t-out="item[1]"/></t><t t-else=""><t t-out="item[1]"/> <b t-out="item[0]"/></t></span>
+                        <button type="button" class="o_rw_link" t-on-click="this.openNative">Ver en Odoo</button>
                     </div>
                 </div>
                 <div class="o_rw_go">
-                    <button t-if="state.data.excess_approval" type="button" class="o_rw_second me-2 o_rw_approve" t-on-click="approveExcess">Aprobar exceso</button>
-                    <button t-if="analysis.can_approve_deviation" type="button" class="o_rw_second me-2 o_rw_approve_deviation" t-on-click="approveDeviation">Aprobar desvío</button>
-                    <t t-if="state.data.can_edit">
-                        <span t-if="breakdown.use and state.stage === 'cut'" class="position-relative d-inline-flex me-2">
-                            <button type="button" class="o_rw_second o_rw_breakdown_btn" t-on-click="openBreakdown" t-esc="state.data.progress ? 'Cargar despiece nuevo' : 'Cargar despiece'"/>
-                            <button t-if="analysis.can_manual" type="button" class="o_rw_second o_rw_more px-0 ms-1 o_rw_load_menu" aria-label="Otras formas de cargar lo real" t-att-aria-expanded="state.loadMenu" t-on-click="() => state.loadMenu = !state.loadMenu">▾</button>
-                            <span t-if="state.loadMenu" class="dropdown-menu show end-0" style="top: 50px">
-                                <button type="button" class="dropdown-item o_rw_manual" t-on-click="startManual">Registrar a mano</button>
+                    <button t-if="this.state.data.excess_approval" type="button" class="o_rw_second me-2 o_rw_approve" t-on-click="this.approveExcess">Aprobar exceso</button>
+                    <button t-if="this.analysis.can_approve_deviation" type="button" class="o_rw_second me-2 o_rw_approve_deviation" t-on-click="this.approveDeviation">Aprobar desvío</button>
+                    <t t-if="this.state.data.can_edit">
+                        <span t-if="this.breakdown.use and this.state.stage === 'cut'" class="position-relative d-inline-flex me-2">
+                            <button type="button" class="o_rw_second o_rw_breakdown_btn" t-on-click="this.openBreakdown" t-out="this.state.data.progress ? 'Cargar despiece nuevo' : 'Cargar despiece'"/>
+                            <button t-if="this.analysis.can_manual" type="button" class="o_rw_second o_rw_more px-0 ms-1 o_rw_load_menu" aria-label="Otras formas de cargar lo real" t-att-aria-expanded="this.state.loadMenu" t-on-click="() => this.state.loadMenu = !this.state.loadMenu">▾</button>
+                            <span t-if="this.state.loadMenu" class="dropdown-menu show end-0" style="top: 50px">
+                                <button type="button" class="dropdown-item o_rw_manual" t-on-click="this.startManual">Registrar a mano</button>
                             </span>
                         </span>
-                        <button t-elif="analysis.can_manual and state.stage === 'cut' and !state.manual" type="button" class="o_rw_second me-2 o_rw_manual" t-on-click="startManual">Registrar a mano</button>
-                        <button t-if="stage.requested and nextScreen" type="button" class="o_rw_main o_rw_next" t-on-click="() => this.openScreen(nextScreen[1])" t-esc="nextScreen[0]"/>
-                        <button t-elif="analyzing" type="button" class="o_rw_main o_rw_analysis_btn" t-att-disabled="!analysis.can_approve" t-on-click="openAnalysis" t-esc="analysisLabel"/>
-                        <button t-else="" type="button" class="o_rw_main" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
-                        <span t-if="state.data.can_complement or analysis.can_reopen" class="position-relative">
-                            <button type="button" class="o_rw_second o_rw_more px-0" aria-label="Más acciones" t-att-aria-expanded="state.menu"
-                                    t-on-click="() => state.menu = !state.menu">⋯</button>
-                            <span t-if="state.menu" class="dropdown-menu show end-0" style="top: 40px">
-                                <button t-if="analysis.can_reopen" type="button" class="dropdown-item o_rw_reopen" t-on-click="reopen">Volver a analizar</button>
-                                <button t-if="state.data.can_complement" type="button" class="dropdown-item o_rw_complement" t-on-click="() => this.openComplement()">Pedido complementario</button>
-                                <button t-if="state.data.can_cancel" type="button" class="dropdown-item o_rw_cancel_cut" t-on-click="cancelCut">Anular pedido para corte</button>
+                        <button t-elif="this.analysis.can_manual and this.state.stage === 'cut' and !this.state.manual" type="button" class="o_rw_second me-2 o_rw_manual" t-on-click="this.startManual">Registrar a mano</button>
+                        <button t-if="this.stage.requested and this.nextScreen" type="button" class="o_rw_main o_rw_next" t-on-click="() => this.openScreen(this.nextScreen[1])" t-out="this.nextScreen[0]"/>
+                        <button t-elif="this.analyzing" type="button" class="o_rw_main o_rw_analysis_btn" t-att-disabled="!this.analysis.can_approve" t-on-click="this.openAnalysis" t-out="this.analysisLabel"/>
+                        <button t-else="" type="button" class="o_rw_main" t-att-disabled="!this.canRequest" t-on-click="this.openRequest" t-out="this.mainLabel"/>
+                        <span t-if="this.state.data.can_complement or this.analysis.can_reopen" class="position-relative">
+                            <button type="button" class="o_rw_second o_rw_more px-0" aria-label="Más acciones" t-att-aria-expanded="this.state.menu"
+                                    t-on-click="() => this.state.menu = !this.state.menu">⋯</button>
+                            <span t-if="this.state.menu" class="dropdown-menu show end-0" style="top: 40px">
+                                <button t-if="this.analysis.can_reopen" type="button" class="dropdown-item o_rw_reopen" t-on-click="this.reopen">Volver a analizar</button>
+                                <button t-if="this.state.data.can_complement" type="button" class="dropdown-item o_rw_complement" t-on-click="() => this.openComplement()">Pedido complementario</button>
+                                <button t-if="this.state.data.can_cancel" type="button" class="dropdown-item o_rw_cancel_cut" t-on-click="this.cancelCut">Anular pedido para corte</button>
                             </span>
                         </span>
-                        <div class="o_rw_why" t-esc="why"/>
+                        <div class="o_rw_why" t-out="this.why"/>
                     </t>
                 </div>
             </header>
-            <RwSteps step="state.data.step" analysis="analysis.active"/>
+            <RwSteps step="this.state.data.step" analysis="this.analysis.active"/>
             <div class="o_rw_body">
                 <nav class="o_rw_tree" aria-label="Lo que se va a fabricar">
-                    <h6 t-esc="loadMode ? 'Toca un nivel para cargar ahí su material' : 'Lo que se va a fabricar'"/>
-                    <div t-if="hasTypes" class="o_rw_seg o_rw_viewby mb-2" role="group" aria-label="Ver por">
+                    <h6 t-out="this.loadMode ? 'Toca un nivel para cargar ahí su material' : 'Lo que se va a fabricar'"/>
+                    <div t-if="this.hasTypes" class="o_rw_seg o_rw_viewby mb-2" role="group" aria-label="Ver por">
                         <span class="o_rw_cap me-1">Ver por</span>
-                        <button type="button" data-view="apartment" t-att-class="{'o_rw_on': viewBy === 'apartment'}" t-on-click="() => this.setViewBy('apartment')">Departamento</button>
-                        <button type="button" data-view="type" t-att-class="{'o_rw_on': viewBy === 'type'}" t-on-click="() => this.setViewBy('type')">Tipo de ambiente</button>
+                        <button type="button" data-view="apartment" t-att-class="{'o_rw_on': this.viewBy === 'apartment'}" t-on-click="() => this.setViewBy('apartment')">Departamento</button>
+                        <button type="button" data-view="type" t-att-class="{'o_rw_on': this.viewBy === 'type'}" t-on-click="() => this.setViewBy('type')">Tipo de ambiente</button>
                     </div>
-                    <button t-foreach="tree" t-as="branch" t-key="branch.key" type="button"
-                            t-att-class="{'o_rw_node': true, 'o_rw_sel': branch.key === state.node, 'fw-bold': branch.level === 1 or branch.virtual, 'o_rw_type': branch.virtual}" t-att-data-key="branch.key"
-                            t-att-style="nodeStyle(branch)" t-on-click="() => this.selectNode(branch.key)">
-                        <span class="o_rw_icon"><i t-attf-class="fa {{nodeIcon(branch.kind)}}"/></span>
-                        <span class="o_rw_grow"><t t-esc="branch.name"/><small t-if="nodeSub(branch)" t-esc="nodeSub(branch)" t-att-class="{'o_rw_amber': branch.space and branch.measured === 'sin medir' and breakdown.loaded}"/></span>
-                        <t t-set="count" t-value="nodeCount(branch)"/>
-                        <span t-if="nodeState(branch)" t-attf-class="o_rw_badge o_rw_t_{{nodeState(branch).tone}}" t-esc="nodeState(branch).label"/>
-                        <span t-elif="nodePieces(branch) and state.stage === 'cut'" class="o_rw_count" t-esc="nodePieces(branch)"/>
-                        <span t-elif="count === null" class="o_rw_count" t-esc="branch.count"/>
-                        <span t-elif="count" class="o_rw_count o_rw_pill"><t t-esc="count"/> mat.</span>
+                    <button t-foreach="this.tree" t-as="branch" t-key="branch.key" type="button"
+                            t-att-class="{'o_rw_node': true, 'o_rw_sel': branch.key === this.state.node, 'fw-bold': branch.level === 1 or branch.virtual, 'o_rw_type': branch.virtual}" t-att-data-key="branch.key"
+                            t-att-style="this.nodeStyle(branch)" t-on-click="() => this.selectNode(branch.key)">
+                        <span class="o_rw_icon"><i t-attf-class="oi {{this.nodeIcon(branch.kind)}}"/></span>
+                        <span class="o_rw_grow"><t t-out="branch.name"/><small t-if="this.nodeSub(branch)" t-out="this.nodeSub(branch)" t-att-class="{'o_rw_amber': branch.space and branch.measured === 'sin medir' and this.breakdown.loaded}"/></span>
+                        <t t-set="count" t-value="this.nodeCount(branch)"/>
+                        <span t-if="this.nodeState(branch)" t-attf-class="o_rw_badge o_rw_t_{{this.nodeState(branch).tone}}" t-out="this.nodeState(branch).label"/>
+                        <span t-elif="this.nodePieces(branch) and this.state.stage === 'cut'" class="o_rw_count" t-out="this.nodePieces(branch)"/>
+                        <span t-elif="count === null" class="o_rw_count" t-out="branch.count"/>
+                        <span t-elif="count" class="o_rw_count o_rw_pill"><t t-out="count"/> mat.</span>
                         <span t-else="" class="o_rw_count">vacío</span>
                     </button>
                 </nav>
                 <main class="o_rw_panel">
-                    <div t-if="state.data.progress" class="o_rw_seg mb-3">
-                        <button type="button" t-att-class="{'o_rw_on': state.progress}" t-on-click="() => state.progress = true">Avance</button>
-                        <button type="button" t-att-class="{'o_rw_on': !state.progress}" t-on-click="() => state.progress = false">Material</button>
+                    <div t-if="this.state.data.progress" class="o_rw_seg mb-3">
+                        <button type="button" t-att-class="{'o_rw_on': this.state.progress}" t-on-click="() => this.state.progress = true">Avance</button>
+                        <button type="button" t-att-class="{'o_rw_on': !this.state.progress}" t-on-click="() => this.state.progress = false">Material</button>
                     </div>
-                    <t t-if="state.progress and state.data.progress">
+                    <t t-if="this.state.progress and this.state.data.progress">
                         <div class="o_rw_ptitle"><div><h4>Avance del requerimiento</h4><div class="o_rw_cap">Se actualiza solo con cada entrega, guía y registro</div></div></div>
-                        <div class="o_rw_figs"><div t-foreach="state.data.progress.figures" t-as="fig" t-key="fig_index"><span t-esc="fig[0]"/><b t-esc="fig[1]"/></div></div>
-                        <div class="o_rw_line"><div t-foreach="state.data.progress.events" t-as="item" t-key="item.id" class="o_rw_done"><b t-esc="item.name"/><span t-esc="item.detail"/></div></div>
+                        <div class="o_rw_figs"><div t-foreach="this.state.data.progress.figures" t-as="fig" t-key="fig_index"><span t-out="fig[0]"/><b t-out="fig[1]"/></div></div>
+                        <div class="o_rw_line"><div t-foreach="this.state.data.progress.events" t-as="item" t-key="item.id" class="o_rw_done"><b t-out="item.name"/><span t-out="item.detail"/></div></div>
                     </t>
                     <t t-else="">
                     <div class="o_rw_tabs">
-                        <button t-foreach="stages" t-as="stg" t-key="stg.key" type="button" t-att-data-stage="stg.key"
-                                t-att-class="{'o_rw_tab': true, 'o_rw_on': stg.key === state.stage}" t-on-click="() => this.selectStage(stg.key)">
-                            <t t-esc="stg.label"/><small t-esc="stg.text"/>
+                        <button t-foreach="this.stages" t-as="stg" t-key="stg.key" type="button" t-att-data-stage="stg.key"
+                                t-att-class="{'o_rw_tab': true, 'o_rw_on': stg.key === this.state.stage}" t-on-click="() => this.selectStage(stg.key)">
+                            <t t-out="stg.label"/><small t-out="stg.text"/>
                         </button>
                     </div>
                     <div class="o_rw_ptitle">
-                        <div><h4 t-esc="panelTitle"/><div class="o_rw_cap" t-esc="panelText"/></div>
-                        <span t-if="hasPieces or hasVersus" class="o_rw_seg o_rw_panel_seg">
-                            <button type="button" data-tab="material" t-att-class="{'o_rw_on': state.tab === 'material'}" t-on-click="() => this.setTab('material')">Material</button>
-                            <button t-if="hasPieces" type="button" data-tab="pieces" t-att-class="{'o_rw_on': state.tab === 'pieces'}" t-on-click="() => this.setTab('pieces')">Piezas</button>
-                            <button t-if="hasVersus" type="button" data-tab="versus" t-att-class="{'o_rw_on': state.tab === 'versus'}" t-on-click="() => this.setTab('versus')">Versus</button>
+                        <div><h4 t-out="this.panelTitle"/><div class="o_rw_cap" t-out="this.panelText"/></div>
+                        <span t-if="this.hasPieces or this.hasVersus" class="o_rw_seg o_rw_panel_seg">
+                            <button type="button" data-tab="material" t-att-class="{'o_rw_on': this.state.tab === 'material'}" t-on-click="() => this.setTab('material')">Material</button>
+                            <button t-if="this.hasPieces" type="button" data-tab="pieces" t-att-class="{'o_rw_on': this.state.tab === 'pieces'}" t-on-click="() => this.setTab('pieces')">Piezas</button>
+                            <button t-if="this.hasVersus" type="button" data-tab="versus" t-att-class="{'o_rw_on': this.state.tab === 'versus'}" t-on-click="() => this.setTab('versus')">Versus</button>
                         </span>
-                        <button t-if="isRoot and editable and !loadMode" type="button" class="btn btn-secondary o_rw_add_material" t-on-click="startAdding">Agregar material</button>
+                        <button t-if="this.isRoot and this.editable and !this.loadMode" type="button" class="btn btn-secondary o_rw_add_material" t-on-click="this.startAdding">Agregar material</button>
                     </div>
-                    <div t-if="state.manual" class="o_rw_warn o_rw_manual_bar d-flex align-items-center gap-3">
+                    <div t-if="this.state.manual" class="o_rw_warn o_rw_manual_bar d-flex align-items-center gap-3">
                         <span class="flex-grow-1"><b>Registrando el material real desde la orden impresa de OptiPlanning.</b> Lo que escribas queda como real; el plan no cambia.</span>
-                        <label class="o_rw_link mb-0">Adjuntar la orden<input type="file" class="d-none o_rw_attach" accept="image/*,application/pdf" t-on-change="onAttach"/></label>
-                        <span t-if="state.attachName" class="o_rw_cap" t-esc="state.attachName"/>
-                        <button type="button" class="btn btn-primary o_rw_manual_done" t-att-disabled="state.busy" t-on-click="finishManual">Terminar registro</button>
+                        <label class="o_rw_link mb-0">Adjuntar la orden<input type="file" class="d-none o_rw_attach" accept="image/*,application/pdf" t-on-change="this.onAttach"/></label>
+                        <span t-if="this.state.attachName" class="o_rw_cap" t-out="this.state.attachName"/>
+                        <button type="button" class="btn btn-primary o_rw_manual_done" t-att-disabled="this.state.busy" t-on-click="this.finishManual">Terminar registro</button>
                     </div>
-                    <t t-if="showVersus">
+                    <t t-if="this.showVersus">
                         <t t-call="al_construction_planner_mrp_furniture.RwVersus"/>
                     </t>
-                    <t t-elif="showPieces and state.pieces">
-                        <div t-if="!state.pieces.rows.length" class="o_rw_note">Este mueble no trae piezas en el despiece. Revisa el archivo o asígnale piezas al cargar.</div>
+                    <t t-elif="this.showPieces and this.state.pieces">
+                        <div t-if="!this.state.pieces.rows.length" class="o_rw_note">Este mueble no trae piezas en el despiece. Revisa el archivo o asígnale piezas al cargar.</div>
                         <t t-else="">
                         <section class="o_rw_fam">
-                            <div class="o_rw_famhead">Piezas<b><t t-esc="state.pieces.count"/> piezas · <t t-esc="state.pieces.area"/> m²</b></div>
+                            <div class="o_rw_famhead">Piezas<b><t t-out="this.state.pieces.count"/> piezas · <t t-out="this.state.pieces.area"/> m²</b></div>
                             <div class="o_rw_piece o_rw_cap"><span/><span>Pieza</span><span>Medida (mm)</span><span>Material</span><span>Cantos L1·L2·A1·A2</span><span>Cant.</span></div>
-                            <div t-foreach="pieceRows" t-as="row" t-key="row.key" class="o_rw_piece">
-                                <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/><b t-esc="row.type"/><span t-esc="row.size"/><span t-esc="row.material"/>
-                                <span class="o_rw_edges"><i t-foreach="row.edges" t-as="edge" t-key="edge_index" t-attf-class="o_rw_e_{{edge}}" t-esc="edge"/></span><b class="text-end" t-esc="row.qty"/>
+                            <div t-foreach="this.pieceRows" t-as="row" t-key="row.key" class="o_rw_piece">
+                                <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/><b t-out="row.type"/><span t-out="row.size"/><span t-out="row.material"/>
+                                <span class="o_rw_edges"><i t-foreach="row.edges" t-as="edge" t-key="edge_index" t-attf-class="o_rw_e_{{edge}}" t-out="edge"/></span><b class="text-end" t-out="row.qty"/>
                             </div>
-                            <button t-if="!state.morePieces and state.pieces.rows.length > 8" type="button" class="o_rw_add text-muted" t-on-click="() => state.morePieces = true">Ver las <t t-esc="state.pieces.rows.length - 8"/> restantes</button>
+                            <button t-if="!this.state.morePieces and this.state.pieces.rows.length > 8" type="button" class="o_rw_add text-muted" t-on-click="() => this.state.morePieces = true">Ver las <t t-out="this.state.pieces.rows.length - 8"/> restantes</button>
                         </section>
-                        <div class="o_rw_cost"><div><span class="o_rw_cap">Costo del corte</span><b><t t-esc="state.pieces.share"/> % del corte</b><span class="o_rw_cap" t-esc="state.pieces.detail"/></div>
-                            <div><span class="o_rw_badge o_rw_t_todo" t-esc="state.pieces.rule"/><div class="o_rw_cap" t-esc="state.pieces.rule_text"/>
-                                <t t-if="state.pieces.rule_extra"><span class="o_rw_badge o_rw_t_doing mt-2 o_rw_rule_plan" t-esc="state.pieces.rule_extra"/><div class="o_rw_cap" t-esc="state.pieces.rule_extra_text"/></t></div></div>
+                        <div class="o_rw_cost"><div><span class="o_rw_cap">Costo del corte</span><b><t t-out="this.state.pieces.share"/> % del corte</b><span class="o_rw_cap" t-out="this.state.pieces.detail"/></div>
+                            <div><span class="o_rw_badge o_rw_t_todo" t-out="this.state.pieces.rule"/><div class="o_rw_cap" t-out="this.state.pieces.rule_text"/>
+                                <t t-if="this.state.pieces.rule_extra"><span class="o_rw_badge o_rw_t_doing mt-2 o_rw_rule_plan" t-out="this.state.pieces.rule_extra"/><div class="o_rw_cap" t-out="this.state.pieces.rule_extra_text"/></t></div></div>
                         </t>
                     </t>
                     <t t-else="">
-                    <div t-if="isRoot and state.stage === 'cut' and !loadMode" class="o_rw_note">La barra compara lo pedido con el plan; la raya negra es el 100 % del plan. Toca un mueble a la izquierda para ver solo su parte.</div>
-                    <div t-if="editable and (loadMode or (isRoot and state.adding))" class="o_rw_quick">
-                        <b class="text-primary">Agregar a <t t-esc="node.name"/>:</b>
+                    <div t-if="this.isRoot and this.state.stage === 'cut' and !this.loadMode" class="o_rw_note">La barra compara lo pedido con el plan; la raya negra es el 100 % del plan. Toca un mueble a la izquierda para ver solo su parte.</div>
+                    <div t-if="this.editable and (this.loadMode or (this.isRoot and this.state.adding))" class="o_rw_quick">
+                        <b class="text-primary">Agregar a <t t-out="this.node.name"/>:</b>
                         <span class="o_rw_search">
-                            <input type="text" t-ref="search" t-att-value="state.term" placeholder="Buscar material" aria-label="Buscar material"
-                                   t-on-input="onSearch" t-on-keydown="onSearchKey"/>
-                            <div t-if="state.found.length" class="o_rw_sug" role="listbox">
-                                <button t-foreach="state.found" t-as="product" t-key="product.product_id" type="button" role="option"
-                                        t-att-class="{'o_rw_on': product_index === state.index}" t-on-click="() => this.choose(product)">
+                            <input type="text" t-ref="this.searchRef" t-att-value="this.state.term" placeholder="Buscar material" aria-label="Buscar material"
+                                   t-on-input="this.onSearch" t-on-keydown="this.onSearchKey"/>
+                            <div t-if="this.state.found.length" class="o_rw_sug" role="listbox">
+                                <button t-foreach="this.state.found" t-as="product" t-key="product.product_id" type="button" role="option"
+                                        t-att-class="{'o_rw_on': product_index === this.state.index}" t-on-click="() => this.choose(product)">
                                     <span class="o_rw_sw" t-attf-style="background: {{product.color}}"/>
-                                    <span><t t-esc="product.name"/><small><t t-esc="product.detail"/> · <t t-esc="product.stock"/></small></span>
+                                    <span><t t-out="product.name"/><small><t t-out="product.detail"/> · <t t-out="product.stock"/></small></span>
                                 </button>
                             </div>
                         </span>
-                        <input type="text" inputmode="decimal" t-ref="qty" t-att-value="state.qty" aria-label="Cantidad"
-                               t-on-input="(ev) => state.qty = ev.target.value" t-on-keydown="onQtyKey"/>
-                        <span class="o_rw_cap" t-esc="state.product ? state.product.unit : ''"/>
-                        <button type="button" class="btn btn-primary" t-on-click="add">Agregar</button>
+                        <input type="text" inputmode="decimal" t-ref="this.qtyRef" t-att-value="this.state.qty" aria-label="Cantidad"
+                               t-on-input="(ev) => this.state.qty = ev.target.value" t-on-keydown="this.onQtyKey"/>
+                        <span class="o_rw_cap" t-out="this.state.product ? this.state.product.unit : ''"/>
+                        <button type="button" class="btn btn-primary" t-on-click="this.add">Agregar</button>
                     </div>
-                    <section t-foreach="families" t-as="family" t-key="family.id" class="o_rw_fam">
-                        <div class="o_rw_famhead"><t t-esc="family.name"/><b t-esc="family.total"/></div>
+                    <section t-foreach="this.families" t-as="family" t-key="family.id" class="o_rw_fam">
+                        <div class="o_rw_famhead"><t t-out="family.name"/><b t-out="family.total"/></div>
                         <div t-foreach="family.rows" t-as="row" t-key="row.id" class="o_rw_row">
                             <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/>
-                            <span><t t-esc="row.name"/><small t-esc="row.detail"/>
-                                <span t-if="state.changed[row.id]" class="o_rw_changed" t-esc="state.changed[row.id]"/></span>
-                            <RwStepper t-if="editable and (isRoot or loadMode)" value="row.qty" decimals="row.decimals" label="row.name"
+                            <span><t t-out="row.name"/><small t-out="row.detail"/>
+                                <span t-if="this.state.changed[row.id]" class="o_rw_changed" t-out="this.state.changed[row.id]"/></span>
+                            <RwStepper t-if="this.editable and (this.isRoot or this.loadMode)" value="row.qty" decimals="row.decimals" label="row.name"
                                        onChange="(value) => this.setQty(row, value)"/>
-                            <span t-else="" class="o_rw_q"><t t-esc="format(row.qty, row.decimals)"/><small t-esc="row.unit"/></span>
-                            <t t-if="isRoot and !loadMode">
-                                <span class="o_rw_bar"><i t-att-class="{'o_rw_over': isOver(row)}" t-attf-style="width: {{barWidth(row)}}%"/><b/></span>
-                                <span class="o_rw_plan"><span t-att-class="{'o_rw_red': isOver(row)}" t-esc="planText(row)"/><br t-if="sheetText(row)"/><t t-esc="sheetText(row)"/></span>
+                            <span t-else="" class="o_rw_q"><t t-out="this.format(row.qty, row.decimals)"/><small t-out="row.unit"/></span>
+                            <t t-if="this.isRoot and !this.loadMode">
+                                <span class="o_rw_bar"><i t-att-class="{'o_rw_over': this.isOver(row)}" t-attf-style="width: {{this.barWidth(row)}}%"/><b/></span>
+                                <span class="o_rw_plan"><span t-att-class="{'o_rw_red': this.isOver(row)}" t-out="this.planText(row)"/><br t-if="this.sheetText(row)"/><t t-out="this.sheetText(row)"/></span>
                             </t>
-                            <t t-elif="loadMode">
-                                <span class="o_rw_cap" t-esc="row.unit"/>
-                                <span class="o_rw_plan"><button t-if="editable" type="button" class="o_rw_link" t-on-click="() => this.remove(row)">Quitar</button></span>
+                            <t t-elif="this.loadMode">
+                                <span class="o_rw_cap" t-out="row.unit"/>
+                                <span class="o_rw_plan"><button t-if="this.editable" type="button" class="o_rw_link" t-on-click="() => this.remove(row)">Quitar</button></span>
                             </t>
                         </div>
-                        <button t-if="family.hidden" type="button" class="o_rw_add text-muted" t-on-click="() => state.more[family.id] = true">Ver <t t-esc="family.hidden"/> más</button>
-                        <button t-if="isRoot and editable and !loadMode" type="button" class="o_rw_add" t-on-click="startAdding">+ Agregar material</button>
+                        <button t-if="family.hidden" type="button" class="o_rw_add text-muted" t-on-click="() => this.state.more[family.id] = true">Ver <t t-out="family.hidden"/> más</button>
+                        <button t-if="this.isRoot and this.editable and !this.loadMode" type="button" class="o_rw_add" t-on-click="this.startAdding">+ Agregar material</button>
                     </section>
-                    <section t-if="childRows.length" class="o_rw_fam o_rw_children">
-                        <div class="o_rw_famhead">Cargado en sus niveles<b t-esc="childRows.length"/></div>
-                        <div t-foreach="childRows" t-as="row" t-key="row.id" class="o_rw_row">
+                    <section t-if="this.childRows.length" class="o_rw_fam o_rw_children">
+                        <div class="o_rw_famhead">Cargado en sus niveles<b t-out="this.childRows.length"/></div>
+                        <div t-foreach="this.childRows" t-as="row" t-key="row.id" class="o_rw_row">
                             <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/>
-                            <span><t t-esc="row.name"/><small t-esc="row.node.group ? row.node.name + ' · ' + row.node.group : row.node.name"/></span>
-                            <span class="o_rw_q"><t t-esc="format(row.qty, row.decimals)"/><small t-esc="row.unit"/></span><span/>
+                            <span><t t-out="row.name"/><small t-out="row.node.group ? row.node.name + ' · ' + row.node.group : row.node.name"/></span>
+                            <span class="o_rw_q"><t t-out="this.format(row.qty, row.decimals)"/><small t-out="row.unit"/></span><span/>
                             <span class="o_rw_plan"><button type="button" class="o_rw_link" t-on-click="() => this.selectNode(row.task_key)">Ir al nivel</button></span>
                         </div>
                     </section>
-                    <div t-if="!families.length and !childRows.length" class="o_rw_note">Lo seleccionado no lleva material de esta etapa.</div>
+                    <div t-if="!this.families.length and !this.childRows.length" class="o_rw_note">Lo seleccionado no lleva material de esta etapa.</div>
                     </t></t>
                 </main>
             </div>
             <footer class="o_rw_foot">
                 <div class="o_rw_tot">
-                    <span t-foreach="footer" t-as="item" t-key="item_index"><t t-esc="item[0]"/> <b t-att-class="{'o_rw_red': item[2]}" t-esc="item[1]"/></span>
+                    <span t-foreach="this.footer" t-as="item" t-key="item_index"><t t-out="item[0]"/> <b t-att-class="{'o_rw_red': item[2]}" t-out="item[1]"/></span>
                 </div>
-                <button t-if="analyzing and state.data.can_edit" type="button" class="btn btn-primary o_rw_analysis_foot" t-att-disabled="!analysis.can_approve" t-on-click="openAnalysis" t-esc="analysisLabel"/>
-                <button t-elif="state.data.can_edit" type="button" class="btn btn-primary" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
+                <button t-if="this.analyzing and this.state.data.can_edit" type="button" class="btn btn-primary o_rw_analysis_foot" t-att-disabled="!this.analysis.can_approve" t-on-click="this.openAnalysis" t-out="this.analysisLabel"/>
+                <button t-elif="this.state.data.can_edit" type="button" class="btn btn-primary" t-att-disabled="!this.canRequest" t-on-click="this.openRequest" t-out="this.mainLabel"/>
             </footer>
         </div>
     </t>
@@ -233,120 +233,120 @@
     <t t-name="al_construction_planner_mrp_furniture.RwVersus">
         <div class="o_rw_vsorigin">
             <div>
-                <span t-att-class="state.versus and state.versus.origin !== 'none' ? 'o_rw_tagok' : 'o_rw_taggray'" t-esc="state.versus ? state.versus.origin_text : ''"/>
-                <span t-if="state.versus and state.versus.match" class="o_rw_cap ms-2" t-esc="state.versus.match"/>
+                <span t-att-class="this.state.versus and this.state.versus.origin !== 'none' ? 'o_rw_tagok' : 'o_rw_taggray'" t-out="this.state.versus ? this.state.versus.origin_text : ''"/>
+                <span t-if="this.state.versus and this.state.versus.match" class="o_rw_cap ms-2" t-out="this.state.versus.match"/>
             </div>
-            <span t-if="state.versus and state.versus.see_amounts" class="o_rw_seg o_rw_measure">
-                <button type="button" data-measure="amount" t-att-class="{'o_rw_on': measure === 'amount'}" t-on-click="() => this.setMeasure('amount')">Soles</button>
-                <button type="button" data-measure="qty" t-att-class="{'o_rw_on': measure === 'qty'}" t-on-click="() => this.setMeasure('qty')">Cantidad</button>
+            <span t-if="this.state.versus and this.state.versus.see_amounts" class="o_rw_seg o_rw_measure">
+                <button type="button" data-measure="amount" t-att-class="{'o_rw_on': this.measure === 'amount'}" t-on-click="() => this.setMeasure('amount')">Soles</button>
+                <button type="button" data-measure="qty" t-att-class="{'o_rw_on': this.measure === 'qty'}" t-on-click="() => this.setMeasure('qty')">Cantidad</button>
             </span>
         </div>
-        <t t-if="state.versus">
-            <div t-if="!state.versus.own_real" class="o_rw_note o_rw_no_real">Este nivel no tiene real propio: el despiece no calza mueble a mueble. El versus del total queda en la raíz.</div>
-            <div t-elif="!state.versus.rows.length" class="o_rw_note">Lo seleccionado no lleva material para corte.</div>
+        <t t-if="this.state.versus">
+            <div t-if="!this.state.versus.own_real" class="o_rw_note o_rw_no_real">Este nivel no tiene real propio: el despiece no calza mueble a mueble. El versus del total queda en la raíz.</div>
+            <div t-elif="!this.state.versus.rows.length" class="o_rw_note">Lo seleccionado no lleva material para corte.</div>
             <section t-else="" class="o_rw_fam o_rw_versus">
                 <div class="o_rw_vs o_rw_vshead"><span/><span>Material</span><span>Plan</span><span>Real</span><span>Diferencia</span><span>Desvío</span></div>
-                <div t-foreach="state.versus.rows" t-as="row" t-key="row.product_id" class="o_rw_vs" t-att-data-product="row.product_id">
+                <div t-foreach="this.state.versus.rows" t-as="row" t-key="row.product_id" class="o_rw_vs" t-att-data-product="row.product_id">
                     <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/>
-                    <span><t t-esc="row.name"/><small t-esc="row.detail"/></span>
-                    <span t-esc="vsValue(row, 'plan')"/>
-                    <b t-esc="vsValue(row, 'real')"/>
-                    <span t-esc="vsValue(row, 'diff', true)"/>
-                    <b t-att-class="{'o_rw_red': row.over, 'o_rw_green': row.under}" t-esc="pctText(row.pct)"/>
+                    <span><t t-out="row.name"/><small t-out="row.detail"/></span>
+                    <span t-out="this.vsValue(row, 'plan')"/>
+                    <b t-out="this.vsValue(row, 'real')"/>
+                    <span t-out="this.vsValue(row, 'diff', true)"/>
+                    <b t-att-class="{'o_rw_red': row.over, 'o_rw_green': row.under}" t-out="this.pctText(row.pct)"/>
                 </div>
-                <div t-if="measure === 'amount'" class="o_rw_vs o_rw_vstotal">
+                <div t-if="this.measure === 'amount'" class="o_rw_vs o_rw_vstotal">
                     <span/><span>Total del material para corte</span>
-                    <span t-esc="money(state.versus.plan_amount)"/><span t-esc="money(state.versus.real_amount)"/>
-                    <span t-esc="money(state.versus.real_amount - state.versus.plan_amount, true)"/>
-                    <span t-esc="pctText(state.versus.pct)"/>
+                    <span t-out="this.money(this.state.versus.plan_amount)"/><span t-out="this.money(this.state.versus.real_amount)"/>
+                    <span t-out="this.money(this.state.versus.real_amount - this.state.versus.plan_amount, true)"/>
+                    <span t-out="this.pctText(this.state.versus.pct)"/>
                 </div>
             </section>
         </t>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.AnalysisDialog">
-        <Dialog title="'Aprobar requerimiento · ' + (state.data ? state.data.title : '')" size="'lg'" contentClass="'o_rw_analysis_dialog_content'">
-            <t t-if="state.data">
-                <t t-set="vs" t-value="state.data.versus"/>
+        <Dialog title="'Aprobar requerimiento · ' + (this.state.data ? this.state.data.title : '')" size="'lg'" contentClass="'o_rw_analysis_dialog_content'">
+            <t t-if="this.state.data">
+                <t t-set="vs" t-value="this.state.data.versus"/>
                 <div class="o_rw_figs o_rw_three mb-3">
-                    <div><span>Material del plan</span><b t-esc="vs.see_amounts ? money(vs.plan_amount) : (vs.rows.length + ' materiales')"/></div>
-                    <div><span>Material real · <t t-esc="vs.origin_text"/></span><b t-esc="vs.see_amounts ? money(vs.real_amount) : (vs.rows.length + ' materiales')"/></div>
-                    <div><span>Desvío</span><b t-att-class="{'o_rw_red': state.data.excess}" t-esc="vs.see_amounts ? pctText(vs.pct) + ' · ' + money(vs.real_amount - vs.plan_amount, true) : (state.data.excess + ' materiales sobre la tolerancia')"/></div>
+                    <div><span>Material del plan</span><b t-out="vs.see_amounts ? this.money(vs.plan_amount) : (vs.rows.length + ' materiales')"/></div>
+                    <div><span>Material real · <t t-out="vs.origin_text"/></span><b t-out="vs.see_amounts ? this.money(vs.real_amount) : (vs.rows.length + ' materiales')"/></div>
+                    <div><span>Desvío</span><b t-att-class="{'o_rw_red': this.state.data.excess}" t-out="vs.see_amounts ? this.pctText(vs.pct) + ' · ' + this.money(vs.real_amount - vs.plan_amount, true) : (this.state.data.excess + ' materiales sobre la tolerancia')"/></div>
                 </div>
                 <b>Regla de la obra para el desvío</b>
-                <div class="o_rw_note mt-1">«<t t-esc="state.data.policy_label"/>» con tolerancia del <t t-esc="state.data.tolerance"/> %, <t t-esc="state.data.source"/>.
-                    <button type="button" class="o_rw_link ms-2 o_rw_open_project" t-on-click="openProject">Ver en la obra</button></div>
-                <div t-if="state.data.excess" class="o_rw_warn">Sobre la tolerancia: <t t-esc="state.data.excess_text"/></div>
+                <div class="o_rw_note mt-1">«<t t-out="this.state.data.policy_label"/>» con tolerancia del <t t-out="this.state.data.tolerance"/> %, <t t-out="this.state.data.source"/>.
+                    <button type="button" class="o_rw_link ms-2 o_rw_open_project" t-on-click="this.openProject">Ver en la obra</button></div>
+                <div t-if="this.state.data.excess" class="o_rw_warn">Sobre la tolerancia: <t t-out="this.state.data.excess_text"/></div>
                 <b>Qué pasa al aprobar</b>
                 <div class="o_rw_policy">
-                    <div t-att-class="{'o_rw_on': state.data.policy === 'warn'}" data-policy="warn"><b>Solo alerta</b>Queda aprobado y la jefatura recibe el aviso con el versus.</div>
-                    <div t-att-class="{'o_rw_on': state.data.policy === 'approval'}" data-policy="approval"><b>Aprobación adicional</b>Con desvío queda «Por aprobar desvío» hasta que lo apruebe la jefatura.</div>
-                    <div t-att-class="{'o_rw_on': state.data.policy === 'block'}" data-policy="block"><b>Bloquear</b>Con desvío no se puede aprobar: corrige el material.</div>
+                    <div t-att-class="{'o_rw_on': this.state.data.policy === 'warn'}" data-policy="warn"><b>Solo alerta</b>Queda aprobado y la jefatura recibe el aviso con el versus.</div>
+                    <div t-att-class="{'o_rw_on': this.state.data.policy === 'approval'}" data-policy="approval"><b>Aprobación adicional</b>Con desvío queda «Por aprobar desvío» hasta que lo apruebe la jefatura.</div>
+                    <div t-att-class="{'o_rw_on': this.state.data.policy === 'block'}" data-policy="block"><b>Bloquear</b>Con desvío no se puede aprobar: corrige el material.</div>
                 </div>
                 <label class="o_rw_cap" for="o_rw_comment">Comentario para la jefatura</label>
-                <textarea id="o_rw_comment" class="form-control" rows="2" t-model="state.comment"/>
+                <textarea id="o_rw_comment" class="form-control" rows="2" t-model.proxy="this.state.comment"/>
             </t>
             <t t-set-slot="footer">
                 <span class="o_rw_cap me-auto">Queda en el historial con quién aprobó y el versus</span>
-                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="!state.data or state.busy or state.data.blocked" t-on-click="confirm" t-esc="state.data ? state.data.button : ''"/>
-                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
+                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="!this.state.data or this.state.busy or this.state.data.blocked" t-on-click="this.confirm" t-out="this.state.data ? this.state.data.button : ''"/>
+                <button type="button" class="btn btn-secondary" t-on-click="this.props.close">Volver</button>
             </t>
         </Dialog>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.CutDialog">
-        <Dialog title="'Pedir material para corte · ' + state.data.title" size="'lg'">
+        <Dialog title="'Pedir material para corte · ' + this.state.data.title" size="'lg'">
             <div class="o_rw_two">
                 <div><label class="o_rw_cap" for="o_rw_date">¿Para cuándo?</label>
-                    <input id="o_rw_date" type="date" class="form-control" t-model="state.date" t-ref="date"/>
-                    <div t-if="state.data.needed" class="o_rw_cap">El plan necesita las piezas el <t t-esc="state.data.needed"/></div></div>
-                <div><div class="o_rw_cap">Material para corte</div><div class="o_rw_huge" t-esc="state.data.total"/>
-                    <div class="o_rw_cap"><t t-esc="state.data.materials"/> <t t-esc="state.data.materials === 1 ? 'material' : 'materiales'"/> en un solo pedido al almacén <t t-esc="state.data.warehouse"/></div></div>
+                    <input id="o_rw_date" type="date" class="form-control" t-model.proxy="this.state.date" t-ref="this.dateRef"/>
+                    <div t-if="this.state.data.needed" class="o_rw_cap">El plan necesita las piezas el <t t-out="this.state.data.needed"/></div></div>
+                <div><div class="o_rw_cap">Material para corte</div><div class="o_rw_huge" t-out="this.state.data.total"/>
+                    <div class="o_rw_cap"><t t-out="this.state.data.materials"/> <t t-out="this.state.data.materials === 1 ? 'material' : 'materiales'"/> en un solo pedido al almacén <t t-out="this.state.data.warehouse"/></div></div>
             </div>
             <b>Así se organiza el corte</b>
             <div class="o_rw_flow">
-                <div><b>1 orden de corte</b><span class="o_rw_cap">Todo el requerimiento, en <t t-esc="state.data.warehouse"/></span></div><span>→</span>
-                <div><b><t t-esc="state.data.spaces"/> <t t-esc="state.data.noun"/> en piezas</b><span class="o_rw_cap">Separados por mueble</span></div><span>→</span>
-                <div><b><t t-esc="state.data.assembly"/> para armar</b><span class="o_rw_cap">Viajan a <t t-esc="state.data.assembly_warehouse or 'armado'"/></span></div><span>→</span>
-                <div><b><t t-esc="state.data.cut_only"/> solo corte</b><span class="o_rw_cap">El destino se elige al despachar</span></div>
+                <div><b>1 orden de corte</b><span class="o_rw_cap">Todo el requerimiento, en <t t-out="this.state.data.warehouse"/></span></div><span>→</span>
+                <div><b><t t-out="this.state.data.spaces"/> <t t-out="this.state.data.noun"/> en piezas</b><span class="o_rw_cap">Separados por mueble</span></div><span>→</span>
+                <div><b><t t-out="this.state.data.assembly"/> para armar</b><span class="o_rw_cap">Viajan a <t t-out="this.state.data.assembly_warehouse or 'armado'"/></span></div><span>→</span>
+                <div><b><t t-out="this.state.data.cut_only"/> solo corte</b><span class="o_rw_cap">El destino se elige al despachar</span></div>
             </div>
-            <div t-foreach="state.data.excess" t-as="text" t-key="text_index" class="o_rw_warn" t-esc="text"/>
-            <div t-if="!state.data.breakdown" class="o_rw_note">Sin despiece: las cantidades son las del plan corregidas en el bloque.</div>
-            <div t-if="state.data.assembly" class="o_rw_note">El material para armado (accesorios y herrajes) se pide aparte, desde la pestaña «Para armado», cuando decidas.</div>
+            <div t-foreach="this.state.data.excess" t-as="text" t-key="text_index" class="o_rw_warn" t-out="text"/>
+            <div t-if="!this.state.data.breakdown" class="o_rw_note">Sin despiece: las cantidades son las del plan corregidas en el bloque.</div>
+            <div t-if="this.state.data.assembly" class="o_rw_note">El material para armado (accesorios y herrajes) se pide aparte, desde la pestaña «Para armado», cuando decidas.</div>
             <t t-set-slot="footer">
-                <span class="o_rw_cap me-auto">Al pedir, el almacén <t t-esc="state.data.warehouse"/> recibe el aviso «Preparar material»</span>
-                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="disabled" t-on-click="confirm">Pedir material para corte</button>
-                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
+                <span class="o_rw_cap me-auto">Al pedir, el almacén <t t-out="this.state.data.warehouse"/> recibe el aviso «Preparar material»</span>
+                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="this.disabled" t-on-click="this.confirm">Pedir material para corte</button>
+                <button type="button" class="btn btn-secondary" t-on-click="this.props.close">Volver</button>
             </t>
         </Dialog>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.AssemblyDialog">
-        <Dialog title="'Pedir material para armado · ' + state.data.title" size="'lg'">
+        <Dialog title="'Pedir material para armado · ' + this.state.data.title" size="'lg'">
             <div class="o_rw_two">
                 <div><label class="o_rw_cap" for="o_rw_date">¿Para cuándo?</label>
-                    <input id="o_rw_date" type="date" class="form-control" t-model="state.date" t-ref="date"/>
+                    <input id="o_rw_date" type="date" class="form-control" t-model.proxy="this.state.date" t-ref="this.dateRef"/>
                     <div class="o_rw_cap">Puedes pedirlo antes, junto con el corte o después</div></div>
                 <div><div class="o_rw_cap">Material para armado</div>
-                    <div class="o_rw_huge"><t t-esc="state.data.products"/> productos para <t t-esc="state.data.spaces"/> <t t-esc="state.data.noun"/></div>
-                    <div class="o_rw_cap">Un solo pedido al almacén <t t-esc="state.data.warehouse"/> · <t t-esc="state.data.top"/></div></div>
+                    <div class="o_rw_huge"><t t-out="this.state.data.products"/> productos para <t t-out="this.state.data.spaces"/> <t t-out="this.state.data.noun"/></div>
+                    <div class="o_rw_cap">Un solo pedido al almacén <t t-out="this.state.data.warehouse"/> · <t t-out="this.state.data.top"/></div></div>
             </div>
             <b>¿Quién arma?</b>
-            <div t-foreach="state.data.groups" t-as="group" t-key="group_index" class="o_rw_contract">
-                <span class="o_rw_letter" t-esc="letter(group_index)"/>
-                <span><t t-if="group.partner_id" t-esc="group.name"/>
-                    <select t-else="" class="form-select" aria-label="Elegir contrata" t-model="group.chosen">
+            <div t-foreach="this.state.data.groups" t-as="group" t-key="group_index" class="o_rw_contract">
+                <span class="o_rw_letter" t-out="this.letter(group_index)"/>
+                <span><t t-if="group.partner_id" t-out="group.name"/>
+                    <select t-else="" class="form-select" aria-label="Elegir contrata" t-model.proxy="group.chosen">
                         <option value="">Elegir contrata</option>
-                        <option t-foreach="state.data.partners" t-as="partner" t-key="partner.id" t-att-value="partner.id" t-esc="partner.name"/>
-                    </select><small t-esc="group.spaces"/></span>
+                        <option t-foreach="this.state.data.partners" t-as="partner" t-key="partner.id" t-att-value="partner.id" t-out="partner.name"/>
+                    </select><small t-out="group.spaces"/></span>
                 <span t-if="group.partner_id" class="badge text-bg-light">del plan</span>
                 <span t-else="" class="o_rw_tag">falta en el plan</span>
             </div>
             <div class="o_rw_good">El almacén recibe un solo pedido y reparte los accesorios a cada contrata según sus muebles.</div>
             <t t-set-slot="footer">
-                <span class="o_rw_cap me-auto">Al pedir, el almacén <t t-esc="state.data.warehouse"/> recibe el aviso «Preparar accesorios»</span>
-                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="disabled" t-on-click="confirm">Pedir material para armado</button>
-                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
+                <span class="o_rw_cap me-auto">Al pedir, el almacén <t t-out="this.state.data.warehouse"/> recibe el aviso «Preparar accesorios»</span>
+                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="this.disabled" t-on-click="this.confirm">Pedir material para armado</button>
+                <button type="button" class="btn btn-secondary" t-on-click="this.props.close">Volver</button>
             </t>
         </Dialog>
     </t>
@@ -355,57 +355,57 @@
         <Dialog title="'Anular pedido para corte'" size="'md'">
             <p>Se anulan la orden de corte, el pedido al almacén y la solicitud de aprobación. Las órdenes de armado vuelven a borrador, salvo que ya se haya pedido su material.</p>
             <t t-set-slot="footer">
-                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="state.busy" t-on-click="confirm">Anular pedido</button>
-                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
+                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="this.state.busy" t-on-click="this.confirm">Anular pedido</button>
+                <button type="button" class="btn btn-secondary" t-on-click="this.props.close">Volver</button>
             </t>
         </Dialog>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.RequestPrepare">
-        <div class="o_rw o_rw_tablet" t-if="!state.id">
+        <div class="o_rw o_rw_tablet" t-if="!this.state.id">
             <header class="o_rw_head"><div><div class="o_rw_ctx">Inventario</div><h1 class="o_rw_title">Preparar material</h1></div></header>
             <div class="o_rw_panel">
-                <div t-if="!state.list.length" class="o_rw_note">No hay material por preparar.</div>
-                <button t-foreach="state.list" t-as="item" t-key="item.id" type="button" class="o_rw_node border mb-2" t-on-click="() => this.open(item.id)">
-                    <span class="o_rw_grow"><b t-esc="item.title"/><small t-esc="item.warehouse"/></span><span t-esc="item.day"/>
+                <div t-if="!this.state.list.length" class="o_rw_note">No hay material por preparar.</div>
+                <button t-foreach="this.state.list" t-as="item" t-key="item.id" type="button" class="o_rw_node border mb-2" t-on-click="() => this.open(item.id)">
+                    <span class="o_rw_grow"><b t-out="item.title"/><small t-out="item.warehouse"/></span><span t-out="item.day"/>
                 </button>
             </div>
         </div>
-        <div class="o_rw o_rw_tablet o_rw_prepare" t-elif="state.data">
+        <div class="o_rw o_rw_tablet o_rw_prepare" t-elif="this.state.data">
             <header class="o_rw_head">
                 <div>
-                    <div class="o_rw_ctx" t-esc="state.data.context"/>
-                    <h1 class="o_rw_title" t-esc="state.data.title"/>
+                    <div class="o_rw_ctx" t-out="this.state.data.context"/>
+                    <h1 class="o_rw_title" t-out="this.state.data.title"/>
                     <div class="o_rw_meta">
-                        <span t-foreach="state.data.meta" t-as="item" t-key="item_index"><t t-esc="item[1]"/> <b t-esc="item[0]"/></span>
-                        <button type="button" class="o_rw_link" t-on-click="openNative">Ver en Odoo</button>
+                        <span t-foreach="this.state.data.meta" t-as="item" t-key="item_index"><t t-out="item[1]"/> <b t-out="item[0]"/></span>
+                        <button type="button" class="o_rw_link" t-on-click="this.openNative">Ver en Odoo</button>
                     </div>
                 </div>
                 <div class="o_rw_go">
-                    <button t-if="state.data.can_edit" type="button" class="o_rw_main o_rw_deliver" t-att-disabled="state.busy or done !== state.data.rows.length" t-on-click="deliver">Entregar a corte</button>
-                    <div class="o_rw_why" t-esc="why"/>
+                    <button t-if="this.state.data.can_edit" type="button" class="o_rw_main o_rw_deliver" t-att-disabled="this.state.busy or this.done !== this.state.data.rows.length" t-on-click="this.deliver">Entregar a corte</button>
+                    <div class="o_rw_why" t-out="this.why"/>
                 </div>
             </header>
-            <RwSteps step="state.data.step"/>
+            <RwSteps step="this.state.data.step"/>
             <div class="o_rw_panel flex-grow-1">
                 <div class="o_rw_pbar">
-                    <b><t t-esc="done"/> de <t t-esc="state.data.rows.length"/> listos</b>
-                    <span class="o_rw_prog"><i t-attf-style="width: {{100 * done / state.data.rows.length}}%"/></span>
-                    <button type="button" class="o_rw_link" t-on-click="print">Imprimir lista</button>
+                    <b><t t-out="this.done"/> de <t t-out="this.state.data.rows.length"/> listos</b>
+                    <span class="o_rw_prog"><i t-attf-style="width: {{100 * this.done / this.state.data.rows.length}}%"/></span>
+                    <button type="button" class="o_rw_link" t-on-click="this.print">Imprimir lista</button>
                 </div>
-                <section t-foreach="families" t-as="family" t-key="family.id" class="o_rw_fam">
-                    <div class="o_rw_famhead"><t t-esc="family.name"/><b t-esc="family.rows.length"/></div>
+                <section t-foreach="this.families" t-as="family" t-key="family.id" class="o_rw_fam">
+                    <div class="o_rw_famhead"><t t-out="family.name"/><b t-out="family.rows.length"/></div>
                     <div t-foreach="family.rows" t-as="row" t-key="row.id"
-                         t-att-class="{'o_rw_pick': true, 'o_rw_done': row.done and !isShort(row), 'o_rw_short': row.done and isShort(row)}">
+                         t-att-class="{'o_rw_pick': true, 'o_rw_done': row.done and !this.isShort(row), 'o_rw_short': row.done and this.isShort(row)}">
                         <button type="button" class="o_rw_check" role="checkbox" t-att-aria-checked="row.done ? 'true' : 'false'" t-att-aria-label="row.name"
-                                t-att-disabled="!state.data.can_edit" t-on-click="() => this.toggle(row)"><span t-esc="row.done ? '✓' : ''"/></button>
+                                t-att-disabled="!this.state.data.can_edit" t-on-click="() => this.toggle(row)"><span t-out="row.done ? '✓' : ''"/></button>
                         <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/>
-                        <span><t t-esc="row.name"/><small t-esc="row.detail"/></span>
-                        <span class="o_rw_loc" t-esc="row.location"/>
-                        <span t-if="state.short[row.id] and state.data.can_edit"><RwStepper value="row.qty" decimals="row.decimals" max="row.demand" label="row.name" onChange="(value) => this.setShort(row, value)"/></span>
-                        <span t-elif="row.done and isShort(row)" class="o_rw_big">Entrega <t t-esc="qty(row, row.qty)"/> de <t t-esc="qty(row, row.demand)"/></span>
-                        <span t-else="" class="o_rw_big"><t t-esc="qty(row, row.demand)"/><small t-esc="row.unit"/></span>
-                        <button type="button" class="o_rw_short_btn" t-att-disabled="!state.data.can_edit" t-on-click="() => this.toggleShort(row)">Falta</button>
+                        <span><t t-out="row.name"/><small t-out="row.detail"/></span>
+                        <span class="o_rw_loc" t-out="row.location"/>
+                        <span t-if="this.state.short[row.id] and this.state.data.can_edit"><RwStepper value="row.qty" decimals="row.decimals" max="row.demand" label="row.name" onChange="(value) => this.setShort(row, value)"/></span>
+                        <span t-elif="row.done and this.isShort(row)" class="o_rw_big">Entrega <t t-out="this.qty(row, row.qty)"/> de <t t-out="this.qty(row, row.demand)"/></span>
+                        <span t-else="" class="o_rw_big"><t t-out="this.qty(row, row.demand)"/><small t-out="row.unit"/></span>
+                        <button type="button" class="o_rw_short_btn" t-att-disabled="!this.state.data.can_edit" t-on-click="() => this.toggleShort(row)">Falta</button>
                     </div>
                 </section>
             </div>
@@ -414,11 +414,11 @@
 
     <t t-name="al_construction_planner_mrp_furniture.ScreenList">
         <div class="o_rw o_rw_tablet">
-            <header class="o_rw_head"><div><div class="o_rw_ctx">Requerimientos de fabricación</div><h1 class="o_rw_title" t-esc="heading"/></div></header>
+            <header class="o_rw_head"><div><div class="o_rw_ctx">Requerimientos de fabricación</div><h1 class="o_rw_title" t-out="this.heading"/></div></header>
             <div class="o_rw_panel">
-                <div t-if="!state.list.length" class="o_rw_note">Nada en este paso.</div>
-                <button t-foreach="state.list" t-as="item" t-key="item_index" type="button" class="o_rw_node border mb-2" t-on-click="() => this.open(item)">
-                    <span class="o_rw_grow"><b t-esc="item.title"/><small t-esc="item.detail"/></span><span t-esc="item.day"/>
+                <div t-if="!this.state.list.length" class="o_rw_note">Nada en este paso.</div>
+                <button t-foreach="this.state.list" t-as="item" t-key="item_index" type="button" class="o_rw_node border mb-2" t-on-click="() => this.open(item)">
+                    <span class="o_rw_grow"><b t-out="item.title"/><small t-out="item.detail"/></span><span t-out="item.day"/>
                 </button>
             </div>
         </div>
@@ -426,103 +426,103 @@
     <t t-name="al_construction_planner_mrp_furniture.ScreenHead">
         <header class="o_rw_head">
             <div>
-                <div class="o_rw_ctx" t-esc="state.data.context"/>
-                <h1 class="o_rw_title" t-esc="state.data.title"/>
+                <div class="o_rw_ctx" t-out="this.state.data.context"/>
+                <h1 class="o_rw_title" t-out="this.state.data.title"/>
                 <div class="o_rw_meta">
-                    <span t-foreach="state.data.meta" t-as="item" t-key="item_index"><t t-esc="item[1]"/> <b t-esc="item[0]"/></span>
+                    <span t-foreach="this.state.data.meta" t-as="item" t-key="item_index"><t t-out="item[1]"/> <b t-out="item[0]"/></span>
                     <t t-out="metaExtra"/>
-                    <button type="button" class="o_rw_link" t-on-click="openNative">Ver en Odoo</button>
+                    <button type="button" class="o_rw_link" t-on-click="this.openNative">Ver en Odoo</button>
                 </div>
             </div>
             <div class="o_rw_go"><t t-out="0"/></div>
         </header>
-        <RwSteps step="state.data.step"/>
+        <RwSteps step="this.state.data.step"/>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.RequestCut">
-        <t t-if="!state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
-        <div t-elif="state.data" class="o_rw o_rw_tablet o_rw_cut">
+        <t t-if="!this.state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
+        <div t-elif="this.state.data" class="o_rw o_rw_tablet o_rw_cut">
             <t t-call="al_construction_planner_mrp_furniture.ScreenHead">
-                <button t-if="state.data.can_edit and !state.data.started" type="button" class="o_rw_main o_rw_start" t-att-disabled="state.busy" t-on-click="start">Iniciar corte</button>
-                <button t-elif="state.data.can_edit" type="button" class="o_rw_main o_rw_finish" t-att-disabled="state.busy" t-on-click="finish">Terminar corte</button>
-                <div class="o_rw_why" t-esc="state.data.state === 'done' ? 'Corte terminado' : state.data.why"/>
+                <button t-if="this.state.data.can_edit and !this.state.data.started" type="button" class="o_rw_main o_rw_start" t-att-disabled="this.state.busy" t-on-click="this.start">Iniciar corte</button>
+                <button t-elif="this.state.data.can_edit" type="button" class="o_rw_main o_rw_finish" t-att-disabled="this.state.busy" t-on-click="this.finish">Terminar corte</button>
+                <div class="o_rw_why" t-out="this.state.data.state === 'done' ? 'Corte terminado' : this.state.data.why"/>
             </t>
             <div class="o_rw_body o_rw_half">
                 <main class="o_rw_panel">
-                    <div class="o_rw_ptitle"><div><h4>Qué se corta</h4><div class="o_rw_cap" t-esc="state.data.complement ? 'Pedido complementario' : 'Un solo paquete para todo el requerimiento'"/></div></div>
+                    <div class="o_rw_ptitle"><div><h4>Qué se corta</h4><div class="o_rw_cap" t-out="this.state.data.complement ? 'Pedido complementario' : 'Un solo paquete para todo el requerimiento'"/></div></div>
                     <div class="o_rw_timer">
-                        <div><span class="o_rw_cap">Centro de trabajo</span><b class="d-block" t-esc="state.data.workcenter or 'Sin estación configurada'"/></div>
-                        <span class="o_rw_clock" t-esc="time"/>
-                        <button t-if="state.data.can_edit and state.data.started and state.data.has_workorder" type="button" class="o_rw_second o_rw_pause" t-on-click="() => state.data.running ? this.pause() : this.start()" t-esc="state.data.running ? 'Pausar' : 'Seguir'"/>
+                        <div><span class="o_rw_cap">Centro de trabajo</span><b class="d-block" t-out="this.state.data.workcenter or 'Sin estación configurada'"/></div>
+                        <span class="o_rw_clock" t-out="this.time"/>
+                        <button t-if="this.state.data.can_edit and this.state.data.started and this.state.data.has_workorder" type="button" class="o_rw_second o_rw_pause" t-on-click="() => this.state.data.running ? this.pause() : this.start()" t-out="this.state.data.running ? 'Pausar' : 'Seguir'"/>
                     </div>
-                    <div class="o_rw_figs"><div t-foreach="state.data.figures" t-as="fig" t-key="fig_index"><span t-esc="fig[0]"/><b t-esc="fig[1]"/></div></div>
+                    <div class="o_rw_figs"><div t-foreach="this.state.data.figures" t-as="fig" t-key="fig_index"><span t-out="fig[0]"/><b t-out="fig[1]"/></div></div>
                     <section class="o_rw_fam"><div class="o_rw_famhead">Muebles en este corte</div>
-                        <div t-foreach="state.data.groups" t-as="group" t-key="group_index" class="o_rw_tags"><b t-esc="group.name"/><span t-foreach="group.units" t-as="name" t-key="name_index" t-esc="name"/></div>
+                        <div t-foreach="this.state.data.groups" t-as="group" t-key="group_index" class="o_rw_tags"><b t-out="group.name"/><span t-foreach="group.units" t-as="name" t-key="name_index" t-out="name"/></div>
                     </section>
                 </main>
                 <aside class="o_rw_panel border-start">
                     <div class="o_rw_ptitle"><h4>Estado</h4></div>
                     <div class="o_rw_line">
-                        <div t-foreach="state.data.events" t-as="item" t-key="item.id" class="o_rw_done"><b t-esc="item.name"/><span t-esc="item.detail"/></div>
-                        <div t-if="state.data.started and state.data.state !== 'done'" class="o_rw_now"><b t-esc="state.data.running or !state.data.has_workorder ? 'Cortando' : 'En pausa'"/><span t-esc="state.data.pauses.join(' · ')"/></div>
-                        <div t-if="state.data.state !== 'done'"><b>Piezas en Piezas cortadas</b><span>al terminar el corte</span></div>
+                        <div t-foreach="this.state.data.events" t-as="item" t-key="item.id" class="o_rw_done"><b t-out="item.name"/><span t-out="item.detail"/></div>
+                        <div t-if="this.state.data.started and this.state.data.state !== 'done'" class="o_rw_now"><b t-out="this.state.data.running or !this.state.data.has_workorder ? 'Cortando' : 'En pausa'"/><span t-out="this.state.data.pauses.join(' · ')"/></div>
+                        <div t-if="this.state.data.state !== 'done'"><b>Piezas en Piezas cortadas</b><span>al terminar el corte</span></div>
                     </div>
                 </aside>
             </div>
         </div>
     </t>
     <t t-name="al_construction_planner_mrp_furniture.FinishCutDialog">
-        <Dialog title="'Terminar corte · ' + props.data.title" size="'lg'">
+        <Dialog title="'Terminar corte · ' + this.props.data.title" size="'lg'">
             <b>¿Sobró algo que sirva?</b>
-            <div t-foreach="state.remnants" t-as="row" t-key="row_index" class="o_rw_remnant">
-                <span class="o_rw_sw" t-attf-style="background: {{color(row)}}"/>
-                <select class="form-select" aria-label="Tablero" t-model="row.product_id"><option t-foreach="props.data.boards" t-as="board" t-key="board.id" t-att-value="board.id" t-esc="board.name"/></select>
-                <input type="number" min="1" class="form-control" aria-label="Largo (mm)" placeholder="Largo" t-model.number="row.length_mm"/>×
-                <input type="number" min="1" class="form-control" aria-label="Ancho (mm)" placeholder="Ancho" t-model.number="row.width_mm"/><span class="o_rw_cap">mm</span>
+            <div t-foreach="this.state.remnants" t-as="row" t-key="row_index" class="o_rw_remnant">
+                <span class="o_rw_sw" t-attf-style="background: {{this.color(row)}}"/>
+                <select class="form-select" aria-label="Tablero" t-model.proxy="row.product_id"><option t-foreach="this.props.data.boards" t-as="board" t-key="board.id" t-att-value="board.id" t-out="board.name"/></select>
+                <input type="number" min="1" class="form-control" aria-label="Largo (mm)" placeholder="Largo" t-model.proxy.number="row.length_mm"/>×
+                <input type="number" min="1" class="form-control" aria-label="Ancho (mm)" placeholder="Ancho" t-model.proxy.number="row.width_mm"/><span class="o_rw_cap">mm</span>
                 <RwStepper value="row.qty" decimals="0" label="'Cantidad de retazos'" onChange="(v) => row.qty = v"/>
-                <button type="button" class="o_rw_link" t-on-click="() => state.remnants.splice(row_index, 1)">Quitar</button>
+                <button type="button" class="o_rw_link" t-on-click="() => this.state.remnants.splice(row_index, 1)">Quitar</button>
             </div>
-            <button t-if="props.data.boards.length" type="button" class="o_rw_add o_rw_add_remnant" t-on-click="add">+ Agregar retazo</button>
+            <button t-if="this.props.data.boards.length" type="button" class="o_rw_add o_rw_add_remnant" t-on-click="this.add">+ Agregar retazo</button>
             <b>Qué pasa al terminar</b>
             <div class="o_rw_flow">
-                <div><b><t t-esc="props.data.finish.units"/> en piezas</b><span class="o_rw_cap">van a Piezas cortadas, separados por mueble</span></div><span>→</span>
-                <div><b><t t-esc="count"/> <t t-esc="count === 1 ? 'retazo' : 'retazos'"/></b><span class="o_rw_cap">vuelven a Retazos</span></div><span>→</span>
-                <div><b>Consumo</b><span class="o_rw_cap" t-esc="props.data.finish.consumption"/></div>
+                <div><b><t t-out="this.props.data.finish.units"/> en piezas</b><span class="o_rw_cap">van a Piezas cortadas, separados por mueble</span></div><span>→</span>
+                <div><b><t t-out="this.count"/> <t t-out="this.count === 1 ? 'retazo' : 'retazos'"/></b><span class="o_rw_cap">vuelven a Retazos</span></div><span>→</span>
+                <div><b>Consumo</b><span class="o_rw_cap" t-out="this.props.data.finish.consumption"/></div>
             </div>
-            <div class="o_rw_note"><b>Costo del corte:</b> <t t-esc="props.data.finish.rule"/> <t t-esc="props.data.finish.costing"/> <t t-esc="expectedText"/></div>
+            <div class="o_rw_note"><b>Costo del corte:</b> <t t-out="this.props.data.finish.rule"/> <t t-out="this.props.data.finish.costing"/> <t t-out="this.expectedText"/></div>
             <div class="o_rw_good">El almacén de productos intermedios recibe el aviso «Recibir piezas».</div>
             <t t-set-slot="footer">
-                <span class="o_rw_cap me-auto">Término: hoy <t t-esc="now"/></span>
-                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="state.busy or invalid" t-on-click="confirm">Terminar corte</button>
-                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
+                <span class="o_rw_cap me-auto">Término: hoy <t t-out="this.now"/></span>
+                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="this.state.busy or this.invalid" t-on-click="this.confirm">Terminar corte</button>
+                <button type="button" class="btn btn-secondary" t-on-click="this.props.close">Volver</button>
             </t>
         </Dialog>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.RequestPieces">
-        <t t-if="!state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
-        <div t-elif="state.data" class="o_rw o_rw_tablet o_rw_pieces">
+        <t t-if="!this.state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
+        <div t-elif="this.state.data" class="o_rw o_rw_tablet o_rw_pieces">
             <t t-call="al_construction_planner_mrp_furniture.ScreenHead">
-                <button t-if="state.data.can_edit" type="button" class="o_rw_main o_rw_dispatch" t-att-disabled="!canDispatch" t-on-click="dispatch">Despachar piezas</button>
-                <div class="o_rw_why" t-esc="state.data.why"/>
+                <button t-if="this.state.data.can_edit" type="button" class="o_rw_main o_rw_dispatch" t-att-disabled="!this.canDispatch" t-on-click="this.dispatch">Despachar piezas</button>
+                <div class="o_rw_why" t-out="this.state.data.why"/>
             </t>
             <div class="o_rw_panel flex-grow-1">
-                <section t-foreach="groups" t-as="group" t-key="group.name" class="o_rw_fam">
-                    <div class="o_rw_famhead"><t t-esc="group.name"/><b><t t-esc="group.units.filter((u) => this.received(u)).length"/> de <t t-esc="group.units.length"/></b></div>
+                <section t-foreach="this.groups" t-as="group" t-key="group.name" class="o_rw_fam">
+                    <div class="o_rw_famhead"><t t-out="group.name"/><b><t t-out="group.units.filter((u) => this.received(u)).length"/> de <t t-out="group.units.length"/></b></div>
                     <div class="o_rw_grid3">
-                        <div t-foreach="group.units" t-as="unit" t-key="unit.id" t-att-class="{'o_rw_tile': true, 'o_rw_ok': received(unit)}">
-                            <span class="o_rw_icon"><i t-attf-class="fa {{nodeIcon(unit.kind)}}"/></span>
-                            <span class="o_rw_grow"><b t-esc="unit.name"/><small><t t-esc="unit.typology"/> · <t t-esc="unit.assembly ? 'para armar' : 'solo corte · ' + state.data.assembly_warehouse + ' u obra'"/></small></span>
-                            <t t-if="edit.id === unit.id">
-                                <RwStepper value="edit.count" decimals="0" label="'Bultos'" onChange="(v) => edit.count = v"/>
+                        <div t-foreach="group.units" t-as="unit" t-key="unit.id" t-att-class="{'o_rw_tile': true, 'o_rw_ok': this.received(unit)}">
+                            <span class="o_rw_icon"><i t-attf-class="oi {{this.nodeIcon(unit.kind)}}"/></span>
+                            <span class="o_rw_grow"><b t-out="unit.name"/><small><t t-out="unit.typology"/> · <t t-out="unit.assembly ? 'para armar' : 'solo corte · ' + this.state.data.assembly_warehouse + ' u obra'"/></small></span>
+                            <t t-if="this.edit.id === unit.id">
+                                <RwStepper value="this.edit.count" decimals="0" label="'Bultos'" onChange="(v) => this.edit.count = v"/>
                                 <button type="button" class="btn btn-primary o_rw_ok_btn" t-on-click="() => this.receive(unit)">Listo</button>
                             </t>
-                            <t t-elif="received(unit)">
-                                <span class="o_rw_bul"><t t-esc="packages(unit.packages)"/><small t-if="unit.state !== 'received'" t-esc="unit.state_label"/></span>
-                                <button t-if="unit.state === 'received' and state.data.can_edit" type="button" class="o_rw_short_btn px-2" t-on-click="() => this.print(unit)">Imprimir <t t-esc="unit.packages"/> <t t-esc="unit.packages === 1 ? 'etiqueta' : 'etiquetas'"/></button>
+                            <t t-elif="this.received(unit)">
+                                <span class="o_rw_bul"><t t-out="this.packages(unit.packages)"/><small t-if="unit.state !== 'received'" t-out="unit.state_label"/></span>
+                                <button t-if="unit.state === 'received' and this.state.data.can_edit" type="button" class="o_rw_short_btn px-2" t-on-click="() => this.print(unit)">Imprimir <t t-out="unit.packages"/> <t t-out="unit.packages === 1 ? 'etiqueta' : 'etiquetas'"/></button>
                             </t>
-                            <button t-elif="unit.state === 'cut' and state.data.can_edit" type="button" class="btn btn-primary o_rw_receive" t-on-click="() => this.startReceive(unit)">Recibir</button>
-                            <span t-else="" class="o_rw_cap" t-esc="unit.state_label"/>
+                            <button t-elif="unit.state === 'cut' and this.state.data.can_edit" type="button" class="btn btn-primary o_rw_receive" t-on-click="() => this.startReceive(unit)">Recibir</button>
+                            <span t-else="" class="o_rw_cap" t-out="unit.state_label"/>
                         </div>
                     </div>
                 </section>
@@ -530,80 +530,80 @@
         </div>
     </t>
     <t t-name="al_construction_planner_mrp_furniture.DispatchDialog">
-        <Dialog title="'Despachar piezas · ' + props.data.title" size="'lg'">
+        <Dialog title="'Despachar piezas · ' + this.props.data.title" size="'lg'">
             <div class="o_rw_figs">
-                <div><span>Muebles</span><b t-esc="chosen.length"/></div><div><span>Bultos</span><b t-esc="packages(chosen)"/></div>
-                <div><span>A <t t-esc="props.data.assembly_warehouse"/></span><b t-esc="count('assembly')"/></div><div><span>A obra</span><b t-esc="count('site')"/></div>
+                <div><span>Muebles</span><b t-out="this.chosen.length"/></div><div><span>Bultos</span><b t-out="this.packages(this.chosen)"/></div>
+                <div><span>A <t t-out="this.props.data.assembly_warehouse"/></span><b t-out="this.count('assembly')"/></div><div><span>A obra</span><b t-out="this.count('site')"/></div>
             </div>
-            <t t-if="state.assembly.length">
-                <b>Para armar · siempre a <t t-esc="props.data.assembly_warehouse"/></b>
+            <t t-if="this.state.assembly.length">
+                <b>Para armar · siempre a <t t-out="this.props.data.assembly_warehouse"/></b>
                 <div class="o_rw_contract">
-                    <button type="button" class="o_rw_check" role="checkbox" t-att-aria-checked="state.assemblyOn ? 'true' : 'false'" aria-label="Para armar" t-on-click="() => state.assemblyOn = !state.assemblyOn"><span t-esc="state.assemblyOn ? '✓' : ''"/></button>
-                    <span><b><t t-esc="state.assembly.length"/> <t t-esc="state.assembly.length === 1 ? 'mueble' : 'muebles'"/> · <t t-esc="packages(state.assembly)"/> <t t-esc="packages(state.assembly) === 1 ? 'bulto' : 'bultos'"/></b><small t-esc="state.assembly.map((u) => u.name + ' ' + u.group).join(' · ')"/></span>
-                    <span class="badge text-bg-light" t-esc="props.data.assembly_warehouse"/>
+                    <button type="button" class="o_rw_check" role="checkbox" t-att-aria-checked="this.state.assemblyOn ? 'true' : 'false'" aria-label="Para armar" t-on-click="() => this.state.assemblyOn = !this.state.assemblyOn"><span t-out="this.state.assemblyOn ? '✓' : ''"/></button>
+                    <span><b><t t-out="this.state.assembly.length"/> <t t-out="this.state.assembly.length === 1 ? 'mueble' : 'muebles'"/> · <t t-out="this.packages(this.state.assembly)"/> <t t-out="this.packages(this.state.assembly) === 1 ? 'bulto' : 'bultos'"/></b><small t-out="this.state.assembly.map((u) => u.name + ' ' + u.group).join(' · ')"/></span>
+                    <span class="badge text-bg-light" t-out="this.props.data.assembly_warehouse"/>
                 </div>
             </t>
-            <b t-if="state.solo.length">Solo corte · elige el destino</b>
-            <div t-foreach="state.solo" t-as="unit" t-key="unit.id" class="o_rw_contract o_rw_solo">
-                <button type="button" class="o_rw_check" role="checkbox" t-att-aria-checked="unit.on ? 'true' : 'false'" t-att-aria-label="unit.name" t-on-click="() => unit.on = !unit.on"><span t-esc="unit.on ? '✓' : ''"/></button>
-                <span><b><t t-esc="unit.name"/> · <t t-esc="unit.group"/></b><small><t t-esc="unit.typology"/> · <t t-esc="unit.packages"/> <t t-esc="unit.packages === 1 ? 'bulto' : 'bultos'"/></small></span>
-                <span class="o_rw_seg"><button type="button" t-att-class="{'o_rw_on': unit.destination === 'assembly'}" t-on-click="() => unit.destination = 'assembly'" t-esc="props.data.assembly_warehouse"/><button type="button" t-att-class="{'o_rw_on': unit.destination === 'site'}" t-on-click="() => unit.destination = 'site'">Obra</button></span>
+            <b t-if="this.state.solo.length">Solo corte · elige el destino</b>
+            <div t-foreach="this.state.solo" t-as="unit" t-key="unit.id" class="o_rw_contract o_rw_solo">
+                <button type="button" class="o_rw_check" role="checkbox" t-att-aria-checked="unit.on ? 'true' : 'false'" t-att-aria-label="unit.name" t-on-click="() => unit.on = !unit.on"><span t-out="unit.on ? '✓' : ''"/></button>
+                <span><b><t t-out="unit.name"/> · <t t-out="unit.group"/></b><small><t t-out="unit.typology"/> · <t t-out="unit.packages"/> <t t-out="unit.packages === 1 ? 'bulto' : 'bultos'"/></small></span>
+                <span class="o_rw_seg"><button type="button" t-att-class="{'o_rw_on': unit.destination === 'assembly'}" t-on-click="() => unit.destination = 'assembly'" t-out="this.props.data.assembly_warehouse"/><button type="button" t-att-class="{'o_rw_on': unit.destination === 'site'}" t-on-click="() => unit.destination = 'site'">Obra</button></span>
             </div>
             <b>Transporte</b>
             <div class="o_rw_three">
-                <input class="form-control" placeholder="Vehículo" aria-label="Vehículo" t-model="state.vehicle"/>
-                <input class="form-control" placeholder="Conductor" aria-label="Conductor" t-model="state.driver"/>
-                <input class="form-control" placeholder="Ruta" aria-label="Ruta" t-model="state.route"/>
+                <input class="form-control" placeholder="Vehículo" aria-label="Vehículo" t-model.proxy="this.state.vehicle"/>
+                <input class="form-control" placeholder="Conductor" aria-label="Conductor" t-model.proxy="this.state.driver"/>
+                <input class="form-control" placeholder="Ruta" aria-label="Ruta" t-model.proxy="this.state.route"/>
             </div>
-            <div t-attf-class="mt-3 {{chosen.length ? 'o_rw_good' : 'o_rw_warn'}}" t-esc="guides"/>
+            <div t-attf-class="mt-3 {{this.chosen.length ? 'o_rw_good' : 'o_rw_warn'}}" t-out="this.guides"/>
             <t t-set-slot="footer">
                 <span class="o_rw_cap me-auto">Puedes despachar por partes: desmarca lo que no va</span>
-                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="state.busy or !chosen.length" t-on-click="confirm">Generar guías y despachar</button>
-                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
+                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="this.state.busy or !this.chosen.length" t-on-click="this.confirm">Generar guías y despachar</button>
+                <button type="button" class="btn btn-secondary" t-on-click="this.props.close">Volver</button>
             </t>
         </Dialog>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.RequestArrival">
-        <t t-if="!state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
-        <div t-elif="state.data" class="o_rw o_rw_tablet o_rw_arrival">
-            <t t-call="al_construction_planner_mrp_furniture.ScreenHead">
-                <t t-set="metaExtra"><span><b t-esc="expected"/> bultos esperados</span><span>Contados <b t-esc="totalCounted"/></span></t>
-                <button t-if="state.data.can_edit" type="button" class="o_rw_main o_rw_arrive" t-att-disabled="state.busy or !units.length" t-on-click="confirm">Confirmar recepción</button>
-                <div class="o_rw_why" t-esc="why"/>
+        <t t-if="!this.state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
+        <div t-elif="this.state.data" class="o_rw o_rw_tablet o_rw_arrival">
+            <t t-set="metaExtra"><span><b t-out="this.expected"/> bultos esperados</span><span>Contados <b t-out="this.totalCounted"/></span></t>
+            <t t-call="al_construction_planner_mrp_furniture.ScreenHead" metaExtra="metaExtra">
+                <button t-if="this.state.data.can_edit" type="button" class="o_rw_main o_rw_arrive" t-att-disabled="this.state.busy or !this.units.length" t-on-click="this.confirm">Confirmar recepción</button>
+                <div class="o_rw_why" t-out="this.why"/>
             </t>
             <div class="o_rw_panel flex-grow-1">
                 <div class="d-flex gap-2 mb-3 align-items-center">
-                    <button t-foreach="state.data.guides" t-as="guide" t-key="guide.id" type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': guide.id === arrival.guide}" t-on-click="() => arrival.guide = guide.id">Guía <t t-esc="guide.name"/></button>
-                    <button type="button" class="o_rw_second ms-auto" t-on-click="scan">Escanear bulto</button>
+                    <button t-foreach="this.state.data.guides" t-as="guide" t-key="guide.id" type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': guide.id === this.arrival.guide}" t-on-click="() => this.arrival.guide = guide.id">Guía <t t-out="guide.name"/></button>
+                    <button type="button" class="o_rw_second ms-auto" t-on-click="this.scan">Escanear bulto</button>
                 </div>
-                <div t-if="!units.length" class="o_rw_note">Nada por recibir en esta guía.</div>
-                <section t-foreach="groups" t-as="group" t-key="group.name" class="o_rw_fam">
-                    <div class="o_rw_famhead" t-esc="group.name"/>
-                    <div t-foreach="group.units" t-as="unit" t-key="unit.id" t-att-class="{'o_rw_arr': true, 'o_rw_done': arrival.lines[unit.id].state === 'ok'}" t-att-data-unit="unit.name">
-                        <t t-set="line" t-value="arrival.lines[unit.id]"/>
-                        <span class="o_rw_icon"><i t-attf-class="fa {{nodeIcon(unit.kind)}}"/></span>
-                        <span class="o_rw_grow"><t t-esc="unit.name"/><small><t t-esc="unit.typology"/> · <t t-esc="unit.assembly ? 'a armado' : 'solo corte'"/></small></span>
+                <div t-if="!this.units.length" class="o_rw_note">Nada por recibir en esta guía.</div>
+                <section t-foreach="this.groups" t-as="group" t-key="group.name" class="o_rw_fam">
+                    <div class="o_rw_famhead" t-out="group.name"/>
+                    <div t-foreach="group.units" t-as="unit" t-key="unit.id" t-att-class="{'o_rw_arr': true, 'o_rw_done': this.arrival.lines[unit.id].state === 'ok'}" t-att-data-unit="unit.name">
+                        <t t-set="line" t-value="this.arrival.lines[unit.id]"/>
+                        <span class="o_rw_icon"><i t-attf-class="oi {{this.nodeIcon(unit.kind)}}"/></span>
+                        <span class="o_rw_grow"><t t-out="unit.name"/><small><t t-out="unit.typology"/> · <t t-out="unit.assembly ? 'a armado' : 'solo corte'"/></small></span>
                         <span class="o_rw_seg">
                             <button type="button" t-att-class="{'o_rw_s_ok': line.state === 'ok'}" t-on-click="() => this.setState(unit, 'ok')">Completo</button>
                             <button type="button" t-att-class="{'o_rw_s_warn': line.state === 'missing'}" t-on-click="() => this.setState(unit, 'missing')">Falta</button>
                             <button type="button" t-att-class="{'o_rw_s_bad': line.state === 'damaged'}" t-on-click="() => this.setState(unit, 'damaged')">Dañado</button>
                         </span>
-                        <span class="o_rw_big"><t t-esc="counted(unit)"/> de <t t-esc="unit.packages"/><small>bultos</small></span>
+                        <span class="o_rw_big"><t t-out="this.counted(unit)"/> de <t t-out="unit.packages"/><small>bultos</small></span>
                         <div t-if="line.state !== 'ok'" class="o_rw_extra">
                             <RwStepper t-if="line.state === 'missing'" value="line.counted" decimals="0" max="unit.packages" label="'Bultos que llegaron'" onChange="(v) => line.counted = v"/>
-                            <input class="form-control" placeholder="Nota" aria-label="Nota" t-model="line.note"/>
+                            <input class="form-control" placeholder="Nota" aria-label="Nota" t-model.proxy="line.note"/>
                             <input t-if="line.state === 'damaged'" type="file" accept="image/*" capture="environment" class="form-control" aria-label="Foto" t-on-change="(ev) => this.photo(unit, ev)"/>
                         </div>
                     </div>
                 </section>
-                <section t-if="incidents.length" class="o_rw_fam">
-                    <div class="o_rw_famhead">Con incidencia<b t-esc="incidents.length"/></div>
-                    <div t-foreach="incidents" t-as="unit" t-key="unit.id" class="o_rw_arr">
-                        <span class="o_rw_icon"><i t-attf-class="fa {{nodeIcon(unit.kind)}}"/></span>
-                        <span class="o_rw_grow"><t t-esc="unit.name"/> · <t t-esc="unit.group"/><small t-esc="unit.note"/></span>
-                        <span class="o_rw_badge o_rw_t_error" t-esc="unit.state_label"/>
-                        <button t-if="state.data.can_edit" type="button" class="o_rw_short_btn px-2" t-on-click="() => this.resolve(unit)">Ya está completo</button>
+                <section t-if="this.incidents.length" class="o_rw_fam">
+                    <div class="o_rw_famhead">Con incidencia<b t-out="this.incidents.length"/></div>
+                    <div t-foreach="this.incidents" t-as="unit" t-key="unit.id" class="o_rw_arr">
+                        <span class="o_rw_icon"><i t-attf-class="oi {{this.nodeIcon(unit.kind)}}"/></span>
+                        <span class="o_rw_grow"><t t-out="unit.name"/> · <t t-out="unit.group"/><small t-out="unit.note"/></span>
+                        <span class="o_rw_badge o_rw_t_error" t-out="unit.state_label"/>
+                        <button t-if="this.state.data.can_edit" type="button" class="o_rw_short_btn px-2" t-on-click="() => this.resolve(unit)">Ya está completo</button>
                     </div>
                 </section>
             </div>
@@ -611,170 +611,170 @@
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.RequestAssembly">
-        <t t-if="!state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
-        <div t-elif="state.data" class="o_rw o_rw_tablet o_rw_assembly">
-            <t t-call="al_construction_planner_mrp_furniture.ScreenHead"><div class="o_rw_why" t-esc="state.data.why"/></t>
+        <t t-if="!this.state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
+        <div t-elif="this.state.data" class="o_rw o_rw_tablet o_rw_assembly">
+            <t t-call="al_construction_planner_mrp_furniture.ScreenHead"><div class="o_rw_why" t-out="this.state.data.why"/></t>
             <div class="o_rw_panel flex-grow-1">
-                <div t-if="workcenters.length" class="d-flex gap-2 mb-2 align-items-center"><span class="o_rw_cap">Centro de trabajo:</span>
-                    <button t-foreach="workcenters" t-as="center" t-key="center" type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': filter.workcenter === center}" t-on-click="() => filter.workcenter = filter.workcenter === center ? '' : center" t-esc="center"/></div>
+                <div t-if="this.workcenters.length" class="d-flex gap-2 mb-2 align-items-center"><span class="o_rw_cap">Centro de trabajo:</span>
+                    <button t-foreach="this.workcenters" t-as="center" t-key="center" type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': this.filter.workcenter === center}" t-on-click="() => this.filter.workcenter = this.filter.workcenter === center ? '' : center" t-out="center"/></div>
                 <div class="d-flex gap-2 mb-3 align-items-center">
-                    <button t-foreach="contracts" t-as="contract" t-key="contract.id" type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': filter.contract === contract.id}" t-on-click="() => filter.contract = contract.id"><t t-esc="contract.name"/> · <t t-esc="contract.done"/> / <t t-esc="contract.total"/></button>
-                    <button t-if="filter.contract" type="button" class="o_rw_link ms-auto" t-on-click="print">Imprimir hoja de la contrata</button>
+                    <button t-foreach="this.contracts" t-as="contract" t-key="contract.id" type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': this.filter.contract === contract.id}" t-on-click="() => this.filter.contract = contract.id"><t t-out="contract.name"/> · <t t-out="contract.done"/> / <t t-out="contract.total"/></button>
+                    <button t-if="this.filter.contract" type="button" class="o_rw_link ms-auto" t-on-click="this.print">Imprimir hoja de la contrata</button>
                 </div>
                 <div class="o_rw_grid2">
-                    <div t-foreach="units" t-as="unit" t-key="unit.id" t-att-class="{'o_rw_tile': true, 'o_rw_ok': ['assembled', 'stock'].includes(unit.state)}">
-                        <span class="o_rw_icon"><i t-attf-class="fa {{nodeIcon(unit.kind)}}"/></span>
-                        <span class="o_rw_grow"><b><t t-esc="unit.name"/> · <t t-esc="unit.group"/></b><small><t t-esc="unit.typology"/> <t t-esc="detail(unit)"/></small></span>
+                    <div t-foreach="this.units" t-as="unit" t-key="unit.id" t-att-class="{'o_rw_tile': true, 'o_rw_ok': ['assembled', 'stock'].includes(unit.state)}">
+                        <span class="o_rw_icon"><i t-attf-class="oi {{this.nodeIcon(unit.kind)}}"/></span>
+                        <span class="o_rw_grow"><b><t t-out="unit.name"/> · <t t-out="unit.group"/></b><small><t t-out="unit.typology"/> <t t-out="this.detail(unit)"/></small></span>
                         <span class="o_rw_seg">
-                            <button type="button" t-att-disabled="locked(unit)" t-att-class="{'o_rw_s_gray': unit.state === 'arrived'}" t-on-click="() => this.set(unit, 'todo')">Por armar</button>
-                            <button type="button" t-att-disabled="locked(unit)" t-att-class="{'o_rw_s_warn': unit.state === 'assembling'}" t-on-click="() => this.set(unit, 'doing')">Armando</button>
-                            <button type="button" t-att-disabled="locked(unit)" t-att-class="{'o_rw_s_ok': ['assembled', 'stock'].includes(unit.state)}" t-on-click="() => this.set(unit, 'done')">Armado</button>
+                            <button type="button" t-att-disabled="this.locked(unit)" t-att-class="{'o_rw_s_gray': unit.state === 'arrived'}" t-on-click="() => this.set(unit, 'todo')">Por armar</button>
+                            <button type="button" t-att-disabled="this.locked(unit)" t-att-class="{'o_rw_s_warn': unit.state === 'assembling'}" t-on-click="() => this.set(unit, 'doing')">Armando</button>
+                            <button type="button" t-att-disabled="this.locked(unit)" t-att-class="{'o_rw_s_ok': ['assembled', 'stock'].includes(unit.state)}" t-on-click="() => this.set(unit, 'done')">Armado</button>
                         </span>
                     </div>
                 </div>
-                <section t-if="accessories.length" class="o_rw_fam mt-3">
-                    <div class="o_rw_famhead">Accesorios para esta contrata · del pedido de armado<b><t t-esc="accessories.length"/> productos</b></div>
-                    <div t-foreach="filter.more ? accessories : accessories.slice(0, 4)" t-as="row" t-key="row.id" class="o_rw_acc"><span class="o_rw_grow"><t t-esc="row.name"/> <small t-esc="row.detail"/></span><b t-esc="row.qty"/></div>
-                    <button t-if="!filter.more and accessories.length > 4" type="button" class="o_rw_add text-muted" t-on-click="() => filter.more = true">Ver <t t-esc="accessories.length - 4"/> más</button>
+                <section t-if="this.accessories.length" class="o_rw_fam mt-3">
+                    <div class="o_rw_famhead">Accesorios para esta contrata · del pedido de armado<b><t t-out="this.accessories.length"/> productos</b></div>
+                    <div t-foreach="this.filter.more ? this.accessories : this.accessories.slice(0, 4)" t-as="row" t-key="row.id" class="o_rw_acc"><span class="o_rw_grow"><t t-out="row.name"/> <small t-out="row.detail"/></span><b t-out="row.qty"/></div>
+                    <button t-if="!this.filter.more and this.accessories.length > 4" type="button" class="o_rw_add text-muted" t-on-click="() => this.filter.more = true">Ver <t t-out="this.accessories.length - 4"/> más</button>
                 </section>
             </div>
         </div>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.RequestFinished">
-        <t t-if="!state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
-        <div t-elif="state.data" class="o_rw o_rw_tablet o_rw_finished">
+        <t t-if="!this.state.id" t-call="al_construction_planner_mrp_furniture.ScreenList"/>
+        <div t-elif="this.state.data" class="o_rw o_rw_tablet o_rw_finished">
             <t t-call="al_construction_planner_mrp_furniture.ScreenHead">
-                <button t-if="state.data.can_edit" type="button" class="o_rw_main o_rw_store" t-att-disabled="state.busy or !chosen.length" t-on-click="receive">Recibir en almacén</button>
-                <div class="o_rw_why" t-esc="state.data.why"/>
+                <button t-if="this.state.data.can_edit" type="button" class="o_rw_main o_rw_store" t-att-disabled="this.state.busy or !this.chosen.length" t-on-click="this.receive">Recibir en almacén</button>
+                <div class="o_rw_why" t-out="this.state.data.why"/>
             </t>
             <div class="o_rw_panel flex-grow-1">
-                <section t-foreach="groups" t-as="group" t-key="group.name" class="o_rw_fam">
-                    <div class="o_rw_famhead" t-esc="group.name"/>
+                <section t-foreach="this.groups" t-as="group" t-key="group.name" class="o_rw_fam">
+                    <div class="o_rw_famhead" t-out="group.name"/>
                     <div class="o_rw_grid3">
                         <div t-foreach="group.units" t-as="unit" t-key="unit.id" t-att-class="{'o_rw_tile': true, 'o_rw_ok': unit.ready or unit.state === 'stock'}">
-                            <button type="button" class="o_rw_check" role="checkbox" t-att-disabled="!unit.ready or !state.data.can_edit" t-att-aria-checked="marked[unit.id] ? 'true' : 'false'" t-att-aria-label="unit.name" t-on-click="() => marked[unit.id] = !marked[unit.id]"><span t-esc="marked[unit.id] ? '✓' : ''"/></button>
-                            <span class="o_rw_grow"><b t-esc="unit.name"/><small><t t-esc="unit.typology"/> · <t t-esc="unit.where"/></small></span>
+                            <button type="button" class="o_rw_check" role="checkbox" t-att-disabled="!unit.ready or !this.state.data.can_edit" t-att-aria-checked="this.marked[unit.id] ? 'true' : 'false'" t-att-aria-label="unit.name" t-on-click="() => this.marked[unit.id] = !this.marked[unit.id]"><span t-out="this.marked[unit.id] ? '✓' : ''"/></button>
+                            <span class="o_rw_grow"><b t-out="unit.name"/><small><t t-out="unit.typology"/> · <t t-out="unit.where"/></small></span>
                         </div>
                     </div>
                 </section>
-                <div t-if="!units.length" class="o_rw_note">Todavía no llega ningún mueble.</div>
+                <div t-if="!this.units.length" class="o_rw_note">Todavía no llega ningún mueble.</div>
             </div>
         </div>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.BreakdownDialog">
-        <Dialog title="'Cargar despiece · ' + props.title" size="'xl'" contentClass="'o_rw_breakdown'">
-            <div class="d-flex justify-content-between mb-2"><ol class="o_rw_wz"><li t-foreach="steps" t-as="label" t-key="label_index" t-att-class="{'o_rw_done': label_index lt state.step, 'o_rw_now': label_index === state.step}"><i t-esc="label_index lt state.step ? '✓' : label_index + 1"/><t t-esc="label"/></li></ol>
-                <span class="o_rw_cap" t-esc="state.step === 1 ? 'Emparejamiento solo para esta obra' : 'Formato de carga del despiece v1.0'"/></div>
-            <t t-if="state.step === 0">
-                <label class="o_rw_drop" t-on-dragover.prevent="() => {}" t-on-drop.prevent="onDrop">
+        <Dialog title="'Cargar despiece · ' + this.props.title" size="'xl'" contentClass="'o_rw_breakdown'">
+            <div class="d-flex justify-content-between mb-2"><ol class="o_rw_wz"><li t-foreach="this.steps" t-as="label" t-key="label_index" t-att-class="{'o_rw_done': label_index lt this.state.step, 'o_rw_now': label_index === this.state.step}"><i t-out="label_index lt this.state.step ? '✓' : label_index + 1"/><t t-out="label"/></li></ol>
+                <span class="o_rw_cap" t-out="this.state.step === 1 ? 'Emparejamiento solo para esta obra' : 'Formato de carga del despiece v1.0'"/></div>
+            <t t-if="this.state.step === 0">
+                <label class="o_rw_drop" t-on-dragover.prevent="() => {}" t-on-drop.prevent="this.onDrop">
                     <input type="file" accept=".xlsx" class="d-none" t-on-change="(ev) => this.read(ev.target.files[0])"/>
-                    <t t-if="state.file"><b t-esc="state.file.filename"/><span class="o_rw_cap">leído <t t-esc="state.file.read"/> · hojas PIEZAS (<t t-esc="state.file.piece_rows"/> filas) y MATERIALES (<t t-esc="state.file.material_rows"/> filas)</span><span class="o_rw_link ms-auto">Cambiar archivo</span></t>
+                    <t t-if="this.state.file"><b t-out="this.state.file.filename"/><span class="o_rw_cap">leído <t t-out="this.state.file.read"/> · hojas PIEZAS (<t t-out="this.state.file.piece_rows"/> filas) y MATERIALES (<t t-out="this.state.file.material_rows"/> filas)</span><span class="o_rw_link ms-auto">Cambiar archivo</span></t>
                     <t t-else=""><b>Suelta aquí el Excel del despiece</b><span class="o_rw_link">o elígelo</span></t>
                 </label>
-                <button type="button" class="o_rw_link mb-3" t-on-click="template">Descargar formato v1.0</button>
-                <t t-if="state.file">
+                <button type="button" class="o_rw_link mb-3" t-on-click="this.template">Descargar formato v1.0</button>
+                <t t-if="this.state.file">
                     <div class="o_rw_figs o_rw_five">
-                        <div><span>Piezas</span><b t-esc="state.file.pieces"/><span>en <t t-esc="state.file.piece_rows"/> filas</span></div>
-                        <div><span>Muebles</span><b><t t-esc="state.file.spaces"/> de <t t-esc="state.file.spaces_total"/></b><span>casan con el árbol</span></div>
-                        <div><span>Tableros</span><b t-esc="format(state.file.boards, 2)"/><span>planchas de la optimización</span></div>
-                        <div><span>Canto</span><b><t t-esc="format(state.file.edges, 0)"/> m</b><span><t t-esc="state.file.edge_codes"/> códigos</span></div>
-                        <div><span>Retazos</span><b t-esc="state.file.remnants"/><span>merma <t t-esc="format(state.file.waste, 1)"/> %</span></div>
+                        <div><span>Piezas</span><b t-out="this.state.file.pieces"/><span>en <t t-out="this.state.file.piece_rows"/> filas</span></div>
+                        <div><span>Muebles</span><b><t t-out="this.state.file.spaces"/> de <t t-out="this.state.file.spaces_total"/></b><span>casan con el árbol</span></div>
+                        <div><span>Tableros</span><b t-out="this.format(this.state.file.boards, 2)"/><span>planchas de la optimización</span></div>
+                        <div><span>Canto</span><b><t t-out="this.format(this.state.file.edges, 0)"/> m</b><span><t t-out="this.state.file.edge_codes"/> códigos</span></div>
+                        <div><span>Retazos</span><b t-out="this.state.file.remnants"/><span>merma <t t-out="this.format(this.state.file.waste, 1)"/> %</span></div>
                     </div>
                     <b>Revisión del archivo</b>
-                    <div t-if="!state.file.errors.length" class="o_rw_good mb-1">✓ Todas las filas tienen medidas, material y cantidad.</div>
-                    <div t-foreach="state.file.errors" t-as="issue" t-key="'e' + issue_index" class="o_rw_bad mb-1 o_rw_error">× <t t-esc="issue.text"/> <button t-if="issue.rows.length > 1" type="button" class="o_rw_link" t-on-click="() => state.shown['e' + issue_index] = !state.shown['e' + issue_index]">Ver filas</button><div t-if="state.shown['e' + issue_index]" t-esc="issue.rows.join(', ')"/></div>
-                    <div t-foreach="state.file.warnings" t-as="issue" t-key="'w' + issue_index" class="o_rw_warn mb-1">! <t t-esc="issue.text"/> <button t-if="issue.rows.length" type="button" class="o_rw_link" t-on-click="() => state.shown['w' + issue_index] = !state.shown['w' + issue_index]">Ver filas</button><div t-if="state.shown['w' + issue_index]" t-esc="issue.rows.join(', ')"/></div>
-                    <div t-foreach="state.file.unmatched" t-as="item" t-key="item.key" class="o_rw_warn mb-1 d-flex gap-2 align-items-center o_rw_unmatched">! <b t-esc="item.name"/> no calza con el árbol (<t t-esc="item.rows"/> filas): se carga igual; asignarlo es opcional
-                        <select class="form-select w-auto ms-auto" aria-label="Asignar a" t-on-change="(ev) => this.assign(item.key, ev)"><option value="">Asignar a…</option><option t-foreach="state.file.options" t-as="option" t-key="option.id" t-att-value="option.id" t-esc="option.name"/><option value="-1">Descartar</option></select></div>
+                    <div t-if="!this.state.file.errors.length" class="o_rw_good mb-1">✓ Todas las filas tienen medidas, material y cantidad.</div>
+                    <div t-foreach="this.state.file.errors" t-as="issue" t-key="'e' + issue_index" class="o_rw_bad mb-1 o_rw_error">× <t t-out="issue.text"/> <button t-if="issue.rows.length > 1" type="button" class="o_rw_link" t-on-click="() => this.state.shown['e' + issue_index] = !this.state.shown['e' + issue_index]">Ver filas</button><div t-if="this.state.shown['e' + issue_index]" t-out="issue.rows.join(', ')"/></div>
+                    <div t-foreach="this.state.file.warnings" t-as="issue" t-key="'w' + issue_index" class="o_rw_warn mb-1">! <t t-out="issue.text"/> <button t-if="issue.rows.length" type="button" class="o_rw_link" t-on-click="() => this.state.shown['w' + issue_index] = !this.state.shown['w' + issue_index]">Ver filas</button><div t-if="this.state.shown['w' + issue_index]" t-out="issue.rows.join(', ')"/></div>
+                    <div t-foreach="this.state.file.unmatched" t-as="item" t-key="item.key" class="o_rw_warn mb-1 d-flex gap-2 align-items-center o_rw_unmatched">! <b t-out="item.name"/> no calza con el árbol (<t t-out="item.rows"/> filas): se carga igual; asignarlo es opcional
+                        <select class="form-select w-auto ms-auto" aria-label="Asignar a" t-on-change="(ev) => this.assign(item.key, ev)"><option value="">Asignar a…</option><option t-foreach="this.state.file.options" t-as="option" t-key="option.id" t-att-value="option.id" t-out="option.name"/><option value="-1">Descartar</option></select></div>
                 </t>
             </t>
-            <t t-elif="state.step === 1">
+            <t t-elif="this.state.step === 1">
                 <div class="d-flex gap-3 align-items-center mb-2">
-                    <div><b class="fs-5"><t t-esc="count('none', 'review')"/> por resolver · <t t-esc="count('suggested')"/> sugeridos · <t t-esc="count('confirmed')"/> confirmados</b>
-                        <span class="o_rw_prog d-block" style="width: 340px"><i t-attf-style="width: {{100 * count('confirmed') / (state.rows.length or 1)}}%"/></span></div>
+                    <div><b class="fs-5"><t t-out="this.count('none', 'review')"/> por resolver · <t t-out="this.count('suggested')"/> sugeridos · <t t-out="this.count('confirmed')"/> confirmados</b>
+                        <span class="o_rw_prog d-block" style="width: 340px"><i t-attf-style="width: {{100 * this.count('confirmed') / (this.state.rows.length or 1)}}%"/></span></div>
                     <span class="ms-auto"/>
-                    <button type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': state.filter === 'all'}" t-on-click="() => state.filter = 'all'">Todos <t t-esc="state.rows.length"/></button>
-                    <button type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': state.filter === 'pending'}" t-on-click="() => state.filter = 'pending'">Por resolver <t t-esc="count('none', 'review')"/></button>
-                    <button type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': state.filter === 'suggested'}" t-on-click="() => state.filter = 'suggested'">Sugeridos <t t-esc="count('suggested')"/></button>
-                    <button t-if="count('suggested')" type="button" class="btn btn-secondary o_rw_accept" t-on-click="acceptAll">Aceptar los <t t-esc="count('suggested')"/> sugeridos</button>
+                    <button type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': this.state.filter === 'all'}" t-on-click="() => this.state.filter = 'all'">Todos <t t-out="this.state.rows.length"/></button>
+                    <button type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': this.state.filter === 'pending'}" t-on-click="() => this.state.filter = 'pending'">Por resolver <t t-out="this.count('none', 'review')"/></button>
+                    <button type="button" t-att-class="{'o_rw_chip': true, 'o_rw_on': this.state.filter === 'suggested'}" t-on-click="() => this.state.filter = 'suggested'">Sugeridos <t t-out="this.count('suggested')"/></button>
+                    <button t-if="this.count('suggested')" type="button" class="btn btn-secondary o_rw_accept" t-on-click="this.acceptAll">Aceptar los <t t-out="this.count('suggested')"/> sugeridos</button>
                 </div>
                 <div class="o_rw_match">
                     <div class="o_rw_em o_rw_cap"><span>Del archivo</span><span>Cantidad</span><span>Producto de Odoo</span><span>Coincidencia</span><span>Estado</span></div>
-                    <div t-foreach="visible" t-as="row" t-key="row.code" t-attf-class="o_rw_em o_rw_m_{{row.state}}" t-att-data-code="row.code">
-                        <span><b class="font-monospace" t-esc="row.code"/><small t-esc="row.description"/></span>
-                        <b class="text-end" t-esc="row.qty"/>
+                    <div t-foreach="this.visible" t-as="row" t-key="row.code" t-attf-class="o_rw_em o_rw_m_{{row.state}}" t-att-data-code="row.code">
+                        <span><b class="font-monospace" t-out="row.code"/><small t-out="row.description"/></span>
+                        <b class="text-end" t-out="row.qty"/>
                         <span class="o_rw_search">
                             <button type="button" class="o_rw_pickbtn" t-on-click="() => this.toggle(row)" t-on-keydown="(ev) => this.onKey(row, ev)">
-                                <t t-if="row.product"><span class="o_rw_sw" t-attf-style="background: {{row.product.color}}"/><span class="o_rw_grow"><t t-esc="row.product.name"/><small t-esc="row.product.detail"/></span></t>
-                                <span t-elif="row.options.length" class="o_rw_grow">Elegir entre <t t-esc="row.options.length"/> parecidos</span><span t-else="" class="o_rw_grow">Buscar producto…</span><span>▾</span>
+                                <t t-if="row.product"><span class="o_rw_sw" t-attf-style="background: {{row.product.color}}"/><span class="o_rw_grow"><t t-out="row.product.name"/><small t-out="row.product.detail"/></span></t>
+                                <span t-elif="row.options.length" class="o_rw_grow">Elegir entre <t t-out="row.options.length"/> parecidos</span><span t-else="" class="o_rw_grow">Buscar producto…</span><span>▾</span>
                             </button>
-                            <div t-if="state.opened === row.code" class="o_rw_sug">
-                                <button t-foreach="row.options" t-as="option" t-key="option.id" type="button" t-on-click="() => this.pick(row, option)"><span class="o_rw_sw" t-attf-style="background: {{option.color}}"/><span><t t-esc="option.name"/><small><t t-esc="option.detail"/> · <t t-esc="option.score"/> %</small></span></button>
-                                <input class="form-control" placeholder="Buscar producto…" aria-label="Buscar producto" t-att-value="state.term" t-on-input="(ev) => this.search(row, ev)"/>
-                                <button t-foreach="state.found" t-as="option" t-key="'f' + option.id" type="button" class="o_rw_found" t-on-click="() => this.pick(row, option)"><span class="o_rw_sw" t-attf-style="background: {{option.color}}"/><span t-esc="option.name"/></button>
+                            <div t-if="this.state.opened === row.code" class="o_rw_sug">
+                                <button t-foreach="row.options" t-as="option" t-key="option.id" type="button" t-on-click="() => this.pick(row, option)"><span class="o_rw_sw" t-attf-style="background: {{option.color}}"/><span><t t-out="option.name"/><small><t t-out="option.detail"/> · <t t-out="option.score"/> %</small></span></button>
+                                <input class="form-control" placeholder="Buscar producto…" aria-label="Buscar producto" t-att-value="this.state.term" t-on-input="(ev) => this.search(row, ev)"/>
+                                <button t-foreach="this.state.found" t-as="option" t-key="'f' + option.id" type="button" class="o_rw_found" t-on-click="() => this.pick(row, option)"><span class="o_rw_sw" t-attf-style="background: {{option.color}}"/><span t-out="option.name"/></button>
                             </div>
                         </span>
-                        <span><span t-if="row.score" class="d-flex gap-2 align-items-center"><span class="o_rw_prog"><i t-attf-style="width: {{row.score}}%; background: {{row.score >= 90 ? '#1d7a3a' : '#e8a317'}}"/></span><b><t t-esc="row.score"/> %</b></span><small t-esc="row.why"/></span>
-                        <span><span t-attf-class="o_rw_badge o_rw_t_{{ {none: 'error', review: 'doing', suggested: 'todo', confirmed: 'done'}[row.state] }}" t-esc="labels[row.state]"/></span>
+                        <span><span t-if="row.score" class="d-flex gap-2 align-items-center"><span class="o_rw_prog"><i t-attf-style="width: {{row.score}}%; background: {{row.score >= 90 ? '#1d7a3a' : '#e8a317'}}"/></span><b><t t-out="row.score"/> %</b></span><small t-out="row.why"/></span>
+                        <span><span t-attf-class="o_rw_badge o_rw_t_{{ {none: 'error', review: 'doing', suggested: 'todo', confirmed: 'done'}[row.state] }}" t-out="this.labels[row.state]"/></span>
                     </div>
                 </div>
             </t>
             <t t-else="">
                 <b>Material del despiece contra el plan</b>
                 <section class="o_rw_fam">
-                    <div t-foreach="reviewRows" t-as="row" t-key="row.product_id" class="o_rw_row">
-                        <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/><span><t t-esc="row.name"/><small t-esc="row.detail"/></span>
-                        <span class="o_rw_q"><t t-esc="format(row.qty, row.decimals)"/><small t-esc="row.unit"/></span>
-                        <span class="o_rw_bar"><i t-att-class="{'o_rw_over': over(row)}" t-attf-style="width: {{width(row)}}%"/><b/></span>
-                        <span t-att-class="{'o_rw_plan': true, 'o_rw_red': over(row)}" t-esc="note(row)"/>
+                    <div t-foreach="this.reviewRows" t-as="row" t-key="row.product_id" class="o_rw_row">
+                        <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/><span><t t-out="row.name"/><small t-out="row.detail"/></span>
+                        <span class="o_rw_q"><t t-out="this.format(row.qty, row.decimals)"/><small t-out="row.unit"/></span>
+                        <span class="o_rw_bar"><i t-att-class="{'o_rw_over': this.over(row)}" t-attf-style="width: {{this.width(row)}}%"/><b/></span>
+                        <span t-att-class="{'o_rw_plan': true, 'o_rw_red': this.over(row)}" t-out="this.note(row)"/>
                     </div>
-                    <button t-if="!state.all and state.review.rows.length > reviewRows.length" type="button" class="o_rw_add text-muted" t-on-click="() => state.all = true">Ver los <t t-esc="state.review.rows.length"/></button>
+                    <button t-if="!this.state.all and this.state.review.rows.length > this.reviewRows.length" type="button" class="o_rw_add text-muted" t-on-click="() => this.state.all = true">Ver los <t t-out="this.state.review.rows.length"/></button>
                 </section>
                 <b>Qué cambia al aplicar</b>
                 <div class="o_rw_flow">
-                    <div><b>Material para corte</b><span class="o_rw_cap">toma las cantidades del despiece: <t t-esc="format(state.review.boards, 2)"/> planchas y <t t-esc="format(state.review.edges, 0)"/> m (el plan dice <t t-esc="format(state.review.plan_boards, 2)"/> y <t t-esc="format(state.review.plan_edges, 0)"/>)</span></div>
-                    <div><b><t t-esc="state.review.pieces"/> piezas en <t t-esc="state.review.spaces"/> <t t-esc="state.review.noun"/></b><span class="o_rw_cap">cada mueble guarda sus piezas con medidas y cantos</span></div>
-                    <div><b>Costo del corte por mueble</b><span class="o_rw_cap"><t t-esc="state.review.rule"/> Costeo por medida: <b class="d-inline" t-esc="state.review.costing"/> en «<t t-esc="state.review.picking_type"/>»</span></div>
+                    <div><b>Material para corte</b><span class="o_rw_cap">toma las cantidades del despiece: <t t-out="this.format(this.state.review.boards, 2)"/> planchas y <t t-out="this.format(this.state.review.edges, 0)"/> m (el plan dice <t t-out="this.format(this.state.review.plan_boards, 2)"/> y <t t-out="this.format(this.state.review.plan_edges, 0)"/>)</span></div>
+                    <div><b><t t-out="this.state.review.pieces"/> piezas en <t t-out="this.state.review.spaces"/> <t t-out="this.state.review.noun"/></b><span class="o_rw_cap">cada mueble guarda sus piezas con medidas y cantos</span></div>
+                    <div><b>Costo del corte por mueble</b><span class="o_rw_cap"><t t-out="this.state.review.rule"/> Costeo por medida: <b class="d-inline" t-out="this.state.review.costing"/> en «<t t-out="this.state.review.picking_type"/>»</span></div>
                 </div>
-                <div t-if="overCount" class="o_rw_warn"><t t-esc="overCount"/> <t t-esc="overCount === 1 ? 'material queda' : 'materiales quedan'"/> sobre el plan. Al pedir, lo aprueba la jefatura de proyectos.</div>
+                <div t-if="this.overCount" class="o_rw_warn"><t t-out="this.overCount"/> <t t-out="this.overCount === 1 ? 'material queda' : 'materiales quedan'"/> sobre el plan. Al pedir, lo aprueba la jefatura de proyectos.</div>
                 <div class="o_rw_note">Antes de pedir, otro despiece reemplaza a este. Después de pedir, se compara con lo pedido y la diferencia se resuelve con un pedido complementario o una devolución.</div>
             </t>
             <t t-set-slot="footer">
-                <span class="o_rw_cap me-auto" t-esc="state.step === 0 ? 'Nada se guarda hasta «Aplicar despiece»' : state.step === 1 ? pendingText : 'Queda en el historial del requerimiento con el archivo adjunto'"/>
-                <t t-if="state.step === 0"><button type="button" class="btn btn-primary o_rw_to_match" t-att-disabled="state.busy or !state.file or !state.file.can_next" t-on-click="toMatch">Siguiente: emparejar materiales</button><button type="button" class="btn btn-secondary" t-on-click="props.close">Cancelar</button></t>
-                <t t-elif="state.step === 1"><button type="button" class="btn btn-primary o_rw_to_review" t-att-disabled="state.busy or count('confirmed') !== state.rows.length" t-on-click="toReview">Siguiente: revisar y aplicar</button><button type="button" class="btn btn-secondary" t-on-click="() => state.step = 0">Atrás</button></t>
-                <t t-else=""><button type="button" class="btn btn-primary o_rw_apply" t-att-disabled="state.busy" t-on-click="apply">Aplicar despiece</button><button type="button" class="btn btn-secondary" t-on-click="() => state.step = 1">Atrás</button></t>
+                <span class="o_rw_cap me-auto" t-out="this.state.step === 0 ? 'Nada se guarda hasta «Aplicar despiece»' : this.state.step === 1 ? this.pendingText : 'Queda en el historial del requerimiento con el archivo adjunto'"/>
+                <t t-if="this.state.step === 0"><button type="button" class="btn btn-primary o_rw_to_match" t-att-disabled="this.state.busy or !this.state.file or !this.state.file.can_next" t-on-click="this.toMatch">Siguiente: emparejar materiales</button><button type="button" class="btn btn-secondary" t-on-click="this.props.close">Cancelar</button></t>
+                <t t-elif="this.state.step === 1"><button type="button" class="btn btn-primary o_rw_to_review" t-att-disabled="this.state.busy or this.count('confirmed') !== this.state.rows.length" t-on-click="this.toReview">Siguiente: revisar y aplicar</button><button type="button" class="btn btn-secondary" t-on-click="() => this.state.step = 0">Atrás</button></t>
+                <t t-else=""><button type="button" class="btn btn-primary o_rw_apply" t-att-disabled="this.state.busy" t-on-click="this.apply">Aplicar despiece</button><button type="button" class="btn btn-secondary" t-on-click="() => this.state.step = 1">Atrás</button></t>
             </t>
         </Dialog>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.ComplementDialog">
-        <Dialog title="'Pedido complementario para corte · ' + state.data.title" size="'lg'">
+        <Dialog title="'Pedido complementario para corte · ' + this.state.data.title" size="'lg'">
             <b>¿Por qué?</b>
-            <div class="o_rw_seg mb-3 d-flex"><button t-foreach="state.data.reasons" t-as="item" t-key="item.key" type="button" t-att-class="{'o_rw_on': state.reason === item.key}" t-on-click="() => state.reason = item.key" t-esc="item.label"/></div>
+            <div class="o_rw_seg mb-3 d-flex"><button t-foreach="this.state.data.reasons" t-as="item" t-key="item.key" type="button" t-att-class="{'o_rw_on': this.state.reason === item.key}" t-on-click="() => this.state.reason = item.key" t-out="item.label"/></div>
             <b>¿Para qué muebles?</b>
-            <div class="o_rw_tags border-0 px-0"><span t-foreach="chosen" t-as="unit" t-key="unit.id" class="o_rw_chosen"><t t-esc="unit.name"/> <button type="button" class="o_rw_link" t-att-aria-label="'Quitar ' + unit.name" t-on-click="() => this.removeUnit(unit.id)">×</button></span>
-                <select class="form-select w-auto" aria-label="Agregar mueble" t-on-change="addUnit"><option value="">+ Agregar mueble</option><option t-foreach="rest" t-as="unit" t-key="unit.id" t-att-value="unit.id"><t t-esc="unit.name"/><t t-if="unit.bad"> (con incidencia)</t></option></select></div>
+            <div class="o_rw_tags border-0 px-0"><span t-foreach="this.chosen" t-as="unit" t-key="unit.id" class="o_rw_chosen"><t t-out="unit.name"/> <button type="button" class="o_rw_link" t-att-aria-label="'Quitar ' + unit.name" t-on-click="() => this.removeUnit(unit.id)">×</button></span>
+                <select class="form-select w-auto" aria-label="Agregar mueble" t-on-change="this.addUnit"><option value="">+ Agregar mueble</option><option t-foreach="this.rest" t-as="unit" t-key="unit.id" t-att-value="unit.id"><t t-out="unit.name"/><t t-if="unit.bad"> (con incidencia)</t></option></select></div>
             <b>Material</b>
-            <div t-foreach="state.materials" t-as="row" t-key="row.product_id" class="o_rw_remnant">
-                <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/><span class="o_rw_grow"><t t-esc="row.name"/> <small class="o_rw_cap" t-esc="row.detail"/></span>
-                <RwStepper value="row.qty" decimals="row.decimals" label="row.name" onChange="(v) => row.qty = v"/><span class="o_rw_cap"><t t-esc="row.unit"/> <t t-esc="sheets(row)"/></span>
-                <button type="button" class="o_rw_link" t-on-click="() => state.materials.splice(row_index, 1)">Quitar</button>
+            <div t-foreach="this.state.materials" t-as="row" t-key="row.product_id" class="o_rw_remnant">
+                <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/><span class="o_rw_grow"><t t-out="row.name"/> <small class="o_rw_cap" t-out="row.detail"/></span>
+                <RwStepper value="row.qty" decimals="row.decimals" label="row.name" onChange="(v) => row.qty = v"/><span class="o_rw_cap"><t t-out="row.unit"/> <t t-out="this.sheets(row)"/></span>
+                <button type="button" class="o_rw_link" t-on-click="() => this.state.materials.splice(row_index, 1)">Quitar</button>
             </div>
             <div class="o_rw_search mb-3">
-                <button t-if="!state.adding" type="button" class="o_rw_add border-0 px-0 o_rw_add_complement" t-on-click="() => state.adding = true">+ Agregar material</button>
-                <input t-else="" class="form-control" placeholder="Buscar material" aria-label="Buscar material" t-att-value="state.term" t-on-input="search"/>
-                <div t-if="state.found.length" class="o_rw_sug"><button t-foreach="state.found" t-as="product" t-key="product.product_id" type="button" t-on-click="() => this.addMaterial(product)"><span class="o_rw_sw" t-attf-style="background: {{product.color}}"/><span><t t-esc="product.name"/><small t-esc="product.stock"/></span></button></div>
+                <button t-if="!this.state.adding" type="button" class="o_rw_add border-0 px-0 o_rw_add_complement" t-on-click="() => this.state.adding = true">+ Agregar material</button>
+                <input t-else="" class="form-control" placeholder="Buscar material" aria-label="Buscar material" t-att-value="this.state.term" t-on-input="this.search"/>
+                <div t-if="this.state.found.length" class="o_rw_sug"><button t-foreach="this.state.found" t-as="product" t-key="product.product_id" type="button" t-on-click="() => this.addMaterial(product)"><span class="o_rw_sw" t-attf-style="background: {{product.color}}"/><span><t t-out="product.name"/><small t-out="product.stock"/></span></button></div>
             </div>
-            <div class="o_rw_two"><div><label class="o_rw_cap" for="o_rw_note">Nota para el almacén</label><input id="o_rw_note" class="form-control" t-model="state.note"/></div>
-                <div><label class="o_rw_cap" for="o_rw_cdate">¿Para cuándo?</label><input id="o_rw_cdate" type="date" class="form-control" t-model="state.date"/></div></div>
+            <div class="o_rw_two"><div><label class="o_rw_cap" for="o_rw_note">Nota para el almacén</label><input id="o_rw_note" class="form-control" t-model.proxy="this.state.note"/></div>
+                <div><label class="o_rw_cap" for="o_rw_cdate">¿Para cuándo?</label><input id="o_rw_cdate" type="date" class="form-control" t-model.proxy="this.state.date"/></div></div>
             <div class="o_rw_warn">Es material fuera del pedido original: lo aprueba la jefatura de proyectos. El costo va a los muebles elegidos.</div>
             <t t-set-slot="footer">
-                <span class="o_rw_cap me-auto">Crea una orden de corte corta y una entrega en <t t-esc="state.data.warehouse"/></span>
-                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="disabled" t-on-click="confirm">Pedir complementario</button>
-                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
+                <span class="o_rw_cap me-auto">Crea una orden de corte corta y una entrega en <t t-out="this.state.data.warehouse"/></span>
+                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="this.disabled" t-on-click="this.confirm">Pedir complementario</button>
+                <button type="button" class="btn btn-secondary" t-on-click="this.props.close">Volver</button>
             </t>
         </Dialog>
     </t>

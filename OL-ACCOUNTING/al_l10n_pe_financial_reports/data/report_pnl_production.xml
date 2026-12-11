@@ -19,7 +19,7 @@
         <field name="parent_id" ref="l10n_pe_reports.account_financial_report_pnl_E"/>
         <field name="hide_if_zero" eval="True"/>
         <field name="groupby">account_id</field>
-        <field name="foldable" eval="True"/>
+        <field name="foldability">foldable</field>
     </record>
     <record id="pnl_line_stored_production_balance" model="account.report.expression">
         <field name="report_line_id" ref="pnl_line_stored_production"/>

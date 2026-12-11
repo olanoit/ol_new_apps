@@ -101,9 +101,9 @@ class TestWageTableSearch(TransactionCase):
         cls.Check = cls.env['l10n_pe.hr.construction.wage.check']
         cls.Check.search([]).unlink()
         parameters = cls.env['ir.config_parameter']
-        parameters.set_param('al_hr_pe_construction.wage_table_pages',
+        parameters.set_str('al_hr_pe_construction.wage_table_pages',
                              '\n'.join((FTCCP, CAPECO)))
-        parameters.set_param('al_hr_pe_construction.wage_table_urls', '# ninguna')
+        parameters.set_str('al_hr_pe_construction.wage_table_urls', '# ninguna')
         cls.manager = cls.env['res.users'].create({
             'name': 'Jefe de planillas', 'login': 'jefe.busqueda.cc',
             'group_ids': [(4, cls.env.ref('hr_payroll.group_hr_payroll_manager').id)],
@@ -138,7 +138,7 @@ class TestWageTableSearch(TransactionCase):
         table = self.Table.create({
             'name': 'Cargada a mano', 'date_from': date(2027, 1, 1), 'date_to': date(2027, 12, 31),
             'active': False})
-        self.env['ir.config_parameter'].set_param(
+        self.env['ir.config_parameter'].set_str(
             'al_hr_pe_construction.wage_table_urls', NEW_PDF)
         total = self.Table.with_context(active_test=False).search_count([])
         check = self._run(web)
@@ -156,7 +156,7 @@ class TestWageTableSearch(TransactionCase):
 
     def test_page_reached_by_a_link_is_not_checked_twice(self):
         """CAPECO enlaza desde su portada la misma página que se vigila."""
-        self.env['ir.config_parameter'].set_param(
+        self.env['ir.config_parameter'].set_str(
             'al_hr_pe_construction.wage_table_pages', '\n'.join((CAPECO, CAPECO_PAGE)))
         web = _Web({CAPECO: CAPECO_HOME, CAPECO_PAGE: ''})
         check = self._run(web)
@@ -164,7 +164,7 @@ class TestWageTableSearch(TransactionCase):
         self.assertEqual(check.line_ids.mapped('url'), [CAPECO, CAPECO_PAGE])
 
     def test_backup_is_not_downloaded_twice(self):
-        self.env['ir.config_parameter'].set_param(
+        self.env['ir.config_parameter'].set_str(
             'al_hr_pe_construction.wage_table_urls', NEW_PDF.replace('www.', ''))
         web = _Web({FTCCP: FTCCP_PAGE, CAPECO: ''}, {NEW_PDF: build_pdf()})
         check = self._run(web)
@@ -172,7 +172,7 @@ class TestWageTableSearch(TransactionCase):
         self.assertFalse(check.line_ids.filtered(lambda l: l.kind == 'backup'))
 
     def test_page_not_published_yet_is_not_an_error(self):
-        self.env['ir.config_parameter'].set_param(
+        self.env['ir.config_parameter'].set_str(
             'al_hr_pe_construction.wage_table_pages',
             'https://capeco.org/convencion-{year}/')
         check = self._run(_Web())
@@ -351,6 +351,7 @@ class TestWageTableAlert(TransactionCase):
         with patch.object(type(self.env.user), '_bus_send', autospec=True) as send:
             payslip.compute_sheet()
         self.assertEqual(payslip, payslip._l10n_pe_wage_table_missing())
+        payslip.with_context(hr_payroll_force_compute_issue=True)._compute_issues()
         messages = [issue['message'] for issue in (payslip.issues or {}).values()]
         self.assertTrue(any('tabla salarial' in message for message in messages), messages)
         titles = [call.args[2].get('title') for call in send.call_args_list
@@ -367,5 +368,6 @@ class TestWageTableAlert(TransactionCase):
         self.assertFalse([call for call in send.call_args_list
                           if call.args[1] == 'simple_notification'
                           and 'tabla' in str(call.args[2].get('title'))])
+        payslip.with_context(hr_payroll_force_compute_issue=True)._compute_issues()
         messages = [issue['message'] for issue in (payslip.issues or {}).values()]
         self.assertFalse(any('tabla salarial' in message for message in messages))

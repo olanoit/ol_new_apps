@@ -5,3 +5,5 @@ access_construction_sheet_parameter_manager,construction.sheet.parameter.manager
 access_construction_sale_rate_user,construction.sale.rate.user,construction.sale.rate,al_construction_planner.group_planner_plan_planner,r,
 access_construction_sale_rate_manager,construction.sale.rate.manager,construction.sale.rate,al_construction_planner.group_planner_manager,crud,
 access_construction_sale_sheet_copy_wizard,construction.sale.sheet.copy.wizard,construction.sale.sheet.copy.wizard,al_construction_planner.group_planner_plan_planner,crud,
+construction_sheet_parameter_company_rule,Parámetros de las hojas: compañía,construction.sheet.parameter,,crud,"[('company_id', 'in', company_ids)]"
+construction_sale_rate_company_rule,Tarifario de venta: compañía,construction.sale.rate,,crud,"[('company_id', 'in', company_ids)]"

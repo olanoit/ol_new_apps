@@ -816,7 +816,7 @@ class ConstructionValuation(models.Model):
         pdf, _kind = self.env['ir.actions.report'].sudo()._render_qweb_pdf(report, self.ids)
         self.env['ir.attachment'].create({
             'name': 'Anexo_%s.pdf' % (self.name or '').replace('/', '_'),
-            'datas': base64.b64encode(pdf), 'res_model': invoice._name, 'res_id': invoice.id,
+            'raw': (pdf), 'res_model': invoice._name, 'res_id': invoice.id,
             'mimetype': 'application/pdf'})
 
     def action_open_invoice_preview(self):

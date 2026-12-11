@@ -47,7 +47,7 @@
     # mail: "Ocultar Enviar mensaje" (chatter y /mail/message/post).
     'depends': ['base', 'web', 'mail'],
     'data': [
-        'security/ir.model.access.csv',
+        'security/ir.access.csv',
         'data/ir_cron.xml',
         'wizards/al_user_role_add_users_wizard_views.xml',
         'views/al_user_role_restriction_views.xml',

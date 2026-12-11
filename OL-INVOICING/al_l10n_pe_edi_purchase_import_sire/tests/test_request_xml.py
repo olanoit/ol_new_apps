@@ -28,8 +28,7 @@ class TestRequestXml(TransactionCase):
         cls.partner = cls.env['res.partner'].search([('vat', '=', KNOWN_RUC)], limit=1) \
             or cls.env['res.partner'].create({
                 'name': 'DISTRIBUIDORA ANDINA S.A.C.', 'vat': KNOWN_RUC,
-                'country_id': cls.env.ref('base.pe').id,
-                'l10n_latam_identification_type_id': cls.env.ref('l10n_pe.it_RUC').id})
+                'country_id': cls.env.ref('base.pe').id,})
         cls.rce = cls.env['l10n_pe.sire.rce'].create({
             'year': YEAR, 'month': MONTH, 'company_id': cls.company.id,
             'download_manual': True})

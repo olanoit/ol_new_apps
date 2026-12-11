@@ -475,8 +475,6 @@ novedades:
       - "Nueva conexión «Padrón SUNAT (local)», la última de la cascada: el padrón reducido del RUC que SUNAT publica cada día, guardado en la base. Responde el RUC (nombre, estado, condición, dirección y ubigeo) aunque todas las API y el portal de SUNAT estén caídos. Se descarga solo cada madrugada; en Ajustes se elige si guarda solo empresas o también personas con RUC 10 (con estas, también responde el DNI de quien tiene RUC)."
       - "Nuevas conexiones ApiInti y Factiliza, con plan gratuito de 100 consultas al mes: quedan deshabilitadas hasta poner su token."
       - "Se reconocen los estados SUNAT «BAJA NO ACTIV. SISEV» y «BAJA PROV. POR OFICIO» cuando llega cortado a 20 caracteres."
-  - version: '20261128.24'
-    fecha: 28/11/2026
   - version: '20261102.24'
     fecha: 02/11/2026
     cambios:

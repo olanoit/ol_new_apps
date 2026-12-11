@@ -120,7 +120,7 @@ class AccrualFixture:
         task, activity, _sale_line = partida
         progress = self.env['construction.task.progress'].create({
             'task_id': task.id, 'activity_id': activity.id, 'date': day, 'qty': qty,
-            'attachment_ids': [Command.create({'name': 'foto.jpg', 'datas': PHOTO})]})
+            'attachment_ids': [Command.create({'name': 'foto.jpg', 'raw': PHOTO.decode()})]})
         if validate:
             progress.with_user(self.validator).action_validate()
         return progress

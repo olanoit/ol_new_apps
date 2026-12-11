@@ -233,7 +233,7 @@ class AlUserRole(models.Model):
         if {'hidden_menu_ids', 'restriction_ids', *ROLE_FLAGS} & vals.keys():
             # Menús visibles y restricciones se guardan en caché por grupos
             # (ir.ui.menu.load_menus, _al_ui_restrictions).
-            self.env.registry.clear_cache()
+            self.env.transaction.invalidate_ormcache()
         self._update_users()
         return res
 
@@ -246,7 +246,7 @@ class AlUserRole(models.Model):
         # _inherits no borra el registro padre: sin esto el grupo queda huérfano.
         groups.unlink()
         users._al_apply_roles(force=True)
-        self.env.registry.clear_cache()
+        self.env.transaction.invalidate_ormcache()
         return res
 
     def copy_data(self, default=None):

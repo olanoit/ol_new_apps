@@ -41,7 +41,7 @@ class TestConstructionWeekly(TransactionCase):
         employee = self.env['hr.employee'].create({
             'name': 'Obrero Semanal %d' % seq,
             'company_id': self.company.id,
-            'identification_id': '4500000%d' % seq,
+            'identification_id': '45%06d' % seq,
             'l10n_pe_document_type_id': self.dni.id})
         employee.version_id.write({
             # Confirmar la boleta exige vínculo vigente en el periodo.

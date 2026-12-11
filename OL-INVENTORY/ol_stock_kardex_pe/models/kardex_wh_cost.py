@@ -305,7 +305,7 @@ class L10nPeKardexWhCost(models.Model):
             if moment <= move.date or (date_from and moment < date_from):
                 continue
             remaining = self._l10n_pe_remaining_qty(move, moment)
-            qty = move.product_uom._compute_quantity(move.quantity, move.product_id.uom_id)
+            qty = move.uom_id._compute_quantity(move.quantity, move.product_id.uom_id)
             stock_value = line.additional_landed_cost * remaining / qty if qty else 0.0
             events.append({
                 'id': line.id, 'move_id': move.id, 'product_id': move.product_id.id,
@@ -327,12 +327,12 @@ class L10nPeKardexWhCost(models.Model):
                 ('state', '=', 'done'), ('date', '<=', moment)]
 
         def total(domain):
-            groups = self.env['stock.move'].sudo()._read_group(domain, ['product_uom'], ['quantity:sum'])
+            groups = self.env['stock.move'].sudo()._read_group(domain, ['uom_id'], ['quantity:sum'])
             return sum(uom._compute_quantity(qty, product.uom_id) for uom, qty in groups)
 
         onhand = total(base + [('is_in', '=', True)]) - total(base + [('is_out', '=', True)])
         later = total(base + [('is_in', '=', True), ('date', '>', move.date)])
-        qty = move.product_uom._compute_quantity(move.quantity, product.uom_id)
+        qty = move.uom_id._compute_quantity(move.quantity, product.uom_id)
         return min(max(onhand - later, 0.0), qty)
 
     @api.model

@@ -207,7 +207,7 @@ class ConstructionManufacturingRequest(models.Model):
             order.move_raw_ids.product_id)
         sheets = edges = 0.0
         for move in order.move_raw_ids.filtered(lambda m: m.state != 'cancel'):
-            qty = move.product_uom._compute_quantity(
+            qty = move.uom_id._compute_quantity(
                 move.product_uom_qty, move.product_id.uom_id)
             kind = families[move.product_id].kind
             sheets += qty if kind == 'board' else 0.0
@@ -363,7 +363,7 @@ class ConstructionManufacturingRequest(models.Model):
                 for move in order.move_raw_ids.filtered(
                         lambda m: m.construction_supply_stage == 'assembly'
                         and m.state != 'cancel'):
-                    totals[move.product_id] += share * move.product_uom._compute_quantity(
+                    totals[move.product_id] += share * move.uom_id._compute_quantity(
                         move.product_uom_qty, move.product_id.uom_id)
             accessories[contract.id] = [{
                 'id': product.id, 'name': product.construction_plant_name or product.name,

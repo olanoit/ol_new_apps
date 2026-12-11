@@ -104,7 +104,7 @@ class TestLeaseLifecycle(TransactionCase):
         pair = lease.bill_ids.filtered(lambda m: m.l10n_pe_lease_accrual_due == date(2026, 10, 1))
         accrual = pair.filtered(lambda m: not m.l10n_pe_lease_accrual_reversal)
         self.assertEqual((accrual.date, accrual.state), (date(2026, 9, 30), 'posted'))
-        self.assertEqual(((pair - accrual).date, (pair - accrual).state), (date(2026, 10, 31), 'draft'))
+        self.assertEqual(((pair - accrual).date, (pair - accrual).state), (date(2026, 10, 1), 'draft'))
         self.assertEqual(lease.liability_difference, 0.0, 'la tabla incluye el interés devengado')
 
     def test_remeasurement_drops_future_accruals(self):
@@ -122,7 +122,7 @@ class TestLeaseLifecycle(TransactionCase):
         accrual, reversal = pair(date(2026, 11, 1))
         self.assertEqual(len(accrual), 1, 'solo el devengo de la tabla nueva')
         self.assertEqual((accrual.date, reversal.date, reversal.state),
-                         (date(2026, 10, 31), date(2026, 11, 30), 'draft'))
+                         (date(2026, 10, 31), date(2026, 11, 1), 'draft'))
         accrual, reversal = pair(date(2026, 10, 1))
         self.assertEqual((accrual.state, reversal.state, reversal.date), ('posted', 'posted', date(2026, 9, 30)))
         self.assertFalse(reversal.line_ids.filtered(lambda l: l.account_id == lease.interest_account_id),

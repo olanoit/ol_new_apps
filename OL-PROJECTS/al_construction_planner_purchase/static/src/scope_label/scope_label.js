@@ -1,6 +1,6 @@
 import { registry } from "@web/core/registry";
 import { standardFieldProps } from "@web/views/fields/standard_field_props";
-import { Component } from "@odoo/owl";
+import { Component, useProps } from "@odoo/owl";
 
 /**
  * Etiqueta de un selector de «¿Para qué es el material?» (paquete 1.24,
@@ -11,10 +11,7 @@ import { Component } from "@odoo/owl";
  */
 export class ConstructionScopeLabel extends Component {
     static template = "al_construction_planner_purchase.ScopeLabel";
-    static props = {
-        ...standardFieldProps,
-        hintField: { type: String, optional: true },
-    };
+    props = useProps();
 
     get label() {
         return this.props.record.data[this.props.name] || "";

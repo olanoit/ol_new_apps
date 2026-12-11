@@ -17,7 +17,7 @@ registry.category("web_tour.tours").add("al_construction_planner_portfolio", {
         { trigger: `${ROW} + tr.o_cp_home_row_executed td.fw-bold` },
         { trigger: ".o_cp_home_pending .o_cp_home_pending_total" },
         { trigger: `${ROW} .o_cp_home_star`, run: "click" },
-        { trigger: `${ROW} .o_cp_home_star .fa-star.text-warning` },
+        { trigger: `${ROW} .o_cp_home_star [data-icon='star'].oi-filled.text-warning` },
         { trigger: '.o_cp_home_portfolio tbody tr:first-child:contains("Obra MOMEN ingresos")' },
         { trigger: ".o_cp_home_sort", run: "click" },
         { trigger: ".o_cp_home_sort_late", run: "click" },

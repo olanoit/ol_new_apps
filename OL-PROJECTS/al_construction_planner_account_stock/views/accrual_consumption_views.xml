@@ -76,8 +76,8 @@
                         <page string="Materiales por partida" name="lines">
                             <div class="mb-2">
                                 <field name="show_all_lines" invisible="1"/>
-                                <button name="action_toggle_lines" type="object" class="btn-link p-0" icon="fa-filter" string="Solo con movimiento (ver todas)" invisible="show_all_lines"/>
-                                <button name="action_toggle_lines" type="object" class="btn-link p-0" icon="fa-filter" string="Todas las líneas (ver solo con movimiento)" invisible="not show_all_lines"/>
+                                <button name="action_toggle_lines" type="object" class="btn-link p-0" icon="filter_alt" icon_class="oi-filled" string="Solo con movimiento (ver todas)" invisible="show_all_lines"/>
+                                <button name="action_toggle_lines" type="object" class="btn-link p-0" icon="filter_alt" icon_class="oi-filled" string="Todas las líneas (ver solo con movimiento)" invisible="not show_all_lines"/>
                             </div>
                             <field name="line_move_ids" invisible="show_all_lines">
                                 <list decoration-warning="over_tolerance" decoration-muted="unplanned and treatment == 'foreign'">

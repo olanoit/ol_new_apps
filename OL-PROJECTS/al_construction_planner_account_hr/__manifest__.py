@@ -31,8 +31,7 @@ planilla. No cambia ningún módulo existente.
     'depends': ['al_construction_planner_account', 'al_construction_portal',
                 'al_hr_pe_attendance'],
     'data': [
-        'security/ir.model.access.csv',
-        'security/ir_rule.xml',
+        'security/ir.access.csv',
         'data/tier_definition_data.xml',
         'wizards/wizard_views.xml',
         'views/site_timesheet_views.xml',

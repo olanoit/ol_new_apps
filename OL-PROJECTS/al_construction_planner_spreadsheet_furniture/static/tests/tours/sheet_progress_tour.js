@@ -74,10 +74,10 @@ const importSteps = () => [
             const [attachment] = await env.services.orm.searchRead(
                 "ir.attachment",
                 [["name", "=", "al_sheet_progress_tour.xlsx"]],
-                ["datas"],
+                ["raw"],
                 { limit: 1 }
             );
-            const bytes = Uint8Array.from(atob(attachment.datas), (c) => c.charCodeAt(0));
+            const bytes = Uint8Array.from(atob(attachment.raw), (c) => c.charCodeAt(0));
             const file = new File([bytes], "carga_grande.xlsx", {
                 type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             });

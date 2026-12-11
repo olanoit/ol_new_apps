@@ -73,6 +73,6 @@ class TestPackage117ProgressTour(HttpCase):
         rows = [_row('ARBOL', floor='Piso %02d' % (n // 40), apartment='Dpto %s' % n,
                      space='Cocina') for n in range(1500)]
         self.env['ir.attachment'].create({
-            'name': 'al_sheet_progress_tour.xlsx', 'datas': _book({
+            'name': 'al_sheet_progress_tour.xlsx', 'raw': _book({
                 'ARBOL': [_headers('ARBOL')] + rows})})
         self.start_tour('/odoo', 'al_construction_sheet_progress', login='admin', timeout=500)

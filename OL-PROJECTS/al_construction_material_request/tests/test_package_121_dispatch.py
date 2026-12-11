@@ -60,7 +60,7 @@ class TestDispatchTransit121(ConstructionRequestCommon):
         self.assertEqual(len(dispatch), 1)
         self.assertEqual(dispatch.picking_type_id, self.out_type)
         self.assertEqual(dispatch.location_dest_id, self.transit)
-        self.assertEqual(dispatch.move_ids.location_final_id, self.site_location)
+        self.assertEqual(dispatch.move_ids.forecasted_location_id, self.site_location)
         self.assertEqual(dispatch.construction_request_id, request)
         self.assertEqual(dispatch.project_id, self.site_a)
         self.assertEqual(dispatch.partner_id, self.client)
@@ -122,7 +122,7 @@ class TestDispatchTransit121(ConstructionRequestCommon):
         request = self._chain()
         dispatch = request.picking_ids
         self.assertEqual(dispatch.location_dest_id, self.site_location)
-        self.assertFalse(dispatch.move_ids.location_final_id)
+        self.assertFalse(dispatch.move_ids.forecasted_location_id)
         self.assertFalse(dispatch.partner_id)
         dispatch = dispatch.with_user(self.storekeeper)
         dispatch.move_ids.picked = True

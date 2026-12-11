@@ -337,7 +337,7 @@ class ConstructionMaterialRequestLine(models.Model):
                 free, line.product_uom_id or line.product_id.uom_id, rounding_method='HALF-UP')
 
     @api.depends('move_ids.state', 'move_ids.quantity', 'move_ids.location_id',
-                 'move_ids.location_dest_id', 'move_ids.location_final_id', 'supply_mode',
+                 'move_ids.location_dest_id', 'move_ids.forecasted_location_id', 'supply_mode',
                  'purchase_request_line_ids.purchased_qty',
                  'purchase_request_line_ids.qty_done',
                  'location_dest_id', 'request_id.location_dest_id',

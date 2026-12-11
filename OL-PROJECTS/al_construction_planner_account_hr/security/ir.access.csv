@@ -1,0 +1,19 @@
+id,name,model_id,group_id/id,operation,domain
+access_site_timesheet_user,construction.site.timesheet usuario,construction.site.timesheet,base.group_user,r,
+access_site_timesheet_line_user,construction.site.timesheet.line usuario,construction.site.timesheet.line,base.group_user,r,
+access_site_timesheet_partida_user,construction.site.timesheet.partida usuario,construction.site.timesheet.partida,base.group_user,r,
+access_accrual_labor_user,construction.accrual.labor usuario,construction.accrual.labor,base.group_user,r,
+access_accrual_labor_line_user,construction.accrual.labor.line usuario,construction.accrual.labor.line,base.group_user,r,
+access_accrual_labor_partida_user,construction.accrual.labor.partida usuario,construction.accrual.labor.partida,base.group_user,r,
+access_accrual_labor_distribution_user,construction.accrual.labor.distribution usuario,construction.accrual.labor.distribution,base.group_user,r,
+access_job_treatment_user,construction.accrual.job.treatment usuario,construction.accrual.job.treatment,base.group_user,r,
+access_job_treatment_manager,construction.accrual.job.treatment administrador,construction.accrual.job.treatment,al_construction_planner.group_planner_manager,crud,
+access_fixed_share_user,construction.accrual.fixed.share usuario,construction.accrual.fixed.share,base.group_user,r,
+access_fixed_share_manager,construction.accrual.fixed.share administrador,construction.accrual.fixed.share,al_construction_planner.group_planner_manager,crud,
+access_tareaje_apply_wizard_user,construction.tareaje.apply.wizard usuario,construction.tareaje.apply.wizard,base.group_user,cru,
+access_timesheet_return_wizard_user,construction.timesheet.return.wizard usuario,construction.timesheet.return.wizard,base.group_user,cru,
+rule_site_timesheet_company,Tareo de obra: compañías del usuario,construction.site.timesheet,,crud,"[('company_id', 'in', company_ids)]"
+rule_site_timesheet_line_company,Día del tareo de obra: compañías del usuario,construction.site.timesheet.line,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_labor_company,Costo de personal: compañías del usuario,construction.accrual.labor,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_labor_line_company,Costo de personal por obra: compañías del usuario,construction.accrual.labor.line,,crud,"[('company_id', 'in', company_ids)]"
+rule_job_treatment_company,Tratamiento por puesto: compañías del usuario,construction.accrual.job.treatment,,crud,"[('company_id', 'in', company_ids)]"

@@ -90,8 +90,8 @@
                             <field name="is_default_approver" invisible="role != 'resident'"/>
                             <field name="has_pin" optional="show"/>
                             <field name="pin_locked" optional="show"/>
-                            <button name="action_open_pin_wizard" type="object" string="PIN" icon="fa-key"/>
-                            <button name="action_unlock" type="object" string="Desbloquear" icon="fa-unlock"
+                            <button name="action_open_pin_wizard" type="object" string="PIN" icon="key"/>
+                            <button name="action_unlock" type="object" string="Desbloquear" icon="lock_open"
                                     invisible="not pin_locked"/>
                         </list>
                     </field>
@@ -107,7 +107,7 @@
         <field name="arch" type="xml">
             <xpath expr="//div[@name='board_execute']" position="inside">
                 <button name="action_construction_open_portal" type="object" class="oe_stat_button"
-                        icon="fa-mobile" groups="al_construction_planner.group_planner_user">
+                        icon="smartphone" groups="al_construction_planner.group_planner_user">
                     <field name="construction_portal_member_count" widget="statinfo" string="Portal de obra"/>
                 </button>
             </xpath>

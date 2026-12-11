@@ -1,6 +1,5 @@
 /** @odoo-module **/
 
-import { useEffect } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
 import { debounce } from "@web/core/utils/timing";
@@ -11,6 +10,7 @@ import {
     getProductPriceDetail,
     getTaxAwareProductPrice,
 } from "@al_pos_product_view/switch_view/utils/product_price";
+import { useLayoutEffect } from "@web/owl2/utils";
 
 // Registra los componentes nuevos en ProductScreen para poder
 // referenciarlos desde la plantilla QWeb heredada.
@@ -46,7 +46,7 @@ patch(ProductScreen.prototype, {
         // Badges de stock al día (filas y tarjetas): se piden para lo que se
         // ve cada vez que cambia la vista, la búsqueda, la categoría o la
         // página, lo mismo que cambia `productToDisplayByCateg`.
-        useEffect(
+        useLayoutEffect(
             () => {
                 debouncedRefresh(this._alpvVisibleProductIds());
             },

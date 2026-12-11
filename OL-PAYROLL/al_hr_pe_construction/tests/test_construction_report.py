@@ -39,7 +39,7 @@ class TestConstructionReport(TransactionCase):
     def _worker(self, seq=1, **version_vals):
         employee = self.env['hr.employee'].create({
             'name': 'Obrero Boleta %d' % seq, 'company_id': self.company.id,
-            'identification_id': '4800000%d' % seq,
+            'identification_id': '48%06d' % seq,
             'l10n_pe_document_type_id': self.dni.id})
         vals = {
             'contract_date_start': date(2026, 1, 1),

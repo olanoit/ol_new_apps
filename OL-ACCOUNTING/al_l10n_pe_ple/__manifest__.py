@@ -84,8 +84,6 @@ NO se reimplementan.
         'l10n_pe_reports_lib',
     ],
     'data': [
-        'security/ir.access.csv',
-        'security/ple_security.xml',
         'wizards/ple_prefill_wizard_views.xml',
         'views/account_asset_views.xml',
         'views/ple_withholding_views.xml',

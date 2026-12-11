@@ -67,21 +67,21 @@ class ConstructionAccrualScope(models.Model):
     def create(self, vals_list):
         records = super().create(vals_list)
         # El menú de cada persona depende de su fila (load_menus va en caché).
-        self.env.registry.clear_cache()
+        self.env.transaction.invalidate_ormcache()
         records.company_id._construction_sync_catalog_admins()
         return records
 
     def write(self, vals):
         companies = self.company_id
         result = super().write(vals)
-        self.env.registry.clear_cache()
+        self.env.transaction.invalidate_ormcache()
         (companies | self.company_id)._construction_sync_catalog_admins()
         return result
 
     def unlink(self):
         companies = self.company_id
         result = super().unlink()
-        self.env.registry.clear_cache()
+        self.env.transaction.invalidate_ormcache()
         companies._construction_sync_catalog_admins()
         return result
 

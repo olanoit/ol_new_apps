@@ -7,12 +7,12 @@
         <field name="arch" type="xml">
             <div name="button_box" position="inside">
                 <button name="action_al_view_roles" type="object" class="oe_stat_button"
-                        icon="fa-id-badge" groups="base.group_erp_manager"
+                        icon="badge" groups="base.group_erp_manager"
                         invisible="not al_role_count">
                     <field name="al_role_count" widget="statinfo" string="Roles"/>
                 </button>
                 <button name="action_al_role_history" type="object" class="oe_stat_button"
-                        icon="fa-history" groups="base.group_erp_manager" invisible="not id">
+                        icon="history" groups="base.group_erp_manager" invisible="not id">
                     <div class="o_stat_info">
                         <span class="o_stat_text">Historial de roles</span>
                         <field name="al_role_last_change" class="o_stat_value" widget="date"/>
@@ -47,7 +47,7 @@
                         </group>
                         <group>
                             <button name="action_al_copy_role_restrictions" type="object"
-                                    string="Copiar desde sus roles" icon="fa-clone" class="btn-secondary"
+                                    string="Copiar desde sus roles" icon="content_copy" class="btn-secondary"
                                     invisible="not al_role_count" colspan="2"
                                     confirm="Se reemplaza la configuración propia de este usuario por la de sus roles vigentes, y desde ahora aplica solo la propia. ¿Continuar?"/>
                             <div class="text-muted" colspan="2" invisible="not al_role_count">

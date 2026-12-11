@@ -1,7 +1,8 @@
 /** @odoo-module **/
 
 /** M126-01 y M126-02 · Vista de trabajo del requerimiento (pantallas 2 y 3). */
-import { Component, onWillStart, useRef, useState } from "@odoo/owl";
+import { Component, onWillStart, proxy, signal, usePlugin, useProps } from "@odoo/owl";
+import { NotificationPlugin } from "@web/core/notifications/notification_plugin";
 import { registry } from "@web/core/registry";
 import { KeepLast } from "@web/core/utils/concurrency";
 import { useService } from "@web/core/utils/hooks";
@@ -13,6 +14,7 @@ import { AnalysisDialog, AssemblyDialog, ConfirmCancelCut, CutDialog } from "./d
 import {
     REQUEST, RwStepper, RwSteps, formatQty, nodeIcon, parseQty, wholeSheets,
 } from "./common";
+import { ActionPlugin } from "@web/webclient/actions/action_plugin";
 
 const SHOWN = 8;
 const VIEW_BY_KEY = "al_construction_request_view_by";
@@ -24,21 +26,21 @@ const STATES = {
 export class RequestWork extends Component {
     static template = "al_construction_planner_mrp_furniture.RequestWork";
     static components = { RwStepper, RwSteps };
-    static props = ["*"];
+    props = useProps();
 
     setup() {
         this.orm = useService("orm");
-        this.action = useService("action");
+        this.action = usePlugin(ActionPlugin);
         this.dialog = useService("dialog");
-        this.notification = useService("notification");
-        this.search = useRef("search");
-        this.qty = useRef("qty");
+        this.notification = usePlugin(NotificationPlugin);
+        this.searchRef = signal.ref();
+        this.qtyRef = signal.ref();
         this.keepLast = new KeepLast();
         const action = this.props.action;
         this.requestId = action.params?.request_id || action.context?.active_id
             || this.props.state?.request_id;
         this.nodeIcon = nodeIcon;
-        this.state = useState({
+        this.state = proxy({
             data: null, stage: "cut", node: "root", menu: false, adding: false, more: {},
             changed: {}, term: "", found: [], index: 0, product: null, qty: "",
             tab: "material", pieces: null, morePieces: false, progress: false,
@@ -572,7 +574,7 @@ export class RequestWork extends Component {
     }
     startAdding() {
         this.state.adding = true;
-        setTimeout(() => this.search.el?.focus());
+        setTimeout(() => this.searchRef()?.focus());
     }
     async onSearch(ev) {
         this.state.term = ev.target.value;
@@ -604,7 +606,7 @@ export class RequestWork extends Component {
         this.state.product = product;
         this.state.term = product.name;
         this.state.found = [];
-        setTimeout(() => this.qty.el?.focus());
+        setTimeout(() => this.qtyRef()?.focus());
     }
     onQtyKey(ev) {
         if (ev.key === "Enter") {
@@ -629,7 +631,7 @@ export class RequestWork extends Component {
         this.resetQuick();
         this.state.adding = adding;
         await this.load();
-        setTimeout(() => this.search.el?.focus());
+        setTimeout(() => this.searchRef()?.focus());
     }
 
     // ------------------------------------------------------------------

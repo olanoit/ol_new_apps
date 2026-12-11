@@ -104,6 +104,8 @@ class TestFase2Engine(TransactionCase):
         self.assertTrue(dlab)
         dlab[0].number_of_hours = 159.5
         (dlab - dlab[0]).write({'number_of_hours': 0.0})
+        # Odoo 20: la PLAME solo declara boletas validadas o pagadas.
+        slip.state = 'validated'
         action = run.action_export_plame_jor()
         attachment_id = int(action['url'].split('/')[3].split('?')[0])
         content = self.env['ir.attachment'].browse(attachment_id).raw.decode()
@@ -534,6 +536,7 @@ class TestFase2Engine(TransactionCase):
             'date_from': date(2026, 3, 1), 'date_to': date(2026, 3, 31),
         })
         slip.compute_sheet()
+        slip.state = 'validated'
         action = run.action_export_afpnet()
         attachment_id = int(action['url'].split('/')[3].split('?')[0])
         attachment = self.env['ir.attachment'].browse(attachment_id)

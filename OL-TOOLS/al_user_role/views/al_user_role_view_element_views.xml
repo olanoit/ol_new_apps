@@ -7,7 +7,7 @@
             <list string="Elementos de vista" create="false" editable="bottom">
                 <header>
                     <button name="action_al_resync" type="object" string="Releer vistas"
-                            icon="fa-refresh"/>
+                            icon="refresh"/>
                 </header>
                 <field name="model_id" readonly="1"/>
                 <field name="kind" readonly="1"/>

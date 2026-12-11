@@ -128,12 +128,12 @@
         <field name="arch" type="xml">
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button name="action_open_construction_productivity" type="object" class="oe_stat_button"
-                        icon="fa-tachometer" invisible="not is_construction_site"
+                        icon="speed" invisible="not is_construction_site"
                         groups="al_construction_planner.group_planner_progress">
                     <field name="construction_productivity_count" widget="statinfo" string="Rendimientos"/>
                 </button>
                 <button name="action_open_construction_labor_budget" type="object" class="oe_stat_button"
-                        icon="fa-users" invisible="not is_construction_site or not construction_labor_budget_count"
+                        icon="group" icon_class="oi-filled" invisible="not is_construction_site or not construction_labor_budget_count"
                         groups="al_construction_planner.group_planner_progress">
                     <field name="construction_labor_budget_count" widget="statinfo" string="Presupuesto de MO"/>
                 </button>

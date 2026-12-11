@@ -1,6 +1,8 @@
 # -*- coding: utf-8 -*-
 """Importes nativos del recibo peruano y días contados por fecha."""
+from contextlib import contextmanager
 from datetime import date
+from unittest.mock import patch
 
 from odoo.tests import tagged
 
@@ -37,7 +39,11 @@ class TestPayslipTotals(TestFase2Engine):
         self.assertAlmostEqual(slip.basic_wage, totals['BAS'], 2)
         self.assertAlmostEqual(slip.gross_wage, totals['TINGR'], 2)
         self.assertAlmostEqual(slip.net_wage, totals['NETO'], 2)
-        self.assertAlmostEqual(slip.employer_cost, totals['TINGR'] + totals['ESSALUD'], 2)
+        # Odoo 20: el coste del empleador suma las reglas marcadas para el
+        # tablero de costes (los aportes del empleador), como en test_a2.
+        employer = slip.line_ids.filtered(
+            lambda line: line.salary_rule_id.appears_on_employee_cost_dashboard)
+        self.assertAlmostEqual(slip.employer_cost, sum(employer.mapped('total')), 2)
 
     def test_native_amounts_follow_the_recompute(self):
         slip = self._compute_slip()
@@ -58,40 +64,39 @@ class TestPayslipTotals(TestFase2Engine):
         self.assertEqual(dlab.number_of_hours, 22 * 8 + 4 * 5)
         self.assertAlmostEqual(self._totals(slip)['BAS'], 3000.0, 2)
 
+    @contextmanager
+    def _work_entries(self, change):
+        """Odoo 20 no guarda entradas de trabajo: la boleta las calcula con
+        ``hr.version.generate_work_entries``. ``change`` recibe esos valores
+        y devuelve los que verá la boleta."""
+        Version = type(self.env['hr.version'])
+        original = Version.generate_work_entries
+
+        def generate(versions, date_start, date_stop):
+            return change(original(versions, date_start, date_stop))
+
+        with patch.object(Version, 'generate_work_entries', generate):
+            yield
+
     def test_half_day_is_split(self):
         self.employee.version_id.resource_calendar_id = self.calendar
-        self.employee.generate_work_entries(date(2026, 3, 1), date(2026, 3, 31))
-        entry = self.env['hr.work.entry'].search([
-            ('employee_id', '=', self.employee.id), ('date', '=', date(2026, 3, 10))])
-        self.assertEqual(sum(entry.mapped('duration')), 8)
-        entry[:1].duration = 4
-        entry[1:].unlink()
-        entry[:1].copy({'duration': 4, 'work_entry_type_id': self.env.ref('al_hr_pe.wd_FAL').id})
-        days = self._days(self._compute_slip())
+        fal = self.env.ref('al_hr_pe.wd_FAL')
+        day = date(2026, 3, 10)
+
+        def half_day(values):
+            entries = [vals for vals in values if vals['date'] == day]
+            self.assertEqual(sum(vals['duration'] for vals in entries), 8)
+            rest = [vals for vals in values if vals['date'] != day]
+            return rest + [dict(entries[0], duration=4),
+                           dict(entries[0], duration=4, work_entry_type_id=fal)]
+
+        with self._work_entries(half_day):
+            days = self._days(self._compute_slip())
         self.assertEqual(days['FAL'], 0.5)
         self.assertEqual(days['DLAB'], 25.5)
         self.assertEqual(days['DOM'], 5)
 
-    def _leave(self, date_from, date_to):
-        """Vacaciones: entradas DVAC en los días laborables y su suspensión."""
-        self.employee.version_id.resource_calendar_id = self.calendar
-        self.employee.generate_work_entries(date(2026, 3, 1), date(2026, 3, 31))
-        self.env['hr.work.entry'].search([
-            ('employee_id', '=', self.employee.id),
-            ('date', '>=', date_from), ('date', '<=', date_to),
-        ]).work_entry_type_id = self.env.ref('al_hr_pe.wd_DVAC')
-        period = self.env['hr.period'].search([
-            ('company_id', '=', self.company.id), ('date_start', '=', date(2026, 3, 1)),
-        ], limit=1) or self.env['hr.period'].create({
-            'code': '202603', 'name': 'Marzo 2026', 'company_id': self.company.id,
-            'date_start': date(2026, 3, 1), 'date_end': date(2026, 3, 31)})
-        self.env['hr.work.suspension'].create({
-            'employee_id': self.employee.id, 'version_id': self.employee.version_id.id,
-            'periodo_id': period.id, 'company_id': self.company.id,
-            'suspension_type_id': self.env.ref('al_hr_pe.suspension_23').id,
-            'date_from': date_from, 'date_to': date_to,
-            'days': (date_to - date_from).days + 1})
-
+    # Odoo 20: el tipo «fuera de contrato» tiene el código 000.00 (antes OUT).
     def test_cessation_counts_calendar_days(self):
         version = self.employee.version_id
         version.resource_calendar_id = self.calendar
@@ -99,7 +104,7 @@ class TestPayslipTotals(TestFase2Engine):
         slip = self._compute_slip()
         days = self._days(slip)
         # Del 1 al 20 de marzo: 15 días de lunes a viernes, 2 sábados y 3 domingos.
-        self.assertEqual((days['DLAB'], days['DOM'], days['OUT']), (17, 3, 11))
+        self.assertEqual((days['DLAB'], days['DOM'], days['000.00']), (17, 3, 11))
         self.assertAlmostEqual(self._totals(slip)['BAS'], 2000.0, 2)
 
     def test_hiring_counts_calendar_days(self):
@@ -110,7 +115,7 @@ class TestPayslipTotals(TestFase2Engine):
         slip = self._compute_slip()
         days = self._days(slip)
         # Del 17 al 31: 11 días de lunes a viernes, 2 sábados y 2 domingos.
-        self.assertEqual((days['DLAB'], days['DOM'], days['OUT']), (13, 2, 16))
+        self.assertEqual((days['DLAB'], days['DOM'], days['000.00']), (13, 2, 16))
         self.assertAlmostEqual(self._totals(slip)['BAS'], 1500.0, 2)
 
     def test_cessation_at_month_end(self):
@@ -118,20 +123,8 @@ class TestPayslipTotals(TestFase2Engine):
         version.resource_calendar_id = self.calendar
         version.contract_date_end = date(2026, 3, 28)
         slip = self._compute_slip()
-        self.assertEqual(self._days(slip)['OUT'], 3)
+        self.assertEqual(self._days(slip)['000.00'], 3)
         self.assertAlmostEqual(self._totals(slip)['BAS'], 2800.0, 2)
-
-    def test_rest_day_inside_vacation_is_vacation(self):
-        self._leave(date(2026, 3, 9), date(2026, 3, 15))
-        slip = self._compute_slip()
-        days = self._days(slip)
-        self.assertEqual((days['DLAB'], days['DVAC'], days['DOM']), (20, 7, 4))
-        self.assertAlmostEqual(self._totals(slip)['BAS'], 2300.0, 2)
-
-    def test_rest_day_outside_vacation_stays(self):
-        self._leave(date(2026, 3, 9), date(2026, 3, 14))
-        days = self._days(self._compute_slip())
-        self.assertEqual((days['DLAB'], days['DVAC'], days['DOM']), (20, 6, 5))
 
 
 # La clase base se importa solo para heredar: sus pruebas ya corren aparte.

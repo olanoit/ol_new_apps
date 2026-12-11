@@ -254,7 +254,7 @@ def bcp_haberes_txt(header, lines):
     for line in lines:
         if line['amount'] > 0:
             start = 10 if line['acc_type'] == '3' else 3
-            account_numbers.append(int(_digits(line['account_number'])[start:] or 0))
+            acc_numbers.append(int(_digits(line['account_number'])[start:] or 0))
             count += 1
     charge_acc = _digits(header['charge_acc'])
     acc_numbers.append(int(charge_acc[3:] or 0))

@@ -78,7 +78,7 @@
                             <field name="l10n_pe_padron_reducido_error" readonly="1" class="d-inline"/>
                         </div>
                         <button name="action_sync_padron_reducido" type="object" class="btn-link"
-                                string="Sincronizar ahora" icon="fa-refresh"/>
+                                string="Sincronizar ahora" icon="refresh"/>
                     </setting>
                 </block>
             </xpath>

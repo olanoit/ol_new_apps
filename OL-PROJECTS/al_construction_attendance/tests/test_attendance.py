@@ -222,7 +222,7 @@ class TestConstructionAttendance(HttpCase, PlannerCommon):
             plan_line.price_unit_planned = 10.0
         self.plan.action_request_approval()
         Progress = self.env['construction.task.progress']
-        photo = self.env['ir.attachment'].create({'name': 'foto.png', 'datas': 'eA=='})
+        photo = self.env['ir.attachment'].create({'name': 'foto.png', 'raw': 'eA=='})
 
         def report(day):
             return Progress.create({

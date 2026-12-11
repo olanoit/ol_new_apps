@@ -66,7 +66,7 @@ class TestLaborWeeklyControl(PlannerCommon):
 
     def _progress(self, line, qty, day):
         photo = self.env['ir.attachment'].create({'name': 'f.png',
-                                                  'datas': base64.b64encode(b'x')})
+                                                  'raw': (b'x')})
         progress = self.env['construction.task.progress'].create({
             'task_id': line.task_id.id, 'activity_id': self.activity.id,
             'plan_line_id': line.id, 'date': day, 'qty': qty,

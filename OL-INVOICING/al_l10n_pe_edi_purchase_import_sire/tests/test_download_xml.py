@@ -151,8 +151,7 @@ class TestDownloadXml(TransactionCase):
         partner = self.env['res.partner'].search([('vat', '=', SUPPLIER_RUC)], limit=1) \
             or self.env['res.partner'].create({
                 'name': 'DISTRIBUIDORA ANDINA S.A.C.', 'vat': SUPPLIER_RUC,
-                'country_id': self.env.ref('base.pe').id,
-                'l10n_latam_identification_type_id': self.env.ref('l10n_pe.it_RUC').id})
+                'country_id': self.env.ref('base.pe').id,})
         bill = self.env['account.move'].create({
             'move_type': 'in_invoice', 'partner_id': partner.id, 'journal_id': self.journal.id,
             'l10n_latam_document_type_id': self.env.ref('l10n_pe.document_type01').id,
@@ -164,7 +163,7 @@ class TestDownloadXml(TransactionCase):
         self.assertTrue(bill.attachment_ids.filtered(lambda a: a.name.endswith('.zip')))
 
     def test_route_only_to_sunat(self):
-        self.env['ir.config_parameter'].sudo().set_param(
+        self.env['ir.config_parameter'].sudo().set_str(
             cpe_download.URL_PARAM, 'https://example.com/{emisor}/{tipo}/{serie}/{numero}')
         line = self._line()
         self._run()

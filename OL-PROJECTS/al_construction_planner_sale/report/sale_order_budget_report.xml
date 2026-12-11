@@ -183,10 +183,8 @@
         <xpath expr="//div[@id='total']" position="attributes">
             <attribute name="t-if">not construction_budget</attribute>
         </xpath>
-        <xpath expr="//section[@id='terms']/h4" position="attributes">
-            <attribute name="t-if">not construction_budget</attribute>
-        </xpath>
-        <xpath expr="//section[@id='terms']/h4" position="before">
+        <!-- Odoo 20: la nota va en div#payment_terms, sin título propio. -->
+        <xpath expr="//div[@id='payment_terms']/div[1]" position="before">
             <h4 t-if="construction_budget">Consideraciones</h4>
         </xpath>
     </template>

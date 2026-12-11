@@ -708,8 +708,8 @@ class TestFase7MultipaymentOrigen(TransactionCase):
         """Sin líneas no se genera un TXT con solo la cabecera: el banco
         lo rechazaría."""
         charge = self.env['res.partner.bank'].create({
-            'acc_number': '1949887183033', 'partner_id': self.company.partner_id.id,
-            'bank_id': self.bank.id, 'type_of_account': '0',
+            'account_number': '1949887183033', 'partner_id': self.company.partner_id.id,
+            'l10n_pe_bank_id': self.bank.id, 'type_of_account': '0',
             'currency_id': self.company.currency_id.id, 'company_id': self.company.id})
         journal = self.env['account.journal'].create({
             'name': 'Banco vacío', 'type': 'bank', 'code': 'BVAC',

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.1 — 11/12/2026
+
+- Gratificación: lo provisionado como bono extraordinario se revierte en su propia cuenta de provisión (no en la de gratificación), de modo que el cargo concilia con la provisión y no deja saldo en ninguna de las dos.
+
 ## 20261205.22 — 05/12/2026
 
 - CTS y gratificación: el cargo con que el asiento revierte lo provisionado queda conciliado, por trabajador, con los asientos de provisión del semestre. Si la provisión y el pasivo usan la misma cuenta (4114), antes ese cargo quedaba abierto y el pago lo tomaba como un cobro al trabajador. Una migración concilia los asientos ya contabilizados.

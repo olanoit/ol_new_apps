@@ -127,7 +127,7 @@ class ConstructionAccrualProgress(models.Model):
         Valuation = self.env['construction.valuation'].sudo()
         lines_by_partida = project_sudo._construction_lines_by_partida(plan)
         PlanLine = self.env['construction.resource.plan.line'].sudo()
-        all_lines = PlanLine.union(*lines_by_partida.values()) if lines_by_partida else PlanLine
+        all_lines = PlanLine.union(lines_by_partida.values()) if lines_by_partida else PlanLine
         execution = all_lines._construction_valued_execution(cutoff)
         validated = Valuation._construction_validated_qty(all_lines, cutoff)
         # La regla del devengado es siempre la cantidad validada: la obra se

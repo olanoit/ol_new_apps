@@ -234,7 +234,7 @@ class TestPackage116Stage2a(PlannerCommon):
         site = line._get_site_location()
         move = self.env['stock.move'].sudo().create({
             'product_id': line.product_id.id, 'product_uom_qty': qty, 'quantity': qty,
-            'product_uom': line.product_uom_id.id, 'location_id': site.id,
+            'uom_id': line.product_uom_id.id, 'location_id': site.id,
             'location_dest_id': self.env.ref('stock.stock_location_stock').id,
             'construction_request_line_id': line.id, 'picked': True})
         move._action_done()

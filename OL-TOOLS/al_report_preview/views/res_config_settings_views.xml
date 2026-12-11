@@ -13,7 +13,7 @@
                         <field name="al_report_preview_scope" widget="radio"/>
                         <div class="mt8">
                             <button name="%(al_report_preview.action_report_preview_reports)d" type="action"
-                                    string="Elegir por reporte" icon="oi-arrow-right"
+                                    string="Elegir por reporte" icon="east"
                                     class="btn-link"/>
                         </div>
                     </setting>

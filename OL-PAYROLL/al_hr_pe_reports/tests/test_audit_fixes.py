@@ -119,6 +119,7 @@ class TestReportsAuditFixes(TransactionCase, _PayslipCase):
         dvac = self.env.ref('al_hr_pe.wd_DVAC')
         self.slip.worked_days_line_ids = [(0, 0, {
             'name': 'Vacaciones', 'work_entry_type_id': dvac.id,
+            'version_id': self.slip.version_id.id,
             'number_of_days': 7, 'number_of_hours': 56})]
         data = self.slip._get_voucher_report_data()
         self.assertEqual(data['dias_vacaciones'], 7)
@@ -135,6 +136,9 @@ class TestReportsAuditFixes(TransactionCase, _PayslipCase):
         with patch.object(HrPayslip, 'compute_sheet', lambda recs: True):
             self.slip.compute_sheet()
         self.assertEqual(self.slip.l10n_pe_wage, 2500.0)
+        # Odoo 20 recalcula las boletas en borrador al editar la versión: la
+        # foto del sueldo vale para la boleta ya validada.
+        self.slip.state = 'validated'
         self.employee.version_id.wage = 1230.0
         html = self.env['ir.actions.report']._render_qweb_html(
             'al_hr_pe_reports.report_l10n_pe_boleta_pago_document', self.slip.ids)[0]

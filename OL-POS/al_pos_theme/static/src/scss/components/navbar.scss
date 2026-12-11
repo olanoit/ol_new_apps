@@ -417,7 +417,7 @@
         position: relative;
     }
 
-    .pos .pos-topheader .status-buttons > .oe_status:has(.fa-spin) {
+    .pos .pos-topheader .status-buttons > .oe_status:has(.oi-spin) {
         position: absolute;
         top: 50%;
         left: 0;
@@ -437,7 +437,7 @@
             display: none; // órdenes sin sincronizar: sólo se cuentan sin conexión
         }
 
-        .fa-spin {
+        .oi-spin {
             font-size: 14px;
             color: var(--alpt-text-muted) !important; // `text-warning` (!important)
         }
@@ -451,7 +451,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .pos .pos-topheader .status-buttons > .oe_status:has(.fa-spin) {
+    .pos .pos-topheader .status-buttons > .oe_status:has(.oi-spin) {
         animation-duration: 0s;
     }
 }

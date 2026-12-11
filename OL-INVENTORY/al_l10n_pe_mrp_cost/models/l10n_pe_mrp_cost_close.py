@@ -225,7 +225,7 @@ class L10nPeMrpCostClose(models.Model):
             on_hand, started = 0.0, False
             remaining = dict(charge)
             for move in moves_by_product[product]:
-                qty = move.product_uom._compute_quantity(move.quantity, product.uom_id)
+                qty = move.uom_id._compute_quantity(move.quantity, product.uom_id)
                 if not started:
                     on_hand += qty if move.is_in else -qty
                     started = move == last_finished
@@ -443,7 +443,7 @@ class L10nPeMrpCostClose(models.Model):
         stock_share = defaultdict(float)
         for adjustment in landed.valuation_adjustment_lines:
             move = adjustment.move_id
-            qty = move.product_uom._compute_quantity(move.quantity, move.product_id.uom_id)
+            qty = move.uom_id._compute_quantity(move.quantity, move.product_id.uom_id)
             if qty:
                 stock_share[adjustment.product_id] += adjustment.additional_landed_cost \
                     * self._l10n_pe_remaining_qty(move, month_end) / qty
@@ -462,12 +462,12 @@ class L10nPeMrpCostClose(models.Model):
                 ('state', '=', 'done'), ('date', '<=', moment)]
 
         def total(domain):
-            groups = self.env['stock.move']._read_group(domain, ['product_uom'], ['quantity:sum'])
+            groups = self.env['stock.move']._read_group(domain, ['uom_id'], ['quantity:sum'])
             return sum(uom._compute_quantity(qty, product.uom_id) for uom, qty in groups)
 
         onhand = total(base + [('is_in', '=', True)]) - total(base + [('is_out', '=', True)])
         later = total(base + [('is_in', '=', True), ('date', '>', move.date)])
-        qty = move.product_uom._compute_quantity(move.quantity, product.uom_id)
+        qty = move.uom_id._compute_quantity(move.quantity, product.uom_id)
         return min(max(onhand - later, 0.0), qty)
 
     def _l10n_pe_post_stock_part(self, landed, stock_share):

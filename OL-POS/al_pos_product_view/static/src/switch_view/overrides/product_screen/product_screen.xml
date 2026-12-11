@@ -27,7 +27,7 @@
                             t-att-aria-checked="state.viewMode !== 'list' ? 'true' : 'false'"
                             title="Cuadrícula"
                             t-on-click="() => this.setProductView('grid')">
-                        <i class="fa fa-fw fa-th-large" aria-hidden="true"/>
+                        <i class="oi oi-fw" data-icon="view_module" aria-hidden="true"/>
                         <span class="d-none d-md-inline">Cuadrícula</span>
                     </button>
                     <button type="button" role="radio"
@@ -36,7 +36,7 @@
                             t-att-aria-checked="state.viewMode === 'list' ? 'true' : 'false'"
                             title="Lista"
                             t-on-click="() => this.setProductView('list')">
-                        <i class="fa fa-fw fa-list" aria-hidden="true"/>
+                        <i class="oi oi-fw" data-icon="format_list_bulleted" aria-hidden="true"/>
                         <span class="d-none d-md-inline">Lista</span>
                     </button>
                 </div>
@@ -51,7 +51,7 @@
                         t-on-click="refreshStockNow"
                         t-att-title="refreshStockLabel"
                         t-att-aria-label="refreshStockLabel">
-                    <i t-attf-class="fa fa-refresh {{ state.refreshingStock ? 'fa-spin' : '' }}"/>
+                    <i t-attf-class="oi {{ state.refreshingStock ? 'oi-spin' : '' }}" data-icon="refresh"/>
                 </button>
             </div>
         </xpath>

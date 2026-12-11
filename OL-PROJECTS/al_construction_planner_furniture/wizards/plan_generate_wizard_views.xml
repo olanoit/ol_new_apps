@@ -50,7 +50,7 @@
                     </group>
                 </group>
                 <div class="text-muted small mb-1" invisible="not program_note or schedule_mode == 'none'">
-                    <i class="fa fa-table me-1"/><field name="program_note" readonly="1" class="d-inline"/>
+                    <i class="oi me-1" data-icon="table_chart"/><field name="program_note" readonly="1" class="d-inline"/>
                 </div>
                 <div invisible="not program_changed" class="alert alert-warning py-1 mb-2">
                     Cambiado respecto del PROGRAMA:
@@ -61,7 +61,7 @@
                 <separator string="Vista previa"/>
                 <field name="preview_token" invisible="1"/>
                 <button name="action_preview" type="object" string="Ver vista previa"
-                        icon="fa-refresh" class="btn-secondary mb-2"/>
+                        icon="refresh" class="btn-secondary mb-2"/>
                 <field name="preview_html" readonly="1" nolabel="1"/>
                 <field name="warning_html" readonly="1" nolabel="1" invisible="not warning_html"/>
                 <footer>

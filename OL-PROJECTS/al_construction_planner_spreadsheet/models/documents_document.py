@@ -513,7 +513,7 @@ class DocumentsDocument(models.Model):
         self.write({
             'name': self.env._('Presupuesto de venta · %(order)s · %(partner)s', order=order.name,
                                partner=order.partner_id.commercial_partner_id.name or ''),
-            'datas': base64.b64encode(json.dumps(data).encode()),
+            'raw': (json.dumps(data).encode()),
             'construction_sale_order_id': order.id,
             'construction_budget_role': 'sale',
             'construction_sheet_layout': BUDGET_LAYOUT,

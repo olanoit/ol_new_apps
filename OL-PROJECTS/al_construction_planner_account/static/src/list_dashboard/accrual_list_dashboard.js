@@ -8,7 +8,7 @@
  * cifras: si la acción abre con «Por aprobar: yo», las demás tarjetas no
  * quedan en cero.
  */
-import { Component, onWillStart, onWillUpdateProps, useState } from "@odoo/owl";
+import { Component, onWillStart, onWillUpdateProps, proxy, useProps } from "@odoo/owl";
 import { Domain } from "@web/core/domain";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
@@ -18,11 +18,11 @@ import { ListRenderer } from "@web/views/list/list_renderer";
 
 export class AccrualListDashboard extends Component {
     static template = "al_construction_planner_account.AccrualListDashboard";
-    static props = { list: { type: Object, optional: true } };
+    props = useProps();
 
     setup() {
         this.orm = useService("orm");
-        this.state = useState({ cards: [] });
+        this.state = proxy({ cards: [] });
         this.domainKey = null;
         this.cardFilters = new Set();
         onWillStart(() => this.update(this.props));

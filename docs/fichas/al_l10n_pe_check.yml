@@ -96,7 +96,7 @@ novedades:
   - version: '20261209.2'
     fecha: 09/12/2026
     cambios:
-      - "Al cobrar con cheque desde la factura, el asistente avisa si ya hay un cheque con el mismo número, banco y emisor (Odoo solo lo decía en el pago ya publicado)."
+      - "Al cobrar con cheque desde la factura, el asistente avisa si ya hay un cheque con el mismo número y emisor (Odoo solo lo decía en el pago ya publicado)."
   - version: '20261209.1'
     fecha: 09/12/2026
     cambios:

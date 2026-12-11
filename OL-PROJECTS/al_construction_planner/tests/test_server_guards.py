@@ -50,7 +50,7 @@ class TestProgressGuards(TransactionCase):
         return dict({
             'task_id': self.task.id, 'activity_id': self.activity.id, 'plan_line_id': self.line.id,
             'date': date(2026, 11, 4), 'qty': 10.0,
-            'attachment_ids': [Command.create({'name': 'foto.png', 'datas': PHOTO})]}, **extra)
+            'attachment_ids': [Command.create({'name': 'foto.png', 'raw': PHOTO.decode()})]}, **extra)
 
     def _reported(self):
         progress = self.env['construction.task.progress'].with_user(self.reporter).create(

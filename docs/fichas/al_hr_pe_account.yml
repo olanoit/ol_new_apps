@@ -589,6 +589,10 @@ faq:
       liquidación no la pierda.
 
 novedades:
+  - version: '20261211.1'
+    fecha: 11/12/2026
+    cambios:
+      - "Gratificación: lo provisionado como bono extraordinario se revierte en su propia cuenta de provisión (no en la de gratificación), de modo que el cargo concilia con la provisión y no deja saldo en ninguna de las dos."
   - version: '20261205.22'
     fecha: 05/12/2026
     cambios:

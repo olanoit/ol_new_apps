@@ -19,7 +19,7 @@ class TestReportPreviewConfig(TransactionCase):
         cls.module = cls.env['ir.module.module'].search([('name', '=', 'base')])
 
     def _scope(self, value):
-        self.env['ir.config_parameter'].set_param(PREVIEW_SCOPE_PARAM, value)
+        self.env['ir.config_parameter'].set_str(PREVIEW_SCOPE_PARAM, value)
         self.report.invalidate_recordset(['al_preview_in_browser'])
 
     def test_default_scope_previews_every_pdf(self):
@@ -50,7 +50,7 @@ class TestReportPreviewConfig(TransactionCase):
         self.env['res.config.settings'].create(
             {'al_report_preview_scope': 'selected'}).execute()
         self.assertEqual(
-            self.env['ir.config_parameter'].get_param(PREVIEW_SCOPE_PARAM), 'selected')
+            self.env['ir.config_parameter'].get_str(PREVIEW_SCOPE_PARAM), 'selected')
 
     def test_report_action_carries_the_flag(self):
         self._scope('selected')

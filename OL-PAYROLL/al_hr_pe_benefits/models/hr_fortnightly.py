@@ -393,6 +393,8 @@ class HrPayslip(models.Model):
     def import_advance_quin(self):
         """Vuelca a la boleta quincenal los adelantos ``not payed`` de
         tipo quincena del rango y los marca ``paid out``."""
+        # Como las demás importaciones: una boleta cerrada no se recalcula.
+        ensure_slips_draft(self)
         log = ''
         for slip in self:
             param = self.env['hr.main.parameter'].get_main_parameter(
@@ -427,6 +429,8 @@ class HrPayslip(models.Model):
     def import_loan_quin(self):
         """Vuelca a la boleta quincenal las cuotas ``not payed`` de
         préstamos de tipo quincena del rango y las marca ``paid out``."""
+        # Como las demás importaciones: una boleta cerrada no se recalcula.
+        ensure_slips_draft(self)
         log = ''
         for slip in self:
             param = self.env['hr.main.parameter'].get_main_parameter(

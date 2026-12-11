@@ -1,7 +1,7 @@
 /** @odoo-module **/
 
 /** M126-12 · Cargar despiece (pantallas 15 a 17) y M126-14 (pantalla 19). */
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, proxy, useProps } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
 import { useService } from "@web/core/utils/hooks";
 import { getDataURLFromFile } from "@web/core/utils/urls";
@@ -14,14 +14,14 @@ const ORDER = { none: 0, review: 1, suggested: 2, confirmed: 3 };
 export class BreakdownDialog extends Component {
     static template = "al_construction_planner_mrp_furniture.BreakdownDialog";
     static components = { Dialog };
-    static props = { requestId: Number, title: String, onDone: Function, close: Function };
+    props = useProps();
 
     setup() {
         this.orm = useService("orm");
         this.steps = [_t("Archivo"), _t("Emparejar materiales"), _t("Revisar y aplicar")];
         this.labels = { none: _t("Sin coincidencia"), review: _t("Revisar"),
             suggested: _t("Sugerido"), confirmed: _t("Confirmado") };
-        this.state = useState({
+        this.state = proxy({
             step: 0, file: null, rows: [], picks: {}, filter: "all", opened: false, term: "",
             found: [], review: null, busy: false, all: false, shown: {},
         });
@@ -165,14 +165,10 @@ export class BreakdownDialog extends Component {
 export class ComplementDialog extends Component {
     static template = "al_construction_planner_mrp_furniture.ComplementDialog";
     static components = { Dialog, RwStepper };
-    static props = {
-        requestId: Number, onDone: Function, close: Function,
-        reason: { type: String, optional: true }, unitIds: { type: Array, optional: true },
-        materials: { type: Array, optional: true },
-    };
+    props = useProps();
     setup() {
         this.orm = useService("orm");
-        this.state = useState({
+        this.state = proxy({
             data: null, reason: this.props.reason || "", units: [...(this.props.unitIds || [])],
             materials: (this.props.materials || []).map((m) => ({ ...m })), note: "", date: "",
             adding: false, term: "", found: [], busy: false,

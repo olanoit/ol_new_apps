@@ -1,8 +1,9 @@
-import { onMounted, useEffect, useRef, useState, useSubEnv } from "@odoo/owl";
+import { onMounted, proxy, signal } from "@odoo/owl";
 import { patch } from "@web/core/utils/patch";
 import { _t } from "@web/core/l10n/translation";
 import { capitalize } from "@web/core/utils/strings";
 import { AlertDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
+import { useLayoutEffect, useSubEnv } from "@web/owl2/utils";
 import { parseFloat } from "@web/views/fields/parsers";
 import { makeAwaitable } from "@point_of_sale/app/utils/make_awaitable_dialog";
 import { NumberPopup } from "@point_of_sale/app/components/popups/number_popup/number_popup";
@@ -212,11 +213,11 @@ function alptQtyEditsInline(config) {
 patch(Orderline.prototype, {
     setup() {
         super.setup(...arguments);
-        this.alptQtyState = useState({ editing: false });
-        this.alptQtyInput = useRef("alptQtyInput");
-        useEffect(
+        this.alptQtyState = proxy({ editing: false });
+        this.alptQtyInput = signal.ref();
+        useLayoutEffect(
             (editing) => {
-                const input = this.alptQtyInput.el;
+                const input = this.alptQtyInput();
                 if (editing && input) {
                     input.focus();
                     input.select();
@@ -311,7 +312,7 @@ patch(OrderDisplay.prototype, {
         // El efecto del core lee `this.scrollableRef.el`: sin elemento no
         // hace nada. La referencia real (t-ref="scrollable") sigue viva.
         this.scrollableRef = { el: null };
-        useEffect(() => {
+        useLayoutEffect(() => {
             scrollable.el
                 ?.querySelector(".orderline.selected")
                 ?.scrollIntoView({ behavior: "smooth", block: "nearest" });

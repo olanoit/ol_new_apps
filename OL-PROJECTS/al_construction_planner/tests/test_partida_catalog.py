@@ -229,7 +229,7 @@ class TestPartidaCatalog(PartidaCatalogCommon):
         internal = self.env.ref('base.group_user').sudo()
         internal._remove_group(self.env.ref(FEATURE))
         self.env.ref(FEATURE).sudo().user_ids = [(5, 0, 0)]
-        self.env.registry.clear_cache()
+        self.env.transaction.invalidate_ormcache()
         keys = [d[0] for d in self.env['construction.planner.home']
                 ._pending_definitions(self.env.cr.now().date())]
         self.assertNotIn('catalog_proposals', keys)

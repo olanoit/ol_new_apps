@@ -14,15 +14,15 @@
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_productions" type="object" class="oe_stat_button"
-                                icon="fa-wrench">
+                                icon="build">
                             <field name="production_count" widget="statinfo" string="Órdenes de fabricación"/>
                         </button>
                         <button name="action_view_cut_productions" type="object" class="oe_stat_button"
-                                icon="fa-cut" invisible="not cut_production_count">
+                                icon="content_cut" invisible="not cut_production_count">
                             <field name="cut_production_count" widget="statinfo" string="Órdenes de corte"/>
                         </button>
                         <button name="action_view_pickings" type="object" class="oe_stat_button"
-                                icon="fa-truck" invisible="not picking_count">
+                                icon="local_shipping" invisible="not picking_count">
                             <field name="picking_count" widget="statinfo" string="Entregas a producción"/>
                         </button>
                     </div>
@@ -186,7 +186,7 @@
         <field name="inherit_id" ref="al_construction_planner.project_project_view_form_construction_planner"/>
         <field name="arch" type="xml">
             <xpath expr="//button[@name='action_construction_open_tree']" position="after">
-                <button name="action_view_construction_mrp_requests" type="object" icon="fa-industry"
+                <button name="action_view_construction_mrp_requests" type="object" icon="factory"
                         class="btn-secondary" groups="al_construction_planner.group_planner_user">
                     Requerimientos de fabricación
                     <span class="badge text-bg-light ms-1"><field name="construction_mrp_request_count"/></span>

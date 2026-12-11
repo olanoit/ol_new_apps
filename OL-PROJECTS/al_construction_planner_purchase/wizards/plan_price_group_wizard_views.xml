@@ -47,7 +47,7 @@
                         <field name="price_unit" class="fw-bold"/>
                         <field name="use_reference" widget="boolean_toggle"/>
                         <field name="apply" widget="boolean_toggle"/>
-                        <button name="action_open_purchase_prices" type="object" icon="fa-line-chart"
+                        <button name="action_open_purchase_prices" type="object" icon="show_chart"
                                 title="Precios de compra del producto"/>
                     </list>
                 </field>

@@ -339,7 +339,7 @@ class ConstructionInstallationBoard(models.AbstractModel):
                     entry = result.setdefault((space.construction_floor_task_id.id, code), {
                         'planned': 0.0, 'done': 0.0, 'spaces': {}, 'finish': None,
                         'productions': [], 'plants': [], 'consumed': 0.0,
-                        'unit': production.product_uom_id.name})
+                        'unit': production.uom_id.name})
                     entry['planned'] += per_space
                     entry['done'] += take
                     entry['consumed'] += consumed_each

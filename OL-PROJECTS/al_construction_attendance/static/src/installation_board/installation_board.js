@@ -7,11 +7,12 @@
  * Correcciones del tablero (11-nov-2026): la disposición y los textos del
  * prototipo aprobado (CT-07 a CT-14).
  */
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, proxy, usePlugin, useProps } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { useSetupAction } from "@web/search/action_hook";
+import { ActionPlugin } from "@web/webclient/actions/action_plugin";
 
 const STATUS_LABELS = {
     done: _t("Terminado"),
@@ -29,11 +30,11 @@ const plural = (count, one, many) => (count === 1 ? one : many);
 
 export class InstallationBoard extends Component {
     static template = "al_construction_attendance.InstallationBoard";
-    static props = ["*"];
+    props = useProps();
 
     setup() {
         this.orm = useService("orm");
-        this.action = useService("action");
+        this.action = usePlugin(ActionPlugin);
         const params = this.props.action?.params || {};
         // Al volver por la ruta (por ejemplo, desde el control semanal), el
         // tablero sigue en la obra, el período, las etapas y lo elegido.
@@ -41,7 +42,7 @@ export class InstallationBoard extends Component {
         // CT-07: desde la obra, la ruta lleva de vuelta a ella; desde el menú
         // Ejecución, la lista de obras.
         this.fromProject = Boolean(params.project_id);
-        this.state = useState({
+        this.state = proxy({
             projects: [],
             projectId: saved.projectId || params.project_id || false,
             weekFrom: saved.weekFrom ?? null,

@@ -898,12 +898,12 @@ class ConstructionPortalService(models.AbstractModel):
             qty = max(received.get(move.id, 0.0), 0.0)
             # La obra confirma hasta lo enviado: lo que llegó de más lo
             # regulariza el almacén, no el celular.
-            if move.product_uom.compare(qty, move.product_uom_qty) > 0:
+            if move.uom_id.compare(qty, move.product_uom_qty) > 0:
                 raise UserError(self.env._(
                     'De %(product)s se enviaron %(sent)s %(uom)s: no puede recibir %(qty)s. '
                     'Si llegó de más, avise al almacén.',
                     product=move.product_id.display_name, sent=move.product_uom_qty,
-                    uom=move.product_uom.name, qty=qty))
+                    uom=move.uom_id.name, qty=qty))
             move.quantity = qty
             move.picked = True
         if not any(picking.move_ids.mapped('quantity')):

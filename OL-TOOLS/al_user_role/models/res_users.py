@@ -138,7 +138,7 @@ class ResUsers(models.Model):
     def write(self, vals):
         res = super().write(vals)
         if OWN_RESTRICTION_FIELDS.intersection(vals):
-            self.env.registry.clear_cache()
+            self.env.transaction.invalidate_ormcache()
         if ROLE_SENSITIVE_FIELDS.intersection(vals):
             # sudo: los grupos los fijan los roles, no quien edita el usuario.
             users_sudo = self.sudo()

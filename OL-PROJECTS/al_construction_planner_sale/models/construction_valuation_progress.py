@@ -151,7 +151,7 @@ class ProjectProject(models.Model):
         lines_by_partida = self._construction_lines_by_partida(plan)
         if not lines_by_partida:
             return empty
-        all_lines = self.env['construction.resource.plan.line'].union(*lines_by_partida.values())
+        all_lines = self.env['construction.resource.plan.line'].union(lines_by_partida.values())
         execution = all_lines._construction_valued_execution(date)
         validated = Valuation._construction_validated_qty(all_lines, date) \
             if self.construction_progress_source == 'qty' else {}

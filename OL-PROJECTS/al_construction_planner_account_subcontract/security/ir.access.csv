@@ -1,0 +1,5 @@
+id,name,model_id,group_id/id,operation,domain
+access_accrual_contract_user,construction.accrual.contract usuario,construction.accrual.contract,base.group_user,r,
+access_accrual_contract_line_user,construction.accrual.contract.line usuario,construction.accrual.contract.line,base.group_user,r,
+rule_accrual_contract_company,Devengo de contratas: compañías del usuario,construction.accrual.contract,,crud,"[('company_id', 'in', company_ids)]"
+rule_accrual_contract_line_company,Devengo de contratas por línea: compañías del usuario,construction.accrual.contract.line,,crud,"[('company_id', 'in', company_ids)]"

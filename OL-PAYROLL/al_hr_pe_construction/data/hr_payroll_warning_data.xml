@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Boleta de construcción civil sin tabla salarial activa para su fecha:
+         aviso nativo de Odoo 20, en la boleta y en el lote. -->
+    <record id="hr_payroll_warning_wage_table" model="hr.payroll.warning">
+        <field name="name">Sin tabla salarial de construcción civil</field>
+        <field name="description">Boleta de construcción civil sin tabla salarial activa para su fecha.</field>
+        <field name="country_id" eval="False"/>
+        <field name="warning_color_class">warning</field>
+        <field name="display_on_dashboard" eval="False"/>
+        <field name="display_on_model" eval="True"/>
+        <field name="model_id" ref="hr_payroll.model_hr_payslip"/>
+        <field name="warning_type">python</field>
+        <field name="evaluation_code">
+payslips = self.env['hr.payslip'].search([
+    ('id', 'in', active_ids),
+    ('company_id', 'in', self.env.companies.ids),
+    ('state', '=', 'draft'),
+])
+missing = payslips._l10n_pe_wage_table_missing()
+warning_details = defaultdict(list)
+for payslip in missing:
+    warning_details[payslip].append(payslip._l10n_pe_wage_table_issue())
+warning_records = missing
+        </field>
+    </record>
+</odoo>

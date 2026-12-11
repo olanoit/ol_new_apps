@@ -37,7 +37,7 @@ class TestConafovicer(TransactionCase):
     def _worker(self, seq=1, category='category_operario'):
         employee = self.env['hr.employee'].create({
             'name': 'Obrero CONAF %d' % seq, 'company_id': self.company.id,
-            'identification_id': '4600000%d' % seq,
+            'identification_id': '46%06d' % seq,
             'l10n_pe_document_type_id': self.dni.id})
         employee.version_id.write({
             'contract_date_start': date(2026, 1, 1),

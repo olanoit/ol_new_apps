@@ -1,7 +1,7 @@
 /** @odoo-module **/
 
 /** Piezas comunes de las pantallas del paquete 1.26 (M126-00). */
-import { Component } from "@odoo/owl";
+import { Component, useProps } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { formatFloat } from "@web/core/utils/numbers";
 import { parseFloat as parseLocale } from "@web/views/fields/parsers";
@@ -12,12 +12,12 @@ export const STEPS = [
     _t("Despachar piezas"), _t("Armar"), _t("En almacén"),
 ];
 const ICONS = {
-    kitchen: "fa-cutlery", bathroom: "fa-bath", closet: "fa-columns", laundry: "fa-tint",
-    duct: "fa-bars", floor: "fa-building-o", apartment: "fa-home",
+    kitchen: "restaurant", bathroom: "bathtub", closet: "view_column", laundry: "water_drop",
+    duct: "menu", floor: "business", apartment: "home",
 };
 
 export function nodeIcon(kind) {
-    return ICONS[kind] || "fa-cube";
+    return ICONS[kind] || "deployed_code";
 }
 export function formatQty(value, decimals) {
     return formatFloat(value || 0, { digits: [16, decimals] });
@@ -37,7 +37,7 @@ export function wholeSheets(qty) {
 /** Paquete 1.27, M127-01: siete pasos; el primero es «Analizar y aprobar». */
 export class RwSteps extends Component {
     static template = "al_construction_planner_mrp_furniture.RwSteps";
-    static props = { step: Number, analysis: { type: Boolean, optional: true } };
+    props = useProps();
     setup() {
         this.steps = STEPS;
     }
@@ -48,10 +48,7 @@ export class RwSteps extends Component {
 
 export class RwStepper extends Component {
     static template = "al_construction_planner_mrp_furniture.RwStepper";
-    static props = {
-        value: Number, decimals: Number, label: String, onChange: Function,
-        max: { type: Number, optional: true },
-    };
+    props = useProps();
     get text() {
         return formatQty(this.props.value, this.props.decimals);
     }

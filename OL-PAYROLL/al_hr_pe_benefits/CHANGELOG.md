@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_benefits.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.1 — 11/12/2026
+
+- Subsidios: una segunda importación al mismo periodo suma lo ya importado en lugar de pisarlo, y avisa si la boleta tiene menos días SENF/SMAR que los subsidiados.
+- Subsidios: un subsidio cargado a mano, sin su suspensión, toma como inicio de la contingencia el de las suspensiones contiguas que cubren su fecha.
+- Quincena: el adelanto y el préstamo de quincena solo se importan a boletas en borrador, como las demás importaciones.
+
 ## 20261205.31 — 05/12/2026
 
 - Provisiones: en diciembre ya no se provisiona gratificación cuando la de Navidad ya se pagó (el 15/12): su asiento cubre el semestre completo y la provisión duplicaba el gasto y dejaba un saldo por pagar que nadie paga.

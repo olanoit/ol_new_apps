@@ -1,7 +1,7 @@
 /** @odoo-module **/
 /* Paquete 1.27, M127-06: tablero de requerimientos de fabricación en bloque. */
 
-import { Component, onWillStart, reactive, useState } from "@odoo/owl";
+import { Component, onWillStart, proxy, useProps } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { getCurrency } from "@web/core/currency";
 import { _t } from "@web/core/l10n/translation";
@@ -21,7 +21,7 @@ const REQUEST = "construction.manufacturing.request";
 // La misma elección que el versus de la vista de trabajo (M127-02).
 const MEASURE_KEY = "al_construction_request_measure";
 
-export const boardInfo = reactive({
+export const boardInfo = proxy({
     columns: {}, seeAmounts: false,
     measure: browser.localStorage.getItem(`${MEASURE_KEY}_${user.userId}`) || "amount",
 });
@@ -37,7 +37,7 @@ function useBoardInfo() {
         const data = await orm.call(REQUEST, "get_board_columns", []);
         Object.assign(boardInfo, { columns: data.columns, seeAmounts: data.see_amounts });
     });
-    return useState(boardInfo);
+    return proxy(boardInfo);
 }
 
 /** «S/ 8.2 mil»: miles con un decimal; por debajo de mil, sin decimales. */
@@ -58,9 +58,9 @@ function pctText(value) {
 // ----------------------------------------------------------------------
 export class BoardMeasure extends Component {
     static template = "al_construction_planner_mrp_furniture.BoardMeasure";
-    static props = {};
+    props = useProps();
     setup() {
-        this.info = useState(boardInfo);
+        this.info = proxy(boardInfo);
     }
     set(measure) {
         setMeasure(measure);
@@ -72,9 +72,9 @@ export class BoardMeasure extends Component {
 // ----------------------------------------------------------------------
 export class BoardFigures extends Component {
     static template = "al_construction_planner_mrp_furniture.BoardFigures";
-    static props = { ...standardFieldProps, part: { type: String, optional: true } };
+    props = useProps();
     setup() {
-        this.info = useState(boardInfo);
+        this.info = proxy(boardInfo);
     }
     get data() {
         return this.props.record.data;
@@ -134,7 +134,7 @@ registry.category("fields").add("construction_board_figures", boardFigures);
 
 export class BoardStatus extends Component {
     static template = "al_construction_planner_mrp_furniture.BoardStatus";
-    static props = { ...standardFieldProps };
+    props = useProps();
     get value() {
         return this.props.record.data[this.props.name];
     }
@@ -147,7 +147,7 @@ registry.category("fields").add("construction_board_status", { component: BoardS
 
 export class BoardTitle extends Component {
     static template = "al_construction_planner_mrp_furniture.BoardTitle";
-    static props = { ...standardFieldProps };
+    props = useProps();
 }
 registry.category("fields").add("construction_board_title", {
     component: BoardTitle,
@@ -161,7 +161,7 @@ export class BoardHeader extends KanbanHeader {
     static template = "al_construction_planner_mrp_furniture.BoardHeader";
     setup() {
         super.setup();
-        this.info = useState(boardInfo);
+        this.info = proxy(boardInfo);
     }
     get subtitle() {
         return this.info.columns[this.group.value]?.subtitle || "";

@@ -7,7 +7,6 @@
         <field name="model">sale.order</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">al_construction_planner_spreadsheet_furniture.report_sale_sheet_quotation</field>
-        <field name="report_file">al_construction_planner_spreadsheet_furniture.report_sale_sheet_quotation</field>
         <field name="print_report_name">'Cotizacion_%s_%s' % (object.name, object._construction_sale_version_label())</field>
         <field name="paperformat_id" ref="al_report_base.paperformat_pe_a4"/>
     </record>
@@ -27,10 +26,11 @@
         <t t-set="s" t-value="o._construction_sale_summary_data()"/>
         <t t-set="obra" t-value="s.get('obra', {})"/>
         <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': cur}"/>
-        <t t-call="al_report_base.report_pe_page">
-            <t t-set="doc_title" t-value="'Cotización'"/>
-            <t t-set="doc_number" t-value="'%s · %s' % (o.name, s.get('version') or 'N1')"/>
-            <t t-set="doc_extra" t-value="o._construction_report_date(obra.get('Fecha de cotización'))"/>
+        <!-- Odoo 20: los parámetros de t-call van como atributos. -->
+        <t t-call="al_report_base.report_pe_page"
+            doc_title="'Cotización'"
+            doc_number="'%s · %s' % (o.name, s.get('version') or 'N1')"
+            doc_extra="o._construction_report_date(obra.get('Fecha de cotización'))">
             <t t-set="report_typologies" t-value="o._construction_report_typologies(s)"/>
             <table class="pe-doc-table mb-3">
                 <tr><td class="pe-doc-label" style="width: 18%;">Cliente</td>

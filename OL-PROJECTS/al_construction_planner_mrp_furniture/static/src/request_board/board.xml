@@ -1,46 +1,46 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="al_construction_planner_mrp_furniture.BoardMeasure">
-        <div t-if="info.seeAmounts" class="btn-group btn-group-sm ms-2 flex-shrink-0 o_cr_measure" role="group" aria-label="Ver en">
-            <button type="button" class="btn" t-att-class="info.measure === 'amount' ? 'btn-primary' : 'btn-outline-secondary'" data-measure="amount" t-on-click="() => this.set('amount')">Soles</button>
-            <button type="button" class="btn" t-att-class="info.measure === 'qty' ? 'btn-primary' : 'btn-outline-secondary'" data-measure="qty" t-on-click="() => this.set('qty')">Cantidad</button>
+        <div t-if="this.info.seeAmounts" class="btn-group btn-group-sm ms-2 flex-shrink-0 o_cr_measure" role="group" aria-label="Ver en">
+            <button type="button" class="btn" t-att-class="this.info.measure === 'amount' ? 'btn-primary' : 'btn-outline-secondary'" data-measure="amount" t-on-click="() => this.set('amount')">Soles</button>
+            <button type="button" class="btn" t-att-class="this.info.measure === 'qty' ? 'btn-primary' : 'btn-outline-secondary'" data-measure="qty" t-on-click="() => this.set('qty')">Cantidad</button>
         </div>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.BoardFigures">
-        <t t-if="props.part === 'plan'"><span class="text-nowrap" t-esc="planFull"/></t>
-        <t t-elif="props.part === 'real'"><span class="text-nowrap" t-if="data.board_has_real" t-esc="real"/><span t-else="" class="text-muted">Sin real</span></t>
-        <t t-elif="props.part === 'diff'">
-            <span t-if="data.board_has_real" class="text-nowrap o_cr_diff" t-att-data-tone="tone"><span t-attf-class="o_cp_dot o_cp_dot_{{tone}} me-1"/><t t-esc="pctText"/></span>
+        <t t-if="this.props.part === 'plan'"><span class="text-nowrap" t-out="this.planFull"/></t>
+        <t t-elif="this.props.part === 'real'"><span class="text-nowrap" t-if="this.data.board_has_real" t-out="this.real"/><span t-else="" class="text-muted">Sin real</span></t>
+        <t t-elif="this.props.part === 'diff'">
+            <span t-if="this.data.board_has_real" class="text-nowrap o_cr_diff" t-att-data-tone="this.tone"><span t-attf-class="o_cp_dot o_cp_dot_{{this.tone}} me-1"/><t t-out="this.pctText"/></span>
             <span t-else="" class="text-muted">—</span>
         </t>
         <div t-else="" class="d-flex align-items-end justify-content-between gap-2 o_cr_figures">
-            <div t-if="data.board_has_real" class="min-w-0">
-                <div class="fs-4 fw-bold text-nowrap lh-1 o_cr_real" t-esc="real"/>
-                <div class="small text-muted text-nowrap mt-1">plan <t t-esc="plan"/></div>
+            <div t-if="this.data.board_has_real" class="min-w-0">
+                <div class="fs-4 fw-bold text-nowrap lh-1 o_cr_real" t-out="this.real"/>
+                <div class="small text-muted text-nowrap mt-1">plan <t t-out="this.plan"/></div>
             </div>
             <div t-else="" class="min-w-0">
                 <div class="fs-5 text-muted text-nowrap lh-1 o_cr_real">Sin real</div>
-                <div class="small text-muted text-nowrap mt-1">plan <t t-esc="plan"/></div>
+                <div class="small text-muted text-nowrap mt-1">plan <t t-out="this.plan"/></div>
             </div>
-            <div t-if="data.board_has_real" class="text-nowrap fw-bold o_cr_diff" t-att-data-tone="tone">
-                <span t-attf-class="o_cp_dot o_cp_dot_{{tone}} me-1"/><t t-esc="pctText"/>
+            <div t-if="this.data.board_has_real" class="text-nowrap fw-bold o_cr_diff" t-att-data-tone="this.tone">
+                <span t-attf-class="o_cp_dot o_cp_dot_{{this.tone}} me-1"/><t t-out="this.pctText"/>
             </div>
         </div>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.BoardStatus">
-        <span t-if="value" t-attf-class="badge rounded-pill o_cr_status o_cr_status_{{value}}" t-att-data-status="value" t-esc="label"/>
+        <span t-if="this.value" t-attf-class="badge rounded-pill o_cr_status o_cr_status_{{this.value}}" t-att-data-status="this.value" t-out="this.label"/>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.BoardTitle">
-        <div class="fw-bold" t-esc="props.record.data[props.name]"/>
-        <div class="small text-muted" t-esc="props.record.data.board_detail"/>
+        <div class="fw-bold" t-out="this.props.record.data[this.props.name]"/>
+        <div class="small text-muted" t-out="this.props.record.data.board_detail"/>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.BoardHeader" t-inherit="web.KanbanHeader" t-inherit-mode="primary">
         <xpath expr="//div[hasclass('o_kanban_header_title')]" position="after">
-            <div t-if="!group.isFolded and subtitle" class="small text-muted text-truncate o_cr_subtitle" t-esc="subtitle"/>
+            <div t-if="!group.isFolded and subtitle" class="small text-muted text-truncate o_cr_subtitle" t-out="subtitle"/>
         </xpath>
     </t>
 

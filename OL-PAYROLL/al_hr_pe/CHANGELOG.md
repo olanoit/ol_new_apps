@@ -49,15 +49,6 @@ Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 
 - Parámetros principales: la asignación familiar a una fecha sale de la tabla «RMV»; el valor del parámetro queda solo como respaldo.
 
-## 20261129.38 — 29/11/2026
-
-- Nota del tablero de Nómina: al actualizar dejaba fuera beneficios sociales, pagos y contabilidad y documentos aunque sus módulos estuvieran instalados; ahora los incluye y la nota se vuelve a armar sola.
-
-## 20261129.37 — 29/11/2026
-
-- Tablero de Nómina: en las compañías peruanas, la nota de bienvenida (antes la de Odoo, en inglés) explica en español el tablero, la planilla del mes paso a paso y dónde está cada parte de la localización; solo menciona los módulos instalados.
-- Al actualizar, la nota de bienvenida que nadie editó se reemplaza sola; una nota con texto propio no se toca.
-
 ## 20261101.45 — 01/11/2026
 
 - Practicantes: la subvención adicional ya no entra en la renta de 5ta. La Ley 28518 (art. 47) prohíbe cualquier retención al beneficiario.

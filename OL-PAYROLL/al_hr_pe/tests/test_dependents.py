@@ -329,7 +329,7 @@ class TestDependents(TransactionCase):
         validación para pagos."""
         old_contact = self.employee.work_contact_id
         cts = self.env['res.partner.bank'].create({
-            'partner_id': old_contact.id, 'acc_number': '0011-0280-40-0000000001',
+            'partner_id': old_contact.id, 'account_number': '0011-0280-40-0000000001',
             'allow_out_payment': True})
         self.employee.cts_bank_account_id = cts
         new_contact = self.env['res.partner'].create({'name': 'Contacto del usuario'})

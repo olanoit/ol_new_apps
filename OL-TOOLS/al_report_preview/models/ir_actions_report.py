@@ -31,7 +31,7 @@ class IrActionsReport(models.Model):
         # sudo: el parámetro del sistema es un ajuste global que cualquier
         # usuario que imprime necesita conocer; solo se lee ese valor.
         param_sudo = self.env['ir.config_parameter'].sudo()
-        preview_all = param_sudo.get_param(
+        preview_all = param_sudo.get_str(
             PREVIEW_SCOPE_PARAM, PREVIEW_SCOPE_DEFAULT) == 'all'
         for report in self:
             if report.report_type != 'qweb-pdf':

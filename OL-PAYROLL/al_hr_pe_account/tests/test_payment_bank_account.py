@@ -17,15 +17,15 @@ class TestPaymentBankAccount(AccountCaseBase):
             'account_type': 'liability_payable', 'reconcile': True})
         contact = cls.employee.work_contact_id
         Bank = cls.env['res.partner.bank']
-        bank_a = cls.env['res.bank'].create({'name': 'Banco haberes'})
-        bank_b = cls.env['res.bank'].create({'name': 'Banco CTS'})
+        bank_a = cls.env['l10n_pe.bank'].create({'name': 'Banco haberes'})
+        bank_b = cls.env['l10n_pe.bank'].create({'name': 'Banco CTS'})
         # La cuenta CTS se crea primero: la elección nativa la tomaría
         # para cualquier pago.
         cls.cts_account = Bank.create({
-            'partner_id': contact.id, 'acc_number': 'CTS-0001', 'bank_id': bank_b.id,
+            'partner_id': contact.id, 'account_number': 'CTS-0001', 'l10n_pe_bank_id': bank_b.id,
             'allow_out_payment': True})
         cls.salary_account = Bank.create({
-            'partner_id': contact.id, 'acc_number': 'HAB-0001', 'bank_id': bank_a.id,
+            'partner_id': contact.id, 'account_number': 'HAB-0001', 'l10n_pe_bank_id': bank_a.id,
             'allow_out_payment': True})
         cls.employee.cts_bank_account_id = cls.cts_account
         cls.bank_journal = cls.env['account.journal'].create({

@@ -219,7 +219,7 @@ class ConstructionContractInterventionWizard(models.TransientModel):
                     'La línea %s ya no se puede intervenir: vuelva a abrir el asistente.',
                     row.purchase_line_id.display_name))
             po_line = row.purchase_line_id.sudo()
-            uom = po_line.product_uom_id
+            uom = po_line.uom_id
             # La cantidad nueva no baja de lo valorizado (recibido).
             if uom.compare(vals['qty_new'], po_line.qty_received) < 0:
                 raise UserError(self.env._(

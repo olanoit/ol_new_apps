@@ -94,7 +94,7 @@ export class GanttAiPanel extends Component {
                 onState: (listening) => {
                     this.state.listening = listening;
                     if (!listening) {
-                        this.inputRef.el?.focus();
+                        this.inputRef()?.focus();
                     }
                 },
                 onError: (code) => this.onDictationError(code),

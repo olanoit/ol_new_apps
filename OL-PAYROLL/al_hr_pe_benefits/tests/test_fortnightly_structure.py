@@ -77,10 +77,19 @@ class TestFortnightlyStructure(BenefitsCaseBase):
             lambda i: i.salary_rule_id == self.param.fortnightly_input_id)
         self.assertAlmostEqual(sum(advance.mapped('amount')), self.wage * 0.5)
 
+    def _reopen_validated_slips(self):
+        """Odoo 20 no deja cambiar las fechas del contrato con boletas
+        validadas sin extornar: la prueba las devuelve a borrador."""
+        self.env['hr.payslip'].search([
+            ('employee_id', '=', self.employee.id),
+            ('state', 'in', ('validated', 'paid')),
+        ]).write({'state': 'draft'})
+
     def test_percentage_prorated_by_contract(self):
         """Ingreso el 11/03: 5 de los 15 días de la quincena."""
         self.param.write({'fortnightly_type': 'percentage', 'tasa': 0.5,
                           'compute_afiliacion': False})
+        self._reopen_validated_slips()
         self.employee.version_id.contract_date_start = date(2026, 3, 11)
         fortnightly = self._fortnightly()
         fortnightly.action_generate_payslips()
@@ -93,6 +102,7 @@ class TestFortnightlyStructure(BenefitsCaseBase):
         """Cese el 05/03: 5 de los 15 días de la quincena."""
         self.param.write({'fortnightly_type': 'percentage', 'tasa': 0.5,
                           'compute_afiliacion': False})
+        self._reopen_validated_slips()
         self.employee.version_id.contract_date_end = date(2026, 3, 5)
         fortnightly = self._fortnightly()
         fortnightly.action_generate_payslips()

@@ -196,7 +196,7 @@ class ConstructionManufacturingRequest(models.Model):
         result = defaultdict(float)
         for move in self._piece_moves(order).filtered(
                 lambda m: not m.construction_request_unit_id):
-            result[move.product_id] += move.product_uom._compute_quantity(
+            result[move.product_id] += move.uom_id._compute_quantity(
                 move.product_uom_qty, move.product_id.uom_id) / spaces
         return result
 
@@ -238,7 +238,7 @@ class ConstructionManufacturingRequest(models.Model):
             for level in chosen:
                 left = dict(wanted) if wanted is not None else None
                 for move in level.filtered(lambda m: m.state not in ('done', 'cancel')):
-                    qty = move.product_uom._compute_quantity(
+                    qty = move.uom_id._compute_quantity(
                         move.product_uom_qty, move.product_id.uom_id)
                     if left is not None:
                         qty = min(qty, left.get(move.product_id, 0.0))
@@ -252,8 +252,8 @@ class ConstructionManufacturingRequest(models.Model):
         una transferencia pendiente."""
         wanted = defaultdict(float)
         for move, qty in pairs:
-            wanted[move] += move.product_id.uom_id._compute_quantity(qty, move.product_uom)
-        pickings = self.env['stock.picking'].union(*(move.picking_id for move in wanted))
+            wanted[move] += move.product_id.uom_id._compute_quantity(qty, move.uom_id)
+        pickings = self.env['stock.picking'].union((move.picking_id for move in wanted))
         for picking in pickings:
             for move in picking.move_ids.filtered(lambda m: m.state not in ('done', 'cancel')):
                 qty = wanted.get(move, 0.0)
@@ -461,7 +461,7 @@ class ConstructionManufacturingRequest(models.Model):
 
     def _new_piece_move(self, unit, product, qty, picking_type, source, dest, picking=None, **vals):
         move = self.env['stock.move'].create(dict({
-            'product_id': product.id, 'product_uom': product.uom_id.id, 'product_uom_qty': qty,
+            'product_id': product.id, 'uom_id': product.uom_id.id, 'product_uom_qty': qty,
             'location_id': source.id, 'location_dest_id': dest.id,
             'picking_type_id': picking_type.id, 'company_id': self.company_id.id,
             'picking_id': picking.id if picking else False,
@@ -547,7 +547,7 @@ class ConstructionManufacturingRequest(models.Model):
             if line['state'] == 'damaged' and not (line.get('note') or line.get('photo')):
                 raise UserError(self.env._('Agrega una foto o una nota del daño de %s.', unit.name))
             pairs += request._unit_moves(unit, 'in') if unit.needs_assembly else [
-                (move, move.product_uom._compute_quantity(
+                (move, move.uom_id._compute_quantity(
                     move.product_uom_qty, move.product_id.uom_id))
                 for move in unit.in_move_id if move.state not in ('done', 'cancel')]
         request._validate_moves(pairs)
@@ -562,7 +562,7 @@ class ConstructionManufacturingRequest(models.Model):
             if line.get('photo'):
                 values['incident_attachment_id'] = self.env['ir.attachment'].sudo().create({
                     'name': line.get('photo_name') or self.env._('Daño de %s', unit.name),
-                    'datas': line['photo'], 'res_model': self._name, 'res_id': self.id}).id
+                    'raw': line['photo'], 'res_model': self._name, 'res_id': self.id}).id
             unit.write(values)
             if state != 'ok':
                 self._schedule('piece_incident', request._plant_managers(), note='%s: %s%s' % (
@@ -742,7 +742,7 @@ class ConstructionManufacturingRequest(models.Model):
         main = next(iter(outputs))
         order = self.env['mrp.production'].with_company(self.company_id).create({
             'product_id': main.id, 'bom_id': False, 'product_qty': outputs[main],
-            'product_uom_id': main.uom_id.id, 'picking_type_id': picking_type.id,
+            'uom_id': main.uom_id.id, 'picking_type_id': picking_type.id,
             'origin': '%s · %s' % (self.name, self.env._('Complementario')),
             'date_start': fields.Datetime.now(), 'company_id': self.company_id.id,
             'project_id': self.project_id.id, 'construction_plan_id': self.plan_id.id,
@@ -795,11 +795,13 @@ class ConstructionManufacturingRequest(models.Model):
             if not unit.needs_assembly:
                 # Entró una unidad por la reposición: la dañada sale.
                 product = self._unit_base_product(unit)
-                self.env['stock.scrap'].create({
-                    'product_id': product.id, 'scrap_qty': 1.0,
-                    'product_uom_id': product.uom_id.id, 'origin': order.name,
+                # Odoo 20: el desecho es un movimiento con is_scrap.
+                self.env['stock.move'].create({
+                    'is_scrap': True, 'product_id': product.id, 'quantity': 1.0,
+                    'uom_id': product.uom_id.id, 'origin': order.name,
                     'location_id': order.location_dest_id.id,
-                    'company_id': self.company_id.id}).action_validate()
+                    'location_dest_id': self.company_id.scrap_location_id.id,
+                    'company_id': self.company_id.id})._action_scrap()
                 if unit.state in ('incomplete', 'damaged'):
                     unit.state = 'arrived'
             elif unit.state in ('incomplete', 'damaged', 'arrived', 'assembling'):

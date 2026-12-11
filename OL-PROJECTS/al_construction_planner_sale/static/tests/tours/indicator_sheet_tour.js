@@ -18,7 +18,7 @@ registry.category("web_tour.tours").add("al_construction_planner_indicator_sheet
         { trigger: ".o_cp_is_progress_chart svg" },
         { trigger: ".o_cp_is_progress_chart .o_cp_is_legend:contains(Avance físico)" },
         { trigger: ".o_cp_is_specialties tbody tr" },
-        { trigger: ".o_cp_is_star .fa-star-o", run: "click" },
-        { trigger: ".o_cp_is_star .fa-star.text-warning" },
+        { trigger: ".o_cp_is_star [data-icon='star']:not(.oi-filled)", run: "click" },
+        { trigger: ".o_cp_is_star [data-icon='star'].oi-filled.text-warning" },
     ],
 });

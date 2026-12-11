@@ -119,10 +119,8 @@ class ConstructionPortalService(models.AbstractModel):
         partner = Partner.search([('vat', '=', ruc), ('company_id', 'in', (company.id, False))],
                                  limit=1)
         if not partner:
-            ruc_type = self.env.ref('l10n_pe.it_RUC', raise_if_not_found=False)
             partner = Partner.create({
                 'name': self.env._('Proveedor RUC %s', ruc), 'vat': ruc, 'is_company': True,
-                'l10n_latam_identification_type_id': ruc_type.id if ruc_type else False,
                 'country_id': self.env.ref('base.pe').id})
         return partner
 

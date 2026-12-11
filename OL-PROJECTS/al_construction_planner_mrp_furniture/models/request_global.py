@@ -281,12 +281,12 @@ class ConstructionManufacturingRequest(models.Model):
             for move in self._piece_moves(order):
                 data = outputs.setdefault(
                     move.product_id, [0.0, self.env['project.task']])
-                data[0] += move.product_uom._compute_quantity(
+                data[0] += move.uom_id._compute_quantity(
                     move.product_uom_qty, move.product_id.uom_id)
                 data[1] |= order.construction_space_task_ids
         for order in self._cut_only_orders():
             data = outputs.setdefault(order.product_id, [0.0, self.env['project.task']])
-            data[0] += order.product_uom_id._compute_quantity(
+            data[0] += order.uom_id._compute_quantity(
                 order.product_qty, order.product_id.uom_id)
             data[1] |= order.construction_space_task_ids
         return outputs
@@ -414,7 +414,7 @@ class ConstructionManufacturingRequest(models.Model):
             'product_id': main.id,
             'bom_id': False,
             'product_qty': outputs[main][0],
-            'product_uom_id': main.uom_id.id,
+            'uom_id': main.uom_id.id,
             'picking_type_id': picking_type.id,
             'origin': '%s · %s' % (self.name, self.env._('Corte')),
             'date_start': fields.Datetime.now(),
@@ -683,12 +683,12 @@ class ConstructionManufacturingRequest(models.Model):
         cada material va a su componente de mayor cantidad."""
         wanted = self._stage_totals('assembly')
         moves = orders.move_raw_ids.filtered(lambda m: m.state != 'cancel')
-        pieces = self.env['stock.move'].union(*(self._piece_moves(o) for o in orders))
+        pieces = self.env['stock.move'].union((self._piece_moves(o) for o in orders))
         moves -= pieces
         for product in set(wanted) | set(moves.product_id):
             own = moves.filtered(lambda m: m.product_id == product)
             uom = product.uom_id
-            current = sum(m.product_uom._compute_quantity(m.product_uom_qty, uom, round=False)
+            current = sum(m.uom_id._compute_quantity(m.product_uom_qty, uom, round=False)
                           for m in own)
             delta = wanted.get(product, 0.0) - current
             if uom.is_zero(delta):
@@ -699,12 +699,12 @@ class ConstructionManufacturingRequest(models.Model):
                     order._get_move_raw_values(product, delta, uom),
                     construction_supply_stage='assembly', construction_supply_hold=True))
                 continue
-            for move in own.sorted(lambda m: -m.product_uom._compute_quantity(
+            for move in own.sorted(lambda m: -m.uom_id._compute_quantity(
                     m.product_uom_qty, uom, round=False)):
-                qty = move.product_uom._compute_quantity(move.product_uom_qty, uom, round=False)
+                qty = move.uom_id._compute_quantity(move.product_uom_qty, uom, round=False)
                 new = max(qty + delta, 0.0)
                 delta -= new - qty
-                move.product_uom_qty = uom._compute_quantity(new, move.product_uom, round=False)
+                move.product_uom_qty = uom._compute_quantity(new, move.uom_id, round=False)
                 if uom.is_zero(delta):
                     break
         for order in orders.filtered(lambda p: p.state != 'draft'):

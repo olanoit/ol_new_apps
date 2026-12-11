@@ -35,8 +35,7 @@ ya sabe costear.
     'depends': ['al_construction_planner_account', 'al_construction_portal',
                 'al_l10n_pe_stock_consumption'],
     'data': [
-        'security/ir.model.access.csv',
-        'security/ir_rule.xml',
+        'security/ir.access.csv',
         'data/tier_definition_data.xml',
         'views/accrual_consumption_views.xml',
         'views/menus.xml',

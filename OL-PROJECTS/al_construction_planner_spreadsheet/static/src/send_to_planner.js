@@ -113,7 +113,13 @@ function patchSpreadInvalidation(evaluator) {
         return;
     }
     spreadPatched = true;
+    const native = proto.invalidatePositionsDependingOnSpread;
     proto.invalidatePositionsDependingOnSpread = function (sheetId, resultZone) {
+        // Odoo 20: el grafo ya no es un R-tree (un árbol de intervalos por
+        // columna, rápido por sí mismo): sin rTree queda el método nativo.
+        if (!this.formulaDependencies().rTree) {
+            return native.call(this, sheetId, resultZone);
+        }
         const { top, left, bottom, right } = resultZone;
         // La zona derramada sin su primera celda (la de la fórmula).
         const start = [];

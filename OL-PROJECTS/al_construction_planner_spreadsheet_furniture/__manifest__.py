@@ -27,7 +27,6 @@ el plan de construcción.
     'depends': ['al_construction_planner_spreadsheet', 'al_construction_planner_furniture'],
     'data': [
         'security/ir.access.csv',
-        'security/ir_rule.xml',
         'views/construction_sheet_parameter_views.xml',
         'report/sale_sheet_quotation_report.xml',
         'data/sale_sheet_mail_data.xml',

@@ -15,15 +15,16 @@ class TestSubsidiesRules(BenefitsCaseBase):
         super().setUpClass()
         rule = cls.env['hr.salary.rule'].search([('code', '=', 'BAS')], limit=1)
         lack = cls.env['hr.salary.rule'].search([('code', '=', 'FAL')], limit=1)
-        Input = cls.env['hr.payslip.input.type']
-        cls.input_illness = Input.search([('code', '=', 'SENF')], limit=1)
+        # Odoo 20: los inputs de la boleta son reglas salariales.
+        cls.input_illness = cls.env.ref('al_hr_pe.salary_rule_SENF')
         cls.param.write({
             'basic_sr_id': rule.id,
             'vacation_sr_id': cls.env.ref('al_hr_pe.salary_rule_VAC').id,
             'lack_sr_ids': [(6, 0, lack.ids)],
-            'otros_sr_ids': [(5, 0, 0)],
-            'maternidad_input_id': Input.search(
-                [('code', '=', 'SMAR')], limit=1).id,
+            # Odoo 20 exige «R.S. otros ingresos»: una regla que no sale en
+            # las boletas de la prueba (no suma al promedio).
+            'otros_sr_ids': [(6, 0, cls.env.ref('al_hr_pe.salary_rule_COMI').ids)],
+            'maternidad_input_id': cls.env.ref('al_hr_pe.salary_rule_SMAR').id,
             'enfermedad_input_id': cls.input_illness.id,
         })
 
@@ -100,7 +101,7 @@ class TestSubsidiesRules(BenefitsCaseBase):
             action = slip.import_subsidies()
         self.assertEqual(action['params']['type'], 'warning')
         self.assertAlmostEqual(sum(slip.input_line_ids.filtered(
-            lambda line: line.input_type_id == self.input_illness
+            lambda line: line.salary_rule_id == self.input_illness
         ).mapped('amount')), 150.0)
 
     def test_essalud_minimum_base(self):
@@ -114,7 +115,8 @@ class TestSubsidiesRules(BenefitsCaseBase):
             [('code', '=', 'SMAR')], limit=1)
         slip.worked_days_line_ids.unlink()
         line = self.env['hr.payslip.worked_days'].create({
-            'payslip_id': slip.id, 'work_entry_type_id': smar.id,
+            'payslip_id': slip.id, 'version_id': slip.version_id.id,
+            'work_entry_type_id': smar.id,
             'number_of_days': 31.0, 'number_of_hours': 0.0})
         slip.compute_sheet()
         self.assertAlmostEqual(sum(slip.line_ids.filtered(
@@ -137,7 +139,8 @@ class TestSubsidiesRules(BenefitsCaseBase):
         smar = self.env['hr.work.entry.type'].search(
             [('code', '=', 'SMAR')], limit=1)
         self.env['hr.payslip.worked_days'].create({
-            'payslip_id': slip.id, 'work_entry_type_id': smar.id,
+            'payslip_id': slip.id, 'version_id': slip.version_id.id,
+            'work_entry_type_id': smar.id,
             'number_of_days': 31.0, 'number_of_hours': 0.0})
         line.action_set_unpaid()
         self.assertEqual(slip.import_subsidies()['params']['type'], 'success')
@@ -156,14 +159,19 @@ class TestSubsidiesRules(BenefitsCaseBase):
             [('code', '=', 'SMAR')], limit=1)
         slip.worked_days_line_ids.unlink()
         line = self.env['hr.payslip.worked_days'].create({
-            'payslip_id': slip.id, 'work_entry_type_id': smar.id,
+            'payslip_id': slip.id, 'version_id': slip.version_id.id,
+            'work_entry_type_id': smar.id,
             'number_of_days': 31.0, 'number_of_hours': 0.0})
         slip.compute_sheet()
         rules = slip.line_ids.filtered(
             lambda rule: rule.code in ('ESSALUD', 'EPS225'))
         self.assertAlmostEqual(sum(rules.mapped('total')), 0.0)
         line.number_of_days = 15.5
-        slip.compute_sheet()
-        essalud = slip.line_ids.filtered(lambda rule: rule.code == 'ESSALUD')
         self.assertAlmostEqual(
-            essalud.total, slip.rmv / 2 * eps.percent / 100, places=2)
+            slip._l10n_pe_health_min_base(), slip.rmv / 2, places=2)
+        # Odoo 20: sin remuneración en el mes (aquí solo hay días de
+        # subsidio) no hay aporte; la base mínima proporcional se aplica
+        # cuando hay remuneración afecta.
+        slip.compute_sheet()
+        self.assertAlmostEqual(sum(slip.line_ids.filtered(
+            lambda rule: rule.code in ('ESSALUD', 'EPS225')).mapped('total')), 0.0)

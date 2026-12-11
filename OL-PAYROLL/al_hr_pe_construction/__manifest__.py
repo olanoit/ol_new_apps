@@ -111,7 +111,7 @@ Datos cargados: tabla de la R.M. N.° 197-2025-TR (01/01/2026-31/12/2026).
     'category': 'OL-PAYROLL/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_hr_pe_construction/static/description/icon.png',
-    'version': '20261210.1',
+    'version': '20261211.1',
     'license': 'OPL-1',
     # `al_hr_pe_reports` no es opcional: la boleta del régimen hereda su
     # plantilla y el módulo extiende sus datos. Sin declararla, el orden
@@ -125,6 +125,7 @@ Datos cargados: tabla de la R.M. N.° 197-2025-TR (01/01/2026-31/12/2026).
         'data/hr_construction_wage_table_data.xml',
         'data/hr_construction_structure_data.xml',
         'data/hr_construction_cron.xml',
+        'data/hr_payroll_warning_data.xml',
         'views/hr_construction_category_views.xml',
         'views/hr_construction_wage_table_views.xml',
         'views/hr_construction_wage_check_views.xml',

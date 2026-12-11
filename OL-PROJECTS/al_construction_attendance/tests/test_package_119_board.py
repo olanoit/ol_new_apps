@@ -51,7 +51,7 @@ class TestInstallationBoard(PlannerCommon):
         _board_data(cls)
 
     def _validate(self, line, day):
-        photo = self.env['ir.attachment'].create({'name': 'f.png', 'datas': b'eA=='})
+        photo = self.env['ir.attachment'].create({'name': 'f.png', 'raw': 'eA=='})
         progress = self.env['construction.task.progress'].create({
             'task_id': line.task_id.id, 'activity_id': line.activity_id.id,
             'plan_line_id': line.id, 'date': day, 'qty': 2.0,

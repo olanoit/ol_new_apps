@@ -695,7 +695,7 @@ class ConstructionManufacturingRequest(models.Model):
             'breakdown_date': fields.Datetime.now(), 'breakdown_remnants': summary['remnants'],
             'breakdown_waste_pct': summary['waste']})
         attachment = self.env['ir.attachment'].sudo().create({
-            'name': load.filename, 'datas': load.file, 'res_model': self._name, 'res_id': self.id})
+            'name': load.filename, 'raw': load.file, 'res_model': self._name, 'res_id': self.id})
         text = self.env._(
             'Despiece cargado: %(pieces)s piezas en %(spaces)s %(noun)s',
             pieces=int(sum(request.piece_ids.mapped('qty'))),

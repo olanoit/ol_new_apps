@@ -92,18 +92,18 @@ class TestGanttAiVoice(HttpCase):
         })
         cls.user.al_gantt_project_ids = project
         params = cls.env['ir.config_parameter'].sudo()
-        params.set_param('al_gantt_ai.provider', 'anthropic')
-        params.set_param('al_gantt_ai.model', 'claude-opus-5-5')
-        params.set_param('al_gantt_ai.api_key', 'sk-test-key')
+        params.set_str('al_gantt_ai.provider', 'anthropic')
+        params.set_str('al_gantt_ai.model', 'claude-opus-5-5')
+        params.set_str('al_gantt_ai.api_key', 'sk-test-key')
 
     def _open(self, code):
         self.browser_js(URL, code, ready="Boolean(document.querySelector('.algantt-ai-toggle'))",
                         login=LOGIN, timeout=90)
 
     def test_dictation_fills_the_question(self):
-        self.env['ir.config_parameter'].sudo().set_param('al_gantt_ai.voice_input', 'True')
+        self.env['ir.config_parameter'].sudo().set_str('al_gantt_ai.voice_input', 'True')
         self._open(VOICE_CODE)
 
     def test_dictation_can_be_switched_off(self):
-        self.env['ir.config_parameter'].sudo().set_param('al_gantt_ai.voice_input', 'False')
+        self.env['ir.config_parameter'].sudo().set_str('al_gantt_ai.voice_input', 'False')
         self._open(NO_VOICE_CODE)

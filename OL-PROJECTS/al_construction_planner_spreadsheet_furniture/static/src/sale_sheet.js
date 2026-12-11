@@ -3,7 +3,7 @@
  * la hoja muestra todos los menús raíz, así que el menú es el mismo de la hoja de
  * planificación y cambia de nombre con el tipo de hoja.
  */
-import { Component, useState, xml } from "@odoo/owl";
+import { Component, xml, useProps, proxy } from "@odoo/owl";
 import { registries } from "@odoo/o-spreadsheet";
 import { Dialog } from "@web/core/dialog/dialog";
 import { _t } from "@web/core/l10n/translation";
@@ -96,40 +96,40 @@ export function compareRates(current, catalog) {
 
 class RatesDialog extends Component {
     static components = { Dialog };
-    static props = ["close", "rows", "gone", "apply"];
+    props = useProps();
     static template = xml`
-        <Dialog title="title" size="'xl'">
+        <Dialog title="this.title" size="'xl'">
             <div class="d-flex gap-2 mb-2 align-items-center">
-                <select class="form-select w-auto" t-model="state.partida">
+                <select class="form-select w-auto" t-model.proxy="this.state.partida">
                     <option value="">Todas las partidas</option>
-                    <option t-foreach="partidas" t-as="partida" t-key="partida" t-att-value="partida"
-                            t-esc="partida"/>
+                    <option t-foreach="this.partidas" t-as="partida" t-key="partida" t-att-value="partida"
+                            t-out="partida"/>
                 </select>
                 <button class="btn btn-secondary btn-sm o_rates_all" t-on-click="() => this.mark(true)">Marcar todo</button>
                 <button class="btn btn-secondary btn-sm" t-on-click="() => this.mark(false)">Ninguno</button>
-                <span class="ms-auto text-muted" t-esc="counts"/>
+                <span class="ms-auto text-muted" t-out="this.counts"/>
             </div>
-            <p t-if="props.gone.length" class="text-muted">
-                <t t-esc="props.gone.length"/> ítems ya no están en la lista: se conservan y quedan «Ya no está».
+            <p t-if="this.props.gone.length" class="text-muted">
+                <t t-out="this.props.gone.length"/> ítems ya no están en la lista: se conservan y quedan «Ya no está».
             </p>
             <table class="table table-sm o_main_table o_construction_rates_preview">
                 <thead><tr><th/><th>Partida</th><th>Ítem</th><th class="text-end">En la hoja</th>
                     <th class="text-end">En el catálogo</th><th>Estado</th></tr></thead>
                 <tbody>
-                    <tr t-foreach="visible" t-as="row" t-key="row.rate.L">
+                    <tr t-foreach="this.visible" t-as="row" t-key="row.rate.L">
                         <td><input t-if="row.kind !== 'same'" type="checkbox" t-att-checked="row.marked"
                                    t-on-change="(ev) => row.marked = ev.target.checked"/></td>
-                        <td t-esc="row.rate.A"/>
-                        <td t-esc="row.rate.B"/>
-                        <td class="text-end" t-esc="row.line?.values.F ?? '—'"/>
-                        <td class="text-end" t-esc="row.rate.F"/>
-                        <td t-esc="labels[row.kind]"/>
+                        <td t-out="row.rate.A"/>
+                        <td t-out="row.rate.B"/>
+                        <td class="text-end" t-out="row.line?.values.F ?? '—'"/>
+                        <td class="text-end" t-out="row.rate.F"/>
+                        <td t-out="this.labels[row.kind]"/>
                     </tr>
                 </tbody>
             </table>
             <t t-set-slot="footer">
-                <button class="btn btn-primary o_rates_apply" t-on-click="apply">Aplicar</button>
-                <button class="btn btn-secondary" t-on-click="props.close">Cancelar</button>
+                <button class="btn btn-primary o_rates_apply" t-on-click="this.apply">Aplicar</button>
+                <button class="btn btn-secondary" t-on-click="this.props.close">Cancelar</button>
             </t>
         </Dialog>
     `;
@@ -137,7 +137,7 @@ class RatesDialog extends Component {
     setup() {
         this.title = _t("Traer tarifario");
         this.labels = { new: _t("Nuevo"), change: _t("Cambia"), same: _t("Igual") };
-        this.state = useState({ partida: "", rows: this.props.rows });
+        this.state = proxy({ partida: "", rows: this.props.rows });
     }
 
     get partidas() {
@@ -308,45 +308,45 @@ export function nextCode(code, used) {
 
 class CopyTypologyDialog extends Component {
     static components = { Dialog };
-    static props = ["close", "codes", "copy"];
+    props = useProps();
     static template = xml`
-        <Dialog title="title">
+        <Dialog title="this.title">
             <div class="mb-2">
                 <label class="form-label">Copiar</label>
-                <select class="form-select o_copy_source" t-model="state.source" t-on-change="suggest">
-                    <option t-foreach="props.codes" t-as="code" t-key="code" t-att-value="code" t-esc="code"/>
+                <select class="form-select o_copy_source" t-model.proxy="this.state.source" t-on-change="this.suggest">
+                    <option t-foreach="this.props.codes" t-as="code" t-key="code" t-att-value="code" t-out="code"/>
                 </select>
             </div>
             <div class="mb-2">
                 <label class="form-label">Código nuevo</label>
-                <input class="form-control o_copy_code" t-model="state.code"/>
-                <div t-if="taken" class="text-danger small">Ese código ya existe.</div>
+                <input class="form-control o_copy_code" t-model.proxy="this.state.code"/>
+                <div t-if="this.taken" class="text-danger small">Ese código ya existe.</div>
             </div>
             <div class="mb-2">
                 <label class="form-label">Nombre</label>
-                <input class="form-control o_copy_name" t-model="state.name"/>
+                <input class="form-control o_copy_name" t-model.proxy="this.state.name"/>
             </div>
             <div class="form-check">
-                <input class="form-check-input" type="checkbox" t-model="state.building" id="copy_building"/>
+                <input class="form-check-input" type="checkbox" t-model.proxy="this.state.building" id="copy_building"/>
                 <label class="form-check-label" for="copy_building">Copiar también sus filas de EDIFICIO</label>
             </div>
-            <div t-if="state.building" class="mt-2">
+            <div t-if="this.state.building" class="mt-2">
                 <label class="form-label">Posición nueva en EDIFICIO</label>
-                <input class="form-control o_copy_position" t-model="state.position" placeholder="02"/>
+                <input class="form-control o_copy_position" t-model.proxy="this.state.position" placeholder="02"/>
                 <div class="text-muted small">Las filas copiadas conservan el ambiente; la posición es la del departamento nuevo.</div>
             </div>
             <t t-set-slot="footer">
                 <button class="btn btn-primary o_copy_confirm"
-                        t-att-disabled="taken or !state.code or (state.building and !state.position.trim())"
-                        t-on-click="confirm">Copiar</button>
-                <button class="btn btn-secondary" t-on-click="props.close">Cancelar</button>
+                        t-att-disabled="this.taken or !this.state.code or (this.state.building and !this.state.position.trim())"
+                        t-on-click="this.confirm">Copiar</button>
+                <button class="btn btn-secondary" t-on-click="this.props.close">Cancelar</button>
             </t>
         </Dialog>
     `;
 
     setup() {
         this.title = _t("Copiar tipología");
-        this.state = useState({
+        this.state = proxy({
             source: this.props.codes[0], code: "", name: "", building: false, position: "",
         });
         this.suggest();
@@ -599,29 +599,29 @@ export function collectSummary(model) {
 
 class PassDialog extends Component {
     static components = { Dialog };
-    static props = ["close", "preview", "confirm"];
+    props = useProps();
     static template = xml`
-        <Dialog title="title" size="'lg'">
+        <Dialog title="this.title" size="'lg'">
             <table class="table table-sm o_main_table o_construction_pass_preview">
                 <thead><tr><th>Línea</th><th class="text-end">En la orden</th>
                     <th class="text-end">Con la hoja</th><th>Estado</th></tr></thead>
                 <tbody>
-                    <tr t-foreach="props.preview.lines" t-as="line" t-key="line.name">
-                        <td t-esc="line.name"/>
-                        <td class="text-end" t-esc="line.current_text"/>
-                        <td class="text-end" t-esc="line.price_text"/>
-                        <td t-esc="labels[line.kind]"/>
+                    <tr t-foreach="this.props.preview.lines" t-as="line" t-key="line.name">
+                        <td t-out="line.name"/>
+                        <td class="text-end" t-out="line.current_text"/>
+                        <td class="text-end" t-out="line.price_text"/>
+                        <td t-out="this.labels[line.kind]"/>
                     </tr>
                 </tbody>
             </table>
-            <p>Total de la orden hoy: <strong t-esc="props.preview.order_current_text"/> ·
-               Después de pasar: <strong t-esc="props.preview.order_total_text"/> · Total de la hoja:
-               <strong t-esc="props.preview.sheet_total_text"/></p>
-            <div t-foreach="props.preview.warnings" t-as="warning" t-key="warning_index"
-                 class="alert alert-warning" t-esc="warning"/>
+            <p>Total de la orden hoy: <strong t-out="this.props.preview.order_current_text"/> ·
+               Después de pasar: <strong t-out="this.props.preview.order_total_text"/> · Total de la hoja:
+               <strong t-out="this.props.preview.sheet_total_text"/></p>
+            <div t-foreach="this.props.preview.warnings" t-as="warning" t-key="warning_index"
+                 class="alert alert-warning" t-out="warning"/>
             <t t-set-slot="footer">
-                <button class="btn btn-primary o_construction_pass_confirm" t-on-click="confirm">Confirmar</button>
-                <button class="btn btn-secondary" t-on-click="props.close">Cancelar</button>
+                <button class="btn btn-primary o_construction_pass_confirm" t-on-click="this.confirm">Confirmar</button>
+                <button class="btn btn-secondary" t-on-click="this.props.close">Cancelar</button>
             </t>
         </Dialog>
     `;

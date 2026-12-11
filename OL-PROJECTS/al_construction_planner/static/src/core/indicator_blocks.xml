@@ -4,24 +4,24 @@
     <!-- Paquete 7 de CREVAL: tarjetas presupuestado contra ejecutado. -->
     <t t-name="al_construction_planner.IndicatorBlocks">
         <div class="o_cp_ind_blocks d-flex flex-wrap gap-2">
-            <t t-foreach="blocks" t-as="block" t-key="block.key">
+            <t t-foreach="this.blocks" t-as="block" t-key="block.key">
                 <div t-attf-class="o_cp_ind_block o_cp_ind_block_{{block.key}} flex-grow-1">
-                    <div class="o_cp_ind_block_title" t-esc="blockLabel(block)"/>
+                    <div class="o_cp_ind_block_title" t-out="this.blockLabel(block)"/>
                     <div class="d-flex flex-wrap gap-2">
                         <t t-foreach="block.items" t-as="item" t-key="item.key">
                             <div t-attf-class="o_cp_ind_card o_cp_ind_{{item.key}}" t-att-title="item.help">
-                                <div class="o_cp_ind_card_label" t-esc="item.label"/>
-                                <div t-attf-class="o_cp_ind_card_value {{cssClass(item)}}"
-                                     t-esc="format(item, props.executed[item.key])"/>
-                                <div class="o_cp_ind_card_budget">presup. <t t-esc="format(item, props.budget[item.key])"/></div>
+                                <div class="o_cp_ind_card_label" t-out="item.label"/>
+                                <div t-attf-class="o_cp_ind_card_value {{this.cssClass(item)}}"
+                                     t-out="this.format(item, this.props.executed[item.key])"/>
+                                <div class="o_cp_ind_card_budget">presup. <t t-out="this.format(item, this.props.budget[item.key])"/></div>
                             </div>
                         </t>
-                        <t t-if="block.key === 'close' and props.extraClose">
-                            <t t-foreach="props.extraClose" t-as="extra" t-key="extra.key">
+                        <t t-if="block.key === 'close' and this.props.extraClose">
+                            <t t-foreach="this.props.extraClose" t-as="extra" t-key="extra.key">
                                 <div t-attf-class="o_cp_ind_card o_cp_ind_{{extra.key}}" t-att-title="extra.help">
-                                    <div class="o_cp_ind_card_label" t-esc="extra.label"/>
-                                    <div class="o_cp_ind_card_value" t-esc="extra.executed"/>
-                                    <div class="o_cp_ind_card_budget">presup. <t t-esc="extra.budget"/></div>
+                                    <div class="o_cp_ind_card_label" t-out="extra.label"/>
+                                    <div class="o_cp_ind_card_value" t-out="extra.executed"/>
+                                    <div class="o_cp_ind_card_budget">presup. <t t-out="extra.budget"/></div>
                                 </div>
                             </t>
                         </t>
