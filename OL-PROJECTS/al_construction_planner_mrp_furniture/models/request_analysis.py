@@ -202,7 +202,12 @@ class ConstructionManufacturingRequest(models.Model):
             # contra su plan en planchas; el total en soles, contra el exacto.
             compare = request._compare_plan(product, plan_qty)
             whole = compare != plan_qty
-            gap = real_qty - compare
+            measured = real_qty
+            if whole and origin == 'none':
+                # Sin real cargado, lo pedido sale del almacén en planchas
+                # enteras: se mide igual que el plan (no es un desvío).
+                measured = request._compare_plan(product, real_qty)
+            gap = measured - compare
             pct = gap / compare * 100 if compare else (100.0 if real_qty else 0.0)
             data.update({
                 'product_id': product.id, 'plan': plan_qty, 'real': real_qty, 'diff': diff,

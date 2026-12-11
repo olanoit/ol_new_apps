@@ -52,6 +52,18 @@ class TestPackage128Delivery2(TestPackage127Analysis):
         self.assertEqual(line['plan_whole'], 7)
         self.assertIn('Todo dentro de la tolerancia', data['analysis']['notice'])
 
+    def test_without_real_the_exact_plan_is_not_a_deviation(self):
+        """Visto en dev1: sin real cargado, lo pedido es el plan exacto (6.3)
+        y salía −0.7 planchas (−10 %) contra las 7 enteras."""
+        self._fraction_plan()
+        self._line(self.board).sudo().qty = 6.3
+        row = self._board_row(self.as_manager.get_versus())
+        self.assertEqual(row['plan_whole'], 7)
+        self.assertEqual(row['diff_whole'], 0)
+        self.assertAlmostEqual(row['pct'], 0.0)
+        self.assertFalse(row['under'])
+        self.assertAlmostEqual(row['real'], 6.3)
+
     def test_one_more_sheet_is_a_deviation(self):
         self._fraction_plan()
         self._line(self.board).sudo().qty = 8

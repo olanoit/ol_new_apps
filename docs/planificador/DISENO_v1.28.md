@@ -283,6 +283,16 @@ una sesión sin guardar.
   6. `test_progress_amounts_are_the_same` compara el avance nuevo con el
      cálculo anterior, por obra, piso y ambiente.
 
+### Correcciones vistas al tomar las capturas
+
+- **M128-02, sin real.** Sin despiece ni registro a mano, el versus comparaba
+  lo pedido (el plan exacto, 48.77) contra el plan en planchas enteras (49):
+  salían −0.23 planchas y hasta −38 %, aunque la pantalla decía «Sin real: se
+  compara el plan consigo mismo». Ahora, sin real, lo pedido del tablero
+  también se mide en planchas enteras, como sale del almacén. Los montos en
+  soles no cambian. Prueba:
+  `TestPackage128Delivery2.test_without_real_the_exact_plan_is_not_a_deviation`.
+
 ## 5. Alternativas descartadas
 
 - **M128-01, cambiar `date_deadline` de la orden de corte.** El requerimiento
@@ -385,4 +395,4 @@ administrador: jefe de planta, jefatura de proyectos y almacenero.
 | M128-10 | 6bc331a0 | mrp_furniture 20261211.4 | Delivery4 | — |
 | M128-11 | 6bc331a0 | mrp 20261211.1, mrp_furniture 20261211.4, núcleo 20261211.2 | Delivery4 | — |
 | M128-12 | 6bc331a0 | mrp_furniture 20261211.4, mrp 20261211.1 | Delivery4 | 6 |
-| M128-13 | 6bc331a0, d1216067 y el siguiente | núcleo 20261211.2, sale 20261211.2 | Delivery4 | 6 |
+| M128-13 | 6bc331a0, d1216067, e5722e21 | núcleo 20261211.2, sale 20261211.2 | Delivery4 | 6 |

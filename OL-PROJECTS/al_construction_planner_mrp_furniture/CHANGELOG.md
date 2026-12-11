@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.5 — 11/12/2026
+
+- Paquete 1.28, M128-02: sin real cargado, lo pedido del tablero se mide en planchas enteras como su plan; ya no sale un desvío negativo por el redondeo.
+
 ## 20261211.4 — 11/12/2026
 
 - Paquete 1.28, M128-10: «Plan» se lee «Plan» en la grilla y el pie (traducción propia del módulo).
