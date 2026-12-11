@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.7 — 11/12/2026
+
+- Paquete 1.28, M128-03: la orden de corte con el desvío ya aprobado en el análisis no avisa al confirmarse que espera una aprobación.
+
 ## 20261211.6 — 11/12/2026
 
 - Paquete 1.28, M128-02: la pestaña Material, sin real, mide lo pedido en planchas enteras como el versus; ya no marca en rojo un tablero que sale justo.

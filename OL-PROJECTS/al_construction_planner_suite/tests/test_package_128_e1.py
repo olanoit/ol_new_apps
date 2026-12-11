@@ -58,7 +58,9 @@ class TestPackage128Delivery1(TestPackage127Analysis):
 
     def test_past_date_keeps_today(self):
         self.as_manager.action_analysis_approve()
-        today = fields.Date.context_today(self.request)
+        # «Hoy» de quien pide: cerca de la medianoche UTC, el del administrador
+        # de la prueba ya es mañana.
+        today = fields.Date.context_today(self.as_manager)
         self.as_manager.action_request_cut(fields.Date.to_string(today - timedelta(days=3)))
         prepare = self._activity(self._delivery(), 'prepare_material')
         self.assertEqual(prepare.date_deadline, today)
@@ -159,3 +161,6 @@ class TestPackage128Delivery1(TestPackage127Analysis):
         cut = self.request.global_cut_id
         self.assertEqual(cut.construction_exceed_state, 'approved')
         self.assertEqual(cut.construction_excess_approved_by, self.project_head)
+        # Visto en dev1: la orden decía que esperaba la aprobación que ya traía.
+        self.assertFalse(cut.message_ids.filtered(
+            lambda m: 'se apruebe el exceso' in (m.body or '')))

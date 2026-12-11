@@ -303,6 +303,12 @@ una sesión sin guardar.
   la etapa del tablero; el paso solo reparte el corte en por pedir, esperando
   material y cortando. Prueba:
   `TestPackage128Delivery4.test_home_column_follows_the_board_stage`.
+- **M128-03, aviso falso en la orden de corte.** Con el motor de Aprobaciones,
+  el puente publicaba al confirmar la orden «no se termina hasta que se
+  apruebe el exceso», y la aprobación del análisis se copiaba después. El
+  pedido pasa ahora `construction_excess_preapproved` en el contexto y el
+  puente no publica el aviso. Prueba:
+  `TestPackage128Delivery1.test_approved_in_the_approvals_app`.
 
 ## 5. Alternativas descartadas
 

@@ -393,7 +393,9 @@ class ConstructionManufacturingRequest(models.Model):
             raise UserError(self.env._(
                 'El plan bloquea el exceso:\n%s',
                 cut._construction_excess_text(cut._construction_get_excess())))
-        cut.with_context(**confirm).action_confirm()
+        # Paquete 1.28, M128-03: con el exceso ya aprobado, la orden no avisa
+        # al confirmarse que espera una aprobación.
+        cut.with_context(**confirm, construction_excess_preapproved=preapproved).action_confirm()
         if preapproved:
             request._cut_mark_preapproved(cut)
         elif exceeded:

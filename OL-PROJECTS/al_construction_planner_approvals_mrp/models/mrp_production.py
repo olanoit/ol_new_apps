@@ -214,6 +214,10 @@ class MrpProduction(models.Model):
             construction_exceed_checked=EXCEED_CHECKED,
             construction_skip_recipe_authorization=SKIP_RECIPE_AUTHORIZATION)).action_confirm()
         approvals._construction_refresh_versus()
+        if self.env.context.get('construction_excess_preapproved'):
+            # Quien confirma anota enseguida la aprobación que ya trae (paquete
+            # 1.28, M128-03): el aviso de exceso por aprobar sería falso.
+            return res
         for production in approvals.filtered(lambda p: p._construction_excess_pending()):
             # El corte global empieza; lo que espera es terminarlo (1.26).
             text = self.env._(
