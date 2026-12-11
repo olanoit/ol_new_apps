@@ -331,7 +331,6 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
             'al_construction_planner/static/src/plan_tree/*',
             'al_construction_planner/static/src/schedule/*',
             'al_construction_planner/static/src/home/*',
-            'al_construction_planner/static/src/project_panel/*',
             'al_construction_planner/static/src/plan_actions/*',
             ('remove', 'al_construction_planner/static/src/**/*.dark.scss'),
         ],
