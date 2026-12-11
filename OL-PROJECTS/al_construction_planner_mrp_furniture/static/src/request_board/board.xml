@@ -14,16 +14,12 @@
             <span t-if="data.board_has_real" class="text-nowrap o_cr_diff" t-att-data-tone="tone"><span t-attf-class="o_cp_dot o_cp_dot_{{tone}} me-1"/><t t-esc="pctText"/></span>
             <span t-else="" class="text-muted">—</span>
         </t>
-        <div t-else="" class="d-flex align-items-end justify-content-between gap-2 o_cr_figures">
-            <div t-if="data.board_has_real" class="min-w-0">
-                <div class="fs-4 fw-bold text-nowrap lh-1 o_cr_real" t-esc="real"/>
-                <div class="small text-muted text-nowrap mt-1">plan <t t-esc="plan"/></div>
-            </div>
-            <div t-else="" class="min-w-0">
-                <div class="fs-5 text-muted text-nowrap lh-1 o_cr_real">Sin real</div>
-                <div class="small text-muted text-nowrap mt-1">plan <t t-esc="plan"/></div>
-            </div>
-            <div t-if="data.board_has_real" class="text-nowrap fw-bold o_cr_diff" t-att-data-tone="tone">
+        <!-- Paquete 1.28, M128-09: el desvío en su propia línea, con el punto a la izquierda. -->
+        <div t-else="" class="o_cr_figures">
+            <div t-if="data.board_has_real" class="fs-4 fw-bold text-nowrap lh-1 o_cr_real" t-esc="real"/>
+            <div t-else="" class="fs-5 text-muted text-nowrap lh-1 o_cr_real">Sin real</div>
+            <div class="small text-muted text-nowrap mt-1 o_cr_plan">plan <t t-esc="plan"/></div>
+            <div t-if="data.board_has_real" class="text-nowrap fw-bold mt-1 o_cr_diff" t-att-data-tone="tone">
                 <span t-attf-class="o_cp_dot o_cp_dot_{{tone}} me-1"/><t t-esc="pctText"/>
             </div>
         </div>

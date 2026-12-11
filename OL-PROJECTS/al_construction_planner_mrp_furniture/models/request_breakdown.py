@@ -700,7 +700,7 @@ class ConstructionManufacturingRequest(models.Model):
             'Despiece cargado: %(pieces)s piezas en %(spaces)s %(noun)s',
             pieces=int(sum(request.piece_ids.mapped('qty'))),
             spaces=len(request.piece_ids.task_id), noun=self._noun(2))
-        self._add_event(text, role=self.env._('jefe de planta'))
+        self._add_event(text, role=self.env._('Jefe de planta de producción'))
         self.message_post(body='%s: %s' % (self.env.user.name, text),
                           attachment_ids=attachment.ids)
         request.activity_feedback(['al_construction_planner_mrp_furniture.mail_activity_load_breakdown'])

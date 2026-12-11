@@ -29,6 +29,17 @@
     .o_cr_figures .o_cr_real {
         font-size: 1.15rem !important;
     }
+    // Paquete 1.28, M128-09: a 1041 px el título no se parte a media palabra.
+    .o_cr_title {
+        word-break: normal;
+        overflow-wrap: normal;
+        hyphens: auto;
+    }
+    @media (max-width: 1279.98px) {
+        .o_kanban_record { padding: 8px !important; }
+        .o_cr_title { font-size: 0.85rem; }
+        .o_cr_figures .o_cr_real { font-size: 1rem !important; }
+    }
 }
 
 .o_cr_status {

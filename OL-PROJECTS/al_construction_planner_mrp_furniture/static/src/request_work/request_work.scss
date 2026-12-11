@@ -79,7 +79,7 @@ $rw-error: #a3212f;
         small { display: block; font-weight: 400; font-size: 12.5px; color: $rw-muted; margin-top: 2px; }
         &.o_rw_on { border-color: $rw-accent; background: $rw-accent-soft; color: $rw-accent; }
     }
-    &_ptitle { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 10px;
+    &_ptitle { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 10px;
         h4 { margin: 0; font-size: 20px; } }
     &_cap { font-size: 12.5px; color: $rw-muted; }
     &_note { font-size: 12.5px; color: #4b5259; background: #f4f6f8; border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; }
@@ -137,8 +137,9 @@ $rw-error: #a3212f;
         i { display: block; height: 100%; background: $rw-ok; } }
 
     // Inicio
-    &_board { flex: 1; min-height: 0; overflow: auto; display: grid;
-        grid-template-columns: repeat(5, minmax(200px, 1fr)); gap: 12px; padding: 16px 22px; background: #f8f9fa;
+    // Paquete 1.28, M128-09: seis columnas sin desplazamiento horizontal desde 1041 px.
+    &_board { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 14px 16px; background: #f8f9fa;
         h5 { display: flex; justify-content: space-between; font-size: 14.5px; margin: 0 0 10px; } }
     &_card { background: #fff; border: 1px solid $rw-border; border-radius: 10px; padding: 12px; margin-bottom: 10px;
         font-size: 12.5px;
@@ -230,6 +231,15 @@ $rw-error: #a3212f;
         small { display: block; font-size: 12.5px; color: $rw-muted; }
         .btn { min-height: 44px; min-width: 44px; } }
     &_bul { font-weight: 700; color: $rw-ok; }
+    // Paquete 1.28: tabla del desvío (M128-05) y detalle de un evento (M128-08).
+    &_excess > div, &_event_rows > div { display: grid; gap: 10px; align-items: center; padding: 4px 0;
+        border-top: 1px solid #eef0f2; font-size: 13px; }
+    &_excess > div { grid-template-columns: minmax(0, 1fr) 110px 110px 110px 80px; }
+    &_event_rows { margin-top: 6px; max-width: 560px;
+        > div { grid-template-columns: minmax(0, 1fr) 110px 110px; } }
+    &_event small { display: block; }
+    &_seg button { white-space: nowrap; }
+    &_go { button { white-space: nowrap; } }
     &_seg { display: inline-flex; border: 1px solid $rw-border; border-radius: 8px; overflow: hidden;
         button { padding: 8px 14px; border: 0; border-right: 1px solid $rw-border; background: #fff; color: #495057;
             &:last-child { border-right: 0; }

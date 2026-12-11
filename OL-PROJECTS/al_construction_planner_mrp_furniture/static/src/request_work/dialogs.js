@@ -143,6 +143,10 @@ export class AnalysisDialog extends Component {
         const sign = value > 0 ? "+" : value < 0 ? "−" : "";
         return `${sign}${formatQty(Math.abs(value || 0), 1)} %`;
     }
+    /** M128-05: mismas unidades y decimales que el versus. */
+    qty(row, value) {
+        return `${formatQty(value, row.decimals)} ${row.unit}`;
+    }
     openProject() {
         this.props.close();
         this.action.doAction({ type: "ir.actions.act_window", res_model: "project.project",

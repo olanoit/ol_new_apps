@@ -96,6 +96,27 @@ class ConstructionManufacturingRequest(models.Model):
             'construction_excess_approved_date': self.analysis_approved_date,
         })
 
+    def _analysis_pending_info(self):
+        """Paquete 1.28, M128-05: la solicitud de Aprobaciones, su tramo y
+        quién la tiene."""
+        approval_sudo = self.sudo().construction_approval_id
+        if not approval_sudo:
+            return super()._analysis_pending_info()
+        step = ''
+        if approval_sudo.construction_step_count:
+            step = self.env._(' · tramo %(current)s de %(total)s',
+                              current=approval_sudo.construction_current_step,
+                              total=approval_sudo.construction_step_count)
+        who = approval_sudo.construction_todo or ', '.join(
+            approval_sudo.approver_ids.filtered(lambda a: a.status in ('new', 'pending'))
+            .user_id.mapped('name'))
+        return {
+            'text': '%s%s%s · %s' % (
+                self.env._('En Aprobaciones'), step, ': %s' % who if who else '',
+                self.env._('enviado %s', self._event_moment(approval_sudo.create_date))),
+            'approval_id': approval_sudo.id,
+        }
+
     def _analysis_open_approval(self):
         return self.construction_approval_id or super()._analysis_open_approval()
 

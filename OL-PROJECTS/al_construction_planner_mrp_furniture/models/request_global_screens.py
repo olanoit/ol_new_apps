@@ -28,7 +28,8 @@ BLOCK_MENUS = tuple(MODULE + '.' + name for name in (
 HOME_TAG = 'al_construction_request_home'
 WORK_TAG = 'al_construction_request_work'
 PREPARE_TAG = 'al_construction_request_prepare'
-HOME_COLUMNS = ['order', 'wait', 'cut', 'dispatch', 'assembly']
+#: Paquete 1.28, M128-09: columnas del inicio con los nombres del tablero.
+HOME_COLUMNS = ['analysis', 'order', 'wait', 'cut', 'dispatch', 'assembly']
 SEARCH_LIMIT = 6
 
 
@@ -49,6 +50,13 @@ class ConstructionManufacturingRequest(models.Model):
         local = fields.Datetime.context_timestamp(self, moment)
         if local.date() == fields.Date.context_today(self):
             return self.env._('hoy %s', local.strftime('%H:%M'))
+        return '%s %s' % (self._day_label(local.date()), local.strftime('%H:%M'))
+
+    def _event_moment(self, moment):
+        """«vie 11/12 10:54», siempre con el día (M128-08)."""
+        if not moment:
+            return ''
+        local = fields.Datetime.context_timestamp(self, moment)
         return '%s %s' % (self._day_label(local.date()), local.strftime('%H:%M'))
 
     def _site_label(self):
@@ -140,6 +148,12 @@ class ConstructionManufacturingRequest(models.Model):
             return 3
         return 4 if states else 3
 
+    def _pending_cut_delivery(self):
+        """La entrega de material para corte que falta entregar (M128-08)."""
+        return self.sudo()._stage_pickings('cut').filtered(
+            lambda p: p.state not in ('done', 'cancel')
+            and not p.move_ids.construction_source_production_id)[:1]
+
     def _check_screen(self):
         self.ensure_one()
         self.check_access('read')
@@ -165,13 +179,20 @@ class ConstructionManufacturingRequest(models.Model):
             step = request._step()
             if step > 4 and opened:
                 continue
-            columns[HOME_COLUMNS[min(step, 4)]].append(request._home_card(step))
+            columns[request._home_column(step)].append(request._home_card(step))
         return {
             'columns': columns, 'mine': mine, 'opened': opened,
             'is_manager': self.env.user.has_group(PLANT_MANAGER_GROUP),
             'use_global': self.env.company.construction_global_order,
             'legacy_action': 'al_construction_planner_mrp.action_construction_manufacturing_request',
         }
+
+    def _home_column(self, step):
+        """M128-09: la columna sale de la etapa del tablero; el corte se abre
+        en por pedir, esperando material y cortando."""
+        if self.board_stage == 'analysis':
+            return 'analysis'
+        return HOME_COLUMNS[min(step, 4) + 1]
 
     def _home_card(self, step):
         alerts = []
@@ -221,6 +242,8 @@ class ConstructionManufacturingRequest(models.Model):
         can_edit = self._can_edit()
         data = {
             'id': self.id, 'header': self._header_data(), 'step': self._step(),
+            # Paquete 1.28, M128-08: «Ver entrega» del paso 3 abre esta entrega.
+            'delivery_id': self._pending_cut_delivery().id,
             'tree': self._tree_data(), 'tree_type': self._tree_data('type'), 'can_edit': can_edit,
             'can_cancel': bool(can_edit and self.global_cut_id
                                and self._stage_state('cut') == 'ordered'

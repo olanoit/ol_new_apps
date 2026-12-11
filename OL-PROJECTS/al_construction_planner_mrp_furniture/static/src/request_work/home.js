@@ -7,12 +7,14 @@ import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
 import { REQUEST } from "./common";
 
+// Paquete 1.28, M128-09: los nombres de etapa del tablero.
 const COLUMNS = [
-    { key: "order", label: _t("Por pedir") },
-    { key: "wait", label: _t("Esperando material") },
-    { key: "cut", label: _t("En corte") },
-    { key: "dispatch", label: _t("Despachando") },
-    { key: "assembly", label: _t("En armado") },
+    { key: "analysis", label: _t("Análisis") },
+    { key: "order", label: _t("Corte · por pedir") },
+    { key: "wait", label: _t("Corte · esperando material") },
+    { key: "cut", label: _t("Corte · cortando") },
+    { key: "dispatch", label: _t("Despacho de piezas") },
+    { key: "assembly", label: _t("Armado") },
 ];
 
 export class RequestHome extends Component {
@@ -40,8 +42,9 @@ export class RequestHome extends Component {
     get counters() {
         const c = this.state.data.columns;
         const total = Object.values(c).reduce((sum, cards) => sum + cards.length, 0);
-        return _t("%(total)s abiertos · %(order)s por pedir · %(cut)s en corte · %(assembly)s en armado", {
-            total, order: c.order.length, cut: c.cut.length, assembly: c.assembly.length,
+        return _t("%(total)s abiertos · %(analysis)s en análisis · %(cut)s en corte · %(assembly)s en armado", {
+            total, analysis: c.analysis.length,
+            cut: c.order.length + c.wait.length + c.cut.length, assembly: c.assembly.length,
         });
     }
     get empty() {

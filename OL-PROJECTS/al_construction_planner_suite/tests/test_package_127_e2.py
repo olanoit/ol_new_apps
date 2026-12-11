@@ -54,7 +54,7 @@ class TestPackage127Analysis(TestPackage126Stage1):
         with self.assertRaises(UserError):
             self.as_manager.action_request_cut()
         home = self.request.with_user(self.manager).get_home_data()
-        card = next(c for c in home['columns']['order'] if c['id'] == self.request.id)
+        card = next(c for c in home['columns']['analysis'] if c['id'] == self.request.id)
         self.assertEqual(card['button'], 'Analizar y aprobar')
 
     def test_approve_reopen_and_request(self):

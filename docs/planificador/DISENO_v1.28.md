@@ -18,8 +18,8 @@ Construcción por partidas no cambia.
 | Entrega | Requerimientos | Estado |
 |---|---|---|
 | 1 | M128-01, M128-03 y M128-06 | Programada (adccc901) |
-| 2 | M128-02 y M128-07 | Programada |
-| 3 | M128-04, M128-05, M128-08 y M128-09 | Pendiente |
+| 2 | M128-02 y M128-07 | Programada (7604a05f) |
+| 3 | M128-04, M128-05, M128-08 y M128-09 | Programada (c56861bf) |
 | 4 | M128-10 a M128-13 | Pendiente |
 
 ## 1. Entrega 1 · fechas y aprobación
@@ -139,7 +139,72 @@ Construcción por partidas no cambia.
     antes.
 - **Permisos.** No cambian: el almacenero entrega y el jefe de planta solo ve.
 
-## 3. Alternativas descartadas
+## 3. Entrega 3 · ventanas, pie y tablero
+
+### M128-04 · Registro a mano
+
+- **Cabecera.** Con «Registrar a mano» disponible, la cabecera muestra dos
+  botones con texto, «Cargar despiece» y «Registrar a mano». El «▾» se quita.
+- **Pie.** Durante el registro, el pie lleva «Terminar registro» y el panel ya
+  no lo muestra. Como el pie está fijo, el botón se ve en cualquier posición
+  del desplazamiento.
+- **Totales en vivo.** En análisis, cada cantidad que se confirma recalcula el
+  pie (Plan, Real, Desvío y Sobre la tolerancia) con `get_versus`.
+
+### M128-05 · Ventana «Enviar a aprobación»
+
+- **Título.** Es el mismo rótulo del botón más la obra, el piso y el tipo.
+- **Regla.** `get_analysis_dialog_data` devuelve `rule`, la regla en una línea
+  con lo que pasa al aprobar. Se quitan las tres tarjetas.
+- **Tabla.** `excess_rows` da los materiales sobre la tolerancia con plan, real,
+  diferencia y desvío. Usa las unidades y los decimales del versus y el plan
+  en planchas de M128-02.
+- **Espera.** Con la solicitud enviada, `pending_info` dice dónde y quién
+  aprueba:
+  - en la vista, «En esta vista: lo aprueba …», con la hora del envío;
+  - con el puente de Aprobaciones, «En Aprobaciones · tramo N de M: <quién> ·
+    enviado <día hh:mm>», con «Ver solicitud».
+
+  El tramo y los aprobadores salen de `construction_current_step`,
+  `construction_step_count` y `construction_todo` de la solicitud. No se cambia
+  la ruta ni el motor.
+
+### M128-08 · Botón del paso y línea de tiempo
+
+- **Botón del paso.** El botón principal y el del pie muestran la acción del
+  paso en curso:
+  - «Pedir material para corte»;
+  - «Ver entrega», que abre «Preparar material» con la entrega pendiente
+    (`delivery_id`);
+  - «Ver corte»;
+  - «Ver piezas»;
+  - «Ver armado».
+
+  Si el paso no tiene acción, no hay botón. Ya no se ve un botón desactivado
+  de otro paso.
+- **Evento resumido.** «Envió el requerimiento a aprobación del desvío» se
+  escribe en una línea: «N materiales sobre la tolerancia · +X %». La lista
+  completa queda en el historial (chatter).
+- **«ver detalle».** Los eventos con materiales guardan el versus del momento
+  en el campo nuevo `rows` (Json) de `construction.manufacturing.request.event`.
+  «ver detalle» lo despliega bajo el evento.
+- **Día, hora y puesto.** Cada evento lleva día, hora y puesto («vie 11/12
+  10:54 · Jefe de planta de producción»). El puesto sale de la ficha del
+  empleado (`job_title` o el puesto) y, sin ficha, del grupo del usuario.
+
+### M128-09 · Tablero, inicio y 1041 px
+
+- **Tarjeta.** El desvío va en su propia línea, con el punto a la izquierda.
+  Bajo 1280 px, la tarjeta reduce el relleno y el tamaño del título, que ya no
+  se parte a media palabra.
+- **Inicio.** Usa los nombres del tablero en seis columnas: «Análisis», «Corte ·
+  por pedir», «Corte · esperando material», «Corte · cortando», «Despacho de
+  piezas» y «Armado». La columna sale de `board_stage` (`_home_column`). Las
+  columnas son `minmax(0, 1fr)` y no hay desplazamiento horizontal.
+- **Vista de trabajo.** Los botones de segmento y de cabecera no parten el
+  texto, y la cabecera del panel pasa a una segunda línea si no cabe.
+
+## 4. Alternativas descartadas
 
 - **M128-01, cambiar `date_deadline` de la orden de corte.** El requerimiento
   pide que la fecha límite no cambie, y la fecha programada de la entrega
@@ -154,18 +219,24 @@ Construcción por partidas no cambia.
   reservar ni mover stock. La prioridad de reserva es una decisión de
   configuración pendiente (CFG-128-04).
 
-## 4. Diferencias frente al requerimiento
+## 5. Diferencias frente al requerimiento
 
 - **M128-01.** Si la fecha pedida es hoy o ya pasó, los avisos vencen hoy y la
   entrega queda para ahora. Un aviso con fecha pasada nacería vencido.
 - **M128-06.** El día hábil siguiente se calcula con el horario semanal del
   calendario de la compañía. Los feriados no se descuentan.
+- **M128-04.** Cada cantidad se sigue guardando al salir del campo, como en el
+  1.27. Así lo escrito no se pierde si se cierra la pestaña y sigue el aviso
+  «Lo cambió otra persona». Hasta «Terminar registro», el registro no queda
+  como «registrado a mano» y la versión anterior se guarda al empezar.
+- **M128-08.** «ver detalle» despliega los materiales del momento bajo el
+  evento, en vez de abrir el versus completo.
 - **M128-07.** En la ventana de pedido, el disponible se lee en la ubicación de
   existencias del almacén del corte, que es el origen de la entrega de dos
   pasos. Con otra ruta, el disponible real de «Preparar material» sale del
   origen de cada movimiento.
 
-## 5. Pruebas
+## 6. Pruebas
 
 En `al_construction_planner_suite`, base `test_pe_creval`, con usuarios sin
 administrador: jefe de planta, jefatura de proyectos y almacenero.
@@ -181,13 +252,28 @@ administrador: jefe de planta, jefatura de proyectos y almacenero.
   - el stock de la ventana;
   - «Preparar material» no deja marcar lo que no hay ni dejar stock negativo;
   - el flujo con stock suficiente.
+- `TestPackage128Delivery3` (7 pruebas):
+  - la regla en una línea y la tabla de la ventana;
+  - la espera en la vista;
+  - la espera en Aprobaciones, con el tramo;
+  - el evento resumido con su detalle;
+  - el día, la hora y el puesto de cada evento;
+  - «Ver entrega» con la entrega pendiente;
+  - las columnas del inicio según el tablero.
+- `TestPackage127Analysis.test_new_request_is_in_analysis` busca la tarjeta en
+  la columna «Análisis». Los tours 1.27 E2 y E3 cambian por la columna nueva y
+  por la regla en una línea.
 
-## 6. Tabla final por código
+## 7. Tabla final por código
 
 | Código | Commit | Versión | Pruebas | Diferencias |
 |---|---|---|---|---|
-| M128-01 | adccc901 | mrp_furniture 20261211.1 | Delivery1 | 4 |
-| M128-02 | | mrp_furniture 20261211.2 | Delivery2 | — |
+| M128-01 | adccc901 | mrp_furniture 20261211.1 | Delivery1 | 5 |
+| M128-02 | 7604a05f | mrp_furniture 20261211.2 | Delivery2 | — |
 | M128-03 | adccc901 | mrp_furniture 20261211.1, _approvals 20261211.1 | Delivery1 | — |
-| M128-06 | adccc901 | mrp_furniture 20261211.1 | Delivery1 | 4 |
-| M128-07 | | mrp_furniture 20261211.2 | Delivery2 | 4 |
+| M128-06 | adccc901 | mrp_furniture 20261211.1 | Delivery1 | 5 |
+| M128-07 | 7604a05f | mrp_furniture 20261211.2 | Delivery2 | 5 |
+| M128-04 | c56861bf | mrp_furniture 20261211.3 | Delivery3, tour 1.27 E3 | 5 |
+| M128-05 | c56861bf | mrp_furniture 20261211.3, _approvals 20261211.2 | Delivery3, tour 1.27 E2 | — |
+| M128-08 | c56861bf | mrp_furniture 20261211.3 | Delivery3 | 5 |
+| M128-09 | c56861bf | mrp_furniture 20261211.3 | Delivery3 | — |

@@ -19,6 +19,10 @@ configuracion:
 requisitos_nota: Requiere `al_construction_planner_mrp_furniture` y `al_construction_planner_approvals_mrp`.
   Licencia LGPL-3.
 novedades:
+- version: '20261211.2'
+  fecha: 11/12/2026
+  cambios:
+    - "Paquete 1.28, M128-05: mientras el desvío espera, la vista de trabajo dice en qué tramo de Aprobaciones está, quién lo tiene y cuándo se envió, con «Ver solicitud»."
 - version: '20261211.1'
   fecha: 11/12/2026
   cambios:

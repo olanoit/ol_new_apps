@@ -30,6 +30,13 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261211.3'
+  fecha: 11/12/2026
+  cambios:
+    - "Paquete 1.28, M128-04: «Cargar despiece» y «Registrar a mano» como dos botones con texto; durante el registro, «Terminar registro» va en el pie y los totales se recalculan con cada cantidad."
+    - "M128-05: la ventana se titula igual que su botón, muestra la regla en una línea y los materiales sobre la tolerancia en una tabla; mientras espera, la vista dice dónde y quién aprueba (en Aprobaciones, el tramo y «Ver solicitud»)."
+    - "M128-08: el pie muestra la acción del paso en curso («Ver entrega», «Ver corte»…) o ninguna; los eventos del avance van en una línea con día, hora y puesto, y «ver detalle» despliega los materiales de ese momento."
+    - "M128-09: el inicio del jefe de planta usa las etapas del tablero; la tarjeta del tablero lleva el desvío en su propia línea y las pantallas entran en 1041 px sin desplazamiento horizontal."
 - version: '20261211.2'
   fecha: 11/12/2026
   cambios:

@@ -133,7 +133,8 @@ class TestPackage128Delivery1(TestPackage127Analysis):
         self.assertLess(sent, approved)
         self.assertLess(approved, asked)
         event = self.request.event_ids.filtered(lambda e: e.name == 'Aprobó el desvío')
-        self.assertEqual(event.role, self.project_head.name)
+        # Paquete 1.28, M128-08: el puesto, no el nombre.
+        self.assertEqual(event.role, 'Jefatura de proyectos')
 
     def test_approved_without_deviation_is_an_event(self):
         self.as_manager.action_analysis_approve()

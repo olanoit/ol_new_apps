@@ -41,7 +41,7 @@ export class RequestWork extends Component {
         this.state = useState({
             data: null, stage: "cut", node: "root", menu: false, adding: false, more: {},
             changed: {}, term: "", found: [], index: 0, product: null, qty: "",
-            tab: "material", pieces: null, morePieces: false, progress: false,
+            tab: "material", pieces: null, morePieces: false, progress: false, events: {},
             // M127-07: «Ver por» se recuerda mientras dura la sesión.
             viewBy: browser.sessionStorage.getItem(VIEW_BY_KEY) || "apartment",
             // M127-02: «Soles · Cantidad» se recuerda por usuario.
@@ -252,9 +252,17 @@ export class RequestWork extends Component {
         const prefix = sign && value > 0 ? "+" : sign && value < 0 ? "−" : "";
         return `${prefix}${formatQty(Math.abs(value), row.decimals ?? 2)} ${row.unit}`;
     }
+    // Paquete 1.28, M128-05: la solicitud de Aprobaciones que espera.
+    get pendingApproval() {
+        return this.analyzing && this.analysis.state === "pending"
+            && this.analysis.pending_info?.approval_id;
+    }
+    openApproval() {
+        this.action.doAction({ type: "ir.actions.act_window", res_model: "approval.request",
+            res_id: this.analysis.pending_info.approval_id, views: [[false, "form"]] });
+    }
     // M127-03 · registro manual desde la orden impresa
     async startManual() {
-        this.state.loadMenu = false;
         await this.orm.call(REQUEST, "action_manual_start", [this.requestId]);
         Object.assign(this.state, { manual: true, attach: null, attachName: "", tab: "material" });
         this.selectNode("root");
@@ -359,10 +367,30 @@ export class RequestWork extends Component {
     }
     get nextScreen() {
         return {
+            1: [_t("Ver entrega"), "al_construction_request_prepare"],
             2: [_t("Ver corte"), "al_construction_request_cut"],
             3: [_t("Ver piezas"), "al_construction_request_pieces"],
             4: [_t("Ver armado"), "al_construction_request_assembly"],
         }[this.state.data.step];
+    }
+    /** Paquete 1.28, M128-08: la acción del paso en curso, o ninguna. */
+    get stepAction() {
+        if (!this.stage.requested || !this.nextScreen) {
+            return null;
+        }
+        if (this.state.data.step === 1 && !this.state.data.delivery_id) {
+            return null;
+        }
+        return this.nextScreen;
+    }
+    runStep() {
+        const [, tag] = this.stepAction;
+        if (tag === "al_construction_request_prepare") {
+            return this.action.doAction({ type: "ir.actions.client", tag,
+                context: { active_id: this.state.data.delivery_id },
+                params: { picking_id: this.state.data.delivery_id } });
+        }
+        return this.openScreen(tag);
     }
     nodeStyle(node) {
         return `padding-left: ${[10, 10, 24, 44][node.level] ?? 44 + 14 * (node.level - 3)}px`;
@@ -525,7 +553,8 @@ export class RequestWork extends Component {
     get why() {
         if (this.analyzing) {
             return this.analysis.state === "pending"
-                ? _t("El desvío espera la aprobación de la jefatura") : this.analysis.notice;
+                ? (this.analysis.pending_info?.text || _t("El desvío espera la aprobación de la jefatura"))
+                : this.analysis.notice;
         }
         if (this.state.stage === "cut" && this.analysis.approved && !this.stage.requested) {
             return this.analysis.approved;
@@ -576,6 +605,11 @@ export class RequestWork extends Component {
         } catch (error) {
             line.qty = known;
             throw error;
+        }
+        if (this.analyzing) {
+            // Paquete 1.28, M128-04: el pie se recalcula con cada cantidad.
+            this.state.totals = null;
+            await this.loadVersus();
         }
     }
     async remove(row) {

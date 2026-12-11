@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture_approvals.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.2 — 11/12/2026
+
+- Paquete 1.28, M128-05: mientras el desvío espera, la vista de trabajo dice en qué tramo de Aprobaciones está, quién lo tiene y cuándo se envió, con «Ver solicitud».
+
 ## 20261211.1 — 11/12/2026
 
 - Paquete 1.28, M128-03: la orden de corte pedida con el desvío ya aprobado lleva «aprobado por», «fecha» y «monto aprobado»; al terminar el corte sigue aprobada y no vuelve a pedir «Aprobar exceso».

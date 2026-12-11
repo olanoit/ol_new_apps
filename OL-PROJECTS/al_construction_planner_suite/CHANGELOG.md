@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.3 — 11/12/2026
+
+- Paquete 1.28, entrega 3: pruebas de la ventana «Enviar a aprobación», la espera en Aprobaciones, la línea de tiempo resumida, el botón del paso y el inicio con las etapas del tablero.
+
 ## 20261211.2 — 11/12/2026
 
 - Paquete 1.28, entrega 2: pruebas del desvío en planchas enteras y del stock al pedir y al preparar el material.

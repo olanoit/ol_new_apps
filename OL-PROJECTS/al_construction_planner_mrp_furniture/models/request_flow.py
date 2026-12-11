@@ -8,6 +8,7 @@ from odoo.exceptions import AccessError, UserError
 from odoo.addons.al_construction_planner.models.common import EXCEED_CHECKED
 
 from .global_order_config import PLANT_MANAGER_GROUP
+from .request_global import PROJECT_HEAD
 from .request_global_production import REQUEST_CONFIRM
 
 ASSEMBLY_GROUP = 'al_construction_planner_mrp_furniture.group_assembly_supervisor'
@@ -133,10 +134,27 @@ class ConstructionManufacturingRequest(models.Model):
             return False
         return True
 
-    def _add_event(self, name, detail='', role=''):
+    def _add_event(self, name, detail='', role='', rows=None):
+        """``rows``: los materiales del momento, para «ver detalle» (M128-08)."""
         self.env['construction.manufacturing.request.event'].sudo().create({
             'request_id': self.id, 'name': name, 'detail': detail,
-            'role': role or self.env.user.name, 'user_id': self.env.user.id})
+            'role': role or self._event_role(self.env.user), 'user_id': self.env.user.id,
+            'rows': rows or False})
+
+    def _event_role(self, user):
+        """Paquete 1.28, M128-08: el puesto de quien hizo el evento: el de su
+        ficha de empleado o, sin él, el rol en el requerimiento."""
+        employee_sudo = user.sudo().employee_id
+        job = employee_sudo.job_title or employee_sudo.job_id.name
+        if job:
+            return job
+        for group, label in ((PLANT_MANAGER_GROUP, self.env._('Jefe de planta de producción')),
+                             (PROJECT_HEAD, self.env._('Jefatura de proyectos')),
+                             (ASSEMBLY_GROUP, self.env._('Supervisor de armado')),
+                             ('stock.group_stock_user', self.env._('Almacén'))):
+            if user.has_group(group):
+                return label
+        return user.name
 
     def _log_event(self, text, detail='', role=''):
         super()._log_event('%s %s' % (text, detail) if detail else text)
@@ -296,7 +314,7 @@ class ConstructionManufacturingRequest(models.Model):
             workorder._construction_start_timer()
         if first:
             order.construction_cut_started = fields.Datetime.now()
-            self._log_event(self.env._('Corte iniciado'), role=self.env._('jefe de planta'))
+            self._log_event(self.env._('Corte iniciado'))
             self.sudo().activity_feedback(
                 ['al_construction_planner_mrp_furniture.mail_activity_start_cut'])
         return True
@@ -393,7 +411,7 @@ class ConstructionManufacturingRequest(models.Model):
             self.sudo().activity_feedback(
                 ['al_construction_planner_mrp_furniture.mail_activity_receive_cut_pieces'])
             self._log_event(self.env._('Piezas recibidas'),
-                            role=self.env._('almacén de productos intermedios'))
+                            role=self.env._('Almacén de productos intermedios'))
         return True
 
     def _default_destination(self, unit):
@@ -627,7 +645,7 @@ class ConstructionManufacturingRequest(models.Model):
         pending = self.unit_ids.filtered(
             lambda u: u.needs_assembly and u.state not in ('assembled', 'stock'))
         if target == 'assembled' and not pending:
-            self._log_event(self.env._('Armado terminado'), role=self.env._('armado'))
+            self._log_event(self.env._('Armado terminado'))
         return True
 
     # ------------------------------------------------------------------

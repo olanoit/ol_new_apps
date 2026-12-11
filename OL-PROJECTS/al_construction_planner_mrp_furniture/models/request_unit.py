@@ -89,6 +89,8 @@ class ConstructionManufacturingRequestEvent(models.Model):
     role = fields.Char(string='Rol')
     date = fields.Datetime(string='Fecha', default=fields.Datetime.now, required=True)
     user_id = fields.Many2one('res.users', string='Usuario', default=lambda self: self.env.user)
+    # Paquete 1.28, M128-08: el versus del momento («ver detalle»).
+    rows = fields.Json(string='Materiales del momento', readonly=True)
 
 
 class ResCompany(models.Model):

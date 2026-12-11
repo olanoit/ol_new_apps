@@ -262,6 +262,25 @@ class ConstructionManufacturingRequest(models.Model):
         self.ensure_one()
         return self.sudo()._excess_rows('cut')
 
+    def _excess_count_text(self, rows):
+        return self.env._('1 material sobre la tolerancia') if len(rows) == 1 \
+            else self.env._('%s materiales sobre la tolerancia', len(rows))
+
+    def _versus_pct_text(self):
+        pct = self._versus()['pct']
+        return '%s%s %%' % ('+' if pct > 0 else '', formatLang(self.env, pct, digits=1))
+
+    def _event_rows(self, rows):
+        """Paquete 1.28, M128-08: los materiales sobre la tolerancia en ese
+        momento, con el plan de comparación (M128-02)."""
+        families = self.env['construction.material.family'].sudo()._by_product(
+            [product for product, _qty, _plan in rows])
+        return [{
+            'name': product.construction_plant_name or product.name, 'real': qty, 'plan': plan,
+            'unit': self._unit_label(product, families[product].kind, 2),
+            'decimals': 2 if families[product].kind == 'board' else 0,
+        } for product, qty, plan in rows]
+
     def _analysis_rows_text(self, rows):
         return ', '.join('%s %s (plan %s)' % (
             product.construction_plant_name or product.name,
@@ -277,14 +296,57 @@ class ConstructionManufacturingRequest(models.Model):
         labels = dict(EXCEED_POLICIES)
         sources = {'plan': self.env._('del plan'), 'project': self.env._('de la obra'),
                    'company': self.env._('de la empresa')}
+        effects = {
+            'warn': self.env._('Queda aprobado y la jefatura recibe el aviso con el versus.'),
+            'approval': self.env._('Con desvío queda «Por aprobar desvío» hasta que lo apruebe la '
+                                   'jefatura.'),
+            'block': self.env._('Con desvío no se puede aprobar: corrige el material.'),
+        }
         return {
             'title': self._title(), 'versus': versus, 'policy': policy,
             'policy_label': labels.get(policy, ''), 'tolerance': tolerance,
             'source': sources[source], 'project_id': self.sudo().project_id.id,
+            # Paquete 1.28, M128-05: la regla en una línea y la tabla de lo que pasa.
+            'rule': self.env._(
+                'Regla: «%(policy)s», tolerancia %(tol)s %%, %(origin)s. %(effect)s',
+                policy=labels.get(policy, ''), tol=formatLang(self.env, tolerance, digits=0),
+                origin=sources[source], effect=effects.get(policy, '')),
+            'excess_rows': self._excess_table(rows),
             'excess': len(rows), 'excess_text': self._analysis_rows_text(rows),
             'button': self.env._('Enviar a aprobación') if rows and policy == 'approval'
             else self.env._('Aprobar requerimiento'),
             'blocked': bool(rows and policy == 'block'),
+        }
+
+    def _excess_table(self, rows):
+        """M128-05: Material · Plan · Real · Diferencia · Desvío, con las
+        unidades y decimales del versus (tableros en planchas, M128-02)."""
+        families = self.env['construction.material.family'].sudo()._by_product(
+            [product for product, _qty, _plan in rows])
+        table = []
+        for product, qty, plan in rows:
+            kind = families[product].kind
+            table.append({
+                'product_id': product.id, 'name': product.construction_plant_name or product.name,
+                'plan': plan, 'real': qty, 'diff': qty - plan,
+                'pct': (qty - plan) / plan * 100 if plan else 100.0,
+                'unit': self._unit_label(product, kind, 2),
+                'decimals': 2 if kind == 'board' else 0,
+            })
+        return table
+
+    def _analysis_pending_info(self):
+        """M128-05: dónde y quién aprueba el desvío enviado. El puente con
+        Aprobaciones lo cambia por la solicitud y su tramo."""
+        self.ensure_one()
+        sent = self.sudo().event_ids.filtered(
+            lambda e: e.name.startswith(self.env._('Envió el requerimiento')))[-1:]
+        return {
+            'text': ' · '.join(filter(None, [
+                self.env._('En esta vista: lo aprueba %s', ', '.join(
+                    self._analysis_heads().mapped('name'))),
+                self.env._('enviado %s', self._event_moment(sent.date)) if sent else ''])),
+            'approval_id': False,
         }
 
     def _analysis_notice(self):
@@ -331,8 +393,14 @@ class ConstructionManufacturingRequest(models.Model):
         request.analysis_comment = comment or False
         if rows and policy == 'approval':
             request.analysis_state = 'pending'
-            self._log_event(self.env._('Envió el requerimiento a aprobación del desvío: %s',
-                                       request._analysis_rows_text(rows)))
+            # Paquete 1.28, M128-08: el historial guarda la lista; el avance, un resumen.
+            self.message_post(body='%s: %s' % (self.env.user.name, self.env._(
+                'Envió el requerimiento a aprobación del desvío: %s',
+                request._analysis_rows_text(rows))))
+            request._add_event(self.env._(
+                'Envió el requerimiento a aprobación del desvío: %(count)s · %(pct)s',
+                count=request._excess_count_text(rows), pct=request._versus_pct_text()),
+                role=self._event_role(self.env.user), rows=request._event_rows(rows))
             if not request._analysis_submit_approval():
                 request._analysis_schedule_heads('analysis_approval', rows)
             return {'state': request.analysis_state}
@@ -406,7 +474,8 @@ class ConstructionManufacturingRequest(models.Model):
             name = self.env._('Aprobó el desvío en Aprobaciones')
         else:
             name = self.env._('Aprobó el desvío')
-        self._add_event(name, role=approver.name)
+        self._add_event(name, role=self._event_role(approver),
+                        rows=self._event_rows(rows) if rows else None)
         self.activity_feedback([ACTIVITY % 'analysis_approval'])
 
     def action_analysis_approve_deviation(self, reason=None):
@@ -552,6 +621,7 @@ class ConstructionManufacturingRequest(models.Model):
             'can_approve_deviation': bool(
                 state == 'pending' and self.env.user.has_group(PROJECT_HEAD)
                 and not self._analysis_open_approval()),
+            'pending_info': self._analysis_pending_info() if state == 'pending' else False,
             'approved': self.env._('Aprobado por %(user)s %(moment)s', user=(
                 self.analysis_approved_by.name), moment=self._moment_label(
                 self.analysis_approved_date)) if self.analysis_approved_date else '',

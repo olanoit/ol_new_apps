@@ -9,7 +9,7 @@ registry.category("web_tour.tours").add("al_construction_package127_analysis", {
             const { menu } = odoo.__WOWL_DEBUG__.root.env.services;
             await menu.selectMenu(menu.getApps().find((app) => app.xmlid === "mrp.menu_mrp_root"));
         } },
-        { trigger: "[data-column=order] .o_rw_card:contains(Piso 3) button:contains(Analizar y aprobar)", run: "click" },
+        { trigger: "[data-column=analysis] .o_rw_card:contains(Piso 3) button:contains(Analizar y aprobar)", run: "click" },
         { content: "Siete pasos; el primero es el actual",
           trigger: ".o_rw_steps li:first-child.o_rw_now:contains(Analizar y aprobar)" },
         { trigger: ".o_rw_steps li:nth-child(7):contains(En almacén)" },
@@ -30,7 +30,7 @@ registry.category("web_tour.tours").add("al_construction_package127_analysis", {
         { trigger: ".o_rw_vs:contains(Melamina blanca)" },
         { trigger: ".o_rw_node[data-key=root]", run: "click" },
         { content: "Aprobar", trigger: ".o_rw_go .o_rw_analysis_btn:contains(Aprobar requerimiento)", run: "click" },
-        { trigger: ".modal .o_rw_policy [data-policy=warn].o_rw_on" },
+        { trigger: ".modal .o_rw_rule[data-policy=warn]:contains(Regla: «Solo alerta»)" },
         { trigger: ".modal:contains(Solo alerta):contains(del plan)" },
         { trigger: ".modal #o_rw_comment", run: "edit Merma de la optimización" },
         { trigger: ".modal .o_rw_confirm:contains(Aprobar requerimiento)", run: "click" },

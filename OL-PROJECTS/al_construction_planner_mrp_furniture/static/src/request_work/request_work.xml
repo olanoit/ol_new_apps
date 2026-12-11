@@ -68,17 +68,11 @@
                     <button t-if="state.data.excess_approval" type="button" class="o_rw_second me-2 o_rw_approve" t-on-click="approveExcess">Aprobar exceso</button>
                     <button t-if="analysis.can_approve_deviation" type="button" class="o_rw_second me-2 o_rw_approve_deviation" t-on-click="approveDeviation">Aprobar desvío</button>
                     <t t-if="state.data.can_edit">
-                        <span t-if="breakdown.use and state.stage === 'cut'" class="position-relative d-inline-flex me-2">
-                            <button type="button" class="o_rw_second o_rw_breakdown_btn" t-on-click="openBreakdown" t-esc="state.data.progress ? 'Cargar despiece nuevo' : 'Cargar despiece'"/>
-                            <button t-if="analysis.can_manual" type="button" class="o_rw_second o_rw_more px-0 ms-1 o_rw_load_menu" aria-label="Otras formas de cargar lo real" t-att-aria-expanded="state.loadMenu" t-on-click="() => state.loadMenu = !state.loadMenu">▾</button>
-                            <span t-if="state.loadMenu" class="dropdown-menu show end-0" style="top: 50px">
-                                <button type="button" class="dropdown-item o_rw_manual" t-on-click="startManual">Registrar a mano</button>
-                            </span>
-                        </span>
-                        <button t-elif="analysis.can_manual and state.stage === 'cut' and !state.manual" type="button" class="o_rw_second me-2 o_rw_manual" t-on-click="startManual">Registrar a mano</button>
-                        <button t-if="stage.requested and nextScreen" type="button" class="o_rw_main o_rw_next" t-on-click="() => this.openScreen(nextScreen[1])" t-esc="nextScreen[0]"/>
+                        <button t-if="breakdown.use and state.stage === 'cut'" type="button" class="o_rw_second me-2 o_rw_breakdown_btn" t-on-click="openBreakdown" t-esc="state.data.progress ? 'Cargar despiece nuevo' : 'Cargar despiece'"/>
+                        <button t-if="analysis.can_manual and state.stage === 'cut' and !state.manual" type="button" class="o_rw_second me-2 o_rw_manual" t-on-click="startManual">Registrar a mano</button>
+                        <button t-if="stepAction" type="button" class="o_rw_main o_rw_next" t-on-click="() => this.runStep()" t-esc="stepAction[0]"/>
                         <button t-elif="analyzing" type="button" class="o_rw_main o_rw_analysis_btn" t-att-disabled="!analysis.can_approve" t-on-click="openAnalysis" t-esc="analysisLabel"/>
-                        <button t-else="" type="button" class="o_rw_main" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
+                        <button t-elif="!stage.requested" type="button" class="o_rw_main" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
                         <span t-if="state.data.can_complement or analysis.can_reopen" class="position-relative">
                             <button type="button" class="o_rw_second o_rw_more px-0" aria-label="Más acciones" t-att-aria-expanded="state.menu"
                                     t-on-click="() => state.menu = !state.menu">⋯</button>
@@ -88,7 +82,8 @@
                                 <button t-if="state.data.can_cancel" type="button" class="dropdown-item o_rw_cancel_cut" t-on-click="cancelCut">Anular pedido para corte</button>
                             </span>
                         </span>
-                        <div class="o_rw_why" t-esc="why"/>
+                        <div class="o_rw_why"><t t-esc="why"/>
+                            <button t-if="pendingApproval" type="button" class="o_rw_link ms-1 o_rw_open_approval" t-on-click="openApproval">Ver solicitud</button></div>
                     </t>
                 </div>
             </header>
@@ -122,7 +117,14 @@
                     <t t-if="state.progress and state.data.progress">
                         <div class="o_rw_ptitle"><div><h4>Avance del requerimiento</h4><div class="o_rw_cap">Se actualiza solo con cada entrega, guía y registro</div></div></div>
                         <div class="o_rw_figs"><div t-foreach="state.data.progress.figures" t-as="fig" t-key="fig_index"><span t-esc="fig[0]"/><b t-esc="fig[1]"/></div></div>
-                        <div class="o_rw_line"><div t-foreach="state.data.progress.events" t-as="item" t-key="item.id" class="o_rw_done"><b t-esc="item.name"/><span t-esc="item.detail"/></div></div>
+                        <div class="o_rw_line"><div t-foreach="state.data.progress.events" t-as="item" t-key="item.id" class="o_rw_done o_rw_event">
+                            <b t-esc="item.name"/><button t-if="item.rows.length" type="button" class="o_rw_link ms-2 o_rw_event_more" t-att-aria-expanded="state.events[item.id] ? 'true' : 'false'" t-on-click="() => state.events[item.id] = !state.events[item.id]" t-esc="state.events[item.id] ? 'ocultar detalle' : 'ver detalle'"/>
+                            <small t-esc="item.detail"/>
+                            <div t-if="state.events[item.id]" class="o_rw_event_rows">
+                                <div class="o_rw_cap"><span>Material</span><span class="text-end">Plan</span><span class="text-end">Real</span></div>
+                                <div t-foreach="item.rows" t-as="row" t-key="row_index"><span t-esc="row.name"/><span class="text-end" t-esc="format(row.plan, row.decimals) + ' ' + row.unit"/><b class="text-end" t-esc="format(row.real, row.decimals) + ' ' + row.unit"/></div>
+                            </div>
+                        </div></div>
                     </t>
                     <t t-else="">
                     <div class="o_rw_tabs">
@@ -144,7 +146,6 @@
                         <span class="flex-grow-1"><b>Registrando el material real desde la orden impresa de OptiPlanning.</b> Lo que escribas queda como real; el plan no cambia.</span>
                         <label class="o_rw_link mb-0">Adjuntar la orden<input type="file" class="d-none o_rw_attach" accept="image/*,application/pdf" t-on-change="onAttach"/></label>
                         <span t-if="state.attachName" class="o_rw_cap" t-esc="state.attachName"/>
-                        <button type="button" class="btn btn-primary o_rw_manual_done" t-att-disabled="state.busy" t-on-click="finishManual">Terminar registro</button>
                     </div>
                     <t t-if="showVersus">
                         <t t-call="al_construction_planner_mrp_furniture.RwVersus"/>
@@ -224,8 +225,11 @@
                 <div class="o_rw_tot">
                     <span t-foreach="footer" t-as="item" t-key="item_index"><t t-esc="item[0]"/> <b t-att-class="{'o_rw_red': item[2]}" t-esc="item[1]"/></span>
                 </div>
-                <button t-if="analyzing and state.data.can_edit" type="button" class="btn btn-primary o_rw_analysis_foot" t-att-disabled="!analysis.can_approve" t-on-click="openAnalysis" t-esc="analysisLabel"/>
-                <button t-elif="state.data.can_edit" type="button" class="btn btn-primary" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
+                <button t-if="state.manual" type="button" class="btn btn-primary o_rw_manual_done" t-att-disabled="state.busy" t-on-click="finishManual">Terminar registro</button>
+                <t t-elif="!state.data.can_edit"/>
+                <button t-elif="stepAction" type="button" class="btn btn-primary o_rw_foot_next" t-on-click="() => this.runStep()" t-esc="stepAction[0]"/>
+                <button t-elif="analyzing" type="button" class="btn btn-primary o_rw_analysis_foot" t-att-disabled="!analysis.can_approve" t-on-click="openAnalysis" t-esc="analysisLabel"/>
+                <button t-elif="!stage.requested" type="button" class="btn btn-primary" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
             </footer>
         </div>
     </t>
@@ -266,7 +270,7 @@
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.AnalysisDialog">
-        <Dialog title="'Aprobar requerimiento · ' + (state.data ? state.data.title : '')" size="'lg'" contentClass="'o_rw_analysis_dialog_content'">
+        <Dialog title="state.data ? state.data.button + ' · ' + state.data.title : ''" size="'lg'" contentClass="'o_rw_analysis_dialog_content'">
             <t t-if="state.data">
                 <t t-set="vs" t-value="state.data.versus"/>
                 <div class="o_rw_figs o_rw_three mb-3">
@@ -274,16 +278,21 @@
                     <div><span>Material real · <t t-esc="vs.origin_text"/></span><b t-esc="vs.see_amounts ? money(vs.real_amount) : (vs.rows.length + ' materiales')"/></div>
                     <div><span>Desvío</span><b t-att-class="{'o_rw_red': state.data.excess}" t-esc="vs.see_amounts ? pctText(vs.pct) + ' · ' + money(vs.real_amount - vs.plan_amount, true) : (state.data.excess + ' materiales sobre la tolerancia')"/></div>
                 </div>
-                <b>Regla de la obra para el desvío</b>
-                <div class="o_rw_note mt-1">«<t t-esc="state.data.policy_label"/>» con tolerancia del <t t-esc="state.data.tolerance"/> %, <t t-esc="state.data.source"/>.
+                <div class="o_rw_note o_rw_rule mb-3" t-att-data-policy="state.data.policy"><t t-esc="state.data.rule"/>
                     <button type="button" class="o_rw_link ms-2 o_rw_open_project" t-on-click="openProject">Ver en la obra</button></div>
-                <div t-if="state.data.excess" class="o_rw_warn">Sobre la tolerancia: <t t-esc="state.data.excess_text"/></div>
-                <b>Qué pasa al aprobar</b>
-                <div class="o_rw_policy">
-                    <div t-att-class="{'o_rw_on': state.data.policy === 'warn'}" data-policy="warn"><b>Solo alerta</b>Queda aprobado y la jefatura recibe el aviso con el versus.</div>
-                    <div t-att-class="{'o_rw_on': state.data.policy === 'approval'}" data-policy="approval"><b>Aprobación adicional</b>Con desvío queda «Por aprobar desvío» hasta que lo apruebe la jefatura.</div>
-                    <div t-att-class="{'o_rw_on': state.data.policy === 'block'}" data-policy="block"><b>Bloquear</b>Con desvío no se puede aprobar: corrige el material.</div>
-                </div>
+                <t t-if="state.data.excess_rows.length">
+                    <b>Sobre la tolerancia</b>
+                    <div class="o_rw_excess mt-1 mb-3">
+                        <div class="o_rw_cap"><span>Material</span><span class="text-end">Plan</span><span class="text-end">Real</span><span class="text-end">Diferencia</span><span class="text-end">Desvío</span></div>
+                        <div t-foreach="state.data.excess_rows" t-as="row" t-key="row.product_id">
+                            <span t-esc="row.name"/>
+                            <span class="text-end" t-esc="qty(row, row.plan)"/>
+                            <span class="text-end" t-esc="qty(row, row.real)"/>
+                            <b class="text-end o_rw_red" t-esc="'+' + qty(row, row.diff)"/>
+                            <b class="text-end o_rw_red" t-esc="pctText(row.pct)"/>
+                        </div>
+                    </div>
+                </t>
                 <label class="o_rw_cap" for="o_rw_comment">Comentario para la jefatura</label>
                 <textarea id="o_rw_comment" class="form-control" rows="2" t-model="state.comment"/>
             </t>

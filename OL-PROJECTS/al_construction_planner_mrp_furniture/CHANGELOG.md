@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.3 — 11/12/2026
+
+- Paquete 1.28, M128-04: «Cargar despiece» y «Registrar a mano» como dos botones con texto; durante el registro, «Terminar registro» va en el pie y los totales se recalculan con cada cantidad.
+- M128-05: la ventana se titula igual que su botón, muestra la regla en una línea y los materiales sobre la tolerancia en una tabla; mientras espera, la vista dice dónde y quién aprueba (en Aprobaciones, el tramo y «Ver solicitud»).
+- M128-08: el pie muestra la acción del paso en curso («Ver entrega», «Ver corte»…) o ninguna; los eventos del avance van en una línea con día, hora y puesto, y «ver detalle» despliega los materiales de ese momento.
+- M128-09: el inicio del jefe de planta usa las etapas del tablero; la tarjeta del tablero lleva el desvío en su propia línea y las pantallas entran en 1041 px sin desplazamiento horizontal.
+
 ## 20261211.2 — 11/12/2026
 
 - Paquete 1.28, M128-02: con planchas enteras, el desvío de los tableros se mide contra el plan en planchas (9.76 del plan = 10 planchas); el versus muestra «N en planchas» y la diferencia en planchas («igual», «+1 plancha»). El total en soles sigue contra el plan exacto.

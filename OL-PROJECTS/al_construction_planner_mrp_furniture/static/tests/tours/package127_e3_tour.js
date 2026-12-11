@@ -9,7 +9,7 @@ registry.category("web_tour.tours").add("al_construction_package127_manual", {
             const { menu } = odoo.__WOWL_DEBUG__.root.env.services;
             await menu.selectMenu(menu.getApps().find((app) => app.xmlid === "mrp.menu_mrp_root"));
         } },
-        { trigger: "[data-column=order] .o_rw_card:contains(Piso 3) button:contains(Analizar y aprobar)", run: "click" },
+        { trigger: "[data-column=analysis] .o_rw_card:contains(Piso 3) button:contains(Analizar y aprobar)", run: "click" },
         { content: "Sin despiece en la compañía: botón propio", trigger: ".o_rw_go button.o_rw_manual:contains(Registrar a mano)", run: "click" },
         { trigger: ".o_rw_manual_bar:contains(Registrando el material real desde la orden impresa de OptiPlanning)" },
         { trigger: ".o_rw_panel_seg button[data-tab=material].o_rw_on" },
