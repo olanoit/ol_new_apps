@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261211.2 — 11/12/2026
+
+- Paquete 1.28, M128-02: con planchas enteras, el desvío de los tableros se mide contra el plan en planchas (9.76 del plan = 10 planchas); el versus muestra «N en planchas» y la diferencia en planchas («igual», «+1 plancha»). El total en soles sigue contra el plan exacto.
+- M128-07: la ventana «Pedir material para corte» muestra el stock del almacén (N de M materiales completos y lo que falta); en «Preparar material» cada fila dice lo disponible, la casilla no se marca sin stock suficiente y «Falta» propone lo que hay. Ninguna entrega deja stock negativo desde esa pantalla.
+
 ## 20261211.1 — 11/12/2026
 
 - Paquete 1.28, M128-01: la entrega de material para corte se programa para el día de «¿Para cuándo?», y «Preparar material» e «Iniciar corte» vencen ese día.

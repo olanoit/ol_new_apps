@@ -55,6 +55,7 @@ export function dayLabel(iso) {
 
 export class CutDialog extends RequestDialog {
     static template = "al_construction_planner_mrp_furniture.CutDialog";
+    formatQty = formatQty;
     static props = { ...RequestDialog.props, onVersus: { type: Function, optional: true } };
     dataMethod = "get_cut_dialog_data";
     confirmMethod = "action_request_cut";

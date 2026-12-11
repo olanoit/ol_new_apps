@@ -440,8 +440,11 @@ class ConstructionManufacturingRequest(models.Model):
         for line in lines:
             row = self._product_data(line.product_id, families[line.product_id])
             plan = plan_total.get(line.product_id, 0.0)
+            compare = self._compare_plan(line.product_id, plan)
             row.update({
                 'id': line.id, 'qty': line.qty, 'plan': plan,
+                # M128-02: plan en planchas enteras del tablero indivisible.
+                'plan_whole': compare if compare != plan else False,
                 'task_key': str(line.task_id.id) if line.task_id else 'root',
                 'over': line.product_id.id in excess and not line.task_id,
                 'remnant': bool(row['kind'] == 'board' and self._remnant_covers(line)),
@@ -562,6 +565,38 @@ class ConstructionManufacturingRequest(models.Model):
             'spaces': count, 'noun': self._noun(count), 'assembly': assembly,
             'cut_only': count - assembly, 'assembly_warehouse': self._warehouse_label('assembly'),
             'excess': excess, 'approved': approved,
+            'stock': self._cut_stock_data(totals, families),
+        }
+
+    def _cut_stock_data(self, totals, families):
+        """Paquete 1.28, M128-07: lo que hay en el almacén del corte para lo
+        que se pide. Disponible = existencias libres (sin lo reservado para
+        otros movimientos) en la ubicación de existencias del almacén."""
+        warehouse = self._cut_picking_type().warehouse_id
+        location = warehouse.lot_stock_id
+        if not location:
+            return False
+        Quant_sudo = self.env['stock.quant'].sudo()
+        short, complete = [], []
+        for product, qty in sorted(totals.items(), key=lambda item: item[0].display_name):
+            kind = families[product].kind
+            name = product.construction_plant_name or product.name
+            demand = product._construction_whole_qty(qty, self.company_id) \
+                if product._construction_is_whole(self.company_id, 'production') else qty
+            available = Quant_sudo._get_available_quantity(product, location)
+            if product.uom_id.compare(available, demand) >= 0:
+                complete.append(name)
+                continue
+            data = self._product_data(product, families[product])
+            short.append({
+                'product_id': product.id, 'name': name, 'demand': demand,
+                'available': max(available, 0.0), 'missing': demand - max(available, 0.0),
+                'unit': self._unit_label(product, kind, demand),
+                'decimals': data['decimals'],
+            })
+        return {
+            'warehouse': self._warehouse_name(warehouse), 'total': len(totals),
+            'complete': len(complete), 'complete_names': ', '.join(complete), 'short': short,
         }
 
     def _cut_dialog_excess(self, rows):
@@ -708,9 +743,13 @@ class StockPicking(models.Model):
             lot = move.move_line_ids.lot_id[:1]
             if remnant:
                 data['name'] = move.product_id.name
+            available = self._construction_move_available(move)
             data.update({
                 'id': move.id, 'demand': qty,
-                'qty': move.quantity if move.picked else qty, 'done': move.picked,
+                # Paquete 1.28, M128-07: lo que hay para esta entrega.
+                'available': available,
+                'enough': move.product_uom.compare(available, qty) >= 0,
+                'qty': move.quantity if move.picked else min(qty, available), 'done': move.picked,
                 'location': location._construction_plant_name(),
                 'location_order': location.complete_name or '',
                 'remnant': remnant,
@@ -723,6 +762,7 @@ class StockPicking(models.Model):
             rows.append(data)
         rows.sort(key=lambda row: (row['location_order'], row['name']))
         warehouse = request._warehouse_name(self.picking_type_id.warehouse_id)
+        short = len([row for row in rows if not row['enough']])
         return {
             'id': self.id, 'state': self.state, 'title': request._title(),
             'request_id': request.id, 'step': request._step(), 'can_edit': self._can_prepare(),
@@ -732,10 +772,26 @@ class StockPicking(models.Model):
                 [request._day_label(request.date_cut), self.env._('para el')],
                 [self.env._('Corte'), self.env._('va a')]],
             'rows': rows,
+            'short': self.env._(
+                '1 material no tiene stock suficiente en %(warehouse)s. Marca «Falta» o entrega '
+                'lo que hay.', warehouse=warehouse) if short == 1 else self.env._(
+                '%(count)s materiales no tienen stock suficiente en %(warehouse)s. Marca «Falta» '
+                'o entrega lo que hay.', count=short, warehouse=warehouse) if short else '',
             'families': [{'id': f.id, 'name': f.name, 'kind': f.kind}
                          for f in self.env['construction.material.family'].sudo().search([])
                          if f in families.values()],
         }
+
+    def _construction_move_available(self, move):
+        """M128-07: disponible para el movimiento, en su unidad: lo libre en
+        su ubicación de origen (sin lo reservado para otros movimientos) más
+        lo ya reservado para él."""
+        product = move.product_id
+        # sudo: el almacenero lee las existencias; no cambia nada.
+        free = self.env['stock.quant'].sudo()._get_available_quantity(product, move.location_id)
+        own = sum(line.product_uom_id._compute_quantity(line.quantity, product.uom_id)
+                  for line in move.move_line_ids if not line.picked)
+        return max(product.uom_id._compute_quantity(free + own, move.product_uom), 0.0)
 
     def _can_prepare(self):
         try:
@@ -754,6 +810,12 @@ class StockPicking(models.Model):
         qty = move.product_uom_qty if qty is None else float(qty)
         if qty < 0 or move.product_uom.compare(qty, move.product_uom_qty) > 0:
             raise UserError(self.env._('Se entrega entre 0 y lo pedido.'))
+        # Paquete 1.28, M128-07: no se marca más de lo que hay (ni stock negativo).
+        if done and not move.picked and move.product_uom.compare(
+                qty, self._construction_move_available(move)) > 0:
+            raise UserError(self.env._(
+                'No hay stock suficiente de %s: marca «Falta» y entrega lo que hay.',
+                move.product_id.construction_plant_name or move.product_id.name))
         if done:
             move.quantity = qty
             move.picked = True

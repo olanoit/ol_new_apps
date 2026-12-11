@@ -245,11 +245,12 @@
             <div t-if="!state.versus.own_real" class="o_rw_note o_rw_no_real">Este nivel no tiene real propio: el despiece no calza mueble a mueble. El versus del total queda en la raíz.</div>
             <div t-elif="!state.versus.rows.length" class="o_rw_note">Lo seleccionado no lleva material para corte.</div>
             <section t-else="" class="o_rw_fam o_rw_versus">
+                <div t-if="state.versus.rows.some((r) => r.plan_whole)" class="o_rw_cap mb-1 o_rw_whole_note">Los tableros que salen en planchas enteras se comparan con su plan en planchas.</div>
                 <div class="o_rw_vs o_rw_vshead"><span/><span>Material</span><span>Plan</span><span>Real</span><span>Diferencia</span><span>Desvío</span></div>
                 <div t-foreach="state.versus.rows" t-as="row" t-key="row.product_id" class="o_rw_vs" t-att-data-product="row.product_id">
                     <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/>
                     <span><t t-esc="row.name"/><small t-esc="row.detail"/></span>
-                    <span t-esc="vsValue(row, 'plan')"/>
+                    <span><t t-esc="vsValue(row, 'plan')"/><small t-if="row.plan_whole and measure === 'qty'" class="d-block o_rw_cap o_rw_plan_whole" t-esc="wholeText(row)"/></span>
                     <b t-esc="vsValue(row, 'real')"/>
                     <span t-esc="vsValue(row, 'diff', true)"/>
                     <b t-att-class="{'o_rw_red': row.over, 'o_rw_green': row.under}" t-esc="pctText(row.pct)"/>
@@ -310,6 +311,19 @@
                 <div><b><t t-esc="state.data.spaces"/> <t t-esc="state.data.noun"/> en piezas</b><span class="o_rw_cap">Separados por mueble</span></div><span>→</span>
                 <div><b><t t-esc="state.data.assembly"/> para armar</b><span class="o_rw_cap">Viajan a <t t-esc="state.data.assembly_warehouse or 'armado'"/></span></div><span>→</span>
                 <div><b><t t-esc="state.data.cut_only"/> solo corte</b><span class="o_rw_cap">El destino se elige al despachar</span></div>
+            </div>
+            <t t-set="stock" t-value="state.data.stock"/>
+            <div t-if="stock and stock.total" class="o_rw_stock mb-3">
+                <b>Stock en <t t-esc="stock.warehouse"/> · <t t-esc="stock.complete"/> de <t t-esc="stock.total"/> materiales completos</b>
+                <div t-if="stock.short.length" class="o_rw_stockrow o_rw_cap"><span>Material</span><span class="text-end">Pedido</span><span class="text-end">Disponible</span><span/></div>
+                <div t-foreach="stock.short" t-as="row" t-key="row.product_id" class="o_rw_stockrow">
+                    <span t-esc="row.name"/>
+                    <span class="text-end"><b t-esc="formatQty(row.demand, row.decimals)"/> <t t-esc="row.unit"/></span>
+                    <span class="text-end" t-esc="formatQty(row.available, row.decimals)"/>
+                    <span><span class="o_rw_tag">Falta <t t-esc="formatQty(row.missing, row.decimals)"/></span></span>
+                </div>
+                <div t-if="stock.complete_names" class="o_rw_cap mt-1"><t t-esc="stock.complete_names"/>: completos</div>
+                <div t-if="stock.short.length" class="o_rw_cap">El pedido sale igual; el almacén ve lo que falta en «Preparar material».</div>
             </div>
             <div t-if="state.data.approved" class="o_rw_good o_rw_approved"><b>Desvío aprobado</b> por <t t-esc="state.data.approved.who"/> <t t-esc="state.data.approved.text"/> · <button type="button" class="o_rw_link" t-on-click="openVersus">Ver versus</button></div>
             <div t-foreach="state.data.excess" t-as="text" t-key="text_index" class="o_rw_warn" t-esc="text"/>
@@ -390,6 +404,7 @@
             </header>
             <RwSteps step="state.data.step"/>
             <div class="o_rw_panel flex-grow-1">
+                <div t-if="state.data.short and state.data.state !== 'done'" class="o_rw_bad o_rw_stock_short mb-2" t-esc="state.data.short"/>
                 <div class="o_rw_pbar">
                     <b><t t-esc="done"/> de <t t-esc="state.data.rows.length"/> listos</b>
                     <span class="o_rw_prog"><i t-attf-style="width: {{100 * done / state.data.rows.length}}%"/></span>
@@ -400,13 +415,14 @@
                     <div t-foreach="family.rows" t-as="row" t-key="row.id"
                          t-att-class="{'o_rw_pick': true, 'o_rw_done': row.done and !isShort(row), 'o_rw_short': row.done and isShort(row)}">
                         <button type="button" class="o_rw_check" role="checkbox" t-att-aria-checked="row.done ? 'true' : 'false'" t-att-aria-label="row.name"
-                                t-att-disabled="!state.data.can_edit" t-on-click="() => this.toggle(row)"><span t-esc="row.done ? '✓' : ''"/></button>
+                                t-att-disabled="!canCheck(row)" t-att-title="row.enough ? '' : 'Sin stock suficiente: usa «Falta»'" t-on-click="() => this.toggle(row)"><span t-esc="row.done ? '✓' : ''"/></button>
                         <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/>
                         <span><t t-esc="row.name"/><small t-esc="row.detail"/></span>
                         <span class="o_rw_loc" t-esc="row.location"/>
-                        <span t-if="state.short[row.id] and state.data.can_edit"><RwStepper value="row.qty" decimals="row.decimals" max="row.demand" label="row.name" onChange="(value) => this.setShort(row, value)"/></span>
+                        <span t-if="state.short[row.id] and state.data.can_edit"><RwStepper value="row.qty" decimals="row.decimals" max="maxShort(row)" label="row.name" onChange="(value) => this.setShort(row, value)"/></span>
                         <span t-elif="row.done and isShort(row)" class="o_rw_big">Entrega <t t-esc="qty(row, row.qty)"/> de <t t-esc="qty(row, row.demand)"/></span>
                         <span t-else="" class="o_rw_big"><t t-esc="qty(row, row.demand)"/><small t-esc="row.unit"/></span>
+                        <span t-attf-class="o_rw_avail {{row.enough ? '' : 'o_rw_avail_short'}}" t-att-title="'Disponible en el almacén'"><small>Disponible</small><t t-esc="qty(row, row.available)"/></span>
                         <button type="button" class="o_rw_short_btn" t-att-disabled="!state.data.can_edit" t-on-click="() => this.toggleShort(row)">Falta</button>
                     </div>
                 </section>

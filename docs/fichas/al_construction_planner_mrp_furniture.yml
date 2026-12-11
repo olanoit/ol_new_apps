@@ -30,6 +30,11 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261211.2'
+  fecha: 11/12/2026
+  cambios:
+    - "Paquete 1.28, M128-02: con planchas enteras, el desvío de los tableros se mide contra el plan en planchas (9.76 del plan = 10 planchas); el versus muestra «N en planchas» y la diferencia en planchas («igual», «+1 plancha»). El total en soles sigue contra el plan exacto."
+    - "M128-07: la ventana «Pedir material para corte» muestra el stock del almacén (N de M materiales completos y lo que falta); en «Preparar material» cada fila dice lo disponible, la casilla no se marca sin stock suficiente y «Falta» propone lo que hay. Ninguna entrega deja stock negativo desde esa pantalla."
 - version: '20261211.1'
   fecha: 11/12/2026
   cambios:

@@ -254,9 +254,20 @@ class ConstructionManufacturingRequest(models.Model):
             line.sudo().unlink()
         return True
 
+    def _compare_plan(self, product, plan_qty):
+        """Paquete 1.28, M128-02: el plan con que se mide el desvío. Un
+        tablero que se entrega en planchas enteras se compara con el plan
+        redondeado a planchas; lo demás, con el plan exacto."""
+        self.ensure_one()
+        if plan_qty and product._construction_is_whole(self.company_id, 'production'):
+            return product._construction_whole_qty(plan_qty, self.company_id)
+        return plan_qty
+
     def _excess_rows(self, stage):
-        """[(producto, pedido, plan)] que pasan la tolerancia del plan. El
-        saldo y la tolerancia son los del control de la orden."""
+        """[(producto, pedido, plan de comparación)] que pasan la tolerancia
+        del plan. El saldo y la tolerancia son los del control de la orden; un
+        tablero en planchas enteras se mide contra su plan en planchas
+        (M128-02)."""
         self.ensure_one()
         lines = self._plan_material(stage)
         orders = self._first_level_orders() | self.global_cut_id
@@ -265,11 +276,16 @@ class ConstructionManufacturingRequest(models.Model):
         for product, qty in self._stage_totals(stage).items():
             plan_lines = lines.filtered(lambda l: l.product_id == product)
             plan_qty = sum(line._qty_to_product_uom(line.qty_planned) for line in plan_lines)
+            compare = self._compare_plan(product, plan_qty)
             if plan_lines:
                 _balance, tolerance, excess = plan_lines._supply_check(qty, own)
+                if plan_qty and compare != plan_qty:
+                    # El redondeo a planchas no es desvío; la tolerancia, sobre las planchas.
+                    excess -= compare - plan_qty
+                    tolerance *= compare / plan_qty
                 if product.uom_id.compare(excess, tolerance) <= 0:
                     continue
-            rows.append((product, qty, plan_qty))
+            rows.append((product, qty, compare))
         return rows
 
     # ------------------------------------------------------------------

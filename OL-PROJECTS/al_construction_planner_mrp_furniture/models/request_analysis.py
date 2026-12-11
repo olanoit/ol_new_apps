@@ -198,11 +198,17 @@ class ConstructionManufacturingRequest(models.Model):
             data = request._product_data(product, families[product])
             price = prices.get(product, product.standard_price)
             diff = real_qty - plan_qty
-            pct = diff / plan_qty * 100 if plan_qty else (100.0 if real_qty else 0.0)
+            # Paquete 1.28, M128-02: el tablero en planchas enteras se mide
+            # contra su plan en planchas; el total en soles, contra el exacto.
+            compare = request._compare_plan(product, plan_qty)
+            whole = compare != plan_qty
+            gap = real_qty - compare
+            pct = gap / compare * 100 if compare else (100.0 if real_qty else 0.0)
             data.update({
                 'product_id': product.id, 'plan': plan_qty, 'real': real_qty, 'diff': diff,
-                'pct': pct, 'over': pct > tolerance + 1e-6, 'under': diff < 0
-                and not product.uom_id.is_zero(diff),
+                'plan_whole': compare if whole else False, 'diff_whole': gap if whole else False,
+                'pct': pct, 'over': pct > tolerance + 1e-6, 'under': gap < 0
+                and not product.uom_id.is_zero(gap),
                 'unit': request._unit_label(product, data['kind'], 2), 'price': price,
                 'plan_amount': plan_qty * price, 'real_amount': real_qty * price,
                 'diff_amount': diff * price,

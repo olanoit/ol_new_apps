@@ -84,6 +84,13 @@ $rw-error: #a3212f;
     &_cap { font-size: 12.5px; color: $rw-muted; }
     &_note { font-size: 12.5px; color: #4b5259; background: #f4f6f8; border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; }
     &_warn { font-size: 12.5px; color: #8a5a00; background: #fff1cc; border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; }
+    &_bad { font-size: 12.5px; color: $rw-error; background: #fdecee; border-radius: 8px; padding: 9px 12px; }
+    // Paquete 1.28, M128-07: stock a la vista.
+    &_avail { text-align: right; font-weight: 600; small { font-weight: 400; } }
+    &_avail_short { color: $rw-error; }
+    &_stock { border: 1px solid $rw-border; border-radius: 10px; padding: 10px 14px; }
+    &_stockrow { display: grid; grid-template-columns: minmax(0, 1fr) 110px 90px 90px; gap: 10px; align-items: center;
+        padding: 4px 0; border-top: 1px solid #eef0f2; font-size: 13px; }
     &_good { font-size: 12.5px; color: $rw-ok; background: #eef8f1; border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; }
     &_fam { border: 1px solid $rw-border; border-radius: 10px; margin-bottom: 12px; }
     &_famhead {
@@ -153,7 +160,7 @@ $rw-error: #a3212f;
     &.o_rw_tablet &_steps { padding: 5px 24px; }
     &.o_rw_tablet &_pbar { margin-bottom: 6px; }
     &.o_rw_tablet &_panel { padding-top: 8px; }
-    &_pick { display: grid; grid-template-columns: 44px 30px minmax(0, 1fr) 200px 150px 70px; gap: 12px;
+    &_pick { display: grid; grid-template-columns: 44px 30px minmax(0, 1fr) 200px 150px 90px 70px; gap: 12px;
         align-items: center; padding: 5px 14px; border-top: 1px solid #eef0f2; min-height: 58px;
         &.o_rw_done { background: #f3faf5; }
         &.o_rw_short { background: #fff1cc; }

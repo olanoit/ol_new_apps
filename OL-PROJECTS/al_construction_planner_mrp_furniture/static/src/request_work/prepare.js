@@ -69,13 +69,24 @@ export class RequestPrepare extends Component {
             throw error;
         }
     }
+    /** Paquete 1.28, M128-07: sin stock suficiente la casilla no se marca. */
+    canCheck(row) {
+        return this.state.data.can_edit && (row.done || row.enough);
+    }
     toggle(row) {
-        if (this.state.data.can_edit) {
+        if (this.canCheck(row)) {
             return this.save(row, !row.done, row.done ? row.demand : row.qty);
         }
     }
     toggleShort(row) {
         this.state.short[row.id] = !this.state.short[row.id];
+        if (this.state.short[row.id] && !row.done && !row.enough) {
+            // «Falta» propone entregar lo que hay.
+            return this.save(row, true, Math.min(row.available, row.demand));
+        }
+    }
+    maxShort(row) {
+        return row.enough ? row.demand : Math.min(row.available, row.demand);
     }
     setShort(row, value) {
         return this.save(row, true, value);

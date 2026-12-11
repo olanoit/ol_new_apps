@@ -11,7 +11,7 @@ import { user } from "@web/core/user";
 import { BreakdownDialog, ComplementDialog } from "./breakdown";
 import { AnalysisDialog, AssemblyDialog, ConfirmCancelCut, CutDialog } from "./dialogs";
 import {
-    REQUEST, RwStepper, RwSteps, formatQty, nodeIcon, parseQty, wholeSheets,
+    REQUEST, RwStepper, RwSteps, formatQty, nodeIcon, parseQty, sheetsDiff, wholeSheets,
 } from "./common";
 
 const SHOWN = 8;
@@ -245,6 +245,9 @@ export class RequestWork extends Component {
         if (this.measure === "amount") {
             return this.money(row[`${key}_amount`], sign);
         }
+        if (key === "diff" && row.plan_whole !== false && row.plan_whole !== undefined) {
+            return sheetsDiff(row.diff_whole);
+        }
         const value = row[key];
         const prefix = sign && value > 0 ? "+" : sign && value < 0 ? "−" : "";
         return `${prefix}${formatQty(Math.abs(value), row.decimals ?? 2)} ${row.unit}`;
@@ -430,9 +433,14 @@ export class RequestWork extends Component {
         return Math.min(row.plan ? row.qty / row.plan : 1.25, 1.25) / 1.25 * 100;
     }
     isOver(row) {
-        return row.plan
-            ? (row.qty - row.plan) / row.plan * 100 > (this.stage.tolerance || 0) + 1e-6
+        // Paquete 1.28, M128-02: el tablero en planchas enteras, contra su plan en planchas.
+        const plan = row.plan_whole || row.plan;
+        return plan
+            ? (row.qty - plan) / plan * 100 > (this.stage.tolerance || 0) + 1e-6
             : row.qty > 0;
+    }
+    wholeText(row) {
+        return _t("%s en planchas", formatQty(row.plan_whole, 0));
     }
     planText(row) {
         if (!row.plan) {
@@ -440,6 +448,11 @@ export class RequestWork extends Component {
         }
         if (!row.qty) {
             return this.breakdown.loaded ? _t("no viene en el despiece") : _t("plan %s", formatQty(row.plan, row.decimals));
+        }
+        if (row.plan_whole) {
+            const plan = _t("plan %(plan)s · %(whole)s", {
+                plan: formatQty(row.plan, row.decimals), whole: this.wholeText(row) });
+            return `${sheetsDiff(row.qty - row.plan_whole)} · ${plan}`;
         }
         if (this.isOver(row)) {
             return _t("+%s % sobre plan", formatQty((row.qty - row.plan) / row.plan * 100, 0));
@@ -460,12 +473,14 @@ export class RequestWork extends Component {
         if (this.analyzing && this.state.totals) {
             // M127-01: en análisis, plan contra real del requerimiento.
             const vs = this.state.totals;
+            // Paquete 1.28, M128-02: los tableros cuentan contra su plan en planchas.
+            const over = [_t("Sobre la tolerancia"), vs.over === 1 ? _t("1 material")
+                : _t("%s materiales", vs.over), vs.over > 0];
             if (vs.see_amounts) {
                 return [[_t("Plan"), this.money(vs.plan_amount)], [_t("Real"), this.money(vs.real_amount)],
-                    [_t("Desvío"), this.pctText(vs.pct), vs.over > 0]];
+                    [_t("Desvío"), this.pctText(vs.pct), vs.over > 0], over];
             }
-            return [[_t("Materiales"), String(vs.rows.length)],
-                [_t("Sobre la tolerancia"), String(vs.over), vs.over > 0]];
+            return [[_t("Materiales"), String(vs.rows.length)], over];
         }
         const lines = this.stage.lines;
         const sum = (kind, value) => lines.filter((l) => l.kind === kind)
