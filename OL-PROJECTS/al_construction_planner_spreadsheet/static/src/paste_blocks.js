@@ -16,11 +16,11 @@
  * inmovilizado y el gancho decide si amplía, guarda una versión y avisa. Sin
  * gancho (hojas de construcción), todo sigue como antes.
  */
-import { registries, UIPlugin } from "@odoo/o-spreadsheet";
+import { registries, stores, UIPlugin } from "@odoo/o-spreadsheet";
 import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
 
-const { featurePluginRegistry, statefulUIPluginRegistry } = registries;
+const { featurePluginRegistry } = registries;
 
 /**
  * Gancho de pegado por hoja abierta, con los ``getters`` del modelo como clave:
@@ -186,14 +186,15 @@ featurePluginRegistry.add("al_construction_paste_blocks", ConstructionPastePlugi
 // M123-04, punto 1: si el pegado lo escribe el plugin, la hoja no comprueba los
 // paneles inmovilizados (el plugin cruza las filas y columnas fijas) y no
 // muestra su error. Solo en las hojas con gancho.
-patch(statefulUIPluginRegistry.get("clipboard").prototype, {
-    allowDispatch(cmd) {
+// Odoo 20: la validación del pegado está en ClipboardStore.
+patch(stores.ClipboardStore.prototype, {
+    getCommandResult(cmd) {
         if (
             cmd.type === "PASTE_FROM_OS_CLIPBOARD" &&
             this.getters.constructionHandlesPaste?.(cmd)
         ) {
             return "Success";
         }
-        return super.allowDispatch(cmd);
+        return super.getCommandResult(cmd);
     },
 });

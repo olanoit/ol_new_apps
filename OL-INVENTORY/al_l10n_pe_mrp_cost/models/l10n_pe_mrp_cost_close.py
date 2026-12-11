@@ -56,7 +56,7 @@ class L10nPeMrpCostClose(models.Model):
     amount_total = fields.Monetary(string='Total', compute='_compute_amount_total')
     warning = fields.Text(string='Avisos', readonly=True)
     sold_move_id = fields.Many2one(
-        'account.move', string='Asiento de lo ya vendido', readonly=True, copy=False,
+        'account.move', check_company=True, string='Asiento de lo ya vendido', readonly=True, copy=False,
         help='Parte del cierre de lo que ya salió del almacén, contra el costo de ventas.')
 
     stock_at_month_end = fields.Boolean(
@@ -65,7 +65,7 @@ class L10nPeMrpCostClose(models.Model):
              'al último día del mes. Vacío en los cierres validados antes de esta regla '
              '(Odoo la medía el día de la validación): «Corregir parte en existencias».')
     stock_fix_move_id = fields.Many2one(
-        'account.move', string='Corrección de la parte en existencias', readonly=True, copy=False,
+        'account.move', check_company=True, string='Corrección de la parte en existencias', readonly=True, copy=False,
         help='Lleva a existencias, contra la cuenta de lo ya vendido, la diferencia entre lo '
              'que seguía en el almacén al cierre del mes y lo que se había contabilizado.')
 

@@ -69,11 +69,9 @@
                         </setting>
                         <setting id="construction_feature_partida_catalog" help="Configuración › Catálogo de partidas: partidas comunes a todas las obras, con alias por cliente." invisible="' group_construction_partida_catalog ' in (construction_other_features or '')">
                             <field name="group_construction_partida_catalog"/>
-                            <div class="mt8" invisible="not group_construction_partida_catalog">
-                                <field name="construction_catalog_approve_new"/>
-                                <label for="construction_catalog_approve_new" string="Aprobar partidas nuevas"/>
-                                <div class="text-muted">Encendido: una partida que no está en el catálogo nace «Propuesta» con un código provisional. Apagado: entra «Aprobada» y quien administra el catálogo recibe un aviso.</div>
-                            </div>
+                        </setting>
+                        <setting company_dependent="1" id="construction_catalog_approve_new" string="Aprobar partidas nuevas" help="Encendido: una partida que no está en el catálogo nace «Propuesta» con un código provisional. Apagado: entra «Aprobada» y quien administra el catálogo recibe un aviso." invisible="not group_construction_partida_catalog or ' group_construction_partida_catalog ' in (construction_other_features or '')">
+                            <field name="construction_catalog_approve_new"/>
                         </setting>
                         <setting id="construction_feature_subcontract" help="OC de servicio de la contrata, liquidación semanal y portal (Compras)." invisible="' module_al_construction_planner_subcontract ' in (construction_other_features or '')">
                             <field name="module_al_construction_planner_subcontract"/>

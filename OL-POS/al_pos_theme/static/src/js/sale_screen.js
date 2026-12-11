@@ -1,4 +1,4 @@
-import { onMounted, proxy, signal } from "@odoo/owl";
+import { onMounted, onPatched, proxy, signal } from "@odoo/owl";
 import { patch } from "@web/core/utils/patch";
 import { _t } from "@web/core/l10n/translation";
 import { capitalize } from "@web/core/utils/strings";
@@ -165,7 +165,7 @@ patch(OrderSummary.prototype, {
         const value = await makeAwaitable(this.dialog, NumberPopup, {
             title: _t("Cantidad"),
             subtitle: target.getFullProductName(),
-            startingValue: this.env.utils.formatProductQty(target.getQuantity(), false),
+            startingValue: this.pos.formatProductQty(target.getQuantity(), false),
             confirmButtonLabel: _t("Aplicar"),
             isValid: (buffer) => buffer !== "" && !isNaN(parseFloat(buffer)),
         });
@@ -239,7 +239,7 @@ patch(Orderline.prototype, {
         );
     },
     get alptQtyLabel() {
-        return this.env.utils.formatProductQty(this.line.getQuantity(), false);
+        return this.env.services.pos.formatProductQty(this.line.getQuantity(), false);
     },
     get alptStepperLabel() {
         return _t("Cantidad de %s", this.line.getFullProductName?.() || "");
@@ -305,17 +305,18 @@ patch(Orderline.prototype, {
 patch(OrderDisplay.prototype, {
     setup() {
         super.setup(...arguments);
-        if (!this.env.alptStepLine) {
-            return;
-        }
-        const scrollable = this.scrollableRef;
-        // El efecto del core lee `this.scrollableRef.el`: sin elemento no
-        // hace nada. La referencia real (t-ref="scrollable") sigue viva.
-        this.scrollableRef = { el: null };
-        useLayoutEffect(() => {
-            scrollable.el
+        // Odoo 20: la plantilla (order_summary.xml) enlaza el contenedor a
+        // `alptScrollableRef`; la referencia del core queda vacía y su
+        // desplazamiento no hace nada. Aquí se desplaza igual que el core,
+        // salvo en el ticket de la venta, donde basta con que la línea se vea.
+        this.alptScrollableRef = signal.ref();
+        const block = this.env.alptStepLine ? "nearest" : "start";
+        const scroll = () => {
+            this.alptScrollableRef()
                 ?.querySelector(".orderline.selected")
-                ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        });
+                ?.scrollIntoView({ behavior: "smooth", block });
+        };
+        onMounted(scroll);
+        onPatched(scroll);
     },
 });

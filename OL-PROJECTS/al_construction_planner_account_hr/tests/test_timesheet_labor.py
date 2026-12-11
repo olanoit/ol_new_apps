@@ -26,10 +26,9 @@ class TestTimesheetLabor(AccrualCommon):
         company = cls.company
         # Horario de obra: 8.5 h de lunes a viernes y 5.5 h el sábado (48 h).
         calendar = env['resource.calendar'].create({
-            'name': 'Obra 48 h (test)', 'company_id': company.id, 'tz': 'America/Lima',
-            'attendance_ids': [Command.clear()] + [Command.create({
-                'name': 'Día %s' % day, 'dayofweek': str(day), 'hour_from': 8.0,
-                'hour_to': 16.5 if day < 5 else 13.5, 'day_period': 'full_day'})
+            'name': 'Obra 48 h (test)', 'company_id': company.id, 'attendance_ids': [Command.clear()] + [Command.create({
+                'dayofweek': str(day), 'hour_from': 8.0,
+                'hour_to': 16.5 if day < 5 else 13.5})
                 for day in range(6)]})
         company.construction_site_calendar_id = calendar
         company.partner_id.tz = 'America/Lima'

@@ -40,23 +40,23 @@
             <attribute name="t-on-click">() => this.alptTogglePaymentMethod(paymentMethod)</attribute>
             <attribute name="tabindex">0</attribute>
             <attribute name="t-on-keydown">(event) => this.alptPaymentMethodKeydown(event, paymentMethod)</attribute>
-            <attribute name="t-att-aria-pressed">alptMethodState(paymentMethod) ? 'true' : 'false'</attribute>
-            <attribute name="t-att-data-alpt-state">alptMethodState(paymentMethod)</attribute>
-            <attribute name="t-att-data-alpt-clearable">alptCanClearMethod(paymentMethod) ? 'true' : undefined</attribute>
+            <attribute name="t-att-aria-pressed">this.alptMethodState(paymentMethod) ? 'true' : 'false'</attribute>
+            <attribute name="t-att-data-alpt-state">this.alptMethodState(paymentMethod)</attribute>
+            <attribute name="t-att-data-alpt-clearable">this.alptCanClearMethod(paymentMethod) ? 'true' : undefined</attribute>
         </xpath>
         <xpath expr="//div[hasclass('paymentmethod')]" position="inside">
-            <button t-if="alptCanClearMethod(paymentMethod)" type="button"
+            <button t-if="this.alptCanClearMethod(paymentMethod)" type="button"
                     class="alpt-method-clear btn btn-link"
-                    t-att-title="alptClearMethodLabel(paymentMethod)"
-                    t-att-aria-label="alptClearMethodLabel(paymentMethod)"
+                    t-att-title="this.alptClearMethodLabel(paymentMethod)"
+                    t-att-aria-label="this.alptClearMethodLabel(paymentMethod)"
                     t-on-click.stop.prevent="() => this.alptClearMethod(paymentMethod)">
                 <i class="oi" data-icon="close" aria-hidden="true"/>
             </button>
         </xpath>
         <xpath expr="//span[hasclass('payment-name')]" position="after">
-            <span t-if="alptMethodState(paymentMethod)" class="alpt-method-used">
+            <span t-if="this.alptMethodState(paymentMethod)" class="alpt-method-used">
                 <i class="oi" data-icon="check" aria-hidden="true"/>
-                <t t-out="alptMethodAmountLabel(paymentMethod)"/>
+                <t t-out="this.alptMethodAmountLabel(paymentMethod)"/>
             </span>
         </xpath>
     </t>

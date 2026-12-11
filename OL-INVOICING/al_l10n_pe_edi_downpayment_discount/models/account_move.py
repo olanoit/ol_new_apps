@@ -44,17 +44,16 @@ class AccountMove(models.Model):
                 'message': _('La nota de crédito no puede tener cantidades negativas: use '
                              'cantidades positivas e importes negativos para las deducciones.'),
                 'level': 'danger'}
-        # Misma regla que el XML (account.edi.xml.ubl_pe._al_fold_negative_lines):
-        # en notas se reparten todas las líneas negativas; en facturas solo las
-        # de grupos no gravados, y la deducción de anticipo va aparte.
+        # Por impuesto, las líneas negativas no pueden superar a las positivas:
+        # en notas y en los grupos no gravados se reparten entre los ítems
+        # (account.edi.xml.ubl_pe._al_fold_negative_lines), y en el gravado de
+        # una factura el descuento global 02 dejaría la base imponible en
+        # negativo. La deducción de anticipo va aparte.
         is_note = self.move_type == 'out_refund' or self.l10n_latam_document_type_id.code == '08'
-        ubl = self.env['account.edi.xml.ubl_pe']
         totals = defaultdict(float)
         for line in product_lines.filtered(lambda line: is_note or not line._get_downpayment_lines()):
             totals[line.tax_ids] += line.price_subtotal
         for taxes, total in totals.items():
-            if not is_note and ubl._al_is_taxed_group(taxes):
-                continue
             if self.currency_id.compare_amounts(total, 0.0) < 0:
                 res['al_pe_negative_group'] = {
                     'message': _(

@@ -108,10 +108,9 @@ class TestDispatchTransit121(ConstructionRequestCommon):
         self._validate(dispatch)
         receipt = dispatch.move_ids.move_dest_ids.picking_id
         receipt.action_cancel()
-        wizard = self.env['stock.return.picking'].with_context(
-            active_id=dispatch.id, active_model='stock.picking').create({})
-        wizard.product_return_moves.quantity = 100
-        back = self.env['stock.picking'].browse(wizard.action_create_returns()['res_id'])
+        # Odoo 20: la devolución es un albarán borrador que se ajusta.
+        back = dispatch._create_return()
+        back.move_ids.product_uom_qty = 100
         self._validate(back)
         self.assertEqual(request.line_ids.qty_dispatched, 0)
         self.assertEqual(request.line_ids.qty_received_on_site, 0)

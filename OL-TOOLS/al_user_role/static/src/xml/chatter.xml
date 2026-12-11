@@ -3,7 +3,7 @@
     <!-- "Ocultar Enviar mensaje" del rol: queda solo Registrar nota. -->
     <t t-inherit="mail.Chatter" t-inherit-mode="extension">
         <xpath expr="//button[hasclass('o-mail-Chatter-sendMessage')]" position="attributes">
-            <attribute name="t-if">!alHideSendMessage</attribute>
+            <attribute name="t-if">!this.alHideSendMessage</attribute>
         </xpath>
     </t>
 </templates>

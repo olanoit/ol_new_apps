@@ -87,7 +87,7 @@
                             <field name="proposed_from" invisible="not proposed_from"/>
                             <field name="rejection_reason" invisible="not rejection_reason"/>
                             <field name="usage_html" invisible="not usage_html"/>
-                            <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                            <field name="company_id" readonly="1" groups="base.group_multi_company" options="{'no_create': True}"/>
                         </group>
                     </group>
                     <notebook>

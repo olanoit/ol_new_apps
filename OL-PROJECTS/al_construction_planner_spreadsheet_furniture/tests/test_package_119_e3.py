@@ -32,7 +32,7 @@ class TestPackage119Budget(TestWorksheetV18):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.env.company.resource_calendar_id.tz = 'America/Lima'
+        cls.env.company.tz = 'America/Lima'
         cls.env.company.construction_site_calendar_id = site_calendar(cls.env, cls.env.company)
         meter = cls.env.ref('uom.product_uom_meter')
         cls.ml = cls.env['construction.labor.activity'].create({

@@ -12,6 +12,7 @@ _logger = logging.getLogger(__name__)
 class L10nPeLetterCanjeWizard(models.TransientModel):
     _name = 'l10n_pe.letter.canje.wizard'
     _description = 'Asistente de canje de letras'
+    _check_company_auto = True
 
     letter_id = fields.Many2one('l10n_pe.letter', 'Canje', required=True)
     letter_line_ids = fields.One2many('l10n_pe.letter.line', string='Letras', compute='_compute_letter_line_ids')

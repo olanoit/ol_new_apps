@@ -5,11 +5,11 @@ Datos de ejemplo del requerimiento [E]: Arquitectura (ARQ) › Tabiquería ›
 «Tabique tipo 1» y «Tabique tipo 3» en m2, la variante en «und» y el alias
 «Tabique acústico» del cliente ZZ. Un presupuestador y un administrador del
 catálogo, ninguno con derechos de administrador."""
-import base64
 import io
 
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import TransactionCase, new_test_user, tagged
+from odoo.tools import BinaryBytes
 
 FEATURE = 'al_construction_planner.group_planner_feature_partida_catalog'
 
@@ -253,7 +253,7 @@ class TestPartidaCatalog(PartidaCatalogCommon):
         stream = io.BytesIO()
         workbook.save(stream)
         wizard = self.env['construction.partida.import.wizard'].with_user(
-            self.catalog_admin).create({'file': base64.b64encode(stream.getvalue()),
+            self.catalog_admin).create({'file': BinaryBytes(stream.getvalue()),
                                         'filename': 'catalogo.xlsx'})
         wizard.action_import()
         Partida = self.env['construction.partida']
@@ -267,7 +267,7 @@ class TestPartidaCatalog(PartidaCatalogCommon):
         self.assertIn('litros ZZ', wizard.result_html)
         with self.assertRaises(UserError):
             self.env['construction.partida.import.wizard'].with_user(self.estimator).create(
-                {'file': base64.b64encode(stream.getvalue())}).action_import()
+                {'file': BinaryBytes(stream.getvalue())}).action_import()
 
     def test_variant_suffix_from_unit_alias(self):
         """El sufijo de la variante es la equivalencia más corta de la unidad
@@ -305,7 +305,7 @@ class TestPartidaCatalog(PartidaCatalogCommon):
         stream = io.BytesIO()
         workbook.save(stream)
         self.env['construction.partida.import.wizard'].with_user(self.catalog_admin).create(
-            {'file': base64.b64encode(stream.getvalue())}).action_import()
+            {'file': BinaryBytes(stream.getvalue())}).action_import()
         self.assertEqual(first.state, 'archived')
         self.assertEqual(second.state, 'proposed')
         self.assertTrue(second.code.startswith('PROP-'))

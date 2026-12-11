@@ -186,7 +186,7 @@ class ConstructionChangeOrder(models.Model):
         line_sudo = self.env['sale.order.line'].sudo().create({
             'order_id': order.id, 'product_id': product.id, 'product_uom_qty': 1.0,
             'price_unit': self.amount_sale,
-            'name': '%s · %s' % (self.name, (self.reason or '').splitlines()[0]),
+            'name': '%s · %s' % (self.name, next(iter((self.reason or '').splitlines()), '')),
             'construction_budget_item': self.name,
         })
         self.sale_line_id = line_sudo.id

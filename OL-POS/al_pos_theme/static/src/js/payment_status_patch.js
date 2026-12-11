@@ -1,7 +1,5 @@
 import { patch } from "@web/core/utils/patch";
 import { PaymentScreenStatus } from "@point_of_sale/app/screens/payment_screen/payment_status/payment_status";
-import { CustomerDisplayPosAdapter } from "@point_of_sale/app/customer_display/customer_display_adapter";
-import { formatCurrency } from "@point_of_sale/app/models/utils/currency";
 
 /**
  * "Cambio" sin signo menos.
@@ -22,15 +20,5 @@ patch(PaymentScreenStatus.prototype, {
     },
 });
 
-/**
- * Pantalla del cliente: el mismo cambio sin signo menos («Cambio  $ 50» en
- * vez de «$ -50»). Los datos de esa pantalla se arman en la caja.
- */
-patch(CustomerDisplayPosAdapter.prototype, {
-    formatOrderData(order) {
-        super.formatOrderData(...arguments);
-        if (order.change) {
-            this.data.change = formatCurrency(Math.abs(order.change), order.currency);
-        }
-    },
-});
+// Pantalla del cliente: Odoo 20 ya manda el saldo sin signo
+// (CustomerDisplayTerminalPlugin._buildDisplayPayload usa Math.abs).

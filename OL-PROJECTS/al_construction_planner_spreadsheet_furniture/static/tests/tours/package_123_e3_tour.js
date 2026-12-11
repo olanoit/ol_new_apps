@@ -51,7 +51,7 @@ async function waitFor(check, message) {
 }
 
 const openLastSheet = {
-    trigger: "body",
+    trigger: ".o_action_manager",
     run: async () => {
         const env = odoo.__WOWL_DEBUG__.root.env;
         const [sheet] = await env.services.orm.searchRead(
@@ -101,7 +101,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e3", {
         { trigger: ".o-grid", run: "click" },
         {
             content: "M123-06: planchas, costo y aviso sin m² útiles",
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 60000,
             run: async () => {
                 const model = sheetModel();

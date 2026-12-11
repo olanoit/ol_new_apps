@@ -29,7 +29,7 @@ class TestLaborWeeklyControl(PlannerCommon):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        cls.company.resource_calendar_id.tz = 'America/Lima'
+        cls.company.tz = 'America/Lima'
         cls.company.construction_site_calendar_id = site_calendar(cls.env, cls.company)
         meter = cls.env.ref('uom.product_uom_meter')
         cls.activity = cls.env['construction.labor.activity'].create({

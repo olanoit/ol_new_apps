@@ -18,7 +18,7 @@ const pick = (selector, value) => ({
 registry.category("web_tour.tours").add("al_construction_installation_board", {
     steps: () => [
         {
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 const env = odoo.__WOWL_DEBUG__.root.env;
                 const [project] = await env.services.orm.searchRead(

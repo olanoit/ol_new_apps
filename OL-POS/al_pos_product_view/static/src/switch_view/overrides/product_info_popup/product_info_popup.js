@@ -26,7 +26,7 @@ patch(ProductInfoPopup.prototype, {
 
     // --- Tarjetas de inventario (una por almacén) ---------------------------
     formatStockQty(qty) {
-        return this.env.utils.formatProductQty(qty ?? 0, false);
+        return this.pos.formatProductQty(qty ?? 0, false);
     },
 
     /** Solo los almacenables pueden estar «sin stock» (misma regla que el

@@ -68,7 +68,7 @@ class SaleOrderLine(models.Model):
     @api.depends('name')
     def _compute_construction_line_role(self):
         for line in self:
-            name = norm((line.name or '').splitlines()[0] if line.name else '')
+            name = norm(next(iter((line.name or '').splitlines()), '') if line.name else '')
             line.construction_line_role = next(
                 (role for prefix, role in ROLE_PREFIXES if name.startswith(prefix)), 'partida')
 
@@ -77,7 +77,7 @@ class SaleOrderLine(models.Model):
         y sus asistentes: la partida por su ítem y su descripción para el
         cliente; la línea del pie por su concepto y porcentaje."""
         self.ensure_one()
-        first = (self.name or '').splitlines()[0].strip() if self.name else ''
+        first = next(iter((self.name or '').splitlines()), '').strip() if self.name else ''
         if self.construction_line_role and self.construction_line_role != 'partida':
             if self.construction_footer_pct and not re.search(r'\d\s*%', first):
                 return '%s %s %%' % (first or dict(LINE_ROLES)[self.construction_line_role],

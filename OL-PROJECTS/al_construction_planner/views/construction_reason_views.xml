@@ -11,7 +11,7 @@
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="kind" column_invisible="True"/>
-                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="company_id" readonly="1" groups="base.group_multi_company"/>
                 <field name="active" widget="boolean_toggle"/>
             </list>
         </field>

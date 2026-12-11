@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """Paquete 1.18, entrega 3: «código · nombre» en la importación (M118-08) y el
 rótulo del ETO (M118-09). Datos ficticios."""
-import base64
 from io import BytesIO
 
 from odoo.tests import tagged
+from odoo.tools import BinaryBytes
 
 from .common import PlannerCommon
 
@@ -22,7 +22,7 @@ class TestPackage118Labels(PlannerCommon):
                 sheet.append(row)
         output = BytesIO()
         book.save(output)
-        return base64.b64encode(output.getvalue())
+        return BinaryBytes(output.getvalue())
 
     def test_import_accepts_code_and_name(self):
         wizard = self.env['construction.master.import.wizard'].create({

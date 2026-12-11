@@ -169,7 +169,7 @@ class L10nPeExchangeClosure(models.Model):
     # Ayudas del proceso                                                  #
     # ------------------------------------------------------------------ #
     previous_closure_id = fields.Many2one(
-        'l10n_pe.exchange.closure', string='Cierre anterior',
+        'l10n_pe.exchange.closure', check_company=True, string='Cierre anterior',
         compute='_compute_previous_closure_id',
         help='Último cierre vigente de la misma moneda antes de este mes: el '
              'ajuste de este mes es la variación desde ese cierre.')

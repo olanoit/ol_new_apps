@@ -17,14 +17,14 @@
                 separarla de la lista de productos / filas que siguen.
             -->
             <div class="pos-view-switch d-flex justify-content-end align-items-center gap-2 px-2 py-2 mb-2 mb-md-3 border-bottom"
-                 t-if="!pos.scanning">
+                 t-if="!this.pos.scanning">
                 <AlpvCatalogFilter/>
                 <!-- Control segmentado (semántica de radio). -->
                 <div class="alpv-view-switch__group btn-group flex-shrink-0" role="radiogroup" aria-label="Vista de productos">
                     <button type="button" role="radio"
                             class="btn btn-sm btn-light pos-view-switch__btn alpv-view-switch__option d-flex align-items-center gap-2"
-                            t-att-class="{ 'active': state.viewMode !== 'list' }"
-                            t-att-aria-checked="state.viewMode !== 'list' ? 'true' : 'false'"
+                            t-att-class="{ 'active': this.state.viewMode !== 'list' }"
+                            t-att-aria-checked="this.state.viewMode !== 'list' ? 'true' : 'false'"
                             title="Cuadrícula"
                             t-on-click="() => this.setProductView('grid')">
                         <i class="oi oi-fw" data-icon="view_module" aria-hidden="true"/>
@@ -32,8 +32,8 @@
                     </button>
                     <button type="button" role="radio"
                             class="btn btn-sm btn-light pos-view-switch__btn alpv-view-switch__option d-flex align-items-center gap-2"
-                            t-att-class="{ 'active': state.viewMode === 'list' }"
-                            t-att-aria-checked="state.viewMode === 'list' ? 'true' : 'false'"
+                            t-att-class="{ 'active': this.state.viewMode === 'list' }"
+                            t-att-aria-checked="this.state.viewMode === 'list' ? 'true' : 'false'"
                             title="Lista"
                             t-on-click="() => this.setProductView('list')">
                         <i class="oi oi-fw" data-icon="format_list_bulleted" aria-hidden="true"/>
@@ -47,11 +47,11 @@
                 -->
                 <button type="button"
                         class="btn btn-sm btn-light pos-view-switch__btn alpv-view-switch__refresh-stock rounded-circle flex-shrink-0"
-                        t-att-disabled="state.refreshingStock"
-                        t-on-click="refreshStockNow"
-                        t-att-title="refreshStockLabel"
-                        t-att-aria-label="refreshStockLabel">
-                    <i t-attf-class="oi {{ state.refreshingStock ? 'oi-spin' : '' }}" data-icon="refresh"/>
+                        t-att-disabled="this.state.refreshingStock"
+                        t-on-click="this.refreshStockNow"
+                        t-att-title="this.refreshStockLabel"
+                        t-att-aria-label="this.refreshStockLabel">
+                    <i t-attf-class="oi {{ this.state.refreshingStock ? 'oi-spin' : '' }}" data-icon="refresh"/>
                 </button>
             </div>
         </xpath>
@@ -62,7 +62,7 @@
             catálogo los que lo vacían.
         -->
         <xpath expr="//div[hasclass('o_view_nocontent')]" position="before">
-            <p t-elif="pos.alpvHasCatalogFilter" class="alpv-no-match">Ningún producto cumple los filtros seleccionados.</p>
+            <p t-elif="this.pos.alpvHasCatalogFilter" class="alpv-no-match">Ningún producto cumple los filtros seleccionados.</p>
         </xpath>
 
         <!--
@@ -105,10 +105,10 @@
                 t-if="this.state.viewMode === 'list'"
                 t-foreach="productCateg[1]" t-as="product" t-key="'list-' + product.id"
                 product="product"
-                name="getProductName(product)"
-                priceLabel="getProductListPrice(product)"
-                priceDetail="getProductListPriceDetail(product)"
-                imageUrl="pos.config.show_product_images and this.getProductImage(product)"
+                name="this.getProductName(product)"
+                priceLabel="this.getProductListPrice(product)"
+                priceDetail="this.getProductListPriceDetail(product)"
+                imageUrl="this.pos.config.show_product_images and this.getProductImage(product)"
                 productCartQty="this.state.quantityByProductTmplId[product.id]"
                 onClick="() => this.addProductToOrder(product)"
                 onInfoClick="() => this.pos.onProductInfoClick(product)"/>

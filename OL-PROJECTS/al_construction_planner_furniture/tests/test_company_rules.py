@@ -15,6 +15,7 @@ class TestCompanyRules(TransactionCase):
 
     def test_models_have_company_rule(self):
         for model in MODELS:
-            rules = self.env['ir.rule'].search([('model_id.model', '=', model), ('global', '=', True)])
+            # Odoo 20: las reglas de registro son ir.access sin grupo.
+            rules = self.env['ir.access'].search([('model_id.model', '=', model), ('group_id', '=', False)])
             self.assertTrue(
-                any('company_ids' in (rule.domain_force or '') for rule in rules), model)
+                any('company_ids' in (rule.domain or '') for rule in rules), model)

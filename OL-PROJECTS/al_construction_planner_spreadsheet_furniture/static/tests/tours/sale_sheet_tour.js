@@ -70,7 +70,7 @@ async function expectValues(expected) {
 registry.category("web_tour.tours").add("al_construction_sale_sheet", {
     steps: () => [
         {
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 const env = odoo.__WOWL_DEBUG__.root.env;
                 const [sheet] = await env.services.orm.searchRead(
@@ -92,7 +92,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
         },
         {
             content: "Datos de la grabación: precios y metrado",
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 60000,
             run: async () => {
                 write("ACABADOS", [
@@ -173,7 +173,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
         },
         {
             content: "Un rango que se cruza se marca al escribirlo",
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 60000,
             run: async () => {
                 write("EDIFICIO", [{ B: 10, C: 12, D: 1, F: "Departamento", G: "Cocina", H: "C01" }], 6);
@@ -182,7 +182,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
         },
         {
             content: "RESUMEN VENTA: subtotal, IGV y total, y el descuento",
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 60000,
             run: async () => {
                 // Solo C01 en el edificio: se quita el cruce para no contarlo.
@@ -221,7 +221,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
         },
         {
             content: "El ítem nuevo del catálogo llegó, y el escrito a mano se conserva",
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 60000,
             run: async () => {
                 await expectValues([
@@ -255,7 +255,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
         },
         {
             content: "La copia agrega las filas y no cambia las de C01",
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 60000,
             run: async () => {
                 await expectValues([
@@ -283,7 +283,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
         },
         {
             content: "Se quita lo que falta y vuelve a intentar",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 write("EDIFICIO", [
                     { G: "", H: "" },
@@ -316,7 +316,7 @@ registry.category("web_tour.tours").add("al_construction_sale_sheet", {
         },
         {
             content: "INICIO dice lo que falta",
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 60000,
             run: async () => {
                 await expectValues([

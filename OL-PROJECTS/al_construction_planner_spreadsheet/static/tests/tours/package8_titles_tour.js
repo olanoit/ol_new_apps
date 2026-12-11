@@ -35,7 +35,7 @@ registry.category("web_tour.tours").add("al_construction_package8_titles", {
     steps: () => [
         {
             content: "Abrir la hoja de planificación de la obra",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 const env = odoo.__WOWL_DEBUG__.root.env;
                 const [sheet] = await env.services.orm.searchRead(

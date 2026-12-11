@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """Asistentes del catálogo de partidas (paquete 10 de CREVAL, CR-84):
 unir o rechazar propuestas e «Importar catálogo»."""
-import base64
 import io
 
 from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import BinaryBytes
 
 from ..models.construction_partida import normalize_name
 
@@ -79,7 +79,7 @@ class ConstructionPartidaImportWizard(models.TransientModel):
         alias.append(['Partida', 'Alias', 'Cliente', 'Código del cliente'])
         stream = io.BytesIO()
         workbook.save(stream)
-        self.template_file = base64.b64encode(stream.getvalue())
+        self.template_file = BinaryBytes(stream.getvalue())
         return {'type': 'ir.actions.act_url', 'target': 'self',
                 'url': '/web/content/%s/%s/template_file/%s?download=true' % (
                     self._name, self.id, self.template_name)}
@@ -91,7 +91,7 @@ class ConstructionPartidaImportWizard(models.TransientModel):
             raise UserError(self.env._('Elija el libro del catálogo.'))
         from openpyxl import load_workbook
         try:
-            workbook = load_workbook(io.BytesIO(base64.b64decode(self.file)), data_only=True,
+            workbook = load_workbook(io.BytesIO(self.file.content), data_only=True,
                                      read_only=True)
         except Exception as error:  # noqa: BLE001 - el libro llega del usuario
             raise UserError(self.env._('No se pudo leer el libro: %s', error)) from error

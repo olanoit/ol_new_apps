@@ -30,28 +30,28 @@
     -->
     <t t-name="al_pos_theme.Orderline" t-inherit="point_of_sale.Orderline" t-inherit-mode="extension">
         <xpath expr="//ul[hasclass('info-list')]" position="after">
-            <div t-if="alptShowLineActions" class="alpt-line-actions"
+            <div t-if="this.alptShowLineActions" class="alpt-line-actions"
                  t-on-pointerdown.stop="() => {}" t-on-pointerup.stop="() => {}">
-                <button type="button" class="alpt-line-remove" t-att-aria-label="alptRemoveLabel"
-                        t-att-title="alptRemoveLabel" t-on-click.stop="() => this.alptRemove()">
+                <button type="button" class="alpt-line-remove" t-att-aria-label="this.alptRemoveLabel"
+                        t-att-title="this.alptRemoveLabel" t-on-click.stop="() => this.alptRemove()">
                     <i class="oi" data-icon="delete" aria-hidden="true"/>
                 </button>
-                <div class="alpt-qty-stepper" role="group" t-att-aria-label="alptStepperLabel">
+                <div class="alpt-qty-stepper" role="group" t-att-aria-label="this.alptStepperLabel">
                     <button type="button" class="alpt-qty-stepper__btn" aria-label="Uno menos" title="Uno menos"
                             t-on-click.stop="() => this.alptStep(-1)">
                         <i class="oi" data-icon="remove" aria-hidden="true"/>
                     </button>
                     <!-- Tocar la cantidad: campo en la línea (teclado físico) o
                          teclado del TPV, según pos.config.al_theme_qty_edit_mode. -->
-                    <input t-if="alptQtyState.editing" t-ref="this.alptQtyInput"
+                    <input t-if="this.alptQtyState.editing" t-ref="this.alptQtyInput"
                            type="text" inputmode="decimal" autocomplete="off"
                            class="alpt-qty-stepper__qty alpt-qty-stepper__input"
-                           aria-label="Escribir la cantidad" t-att-value="alptQtyLabel"
-                           t-on-keydown="alptOnQtyKeydown" t-on-blur="alptCommitQty"
+                           aria-label="Escribir la cantidad" t-att-value="this.alptQtyLabel"
+                           t-on-keydown="this.alptOnQtyKeydown" t-on-blur="this.alptCommitQty"
                            t-on-click.stop="() => {}"/>
                     <button t-else="" type="button" class="alpt-qty-stepper__qty" aria-label="Escribir la cantidad"
                             title="Escribir la cantidad" t-on-click.stop="() => this.alptEditQty()"
-                            t-out="alptQtyLabel"/>
+                            t-out="this.alptQtyLabel"/>
                     <button type="button" class="alpt-qty-stepper__btn" aria-label="Uno más" title="Uno más"
                             t-on-click.stop="() => this.alptStep(1)">
                         <i class="oi" data-icon="add" aria-hidden="true"/>
@@ -61,4 +61,11 @@
         </xpath>
     </t>
 
+    <!-- Ticket: el contenedor se enlaza a la referencia propia del tema
+         (sale_screen.js, parche de OrderDisplay). -->
+    <t t-name="al_pos_theme.OrderDisplayScroll" t-inherit="point_of_sale.OrderDisplay" t-inherit-mode="extension">
+        <xpath expr="//div[@t-ref='this.scrollableRef']" position="attributes">
+            <attribute name="t-ref">this.alptScrollableRef</attribute>
+        </xpath>
+    </t>
 </templates>

@@ -9,7 +9,7 @@ import { registry } from "@web/core/registry";
  */
 registry.category("web_tour.tours").add("al_construction_planner_indicator_sheet", {
     steps: () => [
-        { trigger: '.o_notebook a.nav-link:contains("Calendario e ingresos")', run: "click" },
+        { trigger: '.o_notebook button.nav-link:contains("Calendario e ingresos")', run: "click" },
         { trigger: 'button[name="action_construction_indicator_sheet"]', run: "click" },
         { trigger: ".o_cp_indicator_sheet h4:contains(Obra MOMEN ingresos)" },
         { trigger: ".o_cp_ind_block_today .o_cp_ind_sale .o_cp_ind_card_value" },

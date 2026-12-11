@@ -33,7 +33,7 @@ const bring = [
 registry.category("web_tour.tours").add("al_construction_plan_bring", {
     steps: () => [
         {
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 const env = odoo.__WOWL_DEBUG__.root.env;
                 const [sheet] = await env.services.orm.searchRead(
@@ -55,7 +55,7 @@ registry.category("web_tour.tours").add("al_construction_plan_bring", {
         { trigger: ".o_notification:contains('Venta traída')" },
         {
             content: "PLAN tiene lo vendido; el planificador cambia el nombre de la partida",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 const { model, sheetId, value } = planCell(0, 1);
                 if (value !== "01.01") {
@@ -88,7 +88,7 @@ registry.category("web_tour.tours").add("al_construction_plan_bring", {
         { trigger: ".o_notification:contains('0 cambiadas')" },
         {
             content: "El nombre escrito por el planificador se conserva",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 const { value } = planCell(1, 1);
                 if (value !== "Muro del eje A (obra)") {
@@ -98,7 +98,7 @@ registry.category("web_tour.tours").add("al_construction_plan_bring", {
         },
         {
             content: "CR-43: elegir el producto por su nombre llena la fila de INSUMOS",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 const model = findModel(odoo.__WOWL_DEBUG__.root.__owl__);
                 const sheetId = model.getters.getSheetIdByName("INSUMOS");
@@ -130,7 +130,7 @@ registry.category("web_tour.tours").add("al_construction_plan_bring", {
         { trigger: ".o_notification:contains('CONTROL comparado con'):contains('2 partidas')" },
         {
             content: "CR-46, punto 3: CONTROL tiene el costo del plan de Odoo",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 const model = findModel(odoo.__WOWL_DEBUG__.root.__owl__);
                 const sheetId = model.getters.getSheetIdByName("CONTROL");

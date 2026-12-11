@@ -120,7 +120,7 @@ class TestInstallationBoard(PlannerCommon):
                                                       'type': 'consu'})
         production = self.env['mrp.production'].create({
             'product_id': product.id, 'product_qty': 132.0,
-            'product_uom_id': product.uom_id.id, 'construction_plan_id': self.plan.id,
+            'uom_id': product.uom_id.id, 'construction_plan_id': self.plan.id,
             'construction_space_task_ids': [(6, 0, (space_401 | self.space_501).ids)]})
         return floor_04, production
 

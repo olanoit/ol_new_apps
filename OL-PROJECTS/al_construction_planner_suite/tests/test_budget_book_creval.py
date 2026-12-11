@@ -29,6 +29,9 @@ class TestBudgetBook(TransactionCase):
                 (0, 0, {'sequence': 3, 'name': 'Partida', 'role': 'space'})]})
         cls.project = env['project.project'].create({
             'name': 'OBR-03 Oficina de demostración (test libro)', 'is_construction_site': True,
+            # Sin perfil: la etapa de prueba no es de ninguno, y la compañía
+            # puede traer uno (al_industry_furniture deja «Mobiliario»).
+            'construction_profile_id': False,
             'construction_level_template_id': template.id, 'allow_billable': True,
             'construction_apu_source': 'excel'})
         if not cls.project.account_id:

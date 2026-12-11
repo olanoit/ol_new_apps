@@ -33,7 +33,7 @@ class TestLaborBudget(TransactionCase):
         super().setUpClass()
         cls.company = cls.env.company
         # Los feriados se leen en la hora de la compañía, como en una base real.
-        cls.company.resource_calendar_id.tz = 'America/Lima'
+        cls.company.tz = 'America/Lima'
         cls.company.construction_site_calendar_id = site_calendar(cls.env, cls.company)
         cls.project = cls.env['project.project'].create({
             'name': 'Obra presupuesto MO (test 1.19)', 'is_construction_site': True})

@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """Paquete 10 de CREVAL, CR-84, punto 11 y criterio 7: subpartidas de la obra
 desde la pestaña PLAN de la hoja de planificación."""
-import base64
 from io import BytesIO
 
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
+from odoo.tools import BinaryBytes
 
 from .test_budget_book_creval import TestBudgetBook
 
@@ -29,6 +29,9 @@ class TestPackage10Subpartidas(TransactionCase):
                 (0, 0, {'sequence': 4, 'name': 'Subpartida 1', 'role': 'furniture'})]})
         cls.project = env['project.project'].create({
             'name': 'OBR-10 Subpartidas (test)', 'is_construction_site': True,
+            # Sin perfil: la etapa de prueba no es de ninguno, y la compañía
+            # puede traer uno (al_industry_furniture deja «Mobiliario»).
+            'construction_profile_id': False,
             'construction_level_template_id': template.id, 'allow_billable': True,
             'construction_apu_source': 'excel'})
         if not cls.project.account_id:
@@ -39,7 +42,7 @@ class TestPackage10Subpartidas(TransactionCase):
 
     def _book(self, children):
         from openpyxl import load_workbook
-        book = load_workbook(BytesIO(base64.b64decode(TestBudgetBook._book(self))))
+        book = load_workbook(BytesIO(TestBudgetBook._book(self).content))
         book.remove(book['PLAN'])
         sheet = book.create_sheet('PLAN')
         sheet.append(['Ítem', 'Partida', 'Modalidad final', 'Contratista sugerido', 'Inicio',
@@ -49,7 +52,7 @@ class TestPackage10Subpartidas(TransactionCase):
             sheet.append([item, name, None, None, None, None, None, qty])
         output = BytesIO()
         book.save(output)
-        return base64.b64encode(output.getvalue())
+        return BinaryBytes(output.getvalue())
 
     def _send(self, children):
         wizard = self.env['construction.budget.book.wizard'].create({

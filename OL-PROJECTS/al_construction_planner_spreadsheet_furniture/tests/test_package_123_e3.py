@@ -61,7 +61,7 @@ class TestPackage123Sale(SaleSheetCommon, TransactionCase):
         """Hoja rehecha en el servidor: la instantánea de la pestaña que la
         tenía abierta (revisión borrada) no la pisa; la de una sesión nueva sí."""
         document = self.document
-        document.dispatch_spreadsheet_message({
+        document._dispatch_spreadsheet_message({
             'type': 'REMOTE_REVISION', 'serverRevisionId': 'START_REVISION',
             'nextRevisionId': 'rev-before', 'commands': [], 'clientId': 'zz'})
         document._delete_collaborative_data()

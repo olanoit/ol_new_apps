@@ -142,7 +142,7 @@ class TestPosProductViewData(TestPoSCommon):
         self.assertTrue(screen.xpath('//AlpvCatalogFilter'))
         self.assertEqual(
             len(screen.xpath("//button[contains(@class, 'alpv-view-switch__option')]")), 2)
-        self.assertTrue(screen.xpath("//button[@t-on-click='refreshStockNow']"))
-        self.assertTrue(screen.xpath("//p[@t-elif='pos.alpvHasCatalogFilter']"))
+        self.assertTrue(screen.xpath("//button[@t-on-click='this.refreshStockNow']"))
+        self.assertTrue(screen.xpath("//p[@t-elif='this.pos.alpvHasCatalogFilter']"))
         card = etree.parse(file_path(base + 'overrides/product_card/product_card.xml'))
         self.assertTrue(card.xpath("//span[contains(@t-attf-class, 'alpv-card-stock')]"))

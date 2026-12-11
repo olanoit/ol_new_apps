@@ -85,7 +85,7 @@ class SaleOrder(models.Model):
         location = ''
         if shipping:
             parts = [part.strip() for line in shipping._display_address(
-                without_company=True).split('\n') for part in line.split(',')]
+                without_name=True).split('\n') for part in line.split(',')]
             location = ', '.join(part for part in parts if part)
         return {
             # M123-09, punto 1: el Proyecto es el «Nombre de la obra».

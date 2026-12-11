@@ -20,9 +20,9 @@
         <!-- Teclado numérico configurable por caja (pos.config.al_theme_numpad_mode):
              visible / oculto con botón para abrirlo / sin teclado. -->
         <xpath expr="//Numpad" position="before">
-            <t t-if="alptNumpadMode !== 'none' and !pos.isSmallProductScreen">
-                <div t-if="alptNumpadOpen" class="alpt-numpad-bar">
-                    <span class="alpt-numpad-hint text-truncate" t-out="alptNumpadHint"/>
+            <t t-if="this.alptNumpadMode !== 'none' and !this.pos.isSmallProductScreen">
+                <div t-if="this.alptNumpadOpen" class="alpt-numpad-bar">
+                    <span class="alpt-numpad-hint text-truncate" t-out="this.alptNumpadHint"/>
                     <button type="button" class="alpt-numpad-toggle btn btn-link"
                             aria-expanded="true" t-on-click="() => this.alptToggleNumpad()">
                         Ocultar teclado
@@ -39,8 +39,8 @@
              seleccionada, deshabilitado) para que el panel no cambie de alto;
              en teléfono, condición del core. -->
         <xpath expr="//Numpad" position="attributes">
-            <attribute name="t-if">alptNumpadOpen and (!pos.isSmallProductScreen or (!currentOrder?.isEmpty() and pos.getOrder()?.uiState.selected_orderline_uuid))</attribute>
-            <attribute name="buttons">alptNumpadButtons()</attribute>
+            <attribute name="t-if">this.alptNumpadOpen and (!this.pos.isSmallProductScreen or (!this.currentOrder?.isEmpty() and this.pos.getOrder()?.uiState.selected_orderline_uuid))</attribute>
+            <attribute name="buttons">this.alptNumpadButtons()</attribute>
         </xpath>
     </t>
 
@@ -61,21 +61,21 @@
         <xpath expr="//t[@t-foreach='this.getCategoriesAndSub()']" position="before">
             <button t-if="this.getCategoriesAndSub().length" type="button"
                     class="category-button alpt-category-all btn btn-light d-flex align-items-center gap-2 p-1 rounded-3"
-                    t-att-aria-pressed="!pos.selectedCategory?.id ? 'true' : 'false'"
+                    t-att-aria-pressed="!this.pos.selectedCategory?.id ? 'true' : 'false'"
                     title="Ver los productos de todas las categorías"
                     t-on-click="() => this.pos.setSelectedCategory(0)">
                 <i class="oi" data-icon="view_module" aria-hidden="true"/>
                 <span>Todas</span>
-                <i t-if="!pos.selectedCategory?.id" class="oi alpt-category-check" data-icon="check" aria-hidden="true"/>
+                <i t-if="!this.pos.selectedCategory?.id" class="oi alpt-category-check" data-icon="check" aria-hidden="true"/>
             </button>
         </xpath>
         <xpath expr="//button[@t-on-click='() => this.pos.setSelectedCategory(category.id)']" position="attributes">
             <attribute name="type">button</attribute>
-            <attribute name="t-att-aria-pressed">category.id === pos.selectedCategory?.id ? 'true' : 'false'</attribute>
-            <attribute name="t-att-data-alpt-ancestor">category.id !== pos.selectedCategory?.id and this.isAncestorOrSelected(category) ? 'true' : undefined</attribute>
+            <attribute name="t-att-aria-pressed">category.id === this.pos.selectedCategory?.id ? 'true' : 'false'</attribute>
+            <attribute name="t-att-data-alpt-ancestor">category.id !== this.pos.selectedCategory?.id and this.isAncestorOrSelected(category) ? 'true' : undefined</attribute>
         </xpath>
         <xpath expr="//button[@t-on-click='() => this.pos.setSelectedCategory(category.id)']" position="inside">
-            <i t-if="category.id === pos.selectedCategory?.id" class="oi alpt-category-check" data-icon="check" aria-hidden="true"/>
+            <i t-if="category.id === this.pos.selectedCategory?.id" class="oi alpt-category-check" data-icon="check" aria-hidden="true"/>
         </xpath>
     </t>
 

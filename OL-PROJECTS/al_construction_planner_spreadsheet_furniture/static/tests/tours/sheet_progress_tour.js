@@ -50,7 +50,7 @@ const summaryRows = () => {
  * paso real, alarga la espera de las cargas lentas.
  */
 const waitLonger = (done) => ({
-    trigger: "body",
+    trigger: ".o_action_manager",
     timeout: 60000,
     run: async () => {
         const end = performance.now() + 55000;
@@ -77,7 +77,7 @@ const importSteps = () => [
                 ["raw"],
                 { limit: 1 }
             );
-            const bytes = Uint8Array.from(atob(attachment.raw), (c) => c.charCodeAt(0));
+            const bytes = Uint8Array.from(atob(attachment.raw.content ?? attachment.raw), (c) => c.charCodeAt(0));
             const file = new File([bytes], "carga_grande.xlsx", {
                 type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             });
@@ -102,7 +102,7 @@ const importSteps = () => [
 registry.category("web_tour.tours").add("al_construction_sheet_progress", {
     steps: () => [
         {
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 const env = odoo.__WOWL_DEBUG__.root.env;
                 const [sheet] = await env.services.orm.searchRead(
@@ -141,7 +141,7 @@ registry.category("web_tour.tours").add("al_construction_sheet_progress", {
             timeout: 60000,
         },
         {
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 60000,
             run: () => {
                 if (treeRows() !== 0) {
@@ -179,7 +179,7 @@ registry.category("web_tour.tours").add("al_construction_sheet_progress", {
         },
         {
             content: "El nombre del módulo sale de la lista de su tipología",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 const model = findModel(odoo.__WOWL_DEBUG__.root.__owl__);
                 const getters = model.getters;
@@ -224,7 +224,7 @@ registry.category("web_tour.tours").add("al_construction_sheet_progress", {
         },
         {
             content: "Una regla que se solapa sigue recortando a la anterior",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 const model = findModel(odoo.__WOWL_DEBUG__.root.__owl__);
                 const getters = model.getters;
@@ -260,7 +260,7 @@ registry.category("web_tour.tours").add("al_construction_sheet_progress", {
         },
         {
             content: "Otra importación sobre la hoja agrupada por piso",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 if (summaryRows() !== 38) {
                     throw new Error(`ARBOL tiene ${summaryRows()} filas de resumen`);

@@ -40,18 +40,18 @@
 
     <t t-name="al_construction_planner_mrp_furniture.BoardHeader" t-inherit="web.KanbanHeader" t-inherit-mode="primary">
         <xpath expr="//div[hasclass('o_kanban_header_title')]" position="after">
-            <div t-if="!group.isFolded and subtitle" class="small text-muted text-truncate o_cr_subtitle" t-out="subtitle"/>
+            <div t-if="!this.group.isFolded and this.subtitle" class="small text-muted text-truncate o_cr_subtitle" t-out="this.subtitle"/>
         </xpath>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.BoardKanbanView" t-inherit="web.KanbanView" t-inherit-mode="primary">
-        <xpath expr="//t[@t-set-slot='layout-actions']/SearchBar" position="after">
+        <xpath expr="//t[@t-set-slot='control-panel-actions']/OfflineSearchBar" position="after">
             <BoardMeasure/>
         </xpath>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.BoardListView" t-inherit="web.ListView" t-inherit-mode="primary">
-        <xpath expr="//t[@t-set-slot='layout-actions']/SearchBar" position="after">
+        <xpath expr="//t[@t-set-slot='control-panel-actions']/OfflineSearchBar" position="after">
             <BoardMeasure/>
         </xpath>
     </t>

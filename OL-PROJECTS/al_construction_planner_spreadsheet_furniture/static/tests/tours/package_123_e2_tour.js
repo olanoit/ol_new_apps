@@ -64,7 +64,7 @@ const ROWS = 30;
 registry.category("web_tour.tours").add("al_construction_package_123_e2", {
     steps: () => [
         {
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 const env = odoo.__WOWL_DEBUG__.root.env;
                 const [sheet] = await env.services.orm.searchRead(
@@ -83,7 +83,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2", {
         { trigger: ".o-sheet-list .o-sheet.active:contains('INICIO')" },
         {
             content: "Pegar en VARIANTES A2 (panel inmovilizado)",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 select("VARIANTES", 0, 1);
                 pasteText("G1\tPiso 2\t201\tCocina");
@@ -92,7 +92,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2", {
         { trigger: ".o_notification:contains('Pegado: 1 filas')" },
         {
             content: "Sin el error de panel inmovilizado",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 const text = document.body.innerText;
                 if (/inmovilizado|frozen pane/i.test(text) || document.querySelector(".o_error_dialog")) {
@@ -102,7 +102,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2", {
         },
         {
             content: "Pegar en BOM un bloque mayor que la pestaña",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 select("BOM", 0, 1);
                 const lines = [];
@@ -120,7 +120,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2", {
         },
         {
             content: "Cada fila pegada tiene su fórmula",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 const model = sheetModel();
                 const sheetId = model.getters.getSheetIdByName("BOM");
@@ -160,7 +160,7 @@ function cellContent(sheetId, col, row) {
 registry.category("web_tour.tours").add("al_construction_package_123_e2_pick", {
     steps: () => [
         {
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 const env = odoo.__WOWL_DEBUG__.root.env;
                 const [sheet] = await env.services.orm.searchRead(
@@ -179,7 +179,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2_pick", {
         { trigger: ".o-sheet-list .o-sheet.active:contains('INICIO')" },
         {
             content: "Producto por nombre y categoría por su último nivel",
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 40000,
             run: async () => {
                 const model = sheetModel();
@@ -263,7 +263,7 @@ function metradoContents() {
 registry.category("web_tour.tours").add("al_construction_package_123_e2_restore", {
     steps: () => [
         {
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 const env = odoo.__WOWL_DEBUG__.root.env;
                 const [sheet] = await env.services.orm.searchRead(
@@ -283,7 +283,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2_restore"
         { trigger: ".o-sheet-list .o-sheet:contains('METRADO')" },
         {
             content: "METRADO lleno y una versión guardada",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 const model = sheetModel();
                 const sheetId = select("METRADO", 0, 1);
@@ -318,7 +318,7 @@ registry.category("web_tour.tours").add("al_construction_package_123_e2_restore"
         { trigger: ".modal .o_construction_restore_confirm:not([disabled])", run: "click" },
         {
             content: "METRADO igual a la versión, celda por celda",
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 30000,
             run: async () => {
                 const expected = JSON.stringify(window.__m123Metrado);

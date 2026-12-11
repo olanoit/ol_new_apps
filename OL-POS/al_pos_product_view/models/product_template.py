@@ -73,7 +73,7 @@ class ProductTemplate(models.Model):
         config = self.env["pos.config"].browse(pos_config_id)
         templates = self.with_context(**self._alpv_stock_context(config))
         return templates.search(
-            Domain(self._load_pos_data_domain({}, config))
+            Domain(self._load_pos_data_domain({"pos.config": config}))
             & Domain("is_storable", "=", True)
             & Domain("qty_available", ">", 0),
             order="id",
@@ -89,7 +89,7 @@ class ProductTemplate(models.Model):
         """
         config = self.env["pos.config"].browse(pos_config_id)
         return self.search(
-            Domain(self._load_pos_data_domain({}, config))
+            Domain(self._load_pos_data_domain({"pos.config": config}))
             & Domain("product_tag_ids", "in", tag_ids),
             order="id",
         ).ids

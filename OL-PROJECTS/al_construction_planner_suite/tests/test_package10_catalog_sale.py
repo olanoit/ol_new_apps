@@ -4,12 +4,12 @@ de partidas (importación del Excel estándar y envío de la hoja), con los
 datos de ejemplo del requerimiento [E]: Arquitectura (ARQ) › Tabiquería ›
 «Tabique tipo 1» y «Tabique tipo 3» en m2, y el alias «Tabique acústico» de
 «Tabique tipo 3» para el cliente ZZ."""
-import base64
 from io import BytesIO
 
 from odoo.exceptions import UserError
 from odoo.tests import new_test_user, tagged
 from odoo.tests.common import TransactionCase
+from odoo.tools import BinaryBytes
 
 FEATURE = 'al_construction_planner.group_planner_feature_partida_catalog'
 
@@ -83,7 +83,7 @@ class TestPackage10CatalogSale(TransactionCase):
         sheet.append([None, None, None, None, 'und', self.und.name])
         output = BytesIO()
         book.save(output)
-        return base64.b64encode(output.getvalue())
+        return BinaryBytes(output.getvalue())
 
     def _send(self, rows):
         wizard = self.env['construction.budget.book.wizard'].create({

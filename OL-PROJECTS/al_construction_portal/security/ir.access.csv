@@ -17,6 +17,7 @@ access_construction_portal_tareo_user,construction.portal.tareo user,constructio
 access_construction_portal_tareo_manager,construction.portal.tareo manager,construction.portal.tareo,al_construction_planner.group_planner_manager,crud,
 rule_construction_portal_tareo_company,Tareo: compañías permitidas,construction.portal.tareo,,crud,"[('company_id', 'in', company_ids + [False])]"
 access_construction_portal_pin_wizard_user,construction.portal.pin.wizard user,construction.portal.pin.wizard,al_construction_planner.group_planner_user,cru,
+rule_construction_portal_notice_rule_company,Avisos del portal: compañías permitidas,construction.portal.notice.rule,,crud,"[('company_id', 'in', company_ids + [False])]"
 access_construction_portal_reason_user,construction.portal.reason user,construction.portal.reason,al_construction_planner.group_planner_user,r,
 access_construction_portal_reason_manager,construction.portal.reason manager,construction.portal.reason,al_construction_planner.group_planner_manager,crud,
 access_construction_portal_notice_rule_user,construction.portal.notice.rule user,construction.portal.notice.rule,al_construction_planner.group_planner_user,r,

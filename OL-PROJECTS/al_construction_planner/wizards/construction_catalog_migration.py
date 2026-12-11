@@ -19,7 +19,6 @@ confirmar, en una sola transacción:
 6. archiva las cuentas por obra que quedan sin referencias.
 
 La vista previa en Excel no escribe nada."""
-import base64
 import io
 from collections import Counter, defaultdict
 
@@ -27,6 +26,7 @@ from markupsafe import Markup
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import BinaryBytes
 
 from ..models.common import PLAN_FORCE
 from ..models.construction_level_analytic import ANALYTIC_MODES, TASK_CODE
@@ -61,6 +61,7 @@ def item_of(name):
 class ConstructionCatalogMigration(models.TransientModel):
     _name = 'construction.catalog.migration'
     _description = 'Pasar la analítica de los niveles al catálogo'
+    _check_company_auto = True
 
     template_id = fields.Many2one('construction.level.template', string='Plantilla',
                                   required=True, ondelete='cascade')
@@ -374,7 +375,7 @@ class ConstructionCatalogMigration(models.TransientModel):
                 cell.font = Font(bold=True)
         stream = io.BytesIO()
         workbook.save(stream)
-        self.preview_file = base64.b64encode(stream.getvalue())
+        self.preview_file = BinaryBytes(stream.getvalue())
         return {'type': 'ir.actions.act_url', 'target': 'self',
                 'url': '/web/content/%s/%s/preview_file/%s?download=true' % (
                     self._name, self.id, self.preview_name)}

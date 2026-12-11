@@ -152,7 +152,7 @@ tours.add("al_construction_package126_breakdown", { steps: () => [
     { trigger: ".modal .o_rw_drop", run: async () => {
         const { orm } = odoo.__WOWL_DEBUG__.root.env.services;
         const [att] = await orm.searchRead("ir.attachment", [["name", "=", "m126_tour.xlsx"]], ["raw"]);
-        const bytes = Uint8Array.from(atob(att.raw), (c) => c.charCodeAt(0));
+        const bytes = Uint8Array.from(atob(att.raw.content ?? att.raw), (c) => c.charCodeAt(0));
         const input = document.querySelector(".modal .o_rw_drop input");
         const transfer = new DataTransfer();
         transfer.items.add(new File([bytes], "m126_tour.xlsx"));

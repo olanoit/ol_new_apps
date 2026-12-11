@@ -132,7 +132,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_planning", {
         { trigger: ".o_notification:contains('Importado de obra_4c.xlsx')" },
         {
             content: "INICIO: estado, indicadores y semáforo",
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 30000,
             run: async () => {
                 await expectValues([
@@ -163,7 +163,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_planning", {
         { trigger: ".o-menu-item[data-name='construction_card_next']", run: "click" },
         {
             content: "FICHA: la tipología con su controversia de ancho",
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 30000,
             run: async () => {
                 await expectValues([

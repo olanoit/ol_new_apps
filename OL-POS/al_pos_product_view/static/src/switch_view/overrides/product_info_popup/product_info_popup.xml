@@ -67,16 +67,16 @@
         <!-- ===== 1. Banner superior: una tarjeta de stock por almacén ===== -->
         <xpath expr="//div[hasclass('section-public-description')]" position="before">
             <div class="pos-info-banner mb-3 text-start"
-                 t-if="props.info?.productInfo?.warehouses?.length > 0">
+                 t-if="this.props.info?.productInfo?.warehouses?.length > 0">
                 <span class="pos-info-panel__title alpv-info-panel__title--large d-block">
                     <i class="oi me-1" data-icon="inventory_2"/>
                     Inventario
                     <t t-if="this.pos.session.update_stock_at_closing">(al momento de apertura)</t>
                 </span>
                 <div class="alpv-info-stock-grid d-grid gap-2">
-                    <t t-foreach="props.info.productInfo.warehouses" t-as="warehouse" t-key="warehouse.id or warehouse.name">
-                        <t t-set="isCurrent" t-value="isCurrentWarehouse(warehouse, warehouse_index)"/>
-                        <article t-attf-class="alpv-info-stock-card rounded-3 border p-2 {{ isCurrent ? 'alpv-info-stock-card--current' : '' }} {{ isOutOfStock(warehouse) ? 'alpv-info-stock-card--empty' : '' }}"
+                    <t t-foreach="this.props.info.productInfo.warehouses" t-as="warehouse" t-key="warehouse.id or warehouse.name">
+                        <t t-set="isCurrent" t-value="this.isCurrentWarehouse(warehouse, warehouse_index)"/>
+                        <article t-attf-class="alpv-info-stock-card rounded-3 border p-2 {{ isCurrent ? 'alpv-info-stock-card--current' : '' }} {{ this.isOutOfStock(warehouse) ? 'alpv-info-stock-card--empty' : '' }}"
                                  t-att-title="isCurrent ? 'Esta caja vende desde este almacén' : 'Otro almacén, no es el de esta caja'">
                             <div class="alpv-info-stock-card__header d-flex align-items-start gap-2">
                                 <i t-attf-class="oi {{ isCurrent ? '' : '' }} mt-1" t-attf-data-icon="{{ isCurrent ? 'location_on' : 'business' }}"/>
@@ -84,16 +84,16 @@
                                 <span t-if="isCurrent" class="alpv-info-stock-card__badge badge text-bg-primary">Esta caja</span>
                             </div>
                             <div class="alpv-info-stock-card__qty d-flex align-items-baseline flex-wrap gap-2">
-                                <span class="alpv-info-stock-card__qty-value" t-out="formatStockQty(warehouse.free_qty)"/>
+                                <span class="alpv-info-stock-card__qty-value" t-out="this.formatStockQty(warehouse.free_qty)"/>
                                 <span class="alpv-info-stock-card__uom" t-out="warehouse.uom"/>
                             </div>
                             <div class="alpv-info-stock-card__status">
-                                <t t-if="isOutOfStock(warehouse)">Sin stock</t>
+                                <t t-if="this.isOutOfStock(warehouse)">Sin stock</t>
                                 <t t-else="">Disponible</t>
                             </div>
                             <div class="alpv-info-stock-card__forecast">
                                 <i class="oi me-1" data-icon="show_chart"/>
-                                Previsto: <b t-out="formatStockQty(warehouse.forecasted_quantity)"/>
+                                Previsto: <b t-out="this.formatStockQty(warehouse.forecasted_quantity)"/>
                             </div>
                         </article>
                     </t>

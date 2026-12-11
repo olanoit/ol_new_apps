@@ -28,7 +28,7 @@ export const StockBadgeMixin = {
     },
 
     get stockQty() {
-        return this.env.utils.formatProductQty(this.rawStockQty, false);
+        return this.pos.formatProductQty(this.rawStockQty, false);
     },
 
     get stockUom() {

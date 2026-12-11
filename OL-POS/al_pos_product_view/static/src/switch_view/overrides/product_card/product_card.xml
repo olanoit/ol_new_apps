@@ -41,10 +41,10 @@
        t-inherit="point_of_sale.ProductCard"
        t-inherit-mode="extension">
         <xpath expr="//article" position="inside">
-            <span t-if="!props.isComboPopup and showStock"
-                  t-attf-class="alpv-card-stock badge rounded-pill position-absolute top-0 start-0 m-1 {{ outOfStock ? 'text-bg-danger' : 'text-bg-success' }}"
-                  t-att-title="stockTitle"
-                  t-out="stockLabel"/>
+            <span t-if="!this.props.isComboPopup and this.showStock"
+                  t-attf-class="alpv-card-stock badge rounded-pill position-absolute top-0 start-0 m-1 {{ this.outOfStock ? 'text-bg-danger' : 'text-bg-success' }}"
+                  t-att-title="this.stockTitle"
+                  t-out="this.stockLabel"/>
         </xpath>
     </t>
 

@@ -68,12 +68,12 @@ class TestCrevalPackage8(TestBudgetBook):
         self.assertEqual(self.project.construction_sale_order_id, self.order)
         # El historial se escribe al cerrar la transacción.
         self.env.cr.precommit.run()
-        tracking = self.env['mail.tracking.value'].search([
-            ('mail_message_id.model', '=', 'project.project'),
-            ('mail_message_id.res_id', '=', self.project.id),
-            ('field_id.name', '=', 'construction_sale_order_id')])
-        self.assertEqual(len(tracking), 1)
-        message = tracking.mail_message_id
+        # Odoo 20: el seguimiento va dentro del cuerpo del mensaje.
+        label = self.project._fields['construction_sale_order_id'].get_description(self.env)['string']
+        message = self.env['mail.message'].search([
+            ('model', '=', 'project.project'), ('res_id', '=', self.project.id),
+            ('body', 'ilike', label)])
+        self.assertEqual(len(message), 1)
         self.assertEqual(message.author_id, self.seller.partner_id)
         self.assertIn(self.order.name, message.body)
         # El contrato de obra en borrador (CR-44) sigue naciendo, uno solo.
@@ -123,24 +123,24 @@ class TestCrevalPackage8(TestBudgetBook):
         self.assertEqual(company._construction_site_datetime(monday),
                          datetime(2026, 7, 12, 23, 0))
         self.assertEqual(company._construction_site_date(datetime(2026, 7, 12, 23, 0)), monday)
-        # Sin zona en el contacto, la del horario de la compañía (las fechas
-        # también las escribe quien no tiene zona horaria); sin horarios, la
-        # del usuario.
+        # Sin zona en el contacto, la de la compañía (Odoo 20 la guarda en la
+        # compañía, no en el horario; las fechas también las escribe quien no
+        # tiene zona horaria); sin ella, la del usuario.
         company.partner_id.tz = False
         self.env.user.tz = 'America/Lima'
-        company.resource_calendar_id.tz = 'Asia/Tokyo'
+        company.tz = 'Asia/Tokyo'
         self.assertEqual(company._construction_site_datetime(monday),
                          datetime(2026, 7, 12, 23, 0))
-        company.resource_calendar_id = False
+        company.tz = False
         self.assertEqual(company._construction_site_datetime(monday),
                          datetime(2026, 7, 13, 13, 0))
 
     def test_cr67_site_calendar_gives_the_hours(self):
         calendar = self.env['resource.calendar'].create({
             'name': 'Horario de obra (test paquete 8)', 'company_id': self.company.id,
-            'tz': 'America/Lima', 'attendance_ids': [Command.clear()] + [
-                Command.create({'name': 'Obra', 'dayofweek': str(day), 'hour_from': 7.5,
-                                'hour_to': 16.5, 'day_period': 'morning'})
+            'attendance_ids': [Command.clear()] + [
+                Command.create({'dayofweek': str(day), 'hour_from': 7.5,
+                                'hour_to': 16.5})
                 for day in range(5)]})
         self.company.construction_site_calendar_id = calendar
         monday = date(2026, 7, 13)

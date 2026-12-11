@@ -38,7 +38,7 @@ const openBring = [
 registry.category("web_tour.tours").add("al_construction_bring_sale", {
     steps: () => [
         {
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 const env = odoo.__WOWL_DEBUG__.root.env;
                 const [sheet] = await env.services.orm.searchRead(
@@ -67,7 +67,7 @@ registry.category("web_tour.tours").add("al_construction_bring_sale", {
         },
         {
             content: "Las filas llegaron",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 const tree = countRows("ARBOL", 3);
                 if (tree < 18) {
@@ -81,7 +81,7 @@ registry.category("web_tour.tours").add("al_construction_bring_sale", {
         },
         {
             content: "Una fila de VENTA cambiada a mano queda desmarcada",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 const model = sheetModel();
                 const sheetId = model.getters.getSheetIdByName("VENTA");
@@ -109,7 +109,7 @@ registry.category("web_tour.tours").add("al_construction_bring_sale", {
         },
         {
             content: "No duplicó filas ni pisó lo editado",
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 30000,
             run: () => {
                 const tree = countRows("ARBOL", 3);
@@ -125,7 +125,7 @@ registry.category("web_tour.tours").add("al_construction_bring_sale", {
         },
         {
             content: "M117-22, punto 8: datos para las propuestas de tablero",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 const model = sheetModel();
                 const getters = model.getters;
@@ -176,7 +176,7 @@ registry.category("web_tour.tours").add("al_construction_bring_sale", {
         { trigger: ".modal .o_construction_board_apply", run: "click" },
         {
             content: "Aplicar escribe el producto solo en las piezas de frentes",
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 30000,
             run: async () => {
                 const getters = sheetModel().getters;
@@ -200,7 +200,7 @@ registry.category("web_tour.tours").add("al_construction_bring_sale", {
 registry.category("web_tour.tours").add("al_construction_sale_reopen", {
     steps: () => [
         {
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 const env = odoo.__WOWL_DEBUG__.root.env;
                 const [sheet] = await env.services.orm.searchRead(
@@ -222,7 +222,7 @@ registry.category("web_tour.tours").add("al_construction_sale_reopen", {
         },
         {
             content: "OBRA tiene la versión, la fila de cambios y el proyecto nuevo",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 const getters = sheetModel().getters;
                 const sheetId = getters.getSheetIdByName("OBRA");

@@ -64,31 +64,44 @@ class ResCompany(models.Model):
     # ------------------------------------------------------------------
     # Lectura del horario
     # ------------------------------------------------------------------
-    def _construction_calendar_attendances(self, week_type=None):
-        """Franjas de trabajo del horario de obra (sin refrigerio ni secciones).
-        En un horario de dos semanas, las de ``week_type`` (o la primera)."""
+    def _construction_calendar_attendances(self, day=None):
+        """Franjas de trabajo del horario de obra (el refrigerio es el hueco
+        entre franjas). Con ``day``, las de ese día: Odoo 20 resuelve con
+        ``_filter_by_date`` los horarios variables y las rotaciones de varias
+        semanas (antes, ``two_weeks_calendar``). Sin ``day``, la semana tipo:
+        las franjas por día de la semana o, en un horario variable, todas."""
         self.ensure_one()
         # sudo: con hr_work_entry, _is_work_period() lee el tipo de entrada de
         # trabajo de la franja, campo reservado a RR. HH.; el planificador solo
         # necesita saber qué franjas son de trabajo.
         calendar_sudo = self.construction_site_calendar_id.sudo()
         attendances = calendar_sudo.attendance_ids.filtered(lambda a: a._is_work_period())
-        if calendar_sudo.two_weeks_calendar:
-            wanted = week_type if week_type is not None else '0'
-            attendances = attendances.filtered(lambda a: a.week_type == wanted)
+        if day:
+            attendances = attendances._filter_by_date(day)
+        else:
+            attendances = attendances.filtered(lambda a: not a.date) or attendances
         return attendances.sudo(False)
 
-    def _construction_weekday_hours(self, week_type=None):
-        """{día de la semana (0 = lunes): horas}. Sin horario de obra, la
-        jornada completa en los días hábiles del horario de la compañía."""
+    def _construction_weekday_hours(self):
+        """{día de la semana (0 = lunes): horas} de la semana tipo. Sin
+        horario de obra, la jornada completa en los días hábiles del horario
+        de la compañía."""
         self.ensure_one()
         if not self.construction_site_calendar_id:
             full = self.construction_workday_hours or 8.0
             return {weekday: full for weekday in self._construction_site_weekdays()}
         hours = defaultdict(float)
-        for attendance in self._construction_calendar_attendances(week_type):
+        for attendance in self._construction_calendar_attendances():
             hours[int(attendance.dayofweek)] += attendance.hour_to - attendance.hour_from
         return {weekday: value for weekday, value in hours.items() if value > 0}
+
+    def _construction_day_hours(self, day):
+        """Horas del horario de obra en ``day`` (sin mirar feriados)."""
+        self.ensure_one()
+        if not self.construction_site_calendar_id:
+            return self._construction_weekday_hours().get(day.weekday(), 0.0)
+        return sum(attendance.hour_to - attendance.hour_from
+                   for attendance in self._construction_calendar_attendances(day))
 
     def _construction_full_day_hours(self):
         """Horas de una persona-día: el día más largo del horario de obra o,
@@ -100,20 +113,13 @@ class ResCompany(models.Model):
                 return max(hours.values())
         return self.construction_workday_hours or 8.0
 
-    def _construction_week_type(self, day):
-        self.ensure_one()
-        if not self.construction_site_calendar_id.two_weeks_calendar:
-            return None
-        return str(self.env['resource.calendar.attendance'].get_week_type(day))
-
     def _construction_site_hours(self, day):
         """Horas de trabajo del horario de obra en ``day``: 0 en un feriado o
         en un día sin horario."""
         self.ensure_one()
         if self._construction_is_holiday(day):
             return 0.0
-        hours = self._construction_weekday_hours(self._construction_week_type(day))
-        return hours.get(day.weekday(), 0.0)
+        return self._construction_day_hours(day)
 
     def _construction_day_factor(self, day):
         """Días equivalentes de ``day``: sus horas ÷ la jornada completa (lunes
@@ -140,8 +146,7 @@ class ResCompany(models.Model):
         self.ensure_one()
         if not self.construction_site_calendar_id:
             return False
-        hours = self._construction_weekday_hours(self._construction_week_type(day)).get(
-            day.weekday(), 0.0)
+        hours = self._construction_day_hours(day)
         return hours > 0 and float_compare(
             hours, self._construction_full_day_hours(), precision_digits=2) < 0
 
@@ -152,9 +157,7 @@ class ResCompany(models.Model):
         self.ensure_one()
         if not self.construction_site_calendar_id or self._construction_is_holiday(day):
             return None
-        attendances = self._construction_calendar_attendances(
-            self._construction_week_type(day)).filtered(
-            lambda a: int(a.dayofweek) == day.weekday())
+        attendances = self._construction_calendar_attendances(day)
         if not attendances:
             return None
         hours = sum(a.hour_to - a.hour_from for a in attendances)
@@ -165,14 +168,14 @@ class ResCompany(models.Model):
     # ------------------------------------------------------------------
     def _construction_site_tz(self):
         """Zona horaria de la obra: la del contacto de la compañía; sin ella,
-        la del horario de obra, la del horario de la compañía y, al final, la
-        del usuario. Los horarios van antes que el usuario porque las fechas
-        también las escribe quien no tiene zona horaria (o el sistema)."""
+        la de la compañía (Odoo 20 la guarda en la compañía, no en el horario)
+        y, al final, la del usuario. La compañía va antes que el usuario
+        porque las fechas también las escribe quien no tiene zona horaria (o
+        el sistema)."""
         self.ensure_one()
-        # sudo: solo se lee la zona horaria del contacto y de los horarios.
+        # sudo: solo se lee la zona horaria del contacto y de la compañía.
         company_sudo = self.sudo()
-        name = company_sudo.partner_id.tz or company_sudo.construction_site_calendar_id.tz \
-            or company_sudo.resource_calendar_id.tz or self.env.user.tz or 'UTC'
+        name = company_sudo.partner_id.tz or company_sudo.tz or self.env.user.tz or 'UTC'
         try:
             return pytz.timezone(name)
         except pytz.UnknownTimeZoneError:
@@ -232,11 +235,12 @@ class ResCompany(models.Model):
         if key not in cache:
             extra = set()
             # sudo: los feriados del horario son de RR. HH.; solo se leen.
+            tz = self._construction_site_tz().zone
             for leave in calendar.sudo().global_leave_ids:
                 day = fields.Datetime.context_timestamp(
-                    self.with_context(tz=calendar.tz or 'UTC'), leave.date_from).date()
+                    self.with_context(tz=tz), leave.date_from).date()
                 stop = fields.Datetime.context_timestamp(
-                    self.with_context(tz=calendar.tz or 'UTC'), leave.date_to).date()
+                    self.with_context(tz=tz), leave.date_to).date()
                 while day <= stop:
                     if day.year == year:
                         extra.add(day)

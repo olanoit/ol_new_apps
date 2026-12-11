@@ -29,9 +29,12 @@ class TestArchivedValuation(TransactionCase):
         accounts = self.company._get_accounts_by_product()
         self.assertIn(self.product, accounts)
         account = accounts[self.product]['valuation']
-        active_only = self.env['product.product'].search(
-            [('is_storable', '=', True), ('id', '!=', self.product.id)])
-        without = self.company.stock_value(
-            {p: a for p, a in accounts.items() if p in active_only})
-        self.assertAlmostEqual(
-            self.company.stock_value(accounts)[account] - without[account], value)
+        # Odoo 20: el valor por cuenta lo da get_inventory_value.
+        self.assertAlmostEqual(self.company.get_inventory_value()[account]
+                               - self._value_without_archived(account), value)
+
+    def _value_without_archived(self, account):
+        products = self.env['product.product'].search([
+            ('is_storable', '=', True), ('id', '!=', self.product.id)])
+        return sum(product.total_value for product in products
+                   if product._get_product_accounts()['stock_valuation'] == account)

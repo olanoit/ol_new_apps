@@ -54,6 +54,7 @@ def _match(code, prefix_map):
 class L10nPePlePrefillWizard(models.TransientModel):
     _name = 'l10n_pe.ple.prefill.wizard'
     _description = 'Proponer el libro 10 y el 3.19 desde la contabilidad'
+    _check_company_auto = True
 
     company_id = fields.Many2one(
         'res.company', string='Compañía', required=True,

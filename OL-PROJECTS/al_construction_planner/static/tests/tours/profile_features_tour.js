@@ -8,7 +8,7 @@ import { registry } from "@web/core/registry";
 registry.category("web_tour.tours").add("al_construction_profile_features", {
     steps: () => [
         {
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 const env = odoo.__WOWL_DEBUG__.root.env;
                 const [profile] = await env.services.orm.searchRead(

@@ -97,7 +97,7 @@ registry.category("web_tour.tours").add("al_construction_budget_formulas", {
         { trigger: ".o-sheet-list .o-sheet:contains('APU_DETALLE')" },
         {
             content: "Receta, códigos, costo y banda de color",
-            trigger: "body",
+            trigger: ".o_action_manager",
             timeout: 30000,
             run: async () => {
                 await waitFor(() => {

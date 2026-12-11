@@ -829,7 +829,7 @@ class ProjectProject(models.Model):
                 rows['PRESUPUESTO'] += self._construction_budget_title_rows(
                     line, item, pending, titles)
                 pending = []
-                name = (line.name or '').splitlines()[0]
+                name = next(iter((line.name or '').splitlines()), '')
                 if item and name.startswith(item):
                     name = name[len(item):].strip()
                 recipe = (line.construction_execution_template_id or

@@ -7,7 +7,7 @@ import { NotificationPlugin } from "@web/core/notifications/notification_plugin"
 import { patch } from "@web/core/utils/patch";
 import { useSubEnv } from "@web/owl2/utils";
 
-const { coreViewsPluginRegistry, corePluginRegistry, featurePluginRegistry, topbarMenuRegistry } =
+const { evaluationPluginRegistry, corePluginRegistry, featurePluginRegistry, topbarMenuRegistry } =
     registries;
 
 const BATCH_COMMAND = "AL_CONSTRUCTION_BATCH";
@@ -74,7 +74,7 @@ patch(corePluginRegistry.get("dataValidation").prototype, {
  * Mientras tanto, ``getEvaluatedCell`` devuelve los valores de antes: quien
  * aplaza no lee valores de lo que acaba de escribir ni de filas que se movieron.
  */
-patch(coreViewsPluginRegistry.get("evaluation").prototype, {
+patch(evaluationPluginRegistry.get("evaluation").prototype, {
     beforeHandle(cmd) {
         patchSpreadInvalidation(this.evaluator);
         if (cmd.type === BATCH_COMMAND) {

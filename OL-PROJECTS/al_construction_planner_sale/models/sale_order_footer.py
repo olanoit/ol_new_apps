@@ -32,7 +32,7 @@ class SaleOrderLine(models.Model):
         self.ensure_one()
         if self.construction_footer_pct:
             return self.construction_footer_pct
-        match = PCT_IN_NAME.search((self.name or '').splitlines()[0] if self.name else '')
+        match = PCT_IN_NAME.search(next(iter((self.name or '').splitlines()), '') if self.name else '')
         return abs(float(match.group(1).replace(',', '.'))) if match else 0.0
 
 
@@ -172,7 +172,7 @@ class SaleOrder(models.Model):
     def _construction_client_description(self, line):
         """La «Descripción para el cliente» de la partida: la primera línea de
         su descripción sin el ítem con que empieza."""
-        first = (line.name or '').splitlines()[0].strip() if line.name else ''
+        first = next(iter((line.name or '').splitlines()), '').strip() if line.name else ''
         item = line.construction_budget_item or ''
         if item and first.startswith(item + ' '):
             first = first[len(item):].strip()

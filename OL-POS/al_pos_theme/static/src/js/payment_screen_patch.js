@@ -49,7 +49,7 @@ patch(PaymentScreen.prototype, {
             (sum, line) => sum + line.getAmount(),
             0
         );
-        return this.env.utils.formatCurrency(total);
+        return this.pos.formatCurrency(total);
     },
     /**
      * El clic en un medio lo selecciona o lo quita: no agrega líneas
@@ -177,7 +177,7 @@ patch(PaymentScreen.prototype, {
             { value: need, label: _t("Exacto") },
             ...rounded.slice(0, QUICK_AMOUNTS_MAX).map((value) => ({
                 value,
-                label: this.env.utils.formatCurrency(value),
+                label: this.pos.formatCurrency(value),
             })),
         ];
     },

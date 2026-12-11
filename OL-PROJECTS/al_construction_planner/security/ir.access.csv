@@ -157,3 +157,4 @@ access_construction_catalog_migration_member,construction.catalog.migration.memb
 rule_construction_partida_company,Catálogo de partidas: compañías permitidas,construction.partida,,crud,"[('company_id', 'in', company_ids)]"
 rule_construction_partida_group_company,Sub-especialidades del catálogo: compañías permitidas,construction.partida.group,,crud,"[('company_id', 'in', company_ids)]"
 rule_construction_partida_alias_company,Alias de partidas: compañías permitidas,construction.partida.alias,,crud,"[('company_id', 'in', company_ids)]"
+rule_construction_portal_reason_company,Motivos de la obra: compañías permitidas,construction.portal.reason,,crud,"[('company_id', 'in', company_ids + [False])]"

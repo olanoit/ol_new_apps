@@ -209,7 +209,7 @@ class ConstructionPortalService(models.AbstractModel):
                     else self.env['project.task']
                 code, name = _split_task(task) if task else ('', line.name or '')
                 lines.append({'id': line.id, 'task_id': task.id, 'task_code': code,
-                              'task_name': name, 'uom': line.product_uom_id.name or '',
+                              'task_name': name, 'uom': line.uom_id.name or '',
                               'price_unit': line.price_unit})
             result.append({'id': order.id, 'name': order.name,
                            'partner': order.partner_id.commercial_partner_id.name,

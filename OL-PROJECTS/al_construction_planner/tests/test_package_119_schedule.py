@@ -11,22 +11,19 @@ MONDAY = date(2026, 11, 2)
 
 
 def site_calendar(env, company=False, name='Obra L-V 8-17, sáb 8-13 (test)'):
-    """El horario del requerimiento, con el refrigerio de 12:00 a 13:00."""
+    """El horario del requerimiento, con el refrigerio de 12:00 a 13:00 (en
+    Odoo 20, el hueco entre la franja de la mañana y la de la tarde)."""
     lines = []
     for day in range(5):
         lines += [
-            (0, 0, {'name': 'Mañana %s' % day, 'dayofweek': str(day), 'hour_from': 8,
-                    'hour_to': 12, 'day_period': 'morning'}),
-            (0, 0, {'name': 'Refrigerio %s' % day, 'dayofweek': str(day), 'hour_from': 12,
-                    'hour_to': 13, 'day_period': 'lunch'}),
-            (0, 0, {'name': 'Tarde %s' % day, 'dayofweek': str(day), 'hour_from': 13,
-                    'hour_to': 17, 'day_period': 'afternoon'}),
+            (0, 0, {'dayofweek': str(day), 'hour_from': 8,
+                    'hour_to': 12}),
+            (0, 0, {'dayofweek': str(day), 'hour_from': 13,
+                    'hour_to': 17}),
         ]
-    lines.append((0, 0, {'name': 'Sábado', 'dayofweek': '5', 'hour_from': 8, 'hour_to': 13,
-                         'day_period': 'morning'}))
+    lines.append((0, 0, {'dayofweek': '5', 'hour_from': 8, 'hour_to': 13}))
     return env['resource.calendar'].create({
-        'name': name, 'company_id': company and company.id, 'tz': 'America/Lima',
-        'attendance_ids': [(5, 0, 0)] + lines})
+        'name': name, 'company_id': company and company.id, 'attendance_ids': [(5, 0, 0)] + lines})
 
 
 @tagged('post_install', '-at_install')
@@ -38,10 +35,8 @@ class TestSiteSchedule(TransactionCase):
         cls.company = cls.env.company
         cls.company.resource_calendar_id = cls.env['resource.calendar'].create({
             'name': 'Lunes a viernes (test 1.19)', 'company_id': cls.company.id,
-            'tz': 'America/Lima',
             'attendance_ids': [(5, 0, 0)] + [(0, 0, {
-                'name': 'Día %s' % day, 'dayofweek': str(day), 'hour_from': 8, 'hour_to': 17,
-                'day_period': 'full_day'}) for day in range(5)]})
+                'dayofweek': str(day), 'hour_from': 8, 'hour_to': 17}) for day in range(5)]})
         cls.company.construction_site_calendar_id = False
         cls.company.construction_workday_hours = 8.0
         # Sin horario de los feriados de Perú en el plazo de prueba: noviembre.

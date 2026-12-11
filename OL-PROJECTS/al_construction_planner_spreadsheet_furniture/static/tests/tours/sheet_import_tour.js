@@ -127,7 +127,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_sheet_import"
         },
         {
             content: "M117-03: las pestañas de la plantilla conservan sus fórmulas",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 checkFamilyList();
                 if (cellContent("INICIO", 0, 0) === "OBRA DE OTRA HOJA") {
@@ -194,7 +194,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_sheet_import"
         },
         {
             content: "La hoja volvió a como estaba y conserva sus listas",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: () => {
                 const getters = sheetModel().getters;
                 const sheetId = getters.getSheetIdByName("ARBOL");
@@ -219,7 +219,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_sheet_import"
 registry.category("web_tour.tours").add("al_construction_furniture_control_pending", {
     steps: () => [
         {
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 const env = odoo.__WOWL_DEBUG__.root.env;
                 const [sheet] = await env.services.orm.searchRead(
@@ -240,7 +240,7 @@ registry.category("web_tour.tours").add("al_construction_furniture_control_pendi
         },
         {
             content: "El servidor recibió el resultado de CONTROL",
-            trigger: "body",
+            trigger: ".o_action_manager",
             run: async () => {
                 const orm = odoo.__WOWL_DEBUG__.root.env.services.orm;
                 for (let attempt = 0; attempt < 40; attempt++) {
