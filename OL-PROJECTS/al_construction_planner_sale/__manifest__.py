@@ -49,10 +49,6 @@ Calendario e ingresos, contratos de obra con hitos, entrega semanal, valorizaci√
             'al_construction_planner_sale/static/src/schedule_report/*',
             'al_construction_planner_sale/static/src/indicator_sheet/*',
             'al_construction_planner_sale/static/src/sale_footer/*',
-            ('remove', 'al_construction_planner_sale/static/src/**/*.dark.scss'),
-        ],
-        'web.assets_web_dark': [
-            'al_construction_planner_sale/static/src/**/*.dark.scss',
         ],
         'web.assets_tests': [
             'al_construction_planner_sale/static/tests/tours/*',

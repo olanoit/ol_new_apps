@@ -42,10 +42,6 @@ Compra masiva, requerimiento de obra, abastecimiento de la obra, precios de comp
         'web.assets_backend': [
             'al_construction_planner_purchase/static/src/supply_board/*',
             'al_construction_planner_purchase/static/src/scope_label/*',
-            ('remove', 'al_construction_planner_purchase/static/src/**/*.dark.scss'),
-        ],
-        'web.assets_web_dark': [
-            'al_construction_planner_purchase/static/src/**/*.dark.scss',
         ],
         'web.assets_tests': [
             'al_construction_planner_purchase/static/tests/tours/*',
