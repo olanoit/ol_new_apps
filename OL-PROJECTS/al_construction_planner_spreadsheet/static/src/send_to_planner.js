@@ -261,7 +261,7 @@ export function ensureSheet(model, name) {
     const getters = model.getters;
     let sheetId = getters.getSheetIdByName(name);
     if (!sheetId) {
-        sheetId = model.uuidGenerator.uuidv4();
+        sheetId = helpers.UuidGenerator.uuidv4();
         model.dispatch("CREATE_SHEET", {
             sheetId,
             name,

@@ -233,11 +233,12 @@ export function groupTreeByFloor(model, { written = false } = {}) {
     // Celdas escritas de cada fila (las fórmulas son de la plantilla y no se mueven).
     const cellsByRow = new Map();
     const columns = new Set();
-    for (const [cellId, cell] of Object.entries(getters.getCells(sheetId))) {
+    // Odoo 20: getCells devuelve una lista; el id está en la celda.
+    for (const cell of Object.values(getters.getCells(sheetId))) {
         if (cell.isFormula || cell.content === "") {
             continue;
         }
-        const { col, row } = getters.getCellPosition(cellId);
+        const { col, row } = getters.getCellPosition(cell.id);
         if (row < 1 || col === summaryCol) {
             continue;
         }
