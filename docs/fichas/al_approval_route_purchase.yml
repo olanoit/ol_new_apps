@@ -1,0 +1,27 @@
+titulo: 'Rutas de aprobación: compras'
+subtitulo: La orden de compra se aprueba en la aplicación Aprobaciones, con tramos por monto y
+  aprobadores por usuario o grupo.
+categoria: Herramientas
+etiquetas:
+- Compras
+- Aprobaciones
+- Tramos por monto
+destacados:
+- icono: ☰
+  titulo: Tramos por monto
+  texto: Cada tramo dice desde qué total aplica y quién aprueba.
+- icono: ✓
+  titulo: Desde la orden
+  texto: Aprobar y rechazar en la propia orden, en su solicitud o en bloque.
+- icono: ↩
+  titulo: Motivo en el historial
+  texto: La orden rechazada vuelve a solicitud de cotización con el motivo.
+configuracion:
+- "En **Ajustes ▸ Compras**, abra **Rutas de aprobación** y agregue los tramos de la orden de compra."
+- El motor de la compañía debe ser **Aplicación Aprobaciones**.
+requisitos_nota: Requiere Aprobaciones (Enterprise) y Compras.
+novedades:
+- version: '20261212.1'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.32, M132-03: la orden de compra se aprueba con la tabla de rutas."

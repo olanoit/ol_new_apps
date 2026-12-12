@@ -6,7 +6,7 @@ repositorio porque trae datos del cliente.
 | Entrega | Requerimientos | Estado |
 |---|---|---|
 | 1 | M132-01 y M132-02 | Programada |
-| 2 | M132-03 | Pendiente |
+| 2 | M132-03 | Programada |
 | 3 | M132-05 y M132-06 | Pendiente |
 | 4 | M132-04 | Pendiente |
 | 5 | M132-07 | Pendiente |
@@ -48,6 +48,22 @@ repositorio porque trae datos del cliente.
   de la orden. Una premigración quita la vista de Ajustes antes de validar las
   demás.
 
+## 3. Orden de compra (M132-03)
+
+`OL-TOOLS/al_approval_route_purchase`, sin instalación automática.
+
+- `_approval_allowed` decide: con el motor «Aprobaciones», la orden se confirma
+  si ningún tramo aplica y queda «Por aprobar» si aplica alguno. La doble
+  validación nativa no interviene. Con el otro motor, `super()`.
+- La solicitud aprobada llama a `button_approve` con la marca del servidor. El
+  administrador de Compras no puede aprobar por fuera, tampoco escribiendo el
+  estado.
+- La orden que ya esperaba con la doble validación termina con ella.
+- El control de presupuesto corre antes: si abre su asistente, la orden sigue en
+  borrador y no hay solicitud.
+- El monto es el total en la moneda de la compañía. Si sube después de enviarse,
+  aprobar da un error: se aprobó otro monto.
+
 ## Alternativas descartadas
 
 | Alternativa | Por qué no |
@@ -64,6 +80,7 @@ repositorio porque trae datos del cliente.
 | M132-01, nombres | El módulo genérico usa nombres técnicos con `construction_` | Ver «Alternativas descartadas» |
 | M132-01, «Reemplaza» | Manda dentro de cada tipo de cambio, no sobre toda la escalera | Con dos cambios en un envío, quitaría la aprobación de uno de ellos |
 | M132-01, Ajustes | El motor también está en Ajustes › Aprobaciones | Sin el planificador no habría dónde elegirlo |
+| M132-03, orden editada | Si el monto sube mientras espera, no se puede aprobar | El pedido no lo menciona; sin esto se aprobaría un monto y se compraría otro |
 | M132-02, prueba de migración | Se compararon rutas, aprobadores y solicitudes antes y después de actualizar las dos bases de prueba | La migración no mueve filas |
 
 ## Pruebas y despliegue

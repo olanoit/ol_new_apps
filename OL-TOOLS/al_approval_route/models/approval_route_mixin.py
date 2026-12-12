@@ -60,6 +60,15 @@ class ApprovalRouteMixin(models.AbstractModel):
         string='Aprobación', compute='_compute_construction_approval', compute_sudo=True,
         help='El tramo vigente de su solicitud o cómo terminó la última.')
 
+    construction_approval_status = fields.Selection([
+        ('new', 'Por enviar'),
+        ('pending', 'Enviado'),
+        ('approved', 'Aprobado'),
+        ('refused', 'Rechazado'),
+        ('cancel', 'Cancelado'),
+    ], string='Estado de la aprobación', compute='_compute_construction_approval',
+        compute_sudo=True, help='El de la última solicitud del documento.')
+
     construction_approval_user_ids = fields.Many2many(
         'res.users', string='Aprobadores', compute='_compute_construction_approval',
         search='_search_construction_approval_user_ids', compute_sudo=True)
@@ -99,10 +108,16 @@ class ApprovalRouteMixin(models.AbstractModel):
                     count=current.construction_step_count)
             else:
                 record.construction_approval_step_label = dict(
-                    last._fields['request_status']._description_selection(self.env)
+                    record._fields['construction_approval_status'].selection
                 ).get(last.request_status, False)
+            record.construction_approval_status = last.request_status
             record.construction_approval_can_review = bool(
                 current and current._construction_active_approvers(self.env.user))
+
+    def _construction_invalidate_approval(self):
+        self.invalidate_recordset([
+            name for name, field in self._fields.items()
+            if field.compute == '_compute_construction_approval'])
 
     # ------------------------------------------------------------------
     # Envío

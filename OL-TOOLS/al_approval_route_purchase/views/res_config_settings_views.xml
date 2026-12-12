@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_purchase_approval_routes" model="ir.actions.act_window">
+        <field name="name">Rutas de aprobación</field>
+        <field name="res_model">construction.approval.route</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('document_type', '=', 'purchase_order')]</field>
+        <field name="context">{'default_document_type': 'purchase_order', 'default_basis': 'amount'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Configure quién aprueba las órdenes de compra</p>
+            <p>Cada fila es un tramo por monto. Sin tramos, las órdenes se confirman sin aprobación.</p>
+        </field>
+    </record>
+
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.form.approval.route.purchase</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="purchase.res_config_settings_view_form_purchase"/>
+        <field name="arch" type="xml">
+            <xpath expr="//setting[@id='po_order_approval']" position="attributes">
+                <attribute name="invisible">construction_approval_engine == 'approvals'</attribute>
+            </xpath>
+            <xpath expr="//setting[@id='po_order_approval']" position="after">
+                <setting id="po_route_approval" company_dependent="1"
+                         string="Aprobación de la orden de compra"
+                         help="Las órdenes se aprueban con las rutas de Aprobaciones."
+                         invisible="construction_approval_engine != 'approvals'">
+                    <field name="construction_approval_engine" invisible="1"/>
+                    <field name="purchase_route_approval" readonly="1"/>
+                    <div class="mt8">
+                        <button name="%(action_purchase_approval_routes)d" type="action"
+                                string="Rutas de aprobación" icon="oi-arrow-right" class="btn-link"/>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

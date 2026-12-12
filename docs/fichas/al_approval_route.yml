@@ -28,6 +28,10 @@ configuracion:
 requisitos_nota: Requiere Aprobaciones (Enterprise). Licencia LGPL-3 porque su código viene del
   planificador de obra.
 novedades:
+- version: '20261212.2'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.32, M132-03: subtotal de cada línea en la solicitud, estado de la aprobación en el documento, y la tarjeta del tablero cuenta solo lo que le toca al usuario."
 - version: '20261212.1'
   fecha: 12/12/2026
   cambios:

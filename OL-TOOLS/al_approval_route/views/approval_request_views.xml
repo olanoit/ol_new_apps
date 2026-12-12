@@ -39,6 +39,18 @@
         </field>
     </record>
 
+    <record id="approval_product_line_view_list" model="ir.ui.view">
+        <field name="name">approval.product.line.list.route</field>
+        <field name="model">approval.product.line</field>
+        <field name="inherit_id" ref="approvals.approval_product_line_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_uom_id']" position="after">
+                <field name="route_currency_id" column_invisible="1"/>
+                <field name="route_subtotal" column_invisible="parent.approval_type != 'route'"/>
+            </xpath>
+        </field>
+    </record>
+
     <record id="approval_request_view_search" model="ir.ui.view">
         <field name="name">approval.request.search.route</field>
         <field name="model">approval.request</field>
@@ -47,7 +59,7 @@
             <xpath expr="//search" position="inside">
                 <field name="construction_origin_name"/>
                 <filter name="construction_my_turn" string="Me toca aprobar"
-                        domain="[('approver_ids.user_id', '=', uid), ('approver_ids.status', '=', 'pending')]"/>
+                        domain="[('construction_my_turn', '=', True)]"/>
                 <group>
                     <filter name="group_construction_origin" string="Documento de origen"
                             context="{'group_by': 'construction_origin_name'}"/>

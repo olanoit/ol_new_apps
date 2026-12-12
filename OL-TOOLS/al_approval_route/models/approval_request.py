@@ -32,16 +32,30 @@ class ApprovalRequest(models.Model):
     construction_refuse_reason = fields.Text(string='Motivo del rechazo', readonly=True)
     # Último estado que se llevó al documento (para no repetirlo).
     construction_notified_status = fields.Char(readonly=True, copy=False)
-    construction_can_review = fields.Boolean(
-        string='Me toca aprobar', compute='_compute_construction_can_review', compute_sudo=True)
+    construction_my_turn = fields.Boolean(
+        string='Me toca aprobar', compute='_compute_construction_my_turn', compute_sudo=True,
+        search='_search_construction_my_turn',
+        help='Tengo una aprobación pendiente en el tramo vigente.')
 
     @api.depends_context('uid')
     @api.depends('approver_ids.status', 'approver_ids.construction_slots', 'request_status')
-    def _compute_construction_can_review(self):
+    def _compute_construction_my_turn(self):
         for request in self:
-            request.construction_can_review = bool(
+            request.construction_my_turn = bool(
                 request.construction_res_model and request.request_status == 'pending'
                 and request._construction_active_approvers(self.env.user))
+
+    def _search_construction_my_turn(self, operator, value):
+        if operator != 'in':
+            return NotImplemented
+        # sudo: solo los ids de las solicitudes en que el usuario es aprobador;
+        # sus reglas de acceso se aplican a la búsqueda que las usa.
+        approvers_sudo = self.env['approval.approver'].sudo().search([
+            ('user_id', '=', self.env.uid), ('status', '=', 'pending'),
+            ('request_id.request_status', '=', 'pending'),
+            ('request_id.construction_res_model', '!=', False)])
+        ids = approvers_sudo.request_id.ids
+        return [('id', 'in' if set(value) == {True} else 'not in', ids)]
 
     # ------------------------------------------------------------------
     # Tramos
@@ -305,10 +319,14 @@ class ApprovalRequest(models.Model):
         managed_sudo.with_context(construction_sync_steps=True)._construction_sync_steps()
         for request in managed_sudo:
             status = request.request_status
+            origin = request._construction_origin()
+            if origin:
+                # Lo que el documento muestra de su solicitud no tiene
+                # dependencias: se recalcula.
+                origin._construction_invalidate_approval()
             if status == request.construction_notified_status:
                 continue
             request.construction_notified_status = status
-            origin = request._construction_origin()
             if not origin:
                 continue
             if status == 'approved':
@@ -375,3 +393,13 @@ class ApprovalApprover(models.Model):
                 step, rule, slot = token.split(':')
                 result.append((int(step), rule, slot))
         return result
+
+
+class ApprovalProductLine(models.Model):
+    _inherit = 'approval.product.line'
+
+    route_subtotal = fields.Monetary(
+        string='Subtotal', currency_field='route_currency_id', readonly=True,
+        help='El de la línea del documento, sin impuestos, en la moneda de la compañía.')
+    route_currency_id = fields.Many2one(
+        related='company_id.currency_id', string='Moneda de la compañía')

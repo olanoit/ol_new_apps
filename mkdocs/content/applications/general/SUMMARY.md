@@ -4,3 +4,4 @@
 * [Reportes PDF en el navegador](report_preview.md)
 * [Roles de usuario](user_roles.md)
 * [Servidor MCP](mcp_server.md)
+* [Rutas de aprobación](approval_routes.md)

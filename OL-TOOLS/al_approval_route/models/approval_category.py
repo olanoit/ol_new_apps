@@ -34,6 +34,22 @@ class ApprovalCategory(models.Model):
             return ['|', ('approval_type', '=', False), ('approval_type', 'not in', types)]
         return [(1, '=', 1)]
 
+    @api.depends_context('uid')
+    def _compute_request_to_validate_count(self):
+        """La tarjeta cuenta lo mismo que el aviso de actividades: en los
+        tipos con rutas, solo las solicitudes en que le toca el tramo vigente."""
+        super()._compute_request_to_validate_count()
+        managed = self.filtered('route_managed')
+        counts = dict(self.env['approval.request']._read_group([
+            ('category_id', 'in', managed.ids), ('construction_res_model', '!=', False),
+            ('construction_my_turn', '=', True)], ['category_id'], ['__count']))
+        manual = dict(self.env['approval.request']._read_group([
+            ('category_id', 'in', managed.ids), ('construction_res_model', '=', False),
+            ('request_status', '=', 'pending'), ('approver_ids.user_id', '=', self.env.uid),
+        ], ['category_id'], ['__count']))
+        for category in managed:
+            category.request_to_validate_count = counts.get(category, 0) + manual.get(category, 0)
+
     @api.model
     def _approval_route_category_vals(self, document_type, company):
         """Valores del tipo de aprobación de un documento. Cada puente pone
