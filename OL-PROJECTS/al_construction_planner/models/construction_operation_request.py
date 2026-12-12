@@ -57,10 +57,11 @@ class ConstructionOperationRequest(models.Model):
 
     @api.depends('waived_parts')
     def _compute_waived_parts_label(self):
-        labels = self.env['project.project']._construction_part_labels()
+        Project = self.env['project.project']
+        labels = Project._construction_part_labels()
         for request in self:
             parts = parse_parts(request.waived_parts) - {'scope'}
-            request.waived_parts_label = ', '.join(
+            request.waived_parts_label = Project._construction_join(
                 labels[code] for code in PART_CODES if code in parts)
 
     @api.model_create_multi
