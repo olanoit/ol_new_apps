@@ -92,8 +92,8 @@
                     <field name="waive_labor" widget="boolean_toggle" nolabel="1"/>
                 </div>
                 <div class="text-muted small my-2"><field name="skipped_note" class="d-inline"/></div>
-                <label for="reason" class="small text-muted mb-0"/>
-                <field name="reason" required="1" placeholder="Por ejemplo: obra en curso cargada solo con el alcance del contrato"/>
+                <div class="small text-muted mt-2">Motivo</div>
+                <field name="reason" required="1" class="w-100" placeholder="Por ejemplo: obra en curso cargada solo con el alcance del contrato"/>
                 <div class="small text-muted mt-2">Aprueba</div>
                 <field name="approvers" class="fw-bold"/>
                 <footer>
