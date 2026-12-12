@@ -92,7 +92,7 @@
         <field name="model">approval.request</field>
         <field name="priority">90</field>
         <field name="arch" type="xml">
-            <list string="Por revisar" default_order="date_confirmed, id" create="0">
+            <list string="Por revisar" default_order="date_confirmed, id" create="0" expand="1">
                 <field name="construction_res_model" column_invisible="1"/>
                 <field name="construction_my_turn" column_invisible="1"/>
                 <field name="construction_currency_id" column_invisible="1"/>

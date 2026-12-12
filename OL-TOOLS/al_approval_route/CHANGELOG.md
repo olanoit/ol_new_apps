@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_approval_route.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.6 — 12/12/2026
+
+- Paquete 1.32, M132-07: los grupos de «Por revisar» se abren desplegados.
+
 ## 20261212.5 — 12/12/2026
 
 - Paquete 1.32, M132-07: menú «Por revisar» con las aprobaciones del usuario, enlace al documento y botones «Aprobar» y «Rechazar» por fila.

@@ -33,7 +33,7 @@ registry.category("web_tour.tours").add("al_planner_132_target", {
 const row = (text) => `.o_data_row:contains(${text})`;
 registry.category("web_tour.tours").add("al_planner_132_inbox", {
     steps: () => [
-        { trigger: ".o_group_header:contains(Aprobación de obra)", run: "click" },
+        { trigger: ".o_group_header:contains(Aprobación de obra)" },
         { trigger: `${row("11/2026")} td[name=construction_todo]:contains(Tramo 1 de 1)` },
         { trigger: `${row("11/2026")} td[name=construction_origin_name] a`, run: "click" },
         { trigger: ".o_form_view .o_field_widget[name=amount_proposed]" },
