@@ -21,7 +21,7 @@ export class RequestPrepare extends Component {
         this.state = useState({
             id: action.params?.picking_id || action.context?.active_id
                 || this.props.state?.picking_id || false,
-            data: null, list: [], short: {}, busy: false,
+            data: null, list: [], short: {}, busy: false, furniture: false,
         });
         onWillStart(() => this.load());
     }

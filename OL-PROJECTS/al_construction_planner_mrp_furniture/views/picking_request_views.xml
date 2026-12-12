@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 1.29, M129-02: qué atiende la transferencia de un requerimiento
+         de fabricación. Sin requerimiento no aparece nada. -->
+    <record id="view_picking_form_construction_serves" model="ir.ui.view">
+        <field name="name">stock.picking.form.construction.serves</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/notebook" position="before">
+                <div class="alert alert-info o_cp_serves py-2 mb-3" role="status"
+                     groups="stock.group_stock_user" invisible="not construction_serves_text">
+                    <strong>Atiende:</strong>
+                    <field name="construction_serves_text" class="d-inline" nolabel="1"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='move_ids']/list/field[@name='product_id']" position="before">
+                <field name="construction_serve_group" column_invisible="True"
+                       groups="stock.group_stock_user"/>
+                <field name="construction_serve_sequence" column_invisible="True"
+                       groups="stock.group_stock_user"/>
+                <field name="construction_serve_tooltip" column_invisible="True"
+                       groups="stock.group_stock_user"/>
+                <field name="construction_serve_apartment" width="120px" readonly="1"
+                       widget="construction_serve_char" groups="stock.group_stock_user"
+                       column_invisible="not parent.construction_serves_text"/>
+                <field name="construction_serve_space" width="180px" readonly="1"
+                       widget="construction_serve_char" groups="stock.group_stock_user"
+                       column_invisible="not parent.construction_serves_text"/>
+                <field name="construction_serve_furniture" width="160px" readonly="1"
+                       widget="construction_serve_char" groups="stock.group_stock_user"
+                       column_invisible="not parent.construction_serves_text"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Orden de columnas acordado: Referencia, Desde, A, Fecha programada,
+         Documento origen, Atiende y Estado. -->
+    <record id="vpicktree_construction_serves" model="ir.ui.view">
+        <field name="name">stock.picking.list.construction.serves</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='location_dest_id']" position="after">
+                <xpath expr="//field[@name='scheduled_date']" position="move"/>
+                <xpath expr="//field[@name='origin']" position="move"/>
+                <field name="construction_serves_short" optional="show" width="360px"
+                       groups="stock.group_stock_user"/>
+                <xpath expr="//field[@name='state']" position="move"/>
+            </xpath>
+        </field>
+    </record>
+
+    <template id="report_delivery_document_construction_serves"
+              inherit_id="stock.report_delivery_document">
+        <xpath expr="//div[@id='informations']" position="after">
+            <t t-set="construction_serves" t-value="o._construction_serves_report_text()"/>
+            <div t-if="construction_serves" class="mb-3 p-2 border rounded"
+                 name="div_construction_serves">
+                <strong>Atiende:</strong> <span t-out="construction_serves"/>
+            </div>
+        </xpath>
+    </template>
+
+    <template id="report_picking_construction_serves" inherit_id="stock.report_picking">
+        <xpath expr="//div[@name='div_outgoing_address']/.." position="before">
+            <t t-set="construction_serves" t-value="o._construction_serves_report_text()"/>
+            <div t-if="construction_serves" class="mb-3 p-2 border rounded"
+                 name="div_construction_serves">
+                <strong>Atiende:</strong> <span t-out="construction_serves"/>
+            </div>
+        </xpath>
+    </template>
+</odoo>

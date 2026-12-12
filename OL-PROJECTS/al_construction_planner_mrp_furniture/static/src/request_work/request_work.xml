@@ -406,6 +406,19 @@
                         <span t-foreach="state.data.meta" t-as="item" t-key="item_index"><t t-esc="item[1]"/> <b t-esc="item[0]"/></span>
                         <button type="button" class="o_rw_link" t-on-click="openNative">Ver en Odoo</button>
                     </div>
+                    <div t-if="state.data.serves" class="alert alert-info o_rw_serves py-2 px-3 mt-2 mb-0" role="status">
+                        <b>Atiende:</b> <t t-esc="state.data.serves"/>
+                        <button type="button" class="o_rw_link ms-2" t-on-click="() => state.furniture = !state.furniture"
+                                t-esc="state.furniture ? 'Ocultar muebles' : 'Ver muebles'"/>
+                    </div>
+                    <div t-if="state.furniture" class="o_rw_furniture mt-2">
+                        <div t-foreach="state.data.furniture" t-as="group" t-key="group.name" class="o_rw_fgroup">
+                            <div class="o_rw_fhead"><b t-esc="group.name"/> · <t t-esc="group.count"/> <t t-esc="group.count === 1 ? 'mueble' : 'muebles'"/></div>
+                            <div t-foreach="group.spaces" t-as="space" t-key="space.id" class="o_rw_fline">
+                                <t t-esc="space.name"/><t t-if="space.furniture"> · <t t-esc="space.furniture"/></t>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="o_rw_go">
                     <button t-if="state.data.can_edit" type="button" class="o_rw_main o_rw_deliver" t-att-disabled="state.busy or done !== state.data.rows.length" t-on-click="deliver">Entregar a corte</button>

@@ -11,8 +11,8 @@ Vertical de mobiliario, salvo dos cambios comunes:
 
 | Entrega | Requerimientos | Estado |
 |---|---|---|
-| 1 | M129-05 y M129-03 | Programada |
-| 2 | M129-01 y M129-02 | Pendiente |
+| 1 | M129-05 y M129-03 | Programada (ac6df0a7) |
+| 2 | M129-01 y M129-02 | Programada |
 | 3 | M129-04 | Pendiente |
 | 4 | M129-06 | Pendiente |
 
@@ -68,6 +68,50 @@ con cada límite. Validar la entrega del otro almacén sigue negado. Prueba de
 pantalla: la vista de trabajo con el almacenero limitado, clic a clic
 (`al_construction_package129_limited_work`).
 
+## 2. Entrega 2 · el requerimiento en las transferencias
+
+### M129-01 · «Documento origen» = el requerimiento
+
+- `stock.move._assign_picking_post_process` (nativo, con `super()`): al
+  asignar movimientos a una transferencia, si llevan una referencia de un
+  requerimiento de fabricación, el origen pasa a ser el requerimiento (varios,
+  separados por coma). Sale enseguida en los movimientos sin referencia.
+- Las recepciones de compra (movimientos con línea de compra) conservan la
+  orden de compra. Las órdenes de fabricación no cambian; el botón
+  «Fabricación» las encuentra por su grupo, no por el origen.
+- La salida a obra y los traslados de piezas ya nacían con el requerimiento.
+- Migración `20261212.2`: corrige las que ya existen en todos los estados,
+  salvo las que tienen guía de remisión electrónica, y deja «Documento
+  origen: anterior → RQF» en el historial.
+- Agrupar por requerimiento es un filtro favorito por «Documento origen»
+  (configuración), no un campo nuevo.
+
+### M129-02 · Qué atiende la transferencia
+
+- Campos calculados, sin guardar, en `stock.move` (departamento, ambiente,
+  mueble, lista para el tooltip, grupo y orden del grupo) y en
+  `stock.picking` (franja completa y texto corto de la lista). Se leen con
+  `sudo()` solo los nombres: el almacenero no lee órdenes ni tareas.
+- Cada movimiento se sigue por `move_dest_ids` hasta la orden que lo consume
+  (`raw_material_production_id`) y toma sus ambientes; la orden global de
+  corte atiende todo el requerimiento. Un movimiento de varios muebles
+  muestra «Varios (N)» y la lista al pasar el ratón.
+- Las familias son los rótulos de la tipología de la vertical en plural
+  («cocinas», «closets»); lo que no cuelga de un departamento se nombra «…
+  del piso» (ductos). El ambiente se muestra sin el mueble si su nombre lo
+  trae al final.
+- Formulario: franja informativa sobre las pestañas; Operaciones: tres
+  columnas primeras y filas de grupo «Piso · Dpto · N muebles» con un parche
+  de `MovesListRenderer` de Inventario (solo si las líneas traen grupo).
+- Lista: columna «Atiende» opcional, visible, 360 px; las columnas nativas se
+  mueven con `position="move"` al orden acordado.
+- Impresos: la franja en el albarán y en la hoja de operaciones (el XML de la
+  guía electrónica no cambia).
+- «Preparar material»: el número del requerimiento en la línea de contexto,
+  la franja sin la obra y «Ver muebles» por departamento.
+- Pruebas: `TestPackage129Delivery2` (7) y el tour
+  `al_construction_package129_serves`.
+
 ## Alternativas descartadas
 
 - **M129-05, dar a Compras lectura de deductivos, valorizaciones y fondos.**
@@ -81,6 +125,13 @@ pantalla: la vista de trabajo con el almacenero limitado, clic a clic
   solo hace falta su nombre.
 - **M129-03, guardar el nombre del almacén en el requerimiento.** Duplica un
   dato que cambia con la configuración de las etapas.
+- **M129-01, una orden madre por requerimiento.** Descartada en la decisión del
+  12-dic: el requerimiento es la unidad de trazabilidad.
+- **M129-01, un campo nuevo para agrupar.** Basta el filtro favorito por
+  «Documento origen».
+- **M129-02, agrupar con `group_by` en la lista de Operaciones.** Las listas
+  dentro del formulario no se agrupan; se insertan filas de grupo en el
+  renderizador.
 
 ## Diferencias frente al requerimiento
 
@@ -92,5 +143,7 @@ pantalla: la vista de trabajo con el almacenero limitado, clic a clic
 
 | Código | Commit | Versión | Pruebas | Diferencias |
 |---|---|---|---|---|
-| M129-05 | — | subcontract 20261212.1, suite 20261212.1 | `TestPackage129PurchaseAccess` (4), `TestPackage129PurchaseAccessApprovals` (4) | Los motores de aprobación no intervienen en la orden de compra |
-| M129-03 | — | mrp_furniture 20261212.1, suite 20261212.1 | `TestPackage129Delivery1` (5), tour `al_construction_package129_limited_work` | — |
+| M129-05 | ac6df0a7 | subcontract 20261212.1, suite 20261212.1 | `TestPackage129PurchaseAccess` (4), `TestPackage129PurchaseAccessApprovals` (4) | Los motores de aprobación no intervienen en la orden de compra |
+| M129-01 | — | mrp_furniture 20261212.2 | `TestPackage129Delivery2` (3) | — |
+| M129-02 | — | mrp_furniture 20261212.2, suite 20261212.2 | `TestPackage129Delivery2` (4), tour `al_construction_package129_serves` | En el piso de prueba las líneas de accesorios van a dos cocinas iguales: se ven como «Varios (2)» |
+| M129-03 | ac6df0a7 | mrp_furniture 20261212.1, suite 20261212.1 | `TestPackage129Delivery1` (5), tour `al_construction_package129_limited_work` | — |

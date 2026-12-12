@@ -101,6 +101,25 @@ class ConstructionManufacturingRequest(models.Model):
         name = (self.sudo().space_task_ids[:1].construction_level_name or '').lower()
         return (name or self.env._('nivel')) + ('' if count == 1 else 's')
 
+    def _construction_furniture_by_apartment(self):
+        """Paquete 1.29, M129-02, «Ver muebles»: los muebles del
+        requerimiento por piso y departamento."""
+        spaces = self.sudo().space_task_ids
+        groups = {}
+        for space in spaces.sorted(lambda s: (
+                s.construction_floor_task_id.sequence, s.construction_floor_task_id.name or '',
+                s.construction_apartment_task_id.name or '~', s.sequence, s.name or '')):
+            apartment = space.construction_apartment_task_id
+            name = ' · '.join(filter(None, [
+                space.construction_floor_task_id.name,
+                apartment.name or self.env._('Sin departamento')]))
+            groups.setdefault(name, []).append({
+                'id': space.id,
+                'name': self.env['stock.picking']._construction_space_name(space),
+                'furniture': space.construction_typology_id.name or ''})
+        return [{'name': name, 'count': len(items), 'spaces': items}
+                for name, items in groups.items()]
+
     def _warehouse_label(self, stage):
         # sudo (paquete 1.29, M129-03): quien está limitado a un almacén ve
         # solo el nombre del otro; el método que llama ya comprobó el acceso
@@ -840,7 +859,11 @@ class StockPicking(models.Model):
         return {
             'id': self.id, 'state': self.state, 'title': request._title(),
             'request_id': request.id, 'step': request._step(), 'can_edit': self._can_prepare(),
-            'context': self.env._('Almacén %s · pedido de producción', warehouse),
+            # Paquete 1.29, M129-02: el número del requerimiento y lo que atiende.
+            'context': self.env._('Almacén %(warehouse)s · pedido de producción · %(request)s',
+                                  warehouse=warehouse, request=request.name),
+            'serves': self._construction_prepare_serves(),
+            'furniture': request._construction_furniture_by_apartment(),
             'meta': [
                 [request._moment_label(request.cut_requested_date), self.env._('pedido')],
                 [request._day_label(request.date_cut), self.env._('para el')],
@@ -855,6 +878,14 @@ class StockPicking(models.Model):
                          for f in self.env['construction.material.family'].sudo().search([])
                          if f in families.values()],
         }
+
+    def _construction_prepare_serves(self):
+        """M129-02: la franja «Atiende» de «Preparar material», sin la obra
+        (ya está en el título)."""
+        parts = self.sudo()._construction_serves_values().get(self.sudo())
+        if not parts:
+            return ''
+        return self._construction_serves_join(dict(parts, site='', orders=0))
 
     def _construction_move_available(self, move):
         """M128-07: disponible para el movimiento, en su unidad: lo libre en

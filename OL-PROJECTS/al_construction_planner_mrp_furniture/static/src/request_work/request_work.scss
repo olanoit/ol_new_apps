@@ -306,3 +306,15 @@ $rw-error: #a3212f;
         b { display: block; font-size: 13.5px; margin-bottom: 4px; } }
 }
 .modal-dialog:has(.o_rw_analysis_dialog_content) { max-width: 900px; }
+
+// Paquete 1.29, M129-02: «Atiende» y «Ver muebles» en «Preparar material».
+.o_rw_prepare {
+    .o_rw_serves { font-size: .95rem; }
+    .o_rw_furniture {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: .5rem 1rem;
+        .o_rw_fhead { font-size: .9rem; border-bottom: 1px solid $gray-300; margin-bottom: .15rem; }
+        .o_rw_fline { font-size: .85rem; color: $gray-700; }
+    }
+}

@@ -1,0 +1,8 @@
+// Paquete 1.29, M129-02: fila de grupo por piso y departamento.
+.o_list_renderer .o_cp_move_group > td {
+    background-color: $gray-200;
+    color: $gray-800;
+    font-weight: 600;
+    padding-top: .35rem;
+    padding-bottom: .35rem;
+}

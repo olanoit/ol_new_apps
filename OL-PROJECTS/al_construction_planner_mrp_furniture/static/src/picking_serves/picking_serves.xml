@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="stock.AddPackageListRendererRows" t-inherit-mode="extension">
+        <xpath expr="//t[@t-foreach='list.records']" position="replace">
+            <t t-foreach="constructionRows" t-as="row" t-key="row.key">
+                <tr t-if="row.group" class="o_cp_move_group">
+                    <td t-att-colspan="nbCols" t-esc="row.group"/>
+                </tr>
+                <t t-else="">
+                    <t t-set="record" t-value="row.record"/>
+                    <t t-call="{{ constructor.recordRowTemplate }}"/>
+                </t>
+            </t>
+        </xpath>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.ConstructionServeChar">
+        <span class="o_cp_serve_char text-truncate" t-att-title="tooltip or None"
+              t-att-data-tooltip="tooltip or None" t-esc="props.record.data[props.name] or ''"/>
+    </t>
+</templates>
