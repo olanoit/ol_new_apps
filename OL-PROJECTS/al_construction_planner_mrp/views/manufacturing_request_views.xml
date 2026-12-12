@@ -34,7 +34,11 @@
                         <group>
                             <field name="company_id" invisible="1"/>
                             <field name="project_id"/>
-                            <field name="plan_id" context="{'construction_plan_short_name': True}"/>
+                            <field name="plan_id" context="{'construction_plan_short_name': True}"
+                                   invisible="not plan_id"/>
+                            <!-- Paquete 1.30, M130-03: sin plan, con qué autorización se emitió. -->
+                            <field name="operation_request_id" invisible="plan_id"
+                                   options="{'no_open': True}"/>
                             <field name="group_by"/>
                             <field name="picking_type_id" invisible="not picking_type_id"/>
                         </group>

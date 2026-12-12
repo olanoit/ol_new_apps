@@ -128,6 +128,8 @@ class TestPackage130WithoutPlanFlow(WithoutPlan):
         self.assertEqual(dialog['policy_label'], 'Sin presupuesto: solo alerta')
         self.assertEqual(dialog['button'], 'Aprobar requerimiento')
         self.assertEqual(request.action_analysis_approve()['state'], 'approved')
+        # Sin presupuesto no hay «Desvío aprobado» al pedir para corte.
+        self.assertEqual(request._excess_rows('cut'), [])
         self.assertFalse(self.env['approval.request'].search(
             [('name', 'ilike', request.name)]) if 'approval.request' in self.env else False)
         request.action_request_cut()

@@ -274,6 +274,9 @@ class ConstructionManufacturingRequest(models.Model):
         tablero en planchas enteras se mide contra su plan en planchas
         (M128-02)."""
         self.ensure_one()
+        if not self.plan_id:
+            # Paquete 1.30, M130-03: sin presupuesto no hay tolerancia que pasar.
+            return []
         lines = self._plan_material(stage)
         orders = self._first_level_orders() | self.global_cut_id
         own = orders.sudo().construction_allocation_ids
