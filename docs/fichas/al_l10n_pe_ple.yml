@@ -1009,6 +1009,11 @@ faq:
       empresa revaluó, complete esos campos en el TXT.
 
 novedades:
+  - version: '20261212.2'
+    fecha: 12/12/2026
+    cambios:
+    - "Los registros de Ventas 14.4 y de Compras 8.4 y 8.5 vuelven a mostrar en pantalla un renglón por comprobante; en Odoo 20 salían solo con la línea de título."
+    - "La columna «Num. ID» muestra el DNI del cliente; en Odoo 20 salía vacía porque el DNI ya no se guarda en el RUC."
   - version: '20261212.1'
     fecha: 12/12/2026
     cambios:

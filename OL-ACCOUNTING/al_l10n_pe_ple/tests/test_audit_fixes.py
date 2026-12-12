@@ -87,6 +87,7 @@ class TestRceSelection(RceExportCommon):
         })
         header = handler._get_ple_report_data(options, None)
         self.assertIsInstance(header, dict)
+        self.assertTrue(header.pop('has_sublines'))
         self.assertFalse(any(header.values()), header)
         self.assertTrue(handler._get_ple_report_data(options, 'move_id'))
 

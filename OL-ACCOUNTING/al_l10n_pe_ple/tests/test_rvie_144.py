@@ -380,3 +380,33 @@ class TestRvie144(AccountTestInvoicingCommon):
         columns = handler._l10n_pe_ple_columns(invoice, {})
         self.assertEqual(columns['status'], 'cancel')
         self.assertEqual(columns['edi_state'], 'cancelled')
+
+    def test_report_unfolds_one_line_per_move_on_screen(self):
+        """En pantalla, la línea «RVIE 14.4» se despliega en un renglón por
+        comprobante (Odoo 20 lo decide con ``has_sublines``)."""
+        invoice = self._create_invoice()
+        options = self.report.with_company(self.company).get_options({
+            'date': {'date_from': '2026-03-01', 'date_to': '2026-03-31',
+                     'filter': 'custom', 'mode': 'range'},
+            'selected_variant_id': self.report.id,
+            'unfold_all': True,
+        })
+        lines = self.report.with_company(self.company)._get_lines(options)
+        self.assertTrue(lines[0].unfolded)
+        self.assertTrue(any(invoice.name in (line.name or '') for line in lines[1:]),
+                        [line.name for line in lines])
+
+    def test_screen_id_number_is_the_dni(self):
+        """La columna «Num. ID» muestra el DNI del cliente (en Odoo 20 está en
+        los identificadores adicionales, no en vat)."""
+        person = self.env['res.partner'].create({
+            'name': 'CLIENTE CON DNI',
+            'country_id': self.env.ref('base.pe').id,
+            'additional_identifiers': {'PE_DNI': '40000005'},
+        })
+        invoice = self._create_invoice(doc_code='03', post=False)
+        invoice.partner_id = person
+        invoice.action_post()
+        columns = self.handler._l10n_pe_ple_columns(invoice, {})
+        self.assertEqual(columns['customer_vat'], '40000005')
+

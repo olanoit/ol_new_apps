@@ -42,13 +42,14 @@ class L10nPePleReportHandler(models.AbstractModel):
         if not current_groupby:
             # Línea cabecera del informe («RCE 8.4»…): como en Enterprise, sin
             # valores. Devolver aquí un comprobante pintaba sus importes como
-            # si fueran los del libro.
-            return dict.fromkeys(PLE_EMPTY_COLUMNS)
+            # si fueran los del libro. ``has_sublines`` (Odoo 20) es lo que deja
+            # desplegar la línea en pantalla, como en el motor original.
+            return dict(dict.fromkeys(PLE_EMPTY_COLUMNS), has_sublines=True)
 
         moves = self._l10n_pe_ple_moves(options, book)
         group_ids = self.env['l10n_pe.rce.extractor']._rce_tax_group_ids(
             self.env.company)
-        return [(move.id, self._l10n_pe_ple_columns(move, group_ids))
+        return [(move.id, dict(self._l10n_pe_ple_columns(move, group_ids), has_sublines=True))
                 for move in moves]
 
     @api.model
@@ -89,7 +90,8 @@ class L10nPePleReportHandler(models.AbstractModel):
             'partner_lit': partner.l10n_pe_document_label,
             'partner_lit_code': partner.l10n_pe_sunat_id_code or '',
             'id_number': partner.l10n_pe_sunat_id_value or '',
-            'customer_vat': partner.vat or '',
+            # Odoo 20: el DNI no está en vat; se muestra el número del CPE.
+            'customer_vat': partner.l10n_pe_sunat_id_value or partner.vat or '',
             'customer': partner.name or '',
             'amount_total': extractor._rce_total(move),
             'currency': move.currency_id.name,
