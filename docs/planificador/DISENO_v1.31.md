@@ -114,6 +114,7 @@ El puente de Fabricación, las reposiciones y el núcleo no cambian.
 | M131-01, almacén sin almacenero | El encargado de la planta puede recibir o despachar lo que le avisan | El aviso ya le llegaba; sin esto no podría atenderlo |
 | M131-01, «Pedido complementario» | Lo pide cualquiera de los dos encargados | La incidencia la ve el armado y el material es de corte |
 | M131-01, cambio de encargado | Los requerimientos abiertos toman el nuevo al guardar, no en el siguiente aviso | Así los permisos y los avisos dicen siempre lo mismo |
+| M131-01, «Hace» | Los centros de trabajo salen de las listas de fabricación de la planta; un centro sin listas no aparece | El centro de trabajo no guarda su almacén |
 | M131-01, dependencia | Mobiliario pasa a depender de las reposiciones a planta | Es lo que pide la extensión del aviso |
 
 ## 7. Resultado por código
@@ -125,4 +126,5 @@ El puente de Fabricación, las reposiciones y el núcleo no cambian.
 | M131-01 | 3 | 20261212.14 | `test_package_131_e3.py` y `package131_heads_tour.js` |
 
 Los 40 casos y los tres recorridos se ejecutaron con usuarios sin administrador.
-La regresión de los paquetes anteriores no se completó: se validó en dev1.
+La regresión de los paquetes anteriores no se completó: se validó en dev1, en el
+navegador y con los usuarios de planta.

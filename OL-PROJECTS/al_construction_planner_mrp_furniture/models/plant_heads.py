@@ -44,6 +44,10 @@ class StockWarehouse(models.Model):
                 picking_type = stage_sudo.production_picking_type_id
                 if picking_type:
                     result.setdefault(picking_type, []).append(stage_sudo.name)
+            # Las urgencias y las reposiciones también se hacen en una planta.
+            for picking_type in (company.construction_urgent_picking_type_id
+                                 | company.construction_replacement_type_id).sudo():
+                result.setdefault(picking_type, [])
         Bom_sudo = self.env['mrp.bom'].sudo()
         for (picking_type,) in Bom_sudo._read_group(
                 [('picking_type_id', '!=', False), ('company_id', 'in', [*companies.ids, False])],
@@ -283,7 +287,8 @@ class ConstructionManufacturingRequest(models.Model):
         data = super().get_work_data()
         split = self._stages_split()
         for stage, stage_data in data['stages'].items():
-            foreign = split and not self._can_operate_stage(stage)
+            # Quien no es jefe de planta ya ve toda la pantalla en lectura.
+            foreign = split and data['can_edit'] and not self._can_operate_stage(stage)
             stage_data['foreign'] = bool(foreign)
             stage_data['foreign_text'] = self._stage_foreign_text(stage) if foreign else ''
             head = self._stage_head_text(stage)

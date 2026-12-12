@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.15 — 12/12/2026
+
+- Paquete 1.31, M131-01: «Hace» incluye las urgencias y las reposiciones de la planta, y la línea de la parte de otro encargado solo la ven los encargados.
+
 ## 20261212.14 — 12/12/2026
 
 - Paquete 1.31, M131-01: un encargado de producción por planta, en Manufactura › Configuración › «Plantas de producción». Cada parte del requerimiento (corte y armado) avisa a su encargado y solo la opera él; el otro la ve en lectura. Sin encargados, todo sigue con el jefe de producción de la compañía.
