@@ -164,6 +164,11 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         return self.picking_type_id or bom.picking_type_id or self.env['stock.picking.type'].search([
             ('code', '=', 'mrp_operation'), ('company_id', '=', self.company_id.id)], limit=1)
 
+    def _construction_before_emit(self, lines):
+        """Gancho antes de crear el requerimiento: cada puente completa lo
+        que falta en las líneas (paquete 1.30, M130-04)."""
+        return True
+
     def _production_extra_values(self, line):
         """Valores propios de cada puente para la orden de la línea."""
         return {}
@@ -198,6 +203,7 @@ class ConstructionPlanProductionWizard(models.TransientModel):
             raise UserError(self.env._('No hay ambientes por fabricar en esta selección.'))
         # Paquete 1.30, M130-02: las partes que la empresa exige para fabricar.
         plan.project_id._construction_operation_raise('manufacture', lines.space_task_ids)
+        self._construction_before_emit(lines)
         Request = self.env['construction.manufacturing.request']
         name = Request._construction_next_number(plan.company_id)
         # La referencia nativa lleva el número del requerimiento; sus órdenes

@@ -18,3 +18,4 @@ from . import product_board
 from . import ir_ui_menu
 from . import plan_header
 from . import planning_parts
+from . import construction_family_stage

@@ -14,7 +14,30 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         bom = typology.production_bom_id or typology.bom_id
         if bom and product:
             return product, bom, 1.0, typology
+        # Paquete 1.30, M130-04: sin producto o sin lista, la estructura se
+        # crea al emitir con las etapas de su tipo de mueble.
+        if typology and typology._construction_needs_structure() and self.env[
+                'construction.family.stage.off']._construction_stages_for(
+                typology.family, self.company_id or self.env.company):
+            return self.env['product.product'], self.env['mrp.bom'], 1.0, typology
         return super()._production_source(space)
+
+    def _construction_before_emit(self, lines):
+        """Paquete 1.30, M130-04: las tipologías sin estructura la reciben y
+        sus líneas toman el producto y la lista."""
+        res = super()._construction_before_emit(lines)
+        pending = lines.filtered(lambda line: line.typology_id and not line.bom_id)
+        pending.typology_id._construction_ensure_structure(self.company_id or self.env.company)
+        for line in pending:
+            # La lista nueva la lee quien emite, aunque no administre listas.
+            typology_sudo = line.typology_id.sudo()
+            bom = typology_sudo.production_bom_id or typology_sudo.bom_id
+            product = typology_sudo.product_tmpl_id.product_variant_id
+            if not bom or not product:
+                continue
+            line.write({'product_id': product.id, 'bom_id': bom.id,
+                        'picking_type_id': self._production_picking_type(bom).id})
+        return res
 
     def _production_extra_values(self, line):
         """Los módulos de los ambientes de la orden (paquete 1.10, M110-03):
@@ -35,6 +58,13 @@ class ConstructionPlanProductionWizard(models.TransientModel):
                      for space_id in vals['space_task_ids'][0][2]}
         unmeasured = self.env['project.task'].browse(sorted(space_ids)).filtered(
             lambda t: t.construction_typology_id and not t.construction_measured)
+        created = {vals['typology_id'] for vals in values
+                   if vals.get('typology_id') and not vals.get('bom_id')}
+        if created:
+            notes.append(self.env._(
+                'Se crea al emitir: la estructura de %s, sin materiales, con las etapas de su '
+                'tipo de mueble.', ', '.join(self.env['construction.typology'].browse(
+                    sorted(created)).mapped('display_name'))))
         if unmeasured:
             notes.append(self.env._('Sin marcar como medidos: %s.', ', '.join(
                 self._space_label(task) for task in unmeasured)))

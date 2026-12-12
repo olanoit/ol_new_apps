@@ -69,8 +69,9 @@ class MrpProduction(models.Model):
     # ------------------------------------------------------------------
     def _construction_order_stages(self):
         """Etapas que fabrica esta orden: las de su lista de materiales que
-        consumen en la orden. Una lista sin etapas (las planas de siempre)
-        fabrica todas las de la orden de fabricación."""
+        consumen en la orden y la etapa de la lista (paquete 1.30, M130-04). Una
+        lista sin etapas (las planas de siempre) fabrica todas las de la orden
+        de fabricación."""
         self.ensure_one()
         # El operario de planta no lee el catálogo de etapas del planificador:
         # solo se toman los códigos de las etapas.
@@ -79,6 +80,9 @@ class MrpProduction(models.Model):
         # La lista la lee quien confirma en planta, aunque no administre listas.
         bom_sudo = self.sudo().bom_id
         stages = set(bom_sudo.bom_line_ids.mapped('construction_consumption_stage'))
+        # Paquete 1.30, M130-04: la etapa de la lista manda sobre la de sus líneas.
+        if bom_sudo.construction_stage:
+            stages.add(bom_sudo.construction_stage)
         own = tuple(code for code in production_codes if code in stages)
         return own or production_codes
 

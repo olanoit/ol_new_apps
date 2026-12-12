@@ -67,15 +67,18 @@ class TestPackage129Delivery3(Package129Manual):
         self.assertFalse(self.request.manual_space_ids)
         self.assertTrue(self.as_manager.get_work_data()['manual_warning'])
 
-    def test_all_without_list_keeps_the_127_rule(self):
+    def test_all_without_list_orders_by_hand(self):
+        """Paquete 1.30, M130-04: con «Pedirlos a mano», que ningún mueble
+        traiga lista ya no detiene el pedido (antes seguía la regla del 1.27)."""
         self.company.construction_no_stage_bom = 'manual'
         with patch.object(MrpProduction, '_construction_order_stages',
                           lambda order: list(self.request._stage_codes('cut')
                                              + self.request._stage_codes('assembly'))):
             mixed = self.request._no_stage_bom_orders()
             if mixed == self.request._first_level_orders():
-                self.assertFalse(self.request._manual_no_stage_bom(mixed))
-                self.assertFalse(self.request._manual_spaces())
+                self.assertTrue(self.request._manual_no_stage_bom(mixed))
+                self.assertEqual(self.request._manual_spaces(),
+                                 mixed.construction_space_task_ids)
 
 
 @tagged('post_install', '-at_install')

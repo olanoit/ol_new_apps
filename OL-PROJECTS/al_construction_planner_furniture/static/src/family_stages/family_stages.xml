@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="al_construction_planner_furniture.FamilyStages">
+        <div class="o_cp_family_stages mt-2" t-if="state.data">
+            <div t-if="!state.data.stages.length" class="text-muted small">
+                La compañía no tiene etapas de producción con planta.
+            </div>
+            <div t-else="" class="o_cp_fs_scroll">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tipo de mueble</th>
+                            <th t-foreach="state.data.stages" t-as="stage" t-key="stage.id" t-esc="stage.name"/>
+                            <th>Resultado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="state.data.rows" t-as="row" t-key="row.family">
+                            <td class="fw-bold" t-esc="row.name"/>
+                            <td t-foreach="state.data.stages" t-as="stage" t-key="stage.id">
+                                <button type="button" class="o_cp_fs_chip"
+                                        t-att-class="cellClass(row, stage)"
+                                        t-att-disabled="!state.data.can_edit"
+                                        t-att-aria-pressed="isOn(row, stage) ? 'true' : 'false'"
+                                        t-on-click="() => this.toggle(row, stage)">
+                                    <i class="fa me-1" t-att-class="isOn(row, stage) ? 'fa-check-circle' : 'fa-circle-o'"
+                                       t-att-title="isOn(row, stage) ? 'Pasa por la etapa' : 'No pasa por la etapa'"/>
+                                    <t t-esc="stage.name"/>
+                                </button>
+                            </td>
+                            <td>
+                                <span class="o_cp_fs_result" t-att-class="row.cut_only ? 'o_cp_fs_first' : 'o_cp_fs_second'"
+                                      t-esc="row.result"/>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </t>
+</templates>

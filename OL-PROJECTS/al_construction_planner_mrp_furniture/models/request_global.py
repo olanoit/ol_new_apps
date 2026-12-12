@@ -374,10 +374,14 @@ class ConstructionManufacturingRequest(models.Model):
 
     def _manual_no_stage_bom(self, mixed):
         """Paquete 1.29, M129-04: con «Pedirlos a mano», los muebles sin
-        lista no detienen el pedido si hay otros que sí la traen. Si ninguno
-        la trae, sigue el registro a mano del 1.27."""
-        return self.company_id.construction_no_stage_bom == 'manual' \
-            and bool(self._first_level_orders() - mixed)
+        lista no detienen el pedido. Paquete 1.30, M130-04: tampoco lo
+        detienen si ningún mueble trae lista, ni en una obra que opera sin
+        Materiales; el material es el registrado a mano."""
+        if self.company_id.construction_no_stage_bom == 'manual':
+            return True
+        # Las partes de la obra las lee el sistema: la planta no ve la obra.
+        project_sudo = self.sudo().project_id
+        return 'materials' not in project_sudo._construction_effective_parts()
 
     def _manual_spaces(self):
         """Los muebles marcados «A mano»: los guardados al pedir o, antes,

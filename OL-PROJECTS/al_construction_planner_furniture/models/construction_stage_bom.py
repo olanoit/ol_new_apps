@@ -123,7 +123,9 @@ class ConstructionTypology(models.Model):
         operaciones y lo demás puesto a mano se conservan."""
         picking_type = stage.with_company(company).production_picking_type_id
         values = {'sequence': PRODUCTION_SEQUENCE, 'picking_type_id': picking_type.id,
-                  'project_id': self.project_id.id, 'code': stage._label()}
+                  'project_id': self.project_id.id, 'code': stage._label(),
+                  # Paquete 1.30, M130-04: la lista dice qué etapa fabrica.
+                  'construction_stage': stage.code}
         if not bom_sudo:
             bom_sudo = self.env['mrp.bom'].sudo().create(dict(
                 values, product_tmpl_id=template.id, product_qty=1.0, type='normal',
@@ -175,6 +177,9 @@ class ConstructionTypology(models.Model):
                 '%s no tiene materiales de las etapas de la cadena: las órdenes salen de la '
                 'lista de materiales.', self.display_name))
             return warnings
+        # Paquete 1.30, M130-04: la receta completa la estructura sin materiales.
+        if self.construction_structure_empty:
+            self.sudo().construction_structure_empty = False
         Bom_sudo = self.env['mrp.bom'].sudo().with_context(active_test=False)
         previous = self.env['product.product']
         used = self.env['product.product']

@@ -16,3 +16,14 @@ class MrpBomLine(models.Model):
         string='Producto intermedio', readonly=True,
         help='Lo que entrega la etapa anterior (el paquete de piezas): no se compara con el '
              'plan ni cuenta como cambio de material (paquete 1.10, M110-02).')
+
+
+class MrpBom(models.Model):
+    _inherit = 'mrp.bom'
+
+    # Paquete 1.30, M130-04: la etapa de una lista por etapa se lee de la
+    # lista: una lista sin líneas también fabrica solo su etapa.
+    construction_stage = fields.Selection(
+        stage_selection, string='Etapa que fabrica', copy=False,
+        help='Lista de fabricación por etapa: la etapa que fabrica la orden. Vacía: la de '
+             'las líneas o, sin etapas, todas.')

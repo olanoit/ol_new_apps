@@ -314,14 +314,17 @@ class ConstructionManufacturingRequest(models.Model):
         rest = len(self.sudo().space_task_ids - manual)
         families = self.env['stock.picking']._construction_families_text(manual)
         noun = self.env._('mueble') if count == 1 else self.env._('muebles')
+        # Paquete 1.30, M130-04: ninguno trae lista.
+        rest_text = self.env._('Los %(rest)s restantes se piden con su lista.', rest=rest) \
+            if rest else self.env._('Ninguno trae lista.')
         return {
             'count': count, 'ids': manual.ids,
             'text': self.env._(
-                '%(count)s %(noun)s sin lista de fabricación por etapa (%(families)s). Los '
-                '%(rest)s restantes se piden con su lista. El material de estos %(count)s se '
-                'agrega con «Agregar material» o «Registrar a mano» antes de pedir; si no, se '
-                'piden sin material y quedan marcados «A mano».',
-                count=count, noun=noun, families=families, rest=rest),
+                '%(count)s %(noun)s sin lista de fabricación por etapa (%(families)s). '
+                '%(rest_text)s El material de estos %(count)s se agrega con «Agregar material» '
+                'o «Registrar a mano» antes de pedir; si no, se piden sin material y quedan '
+                'marcados «A mano».',
+                count=count, noun=noun, families=families, rest_text=rest_text),
             'link': self.env._('Ver los %s muebles', count) if count > 1
             else self.env._('Ver el mueble'),
         }

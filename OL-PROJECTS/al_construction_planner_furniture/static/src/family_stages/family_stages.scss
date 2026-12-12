@@ -1,0 +1,49 @@
+// Paquete 1.30, M130-04: «Fabricación por tipo de mueble».
+.o_cp_family_stages {
+    .o_cp_fs_scroll {
+        max-height: 420px;
+        overflow: auto;
+    }
+    thead th {
+        position: sticky;
+        top: 0;
+        background: $o-view-background-color;
+        z-index: 1;
+        white-space: nowrap;
+    }
+    tbody tr {
+        height: 49px;
+    }
+    .o_cp_fs_chip, .o_cp_fs_result {
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid;
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: 0.85rem;
+        white-space: nowrap;
+        background: transparent;
+    }
+    .o_cp_fs_chip:not([disabled]) {
+        cursor: pointer;
+    }
+    .o_cp_fs_first {
+        border-color: #714b67;
+        background: rgba(113, 75, 103, 0.12);
+        color: #5b3a53;
+    }
+    .o_cp_fs_second {
+        border-color: #017e84;
+        background: rgba(1, 126, 132, 0.12);
+        color: #015f63;
+    }
+    .o_cp_fs_other {
+        border-color: #3d85c6;
+        background: rgba(61, 133, 198, 0.12);
+        color: #2a5f8f;
+    }
+    .o_cp_fs_off {
+        border-color: #adb5bd;
+        color: #6c757d;
+    }
+}

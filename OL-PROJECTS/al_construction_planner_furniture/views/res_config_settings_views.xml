@@ -7,6 +7,11 @@
         <field name="inherit_id" ref="al_construction_planner_mrp.res_config_settings_view_form_whole_sheet"/>
         <field name="arch" type="xml">
             <xpath expr="//block[@name='construction_production_date_block']" position="inside">
+                <!-- Paquete 1.30, M130-04 -->
+                <setting id="construction_family_stages" class="col-lg-12" string="Fabricación por tipo de mueble"
+                         help="Etapas que recorre un mueble que llega sin lista de materiales. Un clic prende o apaga la etapa.">
+                    <widget name="construction_family_stages"/>
+                </setting>
                 <setting id="construction_module_categ" company_dependent="1"
                          help="Los productos de los módulos se crean con esta categoría: de ella toman el método de costo (promedio para el costeo de las órdenes) y sus cuentas.">
                     <field name="construction_module_categ_id" options="{'no_create': True}"/>
