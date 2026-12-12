@@ -63,6 +63,8 @@
         <field name="res_model">construction.plan.production.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
+        <!-- Paquete 1.30, M130-03: la lista lleva producto, fabricación y planta. -->
+        <field name="context">{'dialog_size': 'extra-large'}</field>
         <field name="group_ids" eval="[Command.link(ref('al_construction_planner.group_planner_user'))]"/>
     </record>
 

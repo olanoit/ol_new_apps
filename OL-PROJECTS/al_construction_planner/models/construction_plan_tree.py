@@ -84,6 +84,11 @@ class ConstructionResourcePlan(models.Model):
             'project_id': project.id, 'project_name': project.display_name,
             'verdict': self.env._('Opera con autorización'),
             'verdict_title': project._construction_waiver_label(),
+            # «muebles instalados»: el plural de cada palabra del nivel.
+            'spaces_label': project._construction_level_plural(
+                self.env['project.task'].search([('project_id', '=', project.id),
+                                                 ('construction_level', '=', 'space')], limit=1),
+                self.env._('ambientes')),
             # Sin plan, la barra solo ofrece las operaciones del control (fabricar).
             'actions': list(TREE_ACTION_OPERATIONS),
         }

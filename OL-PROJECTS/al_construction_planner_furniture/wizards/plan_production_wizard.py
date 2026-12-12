@@ -115,6 +115,18 @@ class ConstructionPlanProductionWizard(models.TransientModel):
             lambda t: t.construction_typology_id and not t.construction_measured)
         created = {vals['typology_id'] for vals in values
                    if vals.get('typology_id') and not vals.get('bom_id')}
+        if created and not self.picking_type_id:
+            # La planta es la de la última etapa que recorre su tipo de mueble
+            # («Solo corte» se fabrica en la planta de corte).
+            company = self.company_id or self.env.company
+            Off = self.env['construction.family.stage.off']
+            for vals in values:
+                if vals.get('typology_id') in created:
+                    typology = self.env['construction.typology'].browse(vals['typology_id'])
+                    stage = Off._construction_stages_for(typology.family, company)[-1:]
+                    picking_type = stage.with_company(company).sudo().production_picking_type_id
+                    if picking_type:
+                        vals['picking_type_id'] = picking_type.id
         if created:
             notes.append(self.env._(
                 'Se crea al emitir: la estructura de %s, sin materiales, con las etapas de su '

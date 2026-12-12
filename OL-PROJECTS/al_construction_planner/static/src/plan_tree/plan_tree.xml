@@ -92,7 +92,7 @@
             <div t-if="state.summary and !state.summary.empty"
                  class="o_cp_selbar d-flex flex-wrap align-items-center gap-3 px-3 py-2 border-bottom">
                 <span t-if="withoutPlan" class="fw-bold o_cp_summary o_cp_summary_site">
-                    <t t-esc="state.summary.spaces"/> <t t-esc="state.terms.spaces.toLowerCase()"/> elegidos
+                    <t t-esc="state.summary.spaces"/> <t t-esc="state.site.spaces_label"/> elegidos
                 </span>
                 <span t-else="" class="fw-bold o_cp_summary">
                     Selección:
@@ -191,7 +191,10 @@
                 <!-- Panel de recursos de la selección -->
                 <aside class="o_cp_panel border-start overflow-auto">
                     <h5 class="px-3 py-2 m-0 border-bottom">Recursos acumulados de la selección</h5>
-                    <div t-if="!state.summary or state.summary.empty" class="p-3 text-muted small">
+                    <div t-if="withoutPlan" class="p-3 text-muted small o_cp_panel_site">
+                        Sin plan de recursos: el material se registra a mano en el requerimiento de fabricación.
+                    </div>
+                    <div t-elif="!state.summary or state.summary.empty" class="p-3 text-muted small">
                         <t t-esc="state.terms.empty_hint"/>
                     </div>
                     <t t-else="">
