@@ -7,6 +7,9 @@
             <div class="o_cp_toolbar d-flex flex-wrap align-items-center gap-2 px-3 py-2 border-bottom">
                 <select class="form-select form-select-sm o_cp_plan_select w-auto"
                         t-on-change="onPlanChange" aria-label="Plan de recursos">
+                    <!-- Paquete 1.30, M130-03 -->
+                    <option t-if="state.site" value="site" t-att-selected="!state.planId"
+                            t-esc="'Sin plan de recursos · ' + state.site.project_name"/>
                     <t t-foreach="state.plans" t-as="plan" t-key="plan.id">
                         <option t-att-value="plan.id" t-att-selected="plan.id === state.planId"
                                 t-esc="plan.display_name + ' · ' + plan.project_id[1]"/>
@@ -69,7 +72,9 @@
                                 t-esc="partner[1]"/>
                     </t>
                 </select>
-                <button class="btn btn-sm btn-secondary ms-auto o_cp_open_io" t-on-click="openIoMatrix"
+                <span t-if="withoutPlan" class="badge rounded-pill text-bg-warning ms-auto o_cp_site_verdict"
+                      t-att-title="state.site.verdict_title" t-esc="state.site.verdict"/>
+                <button t-if="!withoutPlan" class="btn btn-sm btn-secondary ms-auto o_cp_open_io" t-on-click="openIoMatrix"
                         title="Recursos de la selección como tabla insumo-producto">
                     <i class="fa fa-table me-1"/>Insumo-producto
                 </button>
@@ -86,7 +91,10 @@
             <!-- Barra de selección -->
             <div t-if="state.summary and !state.summary.empty"
                  class="o_cp_selbar d-flex flex-wrap align-items-center gap-3 px-3 py-2 border-bottom">
-                <span class="fw-bold o_cp_summary">
+                <span t-if="withoutPlan" class="fw-bold o_cp_summary o_cp_summary_site">
+                    <t t-esc="state.summary.spaces"/> <t t-esc="state.terms.spaces.toLowerCase()"/> elegidos
+                </span>
+                <span t-else="" class="fw-bold o_cp_summary">
                     Selección:
                     <t t-if="state.summary.type_label"><span class="o_cp_summary_type" t-esc="state.summary.type_label"/> · </t>
                     <t t-if="state.terms.has_modules"><span class="o_cp_summary_modules" t-esc="state.summary.modules"/>&#160;<t t-esc="state.terms.details.toLowerCase()"/> · </t>
@@ -95,7 +103,7 @@
                     <t t-if="state.terms.show_ml"><span t-esc="fmt(state.summary.ml)"/> ML · </t>
                     <t t-if="state.terms.show_amounts">S/ <span class="o_cp_summary_total" t-esc="fmt(state.summary.total)"/></t>
                 </span>
-                <span t-if="state.terms.show_amounts" class="text-muted small">
+                <span t-if="state.terms.show_amounts and !withoutPlan" class="text-muted small">
                     Material S/ <t t-esc="fmt(state.summary.material)"/> ·
                     Contrata S/ <t t-esc="fmt(state.summary.contract)"/>
                 </span>
@@ -113,10 +121,11 @@
                             </t>
                         </div>
                     </t>
+                    <span t-if="withoutPlan" class="small text-muted o_cp_site_note">Compra, contratas y avance se activan con un plan de recursos</span>
                 </div>
             </div>
 
-            <div t-if="!state.plans.length" class="o_view_nocontent p-5 text-center">
+            <div t-if="!state.plans.length and !state.site" class="o_view_nocontent p-5 text-center">
                 <p class="o_view_nocontent_smiling_face">No hay planes de recursos</p>
                 <p>Cree el plan de una obra y genérelo desde sus tipologías.</p>
             </div>
@@ -168,7 +177,7 @@
                                     <td t-if="state.terms.show_ml" class="text-end" t-esc="node.ml ? fmt(node.ml) : ''"/>
                                     <t t-if="state.measure !== 'progress'">
                                         <t t-foreach="columns" t-as="col" t-key="col.field">
-                                            <td class="text-end" t-esc="node[col.field] ? fmt(node[col.field]) : ''"/>
+                                            <td class="text-end" t-esc="withoutPlan ? '—' : (node[col.field] ? fmt(node[col.field]) : '')"/>
                                         </t>
                                     </t>
                                     <td class="text-end" t-esc="progressLabel(node)"/>

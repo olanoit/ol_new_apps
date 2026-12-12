@@ -526,6 +526,11 @@ export class RequestWork extends Component {
         if (this.analyzing && this.state.totals) {
             // M127-01: en análisis, plan contra real del requerimiento.
             const vs = this.state.totals;
+            if (vs.no_budget) {
+                // Paquete 1.30, M130-03: sin plan, el costo real y el aviso.
+                return [[_t("Plan"), "—"], [_t("Real"), vs.see_amounts ? this.money(vs.real_amount)
+                    : String(vs.rows.length)], [_t("Sin presupuesto: solo alerta"), ""]];
+            }
             // Paquete 1.28, M128-02: los tableros cuentan contra su plan en planchas.
             const over = [_t("Sobre la tolerancia"), vs.over === 1 ? _t("1 material")
                 : _t("%s materiales", vs.over), vs.over > 0];

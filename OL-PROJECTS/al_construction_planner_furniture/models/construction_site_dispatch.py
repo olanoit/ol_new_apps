@@ -98,7 +98,9 @@ class ConstructionResourcePlan(models.Model):
                                              self.company_id)
         pattern = self.company_id.construction_module_lot_pattern or DEFAULT_LOT_PATTERN
         if 'unidad_num' in lot_pattern_keys(pattern) and not values['unidad_num']:
-            self.message_post(body=self.env._(
+            # Paquete 1.30, M130-03: sin plan, el aviso va a la obra (el sistema
+            # lo escribe, aunque quien despacha no la edite).
+            (self if self._origin else self.project_id.sudo()).message_post(body=self.env._(
                 '%s no tiene número en su nombre: el lote %s queda sin el número de la unidad.',
                 apartment.display_name, name))
         Lot = self.env['stock.lot']

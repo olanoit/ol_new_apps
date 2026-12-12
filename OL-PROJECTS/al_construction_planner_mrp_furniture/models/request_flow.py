@@ -516,8 +516,9 @@ class ConstructionManufacturingRequest(models.Model):
         return self._validate_moves(pairs)
 
     def _site_location(self):
-        if hasattr(self.plan_id, '_construction_site_location'):
-            return self.plan_id._construction_site_location()
+        plan = self._construction_plan_or_site()
+        if hasattr(plan, '_construction_site_location'):
+            return plan._construction_site_location()
         partner = self.project_id.partner_id or self.company_id.partner_id
         return partner.with_company(self.company_id).property_stock_customer
 

@@ -47,8 +47,14 @@ class ConstructionManufacturingRequest(models.Model):
         'project.project', string='Obra', required=True, readonly=True, index=True,
         check_company=True)
     plan_id = fields.Many2one(
-        'construction.resource.plan', string='Plan de recursos', required=True, readonly=True,
-        index=True, check_company=True)
+        'construction.resource.plan', string='Plan de recursos', readonly=True,
+        index=True, check_company=True,
+        help='Vacío: se emitió desde el alcance, sin plan de recursos (paquete 1.30, M130-03).')
+    # Paquete 1.30, M130-03: con qué autorización se emitió sin plan.
+    operation_request_id = fields.Many2one(
+        'construction.operation.request', string='Autorización', readonly=True,
+        check_company=True)
+    waived_parts = fields.Char(string='Partes autorizadas', readonly=True)
     date = fields.Datetime(string='Fecha', required=True, readonly=True,
                            default=fields.Datetime.now)
     user_id = fields.Many2one(
@@ -86,11 +92,20 @@ class ConstructionManufacturingRequest(models.Model):
         REQUEST_STATES, string='Estado', compute='_compute_state', store=True, index=True,
         tracking=True)
 
+    def _construction_plan_or_site(self):
+        """El plan del requerimiento o, sin plan (paquete 1.30, M130-03), uno
+        sin guardar de su obra: lo que se lee del plan (ubicación de la obra,
+        lote del módulo, regla de exceso) sale entonces de la obra."""
+        self.ensure_one()
+        return self.plan_id or self.env['construction.resource.plan'].new({
+            'project_id': self.project_id.id, 'company_id': self.company_id.id})
+
     @api.model
     def _construction_protected_fields(self):
         """Cabecera del requerimiento: la escribe el asistente al crearlo y
         no cambia después; las personas solo escriben las notas."""
-        return {'name', 'company_id', 'project_id', 'plan_id', 'date', 'user_id',
+        return {'name', 'company_id', 'project_id', 'plan_id', 'operation_request_id',
+                'waived_parts', 'date', 'user_id',
                 'production_head_ids', 'group_by', 'picking_type_id', 'space_task_ids',
                 'reference_id'}
 

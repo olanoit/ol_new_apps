@@ -12,6 +12,8 @@ from markupsafe import Markup
 from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 
+from odoo.addons.al_construction_planner.models.construction_resource_plan import OPEN_STATES
+
 
 class ConstructionPlanProductionWizard(models.TransientModel):
     _name = 'construction.plan.production.wizard'
@@ -30,6 +32,14 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         domain="[('code', '=', 'mrp_operation'), ('company_id', '=', company_id)]",
         help='Vacío: cada orden se crea en la planta de su lista de materiales.')
     date_start = fields.Datetime(string='Fecha', required=True, default=fields.Datetime.now)
+    # Paquete 1.30, M130-03: la obra que fabrica sin plan emite desde el alcance.
+    plan_id = fields.Many2one(required=False)
+    project_id = fields.Many2one(
+        'project.project', string='Obra', compute='_compute_project_id', store=True,
+        readonly=False, related=False)
+    currency_id = fields.Many2one(
+        'res.currency', string='Moneda', compute='_compute_without_plan', related=False)
+    without_plan = fields.Boolean(string='Sin plan de recursos', compute='_compute_without_plan')
     line_ids = fields.One2many(
         'construction.plan.production.wizard.line', 'wizard_id', string='Vista previa',
         compute='_compute_line_ids', store=True, readonly=False)
@@ -40,36 +50,119 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         store=True)
     nothing_new = fields.Boolean(compute='_compute_line_ids', store=True)
 
+    @api.depends('plan_id')
+    def _compute_project_id(self):
+        for wizard in self:
+            if wizard.plan_id:
+                wizard.project_id = wizard.plan_id.project_id
+            elif not wizard.project_id:
+                wizard.project_id = self.env.context.get('default_project_id') or False
+
+    @api.depends('plan_id', 'project_id')
+    def _compute_without_plan(self):
+        for wizard in self:
+            wizard.currency_id = wizard.plan_id.currency_id \
+                or wizard.project_id.company_id.currency_id or self.env.company.currency_id
+            wizard.without_plan = bool(wizard.project_id and not wizard.plan_id)
+
+    @api.depends('plan_id', 'project_id')
+    @api.depends_context('company')
+    def _compute_company_id(self):
+        for wizard in self:
+            wizard.company_id = wizard.plan_id.company_id or wizard.project_id.company_id \
+                or self.env.company
+
+    @api.model
+    def default_get(self, fields_list):
+        """Paquete 1.30, M130-03: sin plan vigente, la obra que no exige Costo
+        emite desde el alcance; las demás siguen pidiendo el plan vigente."""
+        ctx = self.env.context
+        plan = self.env['construction.resource.plan'].browse(ctx.get('default_plan_id') or (
+            ctx.get('active_model') == 'construction.resource.plan' and ctx.get('active_id')))
+        project = plan.project_id or self.env['project.project'].browse(
+            ctx.get('default_project_id') or (
+                ctx.get('active_model') == 'project.project' and ctx.get('active_id')))
+        if project and (not plan or plan.state not in OPEN_STATES) \
+                and project._construction_operates_without_plan():
+            res = super(ConstructionPlanProductionWizard, self.with_context(
+                default_plan_id=False, active_model=False, active_id=False)).default_get(
+                fields_list)
+            res.update(plan_id=False, project_id=project.id)
+            return res
+        if not plan and project:
+            plan = project._construction_plan_or_raise()
+            plan._check_supply_wizard_state()
+            self = self.with_context(default_plan_id=plan.id)
+        res = super().default_get(fields_list)
+        # La obra es la del plan, aunque el contexto traiga otra o ninguna.
+        if plan and 'project_id' in fields_list:
+            res['project_id'] = plan.project_id.id
+        return res
+
     def _get_spaces(self):
         """Ambientes de la selección (los de los módulos marcados, también)."""
         self.ensure_one()
         tasks = self._get_selected_tasks()
         if tasks is None:
             return self.env['project.task'].search([
-                ('project_id', '=', self.plan_id.project_id.id),
+                ('project_id', '=', self.project_id.id),
                 ('construction_level', '=', 'space')])
         return tasks.filtered(lambda t: t.construction_level == 'space') \
             | tasks.construction_space_task_id
 
-    @api.depends('plan_id', 'task_ids', 'whole_project', 'group_by', 'picking_type_id')
+    @api.depends('plan_id', 'project_id', 'task_ids', 'whole_project', 'group_by',
+                 'picking_type_id')
     def _compute_line_ids(self):
         for wizard in self:
             commands = [Command.clear()]
             notes, values, busy = [], [], self.env['mrp.production']
-            if wizard.plan_id:
+            if wizard.project_id:
                 values, notes = wizard._prepare_lines()
                 commands += [Command.create(vals) for vals in values]
                 busy = wizard._busy_productions()
             wizard.line_ids = commands
             wizard.busy_production_ids = busy
-            wizard.nothing_new = bool(wizard.plan_id and not values and busy)
+            wizard.nothing_new = bool(wizard.project_id and not values and busy)
+            mixed = wizard._construction_mixed_spaces()
+            if mixed:
+                notes.append(wizard._construction_mixed_text(mixed))
             wizard.note = '\n'.join(notes) or False
+
+    def _construction_mixed_spaces(self):
+        """Paquete 1.30, M130-03: un requerimiento no mezcla elementos con
+        plan y sin plan. Devuelve los ambientes que no van con el resto."""
+        self.ensure_one()
+        project = self.project_id
+        if not project or not project._construction_operates_without_plan():
+            return self.env['project.task']
+        spaces = self.line_ids.space_task_ids
+        # Las líneas del plan las lee el sistema: quien emite no siempre ve el plan.
+        lines_sudo = self.env['construction.resource.plan.line'].sudo().search([
+            ('plan_id.project_id', '=', project.id), ('plan_id.state', 'in', OPEN_STATES),
+            ('space_task_id', 'in', spaces.ids)])
+        planned = lines_sudo.space_task_id
+        if self.plan_id:
+            return spaces - planned if planned else self.env['project.task']
+        return planned
+
+    def _construction_mixed_text(self, mixed):
+        names = ', '.join(self._space_label(space) for space in mixed[:8])
+        more = len(mixed) - 8
+        if more > 0:
+            names += self.env._(' y %s más', more)
+        if self.plan_id:
+            return self.env._(
+                'La selección mezcla elementos con plan y sin plan: %s no tienen Costo en el '
+                'plan. Sepárelos y emítalos desde «Sin plan de recursos».', names)
+        return self.env._(
+            'La selección mezcla elementos con plan y sin plan: %s tienen Costo en el plan. '
+            'Sepárelos y emítalos desde su plan de recursos.', names)
 
     def _busy_productions(self, spaces=None):
         """Órdenes no anuladas de la obra con alguno de los ambientes."""
         spaces = self._get_spaces() if spaces is None else spaces
         return self.env['mrp.production'].search([
-            ('construction_plan_id.project_id', '=', self.plan_id.project_id.id),
+            ('project_id', '=', self.project_id.id),
             ('state', '!=', 'cancel'),
             ('construction_space_task_ids', 'in', spaces.ids),
         ])
@@ -144,6 +237,8 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         """(producto, BOM, cantidad, tipología) que fabrica el nivel: la línea de
         producción del plan del nivel con su lista de materiales. ``None`` si no
         fabrica nada."""
+        if not self.plan_id:
+            return None
         lines = self.env['construction.resource.plan.line'].search([
             ('plan_id', '=', self.plan_id.id), ('space_task_id', '=', space.id),
             ('resource_type', '=', 'production'), ('product_id', '!=', False)])
@@ -174,17 +269,22 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         return {}
 
     def _prepare_request_values(self, lines):
-        """Cabecera del requerimiento de fabricación (paquete 1.25, M125-01)."""
+        """Cabecera del requerimiento de fabricación (paquete 1.25, M125-01).
+        Sin plan (paquete 1.30, M130-03), guarda con qué autorización se emitió."""
         self.ensure_one()
         plan = self.plan_id
+        project = self.project_id
+        company = plan.company_id or project.company_id or self.company_id
         return {
-            'company_id': plan.company_id.id,
-            'project_id': plan.project_id.id,
+            'company_id': company.id,
+            'project_id': project.id,
             'plan_id': plan.id,
+            'operation_request_id': False if plan else project.construction_operation_request_id.id,
+            'waived_parts': False if plan else project.construction_waived_parts,
             'date': self.date_start,
             'user_id': self.env.user.id,
             'production_head_ids': [Command.set(
-                plan.company_id._construction_production_heads().ids)],
+                company._construction_production_heads().ids)],
             'group_by': self.group_by,
             'picking_type_id': self.picking_type_id.id,
             'space_task_ids': [Command.set(lines.space_task_ids.ids)],
@@ -197,15 +297,24 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         orden (M125-02)."""
         self.ensure_one()
         plan = self.plan_id
-        plan._check_supply_wizard_state()
+        project = self.project_id
+        if plan:
+            plan._check_supply_wizard_state()
+        elif not project._construction_operates_without_plan():
+            # Paquete 1.30, M130-03: sin plan solo emite la obra que no exige Costo.
+            project._construction_plan_or_raise()._check_supply_wizard_state()
+        company = plan.company_id or project.company_id or self.company_id
         lines = self.line_ids.filtered(lambda l: l.space_count)
         if not lines:
             raise UserError(self.env._('No hay ambientes por fabricar en esta selección.'))
+        mixed = self._construction_mixed_spaces()
+        if mixed:
+            raise UserError(self._construction_mixed_text(mixed))
         # Paquete 1.30, M130-02: las partes que la empresa exige para fabricar.
-        plan.project_id._construction_operation_raise('manufacture', lines.space_task_ids)
+        project._construction_operation_raise('manufacture', lines.space_task_ids)
         self._construction_before_emit(lines)
         Request = self.env['construction.manufacturing.request']
-        name = Request._construction_next_number(plan.company_id)
+        name = Request._construction_next_number(company)
         # La referencia nativa lleva el número del requerimiento; sus órdenes
         # y movimientos se le agregan cuando existen.
         reference = self.env['stock.reference'].create({'name': name})
@@ -224,10 +333,10 @@ class ConstructionPlanProductionWizard(models.TransientModel):
                 'origin': ' · '.join(filter(None, [
                     request.name, line.group_task_id.display_name,
                     line.typology_id.code or line.product_id.default_code])),
-                'company_id': plan.company_id.id,
+                'company_id': company.id,
                 'construction_plan_id': plan.id,
                 'construction_space_task_ids': [Command.set(line.space_task_ids.ids)],
-                'project_id': plan.project_id.id,
+                'project_id': project.id,
                 'construction_mrp_request_id': request.id,
                 'construction_group_task_id': line.group_task_id.id,
                 'construction_typology_id': line.typology_id.id,
@@ -246,9 +355,15 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         # M17-18 y M125-03: el jefe de producción revisa y confirma la fecha;
         # una actividad por requerimiento.
         productions._construction_schedule_date_review()
-        plan._mark_in_progress()
-        plan.message_post(body=Markup('%s %s') % (
-            self.env._('Requerimiento de fabricación'), request._get_html_link()))
+        if plan:
+            plan._mark_in_progress()
+            plan.message_post(body=Markup('%s %s') % (
+                self.env._('Requerimiento de fabricación'), request._get_html_link()))
+        else:
+            # La nota va a la obra, que no siempre edita quien emite.
+            project.sudo().message_post(body=Markup('%s %s') % (
+                self.env._('Requerimiento de fabricación sin plan de recursos'),
+                request._get_html_link()))
         return {
             'type': 'ir.actions.act_window',
             'name': self.env._('Requerimiento de fabricación'),

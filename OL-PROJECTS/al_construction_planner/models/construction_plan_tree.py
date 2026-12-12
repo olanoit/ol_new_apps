@@ -4,6 +4,7 @@ de la selección. La acumulación se resuelve con _read_group sobre los
 ancestros almacenados de las líneas (floor/apartment/space/module_task_id),
 sin recorrer el árbol en Python."""
 from odoo import api, models
+from odoo.exceptions import UserError
 
 from .common import (
     DRIVER_TYPES, LEVELS, RESOURCE_TYPES, UNIT_STATES, can_see_amounts, mask_amounts, plural_label,
@@ -58,6 +59,45 @@ TREE_ACTION_GROUPS = ['consult', 'program', 'execute']
 class ConstructionResourcePlan(models.Model):
     _inherit = 'construction.resource.plan'
 
+    @api.model
+    def _tree_without_plan(self):
+        """Paquete 1.30, M130-03: el árbol de una obra que fabrica sin plan
+        trabaja sobre un plan sin guardar de la obra del contexto; no tiene
+        líneas y los importes quedan en cero."""
+        project = self.env['project.project'].browse(
+            self.env.context.get('construction_tree_project_id')).exists()
+        if not project:
+            raise UserError(self.env._('Elija un plan de recursos.'))
+        project.check_access('read')
+        if not project._construction_operates_without_plan():
+            raise UserError(self.env._(
+                'La obra %s necesita un plan de recursos vigente para abrir su árbol.',
+                project.display_name))
+        return self.new({'project_id': project.id, 'company_id': project.company_id.id})
+
+    @api.model
+    def get_tree_site(self):
+        """Cabecera del árbol sin plan: la obra y su veredicto."""
+        plan = self._tree_without_plan()
+        project = plan.project_id
+        return {
+            'project_id': project.id, 'project_name': project.display_name,
+            'verdict': self.env._('Opera con autorización'),
+            'verdict_title': project._construction_waiver_label(),
+            # Sin plan, la barra solo ofrece las operaciones del control (fabricar).
+            'actions': list(TREE_ACTION_OPERATIONS),
+        }
+
+    def get_tree_site_option(self):
+        """Paquete 1.30, M130-03: con plan, la obra que no exige Costo ofrece
+        también «Sin plan de recursos» para lo que el plan no tiene."""
+        self.ensure_one()
+        self.check_access('read')
+        project = self.project_id
+        if not project._construction_operates_without_plan():
+            return False
+        return self.with_context(construction_tree_project_id=project.id).get_tree_site()
+
     def action_open_tree(self):
         """Abre el árbol de recursos de este plan."""
         self.ensure_one()
@@ -79,7 +119,8 @@ class ConstructionResourcePlan(models.Model):
         mientras está activo."""
         self.ensure_one()
         filters = filters or {}
-        domain = [('plan_id', '=', self.id)]
+        # Paquete 1.30, M130-03: el árbol sin plan no tiene líneas.
+        domain = [('plan_id', '=', self._origin.id)]
         if filters.get('stages'):
             # Una etapa padre del filtro son todas sus sub etapas (M18-02).
             domain.append(('stage', 'in', self.env['construction.stage']._leaf_codes(
@@ -139,6 +180,8 @@ class ConstructionResourcePlan(models.Model):
         """Con el filtro de tipo, lo que reciben las acciones del árbol: los
         ambientes de esos tipos dentro de lo marcado (M127-07, punto 3). Sin
         el filtro, la selección no cambia (los demás filtros no la tocan)."""
+        if not self:
+            return self._tree_without_plan().get_selection_spaces(keys, filters)
         self.ensure_one()
         self.check_access('read')
         space_types = (filters or {}).get('space_types')
@@ -233,6 +276,8 @@ class ConstructionResourcePlan(models.Model):
     def get_tree_nodes(self, parent_key='root', filters=None):
         """Nodos del árbol con su tira de planificación (paquete 1.30,
         M130-01, columna «Planificación»)."""
+        if not self:
+            return self._tree_without_plan().get_tree_nodes(parent_key, filters)
         nodes = self._get_tree_nodes(parent_key, filters)
         self._tree_planning_strips(nodes)
         return nodes
@@ -240,6 +285,8 @@ class ConstructionResourcePlan(models.Model):
     def check_tree_action(self, xmlid, keys=None):
         """Antes de abrir una acción de la barra: el diálogo que la detiene
         si a los elementos elegidos les falta una parte exigida, o False."""
+        if not self:
+            return self._tree_without_plan().check_tree_action(xmlid, keys)
         self.ensure_one()
         operation = TREE_ACTION_OPERATIONS.get(xmlid)
         project = self.project_id
@@ -546,6 +593,8 @@ class ConstructionResourcePlan(models.Model):
     def get_selection_summary(self, keys, filters=None):
         """Resumen de la selección efectiva (barra de selección) y recursos
         acumulados agrupados por actividad, producto o rol (panel lateral)."""
+        if not self:
+            return self._tree_without_plan().get_selection_summary(keys, filters)
         self.ensure_one()
         self.check_access('read')
         Line = self.env['construction.resource.plan.line']
@@ -747,6 +796,8 @@ class ConstructionResourcePlan(models.Model):
         """Términos de la vertical para el árbol, el cronograma y sus paneles
         (v1.8, M18-01): los nombres de los niveles de la plantilla de la obra
         y qué columnas propias de mobiliario se muestran."""
+        if not self:
+            return self._tree_without_plan().get_tree_terms()
         self.ensure_one()
         self.check_access('read')
         project = self.project_id
@@ -794,10 +845,12 @@ class ConstructionResourcePlan(models.Model):
 
     def get_tree_partners(self):
         """Contratas y proveedores asignados en el plan (filtro del árbol)."""
+        if not self:
+            return self._tree_without_plan().get_tree_partners()
         self.ensure_one()
         self.check_access('read')
         partners = self.env['construction.resource.plan.line']._read_group(
-            [('plan_id', '=', self.id), ('partner_id', '!=', False)], ['partner_id'])
+            [('plan_id', '=', self._origin.id), ('partner_id', '!=', False)], ['partner_id'])
         return [[partner.id, partner.display_name] for (partner,) in partners]
 
     @api.model

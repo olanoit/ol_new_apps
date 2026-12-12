@@ -683,6 +683,8 @@ class ConstructionManufacturingRequest(models.Model):
             'total': ' · '.join(parts),
             'materials': len(totals), 'warehouse': self._warehouse_label('cut'),
             'breakdown': bool(self.breakdown_date),
+            # Paquete 1.30, M130-03: sin plan, las cantidades son las registradas a mano.
+            'no_budget': not self.plan_id,
             'blocked': bool(self.company_id.construction_use_breakdown
                             and self.company_id.construction_breakdown_required
                             and not self.breakdown_date),

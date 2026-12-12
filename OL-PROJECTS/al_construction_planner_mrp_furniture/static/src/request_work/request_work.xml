@@ -262,16 +262,16 @@
                 <div t-foreach="state.versus.rows" t-as="row" t-key="row.product_id" class="o_rw_vs" t-att-data-product="row.product_id">
                     <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/>
                     <span><t t-esc="row.name"/><small t-esc="row.detail"/></span>
-                    <span><t t-esc="vsValue(row, 'plan')"/><small t-if="row.plan_whole and measure === 'qty'" class="d-block o_rw_cap o_rw_plan_whole" t-esc="wholeText(row)"/></span>
+                    <span><t t-esc="state.versus.no_budget ? '—' : vsValue(row, 'plan')"/><small t-if="row.plan_whole and measure === 'qty'" class="d-block o_rw_cap o_rw_plan_whole" t-esc="wholeText(row)"/></span>
                     <b t-esc="vsValue(row, 'real')"/>
-                    <span t-esc="vsValue(row, 'diff', true)"/>
-                    <b t-att-class="{'o_rw_red': row.over, 'o_rw_green': row.under}" t-esc="pctText(row.pct)"/>
+                    <span t-esc="state.versus.no_budget ? '—' : vsValue(row, 'diff', true)"/>
+                    <b t-att-class="{'o_rw_red': row.over and !state.versus.no_budget, 'o_rw_green': row.under}" t-esc="state.versus.no_budget ? '—' : pctText(row.pct)"/>
                 </div>
                 <div t-if="measure === 'amount'" class="o_rw_vs o_rw_vstotal">
                     <span/><span>Total del material para corte</span>
-                    <span t-esc="money(state.versus.plan_amount)"/><span t-esc="money(state.versus.real_amount)"/>
-                    <span t-esc="money(state.versus.real_amount - state.versus.plan_amount, true)"/>
-                    <span t-esc="pctText(state.versus.pct)"/>
+                    <span t-esc="state.versus.no_budget ? '—' : money(state.versus.plan_amount)"/><span t-esc="money(state.versus.real_amount)"/>
+                    <span t-esc="state.versus.no_budget ? '—' : money(state.versus.real_amount - state.versus.plan_amount, true)"/>
+                    <span t-esc="state.versus.no_budget ? '—' : pctText(state.versus.pct)"/>
                 </div>
             </section>
         </t>
@@ -282,9 +282,9 @@
             <t t-if="state.data">
                 <t t-set="vs" t-value="state.data.versus"/>
                 <div class="o_rw_figs o_rw_three mb-3">
-                    <div><span>Material del plan</span><b t-esc="vs.see_amounts ? money(vs.plan_amount) : (vs.rows.length + ' materiales')"/></div>
+                    <div><span>Material del plan</span><b t-esc="vs.no_budget ? '—' : (vs.see_amounts ? money(vs.plan_amount) : (vs.rows.length + ' materiales'))"/></div>
                     <div><span>Material real · <t t-esc="vs.origin_text"/></span><b t-esc="vs.see_amounts ? money(vs.real_amount) : (vs.rows.length + ' materiales')"/></div>
-                    <div><span>Desvío</span><b t-att-class="{'o_rw_red': state.data.excess}" t-esc="vs.see_amounts ? pctText(vs.pct) + ' · ' + money(vs.real_amount - vs.plan_amount, true) : (state.data.excess + ' materiales sobre la tolerancia')"/></div>
+                    <div><span>Desvío</span><b t-att-class="{'o_rw_red': state.data.excess}" t-esc="vs.no_budget ? 'Sin presupuesto: solo alerta' : (vs.see_amounts ? pctText(vs.pct) + ' · ' + money(vs.real_amount - vs.plan_amount, true) : (state.data.excess + ' materiales sobre la tolerancia'))"/></div>
                 </div>
                 <div class="o_rw_note o_rw_rule mb-3" t-att-data-policy="state.data.policy"><t t-esc="state.data.rule"/>
                     <button type="button" class="o_rw_link ms-2 o_rw_open_project" t-on-click="openProject">Ver en la obra</button></div>
@@ -344,7 +344,8 @@
             </div>
             <div t-if="state.data.approved" class="o_rw_good o_rw_approved"><b>Desvío aprobado</b> por <t t-esc="state.data.approved.who"/> <t t-esc="state.data.approved.text"/> · <button type="button" class="o_rw_link" t-on-click="openVersus">Ver versus</button></div>
             <div t-foreach="state.data.excess" t-as="text" t-key="text_index" class="o_rw_warn" t-esc="text"/>
-            <div t-if="!state.data.breakdown" class="o_rw_note">Sin despiece: las cantidades son las del plan corregidas en el bloque.</div>
+            <div t-if="!state.data.breakdown and state.data.no_budget" class="o_rw_note o_rw_no_budget">Sin despiece: las cantidades son las registradas a mano.</div>
+            <div t-elif="!state.data.breakdown" class="o_rw_note">Sin despiece: las cantidades son las del plan corregidas en el bloque.</div>
             <div t-if="state.data.assembly" class="o_rw_note">El material para armado (accesorios y herrajes) se pide aparte, desde la pestaña «Para armado», cuando decidas.</div>
             <t t-set-slot="footer">
                 <span class="o_rw_cap me-auto o_rw_cut_footer">Al pedir, el almacén <t t-esc="state.data.warehouse"/> recibe «Preparar material»<t t-if="dayText"> para el <t t-esc="dayText"/></t></span>

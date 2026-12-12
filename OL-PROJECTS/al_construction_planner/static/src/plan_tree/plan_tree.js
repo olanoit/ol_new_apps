@@ -31,6 +31,7 @@ export class ConstructionPlanTree extends Component {
         this.state = useState({
             plans: [],
             planId: false,
+            site: null,
             options: { stages: [], stage_tree: [], resource_types: [], unit_states: [], levels: {} },
             filters: { stages: [], resource_types: [], unit_states: [], space_types: [], partner: "" },
             measure: "amount",
@@ -78,6 +79,10 @@ export class ConstructionPlanTree extends Component {
                 );
                 plans.unshift(...requested);
             }
+            if (context.construction_tree_project_id) {
+                await this.loadSite(context.construction_tree_project_id);
+                return;
+            }
             const plan = plans.find((p) => p.id === wanted) || plans[0];
             if (plan) {
                 await this.loadPlan(plan.id);
@@ -88,6 +93,28 @@ export class ConstructionPlanTree extends Component {
     // ------------------------------------------------------------------
     // Carga
     // ------------------------------------------------------------------
+    /**
+     * Paquete 1.30, M130-03: sin plan, los métodos del árbol trabajan sobre
+     * la obra del contexto (``construction_tree_project_id``).
+     */
+    treeCall(method, args = []) {
+        const ids = this.state.planId ? [this.state.planId] : [];
+        const context = !this.state.planId && this.state.site
+            ? { construction_tree_project_id: this.state.site.project_id } : {};
+        return this.orm.call(PLAN, method, [ids, ...args], { context });
+    }
+
+    get withoutPlan() {
+        return !this.state.planId && Boolean(this.state.site);
+    }
+
+    /** Sin plan, la barra solo ofrece las acciones que no necesitan líneas. */
+    get visibleActions() {
+        if (!this.withoutPlan) {
+            return this.state.actions;
+        }
+        return this.state.actions.filter((act) => this.state.site.actions.includes(act.xmlid));
+    }
     get serverFilters() {
         const f = this.state.filters;
         const filters = {
@@ -104,6 +131,15 @@ export class ConstructionPlanTree extends Component {
         return filters;
     }
 
+    async loadSite(projectId) {
+        this.state.planId = false;
+        this.state.site = { project_id: projectId, actions: [] };
+        this.state.site = await this.orm.call(PLAN, "get_tree_site", [], {
+            context: { construction_tree_project_id: projectId },
+        });
+        await this.loadPlan(false);
+    }
+
     async loadPlan(planId) {
         this.state.planId = planId;
         this.state.selected = {};
@@ -111,10 +147,14 @@ export class ConstructionPlanTree extends Component {
         this.state.filters.space_types = [];
         this.state.summary = null;
         this.state.expanded = { [ROOT_KEY]: true };
-        [this.state.partners, this.state.terms] = await Promise.all([
-            this.orm.call(PLAN, "get_tree_partners", [[planId]]),
-            this.orm.call(PLAN, "get_tree_terms", [[planId]]),
+        let site;
+        [this.state.partners, this.state.terms, site] = await Promise.all([
+            this.treeCall("get_tree_partners"),
+            this.treeCall("get_tree_terms"),
+            // M130-03: la obra que no exige Costo ofrece también «Sin plan».
+            planId ? this.orm.call(PLAN, "get_tree_site_option", [[planId]]) : this.state.site,
         ]);
+        this.state.site = site || null;
         // Sin el grupo de montos (v1.8, M18-10) el árbol abre en cantidades.
         if (!this.state.terms.show_amounts && this.state.measure === "amount") {
             this.state.measure = "driver";
@@ -124,13 +164,12 @@ export class ConstructionPlanTree extends Component {
 
     /** Vuelve a cargar los nodos visibles (al cambiar de plan o de filtros). */
     async reload() {
-        if (!this.state.planId) {
+        if (!this.state.planId && !this.state.site) {
             return;
         }
         this.state.loading = true;
         const expanded = Object.keys(this.state.expanded);
-        const [root] = await this.orm.call(PLAN, "get_tree_nodes", [
-            [this.state.planId],
+        const [root] = await this.treeCall("get_tree_nodes", [
             "root",
             this.serverFilters,
         ]);
@@ -152,11 +191,7 @@ export class ConstructionPlanTree extends Component {
 
     async loadChildren(key, nodes = this.state.nodes) {
         const parent = nodes[key];
-        const children = await this.orm.call(PLAN, "get_tree_nodes", [
-            [this.state.planId],
-            key,
-            this.serverFilters,
-        ]);
+        const children = await this.treeCall("get_tree_nodes", [key, this.serverFilters]);
         const path = [...parent.path, key];
         for (const child of children) {
             nodes[child.key] = { ...child, path, children: null };
@@ -185,11 +220,7 @@ export class ConstructionPlanTree extends Component {
             this.state.summary = null;
             return;
         }
-        this.state.summary = await this.orm.call(PLAN, "get_selection_summary", [
-            [this.state.planId],
-            keys,
-            this.serverFilters,
-        ]);
+        this.state.summary = await this.treeCall("get_selection_summary", [keys, this.serverFilters]);
     }
 
     // ------------------------------------------------------------------
@@ -217,7 +248,7 @@ export class ConstructionPlanTree extends Component {
     get actionRows() {
         const rows = [];
         const byKey = new Map();
-        for (const act of this.state.actions) {
+        for (const act of this.visibleActions) {
             if (!byKey.has(act.group)) {
                 const row = { key: act.group, label: act.group_label, actions: [] };
                 byKey.set(act.group, row);
@@ -234,25 +265,23 @@ export class ConstructionPlanTree extends Component {
         if (spaceTypes.length) {
             // Paquete 1.27, M127-07: con el filtro de tipo, las acciones
             // reciben solo los ambientes de esos tipos dentro de lo marcado.
-            const spaces = await this.orm.call(PLAN, "get_selection_spaces", [
-                [this.state.planId], keys, this.serverFilters,
-            ]);
+            const spaces = await this.treeCall("get_selection_spaces", [keys, this.serverFilters]);
             keys = spaces.map(String);
         }
         // Paquete 1.30, M130-02: si a lo elegido le falta una parte que la
         // empresa exige, el diálogo detiene la acción.
-        const blocked = await this.orm.call(PLAN, "check_tree_action", [
-            [this.state.planId], xmlid, keys,
-        ]);
+        const blocked = await this.treeCall("check_tree_action", [xmlid, keys]);
         if (blocked) {
             await this.action.doAction(blocked);
             return;
         }
         await this.action.doAction(xmlid, {
             additionalContext: {
-                active_model: PLAN,
-                active_id: this.state.planId,
+                active_model: this.state.planId ? PLAN : "project.project",
+                active_id: this.state.planId || this.state.site?.project_id,
                 default_plan_id: this.state.planId,
+                // M130-03: sin plan, el asistente trabaja sobre la obra.
+                ...(this.withoutPlan ? { default_project_id: this.state.site.project_id } : {}),
                 construction_selection_keys: keys,
                 construction_selection_task_ids: keys
                     .filter((key) => key !== ROOT_KEY)
@@ -276,6 +305,10 @@ export class ConstructionPlanTree extends Component {
     // Filtros y medida
     // ------------------------------------------------------------------
     async onPlanChange(ev) {
+        if (ev.target.value === "site") {
+            await this.loadSite(this.state.site.project_id);
+            return;
+        }
         await this.loadPlan(parseInt(ev.target.value));
     }
 

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.3 — 12/12/2026
+
+- Paquete 1.30, M130-03: requerimiento de fabricación sin plan de recursos; guarda la autorización con que se emitió, sus órdenes no quedan con exceso y no se mezclan elementos con plan y sin plan.
+
 ## 20261212.2 — 12/12/2026
 
 - Paquete 1.30, M130-04: la lista de fabricación dice qué etapa fabrica; una lista sin líneas fabrica solo su etapa.

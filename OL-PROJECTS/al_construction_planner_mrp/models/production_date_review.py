@@ -77,6 +77,11 @@ class MrpProduction(models.Model):
         self.ensure_one()
         stages = self._construction_production_stages()
         proposed = max(stages.mapped('date_end')) if stages else False
+        if not proposed and not self.construction_plan_id:
+            # Paquete 1.30, M130-03: sin plan no se exige el Tiempo; la fecha es
+            # la del asistente.
+            return self.env._('Fecha del requerimiento: %s.', self._construction_review_day(
+                fields.Datetime.context_timestamp(self, self.date_start).date()))
         return self.env._('Fecha del cronograma: %s.', self._construction_review_day(proposed)) \
             if proposed else \
             self.env._('Los ambientes de la orden no tienen etapa de producción en el '

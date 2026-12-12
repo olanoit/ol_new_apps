@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261212.8'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.30, M130-03: la obra que no exige Costo abre el árbol de recursos sin plan («Sin plan de recursos»), con el veredicto «Opera con autorización» y solo la acción de fabricar."
 - version: '20261212.3'
   fecha: 12/12/2026
   cambios:

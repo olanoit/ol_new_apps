@@ -111,4 +111,5 @@ from . import test_package_129_e3
 from . import test_package_129_e4
 from . import test_package_130_e1
 from . import test_package_130_e2
+from . import test_package_130_e3
 from . import test_package13_footer

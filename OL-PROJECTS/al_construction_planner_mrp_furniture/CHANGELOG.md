@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.8 — 12/12/2026
+
+- Paquete 1.30, M130-03: el requerimiento sin plan analiza con «Sin presupuesto: solo alerta», muestra el plan en «—» y avisa que las cantidades son las registradas a mano.
+
 ## 20261212.7 — 12/12/2026
 
 - Paquete 1.30, M130-04: el pedido para corte no se detiene con «Pedirlos a mano» aunque ningún mueble traiga lista, ni en una obra que opera sin Materiales.

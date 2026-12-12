@@ -30,7 +30,7 @@ Paquete 1.8 (M18-15 a M18-20, M17-15, M17-18 a M17-20):
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_furniture/static/description/icon.png',
-    'version': '20261212.3',
+    'version': '20261212.4',
     # LGPL-3 como el planificador del que depende (base_tier_validation es AGPL).
     'license': 'LGPL-3',
     'depends': ['al_construction_planner_mrp'],
@@ -44,6 +44,7 @@ Paquete 1.8 (M18-15 a M18-20, M17-15, M17-18 a M17-20):
         'wizards/plan_generate_wizard_views.xml',
         'wizards/master_import_wizard_views.xml',
         'wizards/projection_import_wizard_views.xml',
+        'wizards/plan_production_wizard_views.xml',
         'views/construction_typology_views.xml',
         'views/real_recipe_views.xml',
         'views/plan_views.xml',

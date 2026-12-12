@@ -93,6 +93,11 @@ class ProjectProject(models.Model):
         'construction.operation.request', string='Autorización', copy=False, readonly=True)
     construction_operation_request_ids = fields.One2many(
         'construction.operation.request', 'project_id', string='Solicitudes para operar')
+    # Paquete 1.30, M130-03.
+    construction_without_plan = fields.Boolean(
+        string='Fabrica sin plan', compute='_compute_construction_without_plan',
+        help='Sin plan vigente y sin exigencia de Costo: el árbol de recursos abre sin plan y '
+             'el requerimiento de fabricación se emite desde el alcance.')
     construction_missing_required = fields.Boolean(
         string='Falta una parte exigida', compute='_compute_construction_missing_required',
         search='_search_construction_missing_required')
@@ -110,6 +115,41 @@ class ProjectProject(models.Model):
         waived = parse_parts(self.construction_waived_parts) - {'scope'} \
             if self.construction_waived_parts else set()
         return self._construction_company_parts() - waived
+
+    def _construction_operates_without_plan(self):
+        """Paquete 1.30, M130-03: a la obra no se le exige el Costo
+        (autorización aprobada o partes de la empresa): puede fabricar desde
+        el alcance lo que no tiene plan."""
+        self.ensure_one()
+        return bool(self.is_construction_site
+                    and 'cost' not in self._construction_effective_parts())
+
+    def _construction_without_plan(self):
+        """Paquete 1.30, M130-03: la obra fabrica sin plan de recursos: no
+        tiene plan vigente y no se le exige el Costo."""
+        self.ensure_one()
+        if not self._construction_operates_without_plan():
+            return False
+        # El plan lo lee el sistema: quien emite puede no ver todos los planes.
+        return not self.env['construction.resource.plan'].sudo().search_count(
+            [('project_id', '=', self.id), ('state', 'in', OPEN_STATES)], limit=1)
+
+    def _compute_construction_without_plan(self):
+        for project in self:
+            project.construction_without_plan = bool(
+                project.id and project._construction_without_plan())
+
+    def _construction_waiver_label(self):
+        """«Opera con autorización»: con qué partes, quién y cuándo."""
+        self.ensure_one()
+        labels = self._construction_part_labels()
+        parts = [labels[code] for code in PART_CODES
+                 if code in self._construction_effective_parts()]
+        text = self.env._('Con %s', self._construction_join(parts))
+        if self.construction_waiver_user_id:
+            text = '%s · %s, %s' % (text, self.construction_waiver_user_id.name, format_date(
+                self.env, self.construction_waiver_date))
+        return text
 
     def _construction_operation_pending(self):
         self.ensure_one()

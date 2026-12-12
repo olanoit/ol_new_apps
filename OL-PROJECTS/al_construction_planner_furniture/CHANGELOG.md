@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.4 — 12/12/2026
+
+- Paquete 1.30, M130-03: el asistente del requerimiento muestra «Se crea al emitir», la columna «Fabricación» y el resumen de muebles de corte y armado y de solo corte.
+
 ## 20261212.3 — 12/12/2026
 
 - Paquete 1.30, M130-04: tabla «Fabricación por tipo de mueble» en Ajustes; al emitir el requerimiento, la tipología sin receta recibe su estructura de fabricación sin materiales y queda marcada.

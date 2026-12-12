@@ -86,7 +86,7 @@ class ConstructionPlanSupplyMixin(models.AbstractModel):
             return None
         return self.env['project.task'].search([
             ('id', 'child_of', self.task_ids.ids),
-            ('project_id', '=', self.plan_id.project_id.id)])
+            ('project_id', '=', self.project_id.id)])
 
     def _get_selected_lines(self, domain=None):
         self.ensure_one()

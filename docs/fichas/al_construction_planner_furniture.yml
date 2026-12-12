@@ -29,6 +29,10 @@ configuracion:
 requisitos_nota: Requiere el puente de producción (`al_construction_planner_mrp`). Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261212.4'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.30, M130-03: el asistente del requerimiento muestra «Se crea al emitir», la columna «Fabricación» y el resumen de muebles de corte y armado y de solo corte."
 - version: '20261212.3'
   fecha: 12/12/2026
   cambios:

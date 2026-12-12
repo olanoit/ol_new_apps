@@ -293,6 +293,15 @@ class ProjectProject(models.Model):
         return plan
 
     def action_construction_open_tree(self):
+        self.ensure_one()
+        # Paquete 1.30, M130-03: la obra que opera sin plan abre su árbol sin plan.
+        if not self._construction_current_plan() and self._construction_without_plan():
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'al_construction_planner.plan_tree',
+                'name': self.env._('Árbol de recursos · %s', self.display_name),
+                'context': {'construction_tree_project_id': self.id},
+            }
         return self._construction_plan_or_raise().action_open_tree()
 
     def action_construction_open_schedule(self):

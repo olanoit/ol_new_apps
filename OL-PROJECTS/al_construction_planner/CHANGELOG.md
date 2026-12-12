@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.8 — 12/12/2026
+
+- Paquete 1.30, M130-03: la obra que no exige Costo abre el árbol de recursos sin plan («Sin plan de recursos»), con el veredicto «Opera con autorización» y solo la acción de fabricar.
+
 ## 20261212.3 — 12/12/2026
 
 - Paquete 1.30, M130-01: matriz de planificación en la ficha de la obra (Alcance, Tiempo, Costo, Materiales, Mano de obra) con veredicto, tira de cinco íconos en el Inicio y en el árbol de recursos y filtro «Falta una parte exigida».

@@ -1,9 +1,64 @@
 # -*- coding: utf-8 -*-
-from odoo import Command, models
+from odoo import Command, api, fields, models
+
+
+class ConstructionPlanProductionWizardLine(models.TransientModel):
+    _inherit = 'construction.plan.production.wizard.line'
+
+    # Paquete 1.30, M130-03 y M130-04: el producto que se crea al emitir y lo
+    # que fabrica cada línea.
+    product_label = fields.Char(string='Producto ', compute='_compute_fabrication')
+    fabrication = fields.Char(string='Fabricación', compute='_compute_fabrication')
+    cut_only = fields.Boolean(string='Solo corte', compute='_compute_fabrication')
+
+    @api.depends('product_id', 'bom_id', 'typology_id')
+    def _compute_fabrication(self):
+        Off = self.env['construction.family.stage.off']
+        for line in self:
+            company = line.wizard_id.company_id or self.env.company
+            chain = self.env['construction.stage']._production_chain(company)
+            line.product_label = line.product_id.display_name or (
+                self.env._('Se crea al emitir') if line.typology_id else '')
+            stages = self.env['construction.stage']
+            if line.typology_id and not line.bom_id:
+                stages = Off._construction_stages_for(line.typology_id.family, company)
+            elif line.bom_id:
+                # La lista la lee quien emite, aunque no administre listas.
+                bom_sudo = line.bom_id.sudo()
+                codes = set(bom_sudo.bom_line_ids.mapped('construction_consumption_stage'))
+                if bom_sudo.construction_stage:
+                    codes.add(bom_sudo.construction_stage)
+                has_previous = any(bom_sudo.bom_line_ids.mapped('construction_intermediate'))
+                stages = chain.filtered(lambda s: s.code in codes)
+                if has_previous and chain[:1] not in stages:
+                    stages = chain[:1] | stages
+            if not chain or not stages:
+                line.fabrication, line.cut_only = False, False
+                continue
+            line.cut_only = stages == chain[:1]
+            line.fabrication = Off._construction_result_label(chain, stages)
 
 
 class ConstructionPlanProductionWizard(models.TransientModel):
     _inherit = 'construction.plan.production.wizard'
+
+    summary_total = fields.Integer(compute='_compute_fabrication_summary')
+    summary_assembly = fields.Integer(compute='_compute_fabrication_summary')
+    summary_cut = fields.Integer(compute='_compute_fabrication_summary')
+    summary_noun = fields.Char(compute='_compute_fabrication_summary')
+
+    @api.depends('line_ids.space_count', 'line_ids.cut_only', 'line_ids.fabrication')
+    def _compute_fabrication_summary(self):
+        """Paquete 1.30, M130-03: «23 muebles · 14 corte y armado · 9 solo corte»."""
+        for wizard in self:
+            lines = wizard.line_ids
+            wizard.summary_total = sum(lines.mapped('space_count'))
+            wizard.summary_cut = sum(lines.filtered('cut_only').mapped('space_count'))
+            wizard.summary_assembly = sum(lines.filtered(
+                lambda l: l.fabrication and not l.cut_only).mapped('space_count'))
+            wizard.summary_noun = wizard.project_id._construction_level_plural(
+                lines.space_task_ids[:1], self.env._('muebles')) if wizard.project_id \
+                else self.env._('muebles')
 
     def _production_source(self, space):
         """En mobiliario, un mueble terminado por ambiente: el producto de su

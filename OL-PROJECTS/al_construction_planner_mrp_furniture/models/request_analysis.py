@@ -190,6 +190,7 @@ class ConstructionManufacturingRequest(models.Model):
         products = set(plan) | set(real)
         families = self.env['construction.material.family'].sudo()._by_product(products)
         tolerance = request.plan_id.exceed_tolerance
+        no_budget = not request.plan_id
         rows = []
         for product in products:
             plan_qty, real_qty = plan.get(product, 0.0), real.get(product, 0.0)
@@ -226,6 +227,8 @@ class ConstructionManufacturingRequest(models.Model):
             'rows': rows, 'own_real': own_real, 'origin': origin, 'origin_text': origin_text,
             'match': self._match_text(all_spaces, matched) if origin == 'breakdown' else '',
             'tolerance': tolerance, 'see_amounts': see_amounts,
+            # Paquete 1.30, M130-03: sin plan, la columna del plan va en «—».
+            'no_budget': no_budget,
             'over': len([r for r in rows if r['over']]),
             'plan_amount': plan_amount, 'real_amount': real_amount,
             # Sin plan, todo lo real es desvío (como en cada fila).
@@ -246,6 +249,9 @@ class ConstructionManufacturingRequest(models.Model):
         """(política, tolerancia, de dónde viene: plan, obra o empresa)."""
         self.ensure_one()
         plan_sudo = self.sudo().plan_id
+        if not plan_sudo:
+            # Paquete 1.30, M130-03: sin presupuesto el desvío solo avisa.
+            return 'warn', 0.0, 'none'
         project_sudo, company = plan_sudo.project_id, self.company_id
         policy = plan_sudo._exceed_policy_for('production')
         company_policy = company.construction_exceed_policy_production \
@@ -265,6 +271,9 @@ class ConstructionManufacturingRequest(models.Model):
     def _analysis_excess(self):
         """Materiales que pasan la tolerancia, con el control de la orden."""
         self.ensure_one()
+        if not self.plan_id:
+            # Paquete 1.30, M130-03: sin plan nada pasa una tolerancia.
+            return []
         return self.sudo()._excess_rows('cut')
 
     def _excess_count_text(self, rows):
@@ -300,7 +309,7 @@ class ConstructionManufacturingRequest(models.Model):
         rows = self._analysis_excess()
         labels = dict(EXCEED_POLICIES)
         sources = {'plan': self.env._('del plan'), 'project': self.env._('de la obra'),
-                   'company': self.env._('de la empresa')}
+                   'company': self.env._('de la empresa'), 'none': ''}
         effects = {
             'warn': self.env._('Queda aprobado y la jefatura recibe el aviso con el versus.'),
             'approval': self.env._('Con desvío queda «Por aprobar desvío» hasta que lo apruebe la '
@@ -321,6 +330,20 @@ class ConstructionManufacturingRequest(models.Model):
             'button': self.env._('Enviar a aprobación') if rows and policy == 'approval'
             else self.env._('Aprobar requerimiento'),
             'blocked': bool(rows and policy == 'block'),
+            'no_budget': not self.plan_id,
+        } if self.plan_id else dict(self._analysis_dialog_no_budget(versus))
+
+    def _analysis_dialog_no_budget(self, versus):
+        """Paquete 1.30, M130-03: el requerimiento sin plan no tiene contra
+        qué medir: muestra el costo real y aprueba sin enviar a aprobación."""
+        return {
+            'title': self._title(), 'versus': versus, 'policy': 'warn',
+            'policy_label': self.env._('Sin presupuesto: solo alerta'), 'tolerance': 0.0,
+            'source': '', 'project_id': self.sudo().project_id.id,
+            'rule': self.env._('Sin presupuesto: solo alerta. Queda aprobado con el costo real '
+                               'del material registrado.'),
+            'excess_rows': [], 'excess': 0, 'excess_text': '',
+            'button': self.env._('Aprobar requerimiento'), 'blocked': False, 'no_budget': True,
         }
 
     def _excess_table(self, rows):
@@ -358,6 +381,8 @@ class ConstructionManufacturingRequest(models.Model):
         """El aviso del botón: cuántos materiales pasan la tolerancia y la
         regla de la obra."""
         self.ensure_one()
+        if not self.plan_id:
+            return self.env._('Sin presupuesto: solo alerta')
         rows = self._analysis_excess()
         if not rows:
             return self.env._('Todo dentro de la tolerancia del plan')

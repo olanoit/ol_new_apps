@@ -198,6 +198,9 @@ class MrpProduction(models.Model):
         muestra nunca es mayor que lo pedido (paquete 1.10, M110-08)."""
         self.ensure_one()
         rows = []
+        # Paquete 1.30, M130-03: sin plan no hay presupuesto contra qué medir.
+        if not self.construction_plan_id:
+            return rows
         own = self.construction_allocation_ids
         for product, qty in self._construction_component_qty().items():
             plan_lines = self._construction_plan_lines(product)

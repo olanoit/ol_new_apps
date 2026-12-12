@@ -7,7 +7,7 @@ Requerimiento: paquete 1.30, «Estado de la planificación de la obra»
 |---|---|---|
 | 1 | M130-02 y M130-01 | Programada y validada (498e0d27 y correcciones hasta 10654029) |
 | 2 | M130-04 | Programada y validada en newallcenter-dev1 (60724c8d y siguientes) |
-| 3 | M130-03 | Pendiente |
+| 3 | M130-03 | Programada; validación en newallcenter-dev1 pendiente |
 
 ## 1. Entrega 1 · partes de la obra y partes exigidas
 
@@ -110,6 +110,58 @@ ganchos en el puente de fabricación y el cambio del pedido para corte en
 - **Parte Materiales**: la estructura creada sin receta no cuenta como
   Materiales cargados en la matriz.
 
+## 3. Entrega 3 · requerimiento de fabricación sin plan de recursos (M130-03)
+
+La obra que no exige Costo (autorización de M130-02 o partes de la empresa)
+fabrica desde el alcance. `project._construction_operates_without_plan()` dice
+si puede; `_construction_without_plan()` añade que no tiene plan vigente y
+controla el botón «Árbol de recursos» del formulario de la obra.
+
+### Árbol sin plan (núcleo)
+
+- `action_construction_open_tree` abre el árbol con el contexto
+  `construction_tree_project_id` cuando no hay plan vigente.
+- Los métodos públicos del árbol (`get_tree_nodes`, `get_selection_summary`,
+  `check_tree_action`, `get_selection_spaces`, `get_tree_terms`,
+  `get_tree_partners`) llamados sin registro trabajan sobre un plan sin
+  guardar de la obra del contexto (`_tree_without_plan`): sin líneas, los
+  importes quedan en «—».
+- `get_tree_site` da el veredicto «Opera con autorización» con la
+  autorización en el título y las acciones permitidas: solo las del control
+  (fabricar). `get_tree_site_option` ofrece «Sin plan de recursos» también en
+  una obra con plan, para lo que el plan no tiene.
+- El JS (`treeCall`) llama con `[]` y el contexto de la obra cuando el selector
+  está en «Sin plan de recursos»; la barra dice «N muebles elegidos» y la
+  línea «Compra, contratas y avance se activan con un plan de recursos».
+
+### Asistente y requerimiento (puente de fabricación)
+
+- `construction.plan.production.wizard.plan_id` deja de ser obligatorio;
+  `project_id` se guarda y sale del plan o del contexto. `default_get` toma el
+  camino sin plan cuando la obra no tiene plan vigente y no exige Costo; si no,
+  pide el plan vigente como siempre.
+- `construction.manufacturing.request.plan_id` deja de ser obligatorio; el
+  requerimiento guarda `operation_request_id` y `waived_parts` con que se
+  emitió. No se crea un plan de relleno.
+- Un requerimiento no mezcla elementos con plan y sin plan
+  (`_construction_mixed_spaces`): el asistente lo avisa en la nota y no crea.
+- `_construction_get_excess` de una orden sin plan devuelve vacío: no queda
+  exceso pendiente, no se detiene al empezar ni al recibir.
+- La revisión de fecha sin etapa en el cronograma y sin plan dice «Fecha del
+  requerimiento: …» en lugar del aviso del cronograma.
+
+### Mobiliario
+
+- Líneas del asistente: «Producto» dice «Se crea al emitir» y la columna
+  «Fabricación» dice «Corte y armado» o «Solo corte» (de la tabla de M130-04 o
+  de la lista). Etiquetas de resumen: total, corte y armado, solo corte.
+- Análisis sin plan: `_analysis_policy` = solo alerta, sin tolerancia; el
+  diálogo dice «Sin presupuesto: solo alerta» y el botón es «Aprobar
+  requerimiento». El versus muestra el plan en «—».
+- Pedir para corte: «Sin despiece: las cantidades son las registradas a mano.»
+- Lo que se leía del plan (ubicación de la obra, lote del módulo) sale de
+  `_construction_plan_or_site()`: el plan o uno sin guardar de la obra.
+
 ## Alternativas descartadas
 
 - Calcular el estado con campos guardados en la tarea: cada línea del plan,
@@ -180,3 +232,11 @@ ganchos en el puente de fabricación y el cambio del pedido para corte en
 | M130-04, 7 | Tabla sin tocar | `test_untouched_table_gives_both_lists` |
 | M130-04, 4 de la lista | Etapa leída de la lista | `TestPackage130Table.test_list_stage_is_read_from_the_list` |
 | M130-04, 9 | Tabla en Ajustes | `TestPackage130Table.test_table_defaults_and_toggle`, `TestScreens130Delivery2.test_family_stages_tour` |
+| M130-03, 1-2 | Árbol sin plan y selección | `TestPackage130WithoutPlan.test_site_operates_without_plan`, `TestScreens130Delivery3.test_without_plan_tour` |
+| M130-03, 3 | Sin plan creado | `test_request_without_plan` |
+| M130-03, 4-6 | Material a mano, análisis y corte global | `TestPackage130WithoutPlanFlow.test_flow_with_tier_validation` |
+| M130-03, 7 | Sin aviso del cronograma | `test_request_without_plan` |
+| M130-03, 8 | Con Aprobaciones | `test_flow_with_approvals` |
+| M130-03, 9 | Sin excepción | `test_site_without_exception_needs_a_plan` |
+| M130-03, 10 | Obra B y selección mezclada | `TestPackage130Structure` (obra con plan), `test_mixed_selection_is_refused` |
+| M130-03 | Plan en borrador no detiene | `test_draft_plan_does_not_stop_the_site` |

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 1.30, M130-03 y M130-04: el asistente de la obra sin plan y la
+         fabricación de cada línea. -->
+    <record id="construction_plan_production_wizard_view_form_fabrication" model="ir.ui.view">
+        <field name="name">construction.plan.production.wizard.form.fabrication</field>
+        <field name="model">construction.plan.production.wizard</field>
+        <field name="inherit_id" ref="al_construction_planner_mrp.construction_plan_production_wizard_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='line_ids']" position="before">
+                <field name="without_plan" invisible="1"/>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2 o_cp_fabrication_summary" invisible="not summary_total">
+                    <span class="badge rounded-pill text-bg-light border o_cp_sum_total">
+                        <field name="summary_total" class="d-inline"/>&#160;<field name="summary_noun" class="d-inline"/>
+                    </span>
+                    <span class="badge rounded-pill o_cp_fab_assembly" invisible="not summary_assembly">
+                        <field name="summary_assembly" class="d-inline"/>&#160;corte y armado
+                    </span>
+                    <span class="badge rounded-pill o_cp_fab_cut" invisible="not summary_cut">
+                        <field name="summary_cut" class="d-inline"/>&#160;solo corte
+                    </span>
+                    <span class="ms-auto small text-muted" invisible="not without_plan">Sin lista de materiales: el material se registra a mano</span>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='product_id']" position="attributes">
+                <attribute name="column_invisible">True</attribute>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='product_id']" position="after">
+                <field name="product_label" string="Producto"/>
+                <field name="cut_only" column_invisible="True"/>
+                <field name="fabrication" string="Fabricación"
+                       decoration-info="not cut_only" decoration-primary="cut_only" widget="badge"/>
+            </xpath>
+            <xpath expr="//footer/button[@special='cancel']" position="before">
+                <span class="text-muted small me-auto order-first o_cp_no_budget_note" invisible="not without_plan">Sin presupuesto: el exceso solo avisa</span>
+            </xpath>
+            <xpath expr="//p[hasclass('text-muted')]" position="attributes">
+                <attribute name="invisible">without_plan</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>
