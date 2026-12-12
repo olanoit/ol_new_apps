@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Metrado como receta real del mueble (v1.8, M17-15) y versus con
-autorización en producción (M17-20).
+"""Metrado como receta real del mueble (v1.8, M17-15) y su versus (M17-20).
 
 El supervisor mide el espacio; el diseño y el despiece que resultan se cargan
 como receta real del módulo (o del mueble): piezas y consumo de materiales,
@@ -13,10 +12,11 @@ Al confirmarla:
 * actualiza la lista de materiales del producto del módulo (M18-15): la
   orden de fabricación sale con sus componentes;
 * registra cada diferencia (cantidad y soles) contra lo planificado, con suma
-  hacia mueble, ambiente, piso y obra (``construction.recipe.versus``);
-* si el costo real supera al planificado en más del umbral de Ajustes (10 %
-  por defecto), la orden de fabricación del módulo espera la autorización de
-  la jefatura de proyectos. Bajo el umbral, producción sigue sin esperar.
+  hacia mueble, ambiente, piso y obra (``construction.recipe.versus``).
+
+La diferencia no pide autorización aquí (paquete 1.32, M132-02): la cubren el
+análisis y la aprobación del requerimiento de fabricación y el exceso de la
+orden.
 
 Reemplaza al metrado por metros lineales (v1.6) y al «metrado por cantidad»
 (v1.7), que quedan como histórico.
@@ -27,7 +27,7 @@ from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 
 from odoo.addons.al_construction_planner.models.common import (
-    PROJECT_HEAD_GROUPS, SKIP_RECIPE_AUTHORIZATION, stage_selection,
+    stage_selection,
 )
 
 
@@ -71,12 +71,6 @@ class ConstructionRealRecipe(models.Model):
     amount_real = fields.Monetary(string='Real', compute='_compute_amounts',
                                   currency_field='currency_id')
     difference_pct = fields.Float(string='Diferencia %', compute='_compute_amounts')
-    needs_authorization = fields.Boolean(
-        string='Espera a la jefatura', compute='_compute_amounts',
-        help='El costo real supera al planificado en más del umbral de Ajustes.')
-    authorized_by = fields.Many2one('res.users', string='Autorizado por', readonly=True,
-                                    tracking=True)
-    authorized_on = fields.Datetime(string='Autorizado el', readonly=True)
     comparison_html = fields.Html(string='Planificado y real', compute='_compute_comparison_html',
                                   sanitize=False)
 
@@ -124,7 +118,7 @@ class ConstructionRealRecipe(models.Model):
                          product.standard_price))
         return rows
 
-    @api.depends('line_ids.qty', 'line_ids.product_id', 'template_id', 'authorized_by')
+    @api.depends('line_ids.qty', 'line_ids.product_id', 'template_id')
     def _compute_amounts(self):
         for recipe in self:
             rows = recipe._comparison() if recipe.task_id else []
@@ -133,9 +127,6 @@ class ConstructionRealRecipe(models.Model):
             recipe.amount_planned = planned
             recipe.amount_real = real
             recipe.difference_pct = (real - planned) / planned * 100.0 if planned else 0.0
-            threshold = (recipe.company_id or self.env.company).construction_real_recipe_threshold
-            recipe.needs_authorization = bool(planned) and recipe.difference_pct > threshold \
-                and not recipe.authorized_by
 
     @api.depends('line_ids.qty', 'line_ids.product_id', 'template_id')
     def _compute_comparison_html(self):
@@ -171,35 +162,11 @@ class ConstructionRealRecipe(models.Model):
             recipe.state = 'confirmed'
             recipe._register_versus()
             recipe._update_module_bom()
-            if recipe.needs_authorization:
-                recipe.message_post(body=self.env._(
-                    'El costo real supera al planificado en %s %%: la orden de fabricación espera '
-                    'la autorización de la jefatura de proyectos.', round(recipe.difference_pct, 2)))
         return True
-
-    def write(self, vals):
-        # «Autorizado por» solo es de lectura en la vista y quien ejecuta tiene
-        # permiso de escritura: escrito a mano liberaría la orden de
-        # fabricación sin la jefatura. Quitar la autorización sí se permite.
-        if not self.env.su and (vals.get('authorized_by') or vals.get('authorized_on')):
-            raise UserError(self.env._(
-                'La autorización de la receta real la da la jefatura de proyectos con «Autorizar».'))
-        return super().write(vals)
 
     def action_draft(self):
         self.filtered(lambda r: r.state == 'confirmed').write(
-            {'state': 'draft', 'authorized_by': False, 'authorized_on': False})
-
-    def action_authorize(self):
-        if not self.env.user.has_groups(PROJECT_HEAD_GROUPS):
-            raise UserError(self.env._('Autoriza la jefatura de proyectos.'))
-        # sudo: la autorización la escribe el sistema, ya comprobada la jefatura.
-        self.sudo().write({'authorized_by': self.env.user.id,
-                           'authorized_on': fields.Datetime.now()})
-        for recipe in self:
-            recipe.message_post(body=self.env._(
-                'Autorizado: la orden de fabricación puede seguir con %s %% sobre lo '
-                'planificado.', round(recipe.difference_pct, 2)))
+            {'state': 'draft'})
 
     def _register_versus(self):
         """Toda diferencia queda registrada, haya pedido autorización o no."""
@@ -234,12 +201,6 @@ class ConstructionRealRecipe(models.Model):
             Bom.create({'product_tmpl_id': product.product_tmpl_id.id, 'product_id': product.id,
                         'product_qty': 1.0, 'bom_line_ids': lines[1:],
                         'picking_type_id': picking_type.id or False})
-
-    @api.model
-    def _blocking_for(self, tasks):
-        """Metrados confirmados de esas tareas que esperan a la jefatura."""
-        return self.search([('task_id', 'in', tasks.ids), ('state', '=', 'confirmed')]).filtered(
-            'needs_authorization')
 
 
 class ConstructionRealRecipeLine(models.Model):
@@ -309,45 +270,3 @@ class ConstructionRecipeVersus(models.Model):
             row.amount_planned = row.qty_planned * row.cost_unit
             row.amount_real = row.qty_real * row.cost_unit
             row.amount_difference = row.amount_real - row.amount_planned
-
-
-class ResCompany(models.Model):
-    _inherit = 'res.company'
-
-    construction_real_recipe_threshold = fields.Float(
-        string='Umbral del metrado (%)', default=10.0,
-        help='Si el costo real del mueble supera al planificado en más de este porcentaje, la '
-             'orden de fabricación espera la autorización de la jefatura de proyectos.')
-
-
-class ResConfigSettings(models.TransientModel):
-    _inherit = 'res.config.settings'
-
-    construction_real_recipe_threshold = fields.Float(
-        related='company_id.construction_real_recipe_threshold', readonly=False)
-
-
-class MrpProduction(models.Model):
-    _inherit = 'mrp.production'
-
-    def action_confirm(self):
-        """La OF de un módulo con metrado sobre el umbral espera a la jefatura.
-        Con el exceso en la orden (paquete 1.9, M19-04) lo controla la orden
-        misma y este bloqueo no aplica."""
-        # Marca del servidor: enviada por el cliente no se salta la autorización.
-        if self.env.context.get(
-                'construction_skip_recipe_authorization') is SKIP_RECIPE_AUTHORIZATION:
-            return super().action_confirm()
-        recipes = self.env['construction.real.recipe'].sudo()._blocking_for(
-            self.construction_module_task_ids)
-        if recipes:
-            # Paquete 1.10, M110-03: la orden del asistente lleva todos los
-            # módulos de la tipología y el piso; el mensaje nombra el módulo y
-            # su departamento para que la jefatura lo autorice sin rehacerla.
-            raise UserError(self.env._(
-                'La orden de fabricación espera la autorización de la jefatura de proyectos: el '
-                'costo real de %s supera al planificado en más del umbral.',
-                ', '.join('%s (%s)' % (recipe.task_id.name, recipe.apartment_task_id.name)
-                          if recipe.apartment_task_id else recipe.name
-                          for recipe in recipes)))
-        return super().action_confirm()

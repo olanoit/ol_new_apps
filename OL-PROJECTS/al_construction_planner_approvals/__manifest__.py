@@ -21,21 +21,23 @@ falta para el flujo de obra:
 
 El motor se elige por compañía en Ajustes. Lo que se envió con la validación
 por niveles termina con ese flujo.
+
+La tabla de rutas, los tramos y el documento de origen son del módulo genérico
+al_approval_route; este agrega los documentos de obra.
     """,
     'author': 'CRISTÓBAL OCH <olanoit@gmail.com>',
     'maintainer': 'CRISTÓBAL OCH <olanoit@gmail.com>',
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_approvals/static/description/icon.png',
-    'version': '20261212.1',
+    'version': '20261212.2',
     # LGPL-3 como el planificador del que depende (base_tier_validation es AGPL).
     'license': 'LGPL-3',
-    'depends': ['al_construction_planner_purchase', 'approvals'],
+    'depends': ['al_construction_planner_purchase', 'al_approval_route'],
     'data': [
         'security/approval_groups.xml',
         'security/ir.model.access.csv',
         'security/ir_rule.xml',
-        'wizards/approval_refuse_wizard_views.xml',
         'views/construction_approval_route_views.xml',
         'views/approval_request_views.xml',
         'views/plan_views.xml',

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="approval_request_view_form" model="ir.ui.view">
+        <field name="name">approval.request.form.route</field>
+        <field name="model">approval.request</field>
+        <field name="inherit_id" ref="approvals.approval_request_view_form"/>
+        <field name="arch" type="xml">
+            <!-- El rechazo de una solicitud con ruta pide el motivo. -->
+            <xpath expr="//header/button[@name='action_refuse']" position="attributes">
+                <attribute name="invisible">request_status in ['approved', 'refused', 'cancel'] or user_status != 'pending' or construction_res_model</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_refuse']" position="after">
+                <field name="construction_res_model" invisible="1"/>
+                <button name="action_construction_refuse" string="Rechazar" type="object"
+                        invisible="not construction_res_model or request_status != 'pending' or user_status != 'pending'"
+                        data-hotkey="z"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_construction_origin" type="object" class="oe_stat_button"
+                        icon="fa-file-text-o" invisible="not construction_res_model">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Documento</span>
+                        <span class="o_stat_value"><field name="construction_origin_name"/></span>
+                    </div>
+                </button>
+            </xpath>
+            <xpath expr="//group[@name='request_details']" position="inside">
+                <field name="construction_todo" invisible="not construction_todo"/>
+                <field name="construction_amount" invisible="not construction_res_model"/>
+                <field name="construction_refuse_reason" invisible="not construction_refuse_reason"/>
+            </xpath>
+            <xpath expr="//field[@name='approver_ids']/list/field[@name='user_id']" position="before">
+                <field name="construction_step" string="Tramo"
+                       column_invisible="not parent.construction_res_model"/>
+            </xpath>
+            <xpath expr="//field[@name='approver_ids']/list/field[@name='required']" position="after">
+                <field name="construction_route_id" column_invisible="not parent.construction_res_model"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="approval_request_view_search" model="ir.ui.view">
+        <field name="name">approval.request.search.route</field>
+        <field name="model">approval.request</field>
+        <field name="inherit_id" ref="approvals.approval_search_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <field name="construction_origin_name"/>
+                <filter name="construction_my_turn" string="Me toca aprobar"
+                        domain="[('approver_ids.user_id', '=', uid), ('approver_ids.status', '=', 'pending')]"/>
+                <group>
+                    <filter name="group_construction_origin" string="Documento de origen"
+                            context="{'group_by': 'construction_origin_name'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="approval_request_view_list" model="ir.ui.view">
+        <field name="name">approval.request.list.route</field>
+        <field name="model">approval.request</field>
+        <field name="inherit_id" ref="approvals.approval_request_view_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="construction_res_model" column_invisible="1"/>
+                <field name="construction_origin_name" optional="show"/>
+                <field name="construction_currency_id" column_invisible="1"/>
+                <field name="construction_amount" optional="show"
+                       invisible="not construction_res_model"/>
+                <field name="construction_todo" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Aprobar en bloque: solo las que le tocan al usuario. -->
+    <record id="action_approval_bulk_approve" model="ir.actions.server">
+        <field name="name">Aprobar</field>
+        <field name="model_id" ref="approvals.model_approval_request"/>
+        <field name="binding_model_id" ref="approvals.model_approval_request"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_construction_bulk_approve()</field>
+    </record>
+</odoo>

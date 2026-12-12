@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_approvals_mrp.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Paquete 1.32, M132-02: declara los tipos de cambio de la orden de fabricación en la tabla de rutas genérica.
+
 ## 20261211.1 — 11/12/2026
 
 - Paquete 1.28, M128-03: con `construction_excess_preapproved` en el contexto, confirmar la orden no publica el aviso de exceso por aprobar.

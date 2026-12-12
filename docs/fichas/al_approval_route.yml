@@ -1,0 +1,34 @@
+titulo: Rutas de aprobación
+subtitulo: Los documentos de Odoo se aprueban en la aplicación Aprobaciones, con una sola tabla de
+  tramos por monto o porcentaje.
+categoria: Herramientas
+etiquetas:
+- Aprobaciones
+- Tabla de rutas
+- Tramos en escalera
+destacados:
+- icono: ☰
+  titulo: Una sola tabla
+  texto: Documento, tipo de cambio y desde qué monto o porcentaje aplica, con sus aprobadores por
+    usuario o grupo.
+- icono: ⇧
+  titulo: Tramos en escalera
+  texto: Un monto alto pasa por todos los tramos, o solo por el último si reemplaza a los anteriores.
+- icono: ⇄
+  titulo: Documento enlazado
+  texto: El documento crea su solicitud al enviarse y recibe el resultado, aprobado o rechazado con
+    el motivo.
+- icono: ＋
+  titulo: Ampliable
+  texto: Cada puente agrega su documento; este módulo no depende de ninguna otra aplicación.
+configuracion:
+- "Instale el puente del documento, por ejemplo **Rutas de aprobación: compras** (`al_approval_route_purchase`)."
+- En **Ajustes ▸ Aprobaciones**, elija **Aplicación Aprobaciones** como motor de la compañía.
+- En **Aprobaciones ▸ Configuración ▸ Rutas de aprobación**, agregue los tramos de cada documento.
+requisitos_nota: Requiere Aprobaciones (Enterprise). Licencia LGPL-3 porque su código viene del
+  planificador de obra.
+novedades:
+- version: '20261212.1'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.32, M132-01: tabla de rutas, tramos, documento de origen y motor de la compañía, separados del planificador de obra. Agrega «Reemplaza los tramos anteriores» y valida los tipos de cambio de cada documento."

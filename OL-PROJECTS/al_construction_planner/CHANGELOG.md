@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.10 — 12/12/2026
+
+- Paquete 1.32, M132-02: se retira la marca interna de la autorización de la receta real.
+
 ## 20261212.8 — 12/12/2026
 
 - Paquete 1.30, M130-03: la obra que no exige Costo abre el árbol de recursos sin plan («Sin plan de recursos»), con el veredicto «Opera con autorización» y solo la acción de fabricar.

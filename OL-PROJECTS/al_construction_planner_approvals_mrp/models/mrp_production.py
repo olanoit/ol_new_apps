@@ -20,7 +20,7 @@ from odoo.exceptions import UserError
 from odoo.tools.misc import formatLang
 
 from odoo.addons.al_construction_planner.models.common import (
-    EXCEED_CHECKED, SKIP_RECIPE_AUTHORIZATION,
+    EXCEED_CHECKED,
 )
 
 PRODUCTION_HEAD_GROUP = 'al_construction_planner_approvals_mrp.group_planner_production_head'
@@ -208,11 +208,10 @@ class MrpProduction(models.Model):
         if not approvals:
             return super().action_confirm()
         approvals._construction_set_approval_engine()
-        # El exceso no pasa por el asistente de la política ni por la
-        # autorización de la receta real: lo controla la orden.
+        # El exceso no pasa por el asistente de la política: lo controla la
+        # orden.
         res = super(MrpProduction, self.with_context(
-            construction_exceed_checked=EXCEED_CHECKED,
-            construction_skip_recipe_authorization=SKIP_RECIPE_AUTHORIZATION)).action_confirm()
+            construction_exceed_checked=EXCEED_CHECKED)).action_confirm()
         approvals._construction_refresh_versus()
         if self.env.context.get('construction_excess_preapproved'):
             # Quien confirma anota enseguida la aprobación que ya trae (paquete
@@ -284,8 +283,8 @@ class MrpProduction(models.Model):
             raise UserError(self.env._('%s ya tiene una solicitud abierta.', self.name))
         if not self._construction_submit_approval():
             raise UserError(self.env._(
-                'No hay ruta de aprobación para la orden de fabricación: configure la tabla de '
-                'rutas en Planificación de obra › Configuración.'))
+                'No hay ruta de aprobación para la orden de fabricación: configure la tabla en '
+                'Aprobaciones › Configuración › Rutas de aprobación.'))
         return True
 
     def _construction_approval_info(self):

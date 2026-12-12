@@ -7,7 +7,7 @@ from odoo.exceptions import UserError
 
 class ConstructionApprovalRefuseWizard(models.TransientModel):
     _name = 'construction.approval.refuse.wizard'
-    _description = 'Rechazar solicitudes de obra'
+    _description = 'Rechazar solicitudes'
 
     # Varias solicitudes con un solo motivo (paquete 1.10, M110-07).
     approval_ids = fields.Many2many('approval.request', string='Solicitudes', required=True)

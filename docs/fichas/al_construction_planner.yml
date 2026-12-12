@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261212.10'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.32, M132-02: se retira la marca interna de la autorización de la receta real."
 - version: '20261212.8'
   fecha: 12/12/2026
   cambios:

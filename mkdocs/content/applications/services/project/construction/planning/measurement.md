@@ -19,9 +19,7 @@ recursos](resource_tree.md#avance-por-el-driver-de-la-partida)).
    Ajustes ‣ Funciones** (el perfil **Mobiliario** la deja activa; el de
    **Construcción por partidas**, apagada). Sin ella no aparecen los menús de
    metrado.
-2. En **Ajustes ‣ Planificación de obra**, revise el **Umbral del metrado
-   (%)**: 10 % por defecto.
-3. Los módulos de la tipología tienen su receta planificada en la pestaña
+2. Los módulos de la tipología tienen su receta planificada en la pestaña
    **Materiales** (ver [Mobiliario: módulos, productos y
    envíos](furniture.md#modelo-del-mueble)).
 
@@ -44,19 +42,12 @@ Al confirmar:
 - la receta real pasa a la lista de materiales del [producto del
   módulo](furniture.md#productos-por-módulo): la orden de fabricación sale con
   esos componentes;
-- cada diferencia queda registrada, haya pedido autorización o no;
-- si el costo real supera al planificado en más del umbral, el metrado queda
-  marcado **Espera a la jefatura** y la orden de fabricación del módulo no se
-  confirma hasta que la jefatura de proyectos (o el **Administrador**) hace
-  clic en **Autorizar (jefatura)**. Bajo el umbral, producción sigue sin
-  esperar.
+- cada diferencia queda registrada.
 
-La autorización queda en el historial del metrado con quién y cuándo.
-**Volver a borrador** reabre un metrado confirmado y borra su autorización.
-
-Ejemplo: con el umbral del 10 %, un mueble cuyo costo real supera en 8 % al
-planificado pasa a producción con la diferencia registrada; uno con 12 %
-espera la autorización de la jefatura.
+La diferencia no detiene la orden: la controla la aprobación del requerimiento
+de fabricación o el exceso de la propia orden (ver
+[Aprobaciones](approvals.md#orden-de-fabricación)). **Volver a borrador** reabre
+un metrado confirmado.
 
 ## Presupuestado frente a real
 

@@ -29,6 +29,10 @@ configuracion:
 requisitos_nota: Requiere el puente de producción (`al_construction_planner_mrp`). Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261212.6'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.32, M132-02: se retira «Autorizar (jefatura)» de la receta real, su umbral en Ajustes y la espera de la orden; la diferencia la cubre la aprobación del requerimiento de fabricación."
 - version: '20261212.4'
   fecha: 12/12/2026
   cambios:

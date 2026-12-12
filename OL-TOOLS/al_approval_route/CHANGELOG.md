@@ -1,0 +1,12 @@
+Historial de cambios — Rutas de aprobación (AL)
+===============================================
+
+Una entrada por versión publicada, la más reciente arriba; el número es
+el `version` de `__manifest__.py` (`AAAAMMDD.N`).
+
+Generado desde `docs/fichas/al_approval_route.yml` (sección `novedades`) con
+`python3 scripts/gen_changelog.py`: no editar a mano.
+
+## 20261212.1 — 12/12/2026
+
+- Paquete 1.32, M132-01: tabla de rutas, tramos, documento de origen y motor de la compañía, separados del planificador de obra. Agrega «Reemplaza los tramos anteriores» y valida los tipos de cambio de cada documento.

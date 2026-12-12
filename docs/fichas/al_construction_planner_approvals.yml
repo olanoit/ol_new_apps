@@ -29,6 +29,10 @@ configuracion:
 requisitos_nota: Requiere Aprobaciones (Enterprise) y el puente de compras (`al_construction_planner_purchase`).
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261212.2'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.32, M132-02: la tabla de rutas, los tramos y el documento de origen pasan al módulo Rutas de aprobación, con los mismos registros; este conserva lo de obra."
 - version: '20261212.1'
   fecha: 12/12/2026
   cambios:

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <record id="construction_approval_refuse_wizard_view_form" model="ir.ui.view">
+    <record id="approval_refuse_wizard_view_form" model="ir.ui.view">
         <field name="name">construction.approval.refuse.wizard.form</field>
         <field name="model">construction.approval.refuse.wizard</field>
         <field name="arch" type="xml">
@@ -21,7 +21,7 @@
     </record>
 
     <!-- Rechazar en bloque desde la lista (paquete 1.10, M110-07). -->
-    <record id="action_construction_approval_refuse_wizard" model="ir.actions.act_window">
+    <record id="action_approval_refuse_wizard" model="ir.actions.act_window">
         <field name="name">Rechazar</field>
         <field name="res_model">construction.approval.refuse.wizard</field>
         <field name="view_mode">form</field>

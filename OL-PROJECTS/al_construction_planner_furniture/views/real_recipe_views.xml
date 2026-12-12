@@ -5,7 +5,7 @@
         <field name="name">construction.real.recipe.list</field>
         <field name="model">construction.real.recipe</field>
         <field name="arch" type="xml">
-            <list string="Metrados" decoration-warning="needs_authorization">
+            <list string="Metrados">
                 <field name="name"/>
                 <field name="project_id" optional="show"/>
                 <field name="floor_task_id" optional="hide"/>
@@ -15,7 +15,6 @@
                 <field name="amount_planned"/>
                 <field name="amount_real"/>
                 <field name="difference_pct"/>
-                <field name="needs_authorization"/>
                 <field name="currency_id" column_invisible="1"/>
                 <field name="state" widget="badge"/>
             </list>
@@ -30,18 +29,11 @@
                 <header>
                     <button name="action_confirm" type="object" string="Confirmar" class="btn-primary"
                             invisible="state != 'draft'"/>
-                    <button name="action_authorize" type="object" string="Autorizar (jefatura)"
-                            class="btn-primary" invisible="not needs_authorization"
-                            groups="al_construction_planner.group_planner_exec_approver,al_construction_planner.group_planner_manager"/>
                     <button name="action_draft" type="object" string="Volver a borrador"
                             invisible="state != 'confirmed'"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
-                    <div class="alert alert-warning" role="alert" invisible="not needs_authorization">
-                        El costo real supera al planificado en más del umbral: la orden de
-                        fabricación espera la autorización de la jefatura de proyectos.
-                    </div>
                     <div class="oe_title"><h1><field name="name"/></h1></div>
                     <group>
                         <group>
@@ -55,9 +47,6 @@
                             <field name="amount_planned"/>
                             <field name="amount_real"/>
                             <field name="difference_pct"/>
-                            <field name="needs_authorization" invisible="1"/>
-                            <field name="authorized_by" invisible="not authorized_by"/>
-                            <field name="authorized_on" invisible="not authorized_by"/>
                             <field name="currency_id" invisible="1"/>
                         </group>
                     </group>
@@ -212,19 +201,5 @@
         <field name="view_mode">form</field>
         <field name="target">new</field>
         <field name="group_ids" eval="[Command.link(ref('al_construction_planner.group_planner_user'))]"/>
-    </record>
-
-    <record id="res_config_settings_view_form_real_recipe" model="ir.ui.view">
-        <field name="name">res.config.settings.form.real.recipe</field>
-        <field name="model">res.config.settings</field>
-        <field name="inherit_id" ref="al_construction_planner.res_config_settings_view_form_construction_planner"/>
-        <field name="arch" type="xml">
-            <block name="construction_planner_contracts" position="inside">
-                <setting company_dependent="1" id="construction_real_recipe_threshold"
-                         help="Si el costo real del mueble supera al planificado en más de este porcentaje, la orden de fabricación espera a la jefatura.">
-                    <field name="construction_real_recipe_threshold"/>
-                </setting>
-            </block>
-        </field>
     </record>
 </odoo>

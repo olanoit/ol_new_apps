@@ -1,0 +1,323 @@
+# -*- coding: utf-8 -*-
+"""Documento que se aprueba en la aplicación Aprobaciones con la tabla de rutas
+(M132-01; viene del planificador de obra, M19-07).
+
+El documento sigue con su flujo (borrador, en aprobación, aprobado): en lugar
+de pedir las revisiones por niveles, al enviarlo se busca su escalera en la
+tabla de rutas y se crea la solicitud con sus líneas. Sin tramos que
+apliquen, se aprueba como antes. El resultado de la solicitud vuelve al
+documento: aprobada lo libera y rechazada lo devuelve a borrador con el
+motivo."""
+from markupsafe import Markup
+
+from odoo import api, fields, models
+from odoo.exceptions import UserError
+
+from .res_company import APPROVAL_ENGINES
+
+#: Marca con que la solicitud ya aprobada libera su documento. Es un objeto
+#: del servidor y se compara por identidad: un contexto enviado por el cliente
+#: (JSON) no puede reproducirlo, así que pedir la aprobación con
+#: ``construction_approval_granted`` en el contexto no se salta la ruta.
+APPROVAL_GRANTED = object()
+
+
+class ApprovalRouteMixin(models.AbstractModel):
+    """Lo que implementa cada documento:
+
+    * ``_construction_approval_document_type``: su valor en la tabla;
+    * ``_construction_approval_info``: los valores, las líneas y el monto;
+    * ``_construction_approval_pending_state``: su estado «en aprobación»;
+    * ``_construction_approval_release``: qué hace al aprobarse;
+    * ``_construction_approval_back``: qué hace al rechazarse o cancelarse."""
+    _name = 'approval.route.mixin'
+    _description = 'Documento aprobado con rutas de aprobación'
+
+    # Tipo de documento en la tabla de rutas.
+    _construction_approval_document_type = None
+    # Estado del documento mientras espera su solicitud.
+    _construction_approval_pending_state = 'to_approve'
+
+    construction_approval_engine = fields.Selection(
+        APPROVAL_ENGINES, string='Motor de aprobación', copy=False, readonly=True,
+        help='Con qué se envió a aprobación: lo enviado con la validación por niveles termina '
+             'con ese flujo.')
+    construction_approval_ids = fields.Many2many(
+        'approval.request', string='Solicitudes de aprobación',
+        compute='_compute_construction_approval', compute_sudo=True)
+    construction_approval_count = fields.Integer(
+        string='Aprobaciones', compute='_compute_construction_approval', compute_sudo=True)
+    construction_approval_id = fields.Many2one(
+        'approval.request', string='Solicitud de aprobación',
+        compute='_compute_construction_approval', compute_sudo=True)
+    construction_approval_todo = fields.Char(
+        string='Pendiente de aprobación', compute='_compute_construction_approval',
+        compute_sudo=True)
+    construction_approval_can_review = fields.Boolean(
+        string='Puede aprobar', compute='_compute_construction_approval', compute_sudo=True)
+
+    construction_approval_step_label = fields.Char(
+        string='Aprobación', compute='_compute_construction_approval', compute_sudo=True,
+        help='El tramo vigente de su solicitud o cómo terminó la última.')
+
+    construction_approval_user_ids = fields.Many2many(
+        'res.users', string='Aprobadores', compute='_compute_construction_approval',
+        search='_search_construction_approval_user_ids', compute_sudo=True)
+
+    def _search_construction_approval_user_ids(self, operator, value):
+        if operator != 'in':
+            return NotImplemented
+        # Las reglas de acceso del documento preguntan si el usuario es
+        # aprobador de una de sus solicitudes, que quizá no puede leer.
+        approvers_sudo = self.env['approval.approver'].sudo().search([
+            ('user_id', 'in', list(value)),
+            ('request_id.construction_res_model', '=', self._name)])
+        return [('id', 'in', approvers_sudo.request_id.mapped('construction_res_id'))]
+
+    @api.depends_context('uid')
+    def _compute_construction_approval(self):
+        Request = self.env['approval.request']
+        requests = Request.search([
+            ('construction_res_model', '=', self._name),
+            ('construction_res_id', 'in', self.ids)], order='id desc') if self.ids else Request
+        by_record = {}
+        for request in requests:
+            by_record.setdefault(request.construction_res_id, Request)
+            by_record[request.construction_res_id] |= request
+        for record in self:
+            own = by_record.get(record.id, Request)
+            current = own.filtered(lambda r: r.request_status in ('new', 'pending'))[:1]
+            record.construction_approval_ids = own
+            record.construction_approval_user_ids = own.approver_ids.user_id
+            record.construction_approval_count = len(own)
+            record.construction_approval_id = current
+            record.construction_approval_todo = current.construction_todo
+            last = current or own[:1]
+            if current and current.construction_step_count:
+                record.construction_approval_step_label = self.env._(
+                    'Tramo %(step)s de %(count)s', step=current.construction_current_step,
+                    count=current.construction_step_count)
+            else:
+                record.construction_approval_step_label = dict(
+                    last._fields['request_status']._description_selection(self.env)
+                ).get(last.request_status, False)
+            record.construction_approval_can_review = bool(
+                current and current._construction_active_approvers(self.env.user))
+
+    # ------------------------------------------------------------------
+    # Envío
+    # ------------------------------------------------------------------
+    def _construction_set_approval_engine(self):
+        """Al enviar: el motor de la compañía queda fijo en el documento."""
+        for record in self:
+            record.construction_approval_engine = record.company_id.construction_approval_engine
+        if 'need_validation' in self._fields:
+            self.invalidate_recordset(['need_validation'])
+
+    def _construction_is_approval_granted(self):
+        """La llamada viene de la solicitud ya aprobada (no del cliente)."""
+        return self.env.context.get('construction_approval_granted') is APPROVAL_GRANTED
+
+    def _construction_uses_approvals(self):
+        return self.filtered(lambda r: r.construction_approval_engine == 'approvals')
+
+    def _construction_approval_info(self):
+        """Hook del documento: {'values': {tipo de cambio: {'percent': %,
+        'amount': monto}}, 'lines': [valores de approval.product.line],
+        'amount': exceso total, 'reason': texto}. Sin ``values``, no hay nada
+        que aprobar. Opcional ``percent``: el «Exceso %» del documento con su
+        regla (M111-05); si falta, el de ``values['all']``."""
+        self.ensure_one()
+        return {'values': {}, 'lines': [], 'amount': 0.0, 'reason': ''}
+
+    def _construction_submit_approval(self):
+        """Crea la solicitud de los documentos con tramos que aplican y
+        devuelve esos documentos (los demás se aprueban directamente)."""
+        submitted = self.browse()
+        Route = self.env['construction.approval.route']
+        for record in self:
+            info = record._construction_approval_info()
+            if not info['values']:
+                continue
+            # La tabla de rutas la administra la jefatura: quien envía solo
+            # la consulta para armar su solicitud.
+            ladder = Route.sudo()._construction_ladder(
+                record.company_id, self._construction_approval_document_type, info['values'])
+            missing = set(info['values']) - set(ladder.mapped('change_type')) - {'all'}
+            if not ladder.filtered(lambda r: r.change_type == 'all') and missing:
+                labels = dict(Route._fields['change_type']._description_selection(self.env))
+                raise UserError(self.env._(
+                    '%(doc)s tiene cambios sin ruta de aprobación (%(types)s). Configure la '
+                    'tabla en Aprobaciones › Configuración › Rutas de aprobación.',
+                    doc=record.display_name,
+                    types=', '.join(labels[t] for t in sorted(missing))))
+            if not ladder:
+                continue
+            record._construction_create_approval(ladder, info)
+            submitted |= record
+        return submitted
+
+    def _construction_awaiting_approval(self):
+        """El documento sigue esperando lo que diga su solicitud (paquete
+        1.10, M110-08): si ya siguió con la aprobación, la solicitud aprobada
+        no se rechaza desde Aprobaciones."""
+        self.ensure_one()
+        return self.state == self._construction_approval_pending_state
+
+    def _construction_create_approval(self, ladder, info):
+        self.ensure_one()
+        owner = self.env.user
+        tokens_by_user = {}
+        for step, route in enumerate(ladder, start=1):
+            users_by_slot = route._construction_users(exclude=owner)
+            if not users_by_slot:
+                raise UserError(self.env._(
+                    'El tramo «%s» no tiene aprobadores (aparte de quien envía).', route.name))
+            for slot, users in users_by_slot.items():
+                for user in users:
+                    tokens_by_user.setdefault(user, []).append(
+                        (step, route, '%s:%s:%s' % (step, route.approval_rule, slot)))
+        approver_values = [{
+            'user_id': user.id,
+            'sequence': tokens[0][0] * 1000 + index,
+            'construction_step': tokens[0][0],
+            'construction_route_id': tokens[0][1].id,
+            'construction_slots': ','.join(token for _step, _route, token in tokens),
+            'status': 'new',
+        } for index, (user, tokens) in enumerate(tokens_by_user.items())]
+        return self._construction_open_approval(
+            ladder[0].category_id, approver_values, info,
+            self._construction_approval_summary(ladder),
+            ladder._construction_follower_partners(self))
+
+    def _construction_approval_summary(self, ladder):
+        self.ensure_one()
+        return self.env._(
+            '%(doc)s · %(steps)s tramo(s): %(names)s.', doc=self.display_name,
+            steps=len(ladder), names=', '.join(ladder.mapped('name')))
+
+    def _construction_request_vals(self, info):
+        """Valores propios del documento en la solicitud."""
+        self.ensure_one()
+        return {'construction_amount': info.get('amount', 0.0), **info.get('extra_vals', {})}
+
+    def _construction_approval_name(self, category):
+        self.ensure_one()
+        # sudo: quien envía puede ser un usuario del portal de obra, que no
+        # lee los tipos de aprobación; el nombre lo arma el sistema.
+        category_sudo = category.sudo()
+        return '%s · %s' % (category_sudo.name, self.display_name)
+
+    def _construction_open_approval(self, category, approver_values, info, summary,
+                                    followers=None):
+        """Crea y confirma la solicitud con sus aprobadores ya armados."""
+        self.ensure_one()
+        reason = Markup('<p>%s</p>') % summary
+        if info.get('reason'):
+            reason += Markup('<p>%s</p>') % info['reason']
+        # Quien envía no administra Aprobaciones (no crea aprobadores): la
+        # solicitud y sus aprobadores salen de la ruta, no de su elección.
+        request_sudo = self.env['approval.request'].sudo().create({
+            'name': self._construction_approval_name(category),
+            'category_id': category.id,
+            'request_owner_id': self.env.user.id,
+            'company_id': self.company_id.id,
+            'reference': self.display_name,
+            'reason': reason,
+            'construction_res_model': self._name,
+            'construction_res_id': self.id,
+            'construction_origin_name': self.display_name,
+            'product_line_ids': [fields.Command.create(vals) for vals in info['lines']],
+            **self._construction_request_vals(info),
+        })
+        request_sudo.write({'approver_ids': [fields.Command.clear()] + [
+            fields.Command.create(vals) for vals in approver_values]})
+        request_sudo.action_confirm()
+        request_sudo.construction_notified_status = request_sudo.request_status
+        # Los campos de la solicitud no tienen dependencias: se recalculan.
+        self.invalidate_recordset()
+        if followers:
+            request_sudo.message_subscribe(partner_ids=followers.ids)
+            self.message_subscribe(partner_ids=followers.ids)
+        self.message_post(body=Markup('%s <a href="#" data-oe-model="approval.request" '
+                                      'data-oe-id="%s">%s</a> · %s') % (
+            self.env._('Enviado a Aprobaciones:'), request_sudo.id, request_sudo.name,
+            request_sudo.construction_todo or ''))
+        return request_sudo
+
+    # ------------------------------------------------------------------
+    # Resultado
+    # ------------------------------------------------------------------
+    def _construction_approval_granted(self, request):
+        """La solicitud vigente quedó aprobada: se libera el documento."""
+        self.ensure_one()
+        if not self._construction_awaiting_approval():
+            return
+        self.message_post(body=self.env._('Aprobado en %s.', request.name))
+        self.with_context(
+            construction_approval_granted=APPROVAL_GRANTED)._construction_approval_release()
+
+    def _construction_approval_release(self):
+        """Hook del documento: sigue su curso ya aprobado (con la marca de
+        servidor en el contexto)."""
+        raise NotImplementedError()
+
+    def _construction_approval_back(self):
+        """Hook del documento: rechazado o cancelado, vuelve a borrador."""
+        self.write({'state': 'draft'})
+
+    def _construction_approval_refused(self, request):
+        """Rechazada o cancelada: el documento vuelve a borrador con el motivo."""
+        self.ensure_one()
+        if not self._construction_awaiting_approval():
+            return
+        if request.request_status == 'refused':
+            body = self.env._('Rechazado en %(request)s: %(reason)s', request=request.name,
+                              reason=request.construction_refuse_reason or self.env._('sin motivo'))
+        else:
+            body = self.env._('La solicitud %s se canceló.', request.name)
+        self._construction_approval_back()
+        self.message_post(body=body)
+
+    def _construction_cancel_open_approvals(self):
+        """Volver a borrador o cancelar el documento cancela su solicitud abierta."""
+        # Quien devuelve el documento a borrador no administra Aprobaciones.
+        requests_sudo = self.sudo().construction_approval_ids.filtered(
+            lambda r: r.request_status in ('new', 'pending'))
+        if requests_sudo:
+            # La solicitud cancelada no debe devolver el documento otra vez.
+            requests_sudo.construction_notified_status = 'cancel'
+            requests_sudo.action_cancel()
+
+    # ------------------------------------------------------------------
+    # Botones
+    # ------------------------------------------------------------------
+    def action_construction_approve(self):
+        self.ensure_one()
+        request = self.construction_approval_id
+        if not request:
+            raise UserError(self.env._('%s no tiene una solicitud de aprobación abierta.',
+                                       self.display_name))
+        request.action_approve()
+        return True
+
+    def action_construction_refuse(self):
+        self.ensure_one()
+        if not self.construction_approval_id:
+            raise UserError(self.env._('%s no tiene una solicitud de aprobación abierta.',
+                                       self.display_name))
+        return self.construction_approval_id.action_construction_refuse()
+
+    def action_view_construction_approvals(self):
+        self.ensure_one()
+        requests = self.construction_approval_ids
+        action = {
+            'type': 'ir.actions.act_window',
+            'name': self.env._('Aprobaciones'),
+            'res_model': 'approval.request',
+            'domain': [('id', 'in', requests.ids)],
+            'view_mode': 'list,form',
+        }
+        if len(requests) == 1:
+            action.update(view_mode='form', res_id=requests.id)
+        return action

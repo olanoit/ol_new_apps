@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.6 — 12/12/2026
+
+- Paquete 1.32, M132-02: se retira «Autorizar (jefatura)» de la receta real, su umbral en Ajustes y la espera de la orden; la diferencia la cubre la aprobación del requerimiento de fabricación.
+
 ## 20261212.4 — 12/12/2026
 
 - Paquete 1.30, M130-03: el asistente del requerimiento muestra «Se crea al emitir», la columna «Fabricación» y el resumen de muebles de corte y armado y de solo corte.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_approval_routes" name="Rutas de aprobación"
+              parent="approvals.approvals_menu_config" action="action_approval_route" sequence="20"
+              groups="approvals.group_approval_manager"/>
+</odoo>

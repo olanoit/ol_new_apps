@@ -1,5 +1,5 @@
 ---
-modulos: [al_construction_planner_approvals, al_construction_planner_approvals_mrp, al_construction_planner, al_construction_material_request, al_construction_planner_purchase]
+modulos: [al_approval_route, al_construction_planner_approvals, al_construction_planner_approvals_mrp, al_construction_planner, al_construction_material_request, al_construction_planner_purchase]
 ---
 
 # Aprobaciones del plan y del requerimiento
@@ -21,7 +21,9 @@ aprobada lo libera y rechazada lo devuelve a borrador con el motivo.
 3. Asigne el grupo **Planificación de obra: oficina técnica** a quienes aprueban
    cambios de material y de cantidad.
 4. Revise la tabla en **Planificación de obra ‣ Configuración ‣ Aprobaciones y
-   Gantt ‣ Rutas de aprobación**. Al instalar se crean tres filas de partida:
+   Gantt ‣ Rutas de aprobación**. Es la misma tabla de **Aprobaciones ‣
+   Configuración ‣ Rutas de aprobación**, filtrada por los documentos de obra.
+   Al instalar se crean tres filas de partida:
 
 | Documento | Tipo de cambio | Desde | Aprobadores | Regla |
 |---|---|---:|---|---|
@@ -37,6 +39,7 @@ aprobada lo libera y rechazada lo devuelve a borrador con el motivo.
 | Base | **Porcentaje**: el exceso sobre lo presupuestado (la línea con más exceso; en el plan, lo que sube frente a la versión que reemplaza). **Monto**: el exceso en soles (en el plan, su total) |
 | Desde | El tramo aplica cuando el exceso supera este valor; con 0 aplica siempre |
 | Escalera | Un exceso que supera varios tramos pasa por todos, del menor al mayor: el siguiente tramo recibe la solicitud cuando el anterior aprobó |
+| Reemplaza los tramos anteriores | Si el tramo más alto que aplica tiene la casilla, la solicitud pide solo ese tramo |
 | Cambio de material | Un material que no está en el plan para ese nivel y etapa |
 | Cambio de cantidad | Más de lo que queda en el plan, o repetir lo ya pedido de un nivel y sub etapa |
 | Aprobadores | Usuarios o grupos. Un grupo vale por sus usuarios internos activos de la compañía, sin quien envía |
@@ -120,9 +123,6 @@ jefatura de proyectos desde 0 y Gerencia desde 15 %).
    Al aprobarse, la orden puede empezar; si se rechaza, sigue pendiente con el
    motivo en su historial: corrija los componentes y actualice la comparación o
    vuelva a solicitar.
-
-Con este puente, la autorización de la receta real (umbral del metrado) ya no
-detiene la confirmación de la orden.
 
 ## Aprobar o rechazar
 
