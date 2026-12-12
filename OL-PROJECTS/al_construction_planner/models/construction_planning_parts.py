@@ -247,8 +247,20 @@ class ProjectProject(models.Model):
         return self.env._('%(first)s y %(last)s', first=', '.join(names[:-1]), last=names[-1])
 
     def _construction_level_plural(self, tasks, fallback):
-        name = (tasks[:1].construction_level_label or fallback or '').strip()
-        return self.env['construction.resource.plan']._plural(name).lower()
+        """Plural del nombre de nivel de la plantilla («Mueble instalado» →
+        «muebles instalados»). Si la tarea no tiene su línea de plantilla, la
+        de la obra con la misma función."""
+        task = tasks[:1]
+        name = task.construction_level_line_id.name and task.construction_level_label
+        if not name and task and len(self) == 1:
+            line = self.construction_level_template_id.line_ids.filtered(
+                lambda l: l.role == ('space' if task.construction_level == 'space' else
+                                     task.construction_level_line_id.role or 'group'))[:1]
+            name = line.name
+        name = (name or task.construction_level_label or fallback or '').strip()
+        plural = self.env['construction.resource.plan']._plural
+        return ' '.join(plural(word) if word.isalpha() else word
+                        for word in name.split(' ')).lower()
 
     def _construction_planning_summary(self, data=None):
         """Partes de toda la obra, veredicto y causa. ``data``: el cálculo ya
