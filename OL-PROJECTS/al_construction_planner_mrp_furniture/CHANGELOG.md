@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.10 — 12/12/2026
+
+- Paquete 1.29, M129-07: «Operaciones» de la transferencia vuelve a ser la estándar (sin columnas por mueble ni filas de grupo) y la pestaña «Detalle RQF» lista piso, departamento, ambiente y mueble de cada mueble que atiende.
+- Paquete 1.30, M130-03: sin plan de recursos, «Pedir material para corte» ya no muestra «Desvío aprobado».
+
 ## 20261212.8 — 12/12/2026
 
 - Paquete 1.30, M130-03: el requerimiento sin plan analiza con «Sin presupuesto: solo alerta», muestra el plan en «—» y avisa que las cantidades son las registradas a mano.

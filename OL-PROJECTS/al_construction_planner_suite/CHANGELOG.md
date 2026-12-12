@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.8 — 12/12/2026
+
+- Paquete 1.29, M129-07: pruebas de «Detalle RQF» con los almaceneros de corte y de armado, y recorrido de pantalla entre «Operaciones» y la pestaña.
+
 ## 20261212.7 — 12/12/2026
 
 - Paquete 1.30, entrega 3: pruebas del requerimiento sin plan con cada motor, sin excepción, selección mezclada y recorrido de pantallas.

@@ -30,6 +30,11 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261212.10'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.29, M129-07: «Operaciones» de la transferencia vuelve a ser la estándar (sin columnas por mueble ni filas de grupo) y la pestaña «Detalle RQF» lista piso, departamento, ambiente y mueble de cada mueble que atiende."
+    - "Paquete 1.30, M130-03: sin plan de recursos, «Pedir material para corte» ya no muestra «Desvío aprobado»."
 - version: '20261212.8'
   fecha: 12/12/2026
   cambios:

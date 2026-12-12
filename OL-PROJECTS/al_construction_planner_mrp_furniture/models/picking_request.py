@@ -17,26 +17,6 @@ SERVE_DEPTH = 4
 class StockMove(models.Model):
     _inherit = 'stock.move'
 
-    # M129-02: a qué mueble va cada línea. Solo para mostrar; vacíos fuera de
-    # un requerimiento de fabricación.
-    construction_serve_apartment = fields.Char(
-        string='Departamento', compute='_compute_construction_serve',
-        groups='stock.group_stock_user')
-    construction_serve_space = fields.Char(
-        string='Ambiente', compute='_compute_construction_serve',
-        groups='stock.group_stock_user')
-    construction_serve_furniture = fields.Char(
-        string='Mueble', compute='_compute_construction_serve',
-        groups='stock.group_stock_user')
-    construction_serve_tooltip = fields.Char(
-        compute='_compute_construction_serve', groups='stock.group_stock_user')
-    construction_serve_group = fields.Char(
-        string='Grupo', compute='_compute_construction_serve',
-        groups='stock.group_stock_user',
-        help='Piso y departamento de la línea, para agruparlas en «Operaciones».')
-    construction_serve_sequence = fields.Integer(
-        compute='_compute_construction_serve', groups='stock.group_stock_user')
-
     def _construction_serve_data(self):
         """{movimiento: (ambientes, órdenes)} de los movimientos de un
         requerimiento: el mueble del movimiento, o los ambientes de la orden
@@ -65,56 +45,6 @@ class StockMove(models.Model):
             result[move_sudo.id] = (spaces, orders)
         return result
 
-    def _compute_construction_serve(self):
-        data = self._construction_serve_data()
-        empty = dict.fromkeys(('construction_serve_apartment', 'construction_serve_space',
-                               'construction_serve_furniture', 'construction_serve_tooltip',
-                               'construction_serve_group'), False)
-        groups = {}
-        for move in self:
-            spaces = data.get(move.id, (None, None))[0]
-            if not spaces:
-                move.update(dict(empty, construction_serve_sequence=0))
-                continue
-            apartments = spaces.construction_apartment_task_id
-            floors = spaces.construction_floor_task_id
-            if len(spaces) == 1:
-                typology = spaces.construction_typology_id
-                move.update({
-                    'construction_serve_apartment': apartments.name or '',
-                    'construction_serve_space': StockPicking._construction_space_name(spaces),
-                    'construction_serve_furniture': typology.name or '',
-                    'construction_serve_tooltip': False,
-                })
-            else:
-                label = self.env._('Varios (%s)', len(spaces))
-                move.update({
-                    'construction_serve_apartment': apartments.name if len(apartments) == 1
-                    else label,
-                    'construction_serve_space': label,
-                    'construction_serve_furniture': label,
-                    'construction_serve_tooltip': '\n'.join(
-                        StockPicking._construction_space_line(space) for space in spaces),
-                })
-            key = (floors[:1].id if len(floors) == 1 else 0,
-                   apartments.id if len(apartments) == 1 else 0)
-            groups.setdefault(key, [floors, apartments, self.env['project.task'], []])
-            groups[key][2] |= spaces
-            groups[key][3].append(move)
-        ordered = sorted(groups.items(), key=lambda item: (
-            item[1][0][:1].sequence if len(item[1][0]) == 1 else 0,
-            item[1][0][:1].name or '' if len(item[1][0]) == 1 else '~',
-            item[1][1][:1].name or '' if len(item[1][1]) == 1 else '~'))
-        for sequence, (_key, (floors, apartments, spaces, moves)) in enumerate(ordered, 1):
-            noun = self.env._('mueble') if len(spaces) == 1 else self.env._('muebles')
-            parts = [floors.name if len(floors) == 1 else '',
-                     apartments.name if len(apartments) == 1
-                     else self.env._('Varios departamentos') if apartments else '',
-                     '%s %s' % (len(spaces), noun)]
-            for move in moves:
-                move.construction_serve_group = ' · '.join(filter(None, parts))
-                move.construction_serve_sequence = sequence
-
     def _assign_picking_post_process(self, new=False):
         res = super()._assign_picking_post_process(new=new)
         moves = self.filtered('reference_ids')
@@ -134,6 +64,69 @@ class StockPicking(models.Model):
         string='Atiende', compute='_compute_construction_serves',
         groups='stock.group_stock_user')
 
+    # Paquete 1.29, M129-07: pestaña «Detalle RQF», de solo lectura.
+    construction_detail_html = fields.Html(
+        string='Detalle RQF', compute='_compute_construction_detail', sanitize=False,
+        groups='stock.group_stock_user',
+        help='Piso, departamento, ambiente y mueble a los que va el material.')
+
+    def _construction_detail_rows(self):
+        """[(requerimiento, piso, departamento, ambiente, mueble)] de los
+        muebles que cuenta la franja «Atiende», en el orden de «Ver muebles»
+        (``_construction_furniture_by_apartment``): piso, departamento y orden
+        del árbol; el grupo de ductos («PISO 4 · DUCTOS») queda al final de su
+        piso porque se ordena después de los departamentos."""
+        self.ensure_one()
+        requests = self._construction_requests_by_picking(purchases=True).get(self)
+        if not requests:
+            return []
+        moves = self.move_ids.filtered(lambda m: m.state != 'cancel')
+        spaces = self.env['project.task'].sudo()
+        for found in moves._construction_serve_data().values():
+            spaces |= found[0]
+        # sudo: solo los nombres; el almacenero no lee el requerimiento ni
+        # las tareas de la obra (como la franja).
+        requests_sudo = requests.sudo()
+
+        def request_name(space):
+            return (requests_sudo.filtered(lambda r: space in r.space_task_ids)[:1]
+                    or requests_sudo[:1]).name or ''
+
+        ordered = spaces.sorted(lambda s: (
+            request_name(s), s.construction_floor_task_id.sequence,
+            s.construction_floor_task_id.name or '',
+            s.construction_apartment_task_id.name or '~', s.sequence, s.name or ''))
+        return [(request_name(space), space.construction_floor_task_id.name or '',
+                 space.construction_apartment_task_id.name or '',
+                 self._construction_space_name(space), space.construction_typology_id.name or '')
+                for space in ordered]
+
+    def _compute_construction_detail(self):
+        for picking in self:
+            rows = picking._construction_detail_rows() if picking.id else []
+            if not rows:
+                picking.construction_detail_html = False
+                continue
+            several = len({row[0] for row in rows}) > 1
+            heads = ([self.env._('Requerimiento')] if several else []) + [
+                self.env._('Piso'), self.env._('Departamento'), self.env._('Ambiente'),
+                self.env._('Mueble')]
+            widths = (['12%', '12%', '19%', '28%', ''] if several else ['14%', '22%', '32%', ''])
+            cols = Markup('').join(Markup('<col style="width:%s"/>') % w if w else Markup('<col/>')
+                                   for w in widths)
+            head = Markup('').join(Markup('<th>%s</th>') % h for h in heads)
+            body = Markup('').join(
+                Markup('<tr>%s</tr>') % Markup('').join(
+                    Markup('<td>%s</td>') % value for value in (row if several else row[1:]))
+                for row in rows)
+            count = self.env._('1 mueble') if len(rows) == 1 else self.env._(
+                '%s muebles', len(rows))
+            picking.construction_detail_html = Markup(
+                '<table class="table table-sm o_cp_detail_rqf mb-1"><colgroup>%s</colgroup>'
+                '<thead><tr>%s</tr></thead><tbody>%s</tbody></table>'
+                '<div class="text-muted small o_cp_detail_rqf_count">%s</div>') % (
+                cols, head, body, count)
+
     @staticmethod
     def _construction_space_name(space):
         """El ambiente sin el mueble, si su nombre lo trae al final
@@ -144,12 +137,6 @@ class StockPicking(models.Model):
         if suffix and name.endswith(suffix) and len(name) > len(suffix):
             return name[:-len(suffix)]
         return name
-
-    @staticmethod
-    def _construction_space_line(space):
-        return ' · '.join(filter(None, [space.construction_apartment_task_id.name,
-                                        StockPicking._construction_space_name(space),
-                                        space.construction_typology_id.name]))
 
     def _construction_and_join(self, items):
         items = [item for item in items if item]

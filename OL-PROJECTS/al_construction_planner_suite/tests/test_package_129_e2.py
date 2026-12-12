@@ -77,34 +77,19 @@ class TestPackage129Delivery2(Package126Flow):
         self.assertNotIn('muebles (', short)
         self.assertEqual(picking._construction_serves_report_text(), text)
 
-    def test_operation_lines_say_which_furniture(self):
-        self._request_assembly()
-        picking = self.request._stage_pickings('assembly').with_user(self.keeper_asm)
-        moves = picking.move_ids
-        self.assertTrue(all(moves.mapped('construction_serve_group')))
-        # Cada accesorio va a las dos cocinas: «Varios (2)» con la lista.
-        line = moves[:1]
-        self.assertEqual(line.construction_serve_furniture, 'Varios (2)')
-        self.assertIn('Dpto 301 · Cocina', line.construction_serve_tooltip)
-        self.assertIn('Dpto 302 · Cocina', line.construction_serve_tooltip)
-        self.assertEqual(line.construction_serve_group, 'Piso 3 · Varios departamentos · 2 muebles')
-        # Un mueble solo: su departamento, ambiente y mueble.
-        unit_space = self._space('Dpto 302')
-        data = {line.id: (unit_space, self.env['mrp.production'])}
-        with patch.object(type(self.env['stock.move']), '_construction_serve_data',
-                          lambda recs: data):
-            line.invalidate_recordset()
-            self.assertEqual(line.construction_serve_apartment, 'Dpto 302')
-            self.assertEqual(line.construction_serve_space, 'Cocina')
-            self.assertEqual(line.construction_serve_group, 'Piso 3 · Dpto 302 · 1 mueble')
+    def test_operation_lines_are_the_standard_ones(self):
+        """M129-07: las columnas por mueble y las filas de grupo se retiran."""
+        for name in ('construction_serve_group', 'construction_serve_furniture',
+                     'construction_serve_apartment', 'construction_serve_space',
+                     'construction_serve_tooltip', 'construction_serve_sequence'):
+            self.assertNotIn(name, self.env['stock.move']._fields)
 
     def test_cut_delivery_serves_the_whole_floor(self):
         self.as_manager.action_request_cut()
         delivery = self._delivery().with_user(self.keeper)
         self.assertIn('3 muebles', delivery.construction_serves_text)
-        line = delivery.move_ids[:1]
-        self.assertEqual(line.construction_serve_furniture, 'Varios (3)')
-        self.assertEqual(len(line.construction_serve_tooltip.splitlines()), 3)
+        rows = delivery._construction_detail_rows()
+        self.assertEqual(len(rows), 3)
         data = delivery.get_prepare_data()
         self.assertIn(self.request.name, data['context'])
         self.assertIn('3 muebles', data['serves'])
