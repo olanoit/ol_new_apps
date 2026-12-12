@@ -783,8 +783,12 @@ class ConstructionResourcePlan(models.Model):
                     'project_id': [project.id, project.display_name],
                     'state': plan.state,
                     'label': '%s · v%s · %s' % (plan.name, plan.version, states[plan.state]),
+                    # Paquete 1.29, M129-06: el selector cerrado dice la obra.
+                    'title': '%s · %s · v%s · %s' % (
+                        project.display_name, plan.name, plan.version, states[plan.state]),
                 } for plan in by_project[project]],
             } for project in projects],
+            'project_label': self._fields['project_id'].get_description(self.env)['string'],
         }
 
     @api.model

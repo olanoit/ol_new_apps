@@ -8,18 +8,35 @@
     <t t-name="al_construction_planner.ScheduleToolbar">
         <div class="o_cp_schedule_toolbar d-flex flex-wrap align-items-center gap-2">
             <label class="fw-bold mb-0" for="o_cp_schedule_plan">Plan:</label>
-            <select id="o_cp_schedule_plan" class="form-select form-select-sm w-auto o_cp_schedule_plan"
-                    t-on-change="onPlanChange">
-                <option t-if="!schedule.plans.length" value="">Sin planes</option>
-                <t t-foreach="schedule.planGroups" t-as="group" t-key="group_index">
-                    <optgroup t-att-label="group.project">
-                        <t t-foreach="group.plans" t-as="plan" t-key="plan.id">
-                            <option t-att-value="plan.id" t-att-selected="plan.id === schedule.planId"
-                                    t-esc="plan.label"/>
+            <!-- Paquete 1.29, M129-06: la obra en el selector cerrado y una
+                 búsqueda por obra o número de plan. -->
+            <div class="o_cp_plan_picker position-relative" t-ref="planPicker">
+                <button id="o_cp_schedule_plan" type="button"
+                        class="btn btn-sm btn-outline-secondary o_cp_schedule_plan d-flex align-items-center gap-1"
+                        t-att-title="currentPlanTitle" aria-haspopup="listbox"
+                        t-att-aria-expanded="schedule.pickerOpen ? 'true' : 'false'"
+                        t-on-click="togglePlanPicker">
+                    <span class="text-truncate" t-esc="currentPlanTitle or 'Sin planes'"/>
+                    <i class="fa fa-caret-down"/>
+                </button>
+                <div t-if="schedule.pickerOpen" class="dropdown-menu show o_cp_plan_menu p-2" role="listbox">
+                    <input type="search" class="form-control form-control-sm mb-2 o_cp_plan_search"
+                           t-att-placeholder="planSearchPlaceholder" t-ref="planSearch"
+                           t-att-value="schedule.planSearch"
+                           t-on-input="(ev) => this.schedule.planSearch = ev.target.value"
+                           t-on-keydown="onPlanSearchKeydown"/>
+                    <div class="o_cp_plan_list">
+                        <t t-foreach="filteredPlanGroups" t-as="group" t-key="group_index">
+                            <div class="dropdown-header px-2 o_cp_plan_project" t-esc="group.project"/>
+                            <button t-foreach="group.plans" t-as="plan" t-key="plan.id" type="button"
+                                    role="option" t-att-aria-selected="plan.id === schedule.planId ? 'true' : 'false'"
+                                    t-att-class="{'dropdown-item o_cp_plan_option': true, 'active': plan.id === schedule.planId}"
+                                    t-att-title="plan.title" t-on-click="() => this.pickPlan(plan)" t-esc="plan.label"/>
                         </t>
-                    </optgroup>
-                </t>
-            </select>
+                        <div t-if="!filteredPlanGroups.length" class="text-muted small px-2 py-1">Sin resultados</div>
+                    </div>
+                </div>
+            </div>
             <div class="btn-group btn-group-sm" role="group">
                 <button type="button" class="btn btn-outline-secondary o_cp_rows_stages"
                         t-att-class="schedule.rows === 'stages' ? 'active' : ''"

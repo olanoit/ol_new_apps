@@ -144,3 +144,12 @@
         vertical-align: middle;
     }
 }
+
+// Paquete 1.29, M129-06: selector de plan con la obra y búsqueda.
+.o_cp_plan_picker {
+    .o_cp_schedule_plan { max-width: 600px; }
+    .o_cp_plan_menu { min-width: 420px; max-width: 640px; z-index: 1060; }
+    .o_cp_plan_list { max-height: 400px; overflow-y: auto; }
+    .o_cp_plan_project { font-weight: 600; white-space: normal; }
+    .o_cp_plan_option { white-space: normal; }
+}

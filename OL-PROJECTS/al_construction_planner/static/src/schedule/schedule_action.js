@@ -24,7 +24,7 @@
  * `g<ambiente>_<etapa>` para las etapas padre (v1.8, M18-02): barras resumen
  * de sus sub etapas en el ambiente.
  */
-import { status, useState } from "@odoo/owl";
+import { status, useExternalListener, useRef, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { _t } from "@web/core/l10n/translation";
 import { formatFloat } from "@web/core/utils/numbers";
@@ -328,7 +328,18 @@ export class ConstructionScheduleAction extends GanttAction {
             loadMode: "compare",
             panelFull: false,
             terms: { details: _t("Módulos"), show_ml: true },
+            // Paquete 1.29, M129-06: el selector de plan con búsqueda.
+            pickerOpen: false,
+            planSearch: "",
+            projectLabel: _t("Obra"),
         });
+        this.planPicker = useRef("planPicker");
+        this.planSearchInput = useRef("planSearch");
+        useExternalListener(window, "click", (ev) => {
+            if (this.schedule.pickerOpen && !this.planPicker.el?.contains(ev.target)) {
+                this.schedule.pickerOpen = false;
+            }
+        }, { capture: true });
         this.summaryRequest = 0;
         this.onPanelResizeStart = this.onPanelResizeStart.bind(this);
     }
@@ -343,6 +354,7 @@ export class ConstructionScheduleAction extends GanttAction {
         ]);
         // CR-21: agrupados por obra, con versión y estado.
         this.schedule.planGroups = result.groups;
+        this.schedule.projectLabel = result.project_label || this.schedule.projectLabel;
         this.schedule.plans = result.groups.flatMap((group) => group.plans);
         this.schedule.buttons = buttons;
         this.schedule.plansLoaded = true;
@@ -892,6 +904,61 @@ export class ConstructionScheduleAction extends GanttAction {
 
     stageState(node) {
         return stageNodeState(node, this.schedule.stages);
+    }
+
+    get currentPlan() {
+        return this.schedule.plans.find((plan) => plan.id === this.schedule.planId);
+    }
+
+    get currentPlanTitle() {
+        return this.currentPlan?.title || this.currentPlan?.label || "";
+    }
+
+    get planSearchPlaceholder() {
+        return _t("Buscar %(project)s o plan", { project: this.schedule.projectLabel.toLowerCase() });
+    }
+
+    /** Grupos por obra con los planes que casan con lo escrito (obra o número). */
+    get filteredPlanGroups() {
+        const words = (this.schedule.planSearch || "").toLowerCase().split(/\s+/).filter(Boolean);
+        if (!words.length) {
+            return this.schedule.planGroups;
+        }
+        return this.schedule.planGroups.map((group) => ({
+            ...group,
+            plans: group.plans.filter((plan) => {
+                const text = `${group.project} ${plan.label}`.toLowerCase();
+                return words.every((word) => text.includes(word));
+            }),
+        })).filter((group) => group.plans.length);
+    }
+
+    togglePlanPicker() {
+        this.schedule.pickerOpen = !this.schedule.pickerOpen;
+        this.schedule.planSearch = "";
+        if (this.schedule.pickerOpen) {
+            setTimeout(() => this.planSearchInput.el?.focus());
+        }
+    }
+
+    onPlanSearchKeydown(ev) {
+        if (ev.key === "Escape") {
+            this.schedule.pickerOpen = false;
+        } else if (ev.key === "Enter") {
+            const plan = this.filteredPlanGroups[0]?.plans[0];
+            if (plan) {
+                this.pickPlan(plan);
+            }
+        }
+    }
+
+    async pickPlan(plan) {
+        this.schedule.pickerOpen = false;
+        if (plan.id === this.schedule.planId) {
+            return;
+        }
+        this.selectPlan(plan);
+        await this.reload();
     }
 
     async onPlanChange(event) {
