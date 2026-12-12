@@ -7,6 +7,7 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.fields import Domain
 
 PE_TZ = pytz.timezone('America/Lima')
 
@@ -145,12 +146,65 @@ class L10nPeMrpCostClose(models.Model):
                               ', '.join(f'{name} {month} ({rate:.2f})'
                                         for name, month, rate in sorted(averaged))))
         currency = self.company_id.currency_id
-        return [{
+        result = [{
             'production_id': production.id,
             'element': 'labor',
             'basis': hours[production],
             'amount': currency.round(amount),
         } for production, amount in adjustment.items() if not currency.is_zero(amount)]
+        return result + self._l10n_pe_labor_spread_lines(
+            productions, hours, sum(adjustment.values()), warnings)
+
+    def _l10n_pe_labor_spread_lines(self, productions, hours, adjusted, warnings):
+        """Hoja de control 2.1: la mano de obra de producción que la planilla
+        pagó y las órdenes no absorbieron se reparte entre las órdenes del mes
+        por sus horas registradas.
+
+        El saldo de las cuentas configuradas ya descuenta lo absorbido al
+        terminar las órdenes (los centros de trabajo abonan su cuenta de
+        gasto); el ajuste al costo hora real se abona a otra cuenta (71), así
+        que también se descuenta."""
+        prefixes = [p.strip() for p in (self.company_id.l10n_pe_mrp_labor_spread_prefixes or '').split(',')
+                    if p.strip()]
+        if not prefixes:
+            return []
+        currency = self.company_id.currency_id
+        workcenters = productions.workorder_ids.workcenter_id
+        outside = workcenters.filtered(lambda w: not (w.expense_account_id.code or '').startswith(
+            tuple(prefixes)))
+        if outside:
+            warnings.append(_(
+                'Centros de trabajo cuya cuenta de gasto no está entre las cuentas de la mano de '
+                'obra a repartir (lo que absorben no se descuenta): %s.',
+                ', '.join(outside.mapped('display_name'))))
+        domain = Domain.AND([
+            [('company_id', '=', self.company_id.id), ('parent_state', '=', 'posted'),
+             ('date', '>=', self.date_from), ('date', '<=', self.date_to)],
+            Domain.OR([[('account_id.code', '=like', f'{prefix}%')] for prefix in prefixes]),
+        ])
+        balance = self.env['account.move.line']._read_group(domain, [], ['balance:sum'])[0][0] or 0.0
+        pending = currency.round(balance - adjusted)
+        total_hours = sum(hours.values())
+        if currency.compare_amounts(pending, 0.0) <= 0:
+            return []
+        if not total_hours:
+            warnings.append(_(
+                'Mano de obra por repartir %s sin horas registradas en las órdenes del mes: no '
+                'se reparte.', currency.format(pending)))
+            return []
+        lines, allocated = [], 0.0
+        ordered = [p for p in productions if hours.get(p)]
+        for production in ordered:
+            amount = currency.round(pending * hours[production] / total_hours)
+            if production == ordered[-1]:
+                amount = currency.round(pending - allocated)
+            allocated += amount
+            if not currency.is_zero(amount):
+                lines.append({'production_id': production.id, 'element': 'labor',
+                              'basis': hours[production], 'amount': amount, 'spread': True})
+        warnings.append(_('Mano de obra no absorbida repartida por horas: %s.',
+                          currency.format(pending)))
+        return lines
 
     def _l10n_pe_pool_lines(self, pool, productions, warnings):
         """Reparto de una bolsa de CIF entre las órdenes del mes."""
@@ -401,10 +455,20 @@ class L10nPeMrpCostClose(models.Model):
         product = self.env.ref('al_l10n_pe_mrp_cost.product_production_cost_adjustment')
         groups = defaultdict(lambda: self.env['l10n_pe.mrp.cost.close.line'])
         for line in self.line_ids:
-            groups[line.element, line.pool_id] |= line
+            default = (line.pool_id.counterpart_account_id if line.pool_id
+                       else company.l10n_pe_mrp_labor_account_id)
+            # Hoja de control 1.4: la categoría del producto puede llevar su
+            # propia contrapartida (711 terminados, 713 semielaborados).
+            categ_account = line.production_id.product_id.categ_id.with_company(
+                company).l10n_pe_mrp_close_account_id
+            groups[line.element, line.pool_id, categ_account or default] |= line
+        # Un grupo que se anula (el cargo de un intermedio que pasó entero a
+        # la orden que lo consumió) no deja línea de costo.
+        currency = company.currency_id
+        groups = {key: lines for key, lines in groups.items()
+                  if not currency.is_zero(sum(lines.mapped('amount')))}
         cost_lines = []
-        for (element, pool), lines in groups.items():
-            account = pool.counterpart_account_id if pool else company.l10n_pe_mrp_labor_account_id
+        for (element, pool, account), lines in groups.items():
             if not account:
                 raise UserError(_('Indique la contrapartida del ajuste de mano de obra en los ajustes '
                                   'de Fabricación.'))
@@ -558,6 +622,10 @@ class L10nPeMrpCostCloseLine(models.Model):
         [('labor', 'Ajuste de mano de obra'), ('overhead', 'CIF')],
         string='Concepto', required=True)
     pool_id = fields.Many2one('l10n_pe.mrp.cost.pool', string='Bolsa')
+    spread = fields.Boolean(
+        string='Mano de obra no absorbida',
+        help='Parte de la mano de obra de producción que las órdenes no registraron, repartida '
+             'por horas.')
     related_production_id = fields.Many2one(
         'mrp.production', string='Trasladado con',
         help='Traslado del cargo de un intermedio a la orden que lo consumió: en la orden de origen '

@@ -25,7 +25,7 @@ planificador.
     'category': 'OL-INVENTORY/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_stock_base/static/description/icon.png',
-    'version': '20261206.1',
+    'version': '20261212.1',
     'license': 'OPL-1',
     # stock_account aporta stock.picking.country_code
     'depends': ['stock_account'],
@@ -33,6 +33,7 @@ planificador.
         'views/stock_picking_views.xml',
         'views/whole_sheet_views.xml',
         'views/stock_overview_views.xml',
+        'views/product_category_views.xml',
     ],
     'assets': {
         # Resumen de inventario compacto (paquete 1.11, M111-09).

@@ -181,6 +181,16 @@ class HrPayslip(models.Model):
         # su propia columna (v18 los sumaba también aquí y la boleta
         # parecía contar dos veces los mismos días).
         dias_no_laborados = wd_sum(wd_dnlab)
+        # Hoja de control P-5: el personal de sueldo mensual muestra 30 días
+        # menos faltas, subsidios y vacaciones (no 188 h ÷ 8). Con ingreso o
+        # cese en el mes (días fuera de contrato) se mantiene la cuenta por
+        # días calendario.
+        out_type = self.env.ref('hr_work_entry.hr_work_entry_type_out_of_contract',
+                                raise_if_not_found=False)
+        if self.version_id.wage_type == 'monthly' and not (
+                out_type and wd_sum(out_type)):
+            dias_laborados = max(
+                0.0, 30.0 - dias_no_laborados - dias_subsidiados - dias_vacaciones)
         h_ord, m_ord = self._voucher_split_hours(
             wd_sum(wd_dlab, 'number_of_hours'))
         h_ext, m_ext = self._voucher_split_hours(

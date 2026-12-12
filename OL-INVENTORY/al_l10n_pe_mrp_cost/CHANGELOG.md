@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_mrp_cost.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Contrapartida del cierre de costos por categoría de producto (711 terminados, 713 semielaborados).
+- Reparto por horas de la mano de obra de producción que las órdenes no absorbieron (cuentas configurables en Ajustes).
+
 ## 20261208.4 — 08/12/2026
 
 - Botón «Corregir parte en existencias» para los cierres validados con la regla anterior: un asiento con la fecha del cierre lleva de la cuenta de lo ya vendido a existencias lo que seguía en el almacén al cierre del mes.

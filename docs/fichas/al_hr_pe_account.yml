@@ -589,6 +589,10 @@ faq:
       liquidación no la pierda.
 
 novedades:
+  - version: '20261212.1'
+    fecha: 12/12/2026
+    cambios:
+      - "El abono agregado de una regla lleva su «Partner» (SUNAT en los tributos): unifica el contacto de las cuentas 40."
   - version: '20261205.22'
     fecha: 05/12/2026
     cambios:

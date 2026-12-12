@@ -29,6 +29,7 @@ class L10nPeDetractionDepositWizard(models.TransientModel):
     journal_id = fields.Many2one(
         'account.journal', string='Diario del depósito', required=True,
         check_company=True, domain="[('type', 'in', ('bank', 'cash'))]",
+        compute='_compute_journal_id', store=True, readonly=False, precompute=True,
         help='Compras: diario del banco desde el que se depositó. Ventas: '
              'diario que representa la cuenta de detracciones del Banco de '
              'la Nación.')
@@ -42,6 +43,30 @@ class L10nPeDetractionDepositWizard(models.TransientModel):
     def _compute_amount(self):
         for wizard in self:
             wizard.amount = wizard.move_id.l10n_pe_detraction_amount
+
+    @api.depends('move_id')
+    def _compute_journal_id(self):
+        """Compras: el banco corriente de Ajustes; ventas: el diario de la
+        cuenta de detracciones del Banco de la Nación."""
+        for wizard in self:
+            company = wizard.move_id.company_id
+            if wizard.journal_id or not company:
+                continue
+            wizard.journal_id = (company.l10n_pe_detraction_purchase_journal_id
+                                 if wizard.move_id.move_type == 'in_invoice'
+                                 else company.l10n_pe_detraction_bn_journal_id)
+
+    def _l10n_pe_detraction_check_journal(self):
+        """La cuenta de detracciones propia no paga la detracción de un
+        proveedor: el depósito va a la cuenta del proveedor desde un banco
+        corriente."""
+        self.ensure_one()
+        own = self.move_id.company_id.l10n_pe_detraction_bn_journal_id
+        if self.move_id.move_type == 'in_invoice' and own and self.journal_id == own:
+            raise UserError(self.env._(
+                'La detracción de %(move)s se deposita desde un banco corriente, no desde '
+                '%(journal)s: los fondos de la cuenta de detracciones solo pagan tributos.',
+                move=self.move_id.display_name, journal=own.display_name))
 
     def _l10n_pe_detraction_term_line(self):
         """La línea de plazo que recoge la detracción, si hubo reparto."""
@@ -79,6 +104,7 @@ class L10nPeDetractionDepositWizard(models.TransientModel):
         if self.amount <= 0:
             raise UserError(self.env._(
                 'El monto del depósito debe ser mayor a cero.'))
+        self._l10n_pe_detraction_check_journal()
         # Con el reparto activo la factura tiene DOS líneas de plazo, y
         # Odoo 19 las trata como cuotas: registrar el pago sobre el
         # comprobante entero emite una por cuota, de modo que depositar la

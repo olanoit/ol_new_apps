@@ -46,6 +46,11 @@ faq:
       El cierre usa un costo en destino sobre las órdenes: Odoo reparte el
       cargo entre el inventario que queda y el costo de ventas de lo vendido.
 novedades:
+- version: '20261212.1'
+  fecha: 12/12/2026
+  cambios:
+    - "Contrapartida del cierre de costos por categoría de producto (711 terminados, 713 semielaborados)."
+    - "Reparto por horas de la mano de obra de producción que las órdenes no absorbieron (cuentas configurables en Ajustes)."
 - version: '20261208.4'
   fecha: 08/12/2026
   cambios:

@@ -2,9 +2,12 @@
 from odoo import fields, models
 
 # Cuentas que van a «Resultados por función» en la hoja de trabajo: costo de
-# ventas, ingresos, impuesto a la renta y las cuentas analíticas (clase 9).
-# Las cuentas de la clase 6 que no tienen destino se añaden aquí.
-L10N_PE_WS_FUNCTION_PREFIXES = '69,70,71,72,73,74,75,76,77,78,88,9'
+# ventas (69), ingresos (70, 72 a 78), impuesto a la renta (88) y los gastos
+# por función (94 a 97). La 71 (variación de la producción) y la 92 (costo de
+# producción) no van: su efecto ya está en la 69. Los gastos de la clase 6 sin
+# destino se destinan a la 9.
+L10N_PE_WS_FUNCTION_PREFIXES = '69,70,72,73,74,75,76,77,78,88,94,95,96,97'
+L10N_PE_WS_FUNCTION_PREFIXES_OLD = '69,70,71,72,73,74,75,76,77,78,88,9'
 
 
 class ResCompany(models.Model):

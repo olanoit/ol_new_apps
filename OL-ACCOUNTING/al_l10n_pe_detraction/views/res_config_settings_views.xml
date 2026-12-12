@@ -27,6 +27,18 @@
                                        required="l10n_pe_detraction_split"/>
                             </div>
                         </div>
+                        <div class="content-group mt16">
+                            <div class="row">
+                                <label for="l10n_pe_detraction_bn_journal_id"
+                                       class="col-lg-5 o_light_label"/>
+                                <field name="l10n_pe_detraction_bn_journal_id"/>
+                            </div>
+                            <div class="row">
+                                <label for="l10n_pe_detraction_purchase_journal_id"
+                                       class="col-lg-5 o_light_label"/>
+                                <field name="l10n_pe_detraction_purchase_journal_id"/>
+                            </div>
+                        </div>
                     </setting>
                 </block>
             </xpath>

@@ -22,6 +22,11 @@ class ResCompany(models.Model):
         domain=[('account_type', 'in', ('liability_current', 'liability_payable'))],
         help='Pasivo con el fisco por las retenciones practicadas (40172 del PCGE). Sin '
              'ella se usa la 40172 del plan contable peruano.')
+    l10n_pe_fourth_category_payable_account_id = fields.Many2one(
+        'account.account', string='Cuenta por pagar de los recibos', check_company=True,
+        domain=[('account_type', '=', 'liability_payable')],
+        help='Cuenta por pagar de los recibos por honorarios (424 «Honorarios por pagar» '
+             'del PCGE). Sin ella se usa la 424 del plan contable peruano.')
     l10n_pe_fourth_category_tax_id = fields.Many2one(
         'account.tax', string='Impuesto de retención de 4.ª', check_company=True,
         domain=[('l10n_pe_fourth_category', '=', True)], readonly=True, copy=False)
@@ -34,6 +39,16 @@ class ResCompany(models.Model):
             return self.l10n_pe_fourth_category_account_id
         return self.env['account.chart.template'].with_company(self).ref(
             'chart40172', raise_if_not_found=False) or self.env['account.account']
+
+    def _l10n_pe_fourth_category_payable_account(self):
+        """Cuenta por pagar de los recibos: la configurada o la 424 del plan
+        peruano por su identificador. Vacía si el plan no la trae: el recibo
+        queda con la cuenta por pagar del proveedor."""
+        self.ensure_one()
+        if self.l10n_pe_fourth_category_payable_account_id:
+            return self.l10n_pe_fourth_category_payable_account_id
+        return self.env['account.chart.template'].with_company(self).ref(
+            'chart424', raise_if_not_found=False) or self.env['account.account']
 
     def _l10n_pe_fourth_category_tax(self):
         """Impuesto de retención de 4.ª de la compañía (se crea la primera vez
@@ -98,6 +113,8 @@ class ResConfigSettings(models.TransientModel):
         currency_field='company_currency_id')
     l10n_pe_fourth_category_account_id = fields.Many2one(
         related='company_id.l10n_pe_fourth_category_account_id', readonly=False)
+    l10n_pe_fourth_category_payable_account_id = fields.Many2one(
+        related='company_id.l10n_pe_fourth_category_payable_account_id', readonly=False)
 
     def set_values(self):
         super().set_values()

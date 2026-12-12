@@ -25,6 +25,11 @@
                                 <field name="l10n_pe_fourth_category_account_id"
                                        placeholder="40172 del plan contable"/>
                             </div>
+                            <div class="row">
+                                <label for="l10n_pe_fourth_category_payable_account_id" class="col-lg-5 o_light_label"/>
+                                <field name="l10n_pe_fourth_category_payable_account_id"
+                                       placeholder="424 del plan contable"/>
+                            </div>
                         </div>
                     </setting>
                 </block>

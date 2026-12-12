@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- El abono agregado de una regla lleva su «Partner» (SUNAT en los tributos): unifica el contacto de las cuentas 40.
+
 ## 20261205.22 — 05/12/2026
 
 - CTS y gratificación: el cargo con que el asiento revierte lo provisionado queda conciliado, por trabajador, con los asientos de provisión del semestre. Si la provisión y el pasivo usan la misma cuenta (4114), antes ese cargo quedaba abierto y el pago lo tomaba como un cobro al trabajador. Una migración concilia los asientos ya contabilizados.

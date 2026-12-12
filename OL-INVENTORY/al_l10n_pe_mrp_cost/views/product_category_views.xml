@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Hoja de control 1.4: contrapartida del cierre de costos por categoría. -->
+    <record id="view_category_property_form" model="ir.ui.view">
+        <field name="name">product.category.form.inherit.al_l10n_pe_mrp_cost</field>
+        <field name="model">product.category</field>
+        <field name="inherit_id" ref="stock_account.view_category_property_form"/>
+        <field name="arch" type="xml">
+            <field name="account_stock_variation_id" position="after">
+                <field name="l10n_pe_mrp_close_account_id" options="{'no_create': True}"/>
+            </field>
+        </field>
+    </record>
+</odoo>

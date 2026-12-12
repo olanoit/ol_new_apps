@@ -11,3 +11,5 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.al_stock_overview_graph', readonly=False)
     al_stock_overview_width = fields.Selection(
         related='company_id.al_stock_overview_width', readonly=False)
+    al_stock_block_negative = fields.Boolean(
+        related='company_id.al_stock_block_negative', readonly=False)

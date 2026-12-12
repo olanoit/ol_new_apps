@@ -27,6 +27,20 @@ class ResCompany(models.Model):
         help='Compras: cuenta donde se registra la detracción a depositar '
              'a nombre del proveedor (p. ej. 424001 Detracciones por '
              'pagar).')
+    # Hoja de control de fabricasacos, 4.6: los depósitos de compras salen
+    # de un banco corriente; la cuenta de detracciones propia solo recibe
+    # los depósitos de los clientes y paga tributos.
+    l10n_pe_detraction_bn_journal_id = fields.Many2one(
+        'account.journal', string='Diario de la cuenta de detracciones',
+        check_company=True, domain=[('type', '=', 'bank')],
+        help='Diario de la cuenta de detracciones de la empresa en el Banco de la Nación. '
+             'Se propone al registrar el depósito de una venta y no se acepta para depositar '
+             'la detracción de una compra: esos fondos no pagan detracciones de terceros.')
+    l10n_pe_detraction_purchase_journal_id = fields.Many2one(
+        'account.journal', string='Banco para depósitos de compras',
+        check_company=True, domain=[('type', 'in', ('bank', 'cash'))],
+        help='Banco corriente que se propone al registrar el depósito de la detracción de '
+             'una compra en la cuenta del proveedor.')
     l10n_pe_detraction_last_batch = fields.Char(
         string='Último lote de depósito masivo', copy=False,
         help='Último número de lote (AANNNN) generado para el Banco de la '
@@ -44,3 +58,7 @@ class ResConfigSettings(models.TransientModel):
     l10n_pe_detraction_payable_account_id = fields.Many2one(
         related='company_id.l10n_pe_detraction_payable_account_id',
         readonly=False)
+    l10n_pe_detraction_bn_journal_id = fields.Many2one(
+        related='company_id.l10n_pe_detraction_bn_journal_id', readonly=False)
+    l10n_pe_detraction_purchase_journal_id = fields.Many2one(
+        related='company_id.l10n_pe_detraction_purchase_journal_id', readonly=False)

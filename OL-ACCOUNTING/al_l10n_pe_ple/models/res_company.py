@@ -5,6 +5,10 @@ from odoo import fields, models
 class ResCompany(models.Model):
     _inherit = 'res.company'
 
+    # Tabla 17 del PLE: sin valor, el 5.3 nativo sale con plan «00», que no
+    # existe. Por defecto, 1 = Plan Contable General Empresarial.
+    l10n_pe_chart_of_accounts = fields.Selection(default='1')
+
     l10n_pe_ple_simplified = fields.Boolean(
         string='Libros PLE simplificados',
         help='Habilita la generación de los formatos simplificados del PLE '

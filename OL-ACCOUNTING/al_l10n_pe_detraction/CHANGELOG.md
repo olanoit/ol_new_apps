@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_detraction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Diario de la cuenta de detracciones y banco para depósitos de compras en Ajustes: el depósito propone el diario según sea venta o compra y no acepta la cuenta de detracciones propia para pagar la de un proveedor.
+
 ## 20261209.2 — 09/12/2026
 
 - El tipo de detracción se encuentra escribiendo su código (p. ej. 022), además del nombre.

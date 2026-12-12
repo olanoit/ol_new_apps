@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_financial_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- La 64 (tributos) va en «Gastos de administración» del estado de resultados.
+- Cuentas por función de la hoja de trabajo por defecto: 69, 70, 72 a 78, 88 y 94 a 97 (se actualizan las compañías con el valor anterior).
+
 ## 20261208.5 — 08/12/2026
 
 - Estado de resultados (PE): la variación de la producción almacenada (71) sale del margen bruto y va a los gastos de operación, en negativo. Con producción, el margen bruto salía mayor que las ventas porque sumaba el costo de lo producido. El resultado del periodo no cambia.

@@ -27,6 +27,12 @@
                     </setting>
                 </block>
             </xpath>
+            <xpath expr="//block[@name='operations_setting_container']" position="inside">
+                <setting id="al_stock_block_negative" company_dependent="1"
+                         help="Ningún movimiento deja en negativo un producto almacenable en una ubicación interna (salvo las categorías con «Permitir stock negativo»).">
+                    <field name="al_stock_block_negative"/>
+                </setting>
+            </xpath>
         </field>
     </record>
 

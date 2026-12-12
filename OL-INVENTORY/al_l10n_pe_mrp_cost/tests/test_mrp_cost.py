@@ -147,6 +147,54 @@ class TestMrpCost(AccountTestInvoicingCommon):
             lambda l: l.account_id == self.account_71)
         self.assertAlmostEqual(sum(credit_71.mapped('credit')), 310.0, places=2)
 
+    def test_close_account_by_category(self):
+        """Hoja de control 1.4: la categoría lleva su contrapartida (711
+        terminados); sin ella, la de la bolsa o la de la compañía."""
+        account_711 = self.env['account.account'].create({
+            'name': 'Variación de productos terminados (test)', 'code': '7119999',
+            'account_type': 'income'})
+        self.categ.with_company(self.company).l10n_pe_mrp_close_account_id = account_711
+        self._produce()
+        self._applied_rate(15.0)
+        self._overhead(300.0)
+        close = self._close()
+        close.action_validate()
+        lines = close.landed_cost_id.account_move_id.line_ids
+        self.assertAlmostEqual(sum(lines.filtered(lambda l: l.account_id == account_711)
+                                   .mapped('credit')), 310.0, places=2)
+        self.assertFalse(lines.filtered(lambda l: l.account_id == self.account_71))
+
+    def test_unabsorbed_labor_is_spread_by_hours(self):
+        """Hoja de control 2.1: el saldo de la mano de obra de producción que
+        las órdenes no absorbieron se reparte por horas."""
+        labor = self.env['account.account'].create({
+            'name': 'Mano de obra directa (test)', 'code': '9219999', 'account_type': 'expense'})
+        self.workcenter.expense_account_id = labor
+        self.company.l10n_pe_mrp_labor_spread_prefixes = '9219999'
+        first = self._produce(qty=1.0, hours=1.0)
+        second = self._produce(qty=1.0, hours=3.0)
+        self._applied_rate(10.0)
+        entry = self.env['account.move'].create({
+            'move_type': 'entry', 'date': self.month_start,
+            'line_ids': [
+                Command.create({'account_id': labor.id, 'debit': 1000.0}),
+                Command.create({'account_id': self.company_data['default_account_payable'].id,
+                                'credit': 1000.0}),
+            ],
+        })
+        entry.action_post()
+        absorbed = -sum(self.env['account.move.line'].search([
+            ('account_id', '=', labor.id), ('credit', '>', 0)]).mapped('balance'))
+        close = self._close()
+        spread = close.line_ids.filtered('spread')
+        self.assertEqual(len(spread), 2)
+        pending = 1000.0 - absorbed
+        self.assertAlmostEqual(sum(spread.mapped('amount')), pending, places=2)
+        by_order = {l.production_id: l.amount for l in spread}
+        self.assertAlmostEqual(by_order[second], pending * 3 / 4, places=1)
+        self.assertAlmostEqual(by_order[first], pending / 4, places=1)
+        self.assertIn('repartida por horas', close.warning)
+
     def test_overhead_split_by_quantity(self):
         first = self._produce(qty=1.0)
         second = self._produce(qty=3.0)

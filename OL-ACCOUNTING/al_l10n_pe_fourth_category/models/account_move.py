@@ -161,3 +161,20 @@ class AccountMove(models.Model):
             lambda l: l.account_id.account_type == 'liability_payable')
         partials = payable.matched_debit_ids | payable.matched_credit_ids
         return max(partials.mapped('max_date')) if partials else False
+
+
+class AccountMoveLine(models.Model):
+    _inherit = 'account.move.line'
+
+    @api.depends('move_id.l10n_pe_fourth_category_receipt')
+    def _compute_account_id(self):
+        """Los recibos por honorarios se adeudan en la 424 «Honorarios por
+        pagar» (o la cuenta configurada), no en la cuenta por pagar del
+        proveedor, que puede emitir también facturas (hoja de control de
+        fabricasacos, 1.3 y 5.13)."""
+        super()._compute_account_id()
+        for line in self.filtered(lambda l: l.display_type == 'payment_term'
+                                  and l.move_id.l10n_pe_fourth_category_receipt):
+            account = line.move_id.company_id._l10n_pe_fourth_category_payable_account()
+            if account:
+                line.account_id = account

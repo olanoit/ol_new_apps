@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_stock_base.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- «Impedir salidas sin stock» en Ajustes de Inventario (apagado por defecto), con excepción por categoría.
+
 ## 20261206.1 — 06/12/2026
 
 - El cierre de valorización periódico y el reporte de valoración incluyen los productos archivados que aún tienen existencias; antes el cierre daba su inventario por consumido.

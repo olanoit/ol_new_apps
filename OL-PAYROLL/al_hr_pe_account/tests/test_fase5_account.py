@@ -127,6 +127,19 @@ class TestFase5Account(AccountCaseBase):
         with self.assertRaises(Exception):
             run._pe_generate_batch_move(adjust_account=self.acc_ajuste)
 
+    def test_partner_de_la_regla_en_el_abono(self):
+        """Hoja de control 5.2: el «Partner» de la regla (SUNAT en los
+        tributos) va en su abono agregado; sin él, el de planillas."""
+        sunat = self.env['res.partner'].create({'name': 'SUNAT (test)'})
+        self.rule_neto.write({'partner_id': sunat.id, 'employee_move_line': False})
+        run = self.batch
+        run._pe_generate_batch_move(adjust_account=self.acc_ajuste)
+        neto = run.move_id.line_ids.filtered(lambda l: l.account_id == self.acc_neto)
+        self.assertTrue(neto)
+        self.assertEqual(neto.partner_id, sunat)
+        afp = run.move_id.line_ids.filtered(lambda l: l.account_id == self.acc_afp)
+        self.assertEqual(afp.partner_id, self.company.partner_id)
+
     def test_asiento_cts(self):
         """Asiento del depósito CTS: sin provisión previa, gasto =
         total CTS al debe y CTS por pagar al haber."""

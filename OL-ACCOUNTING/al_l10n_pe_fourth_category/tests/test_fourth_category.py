@@ -68,6 +68,32 @@ class TestFourthCategory(TransactionCase):
         self.assertEqual(tax_line.account_id, self.company._l10n_pe_fourth_category_account())
         self.assertEqual(tax_line.account_id.code[:5], '40172')
 
+    def test_receipt_payable_is_424(self):
+        """El recibo se adeuda en la 424; una factura del mismo proveedor
+        sigue en su cuenta por pagar."""
+        move = self._receipt(2000.0)
+        payable = move.line_ids.filtered(lambda l: l.display_type == 'payment_term')
+        self.assertEqual(payable.account_id.code[:3], '424')
+        self.assertAlmostEqual(payable.amount_residual, -1840.0)
+        invoice = self.env['account.move'].create({
+            'move_type': 'in_invoice', 'partner_id': self.provider.id,
+            'journal_id': self.journal.id, 'invoice_date': self.today,
+            'l10n_latam_document_type_id': self.env.ref('l10n_pe.document_type01').id,
+            'l10n_latam_document_number': 'F001-9',
+            'invoice_line_ids': [(0, 0, {'name': 'Servicio', 'quantity': 1,
+                                         'price_unit': 100, 'tax_ids': [(6, 0, [])]})]})
+        term = invoice.line_ids.filtered(lambda l: l.display_type == 'payment_term')
+        self.assertEqual(term.account_id, self.provider.with_company(self.company)
+                         .property_account_payable_id)
+        # Cuenta configurada en Ajustes.
+        other = self.env['account.account'].create({
+            'name': 'Honorarios por pagar (test)', 'code': '4249999',
+            'account_type': 'liability_payable', 'reconcile': True})
+        self.company.l10n_pe_fourth_category_payable_account_id = other
+        second = self._receipt(500.0, number='E001-124')
+        self.assertEqual(second.line_ids.filtered(
+            lambda l: l.display_type == 'payment_term').account_id, other)
+
     def test_menu_new_receipt_is_document_02(self):
         """Desde el menú «Recibos por honorarios» el recibo nuevo nace como
         documento 02 aunque se elija el proveedor."""

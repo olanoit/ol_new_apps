@@ -15,6 +15,10 @@
                              help="Cuenta que se carga con la parte del cierre de lo que ya salió del almacén (69 en el PCGE). Vacía: la cuenta de costo de la categoría del producto.">
                         <field name="l10n_pe_mrp_sold_account_id" options="{'no_create': True}"/>
                     </setting>
+                    <setting id="l10n_pe_mrp_labor_spread"
+                             help="Prefijos de las cuentas de la mano de obra de producción (p. ej. 921): su saldo que las órdenes no absorbieron se reparte entre ellas por horas al cerrar el mes. Las cuentas de gasto de los centros de trabajo deben estar entre ellos.">
+                        <field name="l10n_pe_mrp_labor_spread_prefixes" placeholder="921"/>
+                    </setting>
                 </block>
             </block>
         </field>

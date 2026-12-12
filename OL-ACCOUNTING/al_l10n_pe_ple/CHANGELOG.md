@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_ple.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Tipo de plan de cuentas del PLE por defecto 1 (Plan Contable General Empresarial): el 5.3 ya no sale con plan «00».
+
 ## 20261208.6 — 08/12/2026
 
 - PLE 7.1: el estado del activo (tabla 19) es por defecto 9 «resto de activos». Antes salía 1 «en desuso» para todos; la actualización pasa a 9 los activos que tenían 1. El campo es ahora una lista con los tres valores.

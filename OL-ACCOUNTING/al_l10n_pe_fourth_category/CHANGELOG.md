@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_fourth_category.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Los recibos por honorarios se adeudan en la 424 «Honorarios por pagar» (o la cuenta de Ajustes), no en la cuenta por pagar del proveedor.
+
 ## 20261209.2 — 09/12/2026
 
 - El recibo nuevo desde el menú se trata como recibo por honorarios desde el formulario: la retención se calcula al ingresar las líneas, antes de guardar.

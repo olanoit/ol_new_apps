@@ -90,3 +90,25 @@ class TestDetractionImport(TransactionCase):
         bad = self.env['l10n_pe.detraction.import.wizard'].create({
             'file': base64.b64encode(b'a,b,c\n1,2,3')})
         self.assertIn('alert-danger', bad.preview_html)
+
+    def test_purchase_deposit_journals(self):
+        """Hoja de control 4.6: la detracción de una compra se deposita desde
+        un banco corriente; la cuenta de detracciones propia se propone en
+        ventas y se rechaza en compras."""
+        own = self.env['account.journal'].create({
+            'name': 'BN Detracciones (test)', 'code': 'BNDT', 'type': 'bank',
+            'company_id': self.company.id})
+        self.company.write({'l10n_pe_detraction_bn_journal_id': own.id,
+                            'l10n_pe_detraction_purchase_journal_id': self.journal_bank.id})
+        bill = self._invoice('in_invoice', 1000.0)
+        bill.action_post()
+        Wizard = self.env['l10n_pe.detraction.deposit.wizard']
+        wizard = Wizard.create({'move_id': bill.id, 'constancy_number': '231234570'})
+        self.assertEqual(wizard.journal_id, self.journal_bank)
+        wizard.journal_id = own
+        with self.assertRaises(UserError):
+            wizard.action_confirm()
+        self.assertFalse(bill.l10n_pe_detraction_number)
+        sale = self.env['account.move'].new({'move_type': 'out_invoice', 'company_id': self.company.id})
+        wizard = Wizard.new({'move_id': sale.id})
+        self.assertEqual(wizard.journal_id, own)

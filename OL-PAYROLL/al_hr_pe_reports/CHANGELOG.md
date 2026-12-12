@@ -7,6 +7,35 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- La boleta del personal de sueldo mensual muestra 30 días menos faltas, subsidios y vacaciones (con ingreso o cese en el mes, los días calendario).
+
+## 20261210.8 — 10/12/2026
+
+- «Generar TXT banco» desde la vista de lotes agrupada por estado ya no falla: el pago masivo se crea siempre en borrador.
+
+## 20261210.7 — 10/12/2026
+
+- Los campos del banco y de la cuenta se llaman «Formato de TXT (planillas)» y «Tipo de cuenta (planillas)», para no confundirlos con los de pago a proveedores.
+
+## 20261210.6 — 10/12/2026
+
+- El TXT bancario no se genera sin abonos: antes salía un archivo con solo la cabecera, que el banco rechaza.
+
+## 20261210.5 — 10/12/2026
+
+- BCP: las cuentas registradas con guiones («194-9887183-0-33») salen solo con sus dígitos en los TXT de haberes y CTS; antes la validación las rechazaba.
+
+## 20261210.4 — 10/12/2026
+
+- Trabajadores con CCI en un banco sin diario de pago masivo: se pagan desde el diario elegido en Ajustes ▸ Nómina ▸ «CCI de otros bancos», como permiten los archivos del BCP y de Scotiabank. Sin ese diario siguen fuera del TXT con aviso.
+
+## 20261210.3 — 10/12/2026
+
+- Scotiabank: el TXT de sueldos sale igual al de la macro del banco. La forma de pago se toma de la cuenta de cada trabajador (corriente, ahorros o interbancaria), el concepto de la glosa y el régimen laboral se elige en el pago masivo.
+- BCP: la cuenta de cargo del archivo de haberes puede ser corriente o maestra.
+
 ## 20261210.2 — 10/12/2026
 
 - Los certificados de trabajo, de 5.ª categoría y la carta de CTS concuerdan con el sexo del trabajador («identificada», «la interesada»).

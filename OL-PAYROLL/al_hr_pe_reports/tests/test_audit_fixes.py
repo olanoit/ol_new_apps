@@ -124,6 +124,27 @@ class TestReportsAuditFixes(TransactionCase, _PayslipCase):
         self.assertEqual(data['dias_vacaciones'], 7)
         self.assertEqual(data['dias_no_laborados'], 0)
 
+    def test_voucher_monthly_shows_30_days(self):
+        """Hoja de control P-5: el mensual ve 30 días menos vacaciones y
+        faltas; con días fuera de contrato, los días calendario."""
+        Param = self.env['hr.main.parameter']
+        if not Param.search([('company_id', '=', self.slip.company_id.id)]):
+            Param.create({'company_id': self.slip.company_id.id})
+        self.slip.version_id.wage_type = 'monthly'
+        dlab = self.env.ref('al_hr_pe.wd_DLAB')
+        dvac = self.env.ref('al_hr_pe.wd_DVAC')
+        self.slip.worked_days_line_ids = [(5, 0, 0), (0, 0, {
+            'name': 'Laborados', 'work_entry_type_id': dlab.id,
+            'number_of_days': 23.5, 'number_of_hours': 188}), (0, 0, {
+            'name': 'Vacaciones', 'work_entry_type_id': dvac.id,
+            'number_of_days': 2, 'number_of_hours': 16})]
+        self.assertEqual(self.slip._get_voucher_report_data()['dias_laborados'], 28)
+        out = self.env.ref('hr_work_entry.hr_work_entry_type_out_of_contract')
+        self.slip.worked_days_line_ids = [(0, 0, {
+            'name': 'Fuera de contrato', 'work_entry_type_id': out.id,
+            'number_of_days': 10, 'number_of_hours': 80})]
+        self.assertEqual(self.slip._get_voucher_report_data()['dias_laborados'], 23.5)
+
     def test_voucher_keeps_the_wage_of_the_calculation(self):
         """La boleta impresa muestra el sueldo con que se calculó aunque
         después se edite la versión (10/12/2026)."""

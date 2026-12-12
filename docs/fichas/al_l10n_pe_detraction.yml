@@ -636,6 +636,10 @@ faq:
       marcarlas y pulsar Aplicar marcadas.
 
 novedades:
+  - version: '20261212.1'
+    fecha: 12/12/2026
+    cambios:
+      - "Diario de la cuenta de detracciones y banco para depósitos de compras en Ajustes: el depósito propone el diario según sea venta o compra y no acepta la cuenta de detracciones propia para pagar la de un proveedor."
   - version: '20261209.2'
     fecha: 09/12/2026
     cambios:

@@ -521,6 +521,10 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261212.1'
+    fecha: 12/12/2026
+    cambios:
+      - "La boleta del personal de sueldo mensual muestra 30 días menos faltas, subsidios y vacaciones (con ingreso o cese en el mes, los días calendario)."
   - version: '20261210.8'
     fecha: 10/12/2026
     cambios:

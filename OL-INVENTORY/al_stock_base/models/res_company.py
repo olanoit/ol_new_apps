@@ -25,6 +25,13 @@ class ResCompany(models.Model):
         string='Aplicar en compras', default=True,
         help='Compra masiva, tablero de abastecimiento y aviso de la orden de compra.')
 
+    # Hoja de control de fabricasacos, 2.7: sin salidas que dejen saldo
+    # negativo. Apagado por defecto (cada compañía lo decide).
+    al_stock_block_negative = fields.Boolean(
+        string='Impedir salidas sin stock',
+        help='Ningún movimiento deja en negativo un producto almacenable en una ubicación '
+             'interna. Las categorías marcadas «Permitir stock negativo» quedan fuera.')
+
     # Tarjetas del resumen de Inventario (paquete 1.11, M111-19 A).
     al_stock_overview_style = fields.Selection(
         [('standard', 'Estándar de Odoo'), ('compact', 'Compacta')],

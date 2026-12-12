@@ -352,7 +352,11 @@ class HrPayslipRun(models.Model):
                 salary_rule_id=rule.id,
                 name=rule.name,
                 account_id=account_credit.id,
-                partner_id=False,
+                # «Partner» de la regla (nativo de hr_payroll): SUNAT en los
+                # tributos (5.ª, ONP, EsSalud) unifica el contacto de las
+                # cuentas 40 (hoja de control 5.2). Sin él, el «Partner para
+                # planillas» al crear el asiento, como antes.
+                partner_id=rule.partner_id.id or False,
                 analytic_distribution=line_distribution,
                 side='credit',
             )
