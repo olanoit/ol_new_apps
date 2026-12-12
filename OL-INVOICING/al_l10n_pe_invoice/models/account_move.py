@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import re
 from itertools import zip_longest
 
 from odoo import api, fields, models
@@ -361,6 +362,20 @@ class AccountMove(models.Model):
         left = left[:3] + [pair for pair in left[3:] if pair[1]]
         right = [pair for pair in right if pair[1]]
         return list(zip_longest(left, right, fillvalue=('', '')))
+
+    def _l10n_pe_report_number(self):
+        """Serie y número impresos: los del XML del CPE.
+
+        Con la numeración nativa el comprobante «B BQB-00000004» se emite con
+        la serie BBQB, y el número del documento («BQB-00000004») no la trae
+        completa. La representación impresa debe coincidir con lo emitido.
+        """
+        self.ensure_one()
+        if self.is_sale_document(include_receipts=True) and re.search(r'\d', self.name or ''):
+            found = self._l10n_pe_edi_get_serie_folio()
+            if found['serie'] and found['folio']:
+                return '%s-%s' % (found['serie'], found['folio'])
+        return self.l10n_latam_document_number or self.name
 
     @api.model
     def _l10n_pe_report_qr_digest(self, qr_str):

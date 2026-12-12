@@ -34,7 +34,9 @@ patch(OrderReceipt.prototype, {
         return [];
     },
     get peDocNumber() {
-        return this.peIssued ? this.peMove.l10n_latam_document_number : "";
+        return this.peIssued
+            ? this.peMove.l10n_pe_pos_doc_number || this.peMove.l10n_latam_document_number
+            : "";
     },
     /**
      * Desglose SUNAT: del account.move cuando existe; si aún no se

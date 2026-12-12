@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_invoice.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- El comprobante impreso (A4 y ticket) muestra la serie y el número con que se emitió el CPE, también en el documento que modifica una nota: con la numeración nativa, «BBQB-00000004» y no «BQB-00000004».
+
 ## 20261209.2 — 09/12/2026
 
 - Evita que el envío de facturas falle con «Namespace prefix ext on UBLExtensions is not defined» después de una comunicación de baja: la baja nativa ya no llama a la firma vacía con t-call (QWeb la guardaba sin la declaración).
