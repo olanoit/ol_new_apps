@@ -393,7 +393,7 @@ msgstr "Nombre mostrado"
 #. module: purchase_request
 #: model:ir.model.fields,field_description:purchase_request.field_purchase_request_line__distribution_analytic_account_ids
 msgid "Distribution Analytic Account"
-msgstr ""
+msgstr "Cuentas analíticas de la distribución"
 
 #. module: purchase_request
 #: model:ir.model.fields.selection,name:purchase_request.selection__purchase_request__state__done
@@ -472,7 +472,7 @@ msgstr ""
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.view_purchase_request_search
 msgid "Future Activities"
-msgstr ""
+msgstr "Actividades futuras"
 
 #. module: purchase_request
 #: model:ir.model.fields,field_description:purchase_request.field_purchase_request__has_message
@@ -557,7 +557,7 @@ msgstr "el nombre es editable"
 #. module: purchase_request
 #: model:ir.model.fields,field_description:purchase_request.field_purchase_request_line_make_purchase_order__item_ids
 msgid "Item"
-msgstr ""
+msgstr "Artículo"
 
 #. module: purchase_request
 #: model:ir.model.fields,field_description:purchase_request.field_purchase_request__write_uid
@@ -580,7 +580,7 @@ msgstr "Última actualización en"
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.view_purchase_request_search
 msgid "Late Activities"
-msgstr ""
+msgstr "Actividades atrasadas"
 
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.view_purchase_request_form
@@ -839,13 +839,13 @@ msgstr "solicitud de compra"
 #. odoo-python
 #: code:addons/purchase_request/models/purchase_order.py:0
 msgid "Purchase Request %(name)s has already been completed"
-msgstr ""
+msgstr "La solicitud de compra %(name)s ya está completada"
 
 #. module: purchase_request
 #. odoo-python
 #: code:addons/purchase_request/wizard/purchase_request_line_make_purchase_order.py:0
 msgid "Purchase Request %(name)s is not approved or in progress"
-msgstr ""
+msgstr "La solicitud de compra %(name)s no está aprobada ni en curso"
 
 #. module: purchase_request
 #: model:ir.model,name:purchase_request.model_purchase_request_allocation
@@ -1037,13 +1037,13 @@ msgstr "SOLICITUD DE OFERTA/CANTIDAD ORDEN DE COMPRA"
 #. odoo-python
 #: code:addons/purchase_request/models/stock_move_line.py:0
 msgid "Receipt confirmation %(picking_name)s for your Request %(request_name)s"
-msgstr ""
+msgstr "Confirmación de recepción %(picking_name)s de su solicitud %(request_name)s"
 
 #. module: purchase_request
 #. odoo-python
 #: code:addons/purchase_request/models/stock_move_line.py:0
 msgid "Receipt confirmation for Request %(name)s"
-msgstr ""
+msgstr "Confirmación de recepción de la solicitud %(name)s"
 
 #. module: purchase_request
 #: model:mail.message.subtype,description:purchase_request.mt_request_picking_done
@@ -1054,7 +1054,7 @@ msgstr "Recepción hecha"
 #. odoo-python
 #: code:addons/purchase_request/models/purchase_order.py:0
 msgid "Received quantity"
-msgstr ""
+msgstr "Cantidad recibida"
 
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.view_purchase_request_form
@@ -1186,7 +1186,7 @@ msgstr "Línea de órdenes de compra de servicios"
 #. odoo-python
 #: code:addons/purchase_request/models/purchase_order.py:0
 msgid "Service confirmation for Request %(request_name)s"
-msgstr ""
+msgstr "Confirmación de servicio de la solicitud %(request_name)s"
 
 #. module: purchase_request
 #: model:ir.model.fields,help:purchase_request.field_purchase_request_line_make_purchase_order_item__keep_description
@@ -1295,7 +1295,7 @@ msgstr ""
 msgid ""
 "The following requested items from Purchase Request %(request_name)s have "
 "now been received in %(location_name)s using Picking %(picking_name)s:"
-msgstr ""
+msgstr "Los artículos de la solicitud de compra %(request_name)s ya se recibieron en %(location_name)s con la transferencia %(picking_name)s:"
 
 #. module: purchase_request
 #. odoo-python
@@ -1303,7 +1303,7 @@ msgstr ""
 msgid ""
 "The following requested items from Purchase Request %(request_name)s "
 "requested by %(requestor)s have now been received in %(location_name)s:"
-msgstr ""
+msgstr "Los artículos de la solicitud de compra %(request_name)s, pedidos por %(requestor)s, ya se recibieron en %(location_name)s:"
 
 #. module: purchase_request
 #. odoo-python
@@ -1311,7 +1311,7 @@ msgstr ""
 msgid ""
 "The following requested services from Purchase Request %(request_name)s "
 "requested by %(requestor)s have now been received:"
-msgstr ""
+msgstr "Los servicios de la solicitud de compra %(request_name)s, pedidos por %(requestor)s, ya se recibieron:"
 
 #. module: purchase_request
 #. odoo-python
@@ -1343,7 +1343,7 @@ msgstr "Para ser aprobado"
 #. module: purchase_request
 #: model_terms:ir.ui.view,arch_db:purchase_request.view_purchase_request_search
 msgid "Today Activities"
-msgstr ""
+msgstr "Actividades de hoy"
 
 #. module: purchase_request
 #: model:ir.model.fields,field_description:purchase_request.field_purchase_request__estimated_cost
@@ -1360,7 +1360,7 @@ msgstr "Seguimiento"
 #. odoo-python
 #: code:addons/purchase_request/models/stock_move_line.py:0
 msgid "Transferred quantity"
-msgstr ""
+msgstr "Cantidad transferida"
 
 #. module: purchase_request
 #: model:ir.model.fields,help:purchase_request.field_purchase_request__activity_exception_decoration
@@ -1443,7 +1443,7 @@ msgstr ""
 msgid ""
 "You can't request an approval for a purchase request which is empty. (%"
 "(name)s)"
-msgstr ""
+msgstr "No puede pedir la aprobación de una solicitud de compra vacía. (%(name)s)"
 
 #. module: purchase_request
 #. odoo-python
