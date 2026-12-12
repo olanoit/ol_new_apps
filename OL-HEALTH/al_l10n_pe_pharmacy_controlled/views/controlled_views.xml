@@ -37,7 +37,7 @@
                         <field name="company_id" groups="base.group_multi_company" readonly="1"/>
                     </group>
                     <group>
-                        <field name="year"/>
+                        <field name="year" options="{'enable_formatting': false}"/>
                         <field name="quarter"/>
                         <field name="date_from"/>
                         <field name="date_to"/>

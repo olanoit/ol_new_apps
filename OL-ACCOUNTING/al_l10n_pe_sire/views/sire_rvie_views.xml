@@ -7,7 +7,7 @@
         <field name="arch" type="xml">
             <list>
                 <field name="name"/>
-                <field name="year"/>
+                <field name="year" options="{'enable_formatting': false}"/>
                 <field name="month"/>
                 <field name="ticket_number" optional="hide"/>
                 <field name="ticket_state" optional="show"/>
@@ -84,7 +84,7 @@
                     </div>
                     <group>
                         <group string="Periodo">
-                            <field name="year" readonly="state != 'draft'"/>
+                            <field name="year" options="{'enable_formatting': false}" readonly="state != 'draft'"/>
                             <field name="month" readonly="state != 'draft'"/>
                             <field name="company_id" readonly="1"
                                    groups="base.group_multi_company"/>

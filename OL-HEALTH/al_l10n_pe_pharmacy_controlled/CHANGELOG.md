@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_pharmacy_controlled.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- El año del cumplimiento y del reporte de controlados se muestra sin separador de miles (2026 y no 2,026).
+
 ## 20261027.4 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.

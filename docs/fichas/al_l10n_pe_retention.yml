@@ -403,6 +403,10 @@ faq:
       anterior.
 
 novedades:
+  - version: '20261212.1'
+    fecha: 12/12/2026
+    cambios:
+    - "Arranque sin avisos en el registro del servidor: el motivo de la reversión declara su seguimiento en el modelo común (el historial no cambia)."
   - version: '20261209.4'
     fecha: 09/12/2026
     cambios:

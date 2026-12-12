@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_ple.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.2 — 12/12/2026
+
+- El año del asistente de exportación se muestra sin separador de miles (2026 y no 2,026).
+
 ## 20261212.1 — 12/12/2026
 
 - Tipo de plan de cuentas del PLE por defecto 1 (Plan Contable General Empresarial): el 5.3 ya no sale con plan «00».

@@ -10,7 +10,7 @@
                         <field name="company_id" readonly="1"
                                groups="base.group_multi_company"
                                options="{'no_create': True}"/>
-                        <field name="year"/>
+                        <field name="year" options="{'enable_formatting': false}"/>
                         <field name="month"
                                invisible="not export_41 and not export_91 and not export_92 and not export_52 and not export_54 and not export_83 and not export_142"
                                required="export_41 or export_91 or export_92 or export_52 or export_54 or export_83 or export_142"/>

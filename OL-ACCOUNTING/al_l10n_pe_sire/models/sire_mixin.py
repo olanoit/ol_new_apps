@@ -82,6 +82,10 @@ class L10nPeSireMixin(models.AbstractModel):
     _inherit = 'l10n_pe.sire.api'
     _description = 'Periodo SIRE'
 
+    def _valid_field_parameter(self, field, name):
+        # Los modelos concretos heredan mail.thread: el seguimiento es suyo.
+        return name == 'tracking' or super()._valid_field_parameter(field, name)
+
     name = fields.Char(string='Nombre', compute='_compute_name', store=True)
     year = fields.Integer(
         string='Año', required=True, tracking=True, copy=False,

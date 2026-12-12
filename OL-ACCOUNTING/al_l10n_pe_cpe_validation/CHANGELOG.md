@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_cpe_validation.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Arranque sin avisos en el registro del servidor: el ajuste «al publicar» toma sus opciones de la compañía.
+
 ## 20261027.4 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.

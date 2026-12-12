@@ -169,7 +169,7 @@ class ResPartner(models.Model):
 
     # Representante legal (contacto hijo creado desde la consulta RUC).
     l10n_pe_is_legal_rep = fields.Boolean(string='Representante legal')
-    l10n_pe_legal_rep_doc_type = fields.Char(string='Tipo de documento')
+    l10n_pe_legal_rep_doc_type = fields.Char(string='Tipo de documento del representante')
     l10n_pe_legal_rep_doc_number = fields.Char(string='Número de documento')
     l10n_pe_legal_rep_since = fields.Date(string='Fecha desde')
     # Local anexo (contacto hijo; el código va en l10n_pe_annex_code).

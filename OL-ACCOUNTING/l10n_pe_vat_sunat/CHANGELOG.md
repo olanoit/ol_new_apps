@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/l10n_pe_vat_sunat.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- El tipo de documento del representante legal se llama así en filtros, agrupaciones y exportaciones. En la ficha no cambia.
+
 ## 20261203.28 — 03/12/2026
 
 - La validación de RUC y DNI se activa sola al crear una compañía peruana o al pasarla a Perú; antes quedaba apagada. Las compañías existentes no cambian.
