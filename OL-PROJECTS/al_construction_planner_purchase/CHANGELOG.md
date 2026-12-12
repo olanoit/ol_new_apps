@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_purchase.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «N.º de productos» (asistente de precios por grupo). En los formularios y listas se ve igual que antes.
+
 ## 20261128.34 — 28/11/2026
 
 - Tablero de abastecimiento: al comprar desde el tablero, si el asistente abre otra pantalla, el diálogo se cierra y la navegación sigue respondiendo.

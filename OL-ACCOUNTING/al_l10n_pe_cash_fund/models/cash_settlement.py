@@ -39,7 +39,7 @@ class L10nPeCashSettlement(models.Model):
     mobility_line_ids = fields.One2many(
         'l10n_pe.cash.settlement.mobility', 'settlement_id', string='Planilla de movilidad',
         copy=True)
-    amount_documents = fields.Monetary(string='Comprobantes', compute='_compute_amounts',
+    amount_documents = fields.Monetary(string='Total de comprobantes', compute='_compute_amounts',
                                        store=True)
     amount_mobility = fields.Monetary(string='Movilidad', compute='_compute_amounts', store=True)
     amount_total = fields.Monetary(string='Total rendido', compute='_compute_amounts', store=True)

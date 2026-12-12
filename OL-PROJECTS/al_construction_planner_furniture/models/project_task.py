@@ -12,7 +12,7 @@ class ProjectTask(models.Model):
         string='Metros lineales del mueble', digits=(16, 2),
         help='Los del mueble de la tipología; con módulos con ancho, el árbol suma sus anchos.')
     construction_module_code = fields.Char(string='Código del módulo')
-    construction_module_type = fields.Selection(MODULE_TYPES, string='Tipo de módulo')
+    construction_module_type = fields.Selection(MODULE_TYPES, string='Tipo de módulo (lista fija)')
     construction_width_mm = fields.Integer(string='Ancho (mm)')
     construction_ml_group = fields.Selection(ML_GROUPS, string='Grupo ML')
     # Paquete 1.18, M118-09.

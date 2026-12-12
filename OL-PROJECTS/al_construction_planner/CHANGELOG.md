@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.12 — 12/12/2026
+
+- Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «Presupuesto de mano de obra» (línea del presupuesto) y «Avance físico del tablero». En los formularios y listas se ve igual que antes.
+
 ## 20261212.11 — 12/12/2026
 
 - Paquete 1.32, M132-06: columna «Exceso %» en las líneas del metrado.

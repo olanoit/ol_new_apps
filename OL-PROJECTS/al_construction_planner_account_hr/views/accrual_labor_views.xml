@@ -160,7 +160,7 @@
         <field name="arch" type="xml">
             <pivot string="Costo de personal por obra">
                 <field name="project_id" type="row"/>
-                <field name="partida_label" type="row"/>
+                <field name="partida_label" string="Partida" type="row"/>
                 <field name="source" type="col"/>
                 <field name="hours" type="measure"/>
                 <field name="amount" type="measure"/>
@@ -174,7 +174,7 @@
             <list create="0" delete="0" default_group_by="project_id">
                 <field name="period_id"/>
                 <field name="project_id"/>
-                <field name="partida_label"/>
+                <field name="partida_label" string="Partida"/>
                 <field name="employee_id" optional="show"/>
                 <field name="hours" sum="Total"/>
                 <field name="amount" sum="Total"/>
@@ -190,7 +190,7 @@
         <field name="arch" type="xml">
             <search>
                 <field name="project_id"/>
-                <field name="partida_label"/>
+                <field name="partida_label" string="Partida"/>
                 <field name="employee_id"/>
                 <field name="period_id"/>
                 <filter name="calculated" string="Calculadas por el sistema" domain="[('hours_origin', '!=', 'approved')]"/>

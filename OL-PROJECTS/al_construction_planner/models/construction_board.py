@@ -21,7 +21,7 @@ class ProjectProject(models.Model):
     construction_board_plan_version = fields.Integer(
         string='Versión del plan', compute='_compute_construction_board')
     construction_board_progress = fields.Float(
-        string='Avance físico', compute='_compute_construction_board',
+        string='Avance físico del tablero', compute='_compute_construction_board',
         help='Ejecutado validado entre lo planificado de contratas y personal propio.')
     construction_board_planned = fields.Monetary(
         string='Planificado', compute='_compute_construction_board', currency_field='currency_id')

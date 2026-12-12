@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261212.12'
+  fecha: 12/12/2026
+  cambios:
+  - "Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «Presupuesto de mano de obra» (línea del presupuesto) y «Avance físico del tablero». En los formularios y listas se ve igual que antes."
 - version: '20261212.11'
   fecha: 12/12/2026
   cambios:

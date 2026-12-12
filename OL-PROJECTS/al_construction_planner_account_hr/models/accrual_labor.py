@@ -602,7 +602,7 @@ class ConstructionAccrualLaborPartida(models.Model):
     period_id = fields.Many2one(related='line_id.labor_id.period_id', string='Periodo',
                                 store=True)
     hours_origin = fields.Selection(related='line_id.hours_origin', store=True)
-    partida_label = fields.Char(string='Partida', compute='_compute_partida_label', store=True)
+    partida_label = fields.Char(string='Nombre de la partida', compute='_compute_partida_label', store=True)
 
     @api.depends('task_id', 'task_id.name')
     def _compute_partida_label(self):

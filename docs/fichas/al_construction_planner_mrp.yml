@@ -27,6 +27,10 @@ configuracion:
 requisitos_nota: Requiere Fabricación (`project_mrp`). Licencia LGPL-3 porque el planificador
   depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261212.7'
+  fecha: 12/12/2026
+  cambios:
+  - "Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «Sobrantes ya declarados» (orden de producción). En los formularios y listas se ve igual que antes."
 - version: '20261212.6'
   fecha: 12/12/2026
   cambios:

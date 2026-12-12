@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.7 — 12/12/2026
+
+- Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «Clase de módulo» en la tipología y «Tipo de módulo (lista fija)» en la tarea. En los formularios y listas se ve igual que antes.
+
 ## 20261212.6 — 12/12/2026
 
 - Paquete 1.32, M132-02: se retira «Autorizar (jefatura)» de la receta real, su umbral en Ajustes y la espera de la orden; la diferencia la cubre la aprobación del requerimiento de fabricación.
