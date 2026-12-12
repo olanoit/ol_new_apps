@@ -22,6 +22,10 @@ class ApprovalRequest(models.Model):
     construction_origin_name = fields.Char(string='Documento de origen', readonly=True)
     construction_amount = fields.Monetary(
         string='Monto', currency_field='construction_currency_id', readonly=True)
+    # Lo que muestran las vistas: un puente puede reservar el monto a un grupo.
+    construction_amount_shown = fields.Monetary(
+        string='Monto del documento', compute='_compute_construction_amount_shown',
+        currency_field='construction_currency_id')
     construction_currency_id = fields.Many2one(related='company_id.currency_id')
     # El mínimo del tipo no cuenta en las solicitudes con ruta: cada tramo
     # tiene su regla.
@@ -40,6 +44,18 @@ class ApprovalRequest(models.Model):
         string='Me toca aprobar', compute='_compute_construction_my_turn', compute_sudo=True,
         search='_search_construction_my_turn',
         help='Tengo una aprobación pendiente en el tramo vigente.')
+
+    @api.depends_context('uid')
+    @api.depends('construction_amount')
+    def _compute_construction_amount_shown(self):
+        for request in self:
+            request.construction_amount_shown = request.construction_amount \
+                if request._construction_amount_visible() else False
+
+    def _construction_amount_visible(self):
+        """Gancho: si el usuario puede ver el monto del documento."""
+        self.ensure_one()
+        return True
 
     @api.depends('category_id.approval_minimum', 'construction_res_model')
     def _compute_approval_minimum(self):

@@ -4,6 +4,8 @@ obra», la obra, el exceso sobre el plan y las cifras de cada material. Los
 tramos y el documento de origen son de ``al_approval_route``."""
 from odoo import api, fields, models
 
+from odoo.addons.al_construction_planner.models.common import can_see_amounts
+
 from .construction_approval_route import CHANGE_TYPES
 
 # Resumen de la solicitud en la lista (paquete 1.10, M110-07).
@@ -13,6 +15,9 @@ CHANGE_SUMMARY = [
     ('both', 'Ambos'),
     ('no_plan', 'Material fuera del plan (obra sin plan)'),
 ]
+
+# Entre «Aprobación de contrata» y «Aprobación de orden de venta».
+CONSTRUCTION_SEQUENCE = 1030
 
 
 def _qty_text(qty):
@@ -43,6 +48,7 @@ class ApprovalCategory(models.Model):
                 'name': self.env._('Aprobación de obra'),
                 'approval_type': 'construction',
                 'company_id': company.id,
+                'sequence': CONSTRUCTION_SEQUENCE,
                 'description': self.env._(
                     'Plan de recursos y requerimiento de obra (planificación de obra).'),
                 'has_product': 'optional',
@@ -50,6 +56,12 @@ class ApprovalCategory(models.Model):
                 'approval_minimum': 1,
             })
         return category.sudo(False)
+
+    @api.model
+    def _approval_route_sync_sequences(self):
+        super()._approval_route_sync_sequences()
+        self.search([('approval_type', '=', 'construction'), ('route_document_type', '=', False),
+                     ('sequence', 'in', (False, 0))]).sequence = CONSTRUCTION_SEQUENCE
 
     @api.model
     def _route_approval_types(self):
@@ -89,6 +101,11 @@ class ApprovalRequest(models.Model):
         string='Exceso (cantidad)', compute='_compute_construction_summary', store=True,
         help='Con un material, la cantidad con su unidad; con varios, cuántos son (no se suman '
              'unidades distintas).')
+
+    def _construction_amount_visible(self):
+        # Los montos de obra los ve quien tiene el grupo «ve montos».
+        return super()._construction_amount_visible() and (
+            self.category_id.approval_type != 'construction' or can_see_amounts(self.env))
 
     @api.depends('construction_no_plan', 'product_line_ids.construction_change_type',
                  'product_line_ids.construction_diff_pct', 'product_line_ids.construction_qty_diff',

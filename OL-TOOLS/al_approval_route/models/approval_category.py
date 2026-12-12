@@ -51,6 +51,19 @@ class ApprovalCategory(models.Model):
             category.request_to_validate_count = counts.get(category, 0) + manual.get(category, 0)
 
     @api.model
+    def _approval_route_sequences(self):
+        """{documento: secuencia de su tipo}: las tarjetas de los tipos con
+        rutas van juntas, después de las nativas. Cada puente agrega la suya."""
+        return {}
+
+    @api.model
+    def _approval_route_sync_sequences(self):
+        """Al actualizar: secuencia de los tipos creados sin ella."""
+        for document, sequence in self._approval_route_sequences().items():
+            self.search([('route_document_type', '=', document),
+                         ('sequence', 'in', (False, 0))]).sequence = sequence
+
+    @api.model
     def _approval_route_category_vals(self, document_type, company):
         """Valores del tipo de aprobación de un documento. Cada puente pone
         los suyos (nombre, campos que pide)."""
@@ -60,6 +73,7 @@ class ApprovalCategory(models.Model):
             'name': self.env._('Aprobación: %s', labels.get(document_type, document_type)),
             'approval_type': 'route',
             'route_document_type': document_type,
+            'sequence': self._approval_route_sequences().get(document_type, 1000),
             'company_id': company.id,
             'has_product': 'optional',
             'has_reference': 'optional',

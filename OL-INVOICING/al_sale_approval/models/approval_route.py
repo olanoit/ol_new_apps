@@ -63,6 +63,10 @@ class ApprovalCategory(models.Model):
     _inherit = 'approval.category'
 
     @api.model
+    def _approval_route_sequences(self):
+        return {**super()._approval_route_sequences(), 'sale_order': 1040}
+
+    @api.model
     def _approval_route_category_vals(self, document_type, company):
         vals = super()._approval_route_category_vals(document_type, company)
         if document_type == 'sale_order':

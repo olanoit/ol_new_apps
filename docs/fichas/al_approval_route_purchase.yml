@@ -21,6 +21,10 @@ configuracion:
 - El motor de la compañía debe ser **Aplicación Aprobaciones**.
 requisitos_nota: Requiere Aprobaciones (Enterprise) y Compras.
 novedades:
+- version: '20261212.2'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.32, M132-07: su tarjeta va junto a las demás con rutas en el tablero."
 - version: '20261212.1'
   fecha: 12/12/2026
   cambios:

@@ -9,7 +9,7 @@ repositorio porque trae datos del cliente.
 | 2 | M132-03 | Programada |
 | 3 | M132-05 y M132-06 | Programada |
 | 4 | M132-04 | Programada |
-| 5 | M132-07 | Pendiente |
+| 5 | M132-07 | Programada |
 
 ## 1. Módulo genérico (M132-01)
 
@@ -93,6 +93,19 @@ repositorio porque trae datos del cliente.
 - El mínimo de aprobadores de la categoría no cuenta en una solicitud con ruta: lo
   reemplaza la regla del tramo.
 
+## 6. Bandeja del aprobador (M132-07)
+
+- Lista propia (`approval_request_view_list_review`) para «Por revisar» y para
+  «Aprobaciones por revisar» de «Gerente». La lista nativa conserva sus columnas.
+- `construction_my_turn` es buscable: la bandeja, los botones por fila y la tarjeta
+  del tablero usan la misma condición. Las solicitudes sin ruta pendientes del
+  usuario también entran, sin botones.
+- El monto que muestran las vistas (`construction_amount_shown`) respeta el grupo de
+  montos en las solicitudes de obra.
+- El documento es un enlace propio (`approval_origin`), porque el origen es un modelo
+  variable.
+- Las tarjetas van juntas por la secuencia del tipo: compra, contrata, obra y venta.
+
 ## Alternativas descartadas
 
 | Alternativa | Por qué no |
@@ -117,6 +130,7 @@ repositorio porque trae datos del cliente.
 | M132-04, motor | Las ventas usan las rutas con cualquier motor | Ya se aprobaban en Aprobaciones en las compañías con validación por niveles |
 | M132-04, quien envía | No aprueba su propia orden, aunque esté en la ruta | Es la regla de la tabla para todos los documentos |
 | M132-04, monto que sube | Si pide un tramo que no se aprobó, se vuelve a solicitar | Sin esto, los tramos por monto se evitan editando la orden |
+| M132-07, solicitudes sin ruta | También salen en «Por revisar», sin botones | Sin ellas, la bandeja no sería única |
 | M132-02, prueba de migración | Se compararon rutas, aprobadores y solicitudes antes y después de actualizar las dos bases de prueba | La migración no mueve filas |
 
 ## Pruebas y despliegue

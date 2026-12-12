@@ -36,6 +36,22 @@ Un valor que supera varios tramos pasa por todos, del menor al mayor. Un
 documento sin ningún tramo que aplique sigue su curso sin solicitud. Los cambios
 en la tabla valen para los envíos siguientes.
 
+## Revisar lo pendiente
+
+**Aprobaciones ‣ Mis aprobaciones ‣ Por revisar** muestra solo las solicitudes en
+las que le toca el tramo vigente, agrupadas por tipo de aprobación y de la más
+antigua a la más reciente. No hace falta ningún permiso de Aprobaciones.
+
+| Para | Haga clic en |
+|---|---|
+| Ver el documento | Su número, en la columna **Documento** |
+| Aprobar o rechazar una | **Aprobar** o **Rechazar**, al final de la fila |
+| Aprobar varias | Marque las filas y elija **Acciones ‣ Aprobar** |
+
+Cada tramo crea una actividad para quien aprueba y la cierra al resolverse. La
+tarjeta de cada tipo, en el tablero, cuenta lo mismo. En las solicitudes de obra, el
+**Monto** solo lo ve quien tiene el grupo de montos del planificador.
+
 ## Orden de compra
 
 Con las rutas activas, la doble validación de **Ajustes ‣ Compras** no

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_approvals.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.4 — 12/12/2026
+
+- Paquete 1.32, M132-07: la obra en la bandeja del aprobador; el monto de las solicitudes de obra en las listas solo lo ve quien tiene el grupo de montos.
+
 ## 20261212.3 — 12/12/2026
 
 - Paquete 1.32, M132-06: el metrado se aprueba con la tabla de rutas, según el mayor exceso de sus líneas.

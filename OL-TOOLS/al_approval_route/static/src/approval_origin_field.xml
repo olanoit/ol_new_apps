@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="al_approval_route.ApprovalOriginField">
+        <a t-if="value" href="#" t-on-click.prevent.stop="open" t-esc="value"/>
+    </t>
+</templates>

@@ -3,4 +3,8 @@
     <menuitem id="menu_approval_routes" name="Rutas de aprobación"
               parent="approvals.approvals_menu_config" action="action_approval_route" sequence="20"
               groups="approvals.group_approval_manager"/>
+
+    <menuitem id="menu_approval_my_review" name="Por revisar"
+              parent="approvals.approvals_approval_menu" action="action_approval_my_review"
+              sequence="10"/>
 </odoo>

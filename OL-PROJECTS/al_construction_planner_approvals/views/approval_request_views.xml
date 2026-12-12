@@ -9,10 +9,10 @@
                 <field name="construction_project_id" invisible="not construction_project_id"/>
             </xpath>
             <!-- En lo de obra el monto es el exceso y lo ve quien ve montos. -->
-            <xpath expr="//field[@name='construction_amount']" position="attributes">
+            <xpath expr="//field[@name='construction_amount_shown']" position="attributes">
                 <attribute name="invisible">not construction_res_model or approval_type == 'construction'</attribute>
             </xpath>
-            <xpath expr="//field[@name='construction_amount']" position="after">
+            <xpath expr="//field[@name='construction_amount_shown']" position="after">
                 <field name="construction_excess_lines" invisible="1"/>
                 <field name="construction_amount" string="Exceso (monto)"
                        invisible="approval_type != 'construction' or not construction_res_model or not construction_excess_lines"
@@ -66,6 +66,23 @@
             <xpath expr="//filter[@name='group_construction_origin']" position="before">
                 <filter name="group_construction_project" string="Obra"
                         context="{'group_by': 'construction_project_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="approval_request_view_list_review_construction" model="ir.ui.view">
+        <field name="name">approval.request.list.review.construction</field>
+        <field name="model">approval.request</field>
+        <field name="inherit_id" ref="al_approval_route.approval_request_view_list_review"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='construction_origin_name']" position="after">
+                <field name="construction_project_id"/>
+            </xpath>
+            <xpath expr="//field[@name='construction_todo']" position="after">
+                <field name="approval_type" column_invisible="1"/>
+                <field name="construction_change_summary" optional="hide"/>
+                <field name="construction_excess_pct" optional="hide"
+                       invisible="approval_type != 'construction'"/>
             </xpath>
         </field>
     </record>

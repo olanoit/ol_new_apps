@@ -11,7 +11,7 @@ registry.category("web_tour.tours").add("al_approval_route_purchase_approve", {
         { trigger: ".o_statusbar_buttons button[name=action_construction_approve]", run: "click" },
         { trigger: "button[name=action_view_construction_approvals]:contains(Tramo 2 de 2)", run: "click" },
         { trigger: "button[name=action_open_construction_origin]" },
-        { trigger: ".o_field_widget[name=construction_amount]" },
+        { trigger: ".o_field_widget[name=construction_amount_shown]" },
         { trigger: "td[name=route_subtotal]" },
     ],
 });

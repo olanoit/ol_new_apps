@@ -28,6 +28,10 @@ configuracion:
 requisitos_nota: Requiere Aprobaciones (Enterprise). Licencia LGPL-3 porque su código viene del
   planificador de obra.
 novedades:
+- version: '20261212.5'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.32, M132-07: menú «Por revisar» con las aprobaciones del usuario, enlace al documento y botones «Aprobar» y «Rechazar» por fila."
 - version: '20261212.4'
   fecha: 12/12/2026
   cambios:

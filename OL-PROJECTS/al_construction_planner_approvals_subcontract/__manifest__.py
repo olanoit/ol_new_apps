@@ -23,11 +23,11 @@ Con la validación por niveles no cambia nada.
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_approvals_subcontract/static/description/icon.png',
-    'version': '20261212.1',
+    'version': '20261212.2',
     # LGPL-3 como el planificador del que depende (base_tier_validation es AGPL).
     'license': 'LGPL-3',
     'depends': ['al_construction_planner_approvals', 'al_construction_planner_subcontract'],
-    'data': ['views/construction_settlement_views.xml'],
+    'data': ['data/approval_category_data.xml', 'views/construction_settlement_views.xml'],
     'installable': True,
     'application': False,
     'auto_install': True,
