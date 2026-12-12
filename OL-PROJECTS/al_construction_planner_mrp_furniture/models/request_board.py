@@ -151,21 +151,26 @@ class ConstructionManufacturingRequest(models.Model):
         if not self.is_global or not self.id:
             return values
         request = self.sudo()
-        versus = request._versus()
+        versus = request._versus_by_stage()
+        # Paquete 1.31, M131-02: las cifras suman el corte y el armado.
+        total = versus['all']
         boards = [r for r in versus['rows'] if r.get('kind') == 'board']
         plan_qty = sum(r['plan'] for r in boards)
         real_qty = sum(r['real'] for r in boards)
-        has_real = versus['origin'] != 'none'
-        over = versus['over'] if has_real else 0
+        has_real = versus['origin'] != 'none' or bool(
+            versus['blocks'][1:] and versus['blocks'][1]['over'])
+        over = total['over'] if has_real else 0
         status = request.analysis_state or 'approved'
+        if request.assembly_deviation_state == 'pending':
+            status = 'pending'
         if status == 'approved' and request.analysis_alert:
             status = 'alert'
         values.update({
             'board_title': request._title(), 'board_status': status, 'board_has_real': has_real,
             'board_pieces': int(sum(request.piece_ids.mapped('qty'))),
-            'board_plan': versus['plan_amount'] if see_amounts else 0.0,
-            'board_real': versus['real_amount'] if see_amounts else 0.0,
-            'board_pct': versus['pct'] if see_amounts else 0.0,
+            'board_plan': total['plan_amount'] if see_amounts else 0.0,
+            'board_real': total['real_amount'] if see_amounts else 0.0,
+            'board_pct': total['pct'] if see_amounts else 0.0,
             'board_plan_qty': plan_qty, 'board_real_qty': real_qty,
             'board_pct_qty': (real_qty - plan_qty) / plan_qty * 100 if plan_qty
             else (100.0 if real_qty else 0.0),
@@ -294,8 +299,11 @@ class ConstructionManufacturingRequest(models.Model):
         return [('id', 'in' if positive else 'not in', over)]
 
     def _board_is_over(self):
-        versus = self._versus()
-        return versus['origin'] != 'none' and bool(versus['over'])
+        versus = self._versus_by_stage()
+        if versus['origin'] == 'none':
+            # Sin real del corte cuenta lo cargado para armado (M131-02).
+            return any(block['over'] for block in versus['blocks'][1:])
+        return bool(versus['all']['over'])
 
     # ------------------------------------------------------------------
     # Acciones
@@ -360,8 +368,9 @@ class ConstructionManufacturingRequest(models.Model):
         chips = ['%s %s' % (counts[key], CHIP_LABELS[key][0]) for key in BOARD_COLUMNS
                  if counts.get(key)]
         see_amounts = can_see_amounts(self.env)
-        pending = requests.filtered(lambda r: r.analysis_state == 'pending')
-        informed = requests.filtered(lambda r: r.analysis_state == 'approved' and r.analysis_alert)
+        pending = requests.filtered(lambda r: 'pending' in (
+            r.analysis_state, r.assembly_deviation_state))
+        informed = requests.filtered(lambda r: r.analysis_state == 'approved' and r.analysis_alert) - pending
         # Sobre la tolerancia sin aviso: aprobado antes del paso de análisis o
         # con el desvío aprobado en la orden.
         silent = (requests - pending - informed).filtered(lambda r: r.sudo()._board_is_over())
@@ -371,8 +380,8 @@ class ConstructionManufacturingRequest(models.Model):
                 continue
             tone = 'amber' if kind == 'over' else kind
             if see_amounts:
-                plan = sum(r._versus()['plan_amount'] for r in group.sudo())
-                real = sum(r._versus()['real_amount'] for r in group.sudo())
+                plan = sum(r._versus_by_stage()['all']['plan_amount'] for r in group.sudo())
+                real = sum(r._versus_by_stage()['all']['real_amount'] for r in group.sudo())
                 pct = '%+.1f %%' % ((real - plan) / plan * 100 if plan else 0.0)
                 noun = self.env._('requerimiento') if len(group) == 1 \
                     else self.env._('requerimientos')
@@ -386,7 +395,7 @@ class ConstructionManufacturingRequest(models.Model):
                     text = self.env._('%(count)s %(noun)s %(pct)s sobre el plan',
                                       count=len(group), noun=noun, pct=pct)
             else:
-                over = sum(r._versus()['over'] for r in group.sudo())
+                over = sum(r._versus_by_stage()['all']['over'] for r in group.sudo())
                 text = self.env._('1 material sobre la tolerancia') if over == 1 else \
                     self.env._('%s materiales sobre la tolerancia', over)
             break

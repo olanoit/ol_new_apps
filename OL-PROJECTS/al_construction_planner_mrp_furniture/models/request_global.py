@@ -758,10 +758,14 @@ class ConstructionManufacturingRequest(models.Model):
                 'partner_id': partner.id, 'space_task_ids': [Command.set(spaces.ids)]})
                 for partner, spaces in contracts]})
         request._write_plan_contracts(contracts)
+        request._after_assembly_request(orders)
         self._notify_keeper('assembly')
         self._log_event(self.env._('Pidió el material para armado, para el %s.',
                                    self._day_label(date)))
         return True
+
+    def _after_assembly_request(self, orders):
+        """Gancho: las órdenes de armado ya llevan su parte del material."""
 
     def _check_contracts(self, contracts):
         """[(contrata, muebles)], una fila por contrata aunque se haya elegido

@@ -90,7 +90,21 @@ export class AssemblyDialog extends RequestDialog {
         return [this.props.requestId, this.state.date, this.state.data.groups.map((group) => ({
             partner_id: group.partner_id || Number(group.chosen) || false,
             space_ids: group.space_ids,
-        }))];
+        })), this.state.comment || false];
+    }
+    // Paquete 1.31, M131-02: los accesorios sobre la tolerancia van a aprobación.
+    get deviation() {
+        return this.state.data.deviation;
+    }
+    get confirmLabel() {
+        return this.deviation && this.deviation.policy === "approval"
+            ? _t("Enviar a aprobación") : _t("Pedir material para armado");
+    }
+    qty(row, value) {
+        return `${formatQty(value, row.decimals)} ${row.unit}`;
+    }
+    pct(value) {
+        return `+${formatQty(value, 1)} %`;
     }
     get productsLabel() {
         return productsText(this.state.data.products);
@@ -124,7 +138,7 @@ export class AssemblyDialog extends RequestDialog {
         return String.fromCharCode(65 + (index % 26));
     }
     get disabled() {
-        return super.disabled || this.state.data.groups.some((g) => !g.partner_id && !g.chosen);
+        return super.disabled || this.deviation?.blocked || this.state.data.groups.some((g) => !g.partner_id && !g.chosen);
     }
 }
 

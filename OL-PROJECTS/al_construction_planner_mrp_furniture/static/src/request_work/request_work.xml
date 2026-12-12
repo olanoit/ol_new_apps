@@ -74,10 +74,11 @@
                         <button t-if="stepAction" type="button" class="o_rw_main o_rw_next" t-on-click="() => this.runStep()" t-esc="stepAction[0]"/>
                         <button t-elif="analyzing" type="button" class="o_rw_main o_rw_analysis_btn" t-att-disabled="!analysis.can_approve" t-on-click="openAnalysis" t-esc="analysisLabel"/>
                         <button t-elif="!stage.requested" type="button" class="o_rw_main" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
-                        <span t-if="state.data.can_complement or analysis.can_reopen" class="position-relative">
+                        <span t-if="state.data.can_complement or analysis.can_reopen or analysis.can_withdraw" class="position-relative">
                             <button type="button" class="o_rw_second o_rw_more px-0" aria-label="Más acciones" t-att-aria-expanded="state.menu"
                                     t-on-click="() => state.menu = !state.menu">⋯</button>
                             <span t-if="state.menu" class="dropdown-menu show end-0" style="top: 40px">
+                                <button t-if="analysis.can_withdraw" type="button" class="dropdown-item o_rw_withdraw" t-on-click="withdrawAssembly">Retirar la solicitud del armado</button>
                                 <button t-if="analysis.can_reopen" type="button" class="dropdown-item o_rw_reopen" t-on-click="reopen">Volver a analizar</button>
                                 <button t-if="state.data.can_complement" type="button" class="dropdown-item o_rw_complement" t-on-click="() => this.openComplement()">Pedido complementario</button>
                                 <button t-if="state.data.can_cancel" type="button" class="dropdown-item o_rw_cancel_cut" t-on-click="cancelCut">Anular pedido para corte</button>
@@ -273,12 +274,14 @@
             </span>
         </div>
         <t t-if="state.versus">
-            <div t-if="!state.versus.own_real" class="o_rw_note o_rw_no_real">Este nivel no tiene real propio: el despiece no calza mueble a mueble. El versus del total queda en la raíz.</div>
-            <div t-elif="!state.versus.rows.length" class="o_rw_note">Lo seleccionado no lleva material para corte.</div>
-            <section t-else="" class="o_rw_fam o_rw_versus">
-                <div t-if="state.versus.rows.some((r) => r.plan_whole)" class="o_rw_cap mb-1 o_rw_whole_note">Los tableros que salen en planchas enteras se comparan con su plan en planchas.</div>
+            <div t-if="state.versus.blocks.some((b) => b.rows.some((r) => r.plan_whole))" class="o_rw_cap mb-1 o_rw_whole_note">Los tableros que salen en planchas enteras se comparan con su plan en planchas.</div>
+            <section t-foreach="state.versus.blocks" t-as="block" t-key="block.key" class="o_rw_fam o_rw_versus" t-att-data-stage="block.key">
+                <div class="o_rw_famhead"><span t-esc="block.title"/><b t-att-class="{'o_rw_red': block.over}" t-esc="block.summary"/></div>
+                <div t-if="!block.own_real" class="o_rw_note o_rw_no_real m-2">Este nivel no tiene real propio: el despiece no calza mueble a mueble. El versus del total queda en la raíz.</div>
+                <div t-elif="!block.rows.length" class="o_rw_note m-2" t-esc="block.key === 'cut' ? 'Lo seleccionado no lleva material para corte.' : 'Lo seleccionado no lleva accesorios de armado.'"/>
+                <t t-else="">
                 <div class="o_rw_vs o_rw_vshead"><span/><span>Material</span><span>Plan</span><span>Real</span><span>Diferencia</span><span>Desvío</span></div>
-                <div t-foreach="state.versus.rows" t-as="row" t-key="row.product_id" class="o_rw_vs" t-att-data-product="row.product_id">
+                <div t-foreach="block.rows" t-as="row" t-key="row.product_id" class="o_rw_vs" t-att-data-product="row.product_id">
                     <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/>
                     <span><t t-esc="row.name"/><small t-esc="row.detail"/></span>
                     <span><t t-esc="state.versus.no_budget ? '—' : vsValue(row, 'plan')"/><small t-if="row.plan_whole and measure === 'qty'" class="d-block o_rw_cap o_rw_plan_whole" t-esc="wholeText(row)"/></span>
@@ -287,12 +290,18 @@
                     <b t-att-class="{'o_rw_red': row.over and !state.versus.no_budget, 'o_rw_green': row.under}" t-esc="state.versus.no_budget ? '—' : pctText(row.pct)"/>
                 </div>
                 <div t-if="measure === 'amount'" class="o_rw_vs o_rw_vstotal">
-                    <span/><span>Total del material para corte</span>
-                    <span t-esc="state.versus.no_budget ? '—' : money(state.versus.plan_amount)"/><span t-esc="money(state.versus.real_amount)"/>
-                    <span t-esc="state.versus.no_budget ? '—' : money(state.versus.real_amount - state.versus.plan_amount, true)"/>
-                    <span t-esc="state.versus.no_budget ? '—' : pctText(state.versus.pct)"/>
+                    <span/><span t-esc="block.key === 'cut' ? 'Total del material para corte' : 'Total del material para armado'"/>
+                    <span t-esc="state.versus.no_budget ? '—' : money(block.plan_amount)"/><span t-esc="money(block.real_amount)"/>
+                    <span t-esc="state.versus.no_budget ? '—' : money(block.real_amount - block.plan_amount, true)"/>
+                    <span t-esc="state.versus.no_budget ? '—' : pctText(block.pct)"/>
                 </div>
+                </t>
             </section>
+            <div t-if="analysis.rule and !state.versus.no_budget" class="o_rw_vsfoot">
+                <span class="o_rw_cap" t-esc="analysis.rule"/>
+                <b t-if="state.versus.all.over" class="o_rw_red o_rw_vsover" t-esc="overText"/>
+                <button t-if="analysis.active and analysis.can_approve and state.data.can_edit" type="button" class="btn btn-primary o_rw_vs_approve" t-on-click="openAnalysis" t-esc="analysisLabel"/>
+            </div>
         </t>
     </t>
 
@@ -301,9 +310,9 @@
             <t t-if="state.data">
                 <t t-set="vs" t-value="state.data.versus"/>
                 <div class="o_rw_figs o_rw_three mb-3">
-                    <div><span>Material del plan</span><b t-esc="vs.no_budget ? '—' : (vs.see_amounts ? money(vs.plan_amount) : materials(vs.rows.length))"/></div>
-                    <div><span>Material real · <t t-esc="vs.origin_text"/></span><b t-esc="vs.see_amounts ? money(vs.real_amount) : materials(vs.rows.length)"/></div>
-                    <div><span>Desvío</span><b t-att-class="{'o_rw_red': state.data.excess}" t-esc="vs.no_budget ? 'Sin presupuesto: solo alerta' : (vs.see_amounts ? pctText(vs.pct) + ' · ' + money(vs.real_amount - vs.plan_amount, true) : (materials(state.data.excess) + ' sobre la tolerancia'))"/></div>
+                    <div><span>Material del plan</span><b t-esc="vs.no_budget ? '—' : (vs.see_amounts ? money(vs.all.plan_amount) : materials(vs.all.count))"/></div>
+                    <div><span>Material real · <t t-esc="vs.origin_text"/></span><b t-esc="vs.see_amounts ? money(vs.all.real_amount) : materials(vs.all.count)"/></div>
+                    <div><span>Desvío</span><b t-att-class="{'o_rw_red': state.data.excess}" t-esc="vs.no_budget ? 'Sin presupuesto: solo alerta' : (vs.see_amounts ? pctText(vs.all.pct) + ' · ' + money(vs.all.real_amount - vs.all.plan_amount, true) : (materials(state.data.excess) + ' sobre la tolerancia'))"/></div>
                 </div>
                 <div class="o_rw_note o_rw_rule mb-3" t-att-data-policy="state.data.policy"><t t-esc="state.data.rule"/>
                     <button type="button" class="o_rw_link ms-2 o_rw_open_project" t-on-click="openProject">Ver en la obra</button></div>
@@ -311,7 +320,7 @@
                     <b>Sobre la tolerancia</b>
                     <div class="o_rw_excess mt-1 mb-3">
                         <div class="o_rw_cap"><span>Material</span><span class="text-end">Plan</span><span class="text-end">Real</span><span class="text-end">Diferencia</span><span class="text-end">Desvío</span></div>
-                        <div t-foreach="state.data.excess_rows" t-as="row" t-key="row.product_id">
+                        <div t-foreach="state.data.excess_rows" t-as="row" t-key="row_index">
                             <span t-esc="row.name"/>
                             <span class="text-end" t-esc="qty(row, row.plan)"/>
                             <span class="text-end" t-esc="qty(row, row.real)"/>
@@ -396,10 +405,24 @@
                 <span t-elif="row.planned" class="badge text-bg-light">del plan</span>
                 <span t-else="" class="o_rw_tag">falta en el plan</span>
             </div>
+            <t t-if="deviation">
+                <div t-attf-class="{{deviation.blocked ? 'o_rw_bad' : 'o_rw_warn'}} o_rw_deviation" t-att-data-policy="deviation.policy"><b t-esc="deviation.count"/> · <t t-esc="deviation.rule"/>. <t t-esc="deviation.effect"/></div>
+                <div class="o_rw_excess mt-1 mb-3">
+                    <div class="o_rw_cap"><span>Material</span><span class="text-end">Plan</span><span class="text-end">Real</span><span class="text-end">Diferencia</span><span class="text-end">Desvío</span></div>
+                    <div t-foreach="deviation.rows" t-as="row" t-key="row_index">
+                        <span t-esc="row.name"/><span class="text-end" t-esc="qty(row, row.plan)"/><span class="text-end" t-esc="qty(row, row.real)"/>
+                        <b class="text-end o_rw_red" t-esc="'+' + qty(row, row.diff)"/><b class="text-end o_rw_red" t-esc="pct(row.pct)"/>
+                    </div>
+                </div>
+                <t t-if="!deviation.blocked">
+                    <label class="o_rw_cap" for="o_rw_comment">Comentario para la jefatura</label>
+                    <textarea id="o_rw_comment" class="form-control mb-3" rows="2" t-model="state.comment"/>
+                </t>
+            </t>
             <div class="o_rw_good">El almacén recibe un solo pedido y reparte los accesorios a cada contrata según sus muebles.</div>
             <t t-set-slot="footer">
                 <span class="o_rw_cap me-auto">Al pedir, el almacén <t t-esc="state.data.warehouse"/> recibe el aviso «Preparar accesorios»</span>
-                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="disabled" t-on-click="confirm">Pedir material para armado</button>
+                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="disabled" t-on-click="confirm" t-esc="confirmLabel"/>
                 <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
             </t>
         </Dialog>

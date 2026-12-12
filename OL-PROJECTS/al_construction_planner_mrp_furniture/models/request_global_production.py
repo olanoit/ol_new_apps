@@ -12,6 +12,8 @@ from odoo.exceptions import UserError
 
 # Marca del servidor: el cliente no puede mandarla.
 REQUEST_CONFIRM = object()
+# El exceso de la orden de armado ya se controló en el requerimiento (1.31).
+ASSEMBLY_PREAPPROVED = object()
 
 
 class MrpProduction(models.Model):
@@ -40,6 +42,16 @@ class MrpProduction(models.Model):
         if move.construction_supply_stage == 'pieces':
             return True
         return super()._construction_is_intermediate(move)
+
+    def _construction_get_excess(self):
+        """Paquete 1.31, M131-02: al confirmar el armado desde el
+        requerimiento, el exceso ya se comparó en total; la parte de una orden
+        no lo vuelve a detener."""
+        if self.env.context.get('construction_assembly_preapproved') is ASSEMBLY_PREAPPROVED \
+                and self.construction_mrp_request_id.is_global \
+                and not (self.construction_is_global_cut or self.construction_is_complement):
+            return []
+        return super()._construction_get_excess()
 
     def _construction_global_excess_pending(self):
         self.ensure_one()

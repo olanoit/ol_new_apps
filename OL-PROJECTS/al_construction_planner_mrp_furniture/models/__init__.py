@@ -14,6 +14,7 @@ from . import manufacturing_request_modules
 from . import project_task
 from . import request_space_types
 from . import request_analysis
+from . import request_assembly_versus
 from . import request_board
 from . import plan_tree_marks
 from . import picking_request

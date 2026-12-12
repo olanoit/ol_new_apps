@@ -39,6 +39,7 @@ export class RequestWork extends Component {
         this.requestId = action.params?.request_id || action.context?.active_id
             || this.props.state?.request_id;
         this.nodeIcon = nodeIcon;
+        this.tabs = {};
         this.state = useState({
             data: null, stage: "cut", node: "root", menu: false, adding: false, more: {},
             changed: {}, term: "", found: [], index: 0, product: null, qty: "",
@@ -157,7 +158,7 @@ export class RequestWork extends Component {
     }
     get editable() {
         // Un tipo de ambiente agrupa ambientes, no es un nivel donde cargar.
-        return this.state.data.can_edit && !this.stage.requested
+        return this.state.data.can_edit && !this.stage.requested && !this.stage.locked
             && !(this.loadMode && this.node.virtual);
     }
     /** Sin material del plan en la etapa se carga por nivel (M126-02). */
@@ -188,7 +189,14 @@ export class RequestWork extends Component {
             : _t("Material de armado de todo el requerimiento: un solo pedido al almacén. Se puede pedir en cualquier momento.");
     }
     selectStage(key) {
-        this.state.stage = key;
+        if (key !== this.state.stage) {
+            // Paquete 1.31, M131-02: cada parte recuerda si se veía el versus.
+            this.tabs[this.state.stage] = this.state.tab;
+            this.state.stage = key;
+            this.state.tab = this.tabs[key] || "material";
+            this.loadPieces();
+            this.loadVersus();
+        }
         this.resetQuick();
         this.loadSplit();
     }
@@ -244,7 +252,8 @@ export class RequestWork extends Component {
         return this.analysis.state === "pending" ? _t("Por aprobar desvío") : this.analysis.button;
     }
     get hasVersus() {
-        return this.state.stage === "cut" && !this.loadMode;
+        // M131-02: las dos partes en un versus; basta que una tenga plan.
+        return Object.values(this.state.data.stages).some((stage) => stage.has_plan);
     }
     get showVersus() {
         return this.hasVersus && this.state.tab === "versus";
@@ -292,13 +301,29 @@ export class RequestWork extends Component {
         return `${prefix}${formatQty(Math.abs(value), row.decimals ?? 2)} ${row.unit}`;
     }
     // Paquete 1.28, M128-05: la solicitud de Aprobaciones que espera.
+    get pendingInfo() {
+        if (this.state.stage === "assembly" && this.analysis.assembly_pending) {
+            return this.analysis.assembly_pending;
+        }
+        return this.analyzing && this.analysis.state === "pending" ? this.analysis.pending_info : null;
+    }
     get pendingApproval() {
-        return this.analyzing && this.analysis.state === "pending"
-            && this.analysis.pending_info?.approval_id;
+        return this.pendingInfo?.approval_id;
     }
     openApproval() {
         this.action.doAction({ type: "ir.actions.act_window", res_model: "approval.request",
-            res_id: this.analysis.pending_info.approval_id, views: [[false, "form"]] });
+            res_id: this.pendingInfo.approval_id, views: [[false, "form"]] });
+    }
+    // Paquete 1.31, M131-02: el pedido de armado que espera la aprobación.
+    async withdrawAssembly() {
+        this.state.menu = false;
+        await this.orm.call(REQUEST, "action_assembly_withdraw", [this.requestId]);
+        await this.load();
+    }
+    get overText() {
+        const over = this.state.versus.all.over;
+        return over === 1 ? _t("1 material sobre la tolerancia")
+            : _t("%s materiales sobre la tolerancia", over);
     }
     // M127-03 · registro manual desde la orden impresa
     async startManual() {
@@ -541,11 +566,11 @@ export class RequestWork extends Component {
     get footer() {
         if (this.analyzing && this.state.totals) {
             // M127-01: en análisis, plan contra real del requerimiento.
-            const vs = this.state.totals;
+            const vs = { ...this.state.totals, ...this.state.totals.all };
             if (vs.no_budget) {
                 // Paquete 1.30, M130-03: sin plan, el costo real y el aviso.
                 return [[_t("Plan"), "—"], [_t("Real"), vs.see_amounts ? this.money(vs.real_amount)
-                    : String(vs.rows.length)], [_t("Sin presupuesto: solo alerta"), ""]];
+                    : String(vs.count)], [_t("Sin presupuesto: solo alerta"), ""]];
             }
             // Paquete 1.28, M128-02: los tableros cuentan contra su plan en planchas.
             const over = [_t("Sobre la tolerancia"), materialsText(vs.over), vs.over > 0];
@@ -553,7 +578,7 @@ export class RequestWork extends Component {
                 return [[_t("Plan"), this.money(vs.plan_amount)], [_t("Real"), this.money(vs.real_amount)],
                     [_t("Desvío"), this.pctText(vs.pct), vs.over > 0], over];
             }
-            return [[_t("Materiales"), String(vs.rows.length)], over];
+            return [[_t("Materiales"), String(vs.count)], over];
         }
         const lines = this.stage.lines;
         const sum = (kind, value) => lines.filter((l) => l.kind === kind)
@@ -592,6 +617,9 @@ export class RequestWork extends Component {
         return this.loadMode ? 0 : this.stage.lines.filter((l) => this.isOver(l)).length;
     }
     get mainLabel() {
+        if (this.state.stage === "assembly" && this.analysis.assembly_pending) {
+            return _t("Por aprobar desvío");
+        }
         return this.state.stage === "cut"
             ? _t("Pedir material para corte") : _t("Pedir material para armado");
     }
@@ -600,6 +628,9 @@ export class RequestWork extends Component {
             return this.analysis.state === "pending"
                 ? (this.analysis.pending_info?.text || _t("El desvío espera la aprobación de la jefatura"))
                 : this.analysis.notice;
+        }
+        if (this.state.stage === "assembly" && this.analysis.assembly_pending) {
+            return this.analysis.assembly_pending.text;
         }
         if (this.state.stage === "cut" && this.analysis.approved && !this.stage.requested) {
             return this.analysis.approved;

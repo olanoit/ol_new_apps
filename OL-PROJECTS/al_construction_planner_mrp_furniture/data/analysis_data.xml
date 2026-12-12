@@ -15,4 +15,12 @@
         <field name="icon">fa-balance-scale</field>
         <field name="delay_count">0</field>
     </record>
+    <!-- Paquete 1.31, M131-02: el pedido de armado que no salió al aprobarse. -->
+    <record id="mail_activity_analysis_assembly" model="mail.activity.type">
+        <field name="name">Pedir material para armado</field>
+        <field name="summary">Pedir material para armado</field>
+        <field name="res_model">construction.manufacturing.request</field>
+        <field name="icon">fa-wrench</field>
+        <field name="delay_count">0</field>
+    </record>
 </odoo>

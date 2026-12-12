@@ -102,9 +102,13 @@ class ConstructionManufacturingRequest(models.Model):
             amounts[line.product_id][1] += line._qty_to_product_uom(line.qty_planned)
         return {product: amount / qty for product, (amount, qty) in amounts.items() if qty}
 
-    def _real_origin(self):
-        """(clave, texto) de dónde sale lo real."""
+    def _real_origin(self, stage='cut'):
+        """(clave, texto) de dónde sale lo real. El despiece y el registro
+        desde la orden impresa son del corte; lo del armado es lo cargado en
+        su bloque."""
         self.ensure_one()
+        if stage != 'cut':
+            return 'block', ''
         if self.real_source == 'manual':
             return 'manual', self.env._('Real: registrado a mano %s',
                                         self._moment_label(self.real_date))
@@ -144,22 +148,24 @@ class ConstructionManufacturingRequest(models.Model):
         ambientes de un nivel. Lo real de un nivel solo existe si el despiece
         calza mueble a mueble."""
         self._check_screen()
-        result = self._versus(space_ids)
+        result = self._versus_by_stage(space_ids)
         if not result['see_amounts']:
-            for row in result['rows']:
-                for key in AMOUNT_KEYS:
-                    row.pop(key, None)
-            for key in ('plan_amount', 'real_amount', 'pct'):
-                result.pop(key)
+            for block in result['blocks']:
+                for row in block['rows']:
+                    for key in AMOUNT_KEYS:
+                        row.pop(key, None)
+            for totals in (result, result['all'], *result['blocks']):
+                for key in ('plan_amount', 'real_amount', 'pct'):
+                    totals.pop(key)
         return result
 
-    def _versus(self, space_ids=None):
-        """El versus con importes, sin controles (también lo usa el tablero,
-        M127-06)."""
+    def _versus(self, space_ids=None, stage='cut'):
+        """El versus con importes de una parte, sin controles (también lo usa
+        el tablero, M127-06)."""
         see_amounts = can_see_amounts(self.env)
         request = self.sudo()
-        origin, origin_text = request._real_origin()
-        plan_by_space = request._plan_qty('cut')
+        origin, origin_text = request._real_origin(stage)
+        plan_by_space = request._plan_qty(stage)
         spaces = request.space_task_ids
         if space_ids:
             spaces = spaces.filtered(lambda s: s.id in space_ids)
@@ -167,11 +173,18 @@ class ConstructionManufacturingRequest(models.Model):
         for space in spaces:
             for product, qty in plan_by_space.get(space, {}).items():
                 plan[product] += qty
-        totals = request._stage_totals('cut')
+        totals = request._stage_totals(stage)
         all_spaces, matched = request._matching_spaces()
         own_real = True
         if not space_ids or set(spaces.ids) >= set(request.space_task_ids.ids):
             real = dict(totals)
+        elif stage == 'assembly':
+            # Paquete 1.31, M131-02: lo de un nivel sale del reparto por mueble.
+            real = defaultdict(float)
+            for product, split in request._assembly_split().items():
+                for _order, space, qty in split:
+                    if space in spaces:
+                        real[product] += qty
         elif origin == 'manual':
             # M127-03: lo registrado a mano es del total del requerimiento.
             own_real, real = False, {}
@@ -186,7 +199,7 @@ class ConstructionManufacturingRequest(models.Model):
         else:
             # Sin real, cada nivel se compara con su plan.
             real = dict(plan)
-        prices = request._plan_prices('cut')
+        prices = request._plan_prices(stage)
         products = set(plan) | set(real)
         families = self.env['construction.material.family'].sudo()._by_product(products)
         tolerance = request.plan_id.exceed_tolerance
@@ -268,20 +281,12 @@ class ConstructionManufacturingRequest(models.Model):
             source = 'company'
         return policy, plan_sudo.exceed_tolerance, source
 
-    def _analysis_excess(self):
-        """Materiales que pasan la tolerancia, con el control de la orden."""
-        self.ensure_one()
-        if not self.plan_id:
-            # Paquete 1.30, M130-03: sin plan nada pasa una tolerancia.
-            return []
-        return self.sudo()._excess_rows('cut')
-
     def _excess_count_text(self, rows):
         return self.env._('1 material sobre la tolerancia') if len(rows) == 1 \
             else self.env._('%s materiales sobre la tolerancia', len(rows))
 
     def _versus_pct_text(self):
-        pct = self._versus()['pct']
+        pct = self._versus_by_stage()['all']['pct']
         return '%s%s %%' % ('+' if pct > 0 else '', formatLang(self.env, pct, digits=1))
 
     def _event_rows(self, rows):
@@ -477,19 +482,14 @@ class ConstructionManufacturingRequest(models.Model):
         self.write({'analysis_state': 'approved', 'analysis_approved_by': approver.id,
                     'analysis_approved_date': fields.Datetime.now(),
                     'analysis_approved_in': channel if rows else False})
-        for line in self._stage_lines('cut'):
-            line.qty_approved = line.qty
-        plan_sudo = self.plan_id
-        if rows:
-            self.env['construction.exceed.log']._log([{
-                'kind': 'excess', 'plan_id': plan_sudo.id, 'project_id': plan_sudo.project_id.id,
-                'company_id': self.company_id.id, 'product_id': product.id,
-                'qty': qty - plan, 'uom_id': product.uom_id.id, 'user_id': approver.id,
-                'reason': reason or self.analysis_comment or False, 'document': self.name,
-                'res_model': self._name, 'res_id': self.id,
-            } for product, qty, plan in rows])
+        # Paquete 1.31, M131-02: una aprobación para las dos partes.
+        for stage in self._analysis_stages():
+            for line in self._stage_lines(stage):
+                line.qty_approved = line.qty
+        self._log_analysis_excess(rows, approver, reason)
         versus = self.get_versus()
-        figures = [self.env._('%s materiales', len(versus['rows']))]
+        count = versus['all']['count']
+        figures = [self.env._('1 material') if count == 1 else self.env._('%s materiales', count)]
         if rows:
             figures.append(self.env._('sobre la tolerancia: %s', self._analysis_rows_text(rows)))
         else:
@@ -508,19 +508,34 @@ class ConstructionManufacturingRequest(models.Model):
                         rows=self._event_rows(rows) if rows else None)
         self.activity_feedback([ACTIVITY % 'analysis_approval'])
 
+    def _log_analysis_excess(self, rows, approver, reason=None):
+        """Lo aprobado sobre la tolerancia, en «Excesos autorizados»."""
+        plan_sudo = self.plan_id
+        if rows:
+            self.env['construction.exceed.log']._log([{
+                'kind': 'excess', 'plan_id': plan_sudo.id, 'project_id': plan_sudo.project_id.id,
+                'company_id': self.company_id.id, 'product_id': product.id,
+                'qty': qty - plan, 'uom_id': product.uom_id.id, 'user_id': approver.id,
+                'reason': reason or self.analysis_comment or False, 'document': self.name,
+                'res_model': self._name, 'res_id': self.id,
+            } for product, qty, plan in rows])
+
     def action_analysis_approve_deviation(self, reason=None):
         """La jefatura aprueba el desvío en la vista (sin Aprobaciones)."""
+        self._check_deviation_head()
+        if self.analysis_state != 'pending':
+            raise UserError(self.env._('%s no tiene un desvío por aprobar.', self.name))
+        request = self.sudo()
+        request._analysis_set_approved(self.env.user, request._analysis_excess(), reason)
+        return True
+
+    def _check_deviation_head(self):
         self.ensure_one()
         if not self.env.user.has_group(PROJECT_HEAD):
             raise AccessError(self.env._('El desvío lo aprueba la jefatura de proyectos.'))
         self.check_access('read')
-        if self.analysis_state != 'pending':
-            raise UserError(self.env._('%s no tiene un desvío por aprobar.', self.name))
         if self._analysis_open_approval():
             raise UserError(self.env._('El desvío se aprueba en la aplicación Aprobaciones.'))
-        request = self.sudo()
-        request._analysis_set_approved(self.env.user, request._analysis_excess(), reason)
-        return True
 
     def _analysis_open_approval(self):
         """Gancho: la solicitud abierta en Aprobaciones, si hay."""
@@ -530,16 +545,21 @@ class ConstructionManufacturingRequest(models.Model):
         """Gancho: cancela la solicitud abierta al volver a analizar."""
         return False
 
+    def _analysis_cleared_values(self):
+        """El requerimiento vuelve al análisis sin ninguna aprobación."""
+        return {'analysis_state': 'analysis', 'analysis_approved_by': False,
+                'analysis_approved_date': False, 'analysis_approved_in': False,
+                'analysis_alert': False}
+
     def action_analysis_reopen(self):
         """«Volver a analizar» mientras no se haya pedido para corte."""
         self.ensure_one()
         self._check_analysis(states=('pending', 'approved'))
         request = self.sudo()
         request._analysis_cancel_approval()
-        request.write({'analysis_state': 'analysis', 'analysis_approved_by': False,
-                       'analysis_approved_date': False, 'analysis_approved_in': False,
-                       'analysis_alert': False})
-        request._stage_lines('cut').write({'qty_approved': 0.0})
+        request.write(self._analysis_cleared_values())
+        for stage in request._analysis_stages():
+            request._stage_lines(stage).write({'qty_approved': 0.0})
         request.activity_unlink([ACTIVITY % 'analysis_approval'])
         self._log_event(self.env._('Volvió a analizar el requerimiento: se anuló la aprobación.'))
         return True
@@ -549,7 +569,7 @@ class ConstructionManufacturingRequest(models.Model):
     # ------------------------------------------------------------------
     def _check_stage_editable(self, stage):
         super()._check_stage_editable(stage)
-        if stage == 'cut' and self.analysis_state in ('pending',):
+        if self.analysis_state == 'pending' and stage in self._analysis_stages():
             raise UserError(self.env._(
                 'El requerimiento espera la aprobación del desvío: vuelve a analizar para '
                 'cambiar el material.'))
@@ -577,9 +597,8 @@ class ConstructionManufacturingRequest(models.Model):
                 and not request.cut_requested_date and request.analysis_approved_date \
                 and any(line.product_uom_id.compare(line.qty, line.qty_approved) > 0
                         for line in request._stage_lines('cut')):
-            request.write({'analysis_state': 'analysis', 'analysis_approved_by': False,
-                           'analysis_approved_date': False, 'analysis_approved_in': False,
-                           'analysis_alert': False})
+            request._analysis_cancel_approval()
+            request.write(self._analysis_cleared_values())
             self._log_event(self.env._(
                 'Cambió el material para corte después de aprobar: vuelve a análisis.'))
 
@@ -599,13 +618,6 @@ class ConstructionManufacturingRequest(models.Model):
         return all(line.product_uom_id.compare(line.qty, line.qty_approved) <= 0
                    for line in self._stage_lines('cut'))
 
-    def _approved_qty(self):
-        """{producto: cantidad aprobada en el análisis} del material para corte."""
-        approved = defaultdict(float)
-        for line in self._stage_lines('cut'):
-            approved[line.product_id] += line.qty_approved
-        return approved
-
     def _cut_dialog_excess(self, rows):
         """Paquete 1.28, M128-03: con el desvío aprobado en el análisis, una
         línea con quién, cuándo y dónde lo aprobó; se avisa solo lo que subió
@@ -613,7 +625,7 @@ class ConstructionManufacturingRequest(models.Model):
         rows, approved = super()._cut_dialog_excess(rows)
         if not self.analysis_approved_date or not rows:
             return rows, approved
-        approved_qty = self._approved_qty()
+        approved_qty = self._stage_approved_qty('cut')
         pending = [row for row in rows
                    if row[0].uom_id.compare(row[1], approved_qty.get(row[0], 0.0)) > 0]
         covered = len(rows) - len(pending)
