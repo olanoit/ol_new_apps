@@ -7,7 +7,7 @@ Requerimiento: paquete 1.30, «Estado de la planificación de la obra»
 |---|---|---|
 | 1 | M130-02 y M130-01 | Programada y validada (498e0d27 y correcciones hasta 10654029) |
 | 2 | M130-04 | Programada y validada en newallcenter-dev1 (60724c8d y siguientes) |
-| 3 | M130-03 | Programada; validación en newallcenter-dev1 pendiente |
+| 3 | M130-03 | Programada y validada en newallcenter-dev1 (1b0c875f, 077600a5, 8f9ce7b6) con la obra ZZ-130C sin plan |
 
 ## 1. Entrega 1 · partes de la obra y partes exigidas
 
@@ -161,6 +161,30 @@ controla el botón «Árbol de recursos» del formulario de la obra.
 - Pedir para corte: «Sin despiece: las cantidades son las registradas a mano.»
 - Lo que se leía del plan (ubicación de la obra, lote del módulo) sale de
   `_construction_plan_or_site()`: el plan o uno sin guardar de la obra.
+
+### Correcciones de la validación en dev1
+
+- Las líneas «Solo corte» proponen la planta de la última etapa de su tipo de
+  mueble (corte); antes proponían la de armado.
+- El asistente se abre ancho; «Producto» y «Fabricación» se leen completos.
+- La barra dice «23 muebles instalados elegidos» (plural de cada palabra del
+  nivel) y el panel lateral no muestra soles sin plan.
+- Sin plan, `_excess_rows` devuelve vacío: «Pedir material para corte» ya no
+  dice «Desvío aprobado · N materiales sobre la tolerancia».
+- Al cambiar de plan en el árbol la selección se limpia antes de esperar al
+  servidor (un clic en ese intervalo se perdía; lo detectó el recorrido 1.25).
+
+### Diferencias frente al requerimiento (entrega 3)
+
+- Criterio 3: la obra A de dev1 ya tenía plan en curso por la entrega 2; se
+  validó con la copia «ZZ-130C OBRA SIN PLAN (PRUEBA)», mismo alcance, sin
+  plan y con autorización sin Costo ni Materiales (OPR/2026/00007).
+- Criterios 5-6 (hasta «Producido»): la prueba automática y dev1 llegan hasta
+  el pedido de corte global sin exceso; el resto del recorrido (entrega,
+  corte, despacho, armado) es el de siempre y queda para la validación del
+  consultor.
+- Fuera del requerimiento: el formulario del requerimiento muestra la
+  autorización cuando no hay plan.
 
 ## Alternativas descartadas
 
