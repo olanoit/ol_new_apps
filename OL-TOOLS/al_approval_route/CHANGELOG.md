@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_approval_route.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.7 — 12/12/2026
+
+- Paquete 1.32, M132-07: la columna «Documento» de la bandeja muestra el número completo.
+
 ## 20261212.6 — 12/12/2026
 
 - Paquete 1.32, M132-07: los grupos de «Por revisar» se abren desplegados.

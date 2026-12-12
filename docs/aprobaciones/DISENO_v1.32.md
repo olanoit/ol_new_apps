@@ -5,11 +5,11 @@ repositorio porque trae datos del cliente.
 
 | Entrega | Requerimientos | Estado |
 |---|---|---|
-| 1 | M132-01 y M132-02 | Programada |
-| 2 | M132-03 | Programada |
-| 3 | M132-05 y M132-06 | Programada |
-| 4 | M132-04 | Programada |
-| 5 | M132-07 | Programada |
+| 1 | M132-01 y M132-02 | Desplegada en desarrollo (b6a652ef) |
+| 2 | M132-03 | Desplegada en desarrollo (a18c1053) |
+| 3 | M132-05 y M132-06 | Desplegada en desarrollo (2f2690dd) |
+| 4 | M132-04 | Desplegada en desarrollo (fe48b3e3) |
+| 5 | M132-07 | Desplegada en desarrollo (0099bc8b y 0968cdb9) |
 
 ## 1. Módulo genérico (M132-01)
 
@@ -137,3 +137,15 @@ repositorio porque trae datos del cliente.
 
 Solo las pruebas del cambio, sin la regresión de los paquetes anteriores (pedido
 del 12-dic-2026).
+
+## Pruebas
+
+| Entrega | Prueba | Dónde |
+|---|---|---|
+| 1 | Las solicitudes abiertas antes del cambio se aprueban y su documento continúa | Desarrollo, sin guardar |
+| 2 a 5 | Pruebas automáticas de cada documento, con recorrido en pantalla | Base de pruebas |
+| 2, 3 y 4 | Compra en uno y dos tramos, valorización con su factura en borrador, orden de venta con la ruta migrada | Desarrollo, sin guardar |
+| 4 y 5 | Bandeja, tablero, tabla de rutas y cotización | Desarrollo, en el navegador |
+
+Para que una compra, valorización, meta o metrado pida aprobación, su documento
+necesita al menos un tramo en la tabla. Sin tramos se aprueba directamente.

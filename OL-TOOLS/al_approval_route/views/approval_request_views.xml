@@ -97,7 +97,7 @@
                 <field name="construction_my_turn" column_invisible="1"/>
                 <field name="construction_currency_id" column_invisible="1"/>
                 <field name="name"/>
-                <field name="construction_origin_name" string="Documento" widget="approval_origin"/>
+                <field name="construction_origin_name" string="Documento" widget="approval_origin" width="140px"/>
                 <field name="construction_amount_shown" string="Monto"
                        invisible="not construction_res_model"/>
                 <field name="construction_todo"/>

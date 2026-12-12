@@ -333,7 +333,7 @@ módulo | versión | licencia | resumen
 
 módulo | versión | licencia | resumen
 --- | --- | --- | ---
-[al_approval_route](OL-TOOLS/al_approval_route/) | 20261212.6 | LGPL-3 | Documentos de Odoo aprobados en la aplicación Aprobaciones, con una tabla de rutas por tramos de monto o porcentaje.
+[al_approval_route](OL-TOOLS/al_approval_route/) | 20261212.7 | LGPL-3 | Documentos de Odoo aprobados en la aplicación Aprobaciones, con una tabla de rutas por tramos de monto o porcentaje.
 [al_approval_route_purchase](OL-TOOLS/al_approval_route_purchase/) | 20261212.2 | LGPL-3 | La orden de compra se aprueba en la aplicación Aprobaciones, con tramos por monto.
 [al_base_module_info](OL-TOOLS/al_base_module_info/) | 20261027.5 | OPL-1 | En Aplicaciones, el botón «Más información» de los módulos con ficha propia abre la ficha completa del módulo.
 [al_docs_help](OL-TOOLS/al_docs_help/) | 20261127.15 | OPL-1 | Botón «?» en cada pantalla y asistente de la suite que abre la página que la explica en el sitio de documentación.
