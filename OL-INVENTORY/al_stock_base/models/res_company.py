@@ -25,7 +25,7 @@ class ResCompany(models.Model):
         string='Aplicar en compras', default=True,
         help='Compra masiva, tablero de abastecimiento y aviso de la orden de compra.')
 
-    # Hoja de control de fabricasacos, 2.7: sin salidas que dejen saldo
+    # Hoja de control de validación, 2.7: sin salidas que dejen saldo
     # negativo. Apagado por defecto (cada compañía lo decide).
     al_stock_block_negative = fields.Boolean(
         string='Impedir salidas sin stock',

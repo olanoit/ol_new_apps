@@ -27,7 +27,7 @@ class ResCompany(models.Model):
         help='Compras: cuenta donde se registra la detracción a depositar '
              'a nombre del proveedor (p. ej. 424001 Detracciones por '
              'pagar).')
-    # Hoja de control de fabricasacos, 4.6: los depósitos de compras salen
+    # Hoja de control de validación, 4.6: los depósitos de compras salen
     # de un banco corriente; la cuenta de detracciones propia solo recibe
     # los depósitos de los clientes y paga tributos.
     l10n_pe_detraction_bn_journal_id = fields.Many2one(

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Hoja de control de fabricasacos, 2.7: impedir salidas sin stock."""
+"""Hoja de control de validación, 2.7: impedir salidas sin stock."""
 from odoo.exceptions import ValidationError
 from odoo.tests import TransactionCase, tagged
 
