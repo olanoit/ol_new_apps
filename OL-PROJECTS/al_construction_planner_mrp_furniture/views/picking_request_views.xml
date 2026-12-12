@@ -10,7 +10,7 @@
             <xpath expr="//sheet/notebook" position="before">
                 <div class="alert alert-info o_cp_serves py-2 mb-3" role="status"
                      groups="stock.group_stock_user" invisible="not construction_serves_text">
-                    <strong>Atiende:</strong>
+                    <strong class="me-1">Atiende:</strong>
                     <field name="construction_serves_text" class="d-inline" nolabel="1"/>
                 </div>
             </xpath>
