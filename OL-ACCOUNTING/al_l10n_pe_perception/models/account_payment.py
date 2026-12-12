@@ -13,9 +13,20 @@ class AccountPayment(models.Model):
     l10n_pe_perception_count = fields.Integer(
         string='Nº de comprobantes de percepción', compute='_compute_l10n_pe_perception_count')
 
+    l10n_pe_perception_applicable = fields.Boolean(
+        string='Cobro sujeto a percepción', compute='_compute_l10n_pe_perception_applicable',
+        help='El cobro pagó facturas sujetas a percepción: puede emitir su comprobante.')
+
     def _compute_l10n_pe_perception_count(self):
         for payment in self:
             payment.l10n_pe_perception_count = len(payment.l10n_pe_perception_ids)
+
+    def _compute_l10n_pe_perception_applicable(self):
+        for payment in self:
+            payment.l10n_pe_perception_applicable = bool(
+                payment.payment_type == 'inbound' and payment.partner_type == 'customer'
+                and payment.state not in ('draft', 'canceled', 'rejected')
+                and payment.id and payment._l10n_pe_perception_paid_by_invoice())
 
     def _l10n_pe_perception_paid_by_invoice(self):
         """Lo que este cobro pagó de cada factura sujeta, en la moneda de la

@@ -214,6 +214,7 @@ class TestPerception(AccountTestInvoicingCommon):
         invoice = self._invoice([(self.cement, 10, 100.0)])
         payment = self._collect(invoice, 1203.60)
         self.assertEqual(invoice.payment_state in ('paid', 'in_payment'), True)
+        self.assertTrue(payment.l10n_pe_perception_applicable)
         action = payment.action_l10n_pe_create_perception()
         perception = self.env['l10n_pe.perception'].browse(action['res_id'])
         self.assertEqual(perception.perception_code, '01')
@@ -233,6 +234,13 @@ class TestPerception(AccountTestInvoicingCommon):
         self.assertTrue(debit.reconciled, 'el cargo al cliente se concilia con el exceso del cobro')
         self.assertAlmostEqual(invoice.l10n_pe_perception_collected, 23.60, 2)
         self.assertEqual(payment.l10n_pe_perception_count, 1)
+
+    def test_payment_without_subject_invoice_offers_no_cpe(self):
+        """El botón «Comprobante de percepción» solo aparece en cobros de
+        facturas sujetas; en un cobro de servicios no se ofrece."""
+        invoice = self._invoice([(self.service, 1, 100.0)])
+        payment = self._collect(invoice, invoice.amount_total)
+        self.assertFalse(payment.l10n_pe_perception_applicable)
 
     def _posted_cpe(self):
         invoice = self._invoice([(self.cement, 10, 100.0)])
