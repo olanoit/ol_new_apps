@@ -6,7 +6,7 @@ Requerimiento: paquete 1.30, «Estado de la planificación de la obra»
 | Entrega | Requerimientos | Estado |
 |---|---|---|
 | 1 | M130-02 y M130-01 | Programada y validada (498e0d27 y correcciones hasta 10654029) |
-| 2 | M130-04 | Pendiente |
+| 2 | M130-04 | Programada y validada en newallcenter-dev1 (60724c8d y siguientes) |
 | 3 | M130-03 | Pendiente |
 
 ## 1. Entrega 1 · partes de la obra y partes exigidas
@@ -79,6 +79,37 @@ y vertical y el segundo motor de aprobación.
   la columna «Planificación» del árbol de recursos.
 - Filtro «Falta una parte exigida» en la búsqueda de obras.
 
+## 2. Entrega 2 · fabricación por tipo de mueble (M130-04)
+
+Va en la vertical de mobiliario (`al_construction_planner_furniture`), con dos
+ganchos en el puente de fabricación y el cambio del pedido para corte en
+`al_construction_planner_mrp_furniture`.
+
+- **Tabla por compañía** (`construction.family.stage.off`): se guardan solo
+  las etapas apagadas de cada tipo de mueble. Sin cambios, todo tipo recorre
+  la cadena de plantas entera, y una etapa nueva entra prendida. Un tipo no
+  puede quedar sin etapas. La edita la gerencia del planificador; la lee
+  cualquiera. Ajustes › Manufactura › «Órdenes del plan de obra»
+  (`widget construction_family_stages`), junto a «Fabricación en bloque».
+- **Estructura al emitir**: el asistente acepta la tipología sin producto o sin
+  lista («Se crea al emitir» en los avisos). Al crear el requerimiento,
+  `_construction_before_emit` (gancho nuevo del puente) llama a
+  `_construction_ensure_structure`: producto del mueble y receta vacía con la
+  regla de la importación, intermedios y una lista por etapa marcada, sin
+  líneas, con `_construction_write_bom`. La tipología queda con
+  `construction_structure_empty`.
+- **Sin duplicar**: la importación posterior encuentra la receta, los
+  intermedios por código y la lista de fabricación, y los completa; la marca
+  se borra.
+- **Etapa de la lista**: `mrp.bom.construction_stage` (puente de fabricación);
+  `_construction_order_stages` la suma a las de las líneas. La importación la
+  escribe en cada lista por etapa.
+- **Pedido para corte**: con «Pedirlos a mano» no se detiene aunque ningún
+  mueble traiga lista; con «Detener el pedido» tampoco se detiene en una obra
+  que no exige Materiales (autorización de M130-02 o partes de la compañía).
+- **Parte Materiales**: la estructura creada sin receta no cuenta como
+  Materiales cargados en la matriz.
+
 ## Alternativas descartadas
 
 - Calcular el estado con campos guardados en la tarea: cada línea del plan,
@@ -109,6 +140,19 @@ y vertical y el segundo motor de aprobación.
   la parte aprobada; la cuenta es la de elementos con la parte en cualquier
   estado.
 
+- M130-04: la tabla está en el bloque «Órdenes del plan de obra», que es el
+  que contiene «Fabricación en bloque» y «Muebles sin lista de fabricación por
+  etapa»; el requerimiento lo llama «Fabricación en bloque».
+- M130-04: «Solo corte» y «Corte y armado» se eligen por posición en la cadena
+  (solo la primera etapa; las dos de una cadena de dos); con otras
+  combinaciones, los nombres de las etapas.
+- M130-04, criterio 3: en newallcenter-dev1 el material registrado a mano pasa
+  por «Analizar y aprobar» como desvío (el plan no tiene material del piso);
+  M130-03 lo vuelve un aviso.
+- M130-04, criterio 4: sin material, el botón «Pedir material para corte» ya
+  está desactivado; el servidor responde «No hay material para pedir.» si se
+  llama igual.
+
 ## Tabla final
 
 | Criterio | Dónde | Prueba |
@@ -129,3 +173,10 @@ y vertical y el segundo motor de aprobación.
 | M130-02, 8 | Función de control | `test_control_result_per_part` |
 | M130-02, 9 | Alcance siempre exigido | `test_scope_always_required`, `test_wizard_toggles_and_reason` |
 | Pantalla | Matriz y diálogo | `TestScreens130Delivery1.test_matrix_tour` |
+| M130-04, 1-2 | Estructura por tipo y rótulos | `TestPackage130Structure.test_emit_creates_structure_by_family` |
+| M130-04, 3 | Corte con «Pedirlos a mano» u obra sin Materiales | `TestPackage129Delivery3.test_all_without_list_orders_by_hand`, `TestPackage130CutOrder` |
+| M130-04, 5 | Segundo requerimiento | `test_second_request_does_not_duplicate` |
+| M130-04, 6 | Importación posterior | `test_import_after_completes_the_same_lists` |
+| M130-04, 7 | Tabla sin tocar | `test_untouched_table_gives_both_lists` |
+| M130-04, 4 de la lista | Etapa leída de la lista | `TestPackage130Table.test_list_stage_is_read_from_the_list` |
+| M130-04, 9 | Tabla en Ajustes | `TestPackage130Table.test_table_defaults_and_toggle`, `TestScreens130Delivery2.test_family_stages_tour` |

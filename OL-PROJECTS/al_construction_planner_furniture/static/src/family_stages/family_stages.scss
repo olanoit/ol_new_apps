@@ -1,8 +1,7 @@
 // Paquete 1.30, M130-04: «Fabricación por tipo de mueble».
 .o_cp_family_stages {
     .o_cp_fs_scroll {
-        max-height: 420px;
-        overflow: auto;
+        overflow-x: auto;
     }
     thead th {
         position: sticky;

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.7 — 12/12/2026
+
+- Paquete 1.30, M130-04: el pedido para corte no se detiene con «Pedirlos a mano» aunque ningún mueble traiga lista, ni en una obra que opera sin Materiales.
+
 ## 20261212.6 — 12/12/2026
 
 - Paquete 1.29, M129-04: pedido el corte, la marca «A mano» sigue junto al estado de avance de cada mueble.

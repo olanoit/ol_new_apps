@@ -161,6 +161,10 @@ class TestPackage130Structure(FamilyStructure):
         self.assertNotIn('production', kitchen._construction_order_stages())
         self.assertEqual(bath.picking_type_id, self.wh_cut.manu_type_id)
         self.assertEqual(kitchen.picking_type_id, self.wh_asm.manu_type_id)
+        # La estructura vacía no cuenta como Materiales cargados (M130-01).
+        elements = self.bare._construction_planning_elements()
+        states = self.bare._construction_planning_element_states(elements, self.plan)
+        self.assertFalse(any(states['materials'][element.id] for element in elements))
         # Rótulo de la pantalla de trabajo: solo corte y corte y armado.
         self.assertEqual(request._cut_only_orders().construction_typology_id.mapped('code'),
                          ['B130', 'D130'])
@@ -217,7 +221,8 @@ class TestPackage130CutOrder(Package129Manual):
 class TestScreens130Delivery2(HttpCase):
 
     def test_family_stages_tour(self):
-        company = self.env.company
+        # La compañía con la que entra el administrador al recorrido.
+        company = self.env.ref('base.user_admin').company_id
         Warehouse = self.env['stock.warehouse']
         cut = Warehouse.create({'name': 'Corte tour 1.30', 'code': 'T13C', 'company_id': company.id})
         asm = Warehouse.create({'name': 'Armado tour 1.30', 'code': 'T13A', 'company_id': company.id})

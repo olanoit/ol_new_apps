@@ -15,7 +15,9 @@ class ProjectProject(models.Model):
 
     def _construction_planning_element_states(self, elements, plans):
         states = super()._construction_planning_element_states(elements, plans)
-        with_bom = elements.filtered(lambda t: t.construction_typology_id.bom_id)
+        # Paquete 1.30, M130-04: la estructura creada sin receta no trae materiales.
+        with_bom = elements.filtered(lambda t: t.construction_typology_id.bom_id
+                                     and not t.construction_typology_id.construction_structure_empty)
         if with_bom:
             level = APPROVED if plans.filtered(lambda p: p.state in OPEN_STATES) else LOADED
             self._construction_raise_state(states, 'materials', with_bom.ids, level)
