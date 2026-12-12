@@ -174,7 +174,13 @@ class StockPicking(models.Model):
         """(obra, piso, departamentos, muebles, familias, órdenes de armado)."""
         request = requests[:1]
         apartments = spaces.construction_apartment_task_id
-        loose = spaces.filtered(lambda s: not s.construction_apartment_task_id)
+        # Con varios departamentos, lo que no lleva el prefijo de la mayoría
+        # («Dpto») es una agrupación del piso (ductos): se nombra por su tipo.
+        prefixes = [(a.name or '').split(' ', 1)[0] for a in apartments]
+        main = max(set(prefixes), key=prefixes.count) if len(apartments) > 1 else False
+        if main and prefixes.count(main) > 1:
+            apartments = apartments.filtered(lambda a: (a.name or '').split(' ', 1)[0] == main)
+        loose = spaces.filtered(lambda s: s.construction_apartment_task_id not in apartments)
         types = spaces._construction_space_types()
         floor_text = request._floors_label(spaces.construction_floor_task_id)
         apartments_text = self._construction_apartments_text(apartments)
