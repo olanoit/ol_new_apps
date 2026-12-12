@@ -99,6 +99,26 @@ class ApprovalRequest(models.Model):
                 return step
         return None
 
+    def _construction_step_results(self):
+        """[{'route', 'user', 'date'}] por tramo: quién lo cerró y cuándo."""
+        self.ensure_one()
+        step_map = self._construction_step_map()
+        result = []
+        for step in sorted(step_map):
+            data = step_map[step]
+            # La ruta del tramo va en su lugar: «ruta-aprobador».
+            route_id = int(next(iter(data['slots'])).split('-')[0])
+            done = self.env['approval.approver']
+            if self._construction_step_done(step, step_map):
+                done = data['approvers'].filtered(lambda a: a.status == 'approved').sorted(
+                    lambda a: (a.construction_date_approved or a.write_date, a.id))[-1:]
+            result.append({
+                'route': self.env['construction.approval.route'].browse(route_id).exists(),
+                'user': done.user_id,
+                'date': done.construction_date_approved,
+            })
+        return result
+
     def _construction_active_approvers(self, user=None):
         """Aprobadores pendientes del tramo activo (de ``user``, si se da)."""
         self.ensure_one()
@@ -375,6 +395,8 @@ class ApprovalApprover(models.Model):
     # «tramo:regla:ruta-aprobador» por cada lugar de la ruta que cubre este
     # usuario (puede estar en varios tramos).
     construction_slots = fields.Char(readonly=True)
+    construction_date_approved = fields.Datetime(
+        string='Aprobado el', readonly=True, copy=False)
 
     def write(self, vals):
         # El rechazo desde la lista de aprobadores del formulario pasa por
@@ -384,6 +406,9 @@ class ApprovalApprover(models.Model):
                 and not self.env.context.get('construction_sync_steps'):
             changed = self.filtered(lambda a: a.status != vals['status'])
             changed.request_id._construction_check_late_change()
+        if vals.get('status'):
+            vals = dict(vals, construction_date_approved=fields.Datetime.now()
+                        if vals['status'] == 'approved' else False)
         return super().write(vals)
 
     def _construction_slot_list(self):

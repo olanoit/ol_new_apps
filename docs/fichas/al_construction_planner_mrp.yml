@@ -27,6 +27,10 @@ configuracion:
 requisitos_nota: Requiere Fabricación (`project_mrp`). Licencia LGPL-3 porque el planificador
   depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261212.6'
+  fecha: 12/12/2026
+  cambios:
+    - "Volver un metrado a borrador ya no pide permiso de lectura en Fabricación."
 - version: '20261212.5'
   fecha: 12/12/2026
   cambios:

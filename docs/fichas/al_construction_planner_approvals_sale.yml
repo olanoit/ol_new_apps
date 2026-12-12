@@ -1,0 +1,28 @@
+titulo: 'Planificación de obra: aprobaciones en ventas'
+subtitulo: La meta de valorización del mes se aprueba en la aplicación Aprobaciones, con tramos por monto.
+categoria: Construcción · Proyectos
+etiquetas:
+- Meta de valorización
+- Aprobaciones
+destacados:
+- icono: ☰
+  titulo: Tramos por monto
+  texto: El monto propuesto decide quién aprueba la meta.
+- icono: ✓
+  titulo: Desde la meta
+  texto: Aprobar y rechazar en el mismo formulario o en Aprobaciones.
+- icono: ↩
+  titulo: Sigue la anterior
+  texto: Rechazada, la meta vuelve a borrador y vale la última aprobada.
+configuracion:
+- "Se instala solo con **Planificación de obra: aprobaciones** y el puente de ventas."
+- "Agregue en las rutas los tramos de **Meta de valorización**."
+requisitos_nota: Requiere `al_construction_planner_approvals` y `al_construction_planner_sale`. Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
+novedades:
+- version: '20261212.1'
+  fecha: 12/12/2026
+  cambios:
+    - "Puente nuevo (paquete 1.32, M132-06): la meta de valorización se aprueba con la tabla de rutas."
+relacionados:
+- al_construction_planner_approvals
+- al_construction_planner_sale

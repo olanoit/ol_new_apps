@@ -13,8 +13,12 @@
                 <attribute name="invisible">not construction_res_model or approval_type == 'construction'</attribute>
             </xpath>
             <xpath expr="//field[@name='construction_amount']" position="after">
+                <field name="construction_excess_lines" invisible="1"/>
                 <field name="construction_amount" string="Exceso (monto)"
-                       invisible="approval_type != 'construction' or not construction_res_model"
+                       invisible="approval_type != 'construction' or not construction_res_model or not construction_excess_lines"
+                       groups="al_construction_planner.group_planner_amounts"/>
+                <field name="construction_amount" string="Monto"
+                       invisible="approval_type != 'construction' or not construction_res_model or construction_excess_lines"
                        groups="al_construction_planner.group_planner_amounts"/>
             </xpath>
         </field>

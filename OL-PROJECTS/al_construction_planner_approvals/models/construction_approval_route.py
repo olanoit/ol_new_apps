@@ -22,8 +22,11 @@ class ConstructionApprovalRoute(models.Model):
             ('material_request', 'Requerimiento de obra'),
             # Paquete 1.30, M130-02: operar la obra con menos partes exigidas.
             ('operation', 'Operación de la obra'),
+            # Paquete 1.32, M132-06.
+            ('measurement', 'Metrado'),
         ],
-        ondelete={'plan': 'cascade', 'material_request': 'cascade', 'operation': 'cascade'})
+        ondelete={'plan': 'cascade', 'material_request': 'cascade', 'operation': 'cascade',
+                  'measurement': 'cascade'})
     change_type = fields.Selection(
         selection_add=[item for item in CHANGE_TYPES if item[0] != 'all'],
         ondelete={'material': 'cascade', 'quantity': 'cascade'},
@@ -42,6 +45,7 @@ class ConstructionApprovalRoute(models.Model):
             'plan': ('all',),
             'material_request': ('all', 'material', 'quantity'),
             'operation': ('all',),
+            'measurement': ('all',),
         }
 
     @api.model

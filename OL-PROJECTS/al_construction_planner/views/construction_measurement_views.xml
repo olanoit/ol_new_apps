@@ -45,6 +45,7 @@
                             <field name="qty_measured"/>
                             <field name="qty_difference" decoration-danger="qty_difference &gt; 0"
                                    decoration-success="qty_difference &lt; 0"/>
+                            <field name="excess_pct" options="{'digits': [16, 1]}"/>
                             <field name="unit_amount" optional="show"/>
                             <field name="amount_difference" sum="Diferencia"/>
                             <field name="currency_id" column_invisible="1"/>

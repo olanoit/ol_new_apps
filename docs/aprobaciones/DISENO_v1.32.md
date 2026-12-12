@@ -7,7 +7,7 @@ repositorio porque trae datos del cliente.
 |---|---|---|
 | 1 | M132-01 y M132-02 | Programada |
 | 2 | M132-03 | Programada |
-| 3 | M132-05 y M132-06 | Pendiente |
+| 3 | M132-05 y M132-06 | Programada |
 | 4 | M132-04 | Pendiente |
 | 5 | M132-07 | Pendiente |
 
@@ -64,6 +64,23 @@ repositorio porque trae datos del cliente.
 - El monto es el total en la moneda de la compañía. Si sube después de enviarse,
   aprobar da un error: se aprobó otro monto.
 
+## 4. Contratas, metas y metrado (M132-05 y M132-06)
+
+- El metrado es del núcleo: su documento va en
+  `al_construction_planner_approvals`. La valorización y la meta van en dos
+  puentes de instalación automática, `_approvals_subcontract` y
+  `_approvals_sale`.
+- Los tres siguen el mismo patrón: al enviar se fija el motor, no se piden
+  revisiones por niveles y el método que aprobaba crea la solicitud. La marca del
+  servidor deja pasar la aprobación.
+- **Valorización**: `needs_head_authorization` no se usa con Aprobaciones; su
+  condición agrega el tipo de cambio «Pago repetido o % manual». Quien aprueba ese
+  tramo queda en «Autorizada por».
+- **Firmas**: cada aprobador guarda la fecha en que aprobó
+  (`construction_date_approved`), y el impreso toma una casilla por tramo.
+- **Seguridad**: con Aprobaciones, el estado aprobado del metrado y de la meta no se
+  escribe a mano, y el motor del documento lo fija solo el sistema.
+
 ## Alternativas descartadas
 
 | Alternativa | Por qué no |
@@ -81,6 +98,10 @@ repositorio porque trae datos del cliente.
 | M132-01, «Reemplaza» | Manda dentro de cada tipo de cambio, no sobre toda la escalera | Con dos cambios en un envío, quitaría la aprobación de uno de ellos |
 | M132-01, Ajustes | El motor también está en Ajustes › Aprobaciones | Sin el planificador no habría dónde elegirlo |
 | M132-03, orden editada | Si el monto sube mientras espera, no se puede aprobar | El pedido no lo menciona; sin esto se aprobaría un monto y se compraría otro |
+| M132-05, pago repetido sin tramo | «Validar» da un error que pide agregar el tramo | Sin él, la valorización se aprobaría sin la autorización que hoy es obligatoria |
+| M132-05, exceso sobre lo contratado | También pide el tramo de pago repetido | Hoy espera la misma autorización de la jefatura |
+| M132-06, «llega a su Desde» | El tramo aplica cuando el valor supera «Desde»; con 10 %, un exceso de 10.0 % exacto no llega | Es la regla de la tabla para todos los documentos |
+| M132-06, meta en aprobación | El monto propuesto no se cambia mientras espera | Se aprobaría un monto distinto del enviado |
 | M132-02, prueba de migración | Se compararon rutas, aprobadores y solicitudes antes y después de actualizar las dos bases de prueba | La migración no mueve filas |
 
 ## Pruebas y despliegue

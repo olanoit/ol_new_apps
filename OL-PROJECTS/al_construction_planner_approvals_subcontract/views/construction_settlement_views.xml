@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_contract_settlement_view_form_approvals" model="ir.ui.view">
+        <field name="name">construction.contract.settlement.form.approvals</field>
+        <field name="model">construction.contract.settlement</field>
+        <field name="inherit_id" ref="al_construction_planner_subcontract.construction_contract_settlement_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_validate']" position="after">
+                <field name="construction_approval_can_review" invisible="1"/>
+                <button name="action_construction_approve" type="object" string="Aprobar"
+                        class="btn-primary" invisible="not construction_approval_can_review"/>
+                <button name="action_construction_refuse" type="object" string="Rechazar"
+                        invisible="not construction_approval_can_review"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']/button[1]" position="before">
+                <field name="construction_approval_count" invisible="1"/>
+                    <button name="action_view_construction_approvals" type="object" class="oe_stat_button"
+                            icon="fa-check-square-o" invisible="not construction_approval_count">
+                        <div class="o_field_statinfo">
+                            <span class="o_stat_text">Aprobación</span>
+                            <span class="o_stat_value"><field name="construction_approval_step_label"/></span>
+                        </div>
+                    </button>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="after">
+                <div class="alert alert-warning mb-2" role="alert"
+                     invisible="not construction_repeat_notice">
+                    <field name="construction_repeat_notice" class="oe_inline"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='period_end']/.." position="after">
+                <field name="construction_approval_todo" string="Por aprobar"
+                       invisible="not construction_approval_todo"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -118,3 +118,4 @@ from . import test_package_131_e1
 from . import test_package_131_e2
 from . import test_package_131_e3
 from . import test_package_132_e1
+from . import test_package_132_e3

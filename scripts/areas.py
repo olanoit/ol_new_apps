@@ -54,6 +54,8 @@ LICENSE_EXCEPTIONS = {
     # Paquete 1.9 (M19-07): aprobaciones en la aplicación Aprobaciones.
     'al_construction_planner_approvals': 'LGPL-3',
     'al_construction_planner_approvals_mrp': 'LGPL-3',
+    'al_construction_planner_approvals_subcontract': 'LGPL-3',
+    'al_construction_planner_approvals_sale': 'LGPL-3',
     'al_construction_planner_production': 'LGPL-3',
     # Paquete 1.11 (M111-22 y M111-23): producción y requerimiento de obra.
     'al_construction_planner_mrp_request': 'LGPL-3',

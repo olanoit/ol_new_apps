@@ -122,10 +122,27 @@ class ApprovalRouteMixin(models.AbstractModel):
     # ------------------------------------------------------------------
     # Envío
     # ------------------------------------------------------------------
+    @api.model_create_multi
+    def create(self, vals_list):
+        if not self.env.su:
+            vals_list = [{key: value for key, value in vals.items()
+                          if key != 'construction_approval_engine'} for vals in vals_list]
+        return super().create(vals_list)
+
+    def write(self, vals):
+        # Con el motor escrito a mano, un documento en espera se aprobaría por
+        # el otro camino.
+        if 'construction_approval_engine' in vals and not self.env.su:
+            raise UserError(self.env._(
+                'El motor de aprobación lo fija el sistema al enviar el documento.'))
+        return super().write(vals)
+
     def _construction_set_approval_engine(self):
         """Al enviar: el motor de la compañía queda fijo en el documento."""
         for record in self:
-            record.construction_approval_engine = record.company_id.construction_approval_engine
+            # sudo: el motor lo fija el sistema, no quien envía.
+            record.sudo().construction_approval_engine = \
+                record.company_id.construction_approval_engine
         if 'need_validation' in self._fields:
             self.invalidate_recordset(['need_validation'])
 
@@ -135,6 +152,13 @@ class ApprovalRouteMixin(models.AbstractModel):
 
     def _construction_uses_approvals(self):
         return self.filtered(lambda r: r.construction_approval_engine == 'approvals')
+
+    def _construction_routes_apply(self):
+        """Los que se aprueban con la tabla de rutas: en espera, según el motor
+        con que se enviaron; si no, según el de su compañía."""
+        return self.filtered(lambda r: (
+            r.construction_approval_engine if r._construction_awaiting_approval()
+            else r.company_id.construction_approval_engine) == 'approvals')
 
     def _construction_approval_info(self):
         """Hook del documento: {'values': {tipo de cambio: {'percent': %,
@@ -293,6 +317,16 @@ class ApprovalRouteMixin(models.AbstractModel):
             body = self.env._('La solicitud %s se canceló.', request.name)
         self._construction_approval_back()
         self.message_post(body=body)
+
+    def _construction_approval_steps(self):
+        """Los tramos de la última solicitud del documento, para el impreso y
+        los registros: [{'route', 'user', 'date'}] en orden; sin usuario, el
+        tramo que aún no se aprueba."""
+        self.ensure_one()
+        # sudo: quien imprime el documento quizá no lee la solicitud.
+        request_sudo = self.sudo().construction_approval_ids.filtered(
+            lambda r: r.request_status in ('pending', 'approved'))[:1]
+        return request_sudo._construction_step_results() if request_sudo else []
 
     def _construction_cancel_open_approvals(self):
         """Volver a borrador o cancelar el documento cancela su solicitud abierta."""

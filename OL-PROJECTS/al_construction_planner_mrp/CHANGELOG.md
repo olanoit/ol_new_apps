@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.6 — 12/12/2026
+
+- Volver un metrado a borrador ya no pide permiso de lectura en Fabricación.
+
 ## 20261212.5 — 12/12/2026
 
 - Paquete 1.30, M130-03: el requerimiento de fabricación sin plan muestra la autorización con que se emitió.

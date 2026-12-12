@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261212.11'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.32, M132-06: columna «Exceso %» en las líneas del metrado."
 - version: '20261212.10'
   fecha: 12/12/2026
   cambios:

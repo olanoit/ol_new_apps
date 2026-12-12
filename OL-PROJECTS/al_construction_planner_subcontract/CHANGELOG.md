@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_subcontract.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.2 — 12/12/2026
+
+- Paquete 1.32, M132-05: el registro de la autorización de la jefatura queda en un método que usa el puente de Aprobaciones.
+
 ## 20261212.1 — 12/12/2026
 
 - Paquete 1.29, M129-05: la orden de compra abre, se edita y se confirma sin roles de Planificación; los contadores y saldos de contrata se calculan solo en órdenes con condiciones y los botones «Deductivos» y «Adelantos» se muestran a quien puede abrirlos.

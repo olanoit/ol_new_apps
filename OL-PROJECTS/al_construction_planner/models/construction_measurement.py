@@ -301,6 +301,9 @@ class ConstructionMeasurementLine(models.Model):
         help='La medida real del nivel en la unidad del driver.')
     qty_difference = fields.Float(
         string='Diferencia', digits=(16, 2), compute='_compute_difference', store=True)
+    excess_pct = fields.Float(
+        string='Exceso %', digits=(16, 2), compute='_compute_excess_pct',
+        help='Diferencia sobre lo planificado; 100 % si no había nada planificado.')
     unit_amount = fields.Float(
         string='Costo por unidad', readonly=True, digits=(16, 4),
         help='Monto planificado de las líneas que dependen de este driver, entre lo '
@@ -323,6 +326,14 @@ class ConstructionMeasurementLine(models.Model):
                     or line.task_id.construction_level_line_id.measure_uom_id
             else:
                 line.uom_id = unit if line.driver == 'units' else meter
+
+    @api.depends('qty_planned', 'qty_difference')
+    def _compute_excess_pct(self):
+        for line in self:
+            if line.qty_planned:
+                line.excess_pct = line.qty_difference / line.qty_planned * 100
+            else:
+                line.excess_pct = 0.0 if _is_zero(line.qty_difference) else 100.0
 
     @api.depends('qty_planned', 'qty_measured', 'unit_amount')
     def _compute_difference(self):

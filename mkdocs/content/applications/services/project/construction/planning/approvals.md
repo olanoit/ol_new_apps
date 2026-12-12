@@ -1,5 +1,5 @@
 ---
-modulos: [al_approval_route, al_construction_planner_approvals, al_construction_planner_approvals_mrp, al_construction_planner, al_construction_material_request, al_construction_planner_purchase]
+modulos: [al_approval_route, al_construction_planner_approvals, al_construction_planner_approvals_mrp, al_construction_planner_approvals_subcontract, al_construction_planner_approvals_sale, al_construction_planner, al_construction_material_request, al_construction_planner_purchase]
 ---
 
 # Aprobaciones del plan y del requerimiento
@@ -123,6 +123,45 @@ jefatura de proyectos desde 0 y Gerencia desde 15 %).
    Al aprobarse, la orden puede empezar; si se rechaza, sigue pendiente con el
    motivo en su historial: corrija los componentes y actualice la comparación o
    vuelva a solicitar.
+
+### Valorización de contrata
+
+Con el puente **Planificación de obra: aprobaciones en contratas**
+(`al_construction_planner_approvals_subcontract`, se instala solo), agregue en la
+tabla de rutas los tramos del documento **Valorización de contrata**. Usan su
+propio tipo de aprobación, **Aprobación de contrata**.
+
+| Tipo de cambio | Cuándo aplica |
+|---|---|
+| Todo el documento | Siempre, por el total de la valorización |
+| Pago repetido o % manual | La valorización tiene una actividad ya liquidada, un porcentaje escrito por encima del avance validado o un exceso sobre lo contratado |
+
+1. El supervisor hace clic en **Validar**. La valorización queda **Validada** y
+   muestra el tramo en **Por aprobar**.
+2. Quien aprueba hace clic en **Aprobar** en la valorización o en la solicitud.
+   Al aprobarse el último tramo se crean la recepción y la factura.
+3. **Rechazar** la devuelve a **Presentada** con el motivo.
+
+Ya no se usa **Autorizar (jefatura)**: quien aprueba el tramo de pago repetido
+queda en **Autorizada por**, y el exceso, en **Excesos autorizados**. Si hay un pago
+repetido y la tabla no tiene ese tramo, **Validar** lo avisa y no continúa.
+
+Las firmas del documento impreso son las de quienes aprobaron cada tramo.
+
+### Meta de valorización
+
+Con el puente **Planificación de obra: aprobaciones en ventas**
+(`al_construction_planner_approvals_sale`, se instala solo), **Proponer meta del
+mes** crea la solicitud con los tramos del documento **Meta de valorización** que
+apliquen por el monto propuesto. Sin tramos, la meta se aprueba al proponerla. Si se
+rechaza, vuelve a borrador y sigue valiendo la meta aprobada anterior.
+
+### Metrado
+
+**Enviar** crea la solicitud si alguna línea pasa el **Desde** de un tramo del
+documento **Metrado**. El valor es el **Exceso %** de la línea: diferencia entre
+planificado. La línea que llega al tramo sale en negrita. El metrado sin
+diferencia, o que no llega al primer tramo, se aprueba solo.
 
 ## Aprobar o rechazar
 

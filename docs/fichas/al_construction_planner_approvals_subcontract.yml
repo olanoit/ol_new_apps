@@ -1,0 +1,29 @@
+titulo: 'Planificación de obra: aprobaciones en contratas'
+subtitulo: La valorización de contrata se aprueba en la aplicación Aprobaciones, con tramos por monto y uno propio para el pago repetido.
+categoria: Construcción · Proyectos
+etiquetas:
+- Contratas
+- Valorización
+- Aprobaciones
+destacados:
+- icono: ☰
+  titulo: Tramos por monto
+  texto: El total de la valorización decide quién aprueba.
+- icono: ↻
+  titulo: Pago repetido
+  texto: Agrega su propio tramo a la solicitud, en lugar de una autorización aparte.
+- icono: ✎
+  titulo: Firmas del impreso
+  texto: Una por tramo, con quien aprobó y la fecha.
+configuracion:
+- "Se instala solo con **Planificación de obra: aprobaciones** y el puente de contratas."
+- "Agregue en las rutas los tramos de **Valorización de contrata**, incluido uno de **Pago repetido o % manual** desde 0."
+requisitos_nota: Requiere `al_construction_planner_approvals` y `al_construction_planner_subcontract`. Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
+novedades:
+- version: '20261212.1'
+  fecha: 12/12/2026
+  cambios:
+    - "Puente nuevo (paquete 1.32, M132-05): la valorización de contrata se aprueba con la tabla de rutas."
+relacionados:
+- al_construction_planner_approvals
+- al_construction_planner_subcontract

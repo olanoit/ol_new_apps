@@ -8,7 +8,9 @@ class ConstructionMeasurement(models.Model):
 
     def _construction_check_reopen(self):
         super()._construction_check_reopen()
-        if self.env['mrp.production'].search_count([
+        # sudo: quien corrige el metrado no siempre lee Fabricación; solo se
+        # pregunta si hay una orden.
+        if self.env['mrp.production'].sudo().search_count([
                 ('construction_space_task_ids', 'in', self.task_id.ids), ('state', '!=', 'cancel')]):
             raise UserError(self.env._(
                 'El ambiente ya tiene una orden de fabricación: el metrado no se puede reabrir.'))

@@ -411,8 +411,13 @@ class ConstructionContractSettlement(models.Model):
         el avance validado; cada uno queda registrado."""
         if not self.env.user.has_groups(PROJECT_HEAD_GROUPS):
             raise UserError(self.env._('Autoriza la jefatura de proyectos.'))
+        self.filtered('needs_head_authorization')._construction_record_head_authorization()
+        return True
+
+    def _construction_record_head_authorization(self, user=None):
+        """Registra los excesos autorizados y quién los autorizó."""
         Log = self.env['construction.exceed.log']
-        for settlement in self.filtered('needs_head_authorization'):
+        for settlement in self:
             values = []
             for line in settlement.line_ids.filtered(lambda l: l.is_repeat or l.manual_over):
                 plan_line = line._get_plan_lines()[:1]
@@ -434,12 +439,11 @@ class ConstructionContractSettlement(models.Model):
                                        amount=extra * line.price_unit,
                                        reason=line.manual_reason))
             Log._log(values)
-            settlement.write({'head_authorized_by': self.env.user.id,
+            settlement.write({'head_authorized_by': (user or self.env.user).id,
                               'head_authorized_on': fields.Datetime.now()})
             settlement.message_post(body=self.env._(
                 'Autorizada por la jefatura: pagos repetidos y porcentajes manuales sobre el '
                 'avance validado.'))
-        return True
 
     def action_refresh(self):
         if self.filtered(lambda s: s.state != 'draft'):

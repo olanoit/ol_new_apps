@@ -17,11 +17,12 @@ Instala el planificador con todos sus puentes (perfil mobiliario completo) y re√
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_suite/static/description/icon.png',
-    'version': '20261212.12',
+    'version': '20261212.13',
     # LGPL-3 como el planificador del que depende (base_tier_validation es AGPL).
     'license': 'LGPL-3',
     'depends': ['al_construction_planner_furniture', 'al_construction_planner_purchase', 'al_construction_planner_subcontract', 'al_construction_planner_subcontract_purchase', 'al_construction_planner_crew', 'al_construction_planner_budget', 'al_construction_planner_sale',
                 'al_construction_planner_sale_furniture', 'al_construction_planner_approvals', 'al_construction_planner_approvals_mrp',
+                'al_construction_planner_approvals_subcontract', 'al_construction_planner_approvals_sale',
                 'al_construction_planner_production', 'al_construction_planner_mrp_request',
                 'al_construction_planner_mrp_furniture', 'al_construction_planner_mrp_furniture_approvals'],
     'data': [
@@ -29,6 +30,9 @@ Instala el planificador con todos sus puentes (perfil mobiliario completo) y re√
     'demo': [
         'demo/planner_demo.xml',
     ],
+    'assets': {
+        'web.assets_tests': ['al_construction_planner_suite/static/tests/tours/**/*'],
+    },
     'installable': True,
     'application': False,
     'auto_install': False,

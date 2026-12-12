@@ -1,0 +1,12 @@
+Historial de cambios — Planificación de obra: aprobaciones en contratas (AL)
+============================================================================
+
+Una entrada por versión publicada, la más reciente arriba; el número es
+el `version` de `__manifest__.py` (`AAAAMMDD.N`).
+
+Generado desde `docs/fichas/al_construction_planner_approvals_subcontract.yml` (sección `novedades`) con
+`python3 scripts/gen_changelog.py`: no editar a mano.
+
+## 20261212.1 — 12/12/2026
+
+- Puente nuevo (paquete 1.32, M132-05): la valorización de contrata se aprueba con la tabla de rutas.
