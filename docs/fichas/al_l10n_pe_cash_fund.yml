@@ -224,6 +224,10 @@ faq:
       mismo número.
 
 novedades:
+  - version: '20261212.1'
+    fecha: 12/12/2026
+    cambios:
+    - "Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «Total de comprobantes» (importe de la rendición). En los formularios y listas se ve igual que antes."
   - version: '20261209.2'
     fecha: 09/12/2026
     cambios:

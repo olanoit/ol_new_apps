@@ -10,7 +10,7 @@
                 <field name="partner_id"/>
                 <field name="date"/>
                 <field name="currency_id" column_invisible="True"/>
-                <field name="amount_documents" sum="Total"/>
+                <field name="amount_documents" string="Comprobantes" sum="Total"/>
                 <field name="amount_mobility" sum="Total"/>
                 <field name="amount_total" sum="Total"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide" readonly="1"/>
@@ -91,7 +91,7 @@
                         </page>
                     </notebook>
                     <group class="oe_subtotal_footer">
-                        <field name="amount_documents"/>
+                        <field name="amount_documents" string="Comprobantes"/>
                         <field name="amount_mobility"/>
                         <field name="amount_total" class="oe_subtotal_footer_separator"/>
                     </group>

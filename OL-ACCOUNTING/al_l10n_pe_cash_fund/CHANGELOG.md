@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_cash_fund.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «Total de comprobantes» (importe de la rendición). En los formularios y listas se ve igual que antes.
+
 ## 20261209.2 — 09/12/2026
 
 - Reponer solo aparece cuando la caja chica tiene gastos por reponer.

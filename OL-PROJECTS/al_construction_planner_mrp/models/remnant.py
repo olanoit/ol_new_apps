@@ -410,7 +410,7 @@ class MrpProduction(models.Model):
     construction_cut_closing_ids = fields.One2many(
         'construction.cut.closing.line', 'production_id', string='Sobrantes declarados')
     construction_cut_closed = fields.Boolean(
-        string='Sobrantes declarados', readonly=True, copy=False)
+        string='Sobrantes ya declarados', readonly=True, copy=False)
     construction_has_whole_sheets = fields.Boolean(
         string='Con tableros en planchas enteras',
         compute='_compute_construction_has_whole_sheets')

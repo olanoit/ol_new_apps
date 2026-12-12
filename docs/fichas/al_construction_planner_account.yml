@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261212.1'
+  fecha: 12/12/2026
+  cambios:
+  - "Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «Corte de avance» (registro del avance que usa el ingreso devengado). En los formularios y listas se ve igual que antes."
 - version: '20261201.3'
   fecha: 01/12/2026
   cambios:

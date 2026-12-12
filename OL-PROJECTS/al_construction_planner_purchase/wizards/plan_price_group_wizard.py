@@ -48,7 +48,7 @@ class ConstructionPlanPriceGroupWizard(models.TransientModel):
     row_ids = fields.One2many(
         'construction.plan.price.group.line', 'wizard_id', string='Productos',
         compute='_compute_row_ids', store=True, readonly=False)
-    product_count = fields.Integer(string='Productos', compute='_compute_counts')
+    product_count = fields.Integer(string='N.º de productos', compute='_compute_counts')
     review_count = fields.Integer(string='Para revisar', compute='_compute_counts')
 
     @api.depends('company_id')

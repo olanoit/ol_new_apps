@@ -71,7 +71,7 @@
                                     <field name="name" optional="show"/>
                                     <field name="type_id" options="{'no_open': True}"/>
                                     <field name="module_type" column_invisible="1"/>
-                                    <field name="module_class" optional="show"/>
+                                    <field name="module_class" string="Tipo de módulo" optional="show"/>
                                     <field name="special_kind" optional="show" invisible="module_class != 'special'"/>
                                     <field name="join_method" optional="show"/>
                                     <field name="join_warning" optional="hide"/>
@@ -90,7 +90,7 @@
                                             <field name="name"/>
                                             <field name="type_id" options="{'no_open': True}"/>
                                             <field name="module_type" invisible="1"/>
-                                            <field name="module_class"/>
+                                            <field name="module_class" string="Tipo de módulo"/>
                                             <field name="special_kind" invisible="module_class != 'special'"/>
                                             <field name="join_method"/>
                                             <field name="join_warning" invisible="not join_warning"/>

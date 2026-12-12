@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «Corte de avance» (registro del avance que usa el ingreso devengado). En los formularios y listas se ve igual que antes.
+
 ## 20261201.3 — 01/12/2026
 
 - CR-84, punto 7: «Administra el catálogo de partidas» no se le quita a quien lo tiene por su puesto en otra compañía.

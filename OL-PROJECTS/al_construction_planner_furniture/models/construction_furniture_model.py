@@ -130,7 +130,7 @@ class ConstructionTypologyModule(models.Model):
         string='Nombre del módulo',
         help='Su función y su ancho en mm (MOD LAVADERO 900, MOD ALTO CAMPANA 610).')
     module_class = fields.Selection(
-        MODULE_CLASSES, string='Tipo de módulo', compute='_compute_module_class', store=True,
+        MODULE_CLASSES, string='Clase de módulo', compute='_compute_module_class', store=True,
         readonly=False, help='Estándar o especial (microondas, campana, torre de horno…).')
     special_kind = fields.Selection(
         special_kind_selection, string='Módulo especial', compute='_compute_module_class',

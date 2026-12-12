@@ -17,7 +17,7 @@
                 <field name="amount_reported" sum="Total"/>
                 <field name="amount_difference" sum="Total" decoration-warning="amount_difference != 0"/>
                 <field name="count_requested" string="Conteo"/>
-                <field name="change_count"/>
+                <field name="change_count" string="Cambios de material"/>
                 <field name="currency_id" column_invisible="1"/>
                 <field name="state" column_invisible="1"/>
                 <field name="approval_label" widget="badge" decoration-success="state == 'approved'" decoration-warning="state == 'to_approve'" decoration-info="state == 'draft'"/>

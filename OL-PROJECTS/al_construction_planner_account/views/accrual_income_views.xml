@@ -130,7 +130,7 @@
                         <page string="Respaldo del cálculo" name="support">
                             <group>
                                 <group>
-                                    <field name="progress_id" readonly="1"/>
+                                    <field name="progress_id" string="Avance al corte" readonly="1"/>
                                     <field name="reviewed_by_id"/>
                                 </group>
                                 <group>

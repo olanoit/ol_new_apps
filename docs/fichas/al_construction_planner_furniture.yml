@@ -29,6 +29,10 @@ configuracion:
 requisitos_nota: Requiere el puente de producción (`al_construction_planner_mrp`). Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261212.1'
+  fecha: 12/12/2026
+  cambios:
+  - "Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «Clase de módulo» en la tipología y «Tipo de módulo (lista fija)» en la tarea. En los formularios y listas se ve igual que antes."
 - version: '20261207.38'
   fecha: 07/12/2026
   cambios:

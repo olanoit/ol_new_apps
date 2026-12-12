@@ -23,7 +23,7 @@
                         <field name="basis"/>
                         <field name="basis_date"/>
                         <field name="review_pct"/>
-                        <field name="product_count"/>
+                        <field name="product_count" string="Productos"/>
                         <field name="review_count" decoration-warning="review_count"/>
                     </group>
                 </group>

@@ -46,7 +46,7 @@ class ConstructionAccrualIncome(models.Model):
     cutoff_date = fields.Date(related='period_id.cutoff_date', string='Fecha de corte')
     state = fields.Selection(INCOME_STATES, string='Estado', default='draft', required=True,
                              readonly=True, tracking=True)
-    progress_id = fields.Many2one('construction.accrual.progress', string='Avance al corte',
+    progress_id = fields.Many2one('construction.accrual.progress', string='Corte de avance',
                                   readonly=True)
     progress = fields.Float(string='Avance al corte', digits=(16, 6), readonly=True)
     price = fields.Monetary(string='Precio vigente', readonly=True)

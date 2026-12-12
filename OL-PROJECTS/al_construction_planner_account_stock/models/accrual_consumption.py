@@ -85,7 +85,7 @@ class ConstructionAccrualConsumption(models.Model):
              '(paquete 10, CR-94).')
     change_ids = fields.One2many('construction.change.order', 'construction_consumption_id',
                                  string='Cambios de material', readonly=True)
-    change_count = fields.Integer(string='Cambios de material', compute='_compute_amounts',
+    change_count = fields.Integer(string='N.º de cambios de material', compute='_compute_amounts',
                                   store=True)
     picking_id = fields.Many2one('stock.picking', string='Consumo en inventario', readonly=True)
     return_reason = fields.Text(string='Motivo de la última devolución', readonly=True)

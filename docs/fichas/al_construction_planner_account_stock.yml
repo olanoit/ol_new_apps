@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
   `al_construction_portal` y `al_l10n_pe_stock_consumption`. Licencia LGPL-3.
 novedades:
+- version: '20261212.1'
+  fecha: 12/12/2026
+  cambios:
+  - "Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «N.º de cambios de material». En los formularios y listas se ve igual que antes."
 - version: '20261201.3'
   fecha: 01/12/2026
   cambios:

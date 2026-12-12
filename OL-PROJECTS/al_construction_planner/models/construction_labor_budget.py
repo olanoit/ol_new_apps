@@ -336,7 +336,7 @@ class ConstructionLaborBudgetLine(models.Model):
     _description = 'Actividad del presupuesto de mano de obra'
     _order = 'budget_id, id'
 
-    budget_id = fields.Many2one('construction.labor.budget', string='Presupuesto',
+    budget_id = fields.Many2one('construction.labor.budget', string='Presupuesto de mano de obra',
                                 required=True, index=True, ondelete='cascade')
     company_id = fields.Many2one(related='budget_id.company_id', store=True)
     currency_id = fields.Many2one(related='budget_id.currency_id')
