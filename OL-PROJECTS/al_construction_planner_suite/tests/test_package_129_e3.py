@@ -87,3 +87,10 @@ class TestScreens129Delivery3(HttpCase, Package129Manual):
         self.company.construction_no_stage_bom = 'manual'
         self.manager.password = self.manager.login
         self.start_tour('/odoo', 'al_construction_package129_manual', login=self.manager.login)
+
+    def test_tour_manual_after_cut(self):
+        self.company.construction_no_stage_bom = 'manual'
+        self.request.with_user(self.manager).action_request_cut()
+        self.manager.password = self.manager.login
+        self.start_tour('/odoo', 'al_construction_package129_manual_ordered',
+                        login=self.manager.login)

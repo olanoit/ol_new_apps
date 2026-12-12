@@ -30,6 +30,10 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261212.6'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.29, M129-04: pedido el corte, la marca «A mano» sigue junto al estado de avance de cada mueble."
 - version: '20261212.5'
   fecha: 12/12/2026
   cambios:

@@ -103,6 +103,8 @@
                         <span class="o_rw_icon"><i t-attf-class="fa {{nodeIcon(branch.kind)}}"/></span>
                         <span class="o_rw_grow"><t t-esc="branch.name"/><small t-if="nodeSub(branch)" t-esc="nodeSub(branch)" t-att-class="{'o_rw_amber': branch.space and branch.measured === 'sin medir' and breakdown.loaded}"/></span>
                         <t t-set="count" t-value="nodeCount(branch)"/>
+                        <!-- M129-04: la marca «A mano» sigue junto al avance. -->
+                        <span t-if="branch.manual and nodeState(branch) and nodeState(branch).tone !== 'manual'" class="o_rw_badge o_rw_t_manual me-1">A mano</span>
                         <span t-if="nodeState(branch)" t-attf-class="o_rw_badge o_rw_t_{{nodeState(branch).tone}}" t-esc="nodeState(branch).label"/>
                         <span t-elif="nodePieces(branch) and state.stage === 'cut'" class="o_rw_count" t-esc="nodePieces(branch)"/>
                         <span t-elif="count === null" class="o_rw_count" t-esc="branch.count"/>
