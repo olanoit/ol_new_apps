@@ -316,6 +316,14 @@ class ConstructionPlannerHome(models.AbstractModel):
                 for project, plan in self._home_plans().items()}
 
     @api.model
+    def get_home_planning(self, project_ids):
+        """Paquete 1.30, M130-01: tira de partes y veredicto de las obras por
+        planificar, en una llamada aparte."""
+        projects = self.env['project.project'].browse(project_ids).exists()
+        projects.check_access('read')
+        return projects._construction_home_planning()
+
+    @api.model
     def get_home_data(self, month=False, defer=False):
         """Datos del Inicio. Con ``defer`` (el cliente), los pendientes y las
         franjas quedan para ``get_home_pending`` y ``get_home_bands``."""

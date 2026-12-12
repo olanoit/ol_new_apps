@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Paquete 1.30, M130-02: el requerimiento de fabricación aplica las partes exigidas por la empresa.
+
 ## 20261211.1 — 11/12/2026
 
 - Paquete 1.28, M128-11: el asistente «Requerimiento de fabricación» nombra los ambientes con su departamento («401 · Cocina · COCINA07»); si todos ya están en una orden, lo dice con cada orden, ofrece «Ver órdenes» y deja el botón deshabilitado.

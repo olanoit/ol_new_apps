@@ -153,6 +153,16 @@
                         </setting>
                     </block>
                     <block title="Obra" name="construction_planner_contracts">
+                        <!-- Paquete 1.30, M130-02 -->
+                        <setting company_dependent="1" id="construction_required_parts" string="Partes exigidas para operar"
+                                 help="Lo que una obra debe tener aprobado para comprar, pedir material y fabricar.">
+                            <field name="construction_required_parts" widget="construction_required_parts"/>
+                            <div class="mt-2 text-muted o_cp_operation_route">
+                                <span class="me-2">Quién autoriza operar con menos</span>
+                                <field name="construction_operation_approvers" class="d-inline fw-bold text-body me-2"/>
+                                <button name="action_construction_operation_route" type="object" string="Cambiar la ruta de aprobación" class="btn-link p-0" groups="al_construction_planner.group_planner_manager"/>
+                            </div>
+                        </setting>
                         <setting company_dependent="1" id="construction_week_days" string="Semana de liquidación"
                                  help="Valores por defecto de las obras nuevas; cada obra puede cambiarlos. Si el día de liquidación o de pago es feriado del calendario de la compañía, se corre al día hábil anterior.">
                             <div class="content-group">

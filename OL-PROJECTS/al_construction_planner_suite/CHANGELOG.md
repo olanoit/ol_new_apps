@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.5 — 12/12/2026
+
+- Paquete 1.30, entrega 1: pruebas de la matriz, la autorización con los dos motores y el control.
+
 ## 20261212.4 — 12/12/2026
 
 - Paquete 1.29, entrega 4: pruebas de M129-06 y su prueba de pantalla.

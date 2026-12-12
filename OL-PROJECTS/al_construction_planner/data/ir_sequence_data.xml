@@ -7,6 +7,14 @@
         <field name="padding">5</field>
         <field name="company_id" eval="False"/>
     </record>
+    <!-- Paquete 1.30, M130-02 -->
+    <record id="seq_construction_operation_request" model="ir.sequence">
+        <field name="name">Solicitud para operar la obra</field>
+        <field name="code">construction.operation.request</field>
+        <field name="prefix">OPR/%(year)s/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
     <record id="seq_construction_task_progress" model="ir.sequence">
         <field name="name">Avance reportado de obra</field>
         <field name="code">construction.task.progress</field>

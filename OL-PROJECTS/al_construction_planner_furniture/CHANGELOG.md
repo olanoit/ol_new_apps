@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Paquete 1.30, M130-01: la lista de materiales de la tipología cuenta como la parte Materiales del mueble.
+
 ## 20261207.38 — 07/12/2026
 
 - M127-08: los lotes de los módulos al cerrar el armado y el aviso de metrado al requerimiento pasan a «Fabricación en bloque (mobiliario)».

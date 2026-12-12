@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 1.30, M130-02: solicitud para operar la obra con lo cargado. -->
+    <record id="construction_operation_request_view_list" model="ir.ui.view">
+        <field name="name">construction.operation.request.list</field>
+        <field name="model">construction.operation.request</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-muted="state in ('refused', 'cancel')" decoration-success="state == 'approved'">
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="waived_parts_label"/>
+                <field name="user_id" widget="many2one_avatar_user"/>
+                <field name="approved_by_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="date_approved" optional="show"/>
+                <field name="state" widget="badge" decoration-warning="state == 'to_approve'" decoration-success="state == 'approved'" decoration-danger="state == 'refused'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="construction_operation_request_view_form" model="ir.ui.view">
+        <field name="name">construction.operation.request.form</field>
+        <field name="model">construction.operation.request</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <header>
+                    <button name="action_cancel" type="object" string="Cancelar solicitud" invisible="state not in ('draft', 'to_approve')" groups="al_construction_planner.group_planner_plan_planner"/>
+                    <field name="state" widget="statusbar" statusbar_visible="to_approve,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="project_id"/>
+                            <field name="waived_parts_label"/>
+                            <field name="waived_parts" invisible="1"/>
+                            <field name="reason"/>
+                        </group>
+                        <group>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="approved_by_id" widget="many2one_avatar_user" invisible="not approved_by_id"/>
+                            <field name="date_approved" invisible="not date_approved"/>
+                            <field name="refuse_reason" invisible="not refuse_reason"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_construction_operation_request" model="ir.actions.act_window">
+        <field name="name">Solicitudes para operar con lo cargado</field>
+        <field name="res_model">construction.operation.request</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Diálogo «Operar con lo cargado» (580 px). -->
+    <record id="construction_operation_request_wizard_view_form" model="ir.ui.view">
+        <field name="name">construction.operation.request.wizard.form</field>
+        <field name="model">construction.operation.request.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Operar con lo cargado" class="o_cp_operation_wizard">
+                <field name="project_id" invisible="1"/>
+                <field name="show_time" invisible="1"/>
+                <field name="show_cost" invisible="1"/>
+                <field name="show_materials" invisible="1"/>
+                <field name="show_labor" invisible="1"/>
+                <field name="can_send" invisible="1"/>
+                <div class="text-muted mb-2"><field name="project_id" readonly="1" options="{'no_open': True}" class="d-inline"/></div>
+                <div class="d-flex align-items-center gap-3 o_cp_operation_part" invisible="not show_time" data-part="time">
+                    <span class="o_cp_operation_icon"><i class="fa fa-calendar" title="Tiempo"/></span>
+                    <span class="flex-grow-1"><b class="d-block">Operar sin Tiempo</b><small class="text-muted">Sin fechas de etapa ni avisos de cronograma</small></span>
+                    <field name="waive_time" widget="boolean_toggle" nolabel="1"/>
+                </div>
+                <div class="d-flex align-items-center gap-3 o_cp_operation_part" invisible="not show_cost" data-part="cost">
+                    <span class="o_cp_operation_icon"><i class="fa fa-money" title="Costo"/></span>
+                    <span class="flex-grow-1"><b class="d-block">Operar sin Costo</b><small class="text-muted">El exceso no se controla; solo avisa</small></span>
+                    <field name="waive_cost" widget="boolean_toggle" nolabel="1"/>
+                </div>
+                <div class="d-flex align-items-center gap-3 o_cp_operation_part" invisible="not show_materials" data-part="materials">
+                    <span class="o_cp_operation_icon"><i class="fa fa-cubes" title="Materiales"/></span>
+                    <span class="flex-grow-1"><b class="d-block">Operar sin Materiales</b><small class="text-muted">El encargado de producción registra el material a mano</small></span>
+                    <field name="waive_materials" widget="boolean_toggle" nolabel="1"/>
+                </div>
+                <div class="d-flex align-items-center gap-3 o_cp_operation_part" invisible="not show_labor" data-part="labor">
+                    <span class="o_cp_operation_icon"><i class="fa fa-users" title="Mano de obra"/></span>
+                    <span class="flex-grow-1"><b class="d-block">Operar sin Mano de obra</b><small class="text-muted">La contrata o la cuadrilla se elige al pedir</small></span>
+                    <field name="waive_labor" widget="boolean_toggle" nolabel="1"/>
+                </div>
+                <div class="text-muted small my-2"><field name="skipped_note" class="d-inline"/></div>
+                <label for="reason" class="small text-muted mb-0"/>
+                <field name="reason" required="1" placeholder="Por ejemplo: obra en curso cargada solo con el alcance del contrato"/>
+                <div class="small text-muted mt-2">Aprueba</div>
+                <field name="approvers" class="fw-bold"/>
+                <footer>
+                    <button string="Descartar" class="btn-secondary" special="cancel"/>
+                    <button name="action_send" type="object" string="Enviar a aprobación" class="btn-primary" invisible="not can_send"/>
+                    <button string="Enviar a aprobación" class="btn-primary" disabled="1" invisible="can_send"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.3 — 12/12/2026
+
+- Paquete 1.30, M130-01: matriz de planificación en la ficha de la obra (Alcance, Tiempo, Costo, Materiales, Mano de obra) con veredicto, tira de cinco íconos en el Inicio y en el árbol de recursos y filtro «Falta una parte exigida».
+- Paquete 1.30, M130-02: partes exigidas para operar en Ajustes, solicitud «Operar con lo cargado» con aprobación y control que detiene el requerimiento de fabricación.
+
 ## 20261212.2 — 12/12/2026
 
 - Paquete 1.29, M129-06: al abrir el selector «Plan:» el cursor queda en la búsqueda.

@@ -11,6 +11,8 @@ from odoo.exceptions import ValidationError
 DOCUMENT_TYPES = [
     ('plan', 'Plan de recursos'),
     ('material_request', 'Requerimiento de obra'),
+    # Paquete 1.30, M130-02: operar la obra con menos partes exigidas.
+    ('operation', 'Operación de la obra'),
 ]
 CHANGE_TYPES = [
     ('all', 'Todo el documento'),
@@ -86,7 +88,7 @@ class ConstructionApprovalRoute(models.Model):
     @api.constrains('change_type', 'document_type')
     def _check_change_type(self):
         for route in self:
-            if route.document_type == 'plan' and route.change_type != 'all':
+            if route.document_type in ('plan', 'operation') and route.change_type != 'all':
                 raise ValidationError(self.env._(
                     'El plan de recursos se aprueba completo: su tipo de cambio es «Todo el '
                     'documento».'))

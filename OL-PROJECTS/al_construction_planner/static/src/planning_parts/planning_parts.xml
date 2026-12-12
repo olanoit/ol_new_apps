@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Paquete 1.30, M130-01: tira de cinco íconos. -->
+    <t t-name="al_construction_planner.PlanningStrip">
+        <span class="o_cp_strip d-inline-flex gap-1 align-middle">
+            <span t-foreach="props.strip" t-as="part" t-key="part.code"
+                  t-attf-class="o_cp_strip_cell o_cp_part_{{part.state}} {{part.missing ? 'o_cp_part_missing' : ''}}"
+                  t-att-data-part="part.code" t-att-data-state="part.state"
+                  t-att-title="title(part)">
+                <i t-attf-class="fa {{part.icon}}"/>
+            </span>
+        </span>
+    </t>
+
+    <!-- M130-01: matriz de planificación de la ficha de la obra. -->
+    <t t-name="al_construction_planner.PlanningMatrix">
+        <div class="o_cp_matrix mb-3" t-if="state.data">
+            <t t-set="data" t-value="state.data"/>
+            <div class="o_cp_matrix_head d-flex align-items-center gap-2 flex-wrap">
+                <span t-attf-class="o_cp_verdict o_cp_verdict_{{data.verdict.tone}}">
+                    <i t-attf-class="fa me-1 {{data.verdict.code === 'authorized' ? 'fa-lock' : data.verdict.code === 'ok' ? 'fa-check' : data.verdict.code === 'pending' ? 'fa-hourglass-half' : 'fa-ban'}}"/>
+                    <t t-esc="data.verdict.label"/>
+                </span>
+                <span class="o_cp_verdict_cause text-muted" t-esc="data.verdict.cause"/>
+                <span class="ms-auto"/>
+                <button t-if="data.can_request" type="button" class="btn btn-primary btn-sm o_cp_request_operation"
+                        t-on-click="request">Solicitar operar con lo cargado</button>
+                <a t-if="data.can_restore" href="#" class="o_cp_restore_parts" t-on-click.prevent="restore">Volver a lo que exige la empresa</a>
+            </div>
+            <table class="o_cp_matrix_table">
+                <thead>
+                    <tr class="o_cp_matrix_all">
+                        <th class="o_cp_matrix_label">Toda la obra</th>
+                        <td t-foreach="data.parts" t-as="part" t-key="part.code" class="o_cp_matrix_cellwrap">
+                            <button type="button"
+                                    t-attf-class="o_cp_matrix_cell o_cp_part_{{part.state}} {{part.missing ? 'o_cp_part_missing' : ''}}"
+                                    t-att-data-part="part.code" t-on-click="() => this.open(part.code)">
+                                <span t-if="part.missing" class="o_cp_missing_tag">Falta</span>
+                                <span class="d-flex align-items-center gap-2">
+                                    <span class="o_cp_part_icon"><i t-attf-class="fa {{part.icon}}"/></span>
+                                    <span class="fw-bold" t-esc="part.name"/>
+                                    <i t-if="part.required" class="fa fa-lock o_cp_lock" title="La empresa la exige para operar"/>
+                                </span>
+                                <span class="d-flex align-items-baseline mt-2">
+                                    <span class="o_cp_part_state" t-esc="stateLabel(part.state)"/>
+                                    <span class="ms-auto"><b t-esc="part.count"/><small class="text-muted"> /<t t-esc="part.total"/></small></span>
+                                </span>
+                                <span class="o_cp_part_bar"><span t-attf-style="width: {{percent(part)}}%"/></span>
+                            </button>
+                        </td>
+                        <th class="o_cp_matrix_operates text-muted small align-bottom">Opera</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="rows" t-as="row" t-key="row.task_id" class="o_cp_matrix_row">
+                        <th class="o_cp_matrix_label fw-normal" t-esc="row.name"/>
+                        <td t-foreach="row.parts" t-as="part" t-key="part.code">
+                            <button type="button" t-attf-class="o_cp_matrix_small o_cp_part_{{part.state}}"
+                                    t-att-data-part="part.code" t-on-click="() => this.open(part.code, row.task_id)">
+                                <t t-if="part.count">
+                                    <i t-attf-class="fa me-1 {{part.state === 'approved' ? 'fa-check' : 'fa-adjust'}}"/>
+                                    <t t-esc="part.count"/>
+                                </t>
+                                <t t-else="">–</t>
+                            </button>
+                        </td>
+                        <td t-attf-class="o_cp_matrix_operates o_cp_operates_{{row.operates}}">
+                            <i t-attf-class="fa me-1 {{row.operates === 'no' ? 'fa-ban' : row.operates === 'authorized' ? 'fa-lock' : 'fa-check'}}"/>
+                            <t t-esc="operatesLabel(row)"/>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <a t-if="data.rows.length > 5 and !state.showAll" href="#" class="o_cp_matrix_more small"
+               t-on-click.prevent="() => this.state.showAll = true">Ver los <t t-esc="data.rows.length"/> <t t-esc="data.rows_label or ''"/></a>
+            <div class="o_cp_matrix_legend d-flex gap-3 small text-muted mt-2">
+                <span><span class="o_cp_dot o_cp_part_approved"/> Aprobado</span>
+                <span><span class="o_cp_dot o_cp_part_loaded"/> Cargado</span>
+                <span><span class="o_cp_dot o_cp_part_none"/> Sin cargar</span>
+                <span><i class="fa fa-lock me-1"/>La empresa la exige para operar</span>
+                <span class="ms-auto">Cantidad de <t t-esc="data.element_label"/> con la parte</span>
+            </div>
+        </div>
+    </t>
+
+    <!-- M130-02: «Partes exigidas para operar». -->
+    <t t-name="al_construction_planner.RequiredPartsField">
+        <div class="o_cp_required_parts d-flex flex-wrap gap-2">
+            <button t-foreach="parts" t-as="part" t-key="part.code" type="button"
+                    t-attf-class="o_cp_required_tag {{part.on ? 'o_cp_required_on' : ''}}"
+                    t-att-data-part="part.code" t-att-disabled="part.locked or props.readonly"
+                    t-on-click="() => this.toggle(part)">
+                <i t-attf-class="fa {{part.icon}} me-1"/><t t-esc="part.name"/>
+                <i t-if="part.locked" class="fa fa-lock ms-1"/>
+            </button>
+        </div>
+    </t>
+
+    <!-- M130-02, punto 11: el diálogo que detiene una operación. -->
+    <t t-name="al_construction_planner.OperationBlockedDialog">
+        <Dialog title="props.title" size="'md'" contentClass="'o_cp_blocked'">
+            <p class="text-muted mb-3" t-esc="props.subtitle"/>
+            <div t-foreach="props.parts" t-as="part" t-key="part.code" class="d-flex gap-3 mb-3 o_cp_blocked_part">
+                <span class="o_cp_blocked_icon"><i t-attf-class="fa {{part.icon}}"/></span>
+                <span>
+                    <span class="fw-bold d-block" t-esc="part.name"/>
+                    <small class="text-muted" t-esc="part.cause"/>
+                </span>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-secondary" t-on-click="props.close">Cerrar</button>
+                <button t-if="props.canRequest" class="btn btn-primary o_cp_blocked_request" t-on-click="request">Solicitar operar con lo cargado</button>
+            </t>
+        </Dialog>
+    </t>
+
+</templates>

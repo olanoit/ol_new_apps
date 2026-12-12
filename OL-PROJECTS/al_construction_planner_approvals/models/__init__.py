@@ -6,3 +6,4 @@ from . import approval_request
 from . import construction_approval_mixin
 from . import construction_resource_plan
 from . import construction_material_request
+from . import construction_operation_request

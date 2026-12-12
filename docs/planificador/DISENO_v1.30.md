@@ -1,0 +1,124 @@
+# Diseño del paquete 1.30 · Estado de la planificación de la obra
+
+Requerimiento: paquete 1.30, «Estado de la planificación de la obra»
+(12-dic-2026). El PDF no se sube al repositorio porque trae datos del cliente.
+
+| Entrega | Requerimientos | Estado |
+|---|---|---|
+| 1 | M130-02 y M130-01 | En desarrollo |
+| 2 | M130-04 | Pendiente |
+| 3 | M130-03 | Pendiente |
+
+## 1. Entrega 1 · partes de la obra y partes exigidas
+
+Todo va en el núcleo (`al_construction_planner`), salvo dos ganchos de puente
+y vertical y el segundo motor de aprobación.
+
+### Modelo
+
+- Cinco partes fijas, en este orden en todas las pantallas: Alcance
+  (`fa-sitemap`), Tiempo (`fa-calendar`), Costo (`fa-money`), Materiales
+  (`fa-cubes`) y Mano de obra (`fa-users`). Cada elemento tiene un estado por
+  parte: sin cargar, cargado o aprobado.
+- Elemento: la tarea con función «ambiente» de la plantilla de niveles (el
+  mueble o mueble instalado en mobiliario, la partida en construcción por
+  partidas). Agrupador: la primera tarea de su `construction_path` (el piso,
+  la especialidad). El código no conoce los nombres: la matriz usa los rótulos
+  de la plantilla.
+- Una línea del plan cubre los elementos que tiene debajo y el elemento del que
+  cuelga (índice por los ids de `construction_path`).
+- Resumen de un conjunto: aprobado si todos los elementos lo están; cargado si
+  alguno tiene la parte; la cuenta es la de elementos con la parte.
+
+### Qué aporta cada módulo (`_construction_planning_element_states`)
+
+| Parte | Núcleo | Puente o vertical |
+|---|---|---|
+| Alcance | Cargado si el elemento existe; aprobado con plan vigente o con autorización aprobada | Ventas: la venta confirmada de la obra lo aprueba |
+| Tiempo | Etapas del cronograma con fechas: aprobado con plan vigente, cargado sin él | — |
+| Costo | Plan en borrador: líneas con importe o precio. Plan vigente: toda la obra | — |
+| Materiales | Líneas de material; con plan vigente, todo elemento que el plan cubre | Mobiliario: la lista de materiales de la tipología (aprobado con plan vigente, cargado sin él) |
+| Mano de obra | Líneas de contrata o de personal propio | — |
+
+### Partes exigidas y autorización (M130-02)
+
+- `res.company.construction_required_parts` (texto con los códigos), con valor
+  por defecto `scope,cost,materials`: lo que el código ya exigía (plan vigente
+  con costo y producto con lista). El Alcance siempre se exige. En Ajustes ›
+  Planificación de obra › bloque «Obra», cinco etiquetas con un widget propio
+  y «Quién autoriza operar con menos» con «Cambiar la ruta de aprobación».
+- Modelo nuevo `construction.operation.request` («Solicitud para operar la
+  obra con lo cargado», secuencia `OPR/`), con validación por niveles OCA como
+  el plan. Al aprobarse escribe en la obra la excepción (`Opera sin`, motivo,
+  quién y cuándo) y deja la nota en su historial; al rechazarse la obra no
+  cambia y el motivo queda en el historial.
+- Puente de Aprobaciones: documento «Operación de la obra» en la tabla de
+  rutas, con el mixin común. Con ese motor, «Quién autoriza» lee la tabla de
+  rutas.
+- Diálogo «Operar con lo cargado»: un interruptor por parte que la empresa
+  exige y la obra no tiene aprobada; motivo obligatorio; «Aprueba»; «Enviar a
+  aprobación» desactivado con todo apagado. Solo la jefatura de proyectos
+  (`group_planner_plan_planner`) solicita y vuelve atrás.
+- Función de control `project.project._construction_operation_check(operation,
+  elements)`: por cada parte responde «con lo planificado», «se detiene» o «sin
+  esa parte». El árbol de recursos la llama antes de abrir una acción de la
+  barra (`check_tree_action`) y, si se detiene, abre el diálogo «Aún no se
+  puede fabricar el Piso 3». El asistente de requerimiento de fabricación la
+  repite en el servidor al crear el requerimiento. Las operaciones que controla
+  están en `TREE_ACTION_OPERATIONS`: en esta entrega, solo fabricar.
+
+### Pantallas (M130-01)
+
+- Matriz en la pestaña «Planificación» de la obra (widget
+  `construction_planning_matrix`), debajo de los botones y encima de la hoja de
+  trabajo: veredicto con su causa y la acción, fila «Toda la obra», una fila
+  por agrupador (cinco a la vista y «Ver los N pisos»), columna «Opera» y
+  leyenda. Cada celda abre su documento, de toda la obra o del agrupador.
+- Tira de cinco íconos de 24 px en «Por planificar» del Inicio, con la columna
+  «Opera», en una llamada diferida (`get_home_planning`) como las franjas; y en
+  la columna «Planificación» del árbol de recursos.
+- Filtro «Falta una parte exigida» en la búsqueda de obras.
+
+## Alternativas descartadas
+
+- Calcular el estado con campos guardados en la tarea: cada línea del plan,
+  etapa o tipología tendría que recalcularlos. El cálculo se hace al pedirlo,
+  con una consulta por tipo de dato, y el Inicio lo pide en diferido.
+- Un campo `Many2many` de partes en la compañía: cinco valores fijos sin
+  catálogo; un texto con los códigos basta y el widget lo muestra como
+  etiquetas.
+- Usar el estado del plan como estado de cada parte: el plan no dice qué
+  elementos tienen materiales o mano de obra.
+
+## Diferencias frente al requerimiento
+
+- Con plan vigente, el Costo cuenta como aprobado en toda la obra y los
+  Materiales en todo elemento que el plan cubre (o con la lista de la
+  tipología en mobiliario). Es la regla que el código aplicaba antes para
+  fabricar, y así la obra B opera como antes: en newallcenter-dev1, 9 de los
+  23 muebles de cada piso de la obra B no tienen líneas de material propias y
+  todos tienen la lista en su tipología.
+- La fila de agrupador muestra «aprobado» solo si todos sus elementos tienen
+  la parte aprobada; la cuenta es la de elementos con la parte en cualquier
+  estado.
+
+## Tabla final
+
+| Criterio | Dónde | Prueba |
+|---|---|---|
+| M130-01, 1-2 | Matriz de la obra A | `TestPackage130Matrix.test_site_a_just_loaded` |
+| M130-01, 3 | Obra B con plan aprobado | `test_site_b_operates` |
+| M130-01, 4 | Plan en borrador en dos pisos | `test_draft_plan_loads_two_floors` |
+| M130-01, 5 | Obra autorizada | `TestPackage130Operate.test_request_without_route_approves` |
+| M130-01, 6 | Inicio | `test_strip_and_home` |
+| M130-01, 7 | Árbol | `test_tree_column` |
+| M130-01, 9 | Celdas con usuario sin administrador | `test_cells_open_for_a_user` |
+| M130-02, 1 | Control de fabricar | `test_control_stops_manufacturing` |
+| M130-02, 2-4 | Solicitud con validación por niveles | `test_tier_validation_engine` |
+| M130-02, 2-4 | Solicitud con Aprobaciones | `TestPackage130Approvals.test_approvals_engine` |
+| M130-02, 5 | Rechazo | `test_tier_validation_refused`, `test_approvals_refused` |
+| M130-02, 6 | Volver a lo que exige la empresa | `test_request_without_route_approves` |
+| M130-02, 7 | Permisos | `test_only_head_requests` |
+| M130-02, 8 | Función de control | `test_control_result_per_part` |
+| M130-02, 9 | Alcance siempre exigido | `test_scope_always_required`, `test_wizard_toggles_and_reason` |
+| Pantalla | Matriz y diálogo | `TestScreens130Delivery1.test_matrix_tour` |

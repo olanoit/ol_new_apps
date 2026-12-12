@@ -10,6 +10,8 @@ class TierDefinition(models.Model):
         res = super()._get_tier_validation_model_names()
         res.append('construction.resource.plan')
         res.append('construction.measurement')
+        # Paquete 1.30, M130-02: autorización para operar con lo cargado.
+        res.append('construction.operation.request')
         return res
 
 

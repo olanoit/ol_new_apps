@@ -1220,6 +1220,11 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261212.3'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.30, M130-01: matriz de planificación en la ficha de la obra (Alcance, Tiempo, Costo, Materiales, Mano de obra) con veredicto, tira de cinco íconos en el Inicio y en el árbol de recursos y filtro «Falta una parte exigida»."
+    - "Paquete 1.30, M130-02: partes exigidas para operar en Ajustes, solicitud «Operar con lo cargado» con aprobación y control que detiene el requerimiento de fabricación."
 - version: '20261212.2'
   fecha: 12/12/2026
   cambios:

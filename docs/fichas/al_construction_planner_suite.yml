@@ -23,6 +23,10 @@ configuracion:
 requisitos_nota: Requiere Enterprise y los módulos OCA de requerimientos de compra y de aprobación
   por niveles. Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261212.5'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.30, entrega 1: pruebas de la matriz, la autorización con los dos motores y el control."
 - version: '20261212.4'
   fecha: 12/12/2026
   cambios:

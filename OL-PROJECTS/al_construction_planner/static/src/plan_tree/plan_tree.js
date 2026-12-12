@@ -15,12 +15,14 @@ import { formatFloat } from "@web/core/utils/numbers";
 import { _t } from "@web/core/l10n/translation";
 import { checkState, effectiveSelection, toggleNode } from "./selection";
 import { stageNodeState, toggleStageNode } from "../stage_filter/stage_filter";
+import { PlanningStrip } from "@al_construction_planner/planning_parts/planning_parts";
 
 const PLAN = "construction.resource.plan";
 const ROOT_KEY = "p";
 
 export class ConstructionPlanTree extends Component {
     static template = "al_construction_planner.PlanTree";
+    static components = { PlanningStrip };
     static props = ["*"];
 
     setup() {
@@ -236,6 +238,15 @@ export class ConstructionPlanTree extends Component {
                 [this.state.planId], keys, this.serverFilters,
             ]);
             keys = spaces.map(String);
+        }
+        // Paquete 1.30, M130-02: si a lo elegido le falta una parte que la
+        // empresa exige, el diálogo detiene la acción.
+        const blocked = await this.orm.call(PLAN, "check_tree_action", [
+            [this.state.planId], xmlid, keys,
+        ]);
+        if (blocked) {
+            await this.action.doAction(blocked);
+            return;
         }
         await this.action.doAction(xmlid, {
             additionalContext: {

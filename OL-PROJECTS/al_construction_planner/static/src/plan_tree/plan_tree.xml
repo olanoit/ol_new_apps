@@ -137,6 +137,7 @@
                                     </t>
                                 </t>
                                 <th class="text-end">Avance</th>
+                                <th class="o_cp_col_planning">Planificación</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -171,6 +172,7 @@
                                         </t>
                                     </t>
                                     <td class="text-end" t-esc="progressLabel(node)"/>
+                                    <td class="o_cp_col_planning"><PlanningStrip t-if="node.planning" strip="node.planning"/></td>
                                 </tr>
                             </t>
                         </tbody>

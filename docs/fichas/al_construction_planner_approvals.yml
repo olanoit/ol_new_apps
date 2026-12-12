@@ -29,6 +29,10 @@ configuracion:
 requisitos_nota: Requiere Aprobaciones (Enterprise) y el puente de compras (`al_construction_planner_purchase`).
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261212.1'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.30, M130-02: documento «Operación de la obra» en la tabla de rutas."
 - version: '20261104.12'
   fecha: 16/11/2026
   cambios:

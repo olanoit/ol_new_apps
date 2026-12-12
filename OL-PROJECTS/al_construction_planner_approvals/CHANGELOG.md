@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_approvals.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Paquete 1.30, M130-02: documento «Operación de la obra» en la tabla de rutas.
+
 ## 20261104.12 — 16/11/2026
 
 - Seguridad: pedir la aprobación de un requerimiento o de un plan con la marca de «ya aprobado» en el contexto ya no se salta la ruta de Aprobaciones; la marca es un objeto del servidor.

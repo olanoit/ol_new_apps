@@ -44,6 +44,12 @@ TREE_ACTIONS = [
     ('al_construction_planner.action_plan_progress_wizard', 'fa-check-square-o', 'execute'),
     ('al_construction_planner.action_plan_reschedule_wizard', 'fa-calendar', 'execute'),
 ]
+# Paquete 1.30, M130-02: operación que controla cada acción de la barra con
+# las partes exigidas (``project.project._construction_operation_check``).
+# Las demás acciones siguen con sus propios controles.
+TREE_ACTION_OPERATIONS = {
+    'al_construction_planner_mrp.action_plan_production_wizard': 'manufacture',
+}
 # Grupos de la barra, en su orden: Consultar (Insumo-producto, que pinta la
 # interfaz), Programar y Ejecutar. Etiquetas en ``get_tree_action_groups``.
 TREE_ACTION_GROUPS = ['consult', 'program', 'execute']
@@ -225,6 +231,51 @@ class ConstructionResourcePlan(models.Model):
         }
 
     def get_tree_nodes(self, parent_key='root', filters=None):
+        """Nodos del árbol con su tira de planificación (paquete 1.30,
+        M130-01, columna «Planificación»)."""
+        nodes = self._get_tree_nodes(parent_key, filters)
+        self._tree_planning_strips(nodes)
+        return nodes
+
+    def check_tree_action(self, xmlid, keys=None):
+        """Antes de abrir una acción de la barra: el diálogo que la detiene
+        si a los elementos elegidos les falta una parte exigida, o False."""
+        self.ensure_one()
+        operation = TREE_ACTION_OPERATIONS.get(xmlid)
+        project = self.project_id
+        if not operation or not project:
+            return False
+        elements = project._construction_selection_elements(keys)
+        check = project._construction_operation_check(operation, elements)
+        if not check['stop']:
+            return False
+        return project._construction_operation_blocked_action(
+            check, project._construction_operation_title(operation, keys))
+
+    def _tree_planning_strips(self, nodes):
+        """Pone en cada nodo la tira de las cinco partes de los elementos que
+        tiene debajo (o del que cuelga); la raíz, la de toda la obra."""
+        self.ensure_one()
+        project = self.project_id
+        if not nodes or not project:
+            return
+        data = project._construction_planning_compute()
+        elements = data['elements']
+        index = project._construction_planning_index(elements)
+        element_ids = set(elements.ids)
+        tasks = self.env['project.task'].browse(
+            [node['task_id'] for node in nodes if node.get('task_id')])
+        paths = {task.id: task.construction_path for task in tasks}
+        for node in nodes:
+            task_id = node.get('task_id')
+            if not task_id:
+                node['planning'] = project._construction_planning_strip(data)
+                continue
+            covered = project._construction_cover(paths.get(task_id), task_id, index, element_ids)
+            node['planning'] = project._construction_planning_strip(data, covered) \
+                if covered else False
+
+    def _get_tree_nodes(self, parent_key='root', filters=None):
         """Hijos de un nodo del árbol con lo acumulado de cada uno.
 
         :param parent_key: ``'root'`` (devuelve la obra), ``'p'`` (los pisos de

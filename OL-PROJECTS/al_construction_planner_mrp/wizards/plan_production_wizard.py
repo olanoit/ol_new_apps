@@ -196,6 +196,8 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         lines = self.line_ids.filtered(lambda l: l.space_count)
         if not lines:
             raise UserError(self.env._('No hay ambientes por fabricar en esta selección.'))
+        # Paquete 1.30, M130-02: las partes que la empresa exige para fabricar.
+        plan.project_id._construction_operation_raise('manufacture', lines.space_task_ids)
         Request = self.env['construction.manufacturing.request']
         name = Request._construction_next_number(plan.company_id)
         # La referencia nativa lleva el número del requerimiento; sus órdenes

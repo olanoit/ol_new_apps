@@ -16,6 +16,10 @@
             </xpath>
             <xpath expr="//page[@name='settings']" position="before">
                 <page string="Planificación" name="construction_planning" invisible="not is_construction_site" groups="al_construction_planner.group_planner_user">
+                    <!-- Paquete 1.30, M130-01: los botones y, debajo, la matriz de
+                         planificación, en el primer div de la pestaña (las
+                         herencias ponen la hoja de trabajo después). -->
+                    <div name="construction_planning_head">
                     <div class="d-flex flex-wrap gap-2 mb-3">
                         <field name="construction_current_plan_id" invisible="1"/>
                         <button name="action_construction_open_tree" type="object" string="Árbol de recursos" icon="fa-sitemap" class="btn-secondary" invisible="not construction_current_plan_id"/>
@@ -24,6 +28,8 @@
                         <span class="text-muted align-self-center" invisible="construction_current_plan_id">
                             La obra aún no tiene plan de recursos.
                         </span>
+                    </div>
+                    <widget name="construction_planning_matrix"/>
                     </div>
                     <group name="construction_structure">
                         <group string="Estructura de la obra">
@@ -214,6 +220,20 @@
 
     <!-- Obras desde la propia aplicación (el menú abría la acción del módulo de
          requerimientos y la barra cambiaba de aplicación). -->
+    <!-- Paquete 1.30, M130-01: filtro «Falta una parte exigida». -->
+    <record id="project_project_view_search_construction_parts" model="ir.ui.view">
+        <field name="name">project.project.search.construction.parts</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.view_project_project_filter"/>
+        <field name="arch" type="xml">
+            <filter name="unassigned_projects" position="after">
+                <filter string="Falta una parte exigida" name="construction_missing_required"
+                        domain="[('construction_missing_required', '=', True)]"
+                        groups="al_construction_planner.group_planner_user"/>
+            </filter>
+        </field>
+    </record>
+
     <record id="action_planner_construction_sites" model="ir.actions.act_window">
         <field name="name">Obras</field>
         <field name="res_model">project.project</field>

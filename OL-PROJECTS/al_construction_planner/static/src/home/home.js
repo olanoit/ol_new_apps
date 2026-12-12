@@ -24,6 +24,7 @@ import {
     formatIndicator,
     indicatorClass,
 } from "@al_construction_planner/core/indicator_blocks";
+import { PlanningStrip } from "@al_construction_planner/planning_parts/planning_parts";
 
 const HOME = "construction.planner.home";
 const STATE_BADGES = {
@@ -58,7 +59,7 @@ function sum(works, getter) {
 
 export class ConstructionPlannerHome extends Component {
     static template = "al_construction_planner.Home";
-    static components = { ConstructionIndicatorBlocks };
+    static components = { ConstructionIndicatorBlocks, PlanningStrip };
     static props = ["*"];
 
     setup() {
@@ -129,7 +130,19 @@ export class ConstructionPlannerHome extends Component {
                 }
             }
         });
-        return Promise.allSettled([pending, bands]);
+        // Paquete 1.30, M130-01: estado de la planificación de las obras por
+        // planificar.
+        const unplanned = data.unplanned || [];
+        const planning = unplanned.length ? this.orm.call(
+            HOME, "get_home_planning", [unplanned.map((work) => work.project_id)]
+        ).then((byProject) => {
+            if (current()) {
+                for (const work of unplanned) {
+                    work.planning = byProject[work.project_id] || false;
+                }
+            }
+        }) : Promise.resolve();
+        return Promise.allSettled([pending, bands, planning]);
     }
 
     // ------------------------------------------------------------------

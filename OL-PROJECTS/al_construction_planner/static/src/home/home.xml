@@ -186,7 +186,7 @@
                             <h5 class="mt-3 mb-2">Por planificar</h5>
                             <table class="table table-sm table-hover align-middle o_cp_home_unplanned">
                                 <thead>
-                                    <tr><th>Obra</th><th>Venta</th><th>Hoja de planificación</th><th/></tr>
+                                    <tr><th>Obra</th><th>Venta</th><th>Hoja de planificación</th><th>Planificación</th><th>Opera</th><th/></tr>
                                 </thead>
                                 <tbody>
                                     <tr t-foreach="filteredUnplanned" t-as="work" t-key="work.project_id">
@@ -196,6 +196,16 @@
                                         </td>
                                         <td t-esc="work.sale or '—'"/>
                                         <td t-esc="work.sheet_state or '—'"/>
+                                        <td class="o_cp_home_planning">
+                                            <PlanningStrip t-if="work.planning" strip="work.planning.strip"/>
+                                            <span t-else="" class="text-muted">…</span>
+                                        </td>
+                                        <td class="o_cp_home_operates">
+                                            <t t-if="work.planning">
+                                                <span t-attf-class="o_cp_verdict o_cp_verdict_{{work.planning.verdict.tone}}" t-att-title="work.planning.verdict.cause" t-esc="work.planning.verdict.short"/>
+                                                <small class="d-block text-muted" t-esc="work.planning.verdict.cause"/>
+                                            </t>
+                                        </td>
                                         <td class="text-end">
                                             <button t-foreach="work.actions" t-as="action" t-key="action.method"
                                                     class="btn btn-sm btn-secondary o_cp_home_unplanned_action"

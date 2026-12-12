@@ -1,0 +1,96 @@
+// Paquete 1.30, M130-01 y M130-02. Colores del requerimiento (la aplicación
+// no tiene variables de color de estado propias).
+$o-cp-approved: #1A9960;
+$o-cp-approved-bg: #DCF4E7;
+$o-cp-loaded: #E8A200;
+$o-cp-loaded-bg: #FFF1CC;
+$o-cp-none: #AEB6C2;
+$o-cp-none-bg: #EEF1F4;
+$o-cp-stop: #D9405A;
+$o-cp-stop-bg: #FDE5E9;
+$o-cp-teal: #017E84;
+$o-cp-teal-bg: #D8F1F2;
+
+.o_cp_part_approved { background: $o-cp-approved-bg; color: darken($o-cp-approved, 8%); }
+.o_cp_part_loaded { background: $o-cp-loaded-bg; color: darken($o-cp-loaded, 18%); }
+.o_cp_part_none { background: $o-cp-none-bg; color: darken($o-cp-none, 25%); }
+
+.o_cp_strip_cell {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 5px; font-size: 12px;
+    border: 1px solid transparent;
+    &.o_cp_part_approved { background: $o-cp-approved; color: #fff; }
+    &.o_cp_part_loaded { background: $o-cp-loaded; color: #fff; }
+    &.o_cp_part_none { background: $o-cp-none-bg; color: $o-cp-none; }
+    &.o_cp_part_missing { border: 2px solid $o-cp-stop; }
+}
+
+.o_cp_matrix {
+    border: 1px solid $border-color; border-radius: 8px; padding: 12px 14px;
+    .o_cp_matrix_head { margin-bottom: 10px; }
+    .o_cp_matrix_table { width: 100%; border-collapse: separate; border-spacing: 6px 4px; table-layout: fixed; }
+    .o_cp_matrix_label { width: 118px; vertical-align: middle; font-weight: 600; }
+    .o_cp_matrix_operates { width: 92px; font-size: 0.85rem; font-weight: 600; }
+    .o_cp_matrix_cell {
+        position: relative; display: block; width: 100%; height: 84px; text-align: left;
+        border: 2px solid transparent; border-radius: 8px; padding: 8px 10px; color: $body-color;
+        &.o_cp_part_missing { border-color: $o-cp-stop; }
+        .o_cp_part_icon {
+            display: inline-flex; width: 24px; height: 24px; border-radius: 50%;
+            align-items: center; justify-content: center; color: #fff; font-size: 12px;
+        }
+        &.o_cp_part_approved .o_cp_part_icon, &.o_cp_part_approved .o_cp_part_bar > span { background: $o-cp-approved; }
+        &.o_cp_part_loaded .o_cp_part_icon, &.o_cp_part_loaded .o_cp_part_bar > span { background: $o-cp-loaded; }
+        &.o_cp_part_none .o_cp_part_icon { background: $o-cp-none; }
+        .o_cp_lock { color: $o-cp-stop; font-size: 0.8rem; }
+        .o_cp_part_state { font-size: 0.85rem; }
+        .o_cp_part_bar { display: block; height: 4px; background: rgba(0, 0, 0, 0.08); border-radius: 2px; margin-top: 6px; }
+        .o_cp_part_bar > span { display: block; height: 4px; border-radius: 2px; }
+        .o_cp_missing_tag {
+            position: absolute; top: -9px; right: 8px; background: $o-cp-stop; color: #fff;
+            font-size: 0.7rem; font-weight: 700; padding: 0 6px; border-radius: 8px;
+        }
+    }
+    .o_cp_matrix_small {
+        display: block; width: 100%; height: 26px; border: 0; border-radius: 5px;
+        font-size: 0.85rem; font-weight: 600;
+        &.o_cp_part_none { color: $o-cp-none; font-weight: 400; }
+    }
+    .o_cp_operates_no { color: $o-cp-stop; }
+    .o_cp_operates_yes { color: $o-cp-approved; }
+    .o_cp_operates_authorized { color: $o-cp-teal; }
+    .o_cp_dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
+    .o_cp_dot.o_cp_part_approved { background: $o-cp-approved; }
+    .o_cp_dot.o_cp_part_loaded { background: $o-cp-loaded; }
+    .o_cp_dot.o_cp_part_none { background: $o-cp-none; }
+}
+
+.o_cp_verdict {
+    display: inline-flex; align-items: center; font-weight: 700; font-size: 0.85rem;
+    padding: 2px 10px; border-radius: 12px;
+    &.o_cp_verdict_red { background: $o-cp-stop-bg; color: $o-cp-stop; }
+    &.o_cp_verdict_amber { background: $o-cp-loaded-bg; color: darken($o-cp-loaded, 18%); }
+    &.o_cp_verdict_teal { background: $o-cp-teal-bg; color: $o-cp-teal; }
+    &.o_cp_verdict_green { background: $o-cp-approved-bg; color: $o-cp-approved; }
+}
+
+.o_cp_required_tag {
+    border: 1px solid $border-color; border-radius: 14px; padding: 2px 12px; background: transparent;
+    color: $text-muted; font-size: 0.9rem;
+    &.o_cp_required_on { border-color: $o-cp-approved; background: $o-cp-approved-bg; color: darken($o-cp-approved, 8%); font-weight: 600; }
+    &:disabled { opacity: 1; }
+}
+
+.o_cp_blocked_icon {
+    display: inline-flex; width: 32px; height: 32px; border-radius: 50%; flex: none;
+    align-items: center; justify-content: center; background: $o-cp-stop-bg; color: $o-cp-stop;
+}
+
+// Diálogo «Operar con lo cargado».
+.o_cp_operation_wizard {
+    .o_cp_operation_part { min-height: 56px; border-bottom: 1px solid $border-color; }
+    .o_cp_operation_icon {
+        display: inline-flex; width: 32px; height: 32px; border-radius: 50%; flex: none;
+        align-items: center; justify-content: center; background: $o-cp-none-bg;
+    }
+}
