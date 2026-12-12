@@ -5,7 +5,7 @@ Requerimiento: paquete 1.30, «Estado de la planificación de la obra»
 
 | Entrega | Requerimientos | Estado |
 |---|---|---|
-| 1 | M130-02 y M130-01 | En desarrollo |
+| 1 | M130-02 y M130-01 | Programada y validada (498e0d27 y correcciones hasta 10654029) |
 | 2 | M130-04 | Pendiente |
 | 3 | M130-03 | Pendiente |
 
