@@ -16,6 +16,12 @@
             </xpath>
             <!-- Paquete 1.29, M129-07: «Operaciones» queda la estándar; el piso,
                  departamento, ambiente y mueble van en «Detalle RQF», de solo lectura. -->
+            <!-- M129-07, criterio 3: con las columnas de retazo la tabla desborda y
+                 Odoo encoge «Producto» a su mínimo (solo el código); se fija su ancho
+                 como Odoo fija el de «Paquetes». -->
+            <xpath expr="//field[@name='move_ids']/list/field[@name='product_id']" position="attributes">
+                <attribute name="width">240px</attribute>
+            </xpath>
             <xpath expr="//page[@name='operations']" position="after">
                 <page string="Detalle RQF" name="construction_detail_rqf"
                       groups="stock.group_stock_user" invisible="not construction_serves_text">
