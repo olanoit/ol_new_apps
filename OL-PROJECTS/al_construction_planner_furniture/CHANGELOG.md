@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.8 — 12/12/2026
+
+- Accesibilidad: el ícono de la generación en curso y el del programa tienen título; el aviso de cambio respecto del programa se anuncia como estado (sin avisos al cargar las vistas).
+
 ## 20261212.7 — 12/12/2026
 
 - Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «Clase de módulo» en la tipología y «Tipo de módulo (lista fija)» en la tarea. En los formularios y listas se ve igual que antes.
