@@ -26,3 +26,4 @@ access_construction_breakdown_equivalence_manager,equivalence manager,model_cons
 access_construction_breakdown_assignment_manager,assignment manager,model_construction_breakdown_assignment,mrp.group_mrp_manager,1,1,1,1
 access_construction_breakdown_column_user,columnas user,model_construction_breakdown_column,mrp.group_mrp_user,1,0,0,0
 access_construction_breakdown_column_manager,columnas manager,model_construction_breakdown_column,mrp.group_mrp_manager,1,1,1,1
+access_stock_warehouse_mrp_manager,stock.warehouse encargado de planta,stock.model_stock_warehouse,mrp.group_mrp_manager,1,1,0,0

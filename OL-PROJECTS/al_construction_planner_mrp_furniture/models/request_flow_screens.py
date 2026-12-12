@@ -258,7 +258,7 @@ class ConstructionManufacturingRequest(models.Model):
                  self.env._('Corte iniciado')],
                 [self._day_label(order.construction_date_confirmed), self.env._('Necesario')]],
             production_id=order.id, state=order.state, step=self._step(),
-            can_edit=self._can('_check_plant_manager') and order.state not in ('done', 'cancel'),
+            can_edit=self._can('_check_stage_manager', 'cut') and order.state not in ('done', 'cancel'),
             started=bool(order.construction_cut_started), running=bool(running),
             workcenter=workorders[:1].workcenter_id.name or '', has_workorder=bool(workorders),
             seconds=int(seconds), pending=pending,
@@ -347,7 +347,7 @@ class ConstructionManufacturingRequest(models.Model):
                      guide_name=self._guide_name(unit.out_picking_id)) for unit in units]
         return self._screen(
             self.env._('Almacén %s · llegada de piezas', self._warehouse_label('assembly')), [],
-            units=rows, guides=guides, can_edit=self._can('_check_warehouse_role'),
+            units=rows, guides=guides, can_edit=self._can('_check_warehouse_role', 'assembly'),
             labels={'%s|%s' % (self.name, unit.id): unit.id for unit in self.sudo().unit_ids})
 
     def _guide_name(self, picking):
@@ -432,7 +432,7 @@ class ConstructionManufacturingRequest(models.Model):
         return self._screen(
             self.env._('Almacén %s · muebles terminados',
                        self._warehouse_label('assembly') or self._warehouse_label('cut')), meta,
-            units=rows, can_edit=self._can('_check_warehouse_role'),
+            units=rows, can_edit=self._can('_check_warehouse_role', 'assembly'),
             why=self.env._('Quedan listos para despacho a obra'))
 
     # ------------------------------------------------------------------

@@ -106,7 +106,7 @@ export class RequestWork extends Component {
             ["assembly", _t("Para armado"), _t("Accesorios y herrajes")]]
             .filter(([key]) => this.state.data.stages[key])
             .map(([key, label, what]) => ({
-                key, label,
+                key, label, head: this.state.data.stages[key].head,
                 text: [what, this.state.data.stages[key].warehouse,
                     // Paquete 1.31, M131-04: de dónde sale el material.
                     key === "cut" ? this.breakdown.origin : "",
@@ -159,6 +159,7 @@ export class RequestWork extends Component {
     get editable() {
         // Un tipo de ambiente agrupa ambientes, no es un nivel donde cargar.
         return this.state.data.can_edit && !this.stage.requested && !this.stage.locked
+            && !this.stage.foreign
             && !(this.loadMode && this.node.virtual);
     }
     /** Sin material del plan en la etapa se carga por nivel (M126-02). */
@@ -624,6 +625,9 @@ export class RequestWork extends Component {
             ? _t("Pedir material para corte") : _t("Pedir material para armado");
     }
     get why() {
+        if (this.stage.foreign) {
+            return "";
+        }
         if (this.analyzing) {
             return this.analysis.state === "pending"
                 ? (this.analysis.pending_info?.text || _t("El desvío espera la aprobación de la jefatura"))
@@ -686,6 +690,11 @@ export class RequestWork extends Component {
             // Paquete 1.28, M128-04: el pie se recalcula con cada cantidad.
             this.state.totals = null;
             await this.loadVersus();
+        }
+        if (this.analysis.active) {
+            // Paquete 1.31, M131-02: el botón y el aviso cuentan las dos partes.
+            const data = await this.orm.silent.call(REQUEST, "get_work_data", [this.requestId]);
+            this.state.data.analysis = data.analysis;
         }
         await this.loadSplit();
     }

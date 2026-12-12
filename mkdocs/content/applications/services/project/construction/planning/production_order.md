@@ -107,7 +107,8 @@ directamente.
 
 El segmento **Versus** de la vista de trabajo compara, material por material
 (tableros primero, luego cantos), el **Plan** con el **Real**, con la
-diferencia y el desvío:
+diferencia y el desvío. Tiene dos bloques, **Para corte** y **Para armado**, cada uno con su
+planta, cuántos materiales lleva y cuántos pasan la tolerancia:
 
 - **Real** es lo que se va a pedir para corte. Con despiece cargado, sale del
   despiece; sin despiece, es el plan corregido en el bloque con − / +.
@@ -119,9 +120,36 @@ diferencia y el desvío:
   elección se recuerda en el navegador.
 - Sin el grupo **Ve montos**, solo se ven cantidades.
 
+Si los accesorios cambian después de aprobado el requerimiento y pasan la
+tolerancia con la regla **Aprobación adicional**, **Pedir material para armado**
+abre **Enviar a aprobación** solo con ellos. El pedido se crea al aprobarse.
+Para corregir antes, use **⋯ ‣ Retirar la solicitud del armado**. Las órdenes de
+armado heredan lo aprobado y no vuelven a pedirlo.
+
 **Ver por** cambia el árbol entre **Departamento** y **Tipo de ambiente**
 (Piso ‣ Cocinas ‣ Cocina · Dpto 201). Aparece si la obra tiene tipos de
 ambiente y se recuerda mientras dura la sesión.
+
+### Reparto de los accesorios
+
+Lo cargado en **Para armado** se reparte entre los muebles por armar del nivel
+elegido: en unidades enteras, con el resto de a uno. Si el plan ya trae
+accesorios, el cambio se reparte en proporción a la receta de cada orden. Debajo
+de cada material se lee el reparto («3 en 12 y 2 en 2») y **Ver reparto** lo abre
+por orden y mueble.
+
+### Un encargado por planta
+
+En **Manufactura ‣ Configuración ‣ Plantas de producción**, el administrador de
+Fabricación elige el **Encargado de producción** de cada planta. Desde entonces:
+
+- el encargado de la planta de corte recibe los avisos del corte, y el de la
+  planta de armado, los del armado;
+- cada uno trabaja solo su parte; la otra la ve sin poder cambiarla;
+- **Mis requerimientos** dice en cada tarjeta si le toca **Corte** o **Armado**.
+
+Una planta sin encargado usa el **Jefe de producción** de la compañía. Este y los
+administradores de Fabricación pueden trabajar las dos partes.
 
 ### Aprobar
 

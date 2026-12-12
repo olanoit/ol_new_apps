@@ -7,6 +7,18 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.11 — 12/12/2026
+
+- Paquete 1.31, M131-01: pruebas del encargado por planta y recorrido de pantalla del encargado de armado.
+
+## 20261212.10 — 12/12/2026
+
+- Paquete 1.31, M131-02: pruebas del versus de dos bloques con cada regla y con los dos motores, y recorrido de pantalla.
+
+## 20261212.9 — 12/12/2026
+
+- Paquete 1.31, M131-03 y M131-04: pruebas del reparto de accesorios y de los textos, y recorrido de pantalla.
+
 ## 20261212.8 — 12/12/2026
 
 - Paquete 1.29, M129-07: pruebas de «Detalle RQF» con los almaceneros de corte y de armado, y recorrido de pantalla entre «Operaciones» y la pestaña.

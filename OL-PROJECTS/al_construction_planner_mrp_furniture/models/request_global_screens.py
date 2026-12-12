@@ -23,7 +23,7 @@ BLOCK_MENUS = tuple(MODULE + '.' + name for name in (
     'menu_stock_prepare_material', 'menu_mrp_material_families', 'menu_mrp_request_cut',
     'menu_mrp_request_assembly', 'menu_stock_request_pieces', 'menu_stock_request_arrival',
     'menu_stock_request_finished', 'menu_mrp_cut_cost', 'menu_mrp_breakdown_column',
-    'menu_mrp_breakdown_equivalence'))
+    'menu_mrp_breakdown_equivalence', 'menu_mrp_plants'))
 
 HOME_TAG = 'al_construction_request_home'
 WORK_TAG = 'al_construction_request_work'
@@ -344,9 +344,10 @@ class ConstructionManufacturingRequest(models.Model):
                          self._late_text()])
         cut, assembly = self._warehouse_label('cut'), self._warehouse_label('assembly')
         if cut:
-            meta.append([cut, self.env._('Corte en')])
+            meta.append([cut, self.env._('Corte en'), '', self._stage_head_text('cut')])
         if assembly:
-            meta.append([assembly, self.env._('Armado en')])
+            meta.append([assembly, self.env._('Armado en'), '',
+                         self._stage_head_text('assembly')])
         return {
             'context': self.env._(
                 'Requerimiento de fabricación %(name)s · pedido por %(user)s el %(day)s',
@@ -354,6 +355,10 @@ class ConstructionManufacturingRequest(models.Model):
                 day=self._day_label(fields.Datetime.context_timestamp(self, self.date).date())),
             'title': self._title(), 'meta': meta,
         }
+
+    def _stage_head_text(self, stage):
+        """Gancho: quién tiene la parte (paquete 1.31, M131-01)."""
+        return ''
 
     def _late_text(self):
         """Paquete 1.28, M128-12: «Atrasado N días» si la necesidad del plan
@@ -608,7 +613,7 @@ class ConstructionManufacturingRequest(models.Model):
     def search_material(self, stage, term):
         """M126-02, punto 5: hasta 6 productos, con el stock de la etapa."""
         self._check_screen()
-        self._check_plant_manager()
+        self._check_stage_manager(stage)
         term = (term or '').strip()
         if len(term) < 3:
             return []
@@ -645,7 +650,7 @@ class ConstructionManufacturingRequest(models.Model):
     # ------------------------------------------------------------------
     def get_cut_dialog_data(self):
         self._check_screen()
-        self._check_plant_manager()
+        self._check_stage_manager('cut')
         totals = self._stage_totals('cut')
         families = self.env['construction.material.family'].sudo()._by_product(totals)
         boards = sum(product._construction_whole_qty(qty, self.company_id)
@@ -751,7 +756,7 @@ class ConstructionManufacturingRequest(models.Model):
 
     def get_assembly_dialog_data(self):
         self._check_screen()
-        self._check_plant_manager()
+        self._check_stage_manager('assembly')
         totals = self._stage_totals('assembly')
         top = sorted(totals.items(), key=lambda item: -item[1])[:4]
         groups = []
@@ -835,6 +840,7 @@ class StockPicking(models.Model):
                 user.has_group(PLANT_MANAGER_GROUP) and keeper and keeper != user
                 and not user.has_group('stock.group_stock_manager')):
             raise AccessError(self.env._('El material lo entrega el almacén.'))
+        self.construction_mrp_request_id._check_stage_operator('cut', strict=False)
 
     def action_open_prepare(self):
         self._check_cut_delivery()

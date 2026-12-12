@@ -110,13 +110,20 @@ class ConstructionManufacturingRequest(models.Model):
     # ------------------------------------------------------------------
     # Roles y eventos
     # ------------------------------------------------------------------
-    def _check_warehouse_role(self):
+    def _head_keeps_warehouse(self, stage):
+        """Gancho: el encargado hace de almacenero (paquete 1.31, M131-01)."""
+        return False
+
+    def _check_warehouse_role(self, stage='cut'):
         """El almacén. El jefe de planta mira: no recibe ni despacha, salvo
-        que también administre Inventario."""
+        que también administre Inventario. ``stage``: la parte cuya planta
+        recibe o despacha."""
         user = self.env.user
+        self._check_stage_operator(stage, strict=False)
         if not self.env.su and (not user.has_group('stock.group_stock_user') or (
                 user.has_group(PLANT_MANAGER_GROUP) or user.has_group(ASSEMBLY_GROUP))
-                and not user.has_group('stock.group_stock_manager')):
+                and not user.has_group('stock.group_stock_manager')
+                and not self._head_keeps_warehouse(stage)):
             raise AccessError(self.env._('Esta pantalla la opera el almacén.'))
         self.check_access('read')
 
@@ -127,9 +134,9 @@ class ConstructionManufacturingRequest(models.Model):
                 'El armado lo registra el jefe de planta o el supervisor de armado.'))
         self.check_access('read')
 
-    def _can(self, check):
+    def _can(self, check, *args):
         try:
-            getattr(self, check)()
+            getattr(self, check)(*args)
         except AccessError:
             return False
         return True
@@ -300,7 +307,7 @@ class ConstructionManufacturingRequest(models.Model):
         return order
 
     def _check_cut_role(self, production_id=False):
-        self._check_plant_manager()
+        self._check_stage_manager('cut')
         self._check_global()
         order = self._cut_order(production_id)
         if order.state in ('draft', 'done', 'cancel'):
@@ -469,7 +476,7 @@ class ConstructionManufacturingRequest(models.Model):
         warehouse = request._assembly_orders()[:1].picking_type_id.warehouse_id
         if to_assembly:
             self._schedule('receive_pieces', warehouse.construction_keeper_id
-                           or request._plant_managers())
+                           or request._plant_managers('assembly'))
         if to_site:
             self._schedule('pieces_to_site', request.user_id, note=', '.join(to_site.mapped('name')))
         self._log_event(self.env._('Piezas despachadas'), self.env._(
@@ -547,7 +554,7 @@ class ConstructionManufacturingRequest(models.Model):
     def action_confirm_arrival(self, picking_id, lines):
         """``lines``: [{'unit_id', 'state': ok|missing|damaged, 'counted',
         'note', 'photo', 'photo_name'}]."""
-        self._check_warehouse_role()
+        self._check_warehouse_role('assembly')
         self._check_global()
         request = self.sudo()
         data = {line.get('unit_id'): line for line in lines or []}
@@ -584,7 +591,7 @@ class ConstructionManufacturingRequest(models.Model):
                     'datas': line['photo'], 'res_model': self._name, 'res_id': self.id}).id
             unit.write(values)
             if state != 'ok':
-                self._schedule('piece_incident', request._plant_managers(), note='%s: %s%s' % (
+                self._schedule('piece_incident', request._plant_managers('assembly'), note='%s: %s%s' % (
                     unit.name,
                     self.env._('faltan bultos (%(got)s de %(total)s)', got=unit.counted_count,
                                total=unit.package_count) if state == 'missing'
@@ -600,7 +607,7 @@ class ConstructionManufacturingRequest(models.Model):
 
     def action_resolve_incident(self, unit_id):
         """Lo que faltaba apareció: el mueble queda listo para armar."""
-        self._check_warehouse_role()
+        self._check_warehouse_role('assembly')
         unit = self._units([unit_id]).filtered(lambda u: u.state in ('incomplete', 'damaged'))
         unit.write({'state': 'arrived', 'counted_count': unit.package_count})
         return True
@@ -653,7 +660,7 @@ class ConstructionManufacturingRequest(models.Model):
     # M126-10 · Recibir muebles terminados
     # ------------------------------------------------------------------
     def action_receive_finished(self, unit_ids):
-        self._check_warehouse_role()
+        self._check_warehouse_role('assembly')
         self._check_global()
         self.lock_for_update()
         request = self.sudo()

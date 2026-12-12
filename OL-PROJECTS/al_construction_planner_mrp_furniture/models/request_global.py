@@ -77,6 +77,13 @@ class ConstructionManufacturingRequest(models.Model):
                 'Solo el jefe de planta de producción pide material del requerimiento.'))
         self.check_access('read')
 
+    def _check_stage_operator(self, stage, strict=True):
+        """Gancho: la parte la opera su encargado (paquete 1.31, M131-01)."""
+
+    def _check_stage_manager(self, stage):
+        self._check_plant_manager()
+        self._check_stage_operator(stage)
+
     def _check_global(self):
         self.ensure_one()
         if not self.is_global:
@@ -196,7 +203,7 @@ class ConstructionManufacturingRequest(models.Model):
                 if not product.uom_id.is_zero(qty)}
 
     def _check_stage_editable(self, stage):
-        self._check_plant_manager()
+        self._check_stage_manager(stage)
         self._check_global()
         if stage not in ('cut', 'assembly') or self._stage_requested(stage):
             raise UserError(self.env._('El material de esta etapa ya se pidió.'))
@@ -640,7 +647,7 @@ class ConstructionManufacturingRequest(models.Model):
     def action_cancel_cut(self):
         """M126-03, punto 7: antes de que el almacén entregue."""
         self.ensure_one()
-        self._check_plant_manager()
+        self._check_stage_manager('cut')
         self._check_global()
         request = self.sudo()
         cut = request.global_cut_id
@@ -818,7 +825,8 @@ class ConstructionManufacturingRequest(models.Model):
             ('reference_ids', 'in', self.reference_id.ids),
             ('move_ids.construction_supply_stage', '=', stage)])
 
-    def _plant_managers(self):
+    def _plant_managers(self, stage='cut'):
+        """``stage``: la parte del aviso (paquete 1.31, M131-01)."""
         self.ensure_one()
         return self.production_head_ids or self.company_id._construction_production_heads() \
             or self.user_id
@@ -836,7 +844,7 @@ class ConstructionManufacturingRequest(models.Model):
         for picking in self.sudo()._stage_pickings(stage).filtered(
                 lambda p: p.state not in ('done', 'cancel')):
             users = picking.picking_type_id.warehouse_id.construction_keeper_id \
-                or self._plant_managers()
+                or self._plant_managers(stage)
             self._schedule('prepare_material' if stage == 'cut' else 'prepare_accessories',
                            users, picking, date=self.date_cut if stage == 'cut' else None)
 

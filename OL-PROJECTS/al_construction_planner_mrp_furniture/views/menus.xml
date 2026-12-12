@@ -11,4 +11,5 @@
     <menuitem id="menu_mrp_cut_cost" name="Costo del corte por mueble" parent="mrp.menu_mrp_reporting" action="action_construction_cut_cost" sequence="60" groups="mrp.group_mrp_manager,group_plant_manager"/>
     <menuitem id="menu_mrp_breakdown_column" name="Formato de carga del despiece" parent="mrp.menu_mrp_configuration" action="action_construction_breakdown_column" sequence="61" groups="mrp.group_mrp_manager"/>
     <menuitem id="menu_mrp_breakdown_equivalence" name="Equivalencias de material" parent="mrp.menu_mrp_configuration" action="action_construction_breakdown_equivalence" sequence="62" groups="mrp.group_mrp_manager"/>
+    <menuitem id="menu_mrp_plants" name="Plantas de producción" parent="mrp.menu_mrp_configuration" action="action_construction_plants" sequence="63" groups="mrp.group_mrp_manager"/>
 </odoo>

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture_approvals.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Paquete 1.31, M131-02: la solicitud del desvío lleva los materiales de corte y de armado, o solo los de armado si cambiaron después, y cada orden de armado queda con el monto aprobado, quién y cuándo.
+
 ## 20261211.3 — 11/12/2026
 
 - Paquete 1.28, M128-03: la solicitud de Aprobaciones del desvío lleva el monto y el porcentaje contra el plan exacto de todo el requerimiento, los mismos de la ventana de envío y de la orden de corte; las cantidades siguen en planchas enteras.

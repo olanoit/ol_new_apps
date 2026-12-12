@@ -407,7 +407,7 @@ class ConstructionManufacturingRequest(models.Model):
     # M127-01 · Aprobar, volver a analizar
     # ------------------------------------------------------------------
     def _check_analysis(self, states=('analysis',)):
-        self._check_plant_manager()
+        self._check_stage_manager('cut')
         self._check_global()
         if self.analysis_state not in states:
             raise UserError(self.env._('%s no está en análisis.', self.name))
@@ -603,6 +603,7 @@ class ConstructionManufacturingRequest(models.Model):
                 'Cambió el material para corte después de aprobar: vuelve a análisis.'))
 
     def action_request_cut(self, date=None):
+        self._check_stage_manager('cut')
         if self.is_global and self.analysis_state in ('analysis', 'pending'):
             raise UserError(self.env._(
                 'Primero aprueba el requerimiento: «Pedir material para corte» se habilita '

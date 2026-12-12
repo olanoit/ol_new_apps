@@ -44,6 +44,7 @@
                     <article t-foreach="cards" t-as="card" t-key="card.id" class="o_rw_card">
                         <b t-esc="card.title"/>
                         <span t-esc="card.detail"/>
+                        <span t-if="card.part" class="o_rw_part" t-esc="card.part"/>
                         <div t-if="card.progress !== null" class="o_rw_prog mt-2"><i t-attf-style="width: {{card.progress}}%"/></div>
                         <div><span t-foreach="card.alerts" t-as="alert" t-key="alert" class="o_rw_tag" t-esc="alert"/></div>
                         <button type="button" class="btn btn-primary btn-sm" t-on-click="() => this.open(card)" t-esc="card.button or 'Abrir'"/>
@@ -60,7 +61,7 @@
                     <div class="o_rw_ctx"><t t-esc="state.data.header.context"/></div>
                     <h1 class="o_rw_title" t-esc="state.data.header.title"/>
                     <div class="o_rw_meta">
-                        <span t-foreach="state.data.header.meta" t-as="item" t-key="item_index"><t t-if="!item_index"><b t-esc="item[0]"/> <t t-esc="item[1]"/></t><t t-else=""><t t-esc="item[1]"/> <b t-esc="item[0]"/></t><span t-if="item[2]" class="o_rw_late_tag ms-1" t-esc="item[2]"/></span>
+                        <span t-foreach="state.data.header.meta" t-as="item" t-key="item_index"><t t-if="!item_index"><b t-esc="item[0]"/> <t t-esc="item[1]"/></t><t t-else=""><t t-esc="item[1]"/> <b t-esc="item[0]"/></t><span t-if="item[2]" class="o_rw_late_tag ms-1" t-esc="item[2]"/><span t-if="item[3]" class="o_rw_head_name"> · <t t-esc="item[3]"/></span></span>
                         <button type="button" class="o_rw_link" t-on-click="openNative">Ver en Odoo</button>
                     </div>
                     <div t-if="state.data.readonly_text" class="o_rw_cap o_rw_readonly mt-1" t-esc="state.data.readonly_text"/>
@@ -69,11 +70,11 @@
                     <button t-if="state.data.excess_approval" type="button" class="o_rw_second me-2 o_rw_approve" t-on-click="approveExcess">Aprobar exceso</button>
                     <button t-if="analysis.can_approve_deviation" type="button" class="o_rw_second me-2 o_rw_approve_deviation" t-on-click="approveDeviation">Aprobar desvío</button>
                     <t t-if="state.data.can_edit">
-                        <button t-if="breakdown.use and state.stage === 'cut'" type="button" class="o_rw_second me-2 o_rw_breakdown_btn" t-on-click="openBreakdown" t-esc="state.data.progress ? 'Cargar despiece nuevo' : 'Cargar despiece'"/>
+                        <button t-if="breakdown.use and state.stage === 'cut' and !stage.foreign" type="button" class="o_rw_second me-2 o_rw_breakdown_btn" t-on-click="openBreakdown" t-esc="state.data.progress ? 'Cargar despiece nuevo' : 'Cargar despiece'"/>
                         <button t-if="analysis.can_manual and state.stage === 'cut' and !state.manual" type="button" class="o_rw_second me-2 o_rw_manual" t-on-click="startManual">Registrar a mano</button>
                         <button t-if="stepAction" type="button" class="o_rw_main o_rw_next" t-on-click="() => this.runStep()" t-esc="stepAction[0]"/>
-                        <button t-elif="analyzing" type="button" class="o_rw_main o_rw_analysis_btn" t-att-disabled="!analysis.can_approve" t-on-click="openAnalysis" t-esc="analysisLabel"/>
-                        <button t-elif="!stage.requested" type="button" class="o_rw_main" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
+                        <button t-elif="analyzing and !stage.foreign" type="button" class="o_rw_main o_rw_analysis_btn" t-att-disabled="!analysis.can_approve" t-on-click="openAnalysis" t-esc="analysisLabel"/>
+                        <button t-elif="!stage.requested and !stage.foreign" type="button" class="o_rw_main" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
                         <span t-if="state.data.can_complement or analysis.can_reopen or analysis.can_withdraw" class="position-relative">
                             <button type="button" class="o_rw_second o_rw_more px-0" aria-label="Más acciones" t-att-aria-expanded="state.menu"
                                     t-on-click="() => state.menu = !state.menu">⋯</button>
@@ -139,9 +140,10 @@
                     <div class="o_rw_tabs">
                         <button t-foreach="stages" t-as="stg" t-key="stg.key" type="button" t-att-data-stage="stg.key"
                                 t-att-class="{'o_rw_tab': true, 'o_rw_on': stg.key === state.stage}" t-on-click="() => this.selectStage(stg.key)">
-                            <t t-esc="stg.label"/><small t-esc="stg.text"/>
+                            <t t-esc="stg.label"/><small t-esc="stg.text"/><small t-if="stg.head" class="o_rw_stage_head" t-esc="stg.head"/>
                         </button>
                     </div>
+                    <div t-if="stage.foreign" class="o_rw_foreign" t-esc="stage.foreign_text"/>
                     <div class="o_rw_ptitle">
                         <div><h4 t-esc="panelTitle"/><div class="o_rw_cap" t-esc="panelText"/></div>
                         <span t-if="hasPieces or hasVersus" class="o_rw_seg o_rw_panel_seg">
@@ -249,8 +251,8 @@
                 <button t-if="state.manual" type="button" class="btn btn-primary o_rw_manual_done" t-att-disabled="state.busy" t-on-click="finishManual">Terminar registro</button>
                 <t t-elif="!state.data.can_edit"/>
                 <button t-elif="stepAction" type="button" class="btn btn-primary o_rw_foot_next" t-on-click="() => this.runStep()" t-esc="stepAction[0]"/>
-                <button t-elif="analyzing" type="button" class="btn btn-primary o_rw_analysis_foot" t-att-disabled="!analysis.can_approve" t-on-click="openAnalysis" t-esc="analysisLabel"/>
-                <button t-elif="!stage.requested" type="button" class="btn btn-primary" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
+                <button t-elif="analyzing and !stage.foreign" type="button" class="btn btn-primary o_rw_analysis_foot" t-att-disabled="!analysis.can_approve" t-on-click="openAnalysis" t-esc="analysisLabel"/>
+                <button t-elif="!stage.requested and !stage.foreign" type="button" class="btn btn-primary" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
             </footer>
         </div>
     </t>

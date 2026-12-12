@@ -19,6 +19,10 @@ configuracion:
 requisitos_nota: Requiere `al_construction_planner_mrp_furniture` y `al_construction_planner_approvals_mrp`.
   Licencia LGPL-3.
 novedades:
+- version: '20261212.1'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.31, M131-02: la solicitud del desvío lleva los materiales de corte y de armado, o solo los de armado si cambiaron después, y cada orden de armado queda con el monto aprobado, quién y cuándo."
 - version: '20261211.3'
   fecha: 11/12/2026
   cambios:

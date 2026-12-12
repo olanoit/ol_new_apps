@@ -176,7 +176,7 @@ class ConstructionManufacturingRequest(models.Model):
                 request.with_user(requester or self.env.user).action_request_assembly(
                     data.get('date'), data.get('contracts'))
         except (UserError, AccessError) as error:
-            request._schedule('analysis_assembly', request._plant_managers(), note=self.env._(
+            request._schedule('analysis_assembly', request._plant_managers('assembly'), note=self.env._(
                 'El desvío del armado se aprobó, pero el pedido no se pudo crear: %s '
                 'Pide el material para armado.', error))
 
@@ -191,7 +191,7 @@ class ConstructionManufacturingRequest(models.Model):
     def action_assembly_withdraw(self):
         """«Retirar la solicitud» para corregir los accesorios."""
         self.ensure_one()
-        self._check_plant_manager()
+        self._check_stage_manager('assembly')
         if self.assembly_deviation_state != 'pending':
             raise UserError(self.env._('%s no tiene un desvío por aprobar.', self.name))
         request = self.sudo()

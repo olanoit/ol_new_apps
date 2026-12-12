@@ -206,7 +206,7 @@ class ConstructionManufacturingRequest(models.Model):
         return super()._check_cut_ready()
 
     def _check_breakdown(self):
-        self._check_plant_manager()
+        self._check_stage_manager('cut')
         self._check_global()
         if not self.company_id.construction_use_breakdown:
             raise UserError(self.env._('La compañía no usa despiece en sus requerimientos.'))
