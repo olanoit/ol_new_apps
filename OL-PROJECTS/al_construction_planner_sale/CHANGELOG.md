@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Accesibilidad: el aviso de datos faltantes del asistente de facturación de valorizaciones se anuncia como estado (sin avisos al cargar las vistas).
+
 ## 20261201.10 — 01/12/2026
 
 - El aviso nativo de órdenes duplicadas (misma Referencia del cliente) muestra solo las que el vendedor puede leer: antes, un vendedor que solo ve lo suyo no podía abrir su cotización si el código de obra estaba en la venta de otro.

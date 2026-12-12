@@ -10,6 +10,7 @@ Generado desde `docs/fichas/al_construction_planner_furniture.yml` (sección `no
 ## 20261212.1 — 12/12/2026
 
 - Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «Clase de módulo» en la tipología y «Tipo de módulo (lista fija)» en la tarea. En los formularios y listas se ve igual que antes.
+- Accesibilidad: el ícono de la generación en curso y el del programa tienen título; el aviso de cambio respecto del programa se anuncia como estado (sin avisos al cargar las vistas).
 
 ## 20261207.38 — 07/12/2026
 

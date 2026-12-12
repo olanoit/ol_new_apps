@@ -50,9 +50,9 @@
                     </group>
                 </group>
                 <div class="text-muted small mb-1" invisible="not program_note or schedule_mode == 'none'">
-                    <i class="oi me-1" data-icon="table_chart"/><field name="program_note" readonly="1" class="d-inline"/>
+                    <i class="oi me-1" data-icon="table_chart" title="Programa"/><field name="program_note" readonly="1" class="d-inline"/>
                 </div>
-                <div invisible="not program_changed" class="alert alert-warning py-1 mb-2">
+                <div invisible="not program_changed" class="alert alert-warning py-1 mb-2" role="status">
                     Cambiado respecto del PROGRAMA:
                     <field name="schedule_reason" class="d-inline" placeholder="Motivo del cambio"
                            required="program_changed"/>

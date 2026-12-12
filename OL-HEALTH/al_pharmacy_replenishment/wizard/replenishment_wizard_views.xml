@@ -35,7 +35,7 @@
                         <field name="uom_id" optional="show"/>
                     </list>
                 </field>
-                <div invisible="not computed or line_ids" class="alert alert-info">
+                <div invisible="not computed or line_ids" class="alert alert-info" role="status">
                     No hay nada que pedir: el stock y lo que está por llegar cubren la venta.
                 </div>
                 <footer>
