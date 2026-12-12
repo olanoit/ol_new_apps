@@ -1,5 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="action_sale_approval_routes" model="ir.actions.act_window">
+        <field name="name">Rutas de aprobación</field>
+        <field name="res_model">construction.approval.route</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('document_type', '=', 'sale_order')]</field>
+        <field name="context">{'default_document_type': 'sale_order', 'default_basis': 'amount'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Configure quién aprueba las órdenes de venta</p>
+            <p>Cada fila es un tramo por monto. Aplican a las órdenes con productos que requieren
+               aprobación de venta.</p>
+        </field>
+    </record>
+
     <record id="res_config_settings_view_form_sale_approval" model="ir.ui.view">
         <field name="name">res.config.settings.form.sale.approval</field>
         <field name="model">res.config.settings</field>
@@ -8,8 +21,9 @@
             <setting id="online_signature" position="after">
                 <setting id="sale_approval_category" company_dependent="1"
                          string="Aprobación de órdenes de venta"
-                         help="Las órdenes con productos que «Requieren aprobación de venta» se confirman solo con una solicitud aprobada de esta categoría.">
-                    <field name="sale_approval_category_id" options="{'no_create': True}"/>
+                         help="Las órdenes con productos que «Requieren aprobación de venta» se confirman solo con una solicitud aprobada. Las rutas dicen quién aprueba desde cada monto.">
+                    <button name="%(action_sale_approval_routes)d" type="action"
+                            string="Rutas de aprobación" icon="oi-arrow-right" class="btn-link"/>
                 </setting>
                 <setting id="sale_approval_hide_confirm" company_dependent="1"
                          help="Mientras la orden espera su aprobación, el vendedor ve «Solicitar aprobación» y el estado, sin «Confirmar».">

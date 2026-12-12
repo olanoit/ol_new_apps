@@ -7,9 +7,10 @@
 Aprobación de órdenes de venta
 ==============================
 * En el producto: **Requiere aprobación de venta**.
-* En Ajustes ▸ Ventas: la categoría de Aprobaciones de las ventas.
+* En Aprobaciones ▸ Configuración ▸ Rutas de aprobación: quién aprueba desde cada
+  monto (documento «Orden de venta»).
 * En la orden de venta: botón **Solicitar aprobación** (crea la solicitud con
-  la orden como referencia), estado de la aprobación y botón inteligente.
+  sus tramos), estado de la aprobación y botón inteligente.
 * La orden no se confirma mientras no tenga una solicitud aprobada. Las
   solicitudes anteriores al módulo valen si su referencia es el número de la
   orden.
@@ -21,9 +22,9 @@ Aprobación de órdenes de venta
     'website': 'https://www.altabpo.com',
     'category': 'OL-INVOICING/Apps',
     'icon': '/al_sale_approval/static/description/icon.png',
-    'version': '20261207.2',
+    'version': '20261212.1',
     'license': 'OPL-1',
-    'depends': ['sale_management', 'approvals'],
+    'depends': ['sale_management', 'al_approval_route'],
     'data': [
         'views/approval_request_views.xml',
         'views/product_template_views.xml',

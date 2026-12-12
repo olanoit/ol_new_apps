@@ -57,7 +57,7 @@ class ApprovalRouteMixin(models.AbstractModel):
         string='Puede aprobar', compute='_compute_construction_approval', compute_sudo=True)
 
     construction_approval_step_label = fields.Char(
-        string='Aprobación', compute='_compute_construction_approval', compute_sudo=True,
+        string='Tramo de la aprobación', compute='_compute_construction_approval', compute_sudo=True,
         help='El tramo vigente de su solicitud o cómo terminó la última.')
 
     construction_approval_status = fields.Selection([

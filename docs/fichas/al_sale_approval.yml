@@ -56,6 +56,10 @@ pasos:
       pasar la orden.
 
 novedades:
+- version: '20261212.1'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.32, M132-04: las órdenes de venta se aprueban con la tabla de rutas, con tramos por monto y botones «Aprobar» y «Rechazar» en la orden. La categoría de ventas pasa sola a una ruta."
 - version: '20261207.2'
   fecha: 07/12/2026
   cambios:

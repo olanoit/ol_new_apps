@@ -27,3 +27,14 @@ registry.category("web_tour.tours").add("al_sale_approval_show_confirm", {
         { content: "«Confirmar» con la venta aprobada", trigger: confirmButtons },
     ],
 });
+
+/** Paquete 1.32, M132-04: aprobar desde la orden. */
+registry.category("web_tour.tours").add("al_sale_approval_approve", {
+    steps: () => [
+        { trigger: "button[name='action_view_sale_approvals']:contains(Tramo 1 de 1)" },
+        { trigger: ".o_field_widget[name='construction_approval_todo']:contains(Tramo 1 de 1)" },
+        { trigger: ".o_statusbar_buttons button[name='action_construction_refuse']" },
+        { trigger: ".o_statusbar_buttons button[name='action_construction_approve']", run: "click" },
+        { trigger: "button[name='action_view_sale_approvals']:contains(Aprobado)" },
+    ],
+});

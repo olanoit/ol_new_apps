@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_approval_route.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.4 — 12/12/2026
+
+- Paquete 1.32, M132-04: el mínimo de aprobadores del tipo no cuenta en las solicitudes con ruta.
+
 ## 20261212.3 — 12/12/2026
 
 - Paquete 1.32, M132-05: cada aprobador guarda la fecha en que aprobó y el motor del documento solo lo escribe el sistema.

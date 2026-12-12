@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_sale_approval.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Paquete 1.32, M132-04: las órdenes de venta se aprueban con la tabla de rutas, con tramos por monto y botones «Aprobar» y «Rechazar» en la orden. La categoría de ventas pasa sola a una ruta.
+
 ## 20261207.2 — 07/12/2026
 
 - M123-13: parámetro por compañía «Mostrar Confirmar solo con la venta aprobada» (apagado): prendido, «Confirmar» aparece recién con la solicitud aprobada. El bloqueo al confirmar no cambia.

@@ -12,6 +12,7 @@ curso; rechazado vuelve a borrador con el motivo.
 | Documento | Módulo |
 |---|---|
 | Orden de compra | Rutas de aprobación: compras (`al_approval_route_purchase`) |
+| Orden de venta | [Aprobación de órdenes de venta](../sales/sales/sale_approval.md) |
 | Documentos de obra | [Aprobaciones del planificador](../services/project/construction/planning/approvals.md) |
 
 ## Configuración

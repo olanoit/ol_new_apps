@@ -28,6 +28,10 @@ configuracion:
 requisitos_nota: Requiere Aprobaciones (Enterprise). Licencia LGPL-3 porque su código viene del
   planificador de obra.
 novedades:
+- version: '20261212.4'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.32, M132-04: el mínimo de aprobadores del tipo no cuenta en las solicitudes con ruta."
 - version: '20261212.3'
   fecha: 12/12/2026
   cambios:

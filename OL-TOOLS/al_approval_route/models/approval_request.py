@@ -23,6 +23,10 @@ class ApprovalRequest(models.Model):
     construction_amount = fields.Monetary(
         string='Monto', currency_field='construction_currency_id', readonly=True)
     construction_currency_id = fields.Many2one(related='company_id.currency_id')
+    # El mínimo del tipo no cuenta en las solicitudes con ruta: cada tramo
+    # tiene su regla.
+    approval_minimum = fields.Integer(
+        related=None, compute='_compute_approval_minimum', readonly=True)
     construction_step_count = fields.Integer(
         string='Tramos', compute='_compute_construction_step', compute_sudo=True)
     construction_current_step = fields.Integer(
@@ -36,6 +40,12 @@ class ApprovalRequest(models.Model):
         string='Me toca aprobar', compute='_compute_construction_my_turn', compute_sudo=True,
         search='_search_construction_my_turn',
         help='Tengo una aprobación pendiente en el tramo vigente.')
+
+    @api.depends('category_id.approval_minimum', 'construction_res_model')
+    def _compute_approval_minimum(self):
+        for request in self:
+            request.approval_minimum = 1 if request.construction_res_model \
+                else request.category_id.approval_minimum
 
     @api.depends_context('uid')
     @api.depends('approver_ids.status', 'approver_ids.construction_slots', 'request_status')

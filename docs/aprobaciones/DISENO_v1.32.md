@@ -8,7 +8,7 @@ repositorio porque trae datos del cliente.
 | 1 | M132-01 y M132-02 | Programada |
 | 2 | M132-03 | Programada |
 | 3 | M132-05 y M132-06 | Programada |
-| 4 | M132-04 | Pendiente |
+| 4 | M132-04 | Programada |
 | 5 | M132-07 | Pendiente |
 
 ## 1. Módulo genérico (M132-01)
@@ -81,6 +81,18 @@ repositorio porque trae datos del cliente.
 - **Seguridad**: con Aprobaciones, el estado aprobado del metrado y de la meta no se
   escribe a mano, y el motor del documento lo fija solo el sistema.
 
+## 5. Orden de venta (M132-04)
+
+- `al_sale_approval` depende de `al_approval_route` y hereda su mixin. Aprobar no
+  confirma la orden: solo habilita «Confirmar».
+- **Migración**: una ruta desde 0 por compañía con los aprobadores de su categoría.
+  La categoría es la misma y pasa a usar rutas, así que conserva su tarjeta y sus
+  solicitudes. Con aprobadores obligatorios, la regla es «Todos» sobre ellos.
+- Las solicitudes anteriores se reconocen como antes: por la orden enlazada o por
+  la referencia.
+- El mínimo de aprobadores de la categoría no cuenta en una solicitud con ruta: lo
+  reemplaza la regla del tramo.
+
 ## Alternativas descartadas
 
 | Alternativa | Por qué no |
@@ -102,6 +114,9 @@ repositorio porque trae datos del cliente.
 | M132-05, exceso sobre lo contratado | También pide el tramo de pago repetido | Hoy espera la misma autorización de la jefatura |
 | M132-06, «llega a su Desde» | El tramo aplica cuando el valor supera «Desde»; con 10 %, un exceso de 10.0 % exacto no llega | Es la regla de la tabla para todos los documentos |
 | M132-06, meta en aprobación | El monto propuesto no se cambia mientras espera | Se aprobaría un monto distinto del enviado |
+| M132-04, motor | Las ventas usan las rutas con cualquier motor | Ya se aprobaban en Aprobaciones en las compañías con validación por niveles |
+| M132-04, quien envía | No aprueba su propia orden, aunque esté en la ruta | Es la regla de la tabla para todos los documentos |
+| M132-04, monto que sube | Si pide un tramo que no se aprobó, se vuelve a solicitar | Sin esto, los tramos por monto se evitan editando la orden |
 | M132-02, prueba de migración | Se compararon rutas, aprobadores y solicitudes antes y después de actualizar las dos bases de prueba | La migración no mueve filas |
 
 ## Pruebas y despliegue
