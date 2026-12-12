@@ -73,7 +73,7 @@
                 </tbody>
             </table>
             <a t-if="data.rows.length > 5 and !state.showAll" href="#" class="o_cp_matrix_more small"
-               t-on-click.prevent="() => this.state.showAll = true">Ver los <t t-esc="data.rows.length"/> <t t-esc="data.rows_label or ''"/></a>
+               t-on-click.prevent="() => this.state.showAll = true">Ver <t t-esc="data.rows.length"/> <t t-esc="data.rows_label or ''"/></a>
             <div class="o_cp_matrix_legend d-flex gap-3 small text-muted mt-2">
                 <span><span class="o_cp_dot o_cp_part_approved"/> Aprobado</span>
                 <span><span class="o_cp_dot o_cp_part_loaded"/> Cargado</span>

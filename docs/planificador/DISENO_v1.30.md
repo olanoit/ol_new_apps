@@ -98,6 +98,13 @@ y vertical y el segundo motor de aprobación.
   fabricar, y así la obra B opera como antes: en newallcenter-dev1, 9 de los
   23 muebles de cada piso de la obra B no tienen líneas de material propias y
   todos tienen la lista en su tipología.
+- El enlace que despliega la matriz dice «Ver 15 especialidades» (sin
+  artículo): el nombre del agrupador sale de la plantilla y su género no se
+  conoce; el requerimiento pide «Ver los N pisos».
+- En construcción por partidas, una partida sin ninguna línea en el plan
+  vigente cuenta sin Materiales: la matriz de una obra de creval-dev dice
+  «Opera en 14 de 15 especialidades · Falta Materiales». El control solo
+  detiene fabricar en esta entrega, así que esas obras operan como antes.
 - La fila de agrupador muestra «aprobado» solo si todos sus elementos tienen
   la parte aprobada; la cuenta es la de elementos con la parte en cualquier
   estado.
