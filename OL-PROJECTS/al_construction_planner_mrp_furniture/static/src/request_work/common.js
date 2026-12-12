@@ -29,6 +29,14 @@ export function parseQty(text) {
         return NaN;
     }
 }
+/** Paquete 1.31, M131-04: «1 producto», «2 productos». */
+export function productsText(count) {
+    return count === 1 ? _t("1 producto") : _t("%s productos", count);
+}
+/** «1 material», «2 materiales». */
+export function materialsText(count) {
+    return count === 1 ? _t("1 material") : _t("%s materiales", count);
+}
 /** Paquete 1.28, M128-02: diferencia en planchas enteras («+1 plancha», «igual»). */
 export function sheetsDiff(diff) {
     const value = Math.round((diff || 0) * 100) / 100;

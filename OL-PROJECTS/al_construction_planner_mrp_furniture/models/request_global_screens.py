@@ -251,7 +251,8 @@ class ConstructionManufacturingRequest(models.Model):
         units = self.sudo().unit_ids.filtered('needs_assembly')
         done = len(units.filtered(lambda u: u.state in ('assembled', 'stock')))
         count = len(self.space_task_ids)
-        if not step and self.company_id.construction_use_breakdown and not self.breakdown_date:
+        if not step and self.company_id.construction_use_breakdown and not self.breakdown_date \
+                and self.real_source != 'manual':
             alerts.append(self.env._('Despiece por cargar'))
         detail = [self.env._('%(count)s %(noun)s', count=count, noun=self._noun(count))]
         needed = self.date_cut or self._needed_date()

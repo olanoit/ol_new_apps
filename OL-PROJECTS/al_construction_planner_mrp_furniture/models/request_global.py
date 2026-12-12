@@ -764,51 +764,25 @@ class ConstructionManufacturingRequest(models.Model):
         return True
 
     def _check_contracts(self, contracts):
+        """[(contrata, muebles)], una fila por contrata aunque se haya elegido
+        en más de un grupo (paquete 1.31, M131-04)."""
         spaces = self._assembly_spaces()
-        result, seen = [], self.env['project.task']
+        result, seen = {}, self.env['project.task']
         for data in contracts:
             partner = self.env['res.partner'].browse(data.get('partner_id') or []).exists()
             own = spaces.filtered(lambda s, d=data: s.id in (d.get('space_ids') or []))
             if partner and own:
                 partner.check_access('read')
-                result.append((partner, own - seen))
+                result[partner] = result.get(partner, self.env['project.task']) | (own - seen)
                 seen |= own
         if spaces - seen:
             raise UserError(self.env._(
                 'Elige la contrata de: %s.', ', '.join((spaces - seen).mapped('name'))))
-        return result
+        return list(result.items())
 
     def _apply_assembly_block(self, orders):
-        """Lo corregido en el bloque llega a las órdenes: la diferencia de
-        cada material va a su componente de mayor cantidad."""
-        wanted = self._stage_totals('assembly')
-        moves = orders.move_raw_ids.filtered(lambda m: m.state != 'cancel')
-        pieces = self.env['stock.move'].union(*(self._piece_moves(o) for o in orders))
-        moves -= pieces
-        for product in set(wanted) | set(moves.product_id):
-            own = moves.filtered(lambda m: m.product_id == product)
-            uom = product.uom_id
-            current = sum(m.product_uom._compute_quantity(m.product_uom_qty, uom, round=False)
-                          for m in own)
-            delta = wanted.get(product, 0.0) - current
-            if uom.is_zero(delta):
-                continue
-            if not own:
-                order = orders[:1]
-                self.env['stock.move'].create(dict(
-                    order._get_move_raw_values(product, delta, uom),
-                    construction_supply_stage='assembly', construction_supply_hold=True))
-                continue
-            for move in own.sorted(lambda m: -m.product_uom._compute_quantity(
-                    m.product_uom_qty, uom, round=False)):
-                qty = move.product_uom._compute_quantity(move.product_uom_qty, uom, round=False)
-                new = max(qty + delta, 0.0)
-                delta -= new - qty
-                move.product_uom_qty = uom._compute_quantity(new, move.product_uom, round=False)
-                if uom.is_zero(delta):
-                    break
-        for order in orders.filtered(lambda p: p.state != 'draft'):
-            order.move_raw_ids.filtered(lambda m: m.state == 'draft')._action_confirm(merge=False)
+        """Gancho: el material del bloque llega a las órdenes de armado según
+        el reparto (paquete 1.31, M131-03, ``request_assembly_split``)."""
 
     def _write_plan_contracts(self, contracts):
         """La contrata elegida vuelve al plan, con su nota."""

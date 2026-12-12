@@ -212,6 +212,7 @@
                                 <span class="o_rw_cap" t-esc="row.unit"/>
                                 <span class="o_rw_plan"><button t-if="editable" type="button" class="o_rw_link" t-on-click="() => this.remove(row)">Quitar</button></span>
                             </t>
+                            <t t-call="al_construction_planner_mrp_furniture.RwSplitLine"/>
                         </div>
                         <button t-if="family.hidden" type="button" class="o_rw_add text-muted" t-on-click="() => state.more[family.id] = true">Ver <t t-esc="family.hidden"/> más</button>
                         <button t-if="isRoot and editable and !loadMode" type="button" class="o_rw_add" t-on-click="startAdding">+ Agregar material</button>
@@ -223,8 +224,19 @@
                             <span><t t-esc="row.name"/><small t-esc="row.node.group ? row.node.name + ' · ' + row.node.group : row.node.name"/></span>
                             <span class="o_rw_q"><t t-esc="format(row.qty, row.decimals)"/><small t-esc="row.unit"/></span><span/>
                             <span class="o_rw_plan"><button type="button" class="o_rw_link" t-on-click="() => this.selectNode(row.task_key)">Ir al nivel</button></span>
+                            <t t-call="al_construction_planner_mrp_furniture.RwSplitLine"/>
                         </div>
                     </section>
+                    <t t-foreach="families.flatMap((f) => f.rows).concat(childRows)" t-as="row" t-key="row.id">
+                        <t t-set="share" t-value="splitOf(row)"/>
+                        <section t-if="share and state.splitOpen[row.id]" class="o_rw_fam o_rw_split" t-att-data-line="row.id">
+                            <div class="o_rw_famhead">Reparto por orden de armado · <t t-esc="row.name"/><b><t t-esc="share.total"/> <t t-esc="share.unit"/><t t-if="state.split.see_amounts"> · <t t-esc="splitMoney(share.amount)"/></t></b></div>
+                            <div t-attf-class="o_rw_splitrow o_rw_cap {{state.split.see_amounts ? '' : 'o_rw_noamount'}}"><span>Orden</span><span>Mueble</span><span>Cantidad</span><span t-if="state.split.see_amounts">Costo</span></div>
+                            <div t-foreach="share.rows" t-as="part" t-key="part.key" t-attf-class="o_rw_splitrow {{state.split.see_amounts ? '' : 'o_rw_noamount'}}">
+                                <span t-esc="part.order"/><span t-esc="part.space"/><b t-esc="part.qty"/><span t-if="state.split.see_amounts" t-esc="splitMoney(part.amount)"/>
+                            </div>
+                        </section>
+                    </t>
                     <div t-if="!families.length and !childRows.length" class="o_rw_note">Lo seleccionado no lleva material de esta etapa.</div>
                     </t></t>
                 </main>
@@ -240,6 +252,13 @@
                 <button t-elif="!stage.requested" type="button" class="btn btn-primary" t-att-disabled="!canRequest" t-on-click="openRequest" t-esc="mainLabel"/>
             </footer>
         </div>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.RwSplitLine">
+        <t t-set="share" t-value="splitOf(row)"/>
+        <span t-if="share" class="o_rw_splitline"><t t-esc="share.text"/>
+            <button type="button" class="o_rw_link o_rw_split_btn ms-1" t-att-aria-expanded="state.splitOpen[row.id] ? 'true' : 'false'"
+                    t-on-click="() => this.toggleSplit(row)" t-esc="state.splitOpen[row.id] ? 'Ocultar reparto' : 'Ver reparto'"/></span>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.RwVersus">
@@ -282,9 +301,9 @@
             <t t-if="state.data">
                 <t t-set="vs" t-value="state.data.versus"/>
                 <div class="o_rw_figs o_rw_three mb-3">
-                    <div><span>Material del plan</span><b t-esc="vs.no_budget ? '—' : (vs.see_amounts ? money(vs.plan_amount) : (vs.rows.length + ' materiales'))"/></div>
-                    <div><span>Material real · <t t-esc="vs.origin_text"/></span><b t-esc="vs.see_amounts ? money(vs.real_amount) : (vs.rows.length + ' materiales')"/></div>
-                    <div><span>Desvío</span><b t-att-class="{'o_rw_red': state.data.excess}" t-esc="vs.no_budget ? 'Sin presupuesto: solo alerta' : (vs.see_amounts ? pctText(vs.pct) + ' · ' + money(vs.real_amount - vs.plan_amount, true) : (state.data.excess + ' materiales sobre la tolerancia'))"/></div>
+                    <div><span>Material del plan</span><b t-esc="vs.no_budget ? '—' : (vs.see_amounts ? money(vs.plan_amount) : materials(vs.rows.length))"/></div>
+                    <div><span>Material real · <t t-esc="vs.origin_text"/></span><b t-esc="vs.see_amounts ? money(vs.real_amount) : materials(vs.rows.length)"/></div>
+                    <div><span>Desvío</span><b t-att-class="{'o_rw_red': state.data.excess}" t-esc="vs.no_budget ? 'Sin presupuesto: solo alerta' : (vs.see_amounts ? pctText(vs.pct) + ' · ' + money(vs.real_amount - vs.plan_amount, true) : (materials(state.data.excess) + ' sobre la tolerancia'))"/></div>
                 </div>
                 <div class="o_rw_note o_rw_rule mb-3" t-att-data-policy="state.data.policy"><t t-esc="state.data.rule"/>
                     <button type="button" class="o_rw_link ms-2 o_rw_open_project" t-on-click="openProject">Ver en la obra</button></div>
@@ -362,18 +381,19 @@
                     <input id="o_rw_date" type="date" class="form-control" t-model="state.date" t-ref="date"/>
                     <div class="o_rw_cap">Puedes pedirlo antes, junto con el corte o después</div></div>
                 <div><div class="o_rw_cap">Material para armado</div>
-                    <div class="o_rw_huge"><t t-esc="state.data.products"/> productos para <t t-esc="state.data.spaces"/> <t t-esc="state.data.noun"/></div>
+                    <div class="o_rw_huge"><t t-esc="productsLabel"/> para <t t-esc="state.data.spaces"/> <t t-esc="state.data.noun"/></div>
                     <div class="o_rw_cap">Un solo pedido al almacén <t t-esc="state.data.warehouse"/> · <t t-esc="state.data.top"/></div></div>
             </div>
             <b>¿Quién arma?</b>
-            <div t-foreach="state.data.groups" t-as="group" t-key="group_index" class="o_rw_contract">
-                <span class="o_rw_letter" t-esc="letter(group_index)"/>
-                <span><t t-if="group.partner_id" t-esc="group.name"/>
-                    <select t-else="" class="form-select" aria-label="Elegir contrata" t-model="group.chosen">
+            <div t-foreach="rows" t-as="row" t-key="row.key" class="o_rw_contract">
+                <span class="o_rw_letter" t-esc="letter(row_index)"/>
+                <span><b t-if="row.groups.length > 1 or row.planned" t-esc="row.name"/>
+                    <select t-else="" class="form-select" aria-label="Elegir contrata" t-model="row.groups[0].chosen">
                         <option value="">Elegir contrata</option>
                         <option t-foreach="state.data.partners" t-as="partner" t-key="partner.id" t-att-value="partner.id" t-esc="partner.name"/>
-                    </select><small t-esc="group.spaces"/></span>
-                <span t-if="group.partner_id" class="badge text-bg-light">del plan</span>
+                    </select><small t-esc="row.spaces"/></span>
+                <button t-if="row.groups.length > 1 and row.chosen.length" type="button" class="o_rw_link o_rw_split_group" t-on-click="() => this.split(row)">Separar</button>
+                <span t-elif="row.planned" class="badge text-bg-light">del plan</span>
                 <span t-else="" class="o_rw_tag">falta en el plan</span>
             </div>
             <div class="o_rw_good">El almacén recibe un solo pedido y reparte los accesorios a cada contrata según sus muebles.</div>
@@ -682,7 +702,7 @@
                     </div>
                 </div>
                 <section t-if="accessories.length" class="o_rw_fam mt-3">
-                    <div class="o_rw_famhead">Accesorios para esta contrata · del pedido de armado<b><t t-esc="accessories.length"/> productos</b></div>
+                    <div class="o_rw_famhead">Accesorios para esta contrata · del pedido de armado<b><t t-esc="accessories.length"/> <t t-esc="accessories.length === 1 ? 'producto' : 'productos'"/></b></div>
                     <div t-foreach="filter.more ? accessories : accessories.slice(0, 4)" t-as="row" t-key="row.id" class="o_rw_acc"><span class="o_rw_grow"><t t-esc="row.name"/> <small t-esc="row.detail"/></span><b t-esc="row.qty"/></div>
                     <button t-if="!filter.more and accessories.length > 4" type="button" class="o_rw_add text-muted" t-on-click="() => filter.more = true">Ver <t t-esc="accessories.length - 4"/> más</button>
                 </section>

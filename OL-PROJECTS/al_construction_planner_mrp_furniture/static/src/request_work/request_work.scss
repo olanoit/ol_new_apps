@@ -102,6 +102,12 @@ $rw-error: #a3212f;
         align-items: center; padding: 9px 14px; border-top: 1px solid #eef0f2;
         small { display: block; font-size: 12px; color: $rw-muted; }
     }
+    // Paquete 1.31, M131-03: la línea del reparto, a la derecha y bajo las cifras.
+    &_splitline { grid-column: 2 / -1; justify-self: end; text-align: right; font-size: 12.5px; color: $rw-muted; margin-top: -4px; }
+    &_splitrow { display: grid; grid-template-columns: 180px minmax(0, 1fr) 110px 120px; gap: 12px; align-items: center;
+        padding: 6px 14px; border-top: 1px solid #eef0f2; font-size: 13px; font-variant-numeric: tabular-nums;
+        > :nth-child(n+3) { text-align: right; }
+        &.o_rw_noamount { grid-template-columns: 180px minmax(0, 1fr) 110px; } }
     &_sw { width: 26px; height: 26px; border-radius: 6px; border: 1px solid rgba(0, 0, 0, .12); }
     &_q { font-weight: 700; font-size: 16px; text-align: right; font-variant-numeric: tabular-nums;
         small { display: inline; font-weight: 400; margin-left: 4px; } }

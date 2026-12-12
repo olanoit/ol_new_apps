@@ -64,7 +64,7 @@ class ConstructionManufacturingRequest(models.Model):
         task_sudo = unit.task_id.sudo()
         typology = task_sudo.construction_typology_id
         types = task_sudo._construction_space_types()
-        tone, label = TREE_STATES[unit.state]
+        tone, label = unit._tree_state()
         return {
             'id': unit.id, 'name': task_sudo.name,
             'group': task_sudo.construction_apartment_task_id.name
@@ -100,7 +100,26 @@ class ConstructionManufacturingRequest(models.Model):
             'loaded': self._moment_label(self.breakdown_date) if self.breakdown_date else '',
             'pieces': int(sum(self.sudo().piece_ids.mapped('qty'))) if self.breakdown_date else 0,
             'manual': self.real_source == 'manual',
+            'origin': self._cut_origin(),
         }
+
+    def _cut_origin(self):
+        """Paquete 1.31, M131-04: de dónde sale el material para corte. «Por
+        cargar» solo si la compañía exige el despiece o no hay material."""
+        self.ensure_one()
+        company = self.company_id
+        if self.real_source == 'manual':
+            return self.env._('registrado a mano')
+        if self.breakdown_date:
+            return self.env._('despiece cargado')
+        empty = not self._stage_totals('cut')
+        if company.construction_use_breakdown and (
+                empty or company.construction_breakdown_required):
+            return self.env._('despiece por cargar')
+        if empty:
+            return ''
+        return self.env._('material del plan') if self._stage_has_plan('cut') \
+            else self.env._('registrado a mano')
 
     def _progress_data(self):
         if not self.cut_requested_date:
@@ -113,7 +132,7 @@ class ConstructionManufacturingRequest(models.Model):
                   'partial': self.env._('Parcial'), 'delivered': self.env._('Entregado')}
         counts = defaultdict(int)
         for unit in units:
-            counts[TREE_STATES[unit.state][1]] += 1
+            counts[unit._tree_state()[1]] += 1
         return {
             'figures': [
                 [self.env._('Material para corte'), labels[self._stage_state('cut')]],
@@ -122,7 +141,7 @@ class ConstructionManufacturingRequest(models.Model):
                 [self.env._('Armado'), '%s / %s' % (len(assembled), len(to_assemble))],
                 [self.env._('En almacén u obra'), '%s / %s' % (len(final), len(units))]],
             'summary': ' · '.join('%s %s' % (n, label.lower()) for label, n in counts.items()),
-            'states': {unit.task_id.id: dict(zip(('tone', 'label'), TREE_STATES[unit.state]))
+            'states': {unit.task_id.id: dict(zip(('tone', 'label'), unit._tree_state()))
                        for unit in units},
             # Paquete 1.28, M128-08: día, hora y puesto; los materiales, en «ver detalle».
             'events': [{
@@ -344,9 +363,14 @@ class ConstructionManufacturingRequest(models.Model):
         self._check_screen()
         units = self.sudo().unit_ids.filtered('needs_assembly')
         contracts = self.sudo().contract_ids
+        # Paquete 1.31, M131-04: un grupo por contrata, también en los
+        # requerimientos que guardaron dos filas de la misma.
+        groups = {partner: own[0] for partner, own in contracts.grouped('partner_id').items()}
+        contract_of = {space: groups[contract.partner_id] for contract in contracts
+                       for space in contract.space_task_ids}
         rows = []
         for unit in units:
-            contract = contracts.filtered(lambda c: unit.task_id in c.space_task_ids)[:1]
+            contract = contract_of.get(unit.task_id, contracts.browse())
             order = unit.production_id
             minutes = unit.assembly_minutes
             rows.append(dict(
@@ -355,23 +379,18 @@ class ConstructionManufacturingRequest(models.Model):
                 started=self._moment_label(unit.assembly_start) if unit.assembly_start else '',
                 time=self.env._('%(h)s h %(m)s min', h=int(minutes // 60), m=int(minutes % 60))
                 if minutes else ''))
-        accessories = {}
-        for contract in contracts:
-            totals = defaultdict(float)
-            for order in units.filtered(
-                    lambda u, c=contract: u.task_id in c.space_task_ids).production_id:
-                own = order.construction_space_task_ids
-                share = len(own & contract.space_task_ids) / len(own) if own else 0.0
-                for move in order.move_raw_ids.filtered(
-                        lambda m: m.construction_supply_stage == 'assembly'
-                        and m.state != 'cancel'):
-                    totals[move.product_id] += share * move.product_uom._compute_quantity(
-                        move.product_uom_qty, move.product_id.uom_id)
-            accessories[contract.id] = [{
-                'id': product.id, 'name': product.construction_plant_name or product.name,
-                'detail': product.construction_plant_detail or '',
-                'qty': formatLang(self.env, qty, digits=0)}
-                for product, qty in sorted(totals.items(), key=lambda i: -i[1])]
+        # M131-03: la parte de cada contrata, según el reparto por mueble.
+        totals = {contract.id: defaultdict(float) for contract in groups.values()}
+        for product, split in self._assembly_split().items():
+            for _order, space, qty in split:
+                contract = contract_of.get(space)
+                if contract:
+                    totals[contract.id][product] += qty
+        accessories = {key: [{
+            'id': product.id, 'name': product.construction_plant_name or product.name,
+            'detail': product.construction_plant_detail or '', 'qty': self._qty_text(qty)}
+            for product, qty in sorted(products.items(), key=lambda i: -i[1])
+            if not product.uom_id.is_zero(qty)] for key, products in totals.items()}
         ready = units.filtered(lambda u: u.state in (
             'arrived', 'assembling', 'assembled', 'stock'))
         labels = {'todo': self.env._('por pedir'), 'ordered': self.env._('pedidos'),
@@ -383,7 +402,7 @@ class ConstructionManufacturingRequest(models.Model):
                 ['%s de %s' % (len(ready), len(units)), self.env._('Piezas')],
                 [labels[self._stage_state('assembly')], self.env._('Accesorios')]],
             units=rows, can_edit=self._can('_check_assembly_role'), accessories=accessories,
-            contracts=[{'id': c.id, 'name': c.partner_id.name} for c in contracts],
+            contracts=[{'id': c.id, 'name': c.partner_id.name} for c in groups.values()],
             why=self.env._('%(done)s de %(total)s armados', done=len(done), total=len(units)))
 
     # ------------------------------------------------------------------
@@ -490,6 +509,15 @@ class ConstructionManufacturingRequest(models.Model):
 class ConstructionManufacturingRequestUnit(models.Model):
     _inherit = 'construction.manufacturing.request.unit'
 
+    def _tree_state(self):
+        """(tono, rótulo) del mueble en el árbol y las pantallas. El de solo
+        corte que llegó a la planta no se arma: falta recibirlo en almacén
+        (paquete 1.31, M131-04)."""
+        self.ensure_one()
+        if self.state == 'arrived' and not self.needs_assembly:
+            return 'todo', self.env._('Por recibir en almacén')
+        return TREE_STATES[self.state]
+
     def _label_values(self):
         """Una etiqueta por bulto (M126-07, punto 2)."""
         labels = []
@@ -514,9 +542,13 @@ class ConstructionManufacturingRequestContract(models.Model):
     def _sheet_values(self):
         self.ensure_one()
         data = self.request_id.get_assembly_screen()
+        # La hoja es de la contrata, aunque tenga dos filas (M131-04).
+        own = next((c['id'] for c in data['contracts']
+                    if c['id'] in self.request_id.sudo().contract_ids.filtered(
+                        lambda c: c.partner_id == self.partner_id).ids), self.id)
         return {'title': data['title'],
-                'units': [u for u in data['units'] if u['contract'] == self.id],
-                'accessories': data['accessories'].get(self.id, [])}
+                'units': [u for u in data['units'] if u['contract'] == own],
+                'accessories': data['accessories'].get(own, [])}
 
 
 class ProjectProject(models.Model):

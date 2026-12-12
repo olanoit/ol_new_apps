@@ -17,3 +17,4 @@ from . import request_analysis
 from . import request_board
 from . import plan_tree_marks
 from . import picking_request
+from . import request_assembly_split

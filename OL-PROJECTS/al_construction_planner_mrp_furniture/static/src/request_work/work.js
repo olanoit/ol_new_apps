@@ -11,7 +11,8 @@ import { user } from "@web/core/user";
 import { BreakdownDialog, ComplementDialog } from "./breakdown";
 import { AnalysisDialog, AssemblyDialog, ConfirmCancelCut, CutDialog } from "./dialogs";
 import {
-    REQUEST, RwStepper, RwSteps, formatQty, nodeIcon, parseQty, sheetsDiff, wholeSheets,
+    REQUEST, RwStepper, RwSteps, formatQty, materialsText, nodeIcon, parseQty, productsText, sheetsDiff,
+    wholeSheets,
 } from "./common";
 
 const SHOWN = 8;
@@ -49,6 +50,8 @@ export class RequestWork extends Component {
             attachName: "", busy: false,
             // Paquete 1.29, M129-04: «Ver los N muebles» sin lista por etapa.
             onlyManual: false,
+            // Paquete 1.31, M131-03: reparto de cada accesorio entre los muebles.
+            split: null, splitOpen: {},
             measure: browser.localStorage.getItem(`${MEASURE_KEY}_${user.userId}`) || "amount",
         });
         this.complement = action.params?.complement || false;
@@ -87,6 +90,7 @@ export class RequestWork extends Component {
             this.state.tab = "versus";
         }
         await this.loadVersus();
+        await this.loadSplit();
         if (this.complement) {
             this.complement = false;
             this.openComplement();
@@ -103,8 +107,8 @@ export class RequestWork extends Component {
             .map(([key, label, what]) => ({
                 key, label,
                 text: [what, this.state.data.stages[key].warehouse,
-                    key === "cut" && this.breakdown.use ? (this.breakdown.loaded
-                        ? _t("despiece cargado") : _t("despiece por cargar")) : "",
+                    // Paquete 1.31, M131-04: de dónde sale el material.
+                    key === "cut" ? this.breakdown.origin : "",
                     key === "cut" && this.analysis.active ? _t("en análisis")
                         : STATES[this.state.data.stages[key].state]].filter(Boolean).join(" · "),
             }));
@@ -186,6 +190,21 @@ export class RequestWork extends Component {
     selectStage(key) {
         this.state.stage = key;
         this.resetQuick();
+        this.loadSplit();
+    }
+    // Paquete 1.31, M131-03 · reparto de los accesorios entre los muebles
+    async loadSplit() {
+        this.state.split = this.state.stage === "assembly"
+            ? await this.orm.silent.call(REQUEST, "get_assembly_split", [this.requestId]) : null;
+    }
+    splitOf(row) {
+        return this.state.split?.lines[row.id];
+    }
+    toggleSplit(row) {
+        this.state.splitOpen[row.id] = !this.state.splitOpen[row.id];
+    }
+    splitMoney(value) {
+        return `${this.state.split.currency} ${formatQty(value, 2)}`;
     }
     selectNode(key) {
         this.state.node = key;
@@ -334,11 +353,8 @@ export class RequestWork extends Component {
             if (this.state.progress && this.state.data.progress) {
                 return this.state.data.progress.summary;
             }
-            if (!this.breakdown.use) {
-                return node.sub;
-            }
             return this.breakdown.loaded ? _t("despiece cargado %s", this.breakdown.loaded)
-                : _t("despiece por cargar");
+                : this.breakdown.origin || node.sub;
         }
         if (node.space && this.breakdown.loaded && node.measured) {
             return [node.sub.split(" · ")[0], node.measured].join(" · ");
@@ -468,7 +484,7 @@ export class RequestWork extends Component {
     }
     familyTotal(family, rows) {
         if (family.kind === "accessory") {
-            return rows.length === 1 ? _t("1 producto") : _t("%s productos", rows.length);
+            return productsText(rows.length);
         }
         if (family.kind === "board") {
             const total = this.isRoot && !this.loadMode
@@ -532,8 +548,7 @@ export class RequestWork extends Component {
                     : String(vs.rows.length)], [_t("Sin presupuesto: solo alerta"), ""]];
             }
             // Paquete 1.28, M128-02: los tableros cuentan contra su plan en planchas.
-            const over = [_t("Sobre la tolerancia"), vs.over === 1 ? _t("1 material")
-                : _t("%s materiales", vs.over), vs.over > 0];
+            const over = [_t("Sobre la tolerancia"), materialsText(vs.over), vs.over > 0];
             if (vs.see_amounts) {
                 return [[_t("Plan"), this.money(vs.plan_amount)], [_t("Real"), this.money(vs.real_amount)],
                     [_t("Desvío"), this.pctText(vs.pct), vs.over > 0], over];
@@ -562,7 +577,7 @@ export class RequestWork extends Component {
         }
         const accessories = new Set(lines.filter((l) => l.kind === "accessory").map((l) => l.product_id));
         if (accessories.size) {
-            items.push([_t("Accesorios"), _t("%s productos", accessories.size)]);
+            items.push([_t("Accesorios"), productsText(accessories.size)]);
         }
         if (this.state.stage === "assembly") {
             items.push([_t("Para armar"), String(this.state.data.tree.filter((n) => n.assembly).length)]);
@@ -641,6 +656,7 @@ export class RequestWork extends Component {
             this.state.totals = null;
             await this.loadVersus();
         }
+        await this.loadSplit();
     }
     async remove(row) {
         await this.orm.call(REQUEST, "action_material_remove", [this.requestId, row.id]);

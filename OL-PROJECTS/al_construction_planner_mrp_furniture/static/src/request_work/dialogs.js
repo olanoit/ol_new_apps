@@ -7,7 +7,7 @@ import { _t } from "@web/core/l10n/translation";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { useHotkey } from "@web/core/hotkeys/hotkey_hook";
-import { REQUEST, formatQty } from "./common";
+import { REQUEST, formatQty, materialsText, productsText } from "./common";
 
 class RequestDialog extends Component {
     static components = { Dialog };
@@ -92,6 +92,34 @@ export class AssemblyDialog extends RequestDialog {
             space_ids: group.space_ids,
         }))];
     }
+    get productsLabel() {
+        return productsText(this.state.data.products);
+    }
+    /** M131-04: una fila por contrata; las que eligen la misma se juntan. */
+    get rows() {
+        const rows = [];
+        for (const group of this.state.data.groups) {
+            const partner = group.partner_id || Number(group.chosen) || false;
+            const same = partner && rows.find((row) => row.partner === partner);
+            if (same) {
+                same.groups.push(group);
+            } else {
+                rows.push({ partner, groups: [group], key: rows.length });
+            }
+        }
+        return rows.map((row) => ({
+            ...row,
+            planned: row.groups.every((g) => g.partner_id),
+            name: row.groups[0].name || this.state.data.partners.find((p) => p.id === row.partner)?.name,
+            spaces: row.groups.map((g) => g.spaces).join(" · "),
+            chosen: row.groups.filter((g) => !g.partner_id),
+        }));
+    }
+    split(row) {
+        for (const group of row.chosen) {
+            group.chosen = "";
+        }
+    }
     letter(index) {
         return String.fromCharCode(65 + (index % 26));
     }
@@ -146,6 +174,9 @@ export class AnalysisDialog extends Component {
     /** M128-05: mismas unidades y decimales que el versus. */
     qty(row, value) {
         return `${formatQty(value, row.decimals)} ${row.unit}`;
+    }
+    materials(count) {
+        return materialsText(count);
     }
     openProject() {
         this.props.close();
