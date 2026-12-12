@@ -13,8 +13,8 @@ Vertical de mobiliario, salvo dos cambios comunes:
 |---|---|---|
 | 1 | M129-05 y M129-03 | Programada (ac6df0a7) |
 | 2 | M129-01 y M129-02 | Programada (ac17402c, bcc917d6, e7a0d3dd) |
-| 3 | M129-04 | Programada |
-| 4 | M129-06 | Pendiente |
+| 3 | M129-04 | Programada (beb94439) |
+| 4 | M129-06 | Programada (efe491d3) |
 
 ## 1. Entrega 1 · permisos acotados
 
@@ -141,6 +141,23 @@ pantalla: la vista de trabajo con el almacenero limitado, clic a clic
   `al_construction_package129_manual`. El mueble sin lista se simula con la
   etapa de su orden.
 
+## 4. Entrega 4 · selector de plan del Cronograma
+
+### M129-06 · La obra en el selector y búsqueda
+
+- `get_schedule_plans` añade a cada plan `title` («<obra> · <plan> · v<n> ·
+  <estado>») y devuelve `project_label`, el rótulo del campo de obra del plan.
+- El `<select>` con grupos por obra pasa a un desplegable propio
+  (`o_cp_plan_picker`): cerrado muestra el `title` del plan abierto, hasta
+  600 px, con puntos suspensivos y el texto completo al pasar el cursor.
+  Abierto, una caja «Buscar obra o plan» filtra por obra o número (todas las
+  palabras), la lista mide hasta 400 px y conserva el orden de antes: la obra
+  del plan abierto primero, las demás por nombre, y los planes del más nuevo
+  al más antiguo. Enter elige el primero; Esc o un clic fuera cierran.
+- Pruebas: `TestPackage129Delivery4` y el tour
+  `al_construction_package129_plan_picker`; el tour antiguo del Cronograma
+  sigue verde.
+
 ## Alternativas descartadas
 
 - **M129-05, dar a Compras lectura de deductivos, valorizaciones y fondos.**
@@ -165,6 +182,8 @@ pantalla: la vista de trabajo con el almacenero limitado, clic a clic
   El requerimiento pide la misma orden global y la misma entrega.
 - **M129-04, deducir la marca «A mano» de las órdenes después de pedir.**
   Las órdenes absorbidas se cancelan; la marca se guarda en el requerimiento.
+- **M129-06, mantener el `<select>` nativo.** No admite caja de búsqueda ni
+  un texto cerrado distinto de la opción elegida.
 
 ## Diferencias frente al requerimiento
 
@@ -179,5 +198,6 @@ pantalla: la vista de trabajo con el almacenero limitado, clic a clic
 | M129-05 | ac6df0a7 | subcontract 20261212.1, suite 20261212.1 | `TestPackage129PurchaseAccess` (4), `TestPackage129PurchaseAccessApprovals` (4) | Los motores de aprobación no intervienen en la orden de compra |
 | M129-01 | ac17402c | mrp_furniture 20261212.2 | `TestPackage129Delivery2` (3) | — |
 | M129-02 | ac17402c, bcc917d6, e7a0d3dd | mrp_furniture 20261212.4, suite 20261212.2 | `TestPackage129Delivery2` (4), tour `al_construction_package129_serves` | En el piso de prueba las líneas de accesorios van a dos cocinas iguales: se ven como «Varios (2)» |
-| M129-04 | — | mrp_furniture 20261212.5, suite 20261212.3 | `TestPackage129Delivery3` (3), tour `al_construction_package129_manual` | El valor de Allcenter queda a la asesoría (por decidir) |
+| M129-04 | beb94439 | mrp_furniture 20261212.5, suite 20261212.3 | `TestPackage129Delivery3` (3), tour `al_construction_package129_manual` | El valor de Allcenter queda a la asesoría (por decidir) |
+| M129-06 | efe491d3 | planner 20261212.1, suite 20261212.4 | `TestPackage129Delivery4` (1), tour `al_construction_package129_plan_picker` | — |
 | M129-03 | ac6df0a7 | mrp_furniture 20261212.1, suite 20261212.1 | `TestPackage129Delivery1` (5), tour `al_construction_package129_limited_work` | — |

@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261212.1'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.29, M129-06: el selector «Plan:» del Cronograma dice la obra, el plan, la versión y el estado, y al abrirlo busca por obra o número de plan."
 - version: '20261211.2'
   fecha: 11/12/2026
   cambios:
