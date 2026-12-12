@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Paquete 1.29, entrega 1: pruebas de M129-03 con usuarios limitados por almacén y de M129-05 con los dos motores de aprobación.
+
 ## 20261211.7 — 11/12/2026
 
 - Paquete 1.28: prueba de que la solicitud de Aprobaciones y la orden de corte llevan el mismo monto de desvío.

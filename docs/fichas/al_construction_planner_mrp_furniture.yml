@@ -30,6 +30,10 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261212.1'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.29, M129-03: las pantallas del requerimiento de fabricación abren con usuarios limitados a un almacén; del otro almacén solo se muestra el nombre."
 - version: '20261211.7'
   fecha: 11/12/2026
   cambios:

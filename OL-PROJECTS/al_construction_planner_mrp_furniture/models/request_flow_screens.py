@@ -234,7 +234,7 @@ class ConstructionManufacturingRequest(models.Model):
         boards = order._construction_cut_boards()
         return self._screen(
             self.env._('Planta de corte · %s', self._warehouse_name(
-                order.picking_type_id.warehouse_id)), [
+                order.sudo().picking_type_id.warehouse_id)), [
                 [self._moment_label(order.construction_cut_started) or '—',
                  self.env._('Corte iniciado')],
                 [self._day_label(order.construction_date_confirmed), self.env._('Necesario')]],

@@ -102,15 +102,20 @@ class ConstructionManufacturingRequest(models.Model):
         return (name or self.env._('nivel')) + ('' if count == 1 else 's')
 
     def _warehouse_label(self, stage):
+        # sudo (paquete 1.29, M129-03): quien está limitado a un almacén ve
+        # solo el nombre del otro; el método que llama ya comprobó el acceso
+        # al requerimiento.
         if stage == 'cut':
-            picking_type = self._cut_picking_type()
+            picking_type_sudo = self._cut_picking_type().sudo()
         else:
-            picking_type = self._assembly_orders()[:1].picking_type_id
-        return self._warehouse_name(picking_type.warehouse_id)
+            picking_type_sudo = self.sudo()._assembly_orders()[:1].picking_type_id
+        return self._warehouse_name(picking_type_sudo.warehouse_id)
 
     def _warehouse_name(self, warehouse):
-        """El nombre sin «Almacén», que las pantallas ya dicen."""
-        name = warehouse.name or ''
+        """El nombre sin «Almacén», que las pantallas ya dicen. Solo el
+        nombre, con sudo: el almacén puede ser otro que el del usuario
+        (paquete 1.29, M129-03)."""
+        name = warehouse.sudo().name or ''
         return re.sub(r'^almac[eé]n( de)?\s+', '', name, flags=re.IGNORECASE) or name
 
     # ------------------------------------------------------------------
@@ -562,8 +567,9 @@ class ConstructionManufacturingRequest(models.Model):
             'accessory',) if stage == 'assembly' else ('board', 'edge', 'accessory')
         found = Product.search(domain, limit=80)
         families = self.env['construction.material.family'].sudo()._by_product(found)
+        # sudo (M129-03): el almacén de la etapa puede no ser el del usuario.
         warehouse = (self._cut_picking_type() if stage == 'cut'
-                     else self._assembly_orders()[:1].picking_type_id).warehouse_id
+                     else self._assembly_orders()[:1].picking_type_id).sudo().warehouse_id
         result = []
         for product in found:
             if (families[product].kind or 'accessory') not in kinds \
@@ -637,7 +643,9 @@ class ConstructionManufacturingRequest(models.Model):
         """Paquete 1.28, M128-07: lo que hay en el almacén del corte para lo
         que se pide. Disponible = existencias libres (sin lo reservado para
         otros movimientos) en la ubicación de existencias del almacén."""
-        warehouse = self._cut_picking_type().warehouse_id
+        # sudo (M129-03): el almacén del corte puede no ser el del usuario;
+        # las existencias ya se leen con sudo.
+        warehouse = self._cut_picking_type().sudo().warehouse_id
         location = warehouse.lot_stock_id
         if not location:
             return False
@@ -766,7 +774,7 @@ class StockPicking(models.Model):
         # El jefe de planta ve la preparación; la hace el almacén. Los usuarios
         # de Fabricación llevan Inventario, por eso se pregunta por el almacenero.
         user = self.env.user
-        keeper = self.picking_type_id.warehouse_id.construction_keeper_id
+        keeper = self.picking_type_id.sudo().warehouse_id.construction_keeper_id
         if not user.has_group('stock.group_stock_user') or (
                 user.has_group(PLANT_MANAGER_GROUP) and keeper and keeper != user
                 and not user.has_group('stock.group_stock_manager')):
@@ -789,7 +797,8 @@ class StockPicking(models.Model):
         for picking in pickings:
             request = picking.construction_mrp_request_id
             result.append({'id': picking.id, 'title': request._title(),
-                           'warehouse': request._warehouse_name(picking.picking_type_id.warehouse_id),
+                           'warehouse': request._warehouse_name(
+                               picking.picking_type_id.sudo().warehouse_id),
                            'day': request._day_label(request.date_cut)})
         return result
 
@@ -826,7 +835,7 @@ class StockPicking(models.Model):
                     length=lot.construction_length_mm)
             rows.append(data)
         rows.sort(key=lambda row: (row['location_order'], row['name']))
-        warehouse = request._warehouse_name(self.picking_type_id.warehouse_id)
+        warehouse = request._warehouse_name(self.picking_type_id.sudo().warehouse_id)
         short = len([row for row in rows if not row['enough']])
         return {
             'id': self.id, 'state': self.state, 'title': request._title(),

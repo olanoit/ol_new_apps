@@ -132,9 +132,16 @@ class PurchaseOrder(models.Model):
             order.construction_uses_terms = bool(order.construction_terms_id)
 
     def _compute_construction_counts(self):
+        # Paquete 1.29, M129-05: los contadores se muestran a todo el que abre
+        # la orden (Compras, aprobador); se calculan con sudo y solo en órdenes
+        # con condiciones de contrata. Abrir los registros sigue con sus permisos.
         for order in self:
-            order.construction_deduction_count = len(order.construction_deduction_ids)
-            order.construction_advance_count = len(order.construction_advance_move_ids)
+            if not order.construction_uses_terms:
+                order.construction_deduction_count = order.construction_advance_count = 0
+                continue
+            order_sudo = order.sudo()
+            order.construction_deduction_count = len(order_sudo.construction_deduction_ids)
+            order.construction_advance_count = len(order_sudo.construction_advance_move_ids)
 
     @api.depends('state', 'construction_advance_pct', 'construction_advance_move_ids.state')
     def _compute_construction_can_register_advance(self):
@@ -151,35 +158,51 @@ class PurchaseOrder(models.Model):
                                                    and s.state != 'cancel'))
 
     def _compute_construction_balances(self):
+        balances = ('construction_amount_valued', 'construction_amount_invoiced',
+                    'construction_amount_paid', 'construction_amount_balance',
+                    'construction_advance_granted', 'construction_advance_amortized',
+                    'construction_advance_to_amortize', 'construction_guarantee_retained',
+                    'construction_guarantee_returned', 'construction_progress_pct')
         for order in self:
-            settlements = order._construction_valued_settlements().filtered(
+            # Paquete 1.29, M129-05: saldos solo para mostrar. Sin condiciones
+            # de contrata quedan en cero sin leer nada; con ellas, sudo para que
+            # Compras abra la orden sin permisos sobre valorizaciones ni fondos.
+            if not order.construction_uses_terms:
+                order.update(dict.fromkeys(balances, 0.0))
+                continue
+            order_sudo = order.sudo()
+            settlements = order_sudo._construction_valued_settlements().filtered(
                 lambda s: s.settlement_type != 'opening')
             invoices = settlements.invoice_id.filtered(lambda m: m.state == 'posted')
-            advances = order.construction_advance_move_ids.filtered(lambda m: m.state == 'posted')
-            granted = order.construction_opening_advance_granted + sum(
+            advances = order_sudo.construction_advance_move_ids.filtered(
+                lambda m: m.state == 'posted')
+            granted = order_sudo.construction_opening_advance_granted + sum(
                 advances.mapped(lambda m: m.amount_total * (-1 if m.move_type == 'in_refund'
                                                             else 1)))
-            amortized = order.construction_opening_advance_amortized + sum(
+            amortized = order_sudo.construction_opening_advance_amortized + sum(
                 settlements.mapped('amount_advance'))
-            funds = order.construction_guarantee_fund_ids
-            order.construction_amount_valued = order.construction_opening_valued + sum(
+            funds = order_sudo.construction_guarantee_fund_ids
+            order_sudo.construction_amount_valued = \
+                order_sudo.construction_opening_valued + sum(
                 settlements.mapped('amount_total'))
-            order.construction_amount_invoiced = order.construction_opening_invoiced + sum(
+            order_sudo.construction_amount_invoiced = \
+                order_sudo.construction_opening_invoiced + sum(
                 (invoices | advances).mapped('amount_total'))
-            order.construction_amount_paid = order.construction_opening_paid + sum(
+            order_sudo.construction_amount_paid = order_sudo.construction_opening_paid + sum(
                 (invoices | advances).mapped(lambda m: m.amount_total - m.amount_residual))
-            order.construction_amount_balance = order.amount_total \
-                - order.construction_amount_valued
-            order.construction_advance_granted = granted
-            order.construction_advance_amortized = amortized
-            order.construction_advance_to_amortize = max(granted - amortized, 0.0)
-            order.construction_guarantee_retained = sum(funds.mapped('amount'))
-            order.construction_guarantee_returned = sum(
+            order_sudo.construction_amount_balance = order_sudo.amount_total \
+                - order_sudo.construction_amount_valued
+            order_sudo.construction_advance_granted = granted
+            order_sudo.construction_advance_amortized = amortized
+            order_sudo.construction_advance_to_amortize = max(granted - amortized, 0.0)
+            order_sudo.construction_guarantee_retained = sum(funds.mapped('amount'))
+            order_sudo.construction_guarantee_returned = sum(
                 funds.mapped(lambda f: f.amount - f.amount_residual))
-            direct = sum(order.order_line.filtered(
+            direct = sum(order_sudo.order_line.filtered(
                 lambda l: not l.construction_is_additional).mapped('price_subtotal'))
-            valued_direct = sum(order._construction_valued_settlements().mapped('amount_direct'))
-            order.construction_progress_pct = valued_direct / direct if direct else 0.0
+            valued_direct = sum(
+                order_sudo._construction_valued_settlements().mapped('amount_direct'))
+            order_sudo.construction_progress_pct = valued_direct / direct if direct else 0.0
 
     def _compute_construction_next_cutoff(self):
         Settlement = self.env['construction.contract.settlement']

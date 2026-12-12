@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Paquete 1.29, M129-03: las pantallas del requerimiento de fabricación abren con usuarios limitados a un almacén; del otro almacén solo se muestra el nombre.
+
 ## 20261211.7 — 11/12/2026
 
 - Paquete 1.28, M128-03: la orden de corte con el desvío ya aprobado en el análisis no avisa al confirmarse que espera una aprobación.
