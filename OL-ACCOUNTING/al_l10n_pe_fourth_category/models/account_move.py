@@ -170,8 +170,8 @@ class AccountMoveLine(models.Model):
     def _compute_account_id(self):
         """Los recibos por honorarios se adeudan en la 424 «Honorarios por
         pagar» (o la cuenta configurada), no en la cuenta por pagar del
-        proveedor, que puede emitir también facturas (hoja de control de
-        fabricasacos, 1.3 y 5.13)."""
+        proveedor, que puede emitir también facturas (hoja de control,
+        1.3 y 5.13)."""
         super()._compute_account_id()
         for line in self.filtered(lambda l: l.display_type == 'payment_term'
                                   and l.move_id.l10n_pe_fourth_category_receipt):
