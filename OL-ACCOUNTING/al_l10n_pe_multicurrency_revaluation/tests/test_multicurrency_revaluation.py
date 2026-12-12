@@ -112,15 +112,15 @@ class TestMulticurrencyRevaluation(TransactionCase):
 
     def _currency_line(self, lines):
         for line in lines:
-            if self.report._get_model_info_from_id(line['id']) == ('res.currency', self.usd.id):
+            if self.report._get_model_info_from_id(line.id) == ('res.currency', self.usd.id):
                 return line
         return None
 
     @staticmethod
     def _value(line, options, label):
-        for column, column_data in zip(line['columns'], options['columns']):
+        for column, column_data in zip(line.columns, options['columns']):
             if column_data['expression_label'] == label:
-                return column['no_format']
+                return column.no_format
         raise AssertionError('Sin columna %s' % label)
 
     # ------------------------------------------------------------------
@@ -219,7 +219,7 @@ class TestMulticurrencyRevaluation(TransactionCase):
         self.assertAlmostEqual(self._value(total, options, 'balance_currency'), 150.0, places=2)
         self.assertAlmostEqual(self._value(total, options, 'balance_operation'), 555.0, places=2)
         self.assertAlmostEqual(self._value(total, options, 'adjustment'), -2.0, places=2)
-        self.assertEqual(total['name'], 'USD (1 USD = S/ 3.700)')
+        self.assertEqual(total.name, 'USD (1 USD = S/ 3.700)')
         self.assertEqual(self._value(self._account_line(lines, self.payable), options, 'rate_used'), 'S/ 3.720')
         self.assertEqual(self._value(self._account_line(lines, self.receivable), options, 'rate_used'), 'S/ 3.700')
 

@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_sire.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- Arranque sin avisos en el registro del servidor: el año, el mes y el estado del periodo declaran su seguimiento en el modelo común (el historial no cambia).
+- El año del periodo se muestra sin separador de miles (2026 y no 2,026).
+
 ## 20261211.1 — 11/12/2026
 
 - Las ventas llevan al registro la serie y el número con que se emitió el CPE: con la numeración nativa de Odoo (por ejemplo «B BQB-00000003») la serie es BBQB y antes se tomaba «BQB», que el control al publicar marcaba como errónea. El número de documento del cliente es el del CPE: en Odoo 20 el DNI está en los identificadores adicionales y antes salía vacío.

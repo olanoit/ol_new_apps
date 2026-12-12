@@ -450,6 +450,10 @@ faq:
       anterior.
 
 novedades:
+  - version: '20261212.1'
+    fecha: 12/12/2026
+    cambios:
+      - "El tipo de documento del representante legal se llama así en filtros, agrupaciones y exportaciones; antes se confundía con el tipo de documento del contacto. En la ficha no cambia."
   - version: '20261203.28'
     fecha: 03/12/2026
     cambios:

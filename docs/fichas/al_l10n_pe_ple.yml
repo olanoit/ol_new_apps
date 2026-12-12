@@ -1009,6 +1009,10 @@ faq:
       empresa revaluó, complete esos campos en el TXT.
 
 novedades:
+  - version: '20261212.1'
+    fecha: 12/12/2026
+    cambios:
+      - "El año del asistente de exportación se muestra sin separador de miles (2026 y no 2,026)."
   - version: '20261208.6'
     fecha: 08/12/2026
     cambios:

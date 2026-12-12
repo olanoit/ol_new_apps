@@ -143,7 +143,7 @@
                 <group name="l10n_pe_legal_rep" string="Representante legal"
                        invisible="not l10n_pe_is_legal_rep">
                     <field name="l10n_pe_is_legal_rep" invisible="1"/>
-                    <field name="l10n_pe_legal_rep_doc_type"/>
+                    <field name="l10n_pe_legal_rep_doc_type" string="Tipo de documento"/>
                     <field name="l10n_pe_legal_rep_doc_number"/>
                     <field name="l10n_pe_legal_rep_since"/>
                 </group>

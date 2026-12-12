@@ -324,6 +324,10 @@ faq:
       dependencia y se instala con ellos.
 
 novedades:
+  - version: '20261212.1'
+    fecha: 12/12/2026
+    cambios:
+      - "El tipo de documento del contacto (DNI, RUC, etc.) se traduce al idioma del usuario; antes se calculaba sin idioma y dejaba un aviso en el registro del servidor."
   - version: '20261210.1'
     fecha: 10/12/2026
     cambios:

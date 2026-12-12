@@ -38,6 +38,10 @@ class L10nPeRetentionEdiMixin(models.AbstractModel):
     _name = 'l10n_pe.retention.edi.mixin'
     _description = 'Comprobante de retención electrónico'
 
+    def _valid_field_parameter(self, field, name):
+        # Los modelos concretos heredan mail.thread: el seguimiento es suyo.
+        return name == 'tracking' or super()._valid_field_parameter(field, name)
+
     l10n_pe_edi_reversal_reason = fields.Char(
         string='Motivo de la reversión', copy=False, tracking=True,
         help='Por qué se revierte el comprobante de retención (queda en el historial).')

@@ -110,13 +110,13 @@ class AccountMulticurrencyRevaluationReportHandler(models.AbstractModel):
         # En Perú el tipo de cambio se expresa en soles por dólar, como la
         # columna T.C.: «USD (1 USD = S/ 3.750)» y no «1 PEN = 0.266667 USD».
         for line in lines:
-            res_model, res_id = report._get_model_info_from_id(line['id'])
+            res_model, res_id = report._get_model_info_from_id(line.id)
             if res_model != 'res.currency':
                 continue
             value = self._l10n_pe_generic_rate(options, res_id)
             if value:
                 name = self.env['res.currency'].browse(res_id).display_name
-                line['name'] = f'{name} (1 {name} = {self._l10n_pe_format_rate(value)})'
+                line.name = f'{name} (1 {name} = {self._l10n_pe_format_rate(value)})'
         return lines
 
     # ------------------------------------------------------------------

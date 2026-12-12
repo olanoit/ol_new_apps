@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_multicurrency_revaluation.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- El nombre de la moneda con su tipo de cambio en soles se escribe en la línea del informe como pide Odoo 20, sin avisos en el registro del servidor.
+
 ## 20261027.7 — 27/10/2026
 
 - Ícono nuevo: el isotipo de ALTA.

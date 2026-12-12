@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_account_base.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.1 — 12/12/2026
+
+- El tipo de documento del contacto (DNI, RUC, etc.) se traduce al idioma del usuario; antes se calculaba sin idioma y dejaba un aviso en el registro del servidor.
+
 ## 20261210.1 — 10/12/2026
 
 - El bloque «Contabilidad (PE)» de Ajustes ▸ Perú ya no sale vacío: trae accesos a Diarios y Cuentas bancarias, donde se configuran la naturaleza del diario, la exclusión del PLE y el código SUNAT del banco.

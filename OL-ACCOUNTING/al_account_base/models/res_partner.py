@@ -73,8 +73,10 @@ class ResPartner(models.Model):
     def _compute_l10n_pe_document_label(self):
         labels = dict(PE_DOCUMENT_LABELS)
         for partner in self:
-            code = partner.l10n_pe_sunat_id_code
-            partner.l10n_pe_document_label = labels.get(code) or (
+            label = labels.get(partner.l10n_pe_sunat_id_code)
+            # str() aquí: la traducción perezosa toma el idioma de self.env;
+            # asignada tal cual se traduce en la caché, sin idioma.
+            partner.l10n_pe_document_label = str(label) if label else (
                 partner._get_preferred_legal_entity_identifier_vals().get('label') or '')
 
     @api.model
