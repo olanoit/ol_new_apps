@@ -30,6 +30,10 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261212.5'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.29, M129-04: ajuste «Muebles sin lista de fabricación por etapa» («Detener el pedido» o «Pedirlos a mano»). Con «Pedirlos a mano» no detienen el pedido para corte: se piden con la orden global y su material agregado a mano, quedan marcados «A mano» en el árbol y la vista de trabajo avisa cuántos son con «Ver los N muebles»."
 - version: '20261212.4'
   fecha: 12/12/2026
   cambios:

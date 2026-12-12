@@ -170,6 +170,24 @@ class StockPicking(models.Model):
                               self._construction_and_join([part[1] for part in split]))
         return self._construction_and_join(names)
 
+    def _construction_families_text(self, spaces):
+        """«3 cocinas y 10 closets»: los rótulos de la vertical, en el orden
+        del catálogo de familias."""
+        types = spaces._construction_space_types()
+        counts = {}
+        for space in spaces:
+            key, label = types.get(space.id, (False, ''))
+            if label:
+                counts.setdefault(key, [label, 0])[1] += 1
+        family = self.env['construction.typology']._fields.get('family')
+        catalog = [value for value, _label in family._description_selection(self.env)] \
+            if family else []
+        ordered = sorted(counts.items(), key=lambda item: (
+            catalog.index(item[0]) if item[0] in catalog else len(catalog), item[1][0]))
+        return self._construction_and_join([
+            '%s %s' % (count, (label if count == 1 else plural_label(label)).lower())
+            for _key, (label, count) in ordered])
+
     def _construction_serves_parts(self, spaces, orders, requests):
         """(obra, piso, departamentos, muebles, familias, órdenes de armado)."""
         request = requests[:1]
@@ -194,20 +212,7 @@ class StockPicking(models.Model):
                 if labels else ''
             apartments_text = self._construction_and_join([apartments_text, extra]) \
                 if apartments_text else extra
-        counts = {}
-        for space in spaces:
-            key, label = types.get(space.id, (False, ''))
-            if label:
-                counts.setdefault(key, [label, 0])[1] += 1
-        # En el orden del catálogo de familias (cocinas, closets, baños…).
-        family = self.env['construction.typology']._fields.get('family')
-        catalog = [value for value, _label in family._description_selection(self.env)] \
-            if family else []
-        ordered = sorted(counts.items(), key=lambda item: (
-            catalog.index(item[0]) if item[0] in catalog else len(catalog), item[1][0]))
-        families = self._construction_and_join([
-            '%s %s' % (count, (label if count == 1 else plural_label(label)).lower())
-            for _key, (label, count) in ordered])
+        families = self._construction_families_text(spaces)
         noun = self.env._('mueble') if len(spaces) == 1 else self.env._('muebles')
         # Las órdenes que consumen lo entregado, menos la global de corte.
         assembly = orders - requests.global_cut_id

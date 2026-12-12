@@ -32,6 +32,11 @@ class ConstructionManufacturingRequest(models.Model):
     contract_ids = fields.One2many(
         'construction.manufacturing.request.contract', 'request_id',
         string='Armado por contrata', readonly=True)
+    manual_space_ids = fields.Many2many(
+        'project.task', 'construction_mrp_request_manual_space_rel', 'request_id', 'task_id',
+        string='Muebles a mano', readonly=True, copy=False,
+        help='Paquete 1.29, M129-04: muebles sin lista de fabricación por etapa pedidos con '
+             'material agregado a mano.')
     global_cut_id = fields.Many2one(
         'mrp.production', string='Orden de corte', readonly=True, copy=False)
     date_cut = fields.Date(string='Fecha confirmada de corte', readonly=True)
@@ -352,14 +357,38 @@ class ConstructionManufacturingRequest(models.Model):
             raise UserError(self.env._(
                 'Ninguna orden del requerimiento recibe piezas del corte: revise las listas de '
                 'materiales por etapa.'))
-        if self._stage_codes('assembly'):
-            mixed = self._cut_only_orders().filtered(
-                lambda p: set(p._construction_order_stages())
-                & set(self._stage_codes('assembly')))
-            if mixed:
-                raise UserError(self.env._(
-                    'Sin lista de materiales por etapa: %s. Vuelva a importar su receta.',
-                    ', '.join(mixed.mapped('product_id.display_name'))))
+        mixed = self._no_stage_bom_orders()
+        if mixed and not self._manual_no_stage_bom(mixed):
+            raise UserError(self.env._(
+                'Sin lista de materiales por etapa: %s. Vuelva a importar su receta.',
+                ', '.join(mixed.mapped('product_id.display_name'))))
+
+    def _no_stage_bom_orders(self):
+        """Órdenes de muebles que se arman pero no traen lista de fabricación
+        por etapa (todo en una lista)."""
+        codes = set(self._stage_codes('assembly'))
+        if not codes:
+            return self.env['mrp.production']
+        return self._cut_only_orders().filtered(
+            lambda p: set(p._construction_order_stages()) & codes)
+
+    def _manual_no_stage_bom(self, mixed):
+        """Paquete 1.29, M129-04: con «Pedirlos a mano», los muebles sin
+        lista no detienen el pedido si hay otros que sí la traen. Si ninguno
+        la trae, sigue el registro a mano del 1.27."""
+        return self.company_id.construction_no_stage_bom == 'manual' \
+            and bool(self._first_level_orders() - mixed)
+
+    def _manual_spaces(self):
+        """Los muebles marcados «A mano»: los guardados al pedir o, antes,
+        los que se pedirían así."""
+        request = self.sudo()
+        if request.cut_requested_date:
+            return request.manual_space_ids
+        mixed = request._no_stage_bom_orders()
+        if mixed and request._manual_no_stage_bom(mixed):
+            return mixed.construction_space_task_ids
+        return self.env['project.task'].sudo()
 
     def action_request_cut(self, date=None):
         """Un pedido, una orden de corte y una entrega para el piso."""
@@ -377,6 +406,9 @@ class ConstructionManufacturingRequest(models.Model):
             or fields.Date.context_today(self)
         assembly = request._assembly_orders()
         cut_only = request._cut_only_orders()
+        # M129-04: los muebles sin lista se piden con la orden global y quedan
+        # marcados «A mano».
+        request.manual_space_ids = request._manual_spaces()
         cut = request._create_cut_order(date)
         request.global_cut_id = cut
         # Lo de solo corte lo entrega la orden global: su orden no se usa.
@@ -640,7 +672,8 @@ class ConstructionManufacturingRequest(models.Model):
         pickings.activity_unlink([ACTIVITY % 'prepare_material'])
         request.activity_unlink([ACTIVITY % 'request_excess'])
         request.write({'global_cut_id': False, 'cut_requested_date': False,
-                       'cut_requested_by': False, 'date_cut': False})
+                       'cut_requested_by': False, 'date_cut': False,
+                       'manual_space_ids': [Command.clear()]})
         request._construction_schedule_review()
         self._log_event(self.env._('Anuló el pedido para corte.'))
         return True

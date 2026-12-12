@@ -111,6 +111,11 @@
                     </button>
                 </nav>
                 <main class="o_rw_panel">
+                    <div t-if="state.data.manual_warning" class="o_rw_warn o_rw_manual_warning">
+                        <t t-esc="state.data.manual_warning.text"/>
+                        <button type="button" class="o_rw_link ms-1" t-on-click="toggleManual"
+                                t-esc="state.onlyManual ? 'Ver todos los muebles' : state.data.manual_warning.link"/>
+                    </div>
                     <div t-if="state.data.progress" class="o_rw_seg mb-3">
                         <button type="button" t-att-class="{'o_rw_on': state.progress}" t-on-click="() => state.progress = true">Avance</button>
                         <button type="button" t-att-class="{'o_rw_on': !state.progress}" t-on-click="() => state.progress = false">Material</button>

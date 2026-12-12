@@ -12,8 +12,8 @@ Vertical de mobiliario, salvo dos cambios comunes:
 | Entrega | Requerimientos | Estado |
 |---|---|---|
 | 1 | M129-05 y M129-03 | Programada (ac6df0a7) |
-| 2 | M129-01 y M129-02 | Programada |
-| 3 | M129-04 | Pendiente |
+| 2 | M129-01 y M129-02 | Programada (ac17402c, bcc917d6, e7a0d3dd) |
+| 3 | M129-04 | Programada |
 | 4 | M129-06 | Pendiente |
 
 ## 1. Entrega 1 · permisos acotados
@@ -112,6 +112,35 @@ pantalla: la vista de trabajo con el almacenero limitado, clic a clic
 - Pruebas: `TestPackage129Delivery2` (7) y el tour
   `al_construction_package129_serves`.
 
+## 3. Entrega 3 · muebles sin lista de fabricación por etapa
+
+### M129-04 · No detienen el pedido con «Pedirlos a mano»
+
+- Ajustes › Manufactura › Fabricación en bloque: «Muebles sin lista de
+  fabricación por etapa» (`construction_no_stage_bom`), «Detener el pedido»
+  por defecto (el comportamiento de antes) o «Pedirlos a mano». El valor de
+  la base del cliente lo pone la asesoría.
+- Un mueble sin lista por etapa es una orden de primer nivel que no es de
+  armado pero fabrica etapas de armado (`_no_stage_bom_orders`): su lista lo
+  trae todo junto.
+- Con «Pedirlos a mano» y otros muebles con lista, `_check_cut_ready` ya no
+  detiene el pedido. Esos muebles se piden con la orden global de corte como
+  los de solo corte; su material es el que el jefe de planta agrega con
+  «Agregar material» o «Registrar a mano» (1.26 y 1.27) y entra a la misma
+  orden y a la misma entrega. Si ninguno trae lista, sigue el registro a mano
+  del 1.27.
+- Al pedir, los muebles quedan guardados en `manual_space_ids` (marca «A
+  mano»); anular el pedido la borra.
+- Vista de trabajo: en el árbol, «modelo <código> · sin lista de
+  fabricación» con la etiqueta ámbar «A mano»; sobre el panel, el aviso con
+  las familias y «Ver los N muebles», que deja en el árbol solo esos muebles
+  y sus niveles («Ver todos los muebles» vuelve).
+- Exceso sobre el plan: el material agregado se compara con el plan como
+  cualquier otro (propuesta [P] del requerimiento).
+- Pruebas: `TestPackage129Delivery3` (3) y el tour
+  `al_construction_package129_manual`. El mueble sin lista se simula con la
+  etapa de su orden.
+
 ## Alternativas descartadas
 
 - **M129-05, dar a Compras lectura de deductivos, valorizaciones y fondos.**
@@ -132,6 +161,10 @@ pantalla: la vista de trabajo con el almacenero limitado, clic a clic
 - **M129-02, agrupar con `group_by` en la lista de Operaciones.** Las listas
   dentro del formulario no se agrupan; se insertan filas de grupo en el
   renderizador.
+- **M129-04, crear una orden de corte aparte para los muebles sin lista.**
+  El requerimiento pide la misma orden global y la misma entrega.
+- **M129-04, deducir la marca «A mano» de las órdenes después de pedir.**
+  Las órdenes absorbidas se cancelan; la marca se guarda en el requerimiento.
 
 ## Diferencias frente al requerimiento
 
@@ -144,6 +177,7 @@ pantalla: la vista de trabajo con el almacenero limitado, clic a clic
 | Código | Commit | Versión | Pruebas | Diferencias |
 |---|---|---|---|---|
 | M129-05 | ac6df0a7 | subcontract 20261212.1, suite 20261212.1 | `TestPackage129PurchaseAccess` (4), `TestPackage129PurchaseAccessApprovals` (4) | Los motores de aprobación no intervienen en la orden de compra |
-| M129-01 | — | mrp_furniture 20261212.2 | `TestPackage129Delivery2` (3) | — |
-| M129-02 | — | mrp_furniture 20261212.2, suite 20261212.2 | `TestPackage129Delivery2` (4), tour `al_construction_package129_serves` | En el piso de prueba las líneas de accesorios van a dos cocinas iguales: se ven como «Varios (2)» |
+| M129-01 | ac17402c | mrp_furniture 20261212.2 | `TestPackage129Delivery2` (3) | — |
+| M129-02 | ac17402c, bcc917d6, e7a0d3dd | mrp_furniture 20261212.4, suite 20261212.2 | `TestPackage129Delivery2` (4), tour `al_construction_package129_serves` | En el piso de prueba las líneas de accesorios van a dos cocinas iguales: se ven como «Varios (2)» |
+| M129-04 | — | mrp_furniture 20261212.5, suite 20261212.3 | `TestPackage129Delivery3` (3), tour `al_construction_package129_manual` | El valor de Allcenter queda a la asesoría (por decidir) |
 | M129-03 | ac6df0a7 | mrp_furniture 20261212.1, suite 20261212.1 | `TestPackage129Delivery1` (5), tour `al_construction_package129_limited_work` | — |

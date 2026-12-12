@@ -47,6 +47,8 @@ export class RequestWork extends Component {
             // M127-02: «Soles · Cantidad» se recuerda por usuario.
             versus: null, totals: null, manual: false, loadMenu: false, attach: null,
             attachName: "", busy: false,
+            // Paquete 1.29, M129-04: «Ver los N muebles» sin lista por etapa.
+            onlyManual: false,
             measure: browser.localStorage.getItem(`${MEASURE_KEY}_${user.userId}`) || "amount",
         });
         this.complement = action.params?.complement || false;
@@ -118,7 +120,25 @@ export class RequestWork extends Component {
         return this.hasTypes ? this.state.viewBy : "apartment";
     }
     get tree() {
-        return this.viewBy === "type" ? this.state.data.tree_type : this.state.data.tree;
+        const nodes = this.viewBy === "type" ? this.state.data.tree_type : this.state.data.tree;
+        if (!this.state.onlyManual) {
+            return nodes;
+        }
+        // Los muebles «A mano» y los niveles de los que cuelgan.
+        const byKey = Object.fromEntries(nodes.map((n) => [n.key, n]));
+        const keep = new Set(["root"]);
+        for (const node of nodes.filter((n) => n.manual)) {
+            let current = node;
+            while (current && !keep.has(current.key)) {
+                keep.add(current.key);
+                current = byKey[current.parent];
+            }
+        }
+        return nodes.filter((n) => keep.has(n.key));
+    }
+    toggleManual() {
+        this.state.onlyManual = !this.state.onlyManual;
+        this.selectNode("root");
     }
     setViewBy(mode) {
         this.state.viewBy = mode;
@@ -334,8 +354,12 @@ export class RequestWork extends Component {
         return node.space ? String(total) : _t("%s piezas", total);
     }
     nodeState(node) {
-        return node.space && this.state.data.progress
+        const state = node.space && this.state.data.progress
             ? this.state.data.progress.states[node.task_id] : null;
+        if (!state && node.manual) {
+            return { tone: "manual", label: _t("A mano") };
+        }
+        return state;
     }
     openBreakdown() {
         this.dialog.add(BreakdownDialog, {

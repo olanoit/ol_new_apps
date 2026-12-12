@@ -140,6 +140,8 @@
                     <div class="content-group mt-2" invisible="not construction_global_order">
                         <div class="row"><label for="construction_block_analysis" class="col-lg-5 o_light_label"/><field name="construction_block_analysis"/></div>
                         <div class="row"><label for="construction_block_board" class="col-lg-5 o_light_label"/><field name="construction_block_board"/></div>
+                        <!-- Paquete 1.29, M129-04 -->
+                        <div class="row"><label for="construction_no_stage_bom" class="col-lg-5 o_light_label"/><field name="construction_no_stage_bom"/></div>
                         <div class="row"><label for="construction_urgent_picking_type_id" class="col-lg-5 o_light_label"/><field name="construction_urgent_picking_type_id"/></div>
                         <div class="row"><label for="construction_use_breakdown" class="col-lg-5 o_light_label"/><field name="construction_use_breakdown"/></div>
                         <div invisible="not construction_use_breakdown">

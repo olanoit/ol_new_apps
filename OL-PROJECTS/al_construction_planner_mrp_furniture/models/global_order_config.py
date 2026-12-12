@@ -29,6 +29,14 @@ class ResCompany(models.Model):
         string='Analizar y aprobar antes del corte', default=True,
         help='El jefe de planta de producción define el material real del requerimiento, lo '
              'compara con el plan y lo aprueba antes de pedir para corte.')
+    # Paquete 1.29, M129-04.
+    construction_no_stage_bom = fields.Selection([
+        ('stop', 'Detener el pedido'),
+        ('manual', 'Pedirlos a mano'),
+    ], string='Muebles sin lista de fabricación por etapa', default='stop', required=True,
+        help='Detener el pedido: un mueble sin lista de fabricación por etapa detiene el pedido '
+             'para corte de todo el requerimiento. Pedirlos a mano: los demás se piden con su '
+             'lista y el material de esos muebles se agrega a mano; quedan marcados «A mano».')
     construction_block_board = fields.Boolean(
         string='Tablero por etapa en Planificación de obra', default=True,
         help='Abastecimiento › Requerimientos de fabricación abre en un tablero por etapa '
@@ -44,6 +52,8 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.construction_block_analysis', readonly=False)
     construction_block_board = fields.Boolean(
         related='company_id.construction_block_board', readonly=False)
+    construction_no_stage_bom = fields.Selection(
+        related='company_id.construction_no_stage_bom', readonly=False)
 
 
 class StockWarehouse(models.Model):

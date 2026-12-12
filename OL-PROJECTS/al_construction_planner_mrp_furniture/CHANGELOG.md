@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.5 — 12/12/2026
+
+- Paquete 1.29, M129-04: ajuste «Muebles sin lista de fabricación por etapa» («Detener el pedido» o «Pedirlos a mano»). Con «Pedirlos a mano» no detienen el pedido para corte: se piden con la orden global y su material agregado a mano, quedan marcados «A mano» en el árbol y la vista de trabajo avisa cuántos son con «Ver los N muebles».
+
 ## 20261212.4 — 12/12/2026
 
 - Paquete 1.29, M129-02: en «Atiende», las agrupaciones del piso que no son departamentos (ductos) se nombran por su tipo («y ductos del piso»).

@@ -110,9 +110,11 @@ class ConstructionManufacturingRequest(models.Model):
                 s.construction_floor_task_id.sequence, s.construction_floor_task_id.name or '',
                 s.construction_apartment_task_id.name or '~', s.sequence, s.name or '')):
             apartment = space.construction_apartment_task_id
-            name = ' · '.join(filter(None, [
-                space.construction_floor_task_id.name,
-                apartment.name or self.env._('Sin departamento')]))
+            floor = space.construction_floor_task_id.name or ''
+            apartment_name = apartment.name or self.env._('Sin departamento')
+            # «PISO 11 · DUCTOS» ya dice el piso.
+            name = apartment_name if floor and floor.lower() in apartment_name.lower() \
+                else ' · '.join(filter(None, [floor, apartment_name]))
             groups.setdefault(name, []).append({
                 'id': space.id,
                 'name': self.env['stock.picking']._construction_space_name(space),
@@ -298,9 +300,31 @@ class ConstructionManufacturingRequest(models.Model):
                 and self.env.user.has_group(
                     'al_construction_planner.group_planner_project_head')),
         }
+        data['manual_warning'] = self._manual_warning() if not self.cut_requested_date else False
         if self._assembly_orders():
             data['stages']['assembly'] = self._stage_data('assembly')
         return data
+
+    def _manual_warning(self):
+        """Paquete 1.29, M129-04: el aviso del paso «Pedir para corte»."""
+        manual = self._manual_spaces()
+        if not manual:
+            return False
+        count = len(manual)
+        rest = len(self.sudo().space_task_ids - manual)
+        families = self.env['stock.picking']._construction_families_text(manual)
+        noun = self.env._('mueble') if count == 1 else self.env._('muebles')
+        return {
+            'count': count, 'ids': manual.ids,
+            'text': self.env._(
+                '%(count)s %(noun)s sin lista de fabricación por etapa (%(families)s). Los '
+                '%(rest)s restantes se piden con su lista. El material de estos %(count)s se '
+                'agrega con «Agregar material» o «Registrar a mano» antes de pedir; si no, se '
+                'piden sin material y quedan marcados «A mano».',
+                count=count, noun=noun, families=families, rest=rest),
+            'link': self.env._('Ver los %s muebles', count) if count > 1
+            else self.env._('Ver el mueble'),
+        }
 
     def _header_data(self):
         request = self.sudo()
@@ -378,6 +402,8 @@ class ConstructionManufacturingRequest(models.Model):
         pieces = {space.id: int(qty) for space, qty in self.env['construction.breakdown.piece']
                   .sudo()._read_group([('request_id', '=', self.id)], ['task_id'], ['qty:sum'])}
         states = {unit.task_id.id: unit.state for unit in request.unit_ids}
+        # Paquete 1.29, M129-04: muebles sin lista de fabricación por etapa.
+        manual = set(request._manual_spaces().ids)
         root_name = self._floors_label(floors) or root_task.name or self._site_label()
         nodes = [{
             'key': 'root', 'task_id': False, 'parent': False, 'level': 1, 'kind': 'floor',
@@ -393,6 +419,10 @@ class ConstructionManufacturingRequest(models.Model):
             work = self.env._('corte y armado') if space in assembly else self.env._('solo corte')
             code = typology.code or typology.name
             model = self.env._('modelo %s', code) if code and space.id in types else code
+            if space.id in manual:
+                model = self.env._('modelo %s · sin lista de fabricación', code) if code \
+                    else self.env._('sin lista de fabricación')
+                work = ''
             return {
                 'key': str(space.id), 'task_id': space.id, 'parent': parent, 'level': level,
                 'kind': types.get(space.id, (False, ''))[0] or 'space',
@@ -402,6 +432,7 @@ class ConstructionManufacturingRequest(models.Model):
                 'measured': self._measured_label(space),
                 'pieces': pieces.get(space.id, 0), 'state': states.get(space.id, False),
                 'group': group,
+                'manual': space.id in manual,
             }
 
         def type_name(label, amount):
