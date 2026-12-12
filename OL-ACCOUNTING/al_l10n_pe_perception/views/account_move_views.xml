@@ -112,9 +112,10 @@
         <field name="inherit_id" ref="account.view_account_payment_form"/>
         <field name="arch" type="xml">
             <xpath expr="//header" position="inside">
+                <field name="l10n_pe_perception_applicable" invisible="1"/>
                 <button name="action_l10n_pe_create_perception" type="object"
                         string="Comprobante de percepción"
-                        invisible="payment_type != 'inbound' or partner_type != 'customer' or state in ('draft', 'canceled', 'rejected') or l10n_pe_perception_count"
+                        invisible="not l10n_pe_perception_applicable or l10n_pe_perception_count"
                         groups="account.group_account_invoice"/>
             </xpath>
             <xpath expr="//div[@name='button_box']" position="inside">

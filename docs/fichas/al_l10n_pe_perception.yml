@@ -320,6 +320,10 @@ faq:
       (art. 3.2 de la R.S. 058-2006/SUNAT).
 
 novedades:
+  - version: '20261212.1'
+    fecha: 12/12/2026
+    cambios:
+      - "El botón «Comprobante de percepción» del cobro solo aparece cuando el cobro pagó facturas sujetas a percepción; antes salía en todos los cobros a clientes y, al pulsarlo, daba un error."
   - version: '20261209.1'
     fecha: 09/12/2026
     cambios:
