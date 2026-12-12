@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.2 — 12/12/2026
+
+- Paquete 1.29, M129-06: al abrir el selector «Plan:» el cursor queda en la búsqueda.
+
 ## 20261212.1 — 12/12/2026
 
 - Paquete 1.29, M129-06: el selector «Plan:» del Cronograma dice la obra, el plan, la versión y el estado, y al abrirlo busca por obra o número de plan.

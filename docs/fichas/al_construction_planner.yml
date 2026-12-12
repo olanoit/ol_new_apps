@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261212.2'
+  fecha: 12/12/2026
+  cambios:
+    - "Paquete 1.29, M129-06: al abrir el selector «Plan:» el cursor queda en la búsqueda."
 - version: '20261212.1'
   fecha: 12/12/2026
   cambios:

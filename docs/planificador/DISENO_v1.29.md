@@ -199,5 +199,5 @@ pantalla: la vista de trabajo con el almacenero limitado, clic a clic
 | M129-01 | ac17402c | mrp_furniture 20261212.2 | `TestPackage129Delivery2` (3) | — |
 | M129-02 | ac17402c, bcc917d6, e7a0d3dd | mrp_furniture 20261212.4, suite 20261212.2 | `TestPackage129Delivery2` (4), tour `al_construction_package129_serves` | En el piso de prueba las líneas de accesorios van a dos cocinas iguales: se ven como «Varios (2)» |
 | M129-04 | beb94439 | mrp_furniture 20261212.5, suite 20261212.3 | `TestPackage129Delivery3` (3), tour `al_construction_package129_manual` | El valor de Allcenter queda a la asesoría (por decidir) |
-| M129-06 | efe491d3 | planner 20261212.1, suite 20261212.4 | `TestPackage129Delivery4` (1), tour `al_construction_package129_plan_picker` | — |
+| M129-06 | efe491d3 y siguiente | planner 20261212.2, suite 20261212.4 | `TestPackage129Delivery4` (1), tour `al_construction_package129_plan_picker` | — |
 | M129-03 | ac6df0a7 | mrp_furniture 20261212.1, suite 20261212.1 | `TestPackage129Delivery1` (5), tour `al_construction_package129_limited_work` | — |

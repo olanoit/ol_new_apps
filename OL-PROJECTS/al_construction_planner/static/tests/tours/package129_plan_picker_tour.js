@@ -9,6 +9,7 @@ registry.category("web_tour.tours").add("al_construction_package129_plan_picker"
           trigger: ".o_cp_schedule_plan:contains(ALFA 129):contains( · v1 · Aprobado)" },
         { content: "Abrir la lista", trigger: ".o_cp_schedule_plan", run: "click" },
         { trigger: ".o_cp_plan_menu .o_cp_plan_project:contains(ZETA 129)" },
+        { content: "La búsqueda recibe el foco", trigger: ".o_cp_plan_search:focus" },
         { content: "Buscar por obra", trigger: ".o_cp_plan_search", run: "edit zeta" },
         { trigger: ".o_cp_plan_menu:not(:has(.o_cp_plan_project:contains(ALFA 129)))" },
         { content: "Elegir el plan de la otra obra",

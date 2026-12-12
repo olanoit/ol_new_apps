@@ -26,6 +26,7 @@
  */
 import { status, useExternalListener, useRef, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
+import { useAutofocus } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
 import { formatFloat } from "@web/core/utils/numbers";
 import { GanttAction } from "@al_project_gantt_backend/gantt_action";
@@ -334,7 +335,7 @@ export class ConstructionScheduleAction extends GanttAction {
             projectLabel: _t("Obra"),
         });
         this.planPicker = useRef("planPicker");
-        this.planSearchInput = useRef("planSearch");
+        this.planSearchInput = useAutofocus({ refName: "planSearch" });
         useExternalListener(window, "click", (ev) => {
             if (this.schedule.pickerOpen && !this.planPicker.el?.contains(ev.target)) {
                 this.schedule.pickerOpen = false;
@@ -936,9 +937,6 @@ export class ConstructionScheduleAction extends GanttAction {
     togglePlanPicker() {
         this.schedule.pickerOpen = !this.schedule.pickerOpen;
         this.schedule.planSearch = "";
-        if (this.schedule.pickerOpen) {
-            setTimeout(() => this.planSearchInput.el?.focus());
-        }
     }
 
     onPlanSearchKeydown(ev) {
