@@ -201,3 +201,53 @@ pantalla: la vista de trabajo con el almacenero limitado, clic a clic
 | M129-04 | beb94439 y siguiente | mrp_furniture 20261212.6, suite 20261212.3 | `TestPackage129Delivery3` (3), tours `al_construction_package129_manual` y `_manual_ordered` | El valor de Allcenter queda a la asesoría (por decidir) |
 | M129-06 | efe491d3 y siguiente | planner 20261212.2, suite 20261212.4 | `TestPackage129Delivery4` (1), tour `al_construction_package129_plan_picker` | — |
 | M129-03 | ac6df0a7 | mrp_furniture 20261212.1, suite 20261212.1 | `TestPackage129Delivery1` (5), tour `al_construction_package129_limited_work` | — |
+
+## Corrección M129-07 · «Operaciones» estándar y pestaña «Detalle RQF»
+
+Módulo `al_construction_planner_mrp_furniture` (y pruebas en
+`al_construction_planner_suite`).
+
+- **Se retira** de «Operaciones» lo que añadió M129-02: los campos por
+  movimiento `construction_serve_apartment/space/furniture/tooltip/group/sequence`,
+  su cálculo, el parche de `MovesListRenderer` (filas de grupo), el widget
+  `construction_serve_char` («Varios (N)») y su SCSS. La franja «Atiende»,
+  la columna «Atiende» de la lista, «Necesidad», los retazos, «Preparar
+  material», los reportes y la GRE no cambian.
+- **Pestaña «Detalle RQF»** después de «Operaciones», visible solo con
+  `construction_serves_text`. Campo HTML calculado `construction_detail_html`
+  (solo lectura, sin enlaces ni botones) a partir de
+  `_construction_detail_rows()`: los mismos muebles que cuenta la franja
+  (`_construction_serve_data`), leídos con sudo como la franja, ordenados con
+  la clave de «Ver muebles» (requerimiento, piso, departamento, orden del
+  árbol); el grupo de ductos («PISO 4 · DUCTOS») cae al final de su piso.
+  Anchos 14/22/32 % y el resto; con varios requerimientos se suma
+  «Requerimiento» como primera columna. Pie «N muebles» / «1 mueble».
+- **Carga**: `picking_request_views.xml` pasa a cargarse antes que las otras
+  vistas de la transferencia del módulo; si no, la actualización valida la
+  vista guardada que aún nombra los campos retirados y falla.
+
+### Diferencias frente al requerimiento (M129-07)
+
+- Criterio 3: retirar las tres columnas no bastó; con «Necesidad», los
+  retazos y «Paquetes» la tabla sigue desbordando y Odoo encoge «Producto» a
+  su mínimo. Se fija «Producto» a 240 px, como Odoo fija «Paquetes» a 200 px.
+  Afecta a toda transferencia (solo el ancho de la columna).
+- Criterio 13: comprobado en dev1 con los almaceneros reales de Breña y de
+  Puente Piedra (sin administrador) desde la consola; en el navegador se
+  validó con el administrador (no se escriben contraseñas de usuarios).
+- Criterio 14: la ventana del navegador de validación no baja de 1854 px;
+  el ancho de la tabla se comprobó con el formulario y el chatter lateral
+  (área de la hoja ≈ 1000 px, menor que a 1280 px con el chatter abajo).
+
+### Tabla final M129-07
+
+| Commit | Versión | Pruebas | Diferencias |
+|---|---|---|---|
+| 995b169e | mrp_furniture 20261212.10, suite 20261212.8 | 15/15 (TestPackage129Delivery2, TestScreens129Delivery2, TestPackage129Correction7, TestScreens129Correction7) | — |
+| f6c38c5f | mrp_furniture 20261212.11 | validado en dev1 | «Producto» a 240 px (criterio 3) |
+
+Validado en newallcenter-dev1 el 12-dic con PPD/PC/00112 (23 filas: 7/7/6
+y 3 de «PISO 4 · DUCTOS», CL01A y CL01B en dos filas, pie «23 muebles»),
+BRE/PC/00096 (247 líneas en «Operaciones»; 13 filas 4/5/4), BRE/PC/00095
+(4 filas, Piso 05) y la recepción de compra BRE/IN/02230 (sin pestaña).
+Capturas en `~/capturas_paquete_1.29/M129-07-*`.
