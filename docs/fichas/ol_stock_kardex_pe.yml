@@ -250,6 +250,10 @@ faq:
       del producto o de su categoría.
 
 novedades:
+  - version: '20261213.2'
+    fecha: 13/12/2026
+    cambios:
+      - "El módulo vuelve a instalarse en una base nueva: la vista del kardex se creaba antes que la columna «Costo promedio por almacén» de la compañía y la instalación se detenía."
   - version: '20261213.1'
     fecha: 13/12/2026
     cambios:
