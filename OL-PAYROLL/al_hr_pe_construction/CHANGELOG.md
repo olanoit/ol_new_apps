@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_construction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261213.1 — 13/12/2026
+
+- Las extras al 60 % cuentan como sobretiempo también en la PLAME (.jor), no solo en la boleta.
+
 ## 20261211.1 — 11/12/2026
 
 - Odoo 20: el aviso de boleta sin tabla salarial activa es un aviso de nómina nativo (hr.payroll.warning) y se muestra en la boleta y en el lote.

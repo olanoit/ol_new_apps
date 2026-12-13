@@ -607,6 +607,10 @@ faq:
       TXT publicado que implementar.
 
 novedades:
+  - version: '20261213.1'
+    fecha: 13/12/2026
+    cambios:
+      - "Las extras al 60 % cuentan como sobretiempo también en la PLAME (.jor), no solo en la boleta."
   - version: '20261211.1'
     fecha: 11/12/2026
     cambios:

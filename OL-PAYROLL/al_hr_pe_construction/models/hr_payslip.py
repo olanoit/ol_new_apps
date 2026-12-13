@@ -133,21 +133,6 @@ class HrPayslip(models.Model):
             'level': 'warning',
         }
 
-    def _voucher_extra_hour_types(self, param, wd_types):
-        """La boleta también cuenta como sobretiempo las extras al 60 %.
-
-        Son propias del régimen —el general no las conoce— y sin esto
-        la casilla «horas sobretiempo» saldría en cero aunque el importe
-        estuviera pagado.
-        """
-        types = super()._voucher_extra_hour_types(param, wd_types)
-        if not param.wd_ext:
-            he60 = self.env.ref('al_hr_pe_construction.wd_HE60',
-                                raise_if_not_found=False)
-            if he60:
-                types |= he60
-        return types
-
     # ------------------------------------------------------------------
     # Días y horas del periodo
     # ------------------------------------------------------------------

@@ -5,6 +5,22 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 
+# Valores por defecto de la pestaña Boleta: conceptos y categorías propios de
+# al_hr_pe. Así la boleta y la PLAME funcionan recién instalado el módulo; lo
+# configurado en los parámetros manda.
+L10N_PE_VOUCHER_DEFAULTS = {
+    'wd_dlab': ['al_hr_pe.wd_DLAB', 'al_hr_pe.wd_DOM'],
+    'wd_dnlab': ['al_hr_pe.wd_FAL'],
+    'wd_dsub': ['al_hr_pe.wd_SENF', 'al_hr_pe.wd_SMAR'],
+    'wd_ext': ['al_hr_pe.wd_HE25', 'al_hr_pe.wd_HE35', 'al_hr_pe.wd_HE100'],
+    'wd_dvac': ['al_hr_pe.wd_DVAC'],
+    'income_categories': ['al_hr_pe.ING'],
+    'discounts_categories': ['al_hr_pe.DES_NET'],
+    'contributions_categories': ['al_hr_pe.APOR_TRA'],
+    'contributions_emp_categories': ['al_hr_pe.APOR_EMP'],
+}
+
+
 class HrMainParameter(models.Model):
     """Parámetros principales de la planilla, uno por compañía.
 
@@ -137,13 +153,24 @@ class HrMainParameter(models.Model):
             'target': 'current',
         }
 
+    def _l10n_pe_voucher_value(self, field_name):
+        """Lo configurado en ``field_name`` (pestaña Boleta) o, si está
+        vacío, los conceptos o categorías de al_hr_pe. Punto de extensión:
+        un régimen añade los suyos (construcción, extras al 60 %)."""
+        self.ensure_one()
+        value = self[field_name]
+        if value:
+            return value
+        for xmlid in L10N_PE_VOUCHER_DEFAULTS.get(field_name, []):
+            record = self.env.ref(xmlid, raise_if_not_found=False)
+            if record:
+                value |= record
+        return value
+
     def check_voucher_values(self):
         self.ensure_one()
-        if not (self.wd_dlab and self.wd_dnlab and self.wd_dsub
-                and self.wd_ext and self.wd_dvac and self.income_categories
-                and self.discounts_categories
-                and self.contributions_categories
-                and self.contributions_emp_categories):
+        if not all(self._l10n_pe_voucher_value(name)
+                   for name in L10N_PE_VOUCHER_DEFAULTS):
             raise UserError(self.env._(
                 'Faltan configuraciones en la pestaña Boleta de los '
                 'Parámetros Principales.'))

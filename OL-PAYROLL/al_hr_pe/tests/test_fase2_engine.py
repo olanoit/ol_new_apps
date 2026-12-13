@@ -112,6 +112,41 @@ class TestFase2Engine(TransactionCase):
         fields = content.splitlines()[0].split('|')
         self.assertEqual(fields[2:4], ['159', '30'])
 
+    def test_jor_without_voucher_tab(self):
+        """Con la pestaña Boleta vacía, el .jor usa los mismos conceptos de
+        al_hr_pe que la boleta impresa (antes: «Faltan configuraciones»)."""
+        self._set_dni()
+        run = self.env['hr.payslip.run'].create({
+            'name': 'Lote PE 2026-03 jor sin config',
+            'date_start': date(2026, 3, 1),
+            'date_end': date(2026, 3, 31),
+            'company_id': self.company.id,
+        })
+        slip = self.env['hr.payslip'].create({
+            'name': 'Boleta', 'employee_id': self.employee.id,
+            'struct_id': self.structure.id, 'payslip_run_id': run.id,
+            'date_from': date(2026, 3, 1), 'date_to': date(2026, 3, 31),
+        })
+        slip.compute_sheet()
+        param = self.env['hr.main.parameter'].get_main_parameter(
+            self.company)
+        self.assertFalse(param.wd_dlab)
+        dlab_types = param._l10n_pe_voucher_value('wd_dlab')
+        self.assertEqual(
+            dlab_types,
+            self.env.ref('al_hr_pe.wd_DLAB') | self.env.ref('al_hr_pe.wd_DOM'))
+        hours = sum(slip.worked_days_line_ids.filtered(
+            lambda wd: wd.work_entry_type_id in dlab_types
+        ).mapped('number_of_hours'))
+        self.assertTrue(hours)
+        slip.state = 'validated'
+        action = run.action_export_plame_jor()
+        attachment_id = int(action['url'].split('/')[3].split('?')[0])
+        content = self.env['ir.attachment'].browse(attachment_id).raw.decode()
+        h, m = run._l10n_pe_hours_minutes(hours)
+        self.assertEqual(content.splitlines()[0].split('|')[2:4],
+                         [str(h), str(m)])
+
     def test_rmv_by_period(self):
         """RMV vigente al cierre de cada periodo: 1 130 en setiembre y 1 230
         desde octubre de 2026 (D.S. 015-2026-TR), aunque el parámetro de la

@@ -83,19 +83,6 @@ class HrPayslip(models.Model):
     # Datos del reporte QWeb
     # ------------------------------------------------------------------
     @api.model
-    def _voucher_fallback(self, param_value, xmlids):
-        """Config del parámetro si existe; si no, los xml ids de al_hr_pe
-        (así la boleta funciona recién instalado el módulo, sin códigos
-        hardcodeados: todo es configurable en Parámetros Principales)."""
-        if param_value:
-            return param_value
-        found = self.env['hr.salary.rule.category']
-        for xmlid in xmlids:
-            rec = self.env.ref(xmlid, raise_if_not_found=False)
-            if rec:
-                found |= rec
-        return found
-
     def _voucher_lines(self, categories):
         """Líneas de la boleta cuyas categorías caen en ``categories``,
         con importe distinto de cero, como dicts listos para el QWeb
@@ -127,8 +114,7 @@ class HrPayslip(models.Model):
         en cero aunque estén pagadas en la boleta. Si el usuario
         configuró los conceptos en los parámetros, manda su elección.
         """
-        return wd_types(param.wd_ext, [
-            'al_hr_pe.wd_HE25', 'al_hr_pe.wd_HE35', 'al_hr_pe.wd_HE100'])
+        return param._l10n_pe_voucher_value('wd_ext')
 
     def _get_voucher_report_data(self):
         """Diccionario con todo lo que pinta el QWeb de la boleta.
@@ -161,13 +147,13 @@ class HrPayslip(models.Model):
 
         # v18 sumaba DOM (descanso semanal) dentro de días laborados
         # (get_dlabs): se conserva en el fallback.
-        wd_dlab = wd_types(param.wd_dlab,
-                           ['al_hr_pe.wd_DLAB', 'al_hr_pe.wd_DOM'])
-        wd_dnlab = wd_types(param.wd_dnlab, ['al_hr_pe.wd_FAL'])
-        wd_dsub = wd_types(param.wd_dsub,
-                           ['al_hr_pe.wd_SENF', 'al_hr_pe.wd_SMAR'])
+        # (fallback compartido con la PLAME: hr.main.parameter.
+        # _l10n_pe_voucher_value)
+        wd_dlab = param._l10n_pe_voucher_value('wd_dlab')
+        wd_dnlab = param._l10n_pe_voucher_value('wd_dnlab')
+        wd_dsub = param._l10n_pe_voucher_value('wd_dsub')
         wd_ext = self._voucher_extra_hour_types(param, wd_types)
-        wd_dvac = wd_types(param.wd_dvac, ['al_hr_pe.wd_DVAC'])
+        wd_dvac = param._l10n_pe_voucher_value('wd_dvac')
 
         def wd_sum(types, field='number_of_days'):
             lines = self.worked_days_line_ids.filtered(
@@ -201,17 +187,17 @@ class HrPayslip(models.Model):
 
         # --- Conceptos por categoría (parámetros o xml ids de al_hr_pe;
         # plan §5.2: nada de códigos de regla hardcodeados) ---
-        ingresos = self._voucher_lines(self._voucher_fallback(
-            param.income_categories, ['al_hr_pe.ING']))
+        ingresos = self._voucher_lines(
+            param._l10n_pe_voucher_value('income_categories'))
         # Columna «Descuentos» de la boleta legal: aportes del trabajador
         # (ONP/AFP, 5ta…) primero y luego descuentos al neto (orden v18).
-        aportes_trabajador = self._voucher_lines(self._voucher_fallback(
-            param.contributions_categories, ['al_hr_pe.APOR_TRA']))
-        descuentos_neto = self._voucher_lines(self._voucher_fallback(
-            param.discounts_categories, ['al_hr_pe.DES_NET']))
+        aportes_trabajador = self._voucher_lines(
+            param._l10n_pe_voucher_value('contributions_categories'))
+        descuentos_neto = self._voucher_lines(
+            param._l10n_pe_voucher_value('discounts_categories'))
         descuentos = aportes_trabajador + descuentos_neto
-        aportes_empleador = self._voucher_lines(self._voucher_fallback(
-            param.contributions_emp_categories, ['al_hr_pe.APOR_EMP']))
+        aportes_empleador = self._voucher_lines(
+            param._l10n_pe_voucher_value('contributions_emp_categories'))
 
         total_ingresos = custom_round(
             sum(l['importe'] for l in ingresos))

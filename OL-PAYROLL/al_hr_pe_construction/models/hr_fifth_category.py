@@ -40,6 +40,16 @@ def construction_month_slips(env, company, start, end, employees=None):
 class HrMainParameter(models.Model):
     _inherit = 'hr.main.parameter'
 
+    def _l10n_pe_voucher_value(self, field_name):
+        """Sin sobretiempo configurado, la boleta y la PLAME (.jor) cuentan
+        también las extras al 60 %, propias del régimen: sin esto la casilla
+        de sobretiempo salía en cero aunque el importe estuviera pagado."""
+        value = super()._l10n_pe_voucher_value(field_name)
+        if field_name == 'wd_ext' and not self.wd_ext:
+            value |= self.env.ref('al_hr_pe_construction.wd_HE60',
+                                  raise_if_not_found=False) or value.browse()
+        return value
+
     def _l10n_pe_fifth_rules(self, kind):
         """Las reglas de la quinta configuradas son de BASE: se suman las
         equivalentes de la estructura de construcción (sin extraordinaria:

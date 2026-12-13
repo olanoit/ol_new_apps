@@ -521,6 +521,10 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261213.1'
+    fecha: 13/12/2026
+    cambios:
+      - "La boleta toma sus conceptos y categorías por defecto de los Parámetros principales, igual que la PLAME."
   - version: '20261210.8'
     fecha: 10/12/2026
     cambios:
