@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/ol_stock_kardex_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261213.2 — 13/12/2026
+
+- El módulo vuelve a instalarse en una base nueva: la vista del kardex se creaba antes que la columna «Costo promedio por almacén» de la compañía y la instalación se detenía.
+
 ## 20261213.1 — 13/12/2026
 
 - El kardex 13.1 (PDF y Excel) y el campo 17 del TXT muestran el método de valuación de la compañía cuando el producto no tiene categoría; en Odoo 20 salían vacíos.
