@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_benefits.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261213.1 — 13/12/2026
+
+- Después de «Generar», «Calcular» o «Exportar» en quinta, gratificación, CTS, liquidaciones y demás beneficios, el formulario se actualiza: en Odoo 20 seguía en «Borrador», sin las líneas creadas, y un segundo clic daba «Operación no válida».
+
 ## 20261211.1 — 11/12/2026
 
 - Subsidios: una segunda importación al mismo periodo suma lo ya importado en lugar de pisarlo, y avisa si la boleta tiene menos días SENF/SMAR que los subsidiados.
