@@ -157,6 +157,9 @@ class TestFamilyAllowanceByDate(BenefitsCaseBase):
         june_run = cls.runs[(2026, 6)]
         june_run.slip_ids.action_payslip_draft()
         june_run.slip_ids.unlink()
+        # Odoo 20 borra el lote que se queda sin boletas: se rehace abajo.
+        if not june_run.exists():
+            del cls.runs[(2026, 6)]
         for month, last in [(6, 30), (7, 31), (8, 31), (9, 30), (10, 31)]:
             run = cls.runs.get((2026, month)) or cls.env['hr.payslip.run'].create({
                 'name': 'Lote 2026-%02d' % month,
