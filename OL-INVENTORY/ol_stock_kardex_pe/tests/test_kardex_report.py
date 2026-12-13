@@ -121,6 +121,7 @@ class TestKardexReport(TestSaleCommon):
         block = self._blocks_for(wizard, self.product_kdx)[0]
         rows = block['lines']
         total = block['total_line']
+        self.assertEqual(block['valuation_method'], 'PROMEDIO PONDERADO')
         self.assertEqual([r.line_type for r in rows],
                          ['opening', 'move', 'move', 'move'])
 

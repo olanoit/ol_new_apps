@@ -250,6 +250,10 @@ faq:
       del producto o de su categoría.
 
 novedades:
+  - version: '20261213.1'
+    fecha: 13/12/2026
+    cambios:
+      - "El kardex 13.1 (PDF y Excel) y el campo 17 del TXT muestran el método de valuación de la compañía cuando el producto no tiene categoría; en Odoo 20 salían vacíos."
   - version: '20261208.2'
     fecha: 08/12/2026
     cambios:

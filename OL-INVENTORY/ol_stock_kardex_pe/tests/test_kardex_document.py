@@ -307,6 +307,22 @@ class TestKardexPleBridge(TestKardexReport):
             category.property_cost_method = method
             self.assertEqual(Wizard._get_stock_valuation(category.id), code, method)
 
+    def test_45b_metodo_de_valuacion_sin_categoria(self):
+        """En Odoo 20 la categoría es opcional: sin ella, el campo 17 y la
+        cabecera del kardex toman el método de la compañía."""
+        company = self.env.company
+        product = self.env['product.product'].create({
+            'name': 'Sin categoría', 'is_storable': True, 'categ_id': False})
+        report = self.env['l10n_pe.kardex.report.wizard'].create({'company_id': company.id})
+        for method, code, label in (('average', '1', 'PROMEDIO PONDERADO'),
+                                    ('fifo', '2', 'PEPS (FIFO)'),
+                                    ('standard', '9', 'COSTO ESTÁNDAR')):
+            company.cost_method = method
+            product.invalidate_recordset()
+            self.assertEqual(
+                self.env['l10n_pe.stock.ple.wizard']._get_stock_valuation(False), code, method)
+            self.assertEqual(report._valuation_method_label(product), label, method)
+
     def test_46_costo_en_destino_en_su_periodo(self):
         """Un costo en destino de febrero sobre una compra de enero va en el
         TXT de febrero (fila 26), no en el de enero ni en el saldo inicial."""
