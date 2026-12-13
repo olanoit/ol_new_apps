@@ -178,8 +178,12 @@ class L10nPeStockPleWizard(models.TransientModel):
         2 PEPS, 3 existencias básicas, 9 otros. Enterprise ponía «3» al costo
         estándar, que no es el método de existencias básicas: va como «9»."""
         code = super()._get_stock_valuation(category_id)
-        cost_method = self.env['product.category'].browse(category_id).property_cost_method
-        return '9' if cost_method == 'standard' else code
+        # Odoo 20: sin categoría rige el método de la compañía (campo obligatorio).
+        cost_method = (self.env['product.category'].browse(category_id).property_cost_method
+                       or self.env.company.cost_method)
+        if cost_method == 'standard':
+            return '9'
+        return code or {'average': '1', 'fifo': '2'}.get(cost_method, '')
 
     @api.model
     def _product_name(self, product):

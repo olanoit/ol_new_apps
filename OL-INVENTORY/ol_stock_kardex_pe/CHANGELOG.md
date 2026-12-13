@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/ol_stock_kardex_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261213.1 — 13/12/2026
+
+- El kardex 13.1 (PDF y Excel) y el campo 17 del TXT muestran el método de valuación de la compañía cuando el producto no tiene categoría; en Odoo 20 salían vacíos.
+
 ## 20261208.2 — 08/12/2026
 
 - En el PLE 13.1, las filas del costo en destino van en el orden de su fecha y no pegadas al movimiento que encarecen (el cierre de costos del 30 salía antes de las ventas del 24).

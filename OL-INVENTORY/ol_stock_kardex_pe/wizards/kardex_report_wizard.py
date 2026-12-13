@@ -410,6 +410,12 @@ class L10nPeKardexReportWizard(models.TransientModel):
         base.update(kw)
         return SimpleNamespace(**base)
 
+    def _valuation_method_label(self, product):
+        """Método de valuación de la cabecera. En Odoo 20 la categoría es
+        opcional: sin ella rige el método de la compañía (``cost_method``)."""
+        return VALUATION_METHOD_LABELS.get(
+            product.with_company(self.company_id).cost_method, '')
+
     def _get_report_data(self):
         self.ensure_one()
         self.company_id._l10n_pe_wh_cost_refresh()
@@ -483,8 +489,7 @@ class L10nPeKardexReportWizard(models.TransientModel):
                         existence_code.zfill(2), SUNAT_TABLE5_ES.get(existence_code, '')),
                     'uom_code': product.uom_id.l10n_pe_edi_measure_unit_code or '',
                     'uom_name': product.uom_id.name,
-                    'valuation_method': VALUATION_METHOD_LABELS.get(
-                        product.categ_id.property_cost_method, ''),
+                    'valuation_method': self._valuation_method_label(product),
                     'lines': rows,
                     'total_line': total,
                 })
