@@ -803,6 +803,10 @@ faq:
       en microempresa solo se provisionan vacaciones.
 
 novedades:
+  - version: '20261213.1'
+    fecha: 13/12/2026
+    cambios:
+      - "Después de «Generar», «Calcular» o «Exportar» en quinta, gratificación, CTS, liquidaciones y demás beneficios, el formulario se actualiza: seguía en «Borrador», sin las líneas creadas, y un segundo clic daba «Operación no válida»."
   - version: '20261205.31'
     fecha: 05/12/2026
     cambios:

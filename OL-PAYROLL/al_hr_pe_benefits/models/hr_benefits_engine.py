@@ -31,11 +31,16 @@ from odoo.addons.al_hr_pe.tools import custom_round
 
 
 def notify_success(message):
-    """Notificación de éxito (sustituye al popup.it del v18)."""
+    """Notificación de éxito (sustituye al popup.it del v18). Luego recarga
+    la vista: el botón devuelve una acción y el formulario no se relee solo
+    (seguía en «Borrador» con las líneas sin mostrar)."""
     return {
         'type': 'ir.actions.client',
         'tag': 'display_notification',
-        'params': {'type': 'success', 'message': message, 'sticky': False},
+        'params': {
+            'type': 'success', 'message': message, 'sticky': False,
+            'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
+        },
     }
 
 
