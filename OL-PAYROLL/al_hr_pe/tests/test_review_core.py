@@ -119,6 +119,18 @@ class TestReviewCore(TransactionCase):
     # ------------------------------------------------------------------
     # A2. Totales nativos de la boleta
     # ------------------------------------------------------------------
+    def test_a2_new_pay_run_gets_its_period(self):
+        """El periodo creado desde el diálogo de Odoo 20 (sin «Periodo») toma
+        el periodo PLAME que contiene sus fechas."""
+        generator = self.env['hr.period.generator'].create({
+            'year': 2026, 'company_id': self.company.id})
+        generator.action_generate()
+        run = self.env['hr.payslip.run'].create({
+            'date_start': date(2026, 11, 1), 'date_end': date(2026, 11, 30)})
+        self.assertEqual(run.periodo_id.date_start, date(2026, 11, 1))
+        self.assertEqual(run.periodo_id.date_end, date(2026, 11, 30))
+        self.assertEqual(run.l10n_pe_plame_period_id, run.periodo_id)
+
     def test_a2_new_pay_run_proposes_base(self):
         """El periodo nuevo propone la estructura BASE, aunque haya otras
         estructuras peruanas con la secuencia por defecto."""

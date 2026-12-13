@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261213.3 — 13/12/2026
+
+- El periodo de nómina creado desde el diálogo de Odoo 20 toma solo el periodo PLAME que contiene sus fechas; el diálogo no lo pide y sin él no salían la PLAME ni los beneficios del mes.
+
 ## 20261213.2 — 13/12/2026
 
 - El periodo de nómina nuevo propone la estructura BASE. En Odoo 20 se propone la primera estructura del país y, como todas tenían la misma secuencia, podía salir Construcción civil o Adelanto quincenal.

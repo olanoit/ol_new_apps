@@ -781,6 +781,20 @@ class HrPayslipRun(models.Model):
              'semanales de construcción civil se declaran en el mes del '
              'que cuelga su periodo.')
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        """El periodo nuevo de Odoo 20 se crea desde un diálogo sin
+        «Periodo»: sin él no salen la PLAME ni los beneficios del lote. Se
+        toma el periodo que contiene sus fechas."""
+        runs = super().create(vals_list)
+        Period = self.env['hr.period']
+        for run in runs.filtered(lambda r: not r.periodo_id and r.date_start):
+            period = Period._get_period_for_payslip(
+                run.company_id, run.date_start, run.date_end)
+            if period:
+                run.periodo_id = period
+        return runs
+
     def _l10n_pe_recompute_wage_sums(self):
         """Recalcula «Bruto» y «Neto» del lote (campos guardados) cuando los
         totales de sus boletas se escribieron con SQL."""

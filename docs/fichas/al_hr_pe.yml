@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261213.3'
+    fecha: 13/12/2026
+    cambios:
+      - "El periodo de nómina creado desde el diálogo de Odoo 20 toma solo el periodo PLAME que contiene sus fechas; el diálogo no lo pide y sin él no salían la PLAME ni los beneficios del mes."
   - version: '20261213.2'
     fecha: 13/12/2026
     cambios:
