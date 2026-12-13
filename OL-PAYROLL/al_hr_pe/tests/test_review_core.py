@@ -144,7 +144,12 @@ class TestReviewCore(TransactionCase):
         """Boleta cerrada con los totales en 0 (calculada antes de sumar
         BAS/TINGR/NETO): la migración los rellena desde sus líneas."""
         slip = self._slip()
+        run = self.env['hr.payslip.run'].create({
+            'name': 'Lote migrado', 'date_start': slip.date_from, 'date_end': slip.date_to})
+        slip.payslip_run_id = run
         self.env.flush_all()
+        self.env.cr.execute("UPDATE hr_payslip_run SET gross_sum = 0, net_sum = 0 WHERE id = %s",
+                            [run.id])
         self.env.cr.execute("""
             UPDATE hr_payslip SET state = 'validated', basic_wage = 0,
                    gross_wage = 0, net_wage = 0, employer_cost = 0
@@ -158,6 +163,9 @@ class TestReviewCore(TransactionCase):
         self.assertAlmostEqual(slip.net_wage, self._line(slip, 'NETO').total)
         self.assertTrue(slip.net_wage)
         self.assertTrue(slip.employer_cost)
+        run.invalidate_recordset()
+        self.assertAlmostEqual(run.net_sum, slip.net_wage, msg='el «Neto» del lote se recalcula')
+        self.assertAlmostEqual(run.gross_sum, slip.gross_wage)
 
     def test_a2_foreign_structure_keeps_native_codes(self):
         """Una estructura de otro país no suma una regla que casualmente se

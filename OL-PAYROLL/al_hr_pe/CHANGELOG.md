@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261213.1 — 13/12/2026
+
+- Los periodos de nómina vuelven a mostrar su «Bruto» y su «Neto»: en Odoo 20 salían en S/ 0.00 porque los totales de las boletas cerradas se rellenaron sin recalcular los del lote. Una migración corrige los periodos existentes.
+
 ## 20261211.1 — 11/12/2026
 
 - El tipo de estructura «Mensual» es propio del módulo. En Odoo 20 la nómina archiva su tipo «Employee», que se usaba como «Mensual», y con eso desaparecía al crear contratos y la boleta suelta no proponía la estructura BASE. Una migración pasa al tipo nuevo los contratos y las estructuras, y la boleta suelta propone BASE.

@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261213.1'
+    fecha: 13/12/2026
+    cambios:
+      - "Los periodos de nómina vuelven a mostrar su «Bruto» y su «Neto»: en Odoo 20 salían en S/ 0.00 porque los totales de las boletas cerradas se rellenaron sin recalcular los del lote. Una migración corrige los periodos existentes."
   - version: '20261211.1'
     fecha: 11/12/2026
     cambios:

@@ -313,6 +313,8 @@ class HrPayslip(models.Model):
             """, [total(basic_codes), total(gross_codes), total(net_codes),
                   total(employer_codes.get(slip.struct_id, []), employer_values), slip.id])
         slips.invalidate_recordset(['basic_wage', 'gross_wage', 'net_wage', 'employer_cost'])
+        # El SQL no dispara los totales guardados del lote («Bruto», «Neto»).
+        slips.payslip_run_id._l10n_pe_recompute_wage_sums()
 
     def _l10n_pe_sctr(self, coverage, base):
         """Aporte SCTR (D.S. 003-98-SA) de ``coverage`` ('health' o
@@ -778,6 +780,17 @@ class HrPayslipRun(models.Model):
         help='Mes con el que se declara. La PLAME va por mes; los lotes '
              'semanales de construcción civil se declaran en el mes del '
              'que cuelga su periodo.')
+
+    def _l10n_pe_recompute_wage_sums(self):
+        """Recalcula «Bruto» y «Neto» del lote (campos guardados) cuando los
+        totales de sus boletas se escribieron con SQL."""
+        if not self:
+            return
+        # Sin invalidar, un valor viejo en caché igual al nuevo no se escribe.
+        self.invalidate_recordset(['gross_sum', 'net_sum'])
+        for name in ('gross_sum', 'net_sum'):
+            self.env.add_to_compute(self._fields[name], self)
+        self.flush_recordset(['gross_sum', 'net_sum'])
 
     @api.depends('periodo_id', 'periodo_id.parent_id')
     def _compute_l10n_pe_plame_period_id(self):
