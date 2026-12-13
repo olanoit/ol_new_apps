@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_construction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261213.1 — 13/12/2026
+
+- Las extras al 60 % cuentan como sobretiempo también en la PLAME (.jor), no solo en la boleta.
+
 ## 20261210.1 — 10/12/2026
 
 - La boleta de construcción civil ubica el jornal básico por una clase estable de la plantilla base.

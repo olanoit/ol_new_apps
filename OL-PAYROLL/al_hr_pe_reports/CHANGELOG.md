@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261213.1 — 13/12/2026
+
+- La boleta toma sus conceptos y categorías por defecto de los Parámetros principales, igual que la PLAME.
+
 ## 20261212.1 — 12/12/2026
 
 - La boleta del personal de sueldo mensual muestra 30 días menos faltas, subsidios y vacaciones (con ingreso o cese en el mes, los días calendario).

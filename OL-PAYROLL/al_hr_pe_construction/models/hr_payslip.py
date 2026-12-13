@@ -136,21 +136,6 @@ class HrPayslip(models.Model):
                 })
         return warnings_by_slip
 
-    def _voucher_extra_hour_types(self, param, wd_types):
-        """La boleta también cuenta como sobretiempo las extras al 60 %.
-
-        Son propias del régimen —el general no las conoce— y sin esto
-        la casilla «horas sobretiempo» saldría en cero aunque el importe
-        estuviera pagado.
-        """
-        types = super()._voucher_extra_hour_types(param, wd_types)
-        if not param.wd_ext:
-            he60 = self.env.ref('al_hr_pe_construction.wd_HE60',
-                                raise_if_not_found=False)
-            if he60:
-                types |= he60
-        return types
-
     # ------------------------------------------------------------------
     # Días y horas del periodo
     # ------------------------------------------------------------------
@@ -501,3 +486,17 @@ class HrPayslip(models.Model):
                 total += round_percent(self.l10n_pe_daily_wage * days,
                                        bonus.percent or 0.0)
         return custom_round(total)
+
+
+class HrMainParameter(models.Model):
+    _inherit = 'hr.main.parameter'
+
+    def _l10n_pe_voucher_value(self, field_name):
+        """Sin sobretiempo configurado, la boleta y la PLAME (.jor) cuentan
+        también las extras al 60 %, propias del régimen: sin esto la casilla
+        de sobretiempo salía en cero aunque el importe estuviera pagado."""
+        value = super()._l10n_pe_voucher_value(field_name)
+        if field_name == 'wd_ext' and not self.wd_ext:
+            value |= self.env.ref('al_hr_pe_construction.wd_HE60',
+                                  raise_if_not_found=False) or value.browse()
+        return value

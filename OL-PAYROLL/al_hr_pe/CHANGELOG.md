@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261213.1 — 13/12/2026
+
+- Las exportaciones PLAME (.jor) ya no exigen la pestaña Boleta de los Parámetros principales: si está vacía usan los conceptos y categorías de al_hr_pe, los mismos que la boleta impresa.
+
 ## 20261210.1 — 10/12/2026
 
 - La boleta guarda al calcularse la remuneración básica pactada de la versión del contrato.

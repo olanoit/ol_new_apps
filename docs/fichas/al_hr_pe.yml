@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261213.1'
+    fecha: 13/12/2026
+    cambios:
+      - "Las exportaciones PLAME (.jor) ya no exigen la pestaña Boleta de los Parámetros principales: si está vacía usan los conceptos y categorías de al_hr_pe, los mismos que la boleta impresa."
   - version: '20261210.1'
     fecha: 10/12/2026
     cambios:

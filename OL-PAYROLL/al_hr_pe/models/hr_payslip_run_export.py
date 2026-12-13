@@ -122,7 +122,7 @@ class HrPayslipRun(models.Model):
         mes), así que restarlos los descontaba dos veces: con 10 días de
         vacaciones el .jor declaraba 80 h en vez de 160 h.
         """
-        dlab_codes = param.wd_dlab.mapped('code')
+        dlab_codes = param._l10n_pe_voucher_value('wd_dlab').mapped('code')
         dlab = slip.worked_days_line_ids.filtered(
             lambda wd: wd.code in dlab_codes)
         return sum(dlab.mapped('number_of_days'))
@@ -275,8 +275,9 @@ class HrPayslipRun(models.Model):
         # get_dlabs() vía check_voucher_values(); se conserva el control.
         param.check_voucher_values()
 
-        gating_types = param.wd_dnlab | param.wd_ext | param.wd_dvac
-        ext_types = param.wd_ext
+        ext_types = param._l10n_pe_voucher_value('wd_ext')
+        gating_types = (param._l10n_pe_voucher_value('wd_dnlab') | ext_types
+                        | param._l10n_pe_voucher_value('wd_dvac'))
 
         output = io.StringIO()
         # Un lote semanal declara el mes entero: una línea por trabajador
@@ -294,7 +295,7 @@ class HrPayslipRun(models.Model):
             # Horas reales de los días laborados (en una jornada de 45 h
             # el sábado tiene 5 h: días × 8 declaraba de más). Si las
             # líneas no traen horas, días × horas por día del calendario.
-            dlab_codes = param.wd_dlab.mapped('code')
+            dlab_codes = param._l10n_pe_voucher_value('wd_dlab').mapped('code')
             hours = sum(slip.worked_days_line_ids.filtered(
                 lambda wd: wd.code in dlab_codes).mapped('number_of_hours'))
             if not hours:
