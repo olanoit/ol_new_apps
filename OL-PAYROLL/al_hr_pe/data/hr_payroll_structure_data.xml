@@ -10,6 +10,9 @@
                hr_salary_rule_data.xml. -->
         <record id="base_structure" model="hr.payroll.structure">
             <field name="name">BASE</field>
+            <!-- Primera de las PE: el periodo nuevo (Odoo 20) propone la
+                 primera por secuencia; con empate salía cualquiera. -->
+            <field name="sequence">1</field>
             <field name="type_id" ref="structure_type_monthly"/>
             <field name="use_worked_day_lines" eval="True"/>
             <field name="country_id" ref="base.pe"/>

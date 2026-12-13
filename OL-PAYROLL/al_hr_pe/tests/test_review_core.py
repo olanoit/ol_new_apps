@@ -119,6 +119,17 @@ class TestReviewCore(TransactionCase):
     # ------------------------------------------------------------------
     # A2. Totales nativos de la boleta
     # ------------------------------------------------------------------
+    def test_a2_new_pay_run_proposes_base(self):
+        """El periodo nuevo propone la estructura BASE, aunque haya otras
+        estructuras peruanas con la secuencia por defecto."""
+        self.env['hr.payroll.structure'].create({
+            'name': 'Otra PE', 'country_id': self.env.ref('base.pe').id,
+            'type_id': self.env.ref('al_hr_pe.structure_type_monthly').id,
+            'use_worked_day_lines': True,
+        })
+        defaults = self.env['hr.payslip.run'].default_get(['structure_id'])
+        self.assertEqual(defaults['structure_id'], self.env.ref('al_hr_pe.base_structure').id)
+
     def test_a2_native_wage_totals(self):
         """``basic_wage``/``gross_wage``/``net_wage`` toman BAS, TINGR y
         NETO en la estructura peruana (antes, 0), y el coste del empleador
