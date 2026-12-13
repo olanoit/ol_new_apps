@@ -218,7 +218,7 @@ de no domiciliados anteriores al SIRE.
 | Situación | Qué pasa | Qué hacer |
 |---|---|---|
 | Nota de crédito o débito cuyo original no está en Odoo | El documento modificado sale vacío | Escriba sus datos en **Facturación PE ‣ Comprobante modificado** de la nota |
-| DAM o DSI (tipos 50-54) con el valor en aduana en una cuenta puente | El total del RCE es base + IGV + otros derechos, no el total de la factura | Nada |
+| DAM o DSI (tipos 50-54) con el valor en aduana en una cuenta puente | El total del RCE es base + IGV, no el total de la factura; los derechos ya están en la base | Nada |
 | Liquidación de compra (tipo 04) con IGV y renta retenidos | El RCE informa el total del comprobante, no el neto que recibe el vendedor: las retenciones no lo reducen | Nada; ver [liquidación de compra](electronic_invoicing/purchase_settlement.md) |
 | Observaciones de validación (RUC, serie, IGV, fechas) | **Enviar reemplazo** se niega | Corrija las facturas y vuelva a desplegar el sistema |
 | Compra emitida hace más de 12 periodos | Aviso: su IGV ya no da crédito fiscal (art. 2 de la Ley 29215); SUNAT la recibe igual | Revise si debe ir sin crédito fiscal |

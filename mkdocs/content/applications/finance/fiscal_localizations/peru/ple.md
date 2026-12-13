@@ -362,7 +362,7 @@ Odoo siga publicado.
 |---|---|---|
 | «…no están enlazadas al comprobante que modifican…» | Una nota sin original enlazado ni datos escritos | Escriba los datos en **Comprobante modificado** |
 | «…no tiene configurado un RUC válido…» | Falta el RUC de la compañía | Complételo en la ficha de la compañía |
-| DAM o DSI (tipos 50-54) numerada aduana-año-régimen-número | El 8.4 lleva la aduana (campo 8), el año de la DAM tomado del número (campo 9) y el número (campo 10); el total es base + IGV + otros derechos, sin la cuenta puente del valor en aduana | Nada: registre la DAM con su número completo |
+| DAM o DSI (tipos 50-54) numerada aduana-año-régimen-número | El 8.4 lleva la aduana (campo 8), el año de la DAM tomado del número (campo 9) y el número (campo 10); el total es base + IGV (los derechos ya están en la base), sin la cuenta puente del valor en aduana | Nada: registre la DAM con su número completo |
 | «Indique el mes…» | Se marcó un libro mensual sin mes | Elija el mes |
 | «Los siguientes activos no tienen configurado…» | Falta un dato SUNAT en los activos | Complete la pestaña **PLE SUNAT** |
 | «Los formatos simplificados… Habilítelos en Ajustes» | Falta la opción en Ajustes | Active **Libros PLE simplificados** |

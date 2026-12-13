@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_sire.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261212.2 — 12/12/2026
+
+- DAM y DSI (tipos 50-54): los otros derechos ya forman parte de la base del IGV (art. 20 de la ley) y no se repiten como adquisición no gravada; el total es base + IGV.
+
 ## 20261212.1 — 12/12/2026
 
 - Arranque sin avisos en el registro del servidor: el año, el mes y el estado del periodo declaran su seguimiento en el modelo común (el historial no cambia).

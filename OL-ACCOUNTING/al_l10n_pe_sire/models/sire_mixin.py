@@ -518,7 +518,7 @@ class L10nPeSireMixin(models.AbstractModel):
 
     def _sire_total(self, move):
         if (move.l10n_latam_document_type_id.code or '') in ('50', '51', '52', '53', '54'):
-            # DAM o DSI: base + IGV/IPM + otros (el valor en aduana va contra
+            # DAM o DSI: base + IGV/IPM (el valor en aduana va contra
             # una cuenta puente y no está en amount_total).
             return move._l10n_pe_customs_total()
         return abs(move.amount_total_signed) + self._sire_withheld(move)
@@ -595,12 +595,11 @@ class L10nPeSireMixin(models.AbstractModel):
                 result['free'] += subtotal * rate
                 continue
             if not tax:
-                # DAM o DSI: el ad valorem ya está en la base del IGV y la
-                # compensación de la base es el valor en aduana llevado a la
-                # cuenta puente; solo los «otros derechos» son no gravados
-                # (como en ``_l10n_pe_customs_total`` y en el PLE 8.1).
-                if customs and (line['l10n_pe_dua_line_kind'] if 'l10n_pe_dua_line_kind' in line._fields
-                                else False) != 'other':
+                # DAM o DSI: los derechos (ad valorem, ISC y otros) ya están
+                # en la base del IGV (art. 20 de la ley) y la compensación de
+                # la base es el valor en aduana llevado a la cuenta puente:
+                # nada es no gravado (como en ``_l10n_pe_customs_total``).
+                if customs:
                     continue
                 # Sin impuesto no hay base gravada: va a inafecto (RVIE) o a
                 # adquisición no gravada (RCE), no a una base sin IGV.

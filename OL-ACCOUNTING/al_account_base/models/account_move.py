@@ -39,19 +39,16 @@ class AccountMove(models.Model):
         return origin
 
     def _l10n_pe_customs_total(self):
-        """Total de una DAM o DSI (tipos 50-54): base + IGV/IPM + otros.
+        """Total de una DAM o DSI (tipos 50-54): base + IGV/IPM.
 
         La factura de Odoo solo debe a la Aduana derechos e impuestos; el
         valor en aduana va contra una cuenta puente (línea base con IGV y su
         compensación sin impuesto), así que ``amount_total`` no es el total
-        del comprobante. El ad valorem ya está dentro de la base; los «otros
-        derechos» (si el registro de la DUA los marca) se suman aparte."""
+        del comprobante. El ad valorem, el ISC y los «otros derechos» ya están
+        dentro de la base (art. 20 de la Ley del IGV): no se suman aparte."""
         self.ensure_one()
         lines = self.invoice_line_ids.filtered(lambda line: line.display_type == 'product')
         base = sum(abs(line.balance) for line in lines if line.tax_ids)
-        if 'l10n_pe_dua_line_kind' in lines._fields:
-            base += sum(abs(line.balance) for line in lines
-                        if line.l10n_pe_dua_line_kind == 'other' and not line.tax_ids)
         return base + sum(abs(line.balance) for line in self.line_ids if line.tax_line_id)
 
     def _l10n_pe_modified_document(self):

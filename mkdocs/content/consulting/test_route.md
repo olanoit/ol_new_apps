@@ -748,7 +748,7 @@ Detalle: [Libros electrónicos (PLE)](../applications/finance/fiscal_localizatio
 | 5.7.3 | Error esperado: aceptar con diferencias | **Aceptar propuesta** con diferencias | El botón se niega y explica el motivo |
 | 5.7.4 | Reemplazo | **Validar**, **Enviar reemplazo**, **Consultar envío** y **Registrar preliminar** | ZIP con las líneas del sistema; periodo **Realizado** |
 | 5.7.5 | Un solo envío | Intentar un segundo envío o **Reiniciar** | Se rechaza mostrando el primer ticket; **Reiniciar** bloqueado |
-| 5.7.6 | Compras (RCE) | **Perú ‣ SUNAT ‣ SIRE ‣ Compras (RCE)** con una DUA y una liquidación de compra | DUA por base + IGV + otros derechos; liquidación por su total, no por el neto |
+| 5.7.6 | Compras (RCE) | **Perú ‣ SUNAT ‣ SIRE ‣ Compras (RCE)** con una DUA y una liquidación de compra | DUA por base + IGV (los otros derechos ya están en la base); liquidación por su total, no por el neto |
 
 Detalle: [Registros SIRE](../applications/finance/fiscal_localizations/peru/sire.md)
 

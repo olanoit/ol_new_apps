@@ -283,7 +283,7 @@ class L10nPeRceExtractor(models.AbstractModel):
 
     @api.model
     def _rce_customs_total(self, move):
-        """Total de una DAM o DSI (base + IGV/IPM + otros): el ``amount_total``
+        """Total de una DAM o DSI (base + IGV/IPM): el ``amount_total``
         de la factura excluye el valor en aduana y el campo 21 salía negativo."""
         return move._l10n_pe_customs_total()
 

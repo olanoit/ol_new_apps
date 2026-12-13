@@ -324,6 +324,10 @@ faq:
       dependencia y se instala con ellos.
 
 novedades:
+  - version: '20261212.2'
+    fecha: 12/12/2026
+    cambios:
+      - "DAM y DSI (tipos 50-54): los otros derechos ya forman parte de la base del IGV (art. 20 de la ley) y no se repiten como adquisición no gravada; el total es base + IGV."
   - version: '20261210.1'
     fecha: 10/12/2026
     cambios:

@@ -427,18 +427,18 @@ class TestRce84CustomsDeclaration(RceExportCommon):
             ],
         })
         bill.action_post()
-        return bill, has_kind
+        return bill
 
     def test_customs_folio_year_and_total(self):
-        bill, has_kind = self._create_dua()
+        bill = self._create_dua()
         row = next(line.split('|') for line in self._lines(self._export())
                    if line.split('|')[9] == '204518')
         igv = sum(abs(line.balance) for line in bill.line_ids if line.tax_line_id)
-        others = 120.0 if has_kind else 0.0
+        # Los otros derechos ya están en la base: no se repiten en el campo 21.
         # Campo 8 = aduana, campo 9 = año de la DAM (del número, no de la
         # fecha), campo 10 = número sin el año ni el régimen.
         self.assertEqual(row[7], '118')
         self.assertEqual(row[8], '2025')
-        self.assertEqual(row[20], '%.2f' % others)
-        self.assertEqual(row[24], '%.2f' % (39817.0 + igv + others))
-        self.assertEqual(bill._l10n_pe_customs_total(), 39817.0 + igv + others)
+        self.assertEqual(row[20], '0.00')
+        self.assertEqual(row[24], '%.2f' % (39817.0 + igv))
+        self.assertEqual(bill._l10n_pe_customs_total(), 39817.0 + igv)
