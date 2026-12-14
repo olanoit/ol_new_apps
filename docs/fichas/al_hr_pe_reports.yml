@@ -521,6 +521,10 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261214.4'
+    fecha: 14/12/2026
+    cambios:
+      - "Al generar el TXT de CTS con una cuenta sin moneda, el aviso dice qué cuenta hay que completar; antes decía que estaba en otra moneda."
   - version: '20261214.3'
     fecha: 14/12/2026
     cambios:

@@ -597,6 +597,24 @@ class TestFase7MultipaymentOrigen(TransactionCase):
             self.assertEqual(Pago._get_payment_date(grati), expected)
         self.assertEqual(Pago._get_payment_date(self.lote), today)
 
+    def test_cuenta_cts_sin_moneda(self):
+        """Con una cuenta CTS sin moneda el aviso pide completarla; antes
+        decía que una cuenta «PEN» era distinta de PEN."""
+        self.company.currency_id = self.env.ref('base.PEN')
+        self.account.currency_id = False
+        cts = self.env['hr.cts'].create({
+            'year': 2026, 'type': '05', 'company_id': self.company.id,
+            'payslip_run_id': self.lote.id, 'deposit_date': date(2026, 5, 15)})
+        pago = self._pago('BCTS')
+        pago.write({'payslip_run_id': False, 'cts_id': cts.id, 'line_ids': [(0, 0, {
+            'employee_id': self.employee.id, 'bank_account_id': self.account.id,
+            'amount': 100.0, 'is_txt': True})]})
+        self.assertEqual(len(pago._get_txt_lines()), 1)
+        self.assertIn('especificado una moneda',
+                      pago._check_account(self.account, 'bcp'))
+        pago.cts_dollars = True
+        self.assertFalse(pago._get_txt_lines())
+
     def test_borrador_no_se_paga(self):
         """Las boletas en borrador o anuladas no van al TXT bancario."""
         pago = self._pago('BDRF')
