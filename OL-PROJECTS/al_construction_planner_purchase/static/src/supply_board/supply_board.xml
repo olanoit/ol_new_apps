@@ -59,7 +59,7 @@
                     <table class="table table-sm table-hover o_cp_supply_table align-middle">
                         <thead>
                             <tr>
-                                <th class="o_cp_check">
+                                <th class="o_cp_supply_check">
                                     <input type="checkbox" class="form-check-input" t-att-checked="allSelected"
                                            t-on-change="toggleAll" aria-label="Marcar todos"/>
                                 </th>
@@ -87,7 +87,7 @@
                             </tr>
                             <t t-foreach="rows" t-as="row" t-key="row.product_id">
                                 <tr t-att-class="state.selected[row.product_id] ? 'o_cp_row_sel' : ''">
-                                    <td class="o_cp_check">
+                                    <td class="o_cp_supply_check">
                                         <input type="checkbox" class="form-check-input"
                                                t-att-checked="state.selected[row.product_id]"
                                                t-on-change="() => this.toggleRow(row)" aria-label="Marcar"/>
