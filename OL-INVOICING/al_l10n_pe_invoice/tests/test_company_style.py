@@ -65,3 +65,13 @@ class TestCpeCompanyStyle(AccountTestInvoicingCommon):
         css = bundle.css().raw.decode()
         self.assertIn('.cpe-a4.cpe-company-%s' % self.company.id, css)
         self.assertFalse(bundle.css_errors)
+
+    def test_style_is_written_when_the_module_is_updated(self):
+        """Al cargar el módulo la hoja guardada ya lleva las reglas, aunque nadie
+        haya vuelto a guardar el diseño."""
+        self.company.write({'font': 'Montserrat', 'primary_color': '#003865'})
+        attachment = self.env.ref('web.asset_styles_company_report').sudo()
+        attachment.datas = base64.b64encode(b'/* anterior */')
+        self.env['res.company']._register_hook()
+        self.assertIn('.cpe-company-%s' % self.company.id,
+                      base64.b64decode(attachment.datas).decode())

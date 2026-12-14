@@ -7,6 +7,14 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_invoice.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.2 — 14/12/2026
+
+- El diseño de la compañía llega al comprobante al actualizar el módulo, sin volver a guardar el diseño.
+
+## 20261214.1 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-122: la factura, la boleta y las notas en A4 toman la letra y el color principal de «Configurar diseño del documento». Sin color configurado y en el ticket, como antes.
+
 ## 20261212.1 — 12/12/2026
 
 - El comprobante impreso (A4 y ticket) muestra la serie y el número con que se emitió el CPE, también en el documento que modifica una nota: con la numeración nativa, «BBQB-00000004» y no «BQB-00000004».

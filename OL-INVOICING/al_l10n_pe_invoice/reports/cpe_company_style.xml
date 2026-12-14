@@ -39,10 +39,4 @@
             </t>
         </xpath>
     </template>
-
-    <!-- La hoja por compañía solo se rehace al cambiar el diseño: aquí, además,
-         al instalar o actualizar el módulo. -->
-    <function model="res.company" name="_update_asset_style">
-        <value eval="[]"/>
-    </function>
 </odoo>

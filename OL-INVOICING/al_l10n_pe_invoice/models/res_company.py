@@ -30,6 +30,15 @@ class ResCompany(models.Model):
              'se vea compacto. Con 0 no se agregan filas.',
     )
 
+    def _register_hook(self):
+        """Paquete 14 de CREVAL, CR-122: la hoja de estilos por compañía con las
+        reglas del comprobante (``cpe_company_style``). Odoo solo la rehace al
+        cambiar el diseño, y mientras se actualiza un módulo aún no ve las
+        plantillas que heredan de la suya: se rehace con todo cargado. Si no
+        cambia, no escribe."""
+        super()._register_hook()
+        self._update_asset_style()
+
 
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
