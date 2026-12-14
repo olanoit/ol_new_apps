@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.4 — 14/12/2026
+
+- Al generar el TXT de CTS con una cuenta sin moneda, el aviso dice qué cuenta hay que completar; antes decía que estaba en otra moneda.
+
 ## 20261214.3 — 14/12/2026
 
 - El pago masivo de gratificación y CTS toma la fecha de pago del beneficio si aún no pasó; antes ponía siempre la de hoy.

@@ -1380,8 +1380,12 @@ class HrAutomateMultipayment(models.Model):
         lines = self.line_ids.filtered('is_txt')
         if self.cts_id:
             currency = 'USD' if self.cts_dollars else 'PEN'
+            # Sin moneda en la cuenta se asume la de la compañía, igual que
+            # en haberes: _check_account pide completarla. Antes se avisaba
+            # de que una cuenta «PEN» no era de PEN.
             lines = lines.filtered(
-                lambda l: l.bank_account_id.currency_id.name == currency)
+                lambda l: (l.bank_account_id.currency_id
+                           or self.company_id.currency_id).name == currency)
         else:
             # Haberes, gratificación, quincena y vacaciones van en la
             # moneda de la cuenta de cargo: una cuenta destino en otra
