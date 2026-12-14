@@ -1435,6 +1435,15 @@ class HrAutomateMultipayment(models.Model):
     # Creación desde los orígenes
     # ------------------------------------------------------------------
     @api.model
+    def _get_payment_date(self, origin):
+        """Fecha del abono: la de pago de la gratificación o la CTS si aún
+        no pasó (el banco no admite fechas pasadas); si no, hoy."""
+        today = fields.Date.context_today(self)
+        if 'deposit_date' in origin._fields and origin.deposit_date:
+            return max(origin.deposit_date, today)
+        return today
+
+    @api.model
     def _generate_for_origin(self, origin, field_name, glosa):
         """Crea un registro por diario bancario configurado cuyo banco
         tenga un formato presente en las cuentas destino del origen
@@ -1470,7 +1479,7 @@ class HrAutomateMultipayment(models.Model):
             multipayment = self.with_company(company).create({
                 'company_id': company.id,
                 'journal_id': journal.id,
-                'payment_date': fields.Date.context_today(self),
+                'payment_date': self._get_payment_date(origin),
                 'glosa': glosa,
                 field_name: origin.id,
             })
