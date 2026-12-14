@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- El asiento del lote se genera aunque en el mes coincidan la gratificación o la CTS y un cese: los beneficios truncos que contabiliza el propio lote ya no se toman como doble gasto.
+
 ## 20261211.1 — 11/12/2026
 
 - Gratificación: lo provisionado como bono extraordinario se revierte en su propia cuenta de provisión (no en la de gratificación), de modo que el cargo concilia con la provisión y no deja saldo en ninguna de las dos.

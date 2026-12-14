@@ -589,6 +589,10 @@ faq:
       liquidación no la pierda.
 
 novedades:
+  - version: '20261214.1'
+    fecha: 14/12/2026
+    cambios:
+      - "El asiento del lote se genera aunque en el mes coincidan la gratificación o la CTS y un cese: los beneficios truncos que contabiliza el propio lote ya no se toman como doble gasto."
   - version: '20261211.1'
     fecha: 11/12/2026
     cambios:

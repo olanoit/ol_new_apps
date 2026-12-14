@@ -196,6 +196,13 @@ class HrMainParameter(models.Model):
         'truncated_bonus_nine_input_id', 'truncated_cts_input_id',
         'vacation_input_id', 'truncated_vacation_input_id')
 
+    # Los que, con ``liquidation_in_payslip``, contabiliza el propio
+    # asiento del lote: su cuenta de cargo debe ser el gasto.
+    LIQUIDATION_INPUT_FIELDS = (
+        'truncated_gratification_input_id',
+        'truncated_bonus_nine_input_id', 'truncated_cts_input_id',
+        'vacation_input_id', 'truncated_vacation_input_id')
+
     def _benefits_double_expense_rules(self):
         """Reglas de input de BBSS cuya cuenta de cargo es un gasto de
         BBSS de estos parámetros.
@@ -204,12 +211,19 @@ class HrMainParameter(models.Model):
         la boleta que paga ese beneficio debe cargar el pasivo (cancelarlo),
         no el gasto. Si la regla carga el gasto, contabilizar la boleta y
         el asiento de BBSS registra el gasto dos veces.
+
+        Con los truncos en el asiento del lote, el asiento de liquidación
+        no registra gasto: sin esta excepción, la gratificación de julio o
+        diciembre impedía contabilizar el lote si alguien cesaba ese mes.
         """
         self.ensure_one()
         expense = (self.cts_debe_account_id | self.grati_debe_account_id
                    | self.boni_debe_account_id | self.vaca_debe_account_id)
         rules = self.env['hr.salary.rule']
         for name in self.BENEFITS_INPUT_FIELDS:
+            if self.liquidation_in_payslip \
+                    and name in self.LIQUIDATION_INPUT_FIELDS:
+                continue
             rules |= self[name]
         return rules.filtered(lambda rule: rule.with_company(
             self.company_id).account_debit in expense) if expense else rules.browse()

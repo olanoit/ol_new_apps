@@ -119,6 +119,24 @@ class TestAccountReviewFixes(AccountCaseBase):
                 adjust_account=self.acc_ajuste)
         self.assertFalse(self.batch.move_id)
 
+    def test_truncated_expense_in_batch_move_is_allowed(self):
+        """Con los truncos en el asiento del lote, la regla trunca carga
+        el gasto y convive con el asiento de CTS de los demás; si los
+        contabiliza la liquidación, sí es doble gasto."""
+        rule = self.env.ref('al_hr_pe.salary_rule_CTS_TRU').with_company(
+            self.company)
+        self.param.truncated_cts_input_id = rule
+        rule.account_debit = self.acc_cts_debe
+        self.param.liquidation_in_payslip = True
+        self.assertNotIn(rule, self.param._benefits_double_expense_rules())
+        self.param.liquidation_in_payslip = False
+        self.assertIn(rule, self.param._benefits_double_expense_rules())
+        # La CTS regular se sigue controlando en los dos modos.
+        regular = self.param.cts_input_id.with_company(self.company)
+        regular.account_debit = self.acc_cts_debe
+        self.param.liquidation_in_payslip = True
+        self.assertIn(regular, self.param._benefits_double_expense_rules())
+
     def test_slip_clearing_the_payable_is_allowed(self):
         """Con el pasivo como cuenta de cargo de la regla no hay doble
         gasto: los dos asientos se generan."""
