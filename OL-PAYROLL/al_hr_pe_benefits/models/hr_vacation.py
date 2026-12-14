@@ -44,7 +44,7 @@ from .hr_benefits_engine import (
     ensure_draft, ensure_line_draft, ensure_slips_draft)
 from .hr_benefits_engine import compute_has_history, compute_locked
 from .hr_benefits_engine import employee_lot_slip, ensure_slips_draft
-from .hr_benefits_engine import recompute_slips
+from .hr_benefits_engine import notify_success, recompute_slips
 
 LABOR_REGIMES_WITH_VACATION = ('general', 'small', 'micro')
 VACATION_SUSPENSION_CODE = '23'  # T21-23: vacaciones
@@ -437,12 +437,7 @@ class HrVacation(models.Model):
     # ------------------------------------------------------------------
     def _notify(self, message, notification_type='success'):
         """Sustituye al ``popup.it`` v18 (no migrado)."""
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {'message': message, 'type': notification_type,
-                       'sticky': notification_type == 'warning'},
-        }
+        return notify_success(message, notification_type)
 
     @api.model
     def _get_admission_date(self, employee):
@@ -752,11 +747,8 @@ class HrVacationLine(models.Model):
             if not slip:
                 continue
             periodo = slip.periodo_id or lot.periodo_id \
-                or self.env['hr.period'].search([
-                    ('company_id', '=', line.company_id.id),
-                    ('date_start', '<=', slip.date_to),
-                    ('date_end', '>=', slip.date_to),
-                ], limit=1)
+                or self.env['hr.period']._get_period_for_payslip(
+                    line.company_id, slip.date_from, slip.date_to)
             if not periodo:
                 continue
             date_from = line.compute_date_ini or slip.date_from

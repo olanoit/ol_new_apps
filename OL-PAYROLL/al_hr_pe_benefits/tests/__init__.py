@@ -17,3 +17,4 @@ from . import test_rev2_vac_liq
 from . import test_export_open_slips
 from . import test_subsidies_rules
 from . import test_notify_reload
+from . import test_weekly_periods

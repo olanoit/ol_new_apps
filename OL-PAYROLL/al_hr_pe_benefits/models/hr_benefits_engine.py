@@ -30,15 +30,17 @@ from odoo.exceptions import UserError
 from odoo.addons.al_hr_pe.tools import custom_round
 
 
-def notify_success(message):
+def notify_success(message, notification_type='success'):
     """Notificación de éxito (sustituye al popup.it del v18). Luego recarga
     la vista: el botón devuelve una acción y el formulario no se relee solo
-    (seguía en «Borrador» con las líneas sin mostrar)."""
+    (seguía en «Borrador» con las líneas sin mostrar). Con ``'warning'``, el
+    proceso también terminó pero el aviso queda fijo hasta cerrarlo."""
     return {
         'type': 'ir.actions.client',
         'tag': 'display_notification',
         'params': {
-            'type': 'success', 'message': message, 'sticky': False,
+            'type': notification_type, 'message': message,
+            'sticky': notification_type == 'warning',
             'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'},
         },
     }
@@ -85,6 +87,25 @@ def ensure_line_draft(lines, *header_fields):
         if headers:
             ensure_draft(headers)
 
+
+
+def month_payslip_runs(company, date_from, date_to):
+    """Periodos del mes y sus lotes de nómina, primero el mensual.
+
+    Con periodos semanales conviven en el mes el mensual y sus semanas:
+    tomar uno solo elegía la última semana, que no suele tener lote, y la
+    gratificación o la CTS salían sin trabajadores."""
+    periods = company.env['hr.period'].search([
+        ('date_start', '>=', date_from),
+        ('date_end', '<=', date_to),
+        ('company_id', '=', company.id),
+    ])
+    runs = company.env['hr.payslip.run'].search([
+        ('periodo_id', 'in', periods.ids),
+        ('company_id', '=', company.id),
+    ])
+    return periods, runs.sorted(
+        lambda run: run.periodo_id.period_type != 'monthly')
 
 
 def employee_lot_slip(lot, employee):
@@ -854,21 +875,14 @@ class HrMainParameter(models.Model):
                 and slip.date_to >= slip.version_id.contract_date_end
             ).employee_id
         else:
-            periodo = self.env['hr.period'].search([
-                ('date_start', '>=', month_date_from),
-                ('date_end', '<=', month_date_to),
-                ('company_id', '=', company.id),
-            ], limit=1)
-            if not periodo:
+            periods, month_lot = month_payslip_runs(
+                company, month_date_from, month_date_to)
+            if not periods:
                 raise UserError(self.env._(
                     'No existe el periodo de nómina de cierre '
                     '(%(month)s/%(year)s) para la compañía %(company)s.',
                     month=month_date_from.month, year=month_date_from.year,
                     company=company.display_name))
-            month_lot = self.env['hr.payslip.run'].search([
-                ('periodo_id', '=', periodo.id),
-                ('company_id', '=', company.id),
-            ])
             filtered_slips = month_lot.slip_ids.filtered(
                 lambda slip: slip.state != 'cancel')
             if record_type in ('05', '11'):

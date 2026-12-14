@@ -14,3 +14,15 @@ class TestNotifyReload(TransactionCase):
         self.assertEqual(action['tag'], 'display_notification')
         self.assertEqual(action['params']['next'],
                          {'type': 'ir.actions.client', 'tag': 'soft_reload'})
+
+    def test_warning_and_vacation_notifications_reload_too(self):
+        """El aviso naranja sigue a un proceso terminado: se queda fijo,
+        pero la vista también se relee. Vacaciones usa el mismo aviso."""
+        reload_action = {'type': 'ir.actions.client', 'tag': 'soft_reload'}
+        warning = notify_success('Revise', 'warning')
+        self.assertEqual(warning['params']['type'], 'warning')
+        self.assertTrue(warning['params']['sticky'])
+        self.assertEqual(warning['params']['next'], reload_action)
+        vacation = self.env['hr.vacation']._notify('Listo')
+        self.assertFalse(vacation['params']['sticky'])
+        self.assertEqual(vacation['params']['next'], reload_action)

@@ -521,6 +521,10 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261214.2'
+    fecha: 14/12/2026
+    cambios:
+      - "El botón «Pagos bancarios» aparece al generar el pago aunque algún trabajador quede excluido."
   - version: '20261214.1'
     fecha: 14/12/2026
     cambios:

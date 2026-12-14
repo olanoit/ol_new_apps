@@ -29,7 +29,8 @@ from .hr_benefits_engine import (
     ensure_draft, ensure_line_draft, notify_success)
 from .hr_benefits_engine import (
     employee_lot_slip, ensure_slips_draft, recompute_slips)
-from .hr_benefits_engine import compute_has_history, compute_locked
+from .hr_benefits_engine import (
+    compute_has_history, compute_locked, month_payslip_runs)
 
 
 class HrCts(models.Model):
@@ -106,17 +107,11 @@ class HrCts(models.Model):
             record.name = '%s %d' % (type_label, record.year)
             month = int(record.type)
             last_day = calendar.monthrange(record.year, month)[1]
-            periodo = self.env['hr.period'].search([
-                ('date_start', '>=', date(record.year, month, 1)),
-                ('date_end', '<=', date(record.year, month, last_day)),
-                ('company_id', '=', record.company_id.id),
-            ], limit=1)
-            run = self.env['hr.payslip.run'].search([
-                ('periodo_id', '=', periodo.id),
-                ('company_id', '=', record.company_id.id),
-            ], limit=1)
-            if run:
-                record.payslip_run_id = run.id
+            _periods, runs = month_payslip_runs(
+                record.company_id, date(record.year, month, 1),
+                date(record.year, month, last_day))
+            if runs:
+                record.payslip_run_id = runs[:1]
 
     # Botones, en el mismo orden que en la vista
     def action_process(self):

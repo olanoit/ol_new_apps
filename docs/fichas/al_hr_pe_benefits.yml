@@ -803,6 +803,11 @@ faq:
       en microempresa solo se provisionan vacaciones.
 
 novedades:
+  - version: '20261214.1'
+    fecha: 14/12/2026
+    cambios:
+      - "Gratificación y CTS encuentran a los trabajadores y proponen el lote del mes aunque existan periodos semanales; antes se tomaba la última semana y «Procesar» dejaba la lista vacía."
+      - "Los formularios de vacaciones y de importación de subsidios se actualizan al terminar cada proceso, también cuando el aviso es de advertencia."
   - version: '20261213.1'
     fecha: 13/12/2026
     cambios:

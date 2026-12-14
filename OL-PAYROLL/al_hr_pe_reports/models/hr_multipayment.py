@@ -1562,18 +1562,11 @@ class HrAutomateMultipayment(models.Model):
                      raw['account'].currency_id or company_currency)
                 not in journal_keys]
         if excluded:
-            return {
-                'type': 'ir.actions.client',
-                'tag': 'display_notification',
-                'params': {
-                    'type': 'warning', 'sticky': True,
-                    'message': self.env._(
-                        'Se generó exitosamente, excepto los siguientes '
-                        'empleados sin cuenta en un banco con formato y '
-                        'diario de pago masivo en su moneda:\n%s'
-                    ) % '\n'.join(excluded),
-                },
-            }
+            return notify_success(self.env._(
+                'Se generó exitosamente, excepto los siguientes '
+                'empleados sin cuenta en un banco con formato y '
+                'diario de pago masivo en su moneda:\n%s'
+            ) % '\n'.join(excluded), 'warning')
         return notify_success(self.env._('Se generó exitosamente.'))
 
     @api.model

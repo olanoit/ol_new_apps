@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_benefits.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- Gratificación y CTS encuentran a los trabajadores y proponen el lote del mes aunque existan periodos semanales; antes se tomaba la última semana y «Procesar» dejaba la lista vacía.
+- Los formularios de vacaciones y de importación de subsidios se actualizan al terminar cada proceso, también cuando el aviso es de advertencia.
+
 ## 20261213.1 — 13/12/2026
 
 - Después de «Generar», «Calcular» o «Exportar» en quinta, gratificación, CTS, liquidaciones y demás beneficios, el formulario se actualiza: en Odoo 20 seguía en «Borrador», sin las líneas creadas, y un segundo clic daba «Operación no válida».
