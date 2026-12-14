@@ -132,6 +132,7 @@
         <field name="arch" type="xml">
             <xpath expr="//form" position="attributes">
                 <attribute name="string">Crear solicitud de presupuesto</attribute>
+                <attribute name="class" add="o_al_rfq_form" separator=" "/>
             </xpath>
             <xpath expr="//form/separator[1]" position="attributes">
                 <attribute name="string">Solicitud de presupuesto existente para actualizar</attribute>
@@ -180,7 +181,7 @@
                 <attribute name="optional">hide</attribute>
             </xpath>
             <xpath expr="//field[@name='item_ids']/list/field[@name='product_qty']" position="before">
-                <field name="al_qty_requested" width="90px"/>
+                <field name="al_qty_requested" width="78px"/>
                 <field name="al_qty_ordered" width="100px"/>
                 <field name="al_qty_pending" width="95px" decoration-bf="1"/>
             </xpath>
@@ -191,7 +192,7 @@
             </xpath>
             <xpath expr="//field[@name='item_ids']/list/field[@name='product_uom_id'][@groups='uom.group_uom']" position="attributes">
                 <attribute name="string">Unidad</attribute>
-                <attribute name="width">85px</attribute>
+                <attribute name="width">72px</attribute>
                 <attribute name="readonly">1</attribute>
                 <attribute name="force_save">1</attribute>
             </xpath>
@@ -199,7 +200,7 @@
                 <attribute name="optional">hide</attribute>
             </xpath>
             <xpath expr="//field[@name='item_ids']/list/field[@name='keep_description']" position="before">
-                <field name="al_supplier_id" width="190px" options="{'no_create': True, 'no_open': True}"/>
+                <field name="al_supplier_id" width="155px" options="{'no_create': True, 'no_open': True}"/>
             </xpath>
             <xpath expr="//footer" position="before">
                 <div class="alert alert-info mb-0 py-2" role="status">

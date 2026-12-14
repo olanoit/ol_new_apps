@@ -422,3 +422,17 @@ class TestCrevalPackage15Screens(CrevalPurchaseCommon, HttpCase):
             {self.vendor: 50, self.vendor_b: 54})
         self.start_tour('/odoo/action-purchase_request.purchase_request_line_form_action',
                         'al_planner_creval15_lines', login='p14_log_a')
+
+    def test_wizard_fits_a_small_screen(self):
+        """CR-128: cinco líneas con nombre largo en 1280 × 720, sin desplazar
+        la ventana y con el producto completo."""
+        products = self.env['product.product'].create([{
+            'name': 'Material de obra con nombre largo %s' % number, 'default_code': 'MAT-%s' % number,
+            'is_storable': True, 'purchase_ok': True} for number in range(5)])
+        request = self.env['purchase.request'].create({
+            'line_ids': [Command.create({
+                'product_id': product.id, 'product_qty': 10, 'name': product.name,
+                'product_uom_id': product.uom_id.id}) for product in products]})
+        request.sudo().button_approved()
+        self.browser_size = '1280x720'
+        self.start_tour(self._form_url(request), 'al_planner_creval15_rfq_size', login='p14_log_a')

@@ -112,3 +112,41 @@ tours.add("al_planner_creval15_lines", {
         { trigger: ".o_form_view .o_field_widget[name=partner_id]" },
     ],
 });
+
+/** CR-128: el asistente entra en la pantalla con cinco líneas. */
+tours.add("al_planner_creval15_rfq_size", {
+    steps: () => [
+        {
+            trigger: ".o_statusbar_buttons button:contains(Crear solicitud de presupuesto)",
+            run: "click",
+        },
+        {
+            trigger: `${MODAL} .o_field_widget[name=item_ids] .o_data_row:nth-child(5)`,
+            async run() {
+                await new Promise((resolve) => setTimeout(resolve, 500));
+                const find = (selector) => document.querySelector(`${MODAL} ${selector}`);
+                const box = find(".modal-content").getBoundingClientRect();
+                const body = find(".modal-body");
+                const list = find(".o_list_renderer");
+                const cell = find("td[name=product_id]");
+                const size = JSON.stringify({
+                    window: [window.innerWidth, window.innerHeight],
+                    box: [box.top, box.bottom],
+                    body: [body.scrollHeight, body.clientHeight],
+                    list: [list.scrollHeight, list.clientHeight],
+                    cell: [cell.scrollWidth, cell.clientWidth, cell.offsetHeight],
+                });
+                console.log(`CR-128 ${size}`);
+                const fits =
+                    box.top >= 0 &&
+                    box.bottom <= window.innerHeight &&
+                    body.scrollHeight <= body.clientHeight + 1 &&
+                    list.scrollHeight <= list.clientHeight + 1 &&
+                    cell.scrollWidth <= cell.clientWidth;
+                if (!fits) {
+                    throw new Error(`El asistente no entra en la pantalla: ${size}`);
+                }
+            },
+        },
+    ],
+});

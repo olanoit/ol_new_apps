@@ -1,5 +1,21 @@
-// Asistente «Crear solicitud de presupuesto» (paquete 15, CR-128): con muchas
-// líneas se desplaza la tabla; el encabezado, el resumen y los botones quedan.
+// Asistente «Crear solicitud de presupuesto» (paquete 15, CR-128): entra en
+// 1280 × 720 con cinco líneas; con más se desplaza la tabla y quedan el
+// encabezado, el resumen y los botones.
+.o_al_rfq_form {
+    .o_form_label {
+        white-space: nowrap;
+    }
+
+    .o_horizontal_separator {
+        margin-top: map-get($spacers, 2) !important;
+        margin-bottom: map-get($spacers, 2) !important;
+    }
+
+    .o_inner_group {
+        margin-bottom: map-get($spacers, 1) !important;
+    }
+}
+
 .o_al_rfq_lines .o_list_renderer {
     max-height: 48vh;
     overflow: auto;
@@ -11,9 +27,14 @@
         background-color: $o-view-background-color;
     }
 
-    // El producto se lee completo, en dos líneas si hace falta.
-    td[name="product_id"],
-    td[name="product_id"] .o_field_widget {
-        white-space: normal;
+    .o_list_table .o_data_row > td.o_data_cell {
+        padding-top: map-get($spacers, 1);
+        padding-bottom: map-get($spacers, 1);
+
+        // El producto se lee completo, en dos líneas si hace falta. La lista
+        // de Odoo fija «nowrap» con más especificidad.
+        &[name="product_id"] {
+            white-space: normal !important;
+        }
     }
 }

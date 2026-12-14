@@ -429,6 +429,10 @@ faq:
       revisor, además, los que tiene por revisar. Logística ve todos.
 
 novedades:
+  - version: '20261214.4'
+    fecha: 14/12/2026
+    cambios:
+      - "CR-128: en «Crear solicitud de presupuesto» el producto se lee completo, la columna «Proveedor» tiene ancho propio y el asistente entra en 1280 × 720 con cinco líneas."
   - version: '20261214.3'
     fecha: 14/12/2026
     cambios:

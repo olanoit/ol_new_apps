@@ -49,3 +49,6 @@ moneda, el origen y la analítica de las herencias de los puentes.
 | CR-128 | Los requerimientos de fuera de una obra no cambian | Usan el mismo asistente, con proveedor por línea | Es una sola pantalla de OCA; con un solo proveedor el resultado es el de siempre |
 | CR-128 | Columna «Proveedor» en la lista | Muestra el de sus órdenes; sin órdenes, el preferido | Es lo que enseña la maqueta después de ordenar |
 | CR-129 | El texto de la orden de compra va en el puente de Compras | Va en el de presupuesto analítico | Ese puente es el que controla la orden y abre el aviso |
+- CR-129, orden de fabricación: con el motor «Aplicación Aprobaciones» la orden se confirma sin
+  el aviso (M19-04) y queda «no empieza hasta que se apruebe el exceso». El texto nuevo se ve con
+  el motor por niveles.
