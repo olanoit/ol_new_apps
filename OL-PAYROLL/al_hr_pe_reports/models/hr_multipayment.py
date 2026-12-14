@@ -1485,18 +1485,11 @@ class HrAutomateMultipayment(models.Model):
                     and not param._l10n_pe_cci_journal(
                         raw['account'], company)]
         if excluded:
-            return {
-                'type': 'ir.actions.client',
-                'tag': 'display_notification',
-                'params': {
-                    'type': 'warning', 'sticky': True,
-                    'message': self.env._(
-                        'Se generó exitosamente, excepto los siguientes '
-                        'empleados sin cuenta en un banco con formato y '
-                        'diario de pago masivo:\n%s'
-                    ) % '\n'.join(excluded),
-                },
-            }
+            return notify_success(self.env._(
+                'Se generó exitosamente, excepto los siguientes '
+                'empleados sin cuenta en un banco con formato y '
+                'diario de pago masivo:\n%s'
+            ) % '\n'.join(excluded), 'warning')
         return notify_success(self.env._('Se generó exitosamente.'))
 
     @api.model

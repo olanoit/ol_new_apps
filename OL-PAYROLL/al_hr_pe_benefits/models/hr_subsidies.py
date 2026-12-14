@@ -705,17 +705,9 @@ class HrPayslip(models.Model):
             pending.turn_paid_out()
             log += '%s\n' % slip.employee_id.display_name
         if warnings:
-            return {
-                'type': 'ir.actions.client',
-                'tag': 'display_notification',
-                'params': {
-                    'type': 'warning',
-                    'sticky': True,
-                    'message': self.env._(
-                        'Se importaron los subsidios, pero revise los días '
-                        'de estas boletas:\n%(log)s', log=warnings),
-                },
-            }
+            return notify_success(self.env._(
+                'Se importaron los subsidios, pero revise los días '
+                'de estas boletas:\n%(log)s', log=warnings), 'warning')
         if log:
             return notify_success(self.env._(
                 'Se importaron los subsidios de los siguientes '

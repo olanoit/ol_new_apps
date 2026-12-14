@@ -37,7 +37,7 @@ from odoo.exceptions import UserError
 
 from odoo.addons.al_hr_pe.tools import custom_round
 from .hr_benefits_engine import (
-    ensure_draft, ensure_line_draft, ensure_slips_open)
+    ensure_draft, ensure_line_draft, ensure_slips_open, notify_success)
 from .hr_benefits_engine import compute_has_history, compute_locked
 
 LABOR_REGIMES_WITH_VACATION = ('general', 'small', 'micro')
@@ -393,11 +393,7 @@ class HrVacation(models.Model):
     # ------------------------------------------------------------------
     def _notify(self, message):
         """Sustituye al ``popup.it`` v18 (no migrado)."""
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {'message': message, 'type': 'success'},
-        }
+        return notify_success(message)
 
     @api.model
     def _get_admission_date(self, employee):
