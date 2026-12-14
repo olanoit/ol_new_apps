@@ -6,3 +6,4 @@ from . import test_fifth_certificate
 from . import test_voucher_encrypt
 from . import test_state_readonly
 from . import test_bank_macros
+from . import test_cts_statement

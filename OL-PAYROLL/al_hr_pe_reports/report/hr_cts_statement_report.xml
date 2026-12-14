@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- =============================================================
+         Liquidación del depósito de CTS (D.S. 001-97-TR, art. 29).
+         docs = hr.cts.line; una página por trabajador. Los datos salen
+         de doc._get_cts_statement_values().
+         ============================================================= -->
+    <template id="report_cts_statement">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="vals" t-value="doc._get_cts_statement_values()"/>
+                <t t-set="emp" t-value="doc.employee_id"/>
+                <t t-set="legal" t-value="vals['legal']"/>
+                <t t-call="al_report_base.report_pe_page">
+                    <t t-set="o" t-value="doc"/>
+                    <t t-set="company" t-value="doc.company_id"/>
+                    <t t-set="doc_title" t-value="'Liquidación de CTS'"/>
+                    <t t-set="doc_extra" t-value="doc.cts_id.name"/>
+                    <t t-set="page_class" t-value="'pe-doc-text'"/>
+
+                    <div class="pe-doc-title" style="margin-bottom: 4px;">
+                        Liquidación de depósito de CTS
+                    </div>
+                    <p class="text-center pe-doc-fs-11">
+                        (TUO de la Ley de CTS, D.S. N° 001-97-TR, art. 29)
+                    </p>
+
+                    <p>
+                        <strong t-field="doc.company_id.name"/>, con RUC N°
+                        <span t-field="doc.company_id.vat"/><t t-if="doc.company_id.street"> y domicilio en
+                        <span t-field="doc.company_id.street"/></t>, representada por
+                        <t t-out="legal.name"/><t t-if="legal.function">,
+                            <t t-out="legal.function"/></t>, deja constancia del
+                        depósito de la compensación por tiempo de servicios de:
+                    </p>
+
+                    <table class="pe-doc-table pe-doc-lines pe-doc-keep mb-3">
+                        <tbody>
+                            <tr>
+                                <td style="width: 34%;"><strong>Trabajador(a)</strong></td>
+                                <td t-out="emp.name"/>
+                            </tr>
+                            <tr>
+                                <td><strong t-out="emp.l10n_latam_identification_type_id.name or 'Documento'"/></td>
+                                <td t-out="emp.identification_id or ''"/>
+                            </tr>
+                            <tr t-if="doc.admission_date">
+                                <td><strong>Fecha de ingreso</strong></td>
+                                <td><span t-field="doc.admission_date"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Periodo que se cancela</strong></td>
+                                <td>Del <t t-out="vals['period_start']"/> al <t t-out="vals['period_end']"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Entidad depositaria</strong></td>
+                                <td t-out="doc.cts_bank.name or ''"/>
+                            </tr>
+                            <tr>
+                                <td><strong>Cuenta CTS</strong></td>
+                                <td t-out="doc.cts_account.acc_number or ''"/>
+                            </tr>
+                            <tr>
+                                <td><strong>Fecha de depósito</strong></td>
+                                <td t-out="vals['deposit_date']"/>
+                            </tr>
+                            <tr>
+                                <td><strong>N° de operación</strong></td>
+                                <td><t t-if="vals['operation_number']" t-out="vals['operation_number']"/><t t-else="">______________________</t></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <table class="pe-doc-table pe-doc-lines pe-doc-keep mb-3">
+                        <thead>
+                            <tr class="pe-doc-thead">
+                                <td>Concepto</td>
+                                <td class="text-end" style="width: 22%;">Importe</td>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="pe-doc-subheader">
+                                <td colspan="2">1. Remuneración computable</td>
+                            </tr>
+                            <tr t-foreach="vals['remuneration']" t-as="row">
+                                <td style="padding-left: 24px;" t-out="row[0]"/>
+                                <td class="text-end text-nowrap">S/ <t t-out="'{:,.2f}'.format(row[1])"/></td>
+                            </tr>
+                            <tr class="pe-doc-subheader">
+                                <td style="padding-left: 24px;">Total remuneración computable</td>
+                                <td class="text-end text-nowrap">S/ <t t-out="'{:,.2f}'.format(doc.computable_remuneration)"/></td>
+                            </tr>
+                            <tr class="pe-doc-subheader">
+                                <td colspan="2">2. Cálculo de la CTS</td>
+                            </tr>
+                            <tr t-foreach="vals['calculation']" t-as="row">
+                                <td style="padding-left: 24px;" t-out="row[0]"/>
+                                <td class="text-end text-nowrap">S/ <t t-out="'{:,.2f}'.format(row[1])"/></td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="pe-doc-total">
+                                <td>CTS depositada</td>
+                                <td class="text-end text-nowrap">S/ <t t-out="'{:,.2f}'.format(doc.total_cts)"/></td>
+                            </tr>
+                            <tr t-if="vals['in_dollars']" class="pe-doc-total">
+                                <td>Abono en dólares (tipo de cambio <t t-out="'%.3f' % (doc.exchange_type or 1.0)"/>)</td>
+                                <td class="text-end text-nowrap">US$ <t t-out="'{:,.2f}'.format(doc.cts_dollars)"/></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <p>
+                        Son: <t t-out="vals['amount_text']"/>
+                        <t t-out="'dólares americanos' if vals['in_dollars'] else 'soles'"/>.
+                    </p>
+
+                    <table class="pe-doc-plain pe-doc-signatures pe-doc-keep">
+                        <tr>
+                            <td/>
+                            <td>
+                                <img t-if="vals['signature']" class="pe-doc-sign-img"
+                                     t-att-src="image_data_uri(vals['signature'])" alt="Firma"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <div class="pe-doc-sign-line">
+                                    <strong t-out="emp.name"/><br/>
+                                    Recibí la liquidación<br/>
+                                    Fecha: ____ / ____ / ________
+                                </div>
+                            </td>
+                            <td>
+                                <div class="pe-doc-sign-line">
+                                    <strong t-out="legal.name"/><br/>
+                                    <t t-out="legal.l10n_latam_identification_type_id.name"/>
+                                    N° <t t-out="legal.vat"/><br/>
+                                    Representante del empleador
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Sin enlace al menú Imprimir: los botones comprueban antes que el
+         depósito esté exportado y que haya quien firme. -->
+    <record id="action_report_cts_statement" model="ir.actions.report">
+        <field name="name">Liquidación de CTS</field>
+        <field name="model">hr.cts.line</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">al_hr_pe_reports.report_cts_statement</field>
+        <field name="report_file">al_hr_pe_reports.report_cts_statement</field>
+        <field name="print_report_name">'Liquidación CTS - %s' % (object.employee_id.name)</field>
+        <field name="paperformat_id" ref="al_report_base.paperformat_pe_a4"/>
+    </record>
+
+</odoo>

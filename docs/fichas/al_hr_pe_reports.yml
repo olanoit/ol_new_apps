@@ -32,7 +32,8 @@ destacados:
     titulo: Certificados y cartas
     texto: >-
       Certificado de trabajo, carta de retiro de CTS y certificado de rentas y
-      retenciones de 5ta categoría, desde la ficha o la lista de empleados.
+      retenciones de 5ta categoría, desde la ficha o la lista de empleados; y la
+      liquidación de CTS de cada trabajador, desde el depósito.
   - icono: "{}"
     titulo: Contratos desde plantilla
     texto: >-
@@ -521,6 +522,11 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261214.5'
+    fecha: 14/12/2026
+    cambios:
+      - "Liquidación de CTS en PDF para cada trabajador (art. 29 del D.S. 001-97-TR): periodo, remuneración computable, cálculo, banco y cuenta, con la firma del empleador y el cargo del trabajador. Se imprime desde el depósito de CTS exportado."
+      - "El pago masivo de CTS guarda el número de operación del banco, que sale en la liquidación."
   - version: '20261214.4'
     fecha: 14/12/2026
     cambios:

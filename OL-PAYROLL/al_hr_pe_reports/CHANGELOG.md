@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.5 — 14/12/2026
+
+- Liquidación de CTS en PDF para cada trabajador (art. 29 del D.S. 001-97-TR): periodo, remuneración computable, cálculo, banco y cuenta, con la firma del empleador y el cargo del trabajador. Se imprime desde el depósito de CTS exportado.
+- El pago masivo de CTS guarda el número de operación del banco, que sale en la liquidación.
+
 ## 20261214.4 — 14/12/2026
 
 - Al generar el TXT de CTS con una cuenta sin moneda, el aviso dice qué cuenta hay que completar; antes decía que estaba en otra moneda.

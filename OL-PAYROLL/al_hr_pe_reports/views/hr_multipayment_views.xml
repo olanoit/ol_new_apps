@@ -34,6 +34,7 @@
                             <field name="fortnightly_id" invisible="not fortnightly_id"/>
                             <field name="cts_id" invisible="not cts_id"/>
                             <field name="cts_dollars" invisible="not cts_id" readonly="state == 'done'"/>
+                            <field name="operation_number" invisible="not cts_id" placeholder="El que da el banco al abonar"/>
                             <field name="gratification_id" invisible="not gratification_id"/>
                             <field name="vacation_id" invisible="not vacation_id"/>
                             <field name="company_id" readonly="1" groups="base.group_multi_company"/>
@@ -199,6 +200,34 @@
                 <field name="txt_generated" invisible="1"/>
                 <button name="action_generate_multipayment" string="Generar TXT banco" type="object" invisible="txt_generated" groups="hr_payroll.group_hr_payroll_manager"/>
                 <button name="action_open_multipayments" string="Pagos bancarios" type="object" invisible="multipayment_count == 0"/>
+                <button name="action_print_cts_statements" string="Imprimir liquidaciones" type="object" invisible="state != 'exported'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- La liquidación de CTS de cada trabajador -->
+    <record id="hr_cts_line_view_form_statement" model="ir.ui.view">
+        <field name="name">hr.cts.line.form.statement</field>
+        <field name="model">hr.cts.line</field>
+        <field name="inherit_id" ref="al_hr_pe_benefits.hr_cts_line_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="cts_id" invisible="1"/>
+                <field name="less_than_one_month" invisible="1"/>
+                <button name="action_print_cts_statement" string="Imprimir liquidación" type="object" invisible="not cts_id or not l10n_pe_locked or less_than_one_month"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="hr_cts_line_view_list_statement" model="ir.ui.view">
+        <field name="name">hr.cts.line.list.statement</field>
+        <field name="model">hr.cts.line</field>
+        <field name="inherit_id" ref="al_hr_pe_benefits.hr_cts_line_view_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[1]" position="before">
+                <header>
+                    <button name="action_print_cts_statement" string="Imprimir liquidación" type="object"/>
+                </header>
             </xpath>
         </field>
     </record>
