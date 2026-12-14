@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- La referencia de los abonos de haberes en el TXT del banco es «Haberes noviembre 2026» (o el rango de días en semanas y quincenas); el nombre de la boleta se cortaba a 40 posiciones y perdía el mes.
+
 ## 20261213.1 — 13/12/2026
 
 - La boleta toma sus conceptos y categorías por defecto de los Parámetros principales, igual que la PLAME.

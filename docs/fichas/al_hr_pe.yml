@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261214.1'
+    fecha: 14/12/2026
+    cambios:
+      - "El importe en letras termina en «UNO» y no en «UN»: OCHOCIENTOS SETENTA Y UNO CON 60/100."
   - version: '20261213.4'
     fecha: 13/12/2026
     cambios:

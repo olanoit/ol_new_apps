@@ -284,10 +284,11 @@ class HrMainParameter(models.Model):
             converted += 'UN MIL '
         elif int(miles) > 0:
             converted += '%sMIL ' % self._convert_group(miles)
-        if cientos == '001':
-            converted += 'UN '
-        elif int(cientos) > 0:
-            converted += '%s ' % self._convert_group(cientos)
+        if int(cientos) > 0:
+            units = self._convert_group(cientos).rstrip()
+            # «UN» solo va delante de MIL o MILLONES; al final del número
+            # es «UNO»: SETENTA Y UNO CON 60/100.
+            converted += '%s ' % (units + 'O' if units.endswith('UN') else units)
         if number == 0:
             converted += 'CERO '
         converted += 'CON %s/100' % decimales
