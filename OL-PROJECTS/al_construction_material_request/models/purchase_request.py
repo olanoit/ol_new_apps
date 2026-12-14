@@ -236,6 +236,30 @@ class PurchaseRequestLine(models.Model):
 
     # El residente lee su requerimiento sin leer Compras.
     purchased_qty = fields.Float(compute_sudo=True)
+    # Paquete 15, CR-128: a quién y en qué órdenes se compra cada línea.
+    al_supplier_label = fields.Char(
+        string='Proveedor', compute='_compute_al_orders', compute_sudo=True,
+        help='El de sus órdenes de compra; sin órdenes, el preferido del producto.')
+    al_order_links = fields.Json(
+        string='Órdenes de compra', compute='_compute_al_orders', compute_sudo=True)
+
+    @api.depends('supplier_id', 'purchase_lines.order_id.name', 'purchase_lines.order_id.state',
+                 'purchase_lines.order_id.partner_id')
+    def _compute_al_orders(self):
+        labels = {'draft': self.env._('Solicitud de presupuesto'),
+                  'sent': self.env._('Solicitud de presupuesto'),
+                  'purchase': self.env._('Orden de compra'),
+                  'cancel': self.env._('Cancelado')}
+        states = dict(self.env['purchase.order']._fields['state']._description_selection(self.env))
+        for line in self:
+            orders = line.purchase_lines.order_id.sorted('id')
+            suppliers = orders.filtered(lambda o: o.state != 'cancel').partner_id \
+                or line.supplier_id
+            line.al_supplier_label = ', '.join(suppliers.mapped('display_name'))
+            line.al_order_links = [{
+                'id': order.id, 'name': order.name, 'state': order.state,
+                'label': labels.get(order.state) or states.get(order.state),
+            } for order in orders] or False
 
     @api.depends('product_qty', 'product_uom_id', 'cancelled', 'request_state',
                  'purchase_lines.product_qty', 'purchase_lines.product_uom_id',

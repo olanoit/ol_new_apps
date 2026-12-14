@@ -281,6 +281,8 @@ class MrpProduction(models.Model):
             raise UserError(self.env._('%s no tiene un exceso pendiente.', self.name))
         if self.construction_approval_id:
             raise UserError(self.env._('%s ya tiene una solicitud abierta.', self.name))
+        # Paquete 15, CR-126. sudo: la planta no lee el plan.
+        self.sudo().construction_plan_id.project_id._construction_check_manager()
         if not self._construction_submit_approval():
             raise UserError(self.env._(
                 'No hay ruta de aprobación para la orden de fabricación: configure la tabla en '

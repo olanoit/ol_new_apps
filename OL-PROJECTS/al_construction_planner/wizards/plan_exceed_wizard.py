@@ -21,6 +21,7 @@ class ConstructionPlanExceedWizard(models.TransientModel):
     policy = fields.Selection(
         [('warn', 'Avisar'), ('approval', 'Pedir aprobación'), ('block', 'Bloquear')],
         string='Política', compute='_compute_lines', store=True)
+    approval_text = fields.Char(string='Aviso', compute='_compute_approval_text')
     reason = fields.Text(string='Justificación')
     by_amount = fields.Boolean(
         string='Por montos', compute='_compute_lines', store=True,
@@ -36,6 +37,18 @@ class ConstructionPlanExceedWizard(models.TransientModel):
             wizard.policy = policy
             wizard.by_amount = bool(lines) and all(vals.get('name') for vals in lines)
             wizard.line_ids = [Command.clear()] + [Command.create(vals) for vals in lines]
+
+    def _compute_approval_text(self):
+        for wizard in self:
+            wizard.approval_text = wizard._approval_text()
+
+    def _approval_text(self):
+        """Aviso con la política «Pedir aprobación» (paquete 15, CR-129): el
+        común; cada puente pone el de su documento y llama a super()."""
+        self.ensure_one()
+        return self.env._(
+            'Se pide más de lo que queda en el plan. Justifique el exceso: el documento recibirá '
+            'la revisión adicional configurada en la empresa.')
 
     def _exceed_lines(self):
         """(política, [valores de línea]) del documento del asistente: cada

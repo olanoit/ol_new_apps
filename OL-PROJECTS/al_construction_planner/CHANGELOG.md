@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.4 — 14/12/2026
+
+- Paquete 15 de CREVAL, CR-126: toda obra tiene gerente de proyecto. Ajuste «Gerente de proyecto por defecto», aviso y filtro de las obras sin gerente, y el grupo que puede reasignarlo.
+- CR-126: sin gerente de proyecto en la obra, «Solicitar aprobación» se detiene y lo dice.
+- CR-129: el aviso «Exceso sobre el plan» lleva el texto de cada documento.
+
 ## 20261214.2 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-124: cada revisor recibe la actividad «Aprobar (regla)» con vencimiento cuando le toca su nivel, y se cierra al aprobar o rechazar; menú «Por aprobar» en Ejecución y filtro «Por revisar» en los planes, metrados y autorizaciones.

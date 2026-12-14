@@ -47,6 +47,10 @@ class ResCompany(models.Model):
     construction_profile_id = fields.Many2one(
         'construction.vertical.profile', string='Perfil de vertical',
         help='El rubro de la compañía: deja configurado el planificador al aplicarlo.')
+    construction_default_manager_id = fields.Many2one(
+        'res.users', string='Gerente de proyecto por defecto', domain=[('share', '=', False)],
+        help='Lo recibe la obra que nace sin gerente de proyecto: desde la venta, a mano o por '
+             'carga.')
     construction_level_template_id = fields.Many2one(
         'construction.level.template', string='Plantilla de niveles de las obras nuevas')
 

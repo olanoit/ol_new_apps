@@ -11,6 +11,8 @@ class TestPackage11SaleCreatesSite(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # Paquete 15, CR-126: la obra que nace de una venta lleva gerente.
+        cls.env.company.construction_default_manager_id = cls.env.ref('base.user_admin')
         env = cls.env
         env.company.construction_code_from_name = False
         cls.partner = env['res.partner'].create({'name': 'Cliente P11 (test)', 'is_company': True})

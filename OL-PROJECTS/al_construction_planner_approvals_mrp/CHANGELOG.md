@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_approvals_mrp.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- Paquete 15 de CREVAL, CR-126: la aprobación del exceso de una orden de fabricación pide que la obra tenga gerente de proyecto.
+
 ## 20261212.1 — 12/12/2026
 
 - Paquete 1.32, M132-02: declara los tipos de cambio de la orden de fabricación en la tabla de rutas genérica.

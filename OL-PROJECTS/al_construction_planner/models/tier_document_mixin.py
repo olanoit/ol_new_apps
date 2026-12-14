@@ -65,6 +65,8 @@ class ConstructionTierDocumentMixin(models.AbstractModel):
                 record.display_name))
 
     def action_construction_request_approval(self):
+        if 'project_id' in self._fields:
+            self.project_id._construction_check_manager()
         for record in self:
             record.check_access('write')
             if not record.construction_can_request:

@@ -6,6 +6,12 @@ from odoo.exceptions import RedirectWarning, UserError
 class ConstructionResourcePlan(models.Model):
     _inherit = 'construction.resource.plan'
 
+    def write(self, vals):
+        res = super().write(vals)
+        if 'state' in vals:
+            self.project_id._construction_refresh_draft_requests()
+        return res
+
     def _write_approved(self):
         res = super()._write_approved()
         # Paquete 1.16, M114-01: después de pasar las asignaciones de la

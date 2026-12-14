@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_budget.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- Paquete 15 de CREVAL, CR-129: texto del exceso para la orden de compra.
+
 ## 20261101.9 — 16/11/2026
 
 - Seguridad: confirmar una orden de compra que pasa el presupuesto con la marca de «ya revisado» en el contexto ya no se salta el asistente ni la autorización de la jefatura.

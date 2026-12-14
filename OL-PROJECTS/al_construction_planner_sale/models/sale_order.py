@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -10,6 +10,15 @@ class SaleOrder(models.Model):
         string='Nombre de la obra',
         help='Con la referencia del cliente como código de obra, la obra que crea esta venta '
              'se llama «<código> <nombre de la obra>» (p. ej. «ROOFG-04-25 ROOF GARDEN»).')
+    # Paquete 15, CR-126: la obra nace con su gerente de proyecto.
+    construction_site_manager_id = fields.Many2one(
+        'res.users', string='Gerente de proyecto de la obra', copy=False,
+        domain=[('share', '=', False)], compute='_compute_construction_site_manager_id',
+        store=True, readonly=False,
+        help='La obra que crea esta venta nace con este gerente de proyecto: sus documentos le '
+             'piden el primer nivel de aprobación.')
+    construction_creates_site = fields.Boolean(
+        string='Crea una obra', compute='_compute_construction_creates_site')
     # Paquete 14, CR-111: el plazo que el presupuestador escribe en OBRA.
     construction_date_start = fields.Date(
         string='Inicio de la obra', copy=False,
@@ -65,6 +74,27 @@ class SaleOrder(models.Model):
             lambda l: not l.display_type and l.product_id.construction_creates_site)) \
             and not self._construction_linked_site()
 
+    @api.depends('order_line.product_id', 'order_line.display_type', 'project_id')
+    def _compute_construction_creates_site(self):
+        for order in self:
+            order.construction_creates_site = order._construction_creates_site()
+
+    @api.depends('company_id', 'order_line.product_id')
+    def _compute_construction_site_manager_id(self):
+        for order in self:
+            if not order.construction_site_manager_id and order.state in ('draft', 'sent') \
+                    and order.order_line.product_id.filtered('construction_creates_site'):
+                order.construction_site_manager_id = \
+                    order.company_id.construction_default_manager_id
+
+    def _construction_check_site_manager(self):
+        """Paquete 15, CR-126: la venta que crea obra dice quién la dirige."""
+        for order in self:
+            if order._construction_creates_site() and not order.construction_site_manager_id:
+                raise UserError(self.env._(
+                    'Indique el gerente de proyecto de la obra antes de confirmar la '
+                    'cotización.'))
+
     def _construction_check_site_code(self):
         """Paquete 11 de CREVAL, CR-100: la venta que crea obra necesita el
         código (Referencia del cliente), el nombre de la obra y un código que
@@ -102,6 +132,7 @@ class SaleOrder(models.Model):
         """CR-100, punto 2: también al «Solicitar aprobación»
         (al_sale_approval), antes de crear la solicitud."""
         self._construction_check_site_code()
+        self._construction_check_site_manager()
         parent = getattr(super(), '_sale_approval_check_request', None)
         if parent:
             parent()
@@ -113,6 +144,7 @@ class SaleOrder(models.Model):
         crea otro. Paquete 11, CR-100: antes, el código y el nombre de la
         obra."""
         self._construction_check_site_code()
+        self._construction_check_site_manager()
         res = super().action_confirm()
         for order in self.filtered(lambda o: o.state == 'sale'):
             # CREVAL 8, CR-66: primero el vínculo de la obra; el contrato y la

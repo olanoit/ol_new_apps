@@ -31,6 +31,13 @@ class ConstructionPlanExceedWizard(models.TransientModel):
             })
         return request_sudo._construction_policy(), lines
 
+    def _approval_text(self):
+        if not self.material_request_id:
+            return super()._approval_text()
+        return self.env._(
+            'Se pide más de lo que queda en el plan. Justifique el exceso: quien aprueba el '
+            'requerimiento de obra verá el exceso y su justificación.')
+
     def _confirm_document(self, reason):
         if not self.material_request_id:
             return super()._confirm_document(reason)

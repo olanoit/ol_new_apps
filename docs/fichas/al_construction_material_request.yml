@@ -429,6 +429,11 @@ faq:
       revisor, además, los que tiene por revisar. Logística ve todos.
 
 novedades:
+  - version: '20261214.3'
+    fecha: 14/12/2026
+    cambios:
+      - "Paquete 15 de CREVAL, CR-128: «Crear solicitud de presupuesto» muestra lo pedido, lo ya ordenado y lo que falta, con el proveedor en cada línea, y crea una solicitud por proveedor."
+      - "CR-128: la lista de líneas muestra proveedor y órdenes de compra con su estado, y el filtro «Por ordenar»."
   - version: '20261214.2'
     fecha: 14/12/2026
     cambios:

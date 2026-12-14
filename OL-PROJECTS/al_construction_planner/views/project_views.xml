@@ -14,6 +14,19 @@
                     <field name="construction_typology_count" widget="statinfo" string="Tipologías"/>
                 </button>
             </xpath>
+            <!-- Paquete 15, CR-126: toda obra tiene gerente de proyecto. -->
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <field name="construction_can_assign_manager" invisible="1"/>
+                <div class="alert alert-danger" role="alert" name="construction_no_manager"
+                     invisible="not id or not is_construction_site or is_template or user_id">
+                    Esta obra no tiene gerente de proyecto: sus solicitudes de aprobación y el
+                    procesamiento de sus requerimientos están detenidos. Asígnelo para continuar.
+                </div>
+            </xpath>
+            <xpath expr="//group//field[@name='user_id']" position="attributes">
+                <attribute name="readonly">not active or (id and is_construction_site and not is_template and not construction_can_assign_manager)</attribute>
+                <attribute name="placeholder">Obligatorio en una obra</attribute>
+            </xpath>
             <xpath expr="//page[@name='settings']" position="before">
                 <page string="Planificación" name="construction_planning" invisible="not is_construction_site" groups="al_construction_planner.group_planner_user">
                     <!-- Paquete 1.30, M130-01: los botones y, debajo, la matriz de
@@ -228,6 +241,8 @@
         <field name="inherit_id" ref="project.view_project_project_filter"/>
         <field name="arch" type="xml">
             <filter name="unassigned_projects" position="after">
+                <filter string="Obras sin gerente de proyecto" name="construction_no_manager"
+                        domain="[('is_construction_site', '=', True), ('user_id', '=', False), ('is_template', '=', False)]"/>
                 <filter string="Falta una parte exigida" name="construction_missing_required"
                         domain="[('construction_missing_required', '=', True)]"
                         groups="al_construction_planner.group_planner_user"/>

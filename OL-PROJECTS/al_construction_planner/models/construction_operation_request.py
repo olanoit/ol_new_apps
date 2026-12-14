@@ -112,6 +112,7 @@ class ConstructionOperationRequest(models.Model):
     def action_request_approval(self):
         """Pide las revisiones que apliquen; sin ninguna regla, aprueba (como
         el plan de recursos)."""
+        self.project_id._construction_check_manager()
         for request in self:
             if request.state != 'draft':
                 raise UserError(self.env._('La solicitud %s ya se envió.', request.name))

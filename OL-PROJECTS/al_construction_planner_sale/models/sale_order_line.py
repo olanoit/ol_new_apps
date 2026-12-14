@@ -51,7 +51,8 @@ class SaleOrderLine(models.Model):
         values = super()._timesheet_create_project_prepare_values()
         if self.product_id.construction_creates_site:
             values.update(is_construction_site=True,
-                          construction_sale_order_id=self.order_id.id)
+                          construction_sale_order_id=self.order_id.id,
+                          user_id=self.order_id.construction_site_manager_id.id)
             code = (self.order_id.client_order_ref or '').strip()
             if code:
                 values['construction_code'] = code

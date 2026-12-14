@@ -3,6 +3,7 @@ from . import res_company
 from . import tier_definition
 from . import res_config_settings
 from . import product
+from . import project_project
 from . import construction_resource_plan_allocation
 from . import construction_resource_plan
 from . import construction_material_request

@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_material_request.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.3 — 14/12/2026
+
+- Paquete 15 de CREVAL, CR-128: «Crear solicitud de presupuesto» muestra lo pedido, lo ya ordenado y lo que falta, con el proveedor en cada línea, y crea una solicitud por proveedor.
+- CR-128: la lista de líneas muestra proveedor y órdenes de compra con su estado, y el filtro «Por ordenar».
+
 ## 20261214.2 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-124: el filtro de los requerimientos por aprobar se llama «Por revisar», como en los demás documentos.

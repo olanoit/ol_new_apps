@@ -27,6 +27,10 @@ configuracion:
 requisitos_nota: Requiere Fabricación (`project_mrp`). Licencia LGPL-3 porque el planificador
   depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261214.1'
+  fecha: 14/12/2026
+  cambios:
+    - "Paquete 15 de CREVAL, CR-129: texto del exceso para la producción en taller."
 - version: '20261212.7'
   fecha: 12/12/2026
   cambios:

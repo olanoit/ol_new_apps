@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="al_construction_material_request.OrderLinks">
+        <div class="d-flex flex-wrap gap-1">
+            <span t-foreach="orders" t-as="order" t-key="order.id" class="text-nowrap">
+                <a href="#" t-on-click.prevent.stop="() => this.open(order)" t-esc="order.name"/>
+                <span class="badge rounded-pill ms-1" t-att-class="color(order)" t-esc="order.label"/>
+            </span>
+        </div>
+    </t>
+
+</templates>

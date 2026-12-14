@@ -31,6 +31,12 @@ requisitos_nota: Requiere los requerimientos de compra (OCA `purchase_request`) 
   de obra (`al_construction_material_request`). Licencia LGPL-3 porque el planificador depende
   de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261214.4'
+  fecha: 14/12/2026
+  cambios:
+    - "Paquete 15 de CREVAL, CR-127: el requerimiento de obra en borrador toma el plan que se aprueba después y su historial lo avisa."
+    - "CR-126: el requerimiento de una obra sin gerente de proyecto no se solicita ni se procesa."
+    - "CR-129: texto del exceso para el requerimiento de obra."
 - version: '20261214.3'
   fecha: 14/12/2026
   cambios:

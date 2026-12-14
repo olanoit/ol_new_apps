@@ -168,6 +168,9 @@ Cada línea traída queda enlazada a sus líneas del plan: **Saldo** y
 **Control** muestran el saldo y marcan **Excede el plan** si pide más. Pulsar
 otra vez el botón solo agrega lo que falta: una línea ya traída no se repite.
 Una obra sin plan vigente funciona como siempre: se agrega el material a mano.
+Si el plan se aprueba después, el borrador lo toma solo: aparece en **Plan de
+recursos** y el historial avisa que ya puede traer los materiales. Desde
+**Solicitar aprobación**, el requerimiento conserva el plan con el que se pidió.
 
 El asistente **Requerimiento de obra** del plan sigue siendo la vía completa
 (agrupa por piso, departamento o ambiente y crea un requerimiento nuevo); este
@@ -396,6 +399,25 @@ apagada.
 3. Cuando todo lo pedido está en la ubicación de la obra, el requerimiento pasa
    solo a **Hecho**. Una devolución de la obra al almacén resta de **Recibido en
    obra**.
+
+#### Comprar a varios proveedores
+
+**Crear solicitud de presupuesto** muestra, por línea, lo **Pedido**, lo que
+está **Ya en órdenes** y lo que queda **Por ordenar**.
+
+1. Revise **Cantidad a comprar** (propone lo que queda por ordenar) y el
+   **Proveedor** de cada línea (propone el preferido del producto). Una línea
+   con cantidad 0 queda fuera.
+2. Para poner el mismo proveedor en varias, marque las líneas, elija el
+   **Proveedor para las líneas marcadas** y pulse **Aplicar**.
+3. Lea el resumen: cuántas solicitudes salen y con cuántas líneas.
+4. Pulse **Crear solicitudes de presupuesto**: nace una por proveedor. Si eligió
+   una **Solicitud de presupuesto** existente, recibe solo las líneas de su
+   proveedor.
+
+En **Compras ‣ Órdenes ‣ Líneas de solicitud de compra**, cada línea muestra su
+proveedor y sus órdenes con el estado, y el filtro **Por ordenar** deja las que
+aún tienen saldo. Cancelar una solicitud devuelve su cantidad a **Por ordenar**.
 
 ### Compra masiva consolidada
 

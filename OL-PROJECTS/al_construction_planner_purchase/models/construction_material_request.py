@@ -65,10 +65,31 @@ class ConstructionMaterialRequest(models.Model):
             ('project_id', '=', self.project_id.id), ('state', 'in', OPEN_STATES)],
             limit=1).sudo(False)
 
+    def _construction_sync_open_plan(self, notify=True):
+        """Paquete 15, CR-127: el borrador sigue al plan vigente de su obra; al
+        pedir la aprobación se queda con el de ese momento."""
+        for request in self.filtered(lambda r: r.state == 'draft'):
+            plan = request._construction_open_plan()
+            if plan == request.construction_plan_id:
+                continue
+            values = {'construction_plan_id': plan.id}
+            if plan and request.construction_exceed_state == 'no_plan':
+                values['construction_exceed_state'] = 'ok'
+            request.write(values)
+            if plan and notify:
+                # sudo: quien pide puede no leer el plan; la nota es del sistema.
+                request.message_post(
+                    author_id=self.env.ref('base.partner_root').id,
+                    body=self.env._(
+                        'Plan de recursos vigente: %s. Ya puede traer los materiales del plan.',
+                        plan.sudo().display_name))
+
     def write(self, vals):
         res = super().write(vals)
         if 'state' in vals:
             self._construction_refresh_plan()
+            if vals['state'] == 'draft':
+                self._construction_sync_open_plan()
         return res
 
     @api.model
@@ -98,6 +119,7 @@ class ConstructionMaterialRequest(models.Model):
         """Antes de pedir las revisiones: plan vigente, control del saldo y
         reparto de cada línea entre las líneas del plan (asignaciones)."""
         self._check_state(('draft',))
+        self._construction_check_site_manager()
         for request in self:
             plan = request._construction_open_plan()
             if plan != request.construction_plan_id:
@@ -134,7 +156,14 @@ class ConstructionMaterialRequest(models.Model):
         plans_sudo._mark_in_progress()
         return res
 
+    def _construction_check_site_manager(self):
+        """Paquete 15, CR-126: el requerimiento de obra se detiene si su obra
+        no tiene gerente de proyecto; el interno no sale de la obra."""
+        self.filtered(lambda r: r.request_type != 'internal').project_id \
+            ._construction_check_manager()
+
     def action_process(self):
+        self._construction_check_site_manager()
         res = super().action_process()
         self._construction_refresh_plan()
         return res

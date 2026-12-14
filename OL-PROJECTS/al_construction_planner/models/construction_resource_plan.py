@@ -602,6 +602,7 @@ class ConstructionResourcePlan(models.Model):
         """Pide las revisiones que apliquen; si ninguna regla aplica, aprueba
         directamente."""
         self._check_state(('draft',))
+        self.project_id._construction_check_manager()
         for plan in self:
             issues = plan._get_approval_issues()
             if issues:

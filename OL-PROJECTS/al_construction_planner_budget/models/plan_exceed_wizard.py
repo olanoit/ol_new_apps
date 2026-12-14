@@ -33,6 +33,13 @@ class ConstructionPlanExceedWizard(models.TransientModel):
         } for plan, budget_line, budget, used, amount, excess in rows]
         return (max(policies, key=lambda p: POLICY_RANK[p]) if policies else False), lines
 
+    def _approval_text(self):
+        if not self.purchase_order_id:
+            return super()._approval_text()
+        return self.env._(
+            'Se pide más de lo que queda en el plan. Justifique el exceso: la orden de compra '
+            'espera la aprobación del exceso.')
+
     def _confirm_document(self, reason):
         if not self.purchase_order_id:
             return super()._confirm_document(reason)

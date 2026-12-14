@@ -122,7 +122,9 @@
         </field>
     </record>
 
-    <!-- Paquete 14, CR-117: asistente «Crear solicitud de presupuesto». -->
+    <!-- Asistente «Crear solicitud de presupuesto» (paquete 14, CR-117). Paquete
+         15, CR-128: lo pedido y su proveedor en cada línea, y una solicitud por
+         proveedor. -->
     <record id="view_purchase_request_line_make_purchase_order_construction" model="ir.ui.view">
         <field name="name">purchase.request.line.make.purchase.order.construction</field>
         <field name="model">purchase.request.line.make.purchase.order</field>
@@ -131,16 +133,87 @@
             <xpath expr="//form" position="attributes">
                 <attribute name="string">Crear solicitud de presupuesto</attribute>
             </xpath>
+            <xpath expr="//form/separator[1]" position="attributes">
+                <attribute name="string">Solicitud de presupuesto existente para actualizar</attribute>
+            </xpath>
             <xpath expr="//field[@name='purchase_order_id']" position="attributes">
-                <attribute name="string">Solicitud de cotización existente</attribute>
+                <attribute name="string">Solicitud de presupuesto</attribute>
+                <attribute name="placeholder">Opcional</attribute>
+                <attribute name="domain">[('state', '=', 'draft'), ('partner_id', 'in', al_supplier_ids)]</attribute>
+                <attribute name="options">{'no_create': True}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='sync_data_planned']" position="attributes">
+                <attribute name="invisible">not purchase_order_id</attribute>
+            </xpath>
+            <xpath expr="//form/separator[2]" position="attributes">
+                <attribute name="string">Líneas por cotizar</attribute>
+            </xpath>
+            <xpath expr="//field[@name='supplier_id']" position="replace">
+                <field name="al_supplier_ids" invisible="1"/>
+                <label for="al_apply_supplier_id"/>
+                <div class="d-flex gap-2">
+                    <field name="al_apply_supplier_id" placeholder="Elija un proveedor" options="{'no_create': True}"/>
+                    <button name="action_al_apply_supplier" type="object" string="Aplicar"
+                            class="btn-secondary"/>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='item_ids']" position="attributes">
+                <attribute name="class">o_al_rfq_lines</attribute>
+            </xpath>
+            <xpath expr="//field[@name='item_ids']/list" position="attributes">
+                <attribute name="delete">false</attribute>
+            </xpath>
+            <xpath expr="//field[@name='item_ids']/list/field[@name='line_id']" position="before">
+                <field name="al_selected" nolabel="1" width="32px"/>
+            </xpath>
+            <xpath expr="//field[@name='item_ids']/list/field[@name='request_id']" position="attributes">
+                <attribute name="string">Requerimiento</attribute>
+                <attribute name="width">105px</attribute>
+                <attribute name="options">{'no_open': True}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='item_ids']/list/field[@name='product_id']" position="attributes">
+                <attribute name="readonly">1</attribute>
+                <attribute name="force_save">1</attribute>
+                <attribute name="options">{'no_open': True}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='item_ids']/list/field[@name='name']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='item_ids']/list/field[@name='product_qty']" position="before">
+                <field name="al_qty_requested" width="90px"/>
+                <field name="al_qty_ordered" width="100px"/>
+                <field name="al_qty_pending" width="95px" decoration-bf="1"/>
             </xpath>
             <xpath expr="//field[@name='item_ids']/list/field[@name='product_qty']" position="attributes">
-                <attribute name="string">Por ordenar</attribute>
+                <attribute name="string">Cantidad a comprar</attribute>
+                <attribute name="width">135px</attribute>
+                <attribute name="decoration-warning">product_qty &lt; al_qty_pending</attribute>
+            </xpath>
+            <xpath expr="//field[@name='item_ids']/list/field[@name='product_uom_id'][@groups='uom.group_uom']" position="attributes">
+                <attribute name="string">Unidad</attribute>
+                <attribute name="width">85px</attribute>
+                <attribute name="readonly">1</attribute>
+                <attribute name="force_save">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='item_ids']/list/field[@name='keep_description']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='item_ids']/list/field[@name='keep_description']" position="before">
+                <field name="al_supplier_id" options="{'no_create': True, 'no_open': True}"/>
+            </xpath>
+            <xpath expr="//footer" position="before">
+                <div class="alert alert-info mb-0 py-2" role="status">
+                    <field name="al_summary" nolabel="1" readonly="1" class="mb-0"/>
+                </div>
             </xpath>
             <xpath expr="//footer/button[@name='make_purchase_order']" position="attributes">
-                <attribute name="string">Crear solicitud de presupuesto</attribute>
+                <attribute name="string">Crear solicitudes de presupuesto</attribute>
             </xpath>
         </field>
+    </record>
+
+    <record id="purchase_request.action_purchase_request_line_make_purchase_order" model="ir.actions.act_window">
+        <field name="context">{'dialog_size': 'extra-large'}</field>
     </record>
 
     <record id="al_purchase_request_close_wizard_view_form" model="ir.ui.view">
@@ -179,9 +252,64 @@
         <field name="model">purchase.request.line</field>
         <field name="inherit_id" ref="purchase_request.purchase_request_line_tree"/>
         <field name="arch" type="xml">
-            <field name="purchased_qty" position="before">
-                <field name="al_qty_to_order" sum="Por ordenar" optional="show"/>
+            <!-- Paquete 15, CR-128: Requerimiento, Estado, Producto, Pedido, Ya en
+                 órdenes, Por ordenar, Proveedor y Órdenes de compra. -->
+            <field name="requested_by" position="before">
+                <xpath expr="//field[@name='product_id']" position="move"/>
+                <xpath expr="//field[@name='product_qty']" position="move"/>
+                <xpath expr="//field[@name='purchased_qty']" position="move"/>
+                <field name="al_qty_to_order" sum="Por ordenar" optional="show" decoration-bf="al_qty_to_order &gt; 0"/>
+                <xpath expr="//field[@name='product_uom_id']" position="move"/>
+                <field name="al_supplier_label" optional="show"/>
+                <field name="al_order_links" widget="al_order_links" optional="show" width="220px"/>
             </field>
+            <field name="request_id" position="attributes">
+                <attribute name="string">Requerimiento</attribute>
+            </field>
+            <field name="request_state" position="attributes">
+                <attribute name="string">Estado</attribute>
+            </field>
+            <field name="product_qty" position="attributes">
+                <attribute name="string">Pedido</attribute>
+            </field>
+            <field name="purchased_qty" position="attributes">
+                <attribute name="string">Ya en órdenes</attribute>
+            </field>
+            <field name="requested_by" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
+            <field name="assigned_to" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
+            <field name="date_required" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
+            <field name="estimated_cost" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
+            <field name="purchase_state" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
+            <field name="name" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </field>
+            <field name="supplier_id" position="attributes">
+                <attribute name="string">Proveedor preferido</attribute>
+                <attribute name="optional">hide</attribute>
+            </field>
+        </field>
+    </record>
+
+    <record id="purchase_request_line_search_construction" model="ir.ui.view">
+        <field name="name">purchase.request.line.search.construction.request</field>
+        <field name="model">purchase.request.line</field>
+        <field name="inherit_id" ref="purchase_request.purchase_request_line_search"/>
+        <field name="arch" type="xml">
+            <filter name="purchase_state_none" position="before">
+                <filter name="al_to_order" string="Por ordenar"
+                        domain="[('request_state', 'in', ('approved', 'in_progress')), ('al_qty_to_order', '&gt;', 0)]"/>
+                <separator/>
+            </filter>
         </field>
     </record>
 

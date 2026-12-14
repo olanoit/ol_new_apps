@@ -1,0 +1,13 @@
+// Asistente «Crear solicitud de presupuesto» (paquete 15, CR-128): con muchas
+// líneas se desplaza la tabla; el encabezado, el resumen y los botones quedan.
+.o_al_rfq_lines .o_list_renderer {
+    max-height: 48vh;
+    overflow: auto;
+
+    thead {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background-color: $o-view-background-color;
+    }
+}

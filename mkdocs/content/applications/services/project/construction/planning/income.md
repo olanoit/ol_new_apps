@@ -21,6 +21,22 @@ de obra, p. ej. `ROOFG-04-25`) y el **Nombre de la obra** (`ROOF GARDEN`), la
 obra se llama `ROOFG-04-25 ROOF GARDEN`, toma la referencia como código de
 obra y nace con su cuenta analítica y su ubicación.
 
+### Gerente de proyecto de la obra
+
+Toda obra tiene **Gerente de proyecto**: sus documentos le piden el primer nivel
+de aprobación.
+
+- **Planificación de obra ‣ Configuración ‣ Ajustes ‣ Obras ‣ Gerente de
+  proyecto por defecto**: el usuario que recibe la obra que nace sin gerente.
+- En la cotización que crea una obra, **Gerente de proyecto de la obra** ya trae
+  ese usuario y se puede cambiar. Vacío, la cotización no se confirma.
+- En la obra lo cambia quien tiene el grupo **Planificación de obra: asigna el
+  gerente de proyecto**, que traen la jefatura de proyectos y la gerencia. El
+  cambio queda en el historial.
+- Una obra anterior sin gerente muestra un aviso rojo: sus documentos no pasan de
+  **Solicitar aprobación** ni sus requerimientos de **Procesar** hasta
+  asignarlo. El filtro **Obras sin gerente de proyecto** las reúne.
+
 ## Configuración
 
 1. La orden de venta del contrato lleva una línea por **partida**, con cantidad

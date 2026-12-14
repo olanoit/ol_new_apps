@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- Paquete 15 de CREVAL, CR-129: texto del exceso para la producción en taller.
+
 ## 20261212.7 — 12/12/2026
 
 - Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «Sobrantes ya declarados» (orden de producción). En los formularios y listas se ve igual que antes.

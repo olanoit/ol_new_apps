@@ -29,6 +29,13 @@ class ConstructionPlanExceedWizard(models.TransientModel):
         } for product, balance, qty, excess in production_sudo._construction_get_excess()]
         return production_sudo.construction_plan_id._exceed_policy_for('production'), lines
 
+    def _approval_text(self):
+        if not self.production_id:
+            return super()._approval_text()
+        return self.env._(
+            'Se pide más de lo que queda en el plan. Justifique el exceso: la producción en '
+            'taller espera la aprobación del exceso.')
+
     def _confirm_document(self, reason):
         if not self.production_id:
             return super()._confirm_document(reason)

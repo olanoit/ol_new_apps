@@ -24,7 +24,7 @@ Plan: ``docs/construccion/PLAN_MODULO_al_construction_material_request.md``.
     'category': 'OL-PROJECTS/Apps',
     # Ícono propio de la app, con el estilo de Odoo 19 (icon.svg 50×50).
     'icon': '/al_construction_material_request/static/description/icon.png',
-    'version': '20261214.2',
+    'version': '20261214.3',
     # LGPL-3 y no OPL-1: base_tier_validation es AGPL-3 (plan, F0.4).
     'license': 'LGPL-3',
     'depends': [
@@ -57,6 +57,11 @@ Plan: ``docs/construccion/PLAN_MODULO_al_construction_material_request.md``.
         'views/res_config_settings_views.xml',
         'views/menus.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'al_construction_material_request/static/src/order_links/*',
+        ],
+    },
     'demo': [
         'demo/construction_demo.xml',
     ],
