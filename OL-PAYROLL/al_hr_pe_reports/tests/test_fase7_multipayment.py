@@ -7,8 +7,9 @@ checksums, tabs literales heredados) están extraídas del generador v18
 Las funciones bajo prueba son puras (dicts → str): no requieren datos
 en BD.
 """
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
+from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import TransactionCase, tagged
 
@@ -614,6 +615,17 @@ class TestFase7MultipaymentOrigen(TransactionCase):
             'subtype': 'G',
             'subtype_banbif': '4',
         })
+
+    def test_fecha_de_pago_del_origen(self):
+        """La gratificación futura se abona en su fecha; la vencida y el
+        lote de nómina (sin fecha de pago), hoy."""
+        Pago = self.env['hr.automate.multipayment']
+        today = fields.Date.context_today(Pago)
+        for days, expected in ((5, today + timedelta(days=5)), (-5, today)):
+            grati = self.env['hr.gratification'].new({
+                'deposit_date': today + timedelta(days=days)})
+            self.assertEqual(Pago._get_payment_date(grati), expected)
+        self.assertEqual(Pago._get_payment_date(self.lote), today)
 
     def test_borrador_no_se_paga(self):
         """Las boletas en borrador o anuladas no van al TXT bancario."""

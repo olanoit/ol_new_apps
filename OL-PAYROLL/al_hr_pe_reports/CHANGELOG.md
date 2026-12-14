@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.3 — 14/12/2026
+
+- El pago masivo de gratificación y CTS toma la fecha de pago del beneficio si aún no pasó; antes ponía siempre la de hoy.
+
 ## 20261214.2 — 14/12/2026
 
 - El botón «Pagos bancarios» aparece al generar el pago aunque algún trabajador quede excluido.
