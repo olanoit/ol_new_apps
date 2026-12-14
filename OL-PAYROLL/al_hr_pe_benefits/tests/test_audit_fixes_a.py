@@ -310,6 +310,16 @@ class TestAuditFixesA(BenefitsCaseBase):
             'payslip_run_id': run.id,
         })
 
+    def test_liquidation_created_by_code_gets_a_name(self):
+        run = self.env['hr.payslip.run'].create({
+            'name': 'Lote nombre', 'company_id': self.company.id,
+            'date_start': date(2026, 7, 1), 'date_end': date(2026, 7, 31)})
+        liquidation = self.env['hr.liquidation'].create({
+            'company_id': self.company.id, 'year': 2026,
+            'gratification_type': '12', 'cts_type': '11',
+            'payslip_run_id': run.id})
+        self.assertEqual(liquidation.name, 'Liquidación Lote nombre')
+
     def test_liquidation_may_pays_november_april_cts(self):
         """Cese el 10-may (antes del depósito del 15): la CTS de
         nov-abr se paga en la liquidación; antes no la pagaba nadie."""

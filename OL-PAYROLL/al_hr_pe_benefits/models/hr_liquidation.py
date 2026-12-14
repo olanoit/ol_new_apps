@@ -140,8 +140,22 @@ class HrLiquidation(models.Model):
                 record.cts_type = '05'
             else:
                 record.cts_type = '11'
-            record.name = self.env._(
-                'Liquidación %(lot)s', lot=record.payslip_run_id.name)
+            record.name = self._l10n_pe_default_name(record.payslip_run_id)
+
+    @api.model
+    def _l10n_pe_default_name(self, lot):
+        """El nombre que propone el formulario."""
+        return self.env._('Liquidación %(lot)s', lot=lot.name)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        # Igual que en gratificación y CTS: lo creado por código o
+        # importación recibe el nombre aquí para no quedar sin título.
+        for vals in vals_list:
+            if not vals.get('name') and vals.get('payslip_run_id'):
+                vals['name'] = self._l10n_pe_default_name(
+                    self.env['hr.payslip.run'].browse(vals['payslip_run_id']))
+        return super().create(vals_list)
 
     # Botones, en el mismo orden que en la vista
     # ------------------------------------------------------------------

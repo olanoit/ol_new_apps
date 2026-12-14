@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_benefits.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.2 — 14/12/2026
+
+- La liquidación de cese creada por código o importación recibe el nombre de su lote, como la gratificación y la CTS.
+
 ## 20261214.1 — 14/12/2026
 
 - Gratificación y CTS encuentran a los trabajadores y proponen el lote del mes aunque existan periodos semanales; antes se tomaba la última semana y «Procesar» dejaba la lista vacía.
