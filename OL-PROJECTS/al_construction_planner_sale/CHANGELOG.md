@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-111: «Plazo de la obra» en la cotización, desde OBRA; al confirmar pasa a la obra, y las fechas de los títulos de PLAN son su marco. Aviso «Fecha fuera del título».
+- CR-110: el envío del plan lee las contratas de la pestaña CONTRATAS; sin ella, de INSUMOS.
+
 ## 20261212.2 — 12/12/2026
 
 - Accesibilidad: el aviso de datos faltantes del asistente de facturación de valorizaciones se anuncia como estado (sin avisos al cargar las vistas).

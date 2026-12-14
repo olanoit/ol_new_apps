@@ -137,6 +137,8 @@ OBRA_FIELDS = {
     'igv %': 'tax_pct', 'igv': 'tax_pct', 'fecha': 'date', 'version': 'version',
     # CREVAL, paquete 5, CR-40: el margen de las partidas que no escriben el suyo.
     'margen por defecto %': 'margin_default_pct', 'margen por defecto': 'margin_default_pct',
+    # Paquete 14, CR-111: el plazo de la obra.
+    'inicio de la obra': 'site_start', 'fin de la obra': 'site_end',
 }
 # Tipo de insumo → comportamiento del recurso («equipment_pct»: herramientas
 # en % de la mano de obra).
@@ -541,6 +543,15 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     'qty_site': _number(row[index['qty_site']]) if 'qty_site' in index and
                     index['qty_site'] < len(row) else None,
                 }
+        start, end = (_date(book['obra'].get(key)) for key in ('site_start', 'site_end'))
+        book['site_dates'] = (start, end)
+        if start and end and end < start:
+            errors.append(('OBRA', 0, '', self.env._(
+                'El fin de la obra es anterior a su inicio.')))
+        elif bool(start) != bool(end):
+            warnings.append(self.env._(
+                'OBRA tiene solo una de las dos fechas del plazo: la obra no toma ninguna.'))
+        book['contracts'] = self._parse_contracts(sheets.get('CONTRATAS'), errors)
         # CR-30: el nombre de cada nivel de la ruta, de la fila que lo da (el
         # título o las columnas Especialidad y Sub-especialidad de cualquier
         # partida), para que el nodo sea uno por código.
@@ -559,6 +570,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         warnings += self._resolve_catalog(book)
         warnings += self._check_subpartidas(book)
         warnings += self._check_plan_sold_rows(book)
+        warnings += self._check_plan_title_dates(book)
         unnumbered = [p for p in book['partidas'] if not p['item']]
         if unnumbered:
             warnings.append(self.env._('%s partidas sin número de ítem.', len(unnumbered)))
@@ -581,6 +593,78 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             warnings.append(self.env._(
                 'Contrato a precios unitarios: la holgura de metrado no se cobra.'))
         return book, errors, warnings
+
+    @api.model
+    def _parse_contracts(self, rows, errors):
+        """Paquete 14 de CREVAL, CR-110, punto 5: pestaña CONTRATAS. ``{ítem:
+        {code, name, uom, cost, row}}`` de las filas con «Código de la
+        contrata»; ``None`` si la hoja no tiene la pestaña (una hoja anterior:
+        la contrata se lee de INSUMOS)."""
+        wanted = {'item': ('item',), 'code': ('codigo de la contrata',),
+                  'name': ('contrata (servicio)', 'contrata'), 'uom': ('und', 'unidad'),
+                  'cost': ('costo unitario',)}
+        for position, header in enumerate((rows or [])[:10]):
+            names = [norm(_text(cell)) for cell in header]
+            index = {key: names.index(text) for key, texts in wanted.items()
+                     for text in texts if text in names}
+            if 'item' in index and 'code' in index:
+                break
+        else:
+            return None
+        result = {}
+        for number, row in enumerate(rows[position + 1:], start=position + 2):
+            values = {key: row[col] if col < len(row) else None for key, col in index.items()}
+            item, code = _text(values['item']), _text(values['code'])
+            if not item or not code:
+                continue
+            if code.upper() in FORMULA_ERRORS:
+                errors.append(('CONTRATAS', number, 'Código de la contrata', self.env._(
+                    'La fórmula da error (%s): elija la contrata de la partida %s.', code, item)))
+                continue
+            result[item] = {'code': code, 'name': _text(values.get('name')) or code,
+                            'uom': _text(values.get('uom')),
+                            'cost': _number(values.get('cost')) or 0.0, 'row': number}
+        return result
+
+    def _contract_activity(self, partida, contract):
+        """La actividad de contrata del código elegido en CONTRATAS; si solo
+        existe el servicio en el maestro (o nada), se crea, como la de un
+        insumo de tipo contrata."""
+        Activity = self.env['construction.labor.activity']
+        activity = Activity._construction_get_by_code(
+            contract['code'], self.company_id, self.project_id)
+        if activity:
+            return activity
+        Product = self.env['product.product']
+        uom = self._uom(contract['uom']) or partida['uom']
+        product = Product.search([('default_code', '=', contract['code']),
+                                  ('company_id', 'in', (self.company_id.id, False))], limit=1)
+        if not product:
+            product = Product.create(dict(
+                {'name': contract['name'], 'default_code': contract['code'], 'type': 'service',
+                 'standard_price': contract['cost'], 'purchase_ok': True, 'sale_ok': False},
+                **({'uom_id': uom.id} if uom else {})))
+        return Activity.create({
+            'code': contract['code'], 'name': product.name,
+            'uom_id': (uom or product.uom_id).id, 'stage': self._stage_code(False),
+            'default_price': contract['cost'], 'company_id': self.company_id.id,
+            'product_id': product.id})
+
+    def _apply_contract_line(self, plan, task, activity, cost):
+        """Partida por contrata sin análisis de precios unitarios: su única
+        línea del plan es la contrata, con el costo de la hoja."""
+        plan.line_ids.filtered(lambda l: l.task_id == task)._construction_recipe_generated() \
+            .with_context(construction_plan_force=PLAN_FORCE).unlink()
+        return self.env['construction.resource.plan.line'].with_context(
+            construction_plan_force=PLAN_FORCE).create({
+                'plan_id': plan.id, 'task_id': task.id, 'resource_type': 'contract',
+                'resource_type_id': self.env['construction.resource.type']._default_for(
+                    'contract').id,
+                'stage': activity.stage, 'product_id': activity.product_id.id,
+                'activity_id': activity.id,
+                'product_uom_id': activity.uom_id.id or activity.product_id.uom_id.id,
+                'qty_planned': task.construction_qty, 'price_unit_planned': cost,
+                'source': 'recipe', 'source_ref': 'CONTRATAS'})
 
     @api.model
     def _errors_html(self, errors):
@@ -706,6 +790,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         errors, seen = [], set()
         for partida in book['partidas']:
             code = partida['apu']
+            if self.target == 'plan' and partida['item'] in (book.get('contracts') or {}):
+                continue
             if not code or code in seen or code not in book['apus']:
                 continue
             mode = self._partida_mode(book, partida)
@@ -1024,6 +1110,56 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         return [self.env._(
             'Partidas de la venta con otro nombre en PLAN (se conserva el de la venta; '
             'cámbielo en la cotización): %s.', ', '.join(sorted(changed)[:20]))]
+
+    def _plan_title_frames(self, book):
+        """{código del título: (inicio, fin)} de las filas de título con fechas
+        (paquete 14, CR-111): el marco que pone presupuestos."""
+        titles = set(book.get('titles') or {})
+        for partida in book['partidas']:
+            titles.update(budget_code_levels(partida['item'])[:-1])
+        return {item: (row.get('start'), row.get('end'))
+                for item, row in (book.get('plan') or {}).items()
+                if item in titles and (row.get('start') or row.get('end'))}
+
+    def _check_plan_title_dates(self, book):
+        """Aviso: partidas con fechas fuera del marco de su título o de la obra
+        (paquete 14, CR-111)."""
+        frames = self._plan_title_frames(book)
+        outside = []
+        for item, row in (book.get('plan') or {}).items():
+            for code in reversed(budget_code_levels(item)[:-1]):
+                if code not in frames:
+                    continue
+                start, end = frames[code]
+                if (start and row.get('start') and row['start'] < start) or \
+                        (end and row.get('end') and row['end'] > end):
+                    outside.append(self.env._('%(item)s (título %(title)s)', item=item,
+                                              title=code))
+                break
+        if not outside:
+            return []
+        return [self.env._('Fecha fuera del título: %s.', ', '.join(outside[:20]))]
+
+    def _apply_title_frames(self, book, by_line):
+        """El marco de cada título en su nivel de la obra. Un título cuyas
+        fechas se borraron en la hoja vuelve a tomar el rango de sus
+        partidas."""
+        frames = self._plan_title_frames(book)
+        nodes = {}
+        for line, task in by_line.items():
+            ancestors, node = [], task.parent_id
+            while node.construction_level:
+                ancestors.insert(0, node)
+                node = node.parent_id
+            codes = budget_code_levels(line.construction_budget_item or '')[:-1]
+            nodes.update(zip(codes, ancestors))
+        for code, node in nodes.items():
+            if code not in (book.get('plan') or {}):
+                continue
+            start, end = frames.get(code, (False, False))
+            node.with_context(construction_plan_force=PLAN_FORCE).write(
+                {'construction_frame_start': start, 'construction_frame_end': end})
+        return self.env['project.task'].union(*nodes.values())
 
     def _check_subpartidas(self, book):
         """Aviso de CONTROL: el metrado de las subpartidas no suma el de su
@@ -1433,6 +1569,10 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         print_format = PRINT_FORMATS.get(norm(_text(obra.get('print_format'))))
         if print_format:
             header['construction_print_format'] = print_format
+        # Paquete 14, CR-111: el plazo de la obra, con sus dos fechas.
+        start, end = book.get('site_dates') or (False, False)
+        if start and end:
+            header.update(construction_date_start=start, construction_date_end=end)
         if header:
             order.write(header)
         product = self._partida_product()
@@ -1608,6 +1748,12 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         project = self.project_id
         if not order.project_id:
             order.project_id = project
+        # Paquete 14, CR-111: una obra sin plazo toma el de OBRA antes de que
+        # nazca el plan, que lo usa de inicio y fin.
+        start, end = book.get('site_dates') or (False, False)
+        if start and end and not project.date_start and not project.date:
+            # sudo: quien planifica puede no administrar proyectos.
+            project.sudo().write({'date_start': start, 'date': end})
         order.action_construction_create_levels()
         Task = self.env['project.task']
         by_line = Task._construction_partida_by_line(project, lines)
@@ -1640,6 +1786,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         tasks = Task
         subpartidas = self._plan_subpartidas(book)
         subpartida_count = 0
+        services = {}
         for line, task in by_line.items():
             partida = partida_by_line.get(line)
             recipe = recipes.get(partida['apu']) if partida else False
@@ -1666,6 +1813,13 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 task_dates[task] = (planned.get('start'), planned.get('end'))
             if mode:
                 task.with_context(construction_plan_force=PLAN_FORCE).construction_execution_mode = mode
+            # Paquete 14, CR-110: la contrata de la pestaña CONTRATAS.
+            contract = (book.get('contracts') or {}).get(line.construction_budget_item)
+            activity = False
+            if contract and partida and task.construction_execution_mode in (
+                    'labor_contract', 'full_contract'):
+                activity = self._contract_activity(partida, contract)
+                services[task.id] = (activity.id, contract['cost'])
             children = subpartidas.get(line.construction_budget_item)
             if children:
                 # CR-84, punto 11: la partida se detalla en subpartidas.
@@ -1673,21 +1827,37 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     book, plan, task, recipe or task.construction_execution_template_id,
                     children)
                 task_dates.update(child_dates)
+                if activity:
+                    services.update((child.id, services[task.id]) for child in child_tasks)
                 if recipe or task.construction_execution_template_id:
                     tasks |= child_tasks
                 subpartida_count += len(child_tasks)
                 continue
             if recipe:
                 tasks |= task
+            elif activity:
+                self._apply_contract_line(
+                    plan, task, activity, contract['cost'] or partida['cost_no_apu'] or 0.0)
+            else:
+                # La partida dejó de ir por contrata: sale la línea que puso
+                # la pestaña CONTRATAS.
+                plan.line_ids.filtered(
+                    lambda l, t=task: l.task_id == t and l.source_ref == 'CONTRATAS'
+                )._construction_recipe_generated().with_context(
+                    construction_plan_force=PLAN_FORCE).unlink()
         if tasks:
             # «Reemplazar lo generado» (CR-23): borra lo de la receta y sus
             # copias de la versión anterior; conserva lo manual.
-            self.env['construction.plan.recipe.wizard'].create({
+            self.env['construction.plan.recipe.wizard'].with_context(
+                construction_contract_services=services).create({
                 'plan_id': plan.id, 'task_ids': [Command.set(tasks.ids)],
                 'mode': 'replace'}).action_generate()
         # Las fechas de la pestaña PLAN, después de generar (el plan propone
         # las suyas).
+        framed = self._apply_title_frames(book, by_line)
         applied = self._construction_apply_plan_dates(plan, task_dates)
+        if framed:
+            self.env['construction.space.stage']._rollup_task_dates(framed)
         if applied:
             messages.append(applied)
         messages.append(self.env._(

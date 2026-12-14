@@ -311,7 +311,13 @@ class TestCrevalPackage5(TestBudgetBook):
                                    for row in data['tabs']['APU']['rows']])
         self.assertEqual(data['tabs']['APU_DETALLE']['keys'][0], 'apu_pick')
         self.assertTrue(data['tabs']['APU_DETALLE']['keep_extra'])
-        self.assertEqual(data['from_top']['PRESUPUESTO'][0][4], 'APU (escriba el nombre)')
+        # Paquete 14, CR-110: OBRA y PRESUPUESTO también se comparan.
+        budget = data['tabs']['PRESUPUESTO']
+        self.assertEqual(budget['keys'][0], 'item')
+        self.assertIn('qty_real', budget['keys'])
+        self.assertNotIn('apu', budget['keys'])
+        self.assertEqual(data['tabs']['OBRA']['columns'], {'label': 0, 'value': 1})
+        self.assertNotIn('', [row[1] for row in data['tabs']['OBRA']['rows']])
         # La hoja de venta no trae la venta (la tiene).
         sale = self.env['documents.document'].search(
             [('construction_sale_order_id', '=', self.order.id),

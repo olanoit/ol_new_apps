@@ -271,7 +271,7 @@ class ConstructionResourcePlan(models.Model):
             'stages': selection('stage'),
             # Árbol de etapas con casillas (M18-02): las de la obra van en
             # orden, con su etapa padre y las hojas que cubre cada una.
-            'stage_tree': self.env['construction.stage']._get_tree(),
+            'stage_tree': self.env['construction.stage']._get_tree(project=self.project_id),
             'resource_types': selection('resource_type'),
             'unit_states': [[v, l] for v, l in Task._fields[
                 'construction_unit_state']._description_selection(self.env)],
@@ -826,6 +826,8 @@ class ConstructionResourcePlan(models.Model):
                 ', '.join(name.lower() for name in levels)) if levels and not has_modules
             else self.env._('Marque una obra, un piso, un departamento o módulos para ver sus '
                             'recursos.'),
+            # Paquete 14, CR-118: el filtro ofrece las etapas de la obra del plan.
+            'stage_tree': self.env['construction.stage']._get_tree(project=project),
             'show_ml': self._tree_show_ml(),
             'show_amounts': can_see_amounts(self.env),
             'show_typology': bool(self.env['construction.typology'].search_count(

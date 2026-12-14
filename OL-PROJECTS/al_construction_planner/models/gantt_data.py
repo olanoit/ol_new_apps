@@ -139,7 +139,7 @@ class GanttData(models.AbstractModel):
             'rows': schedule['rows'],
             'stages': schedule['stages'],
             'stage_labels': stage_labels,
-            'stage_tree': self.env['construction.stage']._get_tree(),
+            'stage_tree': self.env['construction.stage']._get_tree(project=plan.project_id),
             'stage_colors': {stage.code: stage.color for stage in
                              self.env['construction.stage'].search([]) if stage.color},
         }

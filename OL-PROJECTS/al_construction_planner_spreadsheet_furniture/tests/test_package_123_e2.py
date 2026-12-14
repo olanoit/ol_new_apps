@@ -153,6 +153,8 @@ class TestPackage123RestoreTour(SaleSheetCommon, HttpCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # Los tiempos del recorrido son para 300 filas (la compañía nace con 600).
+        cls.env.company.construction_worksheet_rows = 300
         cls._setup_quote()
 
     def test_restore_keeps_measures(self):

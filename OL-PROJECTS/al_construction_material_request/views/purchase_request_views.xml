@@ -1,20 +1,178 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
+    <!-- Paquete 14, CR-117: cada estado ofrece solo la decisión que toca y la
+         que sigue el proceso va resaltada. «En progreso» lo pone el asistente
+         y «Hecho» llega solo, o con «Cerrar requerimiento». -->
     <record id="view_purchase_request_form_construction" model="ir.ui.view">
         <field name="name">purchase.request.form.construction.request</field>
         <field name="model">purchase.request</field>
         <field name="inherit_id" ref="purchase_request.view_purchase_request_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="string">Requerimiento de compra</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='button_to_approve']" position="attributes">
+                <attribute name="string">Solicitar aprobación</attribute>
+                <attribute name="class">btn-primary</attribute>
+                <attribute name="invisible">state != 'draft' or not al_can_work</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='button_approved']" position="attributes">
+                <attribute name="string">Aprobar</attribute>
+                <attribute name="class">btn-primary</attribute>
+            </xpath>
+            <xpath expr="//header/button[@type='action']" position="attributes">
+                <attribute name="string">Crear solicitud de presupuesto</attribute>
+                <attribute name="class">btn-primary</attribute>
+                <attribute name="groups">purchase.group_purchase_user</attribute>
+                <attribute name="invisible">state not in ('approved', 'in_progress') or not al_can_quote or not al_can_work</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='button_rejected']" position="attributes">
+                <attribute name="string">Rechazar</attribute>
+                <attribute name="invisible">state != 'to_approve'</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='button_draft']" position="attributes">
+                <attribute name="string">Volver a borrador</attribute>
+                <attribute name="invisible">state not in ('to_approve', 'rejected')</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='button_in_progress']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='button_done']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//header/field[@name='state']" position="attributes">
+                <attribute name="statusbar_visible">draft,to_approve,approved,in_progress,done</attribute>
+            </xpath>
+            <xpath expr="//header/field[@name='state']" position="before">
+                <field name="al_has_to_order" invisible="1"/>
+                <field name="al_can_quote" invisible="1"/>
+                <field name="al_can_work" invisible="1"/>
+                <button name="button_rejected" type="object" string="Cancelar"
+                        invisible="state != 'draft' or not al_can_work or not id"/>
+                <button name="action_al_open_close_wizard" type="object" string="Cerrar requerimiento"
+                        groups="al_construction_material_request.group_purchase_request_close"
+                        invisible="state not in ('approved', 'in_progress') or not al_has_to_order"/>
+                <xpath expr="//header/button[@name='button_draft']" position="move"/>
+            </xpath>
+            <!-- El residente consulta su requerimiento: no abre las órdenes. -->
+            <xpath expr="//button[@name='action_view_purchase_order']" position="attributes">
+                <attribute name="groups">purchase.group_purchase_user,purchase_request.group_purchase_request_user</attribute>
+                <attribute name="string">Órdenes de compra</attribute>
+            </xpath>
+            <xpath expr="//field[@name='requested_by']" position="after">
+                <field name="construction_buyer_id" readonly="state in ('done', 'rejected') or not al_can_work"/>
+            </xpath>
             <xpath expr="//field[@name='assigned_to']" position="after">
                 <field name="construction_request_id" invisible="not construction_request_id"/>
+                <field name="construction_project_id" invisible="not construction_project_id"/>
             </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='purchased_qty']" position="after">
+                <field name="al_qty_to_order" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Paquete 14, CR-123: la lista de trabajo del comprador. -->
+    <record id="view_purchase_request_tree_construction" model="ir.ui.view">
+        <field name="name">purchase.request.list.construction.request</field>
+        <field name="model">purchase.request</field>
+        <field name="inherit_id" ref="purchase_request.view_purchase_request_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='date_start']" position="before">
+                <xpath expr="//field[@name='origin']" position="move"/>
+                <field name="construction_project_id" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='date_start']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='requested_by']" position="after">
+                <field name="construction_buyer_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="construction_approver_label" string="Aprobador" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='state']" position="after">
+                <field name="al_to_order_label" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_purchase_request_search_construction" model="ir.ui.view">
+        <field name="name">purchase.request.search.construction.request</field>
+        <field name="model">purchase.request</field>
+        <field name="inherit_id" ref="purchase_request.view_purchase_request_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='product_id']" position="before">
+                <field name="origin"/>
+                <field name="construction_project_id"/>
+                <field name="construction_buyer_id"/>
+            </xpath>
+            <xpath expr="//filter[@name='unassigned']" position="before">
+                <filter name="al_to_order" string="Por ordenar"
+                        domain="[('state', 'in', ('approved', 'in_progress')), ('line_ids.al_qty_to_order', '&gt;', 0)]"/>
+                <filter name="al_my_purchases" string="Mis compras"
+                        domain="[('construction_buyer_id', '=', uid)]"/>
+                <separator/>
+            </xpath>
+            <xpath expr="//group/filter[@name='requested_by']" position="before">
+                <filter name="al_by_site" string="Por obra"
+                        context="{'group_by': 'construction_project_id'}"/>
+                <filter name="al_by_buyer" string="Comprador"
+                        context="{'group_by': 'construction_buyer_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Paquete 14, CR-117: asistente «Crear solicitud de presupuesto». -->
+    <record id="view_purchase_request_line_make_purchase_order_construction" model="ir.ui.view">
+        <field name="name">purchase.request.line.make.purchase.order.construction</field>
+        <field name="model">purchase.request.line.make.purchase.order</field>
+        <field name="inherit_id" ref="purchase_request.view_purchase_request_line_make_purchase_order"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="string">Crear solicitud de presupuesto</attribute>
+            </xpath>
+            <xpath expr="//field[@name='purchase_order_id']" position="attributes">
+                <attribute name="string">Solicitud de cotización existente</attribute>
+            </xpath>
+            <xpath expr="//field[@name='item_ids']/list/field[@name='product_qty']" position="attributes">
+                <attribute name="string">Por ordenar</attribute>
+            </xpath>
+            <xpath expr="//footer/button[@name='make_purchase_order']" position="attributes">
+                <attribute name="string">Crear solicitud de presupuesto</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="al_purchase_request_close_wizard_view_form" model="ir.ui.view">
+        <field name="name">al.purchase.request.close.wizard.form</field>
+        <field name="model">al.purchase.request.close.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Cerrar requerimiento">
+                <p>
+                    Se cierra <field name="request_id" class="oe_inline fw-bold" options="{'no_open': True}"/>.
+                    Lo que queda por ordenar ya no se comprará con este requerimiento:
+                </p>
+                <field name="line_ids" readonly="1">
+                    <list>
+                        <field name="product_id"/>
+                        <field name="al_qty_to_order" string="Queda por ordenar"/>
+                        <field name="product_uom_id" groups="uom.group_uom"/>
+                    </list>
+                </field>
+                <group>
+                    <field name="reason" placeholder="Por qué ya no se compra lo que falta"/>
+                </group>
+                <footer>
+                    <button name="action_close" type="object" string="Cerrar requerimiento" class="btn-primary" data-hotkey="q"/>
+                    <button string="Volver" special="cancel" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
         </field>
     </record>
 
     <!-- Compra masiva consolidada (v1.6, M16-01): las líneas aprobadas de
          todas las obras con algo por ordenar, agrupadas por producto. Se
-         marcan las que se compran y «Acción ‣ Crear petición de oferta» (OCA) arma una
+         marcan las que se compran y «Acción ‣ Crear solicitud de presupuesto» (OCA) arma una
          sola orden a stock general. -->
     <record id="purchase_request_line_tree_mass" model="ir.ui.view">
         <field name="name">purchase.request.line.list.mass.purchase</field>
@@ -35,9 +193,9 @@
         <field name="domain">[('request_state', 'in', ('approved', 'in_progress')), ('al_qty_to_order', '&gt;', 0)]</field>
         <field name="context">{'group_by': ['product_id']}</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">No hay solicitudes aprobadas por ordenar</p>
-            <p>Las líneas de solicitudes de compra aprobadas de todas las obras aparecen aquí
-               agrupadas por producto. Marque las que va a comprar y use «Acción ‣ Crear petición de oferta»
+            <p class="o_view_nocontent_smiling_face">No hay requerimientos de compra aprobados por ordenar</p>
+            <p>Las líneas de los requerimientos de compra aprobados de todas las obras aparecen aquí
+               agrupadas por producto. Marque las que va a comprar y use «Acción ‣ Crear solicitud de presupuesto»
                para crear una sola orden de compra a stock general.</p>
         </field>
     </record>

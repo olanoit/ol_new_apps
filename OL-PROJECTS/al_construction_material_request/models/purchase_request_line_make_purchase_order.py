@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from odoo import api, models
+from odoo.exceptions import UserError
 
 
 class PurchaseRequestLineMakePurchaseOrder(models.TransientModel):
@@ -12,6 +13,21 @@ class PurchaseRequestLineMakePurchaseOrder(models.TransientModel):
         vals = super()._prepare_item(line)
         vals['product_qty'] = line.al_qty_to_order
         return vals
+
+    @api.model
+    def get_items(self, request_line_ids):
+        """Solo lo que falta ordenar (paquete 14, CR-114). Si todo está ya en
+        solicitudes de presupuesto sin confirmar, se ofrecen esas líneas en 0:
+        compras puede cotizar lo mismo a otro proveedor escribiendo la
+        cantidad, y nada se duplica por descuido."""
+        lines = self.env['purchase.request.line'].browse(request_line_ids)
+        self._check_valid_request_line(lines.ids)
+        to_order = lines.filtered(lambda line: line._al_is_to_order()) \
+            or lines.filtered(lambda line: line._al_is_quoted())
+        if lines and not to_order:
+            raise UserError(self.env._(
+                'No queda nada por ordenar en %s.', ', '.join(lines.request_id.mapped('name'))))
+        return super().get_items(to_order.ids)
 
     def _al_is_general_stock(self, item):
         """La compra masiva entra como stock general (v1.6, M16-02): sin
@@ -65,6 +81,15 @@ class PurchaseRequestLineMakePurchaseOrder(models.TransientModel):
         domain.append(('location_final_id', '=', site.id if site else False))
         return domain
 
+    def create_allocation(self, po_line, pr_line, new_qty, alloc_uom):
+        """La asignación registra lo que el asistente compra para la
+        solicitud; OCA la recorta a lo que la línea existente tenía antes de
+        sumarla, y el reparto salía mal (paquete 14, CR-114)."""
+        item = self.item_ids.filtered(lambda item: item.line_id == pr_line)
+        if len(item) == 1:
+            new_qty = item.product_uom_id._compute_quantity(item.product_qty, alloc_uom)
+        return super().create_allocation(po_line, pr_line, new_qty, alloc_uom)
+
     def make_purchase_order(self):
         """El origen de la orden nombra todas las solicitudes que atiende y sus
         obras (OCA deja solo el de la primera)."""
@@ -74,4 +99,10 @@ class PurchaseRequestLineMakePurchaseOrder(models.TransientModel):
         for order in self.env['purchase.order'].browse(set(order_ids)):
             order.origin = order._al_requests_origin() or order.origin
             order._al_set_request_project()
+        # Quien hace la primera solicitud de presupuesto es el comprador, si el
+        # requerimiento no lo traía (paquete 14, CR-123).
+        self.item_ids.request_id.filtered(
+            lambda request: not request.construction_buyer_id
+        ).construction_buyer_id = self.env.user
+        action['name'] = self.env._('Solicitudes de presupuesto')
         return action

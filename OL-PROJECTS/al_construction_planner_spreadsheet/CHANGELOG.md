@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-110: la hoja de planificación nace como copia de la hoja de presupuesto de la venta, con todas sus pestañas, fechas y porcentajes tal como se escribieron; INICIO es el del planificador.
+- CR-110: «Traer la venta» compara también OBRA y PRESUPUESTO y escribe cada dato en su columna, sin tocar las que agregó el usuario.
+- CR-111: PLAN avisa «Fecha fuera del título» y sus títulos no llevan montos en CONTROL.
+
 ## 20261207.6 — 07/12/2026
 
 - M123-12: «Ver filas» de Traer muestra el valor anterior y el nuevo; «Ir» de ERRORES lleva a la celda del error con un clic.

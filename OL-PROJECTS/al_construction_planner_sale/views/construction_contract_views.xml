@@ -33,7 +33,8 @@
                             <field name="name"/>
                             <field name="pct" sum="Total"/>
                             <field name="trigger"/>
-                            <field name="stage" invisible="trigger != 'stage_done'"
+                            <field name="construction_stage_codes" column_invisible="1"/>
+                            <field name="stage" invisible="trigger != 'stage_done'" widget="filterable_selection" options="{'whitelist_fname': 'construction_stage_codes'}"
                                    required="trigger == 'stage_done'"/>
                         </list>
                     </field>

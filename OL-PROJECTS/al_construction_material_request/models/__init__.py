@@ -16,3 +16,5 @@ from . import tier_definition
 from . import purchase_request_messages
 from . import dispatch_slip
 from . import construction_request_close_wizard
+from . import purchase_request_close_wizard
+from . import ir_module_module

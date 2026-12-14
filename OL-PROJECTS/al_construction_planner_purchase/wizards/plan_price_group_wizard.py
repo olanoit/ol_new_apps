@@ -37,7 +37,11 @@ class ConstructionPlanPriceGroupWizard(models.TransientModel):
         'construction.resource.plan.line', 'construction_plan_price_group_selected_rel',
         'wizard_id', 'line_id', string='Selección', check_company=True)
     categ_id = fields.Many2one('product.category', string='Categoría')
-    stage_id = fields.Many2one('construction.stage', string='Etapa')
+    offered_stage_ids = fields.Many2many(
+        'construction.stage', string='Etapas que ofrece la obra',
+        compute='_compute_offered_stage_ids')
+    stage_id = fields.Many2one(
+        'construction.stage', string='Etapa', domain="[('id', 'in', offered_stage_ids)]")
     basis = fields.Selection(BASES, string='Base', required=True, default='weighted_6m')
     basis_date = fields.Date(
         string='Fecha de la base', required=True, default=fields.Date.context_today,
@@ -56,6 +60,13 @@ class ConstructionPlanPriceGroupWizard(models.TransientModel):
         for wizard in self:
             company = wizard.company_id or self.env.company
             wizard.review_pct = company.construction_price_review_pct
+
+    @api.depends('plan_id')
+    def _compute_offered_stage_ids(self):
+        # Paquete 14, CR-118: las etapas activas del perfil de la obra.
+        for wizard in self:
+            wizard.offered_stage_ids = self.env['construction.stage']._offered_stages(
+                wizard.plan_id.project_id)
 
     def _scope_lines(self):
         """Líneas del plan del alcance elegido (solo con producto)."""

@@ -7,7 +7,7 @@ from collections import defaultdict
 
 from markupsafe import Markup
 
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools.misc import formatLang
 
@@ -27,9 +27,12 @@ class ConstructionPlanRecipeWizard(models.TransientModel):
         domain="[('project_id', '=', project_id), "
                "('construction_execution_template_id', '!=', False)]",
         help='Vacío: todas las tareas de la obra con receta.')
+    offered_stage_ids = fields.Many2many(
+        'construction.stage', string='Etapas que ofrece la obra',
+        compute='_compute_offered_stage_ids')
     stage_ids = fields.Many2many(
-        'construction.stage', string='Etapas',
-        default=lambda self: self.env['construction.stage'].search([]),
+        'construction.stage', string='Etapas', domain="[('id', 'in', offered_stage_ids)]",
+        default=lambda self: self.env['construction.stage']._offered_with_parents(),
         help='Los recursos sin etapa entran siempre.')
     mode = fields.Selection(
         [('replace', 'Reemplazar lo generado'), ('add', 'Agregar')], string='Si ya hay líneas',
@@ -45,7 +48,18 @@ class ConstructionPlanRecipeWizard(models.TransientModel):
         if 'plan_id' in fields_list and not res.get('plan_id') \
                 and ctx.get('active_model') == 'construction.resource.plan':
             res['plan_id'] = ctx.get('active_id')
+        if 'stage_ids' in fields_list and not ctx.get('default_stage_ids'):
+            plan = self.env['construction.resource.plan'].browse(
+                res.get('plan_id') or ctx.get('default_plan_id') or [])
+            res['stage_ids'] = [Command.set(
+                self.env['construction.stage']._offered_with_parents(plan.project_id).ids)]
         return res
+
+    @api.depends('plan_id')
+    def _compute_offered_stage_ids(self):
+        for wizard in self:
+            wizard.offered_stage_ids = self.env['construction.stage']._offered_with_parents(
+                wizard.plan_id.project_id)
 
     def _get_tasks(self):
         self.ensure_one()
@@ -71,7 +85,7 @@ class ConstructionPlanRecipeWizard(models.TransientModel):
         self.ensure_one()
         plan = self.plan_id
         project = plan.project_id
-        codes = set(self.stage_ids.mapped('code'))
+        codes = set(self.env['construction.stage']._selected_codes(self.stage_ids, project))
         analytic = {str(project.account_id.id): 100.0} if project.account_id else False
         prices = {}
         vals_list, warnings = [], defaultdict(list)
@@ -253,8 +267,14 @@ class ConstructionPlanRecipeWizardMode(models.TransientModel):
             # El % del costo directo de un grupo depende de otras partidas:
             # sigue en su línea.
             into_contract = lines.filtered(lambda l: l.calc_method != 'pct_group')
-        activity = recipe.contract_activity_id or lines.filtered(
+        own_activity = recipe.contract_activity_id or lines.filtered(
             lambda l: l.resource_type == 'contract')[:1].activity_id
+        # Paquete 14, CR-110: la contrata elegida para la partida (pestaña
+        # CONTRATAS de la hoja) manda sobre la de su receta.
+        chosen_id, chosen_cost = (self.env.context.get('construction_contract_services')
+                                  or {}).get(task.id, (False, 0.0))
+        activity = self.env['construction.labor.activity'].browse(chosen_id or []) \
+            or own_activity
         if not activity:
             warnings['no_activity'].append(self.env._(
                 '%(recipe)s (modalidad «%(mode)s»: falta la actividad de la contrata)',
@@ -265,7 +285,8 @@ class ConstructionPlanRecipeWizardMode(models.TransientModel):
         if mode == 'labor_contract':
             # La línea de contrata de la receta es la misma contrata.
             into_contract |= lines.filtered(
-                lambda l: l.resource_type == 'contract' and l.activity_id == activity)
+                lambda l: l.resource_type == 'contract'
+                and l.activity_id in (activity, own_activity))
         rest = lines - into_contract
         values = [self._prepare_line_vals(task, line, prices) for line in rest]
         labor_base = sum(line.qty * self._price(line, prices) for line in into_contract
@@ -281,8 +302,9 @@ class ConstructionPlanRecipeWizardMode(models.TransientModel):
             detail.append('%s: %s × %s = %s' % (
                 line._construction_line_label(), round(line.qty, 6),
                 round(self._price(line, prices), 4), round(cost, 4)))
-        if not into_contract:
+        if not into_contract and not chosen_cost:
             return values
+        unit_cost = chosen_cost or unit_cost
         qty = recipe.uom_id._compute_quantity(task.construction_qty, activity.uom_id) \
             if recipe.uom_id and activity.uom_id and recipe.uom_id != activity.uom_id \
             and recipe.uom_id._has_common_reference(activity.uom_id) else task.construction_qty

@@ -15,6 +15,7 @@
                         <field name="scope" widget="radio"/>
                         <field name="categ_id" invisible="scope != 'category'" required="scope == 'category'"
                                options="{'no_create': True}"/>
+                        <field name="offered_stage_ids" invisible="1"/>
                         <field name="stage_id" invisible="scope != 'stage'" required="scope == 'stage'"
                                options="{'no_create': True}"/>
                         <field name="selected_line_ids" invisible="1"/>

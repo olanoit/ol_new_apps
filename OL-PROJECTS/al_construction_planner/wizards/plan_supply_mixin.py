@@ -32,9 +32,12 @@ class ConstructionPlanSupplyMixin(models.AbstractModel):
         domain="[('project_id', '=', project_id), ('construction_level', '!=', False)]",
         help='Niveles marcados en el árbol; incluyen todo lo que cuelga de ellos.')
     whole_project = fields.Boolean(string='Toda la obra')
+    offered_stage_ids = fields.Many2many(
+        'construction.stage', string='Etapas que ofrece la obra',
+        compute='_compute_offered_stage_ids')
     stage_ids = fields.Many2many(
-        'construction.stage', string='Etapas',
-        default=lambda self: self.env['construction.stage'].search([]),
+        'construction.stage', string='Etapas', domain="[('id', 'in', offered_stage_ids)]",
+        default=lambda self: self.env['construction.stage']._offered_with_parents(),
         help='Etapas del catálogo que entran en la selección.')
 
     @api.depends('plan_id')
@@ -73,11 +76,29 @@ class ConstructionPlanSupplyMixin(models.AbstractModel):
         if stages and 'stage_ids' in fields_list:
             res['stage_ids'] = [Command.set(self.env['construction.stage'].search(
                 [('code', 'in', stages)]).ids)]
+        elif 'stage_ids' in fields_list:
+            # Solo las etapas del perfil de la obra del plan (paquete 14, CR-118).
+            plan = self.env['construction.resource.plan'].browse(plan_id or [])
+            res['stage_ids'] = [Command.set(
+                self.env['construction.stage']._offered_with_parents(plan.project_id).ids)]
         return res
+
+    @api.depends('plan_id')
+    def _compute_offered_stage_ids(self):
+        for wizard in self:
+            wizard.offered_stage_ids = self.env['construction.stage']._offered_with_parents(
+                wizard.plan_id.project_id)
+
+    @api.onchange('plan_id')
+    def _onchange_plan_id_stages(self):
+        """Al elegir otro plan, las etapas de su obra (paquete 14, CR-118)."""
+        if self.stage_ids - self.offered_stage_ids or not self.stage_ids:
+            self.stage_ids = self.offered_stage_ids
 
     def _get_stages(self):
         self.ensure_one()
-        return self.stage_ids.mapped('code')
+        return self.env['construction.stage']._selected_codes(
+            self.stage_ids, self.plan_id.project_id)
 
     def _get_selected_tasks(self):
         """Tareas de la selección con sus descendientes; ``None`` = toda la obra."""

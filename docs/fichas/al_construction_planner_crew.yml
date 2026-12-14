@@ -25,6 +25,10 @@ configuracion:
 requisitos_nota: Requiere Enterprise (`project_forecast`) y Hojas de horas. Licencia LGPL-3
   porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261214.1'
+  fecha: 14/12/2026
+  cambios:
+  - "Paquete 14 de CREVAL, CR-118: el asistente de cuadrillas ofrece solo las etapas del perfil de la obra."
 - version: '20261101.6'
   fecha: 01/11/2026
   cambios:

@@ -31,6 +31,12 @@ requisitos_nota: Requiere los requerimientos de compra (OCA `purchase_request`) 
   de obra (`al_construction_material_request`). Licencia LGPL-3 porque el planificador depende
   de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261214.1'
+  fecha: 14/12/2026
+  cambios:
+  - "Paquete 14 de CREVAL, CR-114: el tablero de abastecimiento separa «Por ordenar» de «A comprar», enlaza el requerimiento de compra y tiene el horizonte «Todo el plan»."
+  - "CR-115: la compra «Directo a la obra» que entra por el almacén central sigue sola hasta la obra, con la partida en la entrega."
+  - "CR-116: «Aprobador del requerimiento de compra» por compañía; la compra masiva nace con aprobador, comprador y costo estimado."
 - version: '20261212.1'
   fecha: 12/12/2026
   cambios:

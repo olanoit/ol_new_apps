@@ -52,7 +52,8 @@ class ConstructionDependency(models.Model):
                "('construction_level', 'in', ('group', 'floor', 'apartment', 'space'))]",
         help='Agrupadores, pisos, unidades o ambientes que espera. Vacío: toda la obra.')
     stage = fields.Selection(
-        stage_selection, string='Etapa que bloquea', required=True, default='installation')
+        stage_selection, string='Etapa que bloquea', required=True,
+        default=lambda self: self._default_stage())
     date_expected = fields.Date(
         string='Fecha prevista', tracking=True,
         help='Desde cuándo se espera cumplida: la etapa no se programa antes.')
@@ -61,6 +62,19 @@ class ConstructionDependency(models.Model):
                              tracking=True, copy=False)
     note = fields.Text(string='Nota')
     stage_count = fields.Integer(string='Etapas bloqueadas', compute='_compute_stage_count')
+
+    @api.model
+    def _default_stage(self, project=None):
+        """La instalación donde la obra la tiene; si no, la etapa por defecto
+        de su perfil (paquete 14, CR-118)."""
+        Stage = self.env['construction.stage']
+        codes = Stage._offered_codes(project)
+        return 'installation' if 'installation' in codes else Stage._default_code(project)
+
+    @api.onchange('project_id')
+    def _onchange_project_id_stage(self):
+        if self.project_id and self.stage not in (self.construction_stage_codes or []):
+            self.stage = self._default_stage(self.project_id)
 
     @api.depends('project_id.company_id')
     def _compute_company_id(self):
@@ -198,3 +212,10 @@ class ConstructionTaskProgress(models.Model):
                     'avances hasta que se cumpla.', task=progress.task_id.display_name,
                     dependencies=', '.join(dependencies.mapped('name'))))
         return progresses
+
+
+class ConstructionExternalDependencyStageOffer(models.Model):
+    """Etapas que se ofrecen: las del perfil de la obra (paquete 14, CR-118)."""
+    _name = 'construction.dependency'
+    _inherit = ['construction.dependency', 'construction.stage.offer.mixin']
+    _construction_stage_project_path = 'project_id'

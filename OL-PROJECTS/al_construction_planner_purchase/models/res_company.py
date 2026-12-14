@@ -20,6 +20,20 @@ class ResCompany(models.Model):
         selection_add=[('out_of_plan', 'Material fuera del plan si la obra no tiene plan')],
         ondelete={'out_of_plan': 'set default'})
 
+    # Paquete 14, CR-115.
+    construction_direct_purchase_in_warehouse = fields.Boolean(
+        string='Recibir la compra directa en el almacén',
+        help='La compra masiva «Directo a la obra» entra al almacén central y crea el traslado '
+             'a la obra, en espera de la recepción. Apagado, entra en la ubicación de la obra.')
+    # Paquete 14, CR-116.
+    construction_purchase_approver_id = fields.Many2one(
+        'res.users', string='Aprobador del requerimiento de compra',
+        domain=lambda self: [('all_group_ids', 'in', self.env.ref(
+            'purchase_request.group_purchase_request_manager').id)],
+        help='Va en «Aprobador» de los requerimientos de la compra masiva y recibe una '
+             'actividad al solicitar la aprobación. Debe ser responsable de requerimientos de '
+             'compra.')
+
     def write(self, vals):
         res = super().write(vals)
         if 'construction_site_request_without_rule' in vals:

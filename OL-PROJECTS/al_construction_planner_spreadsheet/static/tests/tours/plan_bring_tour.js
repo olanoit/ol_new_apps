@@ -24,6 +24,16 @@ function planCell(col, row) {
     return { model, sheetId, value: model.getters.getEvaluatedCell({ sheetId, col, row }).value };
 }
 
+function budgetColumn(model, text) {
+    const sheetId = model.getters.getSheetIdByName("PRESUPUESTO");
+    for (let col = 0; col < model.getters.getNumberCols(sheetId); col++) {
+        if (model.getters.getEvaluatedCell({ sheetId, col, row: 0 }).value === text) {
+            return col;
+        }
+    }
+    throw new Error(`PRESUPUESTO sin la columna ${text}`);
+}
+
 const bring = [
     { trigger: ".o-topbar-menu:contains('Planificación de obra')", run: "click" },
     { trigger: ".o-menu-item[data-name='construction_budget_plan_bring']", run: "click" },
@@ -62,6 +72,17 @@ registry.category("web_tour.tours").add("al_construction_plan_bring", {
                     throw new Error(`PLAN A2: ${value}`);
                 }
                 model.dispatch("UPDATE_CELL", { sheetId, col: 1, row: 1, content: "Muro del eje A (obra)" });
+                // Paquete 14, CR-110: el usuario agrega una columna en medio de
+                // PRESUPUESTO y alguien pisa el metrado vendido.
+                const budget = model.getters.getSheetIdByName("PRESUPUESTO");
+                model.dispatch("ADD_COLUMNS_ROWS", {
+                    sheetId: budget, sheetName: "PRESUPUESTO", dimension: "COL",
+                    base: 1, quantity: 1, position: "before",
+                });
+                model.dispatch("UPDATE_CELL", { sheetId: budget, col: 1, row: 0, content: "Mi nota" });
+                model.dispatch("UPDATE_CELL", { sheetId: budget, col: 1, row: 2, content: "ver plano" });
+                const qty = budgetColumn(model, "Metrado");
+                model.dispatch("UPDATE_CELL", { sheetId: budget, col: qty, row: 2, content: "77" });
                 if (!model.getters.getSheetIdByName("_HUELLA")) {
                     throw new Error("Falta la huella");
                 }
@@ -85,7 +106,20 @@ registry.category("web_tour.tours").add("al_construction_plan_bring", {
             },
         },
         { trigger: ".o_construction_bring_confirm", run: "click" },
-        { trigger: ".o_notification:contains('0 cambiadas')" },
+        { trigger: ".o_notification:contains(' 1 cambiadas')" },
+        {
+            content: "PRESUPUESTO vuelve al metrado vendido y conserva la columna del usuario",
+            trigger: "body",
+            run: () => {
+                const { model } = planCell(0, 0);
+                const sheetId = model.getters.getSheetIdByName("PRESUPUESTO");
+                const value = (col) => model.getters.getEvaluatedCell({ sheetId, col, row: 2 }).value;
+                const got = [value(0), value(1), Number(value(budgetColumn(model, "Metrado")))];
+                if (got[0] !== "01.01" || got[1] !== "ver plano" || got[2] !== 100) {
+                    throw new Error(`PRESUPUESTO fila 3: ${JSON.stringify(got)}`);
+                }
+            },
+        },
         {
             content: "El nombre escrito por el planificador se conserva",
             trigger: "body",

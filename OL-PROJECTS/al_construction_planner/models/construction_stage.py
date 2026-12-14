@@ -144,11 +144,15 @@ class ConstructionStage(models.Model):
         return node
 
     @api.model
-    def _get_tree(self, active_only=True):
+    def _get_tree(self, active_only=True, project=None):
         """Árbol de etapas para filtros y reportes, en su orden: lista de
         ``{code, label, number, name, parent, depth, leaf, leaves}`` donde
-        ``leaves`` son los códigos de las hojas que cubre la etapa."""
-        stages = self._tree_sorted(self.search([]) if active_only else None)
+        ``leaves`` son los códigos de las hojas que cubre la etapa. Con
+        ``project`` (paquete 14, CR-118), solo las que ofrece esa obra."""
+        if project is not None and active_only:
+            stages = self._offered_with_parents(project)
+        else:
+            stages = self._tree_sorted(self.search([]) if active_only else None)
         result = []
         for stage in stages:
             depth = len(stage._tree_key()) - 1
@@ -247,12 +251,45 @@ class ConstructionStage(models.Model):
         return stages if leaves is None else stages & leaves
 
     @api.model
+    def _company_leaves(self):
+        """Etapas hoja del perfil de vertical de la compañía, que vale donde no
+        hay una obra: cotización sin obra, lista de varias obras (paquete 14,
+        CR-118). ``None`` si la compañía no tiene perfil o no dice etapas."""
+        profile = self.env.company.construction_profile_id
+        stages = profile.with_context(active_test=False).stage_ids if profile else self.browse()
+        return stages._leaf_stages() if stages else None
+
+    @api.model
     def _offered_stages(self, project=None):
         """Etapas que se ofrecen para elegir en ``project``: las hojas activas
-        de su perfil (sin obra o sin perfil: las activas del catálogo), en el
-        orden del árbol. Lo ya registrado con otra etapa se sigue leyendo."""
+        de su perfil, en el orden del árbol. Sin obra, las del perfil de la
+        compañía; sin perfil, las activas del catálogo. Lo ya registrado con
+        otra etapa se sigue leyendo."""
         stages = self._tree_sorted(self.search([('is_group', '=', False)]))
-        return self._restrict_to_project(stages, project)
+        if project:
+            return self._restrict_to_project(stages, project)
+        leaves = self._company_leaves()
+        return stages if leaves is None else stages & leaves
+
+    @api.model
+    def _offered_with_parents(self, project=None):
+        """Las etapas que se ofrecen con sus etapas padre, para los árboles y
+        las casillas de los asistentes (paquete 14, CR-118)."""
+        offered = self._offered_stages(project)
+        return self._tree_sorted(self.search([])).filtered(
+            lambda stage: stage in offered or (stage.is_group and stage._leaf_stages() & offered))
+
+    @api.model
+    def _selected_codes(self, selected, project=None):
+        """Códigos que filtra un asistente con las casillas ``selected``. Con
+        todas las ofrecidas marcadas no se filtra: entran también las líneas
+        registradas con una etapa archivada o de otro perfil."""
+        codes = selected.mapped('code')
+        offered = self._offered_stages(project)
+        if not offered - selected:
+            codes += [code for code in self._codes()
+                      if code not in codes and code not in offered.mapped('code')]
+        return codes
 
     @api.model
     def _offered_codes(self, project=None):
@@ -269,11 +306,15 @@ class ConstructionStage(models.Model):
         """Etapa que toma una fila importada sin etapa: la por defecto del
         perfil de la obra; si no la dice, la primera de campo del perfil."""
         project = project or self.env['project.project']
-        profile = project[:1].construction_profile_id
+        # Sin obra, el perfil de la compañía (paquete 14, CR-118).
+        profile = project[:1].construction_profile_id if project \
+            else self.env.company.construction_profile_id
         default = profile.default_stage_id if profile else self.browse()
         if default and not default.is_group:
             return default.code
-        return next(iter(self._field_codes(project)), False)
+        codes = self._field_codes(project)
+        offered = self._offered_codes(project)
+        return next((code for code in codes if code in offered), next(iter(codes), False))
 
     @api.model
     def _check_project_code(self, code, project, what=None):

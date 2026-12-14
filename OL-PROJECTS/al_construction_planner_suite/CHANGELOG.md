@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- Pruebas del paquete 14 de CREVAL: etapas por perfil, compras y requerimiento de compra.
+
 ## 20261212.13 — 12/12/2026
 
 - Paquete 1.32, entrega 3: instala los puentes de Aprobaciones de contratas y de ventas.

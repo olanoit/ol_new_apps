@@ -38,6 +38,9 @@ export function ensureRows(model, sheetId, rows) {
  */
 export function columnsOf(model, sheetId, name, spec, keys) {
     const header = (collectSheets(model, [name])[name] || [[]])[0] || [];
+    if (spec.columns) {
+        return { columns: { ...spec.columns }, header };
+    }
     const byHeader = {};
     header.forEach((text, col) => {
         const key = normText(text);
@@ -57,7 +60,9 @@ export function columnsOf(model, sheetId, name, spec, keys) {
             }
         }
         const cell = col !== undefined && model.getters.getCell({ sheetId, col, row: 1 });
-        if (col !== undefined && !(cell && cell.isFormula)) {
+        // En la copia de lo vendido (``always``) el usuario puede haber escrito
+        // una fórmula en un dato (=12*15): la columna sigue siendo de dato.
+        if (col !== undefined && (spec.always || !(cell && cell.isFormula))) {
             columns[key] = col;
         }
     });
@@ -66,7 +71,10 @@ export function columnsOf(model, sheetId, name, spec, keys) {
 
 export const norm = (value) => {
     const text = String(value ?? "").trim();
-    const number = Number(text);
+    // Una fecha escrita en la hoja es un número de serie.
+    const number = /^\d{4}-\d\d-\d\d$/.test(text)
+        ? Math.round(Date.parse(`${text}T00:00:00Z`) / 86400000) + 25569
+        : Number(text);
     return text !== "" && !Number.isNaN(number) ? String(Math.round(number * 1e6) / 1e6) : text;
 };
 const rowKey = (values, spec) => spec.match.map((key) => normText(values[key] ?? "")).join("|");
@@ -76,19 +84,24 @@ export function readTab(model, name, spec, keys) {
     const getters = model.getters;
     const sheetId = getters.getSheetIdByName(name);
     const rows = {};
-    let last = 0;
+    const first = spec.first_row ?? 1;
+    let last = first - 1;
     if (!sheetId) {
         return { rows, last, columns: {}, sheetId };
     }
     const { columns } = columnsOf(model, sheetId, name, spec, keys);
-    for (let row = 1; row < getters.getNumberRows(sheetId); row++) {
+    for (let row = first; row < getters.getNumberRows(sheetId); row++) {
         const values = {};
         let filled = false;
         for (const key of spec.keys) {
             if (columns[key] === undefined) {
                 continue;
             }
-            const content = getters.getCell({ sheetId, col: columns[key], row })?.content ?? "";
+            const position = { sheetId, col: columns[key], row };
+            const cell = getters.getCell(position);
+            const content = spec.always && cell?.isFormula
+                ? getters.getEvaluatedCell(position).value ?? ""
+                : cell?.content ?? "";
             values[key] = content;
             filled = filled || content !== "";
         }
@@ -150,6 +163,7 @@ export function compareBring(model, data) {
         const current = readTab(model, name, spec, keys);
         const items = [];
         const seen = new Set();
+        const known = new Set((spec.known || []).map(normText));
         for (const [position, values] of spec.rows.entries()) {
             const record = Object.fromEntries(spec.keys.map((key, index) => [key, values[index] ?? ""]));
             // Columnas que solo se muestran en la tabla (CR-45: metrado y APU).
@@ -158,10 +172,18 @@ export function compareBring(model, data) {
             seen.add(id);
             const existing = current.rows[id];
             if (!existing) {
+                if (spec.always && !record[spec.keys[1]]) {
+                    continue;
+                }
                 items.push({ id, label: id, kind: "new", marked: true, record, info });
                 continue;
             }
-            const differs = spec.keys.filter((key) => norm(existing.values[key]) !== norm(record[key]));
+            // La copia de lo vendido no borra con un vacío de la venta.
+            const differs = spec.keys.filter(
+                (key) =>
+                    norm(existing.values[key]) !== norm(record[key]) &&
+                    !(spec.always && (record[key] === "" || current.columns[key] === undefined))
+            );
             if (!differs.length) {
                 items.push({ id, label: id, kind: "same", marked: false, record, row: existing.row, info });
                 continue;
@@ -174,14 +196,14 @@ export function compareBring(model, data) {
             );
             items.push({
                 id, label: changeLabel(id, spec, record, existing.values, differs), kind: "change",
-                marked: !edited, record, row: existing.row, info, differs,
+                marked: spec.always || !edited, record, row: existing.row, info, differs,
             });
         }
         if (!spec.keep_extra) {
             for (const [id, existing] of Object.entries(current.rows)) {
-                if (!seen.has(id)) {
+                if (!seen.has(id) && !known.has(id)) {
                     items.push({
-                        id, label: id, kind: "extra", marked: false, row: existing.row,
+                        id, label: id, kind: "extra", marked: Boolean(spec.always), row: existing.row,
                         record: existing.values, info: [],
                     });
                 }

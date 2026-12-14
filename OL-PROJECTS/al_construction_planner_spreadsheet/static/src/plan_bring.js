@@ -4,7 +4,8 @@
  * (M117-22). PLAN trae por ítem solo lo vendido (ítem y partida); los APU de
  * obra (INSUMOS, APU y APU_DETALLE) no pisan lo que el planificador cambió
  * desde la última vez sin que lo marque; OBRA y PRESUPUESTO son la copia de lo
- * vendido y se reescriben.
+ * vendido: lo que cambió en la venta viene marcado y se escribe en la columna de
+ * su dato, sin tocar las que agregó el usuario (paquete 14, CR-110).
  */
 import { registries } from "@odoo/o-spreadsheet";
 import { _t } from "@web/core/l10n/translation";
@@ -21,7 +22,6 @@ import {
     ensureSheet,
     validate,
     writeProducts,
-    writeRows,
 } from "@al_construction_planner_spreadsheet/send_to_planner";
 
 const { topbarMenuRegistry } = registries;
@@ -56,6 +56,10 @@ export function applyPlanBring(model, tabs, data) {
             }
             const row = item.kind === "new" ? next++ : item.row;
             for (const [key, col] of Object.entries(tab.columns)) {
+                // La copia de lo vendido solo escribe lo que la venta trae.
+                if (tab.spec.always && item.kind === "change" && !item.differs.includes(key)) {
+                    continue;
+                }
                 commands.push([
                     "UPDATE_CELL",
                     { sheetId, col, row, content: String(item.record[key] ?? "") },
@@ -64,13 +68,6 @@ export function applyPlanBring(model, tabs, data) {
         }
     }
     dispatchBatch(model, commands);
-    for (const [name, rows] of Object.entries(data.from_top || {})) {
-        if (rows.length) {
-            const sheetId = ensureSheet(model, name);
-            ensureRows(model, sheetId, rows.length + 1);
-            writeRows(model, sheetId, rows, 0);
-        }
-    }
     writeTrace(model, traced);
     // CR-43: la lista de productos del maestro, al día.
     writeProducts(model, data.products);

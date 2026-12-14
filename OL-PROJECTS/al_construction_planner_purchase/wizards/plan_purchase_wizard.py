@@ -64,6 +64,13 @@ class ConstructionPlanPurchaseWizard(models.TransientModel):
             res['product_ids'] = [Command.set(product_ids)]
         return res
 
+    def _get_stages(self):
+        """Con todas las etapas marcadas entra también el material sin etapa:
+        el tablero lo cuenta en «A comprar» (paquete 14, CR-114)."""
+        stages = super()._get_stages()
+        offered = self.env['construction.stage']._offered_stages(self.plan_id.project_id)
+        return stages if offered - self.stage_ids else stages + [False]
+
     @api.depends('plan_id.project_id.construction_purchase_destination')
     def _compute_mode(self):
         for wizard in self:
@@ -203,6 +210,19 @@ class ConstructionPlanPurchaseWizard(models.TransientModel):
             return key.display_name
         return key
 
+    def _get_estimated_cost(self, line):
+        """Costo del plan por la cantidad de la línea (paquete 14, CR-116)."""
+        # sudo: el asistente lo usa quien no ve montos; el costo lo lee quien
+        # aprueba.
+        plan_lines_sudo = line.plan_line_ids.sudo()
+        planned = sum(l._qty_to_product_uom(l.qty_planned) for l in plan_lines_sudo)
+        if not planned:
+            return 0.0
+        unit_cost = sum(plan_lines_sudo.mapped('amount_planned')) / planned
+        qty = line.purchase_uom_id._compute_quantity(
+            line.qty_to_buy, line.product_id.uom_id, round=False)
+        return qty * unit_cost
+
     def action_create(self):
         self.ensure_one()
         plan = self.plan_id
@@ -221,7 +241,11 @@ class ConstructionPlanPurchaseWizard(models.TransientModel):
                 project=plan.project_id.display_name, mode=modes[self.mode].lower(),
                 selection=self._get_selection_label()),
             'construction_plan_id': plan.id,
+            # Paquete 14, CR-116 y CR-123.
+            'assigned_to': plan.company_id.construction_purchase_approver_id.id,
+            'construction_buyer_id': self.env.user.id,
         })
+        today = fields.Date.context_today(self)
         allocation_values = []
         for line in lines:
             pr_line = self.env['purchase.request.line'].create({
@@ -230,7 +254,9 @@ class ConstructionPlanPurchaseWizard(models.TransientModel):
                 'name': ' · '.join(filter(None, [line.product_id.display_name, line.group_label])),
                 'product_uom_id': line.purchase_uom_id.id,
                 'product_qty': line.qty_to_buy,
-                'date_required': line.date_required or fields.Date.context_today(self),
+                # La necesidad que ya pasó se pide para hoy (CR-116).
+                'date_required': max(line.date_required or today, today),
+                'estimated_cost': self._get_estimated_cost(line),
                 'analytic_distribution': (self._get_analytic_distribution(line.plan_line_ids)
                                           if self.mode == 'project' else False),
                 'construction_plan_mode': self.mode,

@@ -16,7 +16,8 @@ import { formatFloat } from "@web/core/utils/numbers";
 import { formatDate, parseDate } from "@web/core/l10n/dates";
 
 const BOARD = "construction.supply.board";
-const WEEK_OPTIONS = [2, 3, 4, 6, 8, 12];
+// 0: todo el plan (paquete 14, CR-114).
+const WEEK_OPTIONS = [2, 3, 4, 6, 8, 12, 0];
 
 export function formatQty(value) {
     return formatFloat(value || 0, { digits: [16, 2] });
@@ -33,7 +34,8 @@ export class ConstructionSupplyBoard extends Component {
         this.state = useState({
             projects: [],
             projectId: false,
-            weeks: 4,
+            // Sin elegir: 4 semanas, o todo el plan si la necesidad cae después.
+            weeks: null,
             stages: [],
             data: null,
             selected: {},
@@ -62,6 +64,9 @@ export class ConstructionSupplyBoard extends Component {
         this.state.loading = true;
         try {
             this.state.data = await this.orm.call(BOARD, "get_board", [this.state.projectId, this.options]);
+            if (this.state.weeks !== null) {
+                this.state.weeks = this.state.data.weeks_option;
+            }
             const valid = new Set(this.state.data.rows.map((row) => row.product_id));
             for (const key of Object.keys(this.state.selected)) {
                 if (!valid.has(Number(key))) {
@@ -79,6 +84,7 @@ export class ConstructionSupplyBoard extends Component {
     async onProjectChange(ev) {
         this.state.projectId = parseInt(ev.target.value);
         this.state.selected = {};
+        this.state.stages = [];
         await this.load();
     }
 
@@ -154,7 +160,7 @@ export class ConstructionSupplyBoard extends Component {
         const action = await this.orm.call(BOARD, "action_open_purchase", [
             this.state.projectId,
             productIds,
-            this.options,
+            { ...this.options, weeks: this.shownWeeks },
         ]);
         await this.action.doAction(action, {
             onClose: () => {
@@ -162,6 +168,16 @@ export class ConstructionSupplyBoard extends Component {
                     this.load().catch(() => {});
                 }
             },
+        });
+    }
+
+    async openRequest(request) {
+        await this.action.doAction({
+            type: "ir.actions.act_window",
+            res_model: "purchase.request",
+            res_id: request.id,
+            views: [[false, "form"]],
+            target: "current",
         });
     }
 
@@ -178,6 +194,14 @@ export class ConstructionSupplyBoard extends Component {
     // ------------------------------------------------------------------
     formatQty(value) {
         return formatQty(value);
+    }
+
+    get shownWeeks() {
+        return this.state.weeks ?? this.state.data?.weeks_option ?? 4;
+    }
+
+    weeksLabel(weeks) {
+        return weeks ? `${weeks} semanas` : "Todo el plan";
     }
 
     formatWeek(value) {

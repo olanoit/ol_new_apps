@@ -254,8 +254,10 @@ class ConstructionMaterialRequest(models.Model):
         self.ensure_one()
         return {
             'origin': self.name,
-            # Lo crea logística: la regla OCA solo deja editar al solicitante.
-            'requested_by': self.env.user.id,
+            # Paquete 14, CR-123: solicita quien pidió en la obra; compra quien
+            # procesa (logística escribe todos los requerimientos de compra).
+            'requested_by': self.requested_by.id or self.env.user.id,
+            'construction_buyer_id': self.env.user.id,
             'company_id': self.company_id.id,
             'picking_type_id': self.company_id.construction_pr_picking_type_id.id,
             'description': _('Área %(area)s — solicitado por %(user)s',
@@ -297,7 +299,9 @@ class ConstructionMaterialRequest(models.Model):
         purchase_request = self.env['purchase.request'].create(vals_list)
         # Ya se aprobó el requerimiento de obra: no se vuelve a aprobar
         # (plan §F1.3, punto 6).
-        purchase_request.button_approved()
+        # sudo: logística no aprueba requerimientos de compra; este ya pasó por
+        # los aprobadores del requerimiento de obra.
+        purchase_request.sudo().button_approved()
         central_lines = lines.filtered(lambda l: l.supply_mode == 'central')
         pending_picking = self.env['stock.picking']
         if central_lines:

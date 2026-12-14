@@ -552,3 +552,9 @@ class ConstructionUnitMilestone(models.Model):
             done = modules.filtered(lambda m: UNIT_STATE_RANK.get(m.construction_unit_state, 0)
                                     >= UNIT_STATE_RANK[target])
             milestone.progress_pct = round(len(done) / len(modules) * 100, 2) if modules else 0.0
+
+
+class ConstructionMilestoneTemplateLineStageOffer(models.Model):
+    """Etapas que se ofrecen: las del perfil de la compañía (paquete 14, CR-118)."""
+    _name = 'construction.milestone.template.line'
+    _inherit = ['construction.milestone.template.line', 'construction.stage.offer.mixin']

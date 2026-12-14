@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_purchase.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-114: el tablero de abastecimiento separa «Por ordenar» de «A comprar», enlaza el requerimiento de compra y tiene el horizonte «Todo el plan».
+- CR-115: la compra «Directo a la obra» que entra por el almacén central sigue sola hasta la obra, con la partida en la entrega.
+- CR-116: «Aprobador del requerimiento de compra» por compañía; la compra masiva nace con aprobador, comprador y costo estimado.
+
 ## 20261212.1 — 12/12/2026
 
 - Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «N.º de productos» (asistente de precios por grupo). En los formularios y listas se ve igual que antes.

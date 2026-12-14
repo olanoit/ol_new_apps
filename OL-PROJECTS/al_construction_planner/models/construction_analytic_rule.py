@@ -80,3 +80,9 @@ class ConstructionAnalyticRule(models.Model):
                 if field not in picked and rule[field]:
                     picked[field] = rule[field]
         return Account.union(*picked.values()) if picked else Account
+
+
+class ConstructionAnalyticRuleStageOffer(models.Model):
+    """Etapas que se ofrecen: las del perfil de la compañía (paquete 14, CR-118)."""
+    _name = 'construction.analytic.rule'
+    _inherit = ['construction.analytic.rule', 'construction.stage.offer.mixin']

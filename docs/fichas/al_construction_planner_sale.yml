@@ -31,6 +31,11 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261214.1'
+  fecha: 14/12/2026
+  cambios:
+  - "Paquete 14 de CREVAL, CR-111: «Plazo de la obra» en la cotización, desde OBRA; al confirmar pasa a la obra, y las fechas de los títulos de PLAN son su marco. Aviso «Fecha fuera del título»."
+  - "CR-110: el envío del plan lee las contratas de la pestaña CONTRATAS; sin ella, de INSUMOS."
 - version: '20261212.2'
   fecha: 12/12/2026
   cambios:

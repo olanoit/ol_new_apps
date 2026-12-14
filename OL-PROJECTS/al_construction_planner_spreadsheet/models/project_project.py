@@ -20,6 +20,7 @@ from .sheet_migration import last_part
 
 SPREADSHEET_VERSION = '18.5.10'
 HEADER_STYLE, TITLE_STYLE, CALC_STYLE, DATA_STYLE, WRAP_STYLE = 1, 2, 3, 4, 5
+DATE_FORMAT = 'dd/mm/yyyy'
 # Sin el parámetro de la compañía «Filas de la hoja de trabajo» (paquete 13
 # de CREVAL, CR-108).
 DEFAULT_ROWS = 600
@@ -619,11 +620,27 @@ class ProjectProject(models.Model):
                                     ('handler', '=', 'spreadsheet')], limit=1)
         if not document:
             order = self.construction_sale_order_id
-            data = self._construction_budget_spreadsheet_data(order, self)
+            # Paquete 14, CR-110: con hoja de presupuesto, la hoja nace como
+            # su copia; sin ella, de la cotización y los APU.
+            source_sudo = self._construction_plan_source_sheet(order)
+            pending = bool(source_sudo.spreadsheet_revision_ids)
+            if pending:
+                # Los cambios de la hoja viven en sus revisiones, que solo el
+                # navegador sabe aplicar: se copian y la hoja se termina de
+                # armar al abrirla (construction_plan_setup).
+                data = json.loads(source_sudo._get_spreadsheet_serialized_snapshot())
+            elif source_sudo:
+                data = self._construction_plan_sheet_data(
+                    json.loads(source_sudo._get_spreadsheet_serialized_snapshot()), self)
+            else:
+                data = self.with_context(
+                    construction_plan_sheet=True)._construction_budget_spreadsheet_data(
+                        order, self)
             vals = {
                 'name': self.env._('Planificación de obra · %s', self.name),
                 'mimetype': 'application/o-spreadsheet', 'handler': 'spreadsheet',
                 'datas': base64.b64encode(json.dumps(data).encode()),
+                'construction_plan_setup': pending,
                 'construction_project_id': self.id,
                 'construction_sale_order_id': order.id or False,
                 'construction_sheet_kind': 'budget',
@@ -636,7 +653,11 @@ class ProjectProject(models.Model):
                 vals['folder_id'] = folder.id
             elif order:
                 vals['folder_id'] = order._construction_spreadsheet_folder().id
+            if source_sudo:
+                vals['construction_sheet_layout'] = source_sudo.construction_sheet_layout
             document = Document.create(vals)
+            if pending:
+                source_sudo._copy_revisions_to(document.sudo())
         return document.action_open_spreadsheet()
 
     def action_construction_open_spreadsheet(self):
@@ -679,7 +700,6 @@ class ProjectProject(models.Model):
     # Plantilla de presupuesto y plan
     # ------------------------------------------------------------------
     @api.model
-    @api.model
     def _construction_budget_obra_defaults(self, order, project, obra_rows):
         """CREVAL, paquete 5, CR-40 (M2): OBRA llega completa al crear la
         hoja: el nombre de la obra (o el proyecto de la cotización), los
@@ -703,9 +723,11 @@ class ProjectProject(models.Model):
             given['IGV %'] = tax.amount
         given.setdefault('Fecha', fields.Date.to_string(fields.Date.context_today(self)))
         given.setdefault('Versión', '1')
-        if project:
-            given.setdefault('Inicio de la obra', fields.Date.to_string(project.date_start) or '')
-            given.setdefault('Fin de la obra', fields.Date.to_string(project.date) or '')
+        # Paquete 14, CR-111: el plazo de la obra o el de la cotización.
+        start, end = (project.date_start, project.date) if project and project.date_start else (
+            order.construction_date_start, order.construction_date_end)
+        given.setdefault('Inicio de la obra', fields.Date.to_string(start) or '')
+        given.setdefault('Fin de la obra', fields.Date.to_string(end) or '')
         return [[label, given[label]] for label in OBRA_LABELS if given.get(label) not in (
             None, '')]
 
@@ -1001,7 +1023,9 @@ class ProjectProject(models.Model):
     def _construction_budget_order_sheets(self, sheets, last):
         """CREVAL, paquete 5, CR-39: INICIO primero y las pestañas en el orden
         de trabajo; LISTAS, REFERENCIAS, _CLAVES e INSTRUCCIONES ocultas."""
-        sheets = [self._construction_budget_start_sheet(last)] + sheets + [
+        start = self._construction_plan_start_sheet(last) if self.env.context.get(
+            'construction_plan_sheet') else self._construction_budget_start_sheet(last)
+        sheets = [start] + sheets + [
             self._construction_budget_footer_sheet(last),
             self._construction_budget_control_sheet(last, self.env.company)]
         order = {name: index for index, name in enumerate(BUDGET_SHEET_ORDER)}
@@ -1012,12 +1036,18 @@ class ProjectProject(models.Model):
         return sheets
 
     @api.model
+    def _construction_presupuesto_letters(self):
+        """{clave: letra} de PRESUPUESTO; en una hoja copiada, las de sus
+        columnas de hoy (el usuario pudo moverlas)."""
+        return self.env.context.get('construction_presupuesto_letters') or presupuesto_letters()
+
+    @api.model
     def _construction_plan_columns(self, cells, styles, last, company):
         """CREVAL, paquete 5, CR-45: en PLAN, lo vendido en gris (unidad,
         metrado vendido y APU de PRESUPUESTO, por el ítem), el metrado de obra
         que decide el planificador y el estado de la partida. Las columnas se
         leen por su encabezado."""
-        p = presupuesto_letters()
+        p = self._construction_presupuesto_letters()
         base = len(PLAN_COLUMNS)
         sold = lambda key: ('IF($A{r}="","",IFERROR(XLOOKUP($A{r}&"",PRESUPUESTO!$%s$2:$%s$%s,'
                             'PRESUPUESTO!$%s$2:$%s$%s),""))' % (p['item'], p['item'], last,
@@ -1054,21 +1084,33 @@ class ProjectProject(models.Model):
                    enumerate(columns)}
         sold_qty, site_qty = letters['Metrado vendido (calc.)'], letters['Metrado de obra']
         state = (
-            '=IF($A{r}="","",IF($C{r}="","Falta modalidad",IF(AND({s}{r}<>"",{q}{r}<>"",'
+            '=IF($A{r}="","",IF({title}="Título",{title_state},IF($C{r}="","Falta modalidad",'
+            'IF(AND({s}{r}<>"",{q}{r}<>"",'
             'IFERROR(VALUE({q}{r}),0)<>IFERROR(VALUE({s}{r}),0)),"Metrado "&TEXT(IFERROR('
             'VALUE({q}{r})/VALUE({s}{r})-1,0),"+0.0%;-0.0%"),IF(AND($E{r}<>"",$F{r}<>"",'
-            '$F{r}<$E{r}),"Fecha fuera de orden",{outside}))))'
+            '$F{r}<$E{r}),"Fecha fuera de orden",{outside})))))'
         ).replace('{s}', sold_qty).replace('{q}', site_qty)
         # Pendiente de la entrega 4: inicio o fin fuera del plazo de la obra
         # (OBRA); las fechas pueden estar escritas como fecha o como texto.
         start, end = ('OBRA!$B$%s' % (OBRA_LABELS.index(label) + 1)
                       for label in ('Inicio de la obra', 'Fin de la obra'))
         day = lambda ref: 'IFERROR(DATEVALUE(%s&""),%s)' % (ref, ref)  # noqa: E731
-        state = state.replace('{outside}', (
+        outside = (
             'IF(OR(AND($E{r}<>"",%(s)s<>"",%(e1)s<%(s1)s),AND($F{r}<>"",%(e)s<>"",%(f1)s>%(e2)s)),'
-            '"Fecha fuera de la obra","OK")') % {
+            '"Fecha fuera de la obra",{ok})') % {
                 's': start, 'e': end, 'e1': day('$E{r}'), 's1': day(start), 'f1': day('$F{r}'),
-                'e2': day(end)})
+                'e2': day(end)}
+        # Paquete 14, CR-111: fuera del marco de su título (la fila de PLAN
+        # con el código de arriba), si el título tiene fechas.
+        frame = lambda col: 'IFERROR(XLOOKUP(%s,$A$2:$A$%s,$%s$2:$%s$%s),"")' % (  # noqa: E731
+            parent, last, col, col, last)
+        in_title = (
+            'IF(OR(AND($E{r}<>"",%(s)s<>"",%(e1)s<%(s1)s),AND($F{r}<>"",%(e)s<>"",%(f1)s>%(e2)s)),'
+            '"Fecha fuera del título","OK")') % {
+                's': frame('E'), 'e': frame('F'), 'e1': day('$E{r}'), 's1': day(frame('E')),
+                'f1': day('$F{r}'), 'e2': day(frame('F'))}
+        state = state.replace('{outside}', outside.replace('{ok}', in_title)).replace(
+            '{title_state}', outside.replace('{ok}', '"Título"')).replace('{title}', sold('state'))
         for index, (header, formula, style) in enumerate(columns):
             letter = _col(base + index)
             cells['%s1' % letter] = header
@@ -1082,8 +1124,15 @@ class ProjectProject(models.Model):
         formats = [{'id': 'plan_state', 'ranges': ['%s2:%s%s' % (state_letter, state_letter, last)],
                     'stopIfTrue': False,
                     'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
-                             'values': ['=AND(%s2<>"",%s2<>"OK")' % (state_letter, state_letter)],
-                             'style': {'fillColor': '#FCE5CD'}}}]
+                             'values': ['=AND(%s2<>"",%s2<>"OK",%s2<>"Título")' % (
+                                 state_letter, state_letter, state_letter)],
+                             'style': {'fillColor': '#FCE5CD'}}},
+                   {'id': 'plan_title', 'stopIfTrue': False,
+                    'ranges': ['A2:%s%s' % (_col(base + len(columns) - 1), last)],
+                    'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
+                             'values': ['=IFERROR(XLOOKUP($A2&"",%s,PRESUPUESTO!$%s$2:$%s$%s),"")'
+                                        '="Título"' % (items, p['state'], p['state'], last)],
+                             'style': {'bold': True, 'fillColor': '#DDE4EE'}}}]
         # Paquete 10, CR-84, punto 11.1: el ítem y la partida que bajan de la
         # venta van en gris (no se cambian aquí: el envío conserva lo vendido
         # y avisa); las de la obra y las de fuera de la venta, en blanco.
@@ -1102,7 +1151,7 @@ class ProjectProject(models.Model):
         partida por partida de PLAN: costo vendido (sin margen, el «Costo
         real» de PRESUPUESTO), costo planificado (metrado de obra × costo
         unitario), diferencia, % y semáforo con el umbral de la compañía."""
-        p = presupuesto_letters()
+        p = self._construction_presupuesto_letters()
         site = _col(len(PLAN_COLUMNS) + 3)
         sold_qty = _col(len(PLAN_COLUMNS) + 1)
         unit = _col(len(PLAN_COLUMNS))
@@ -1119,26 +1168,32 @@ class ProjectProject(models.Model):
                  'I2': 'Hoja menos plan de Odoo', 'K2': 'Umbral', 'L2': str(threshold)}
         styles = {'A1': TITLE_STYLE, 'H1': TITLE_STYLE}
         styles.update({'%s2' % c: HEADER_STYLE for c in 'ABCDEFGHIK'})
+        title = 'LEFT(PLAN!$%s{r}&"",6)="Título"' % _col(len(PLAN_COLUMNS) + 4)
         for row in range(3, last + 2):
             r = row - 1  # fila de PLAN
             cells.update({
                 'A%s' % row: '=IF(PLAN!$A%s="","",PLAN!$A%s&"")' % (r, r),
                 'B%s' % row: '=IF($A%s="","",PLAN!$B%s&"")' % (row, r),
-                'C%s' % row: ('=IF($A{w}="","",%s)' % look('cost_real')).replace(
+                # Un título no tiene costo propio (paquete 14, CR-110).
+                'C%s' % row: ('=IF(OR($A{w}="",{title}),"",%s)' % look('cost_real')).replace(
+                    '{title}', title).replace(
                     '{w}', str(row)).replace('{r}', str(r)),
-                'D%s' % row: ('=IF($A{w}="","",IF(PLAN!${s}{r}="",C{w},IFERROR(VALUE(PLAN!${s}{r}),'
-                              '0)*%s))' % look('unit_cost')).replace('{w}', str(row)).replace(
+                'D%s' % row: ('=IF(OR($A{w}="",{title}),"",IF(PLAN!${s}{r}="",C{w},IFERROR('
+                              'VALUE(PLAN!${s}{r}),0)*%s))' % look('unit_cost')).replace(
+                    '{title}', title).replace('{w}', str(row)).replace(
                     '{r}', str(r)).replace('{s}', site),
-                'E%s' % row: '=IF($A%s="","",D%s-C%s)' % (row, row, row),
-                'F%s' % row: '=IF(OR($A%s="",C%s=0),"",E%s/C%s)' % (row, row, row, row),
+                'E%s' % row: '=IF(OR($A%s="",C%s=""),"",D%s-C%s)' % (row, row, row, row),
+                'F%s' % row: '=IF(OR($A%s="",C%s="",C%s=0),"",E%s/C%s)' % (
+                    row, row, row, row, row),
                 # CR-84, criterio 7: la subpartida se marca, y la partida avisa
                 # si el metrado de sus subpartidas no suma el suyo.
                 'G%s' % row: (
-                    '=IF($A{w}="","",IF(PLAN!${m}{r}<>"","Subpartida",IF(AND(COUNTIF({mr},$A{w})>0,'
+                    '=IF($A{w}="","",IF({title},"Título",IF(PLAN!${m}{r}<>"","Subpartida",IF(AND('
+                    'COUNTIF({mr},$A{w})>0,'
                     'ABS(SUMIF({mr},$A{w},{sr})-{qty})>0.005),"Las subpartidas suman "&TEXT(SUMIF('
                     '{mr},$A{w},{sr}),"0.00")&" de "&TEXT({qty},"0.00")&" "&PLAN!${u}{r},'
                     'IF(ABS(IFERROR(F{w},0))<0.005,"Igual",IF(F{w}<=$L$2,'
-                    '"Más de lo vendido","Supera el umbral")))))').replace(
+                    '"Más de lo vendido","Supera el umbral"))))))').replace('{title}', title).replace(
                     '{qty}', 'IFERROR(VALUE(IF(PLAN!${s}{r}="",PLAN!${v}{r},PLAN!${s}{r})),0)'
                 ).replace('{mr}', 'PLAN!${m}$2:${m}$%s' % last).replace(
                     '{sr}', 'PLAN!${s}$2:${s}$%s' % last).replace('{w}', str(row)).replace(
@@ -1287,6 +1342,30 @@ class ProjectProject(models.Model):
             ],
         }
 
+    def _construction_plan_sheet(self, plan_rows, rows, last, company):
+        """Pestaña PLAN con sus filas de dato y sus columnas calculadas."""
+        plan_cells = {'%s1' % _col(i): header for i, header in enumerate(PLAN_COLUMNS)}
+        for number, row in enumerate(plan_rows, start=2):
+            for i, value in enumerate(row):
+                if value not in (None, '', False):
+                    plan_cells['%s%s' % (_col(i), number)] = cell_text(value)
+        plan_styles = {'%s1' % _col(i): DATA_STYLE for i in range(len(PLAN_COLUMNS))}
+        plan_conditional = self._construction_plan_columns(plan_cells, plan_styles, last, company)
+        return {'id': 'sheet_plan', 'name': 'PLAN', 'colNumber': 18,
+                'rowNumber': rows + 50, 'cells': plan_cells,
+                'styles': plan_styles, 'conditionalFormats': plan_conditional,
+                # El ítem como texto: «01.01» no se vuelve 1.01 y se encuentra
+                # en PRESUPUESTO. Las fechas, siempre como fecha.
+                'formats': {'A2:A%s' % last: '@', 'E2:F%s' % last: DATE_FORMAT},
+                'panes': {'xSplit': 0, 'ySplit': 1},
+                'cols': {'1': {'size': 280}, '2': {'size': 210}, '3': {'size': 160}},
+                'dataValidationRules': [{
+                    'id': 'plan_mode', 'isBlocking': True,
+                    'ranges': ['C2:C%s' % last],
+                    'criterion': {'type': 'isValueInList', 'displayStyle': 'arrow',
+                                  'values': LISTS['Modalidad']}}]}
+
+    @api.model
     def _construction_presupuesto_sheet(self, partidas, rows, last):
         """Pestaña PRESUPUESTO (CR-18, c; CREVAL, paquete 5, CR-41): ítem y
         partida fijos, lo que escribe el presupuestador y lo que calcula la
@@ -1435,7 +1514,11 @@ class ProjectProject(models.Model):
             if not amounts[role] or not base:
                 result.append([label, ''])
                 continue
-            pct = abs(amounts[role]) / base * 100.0
+            # Paquete 14, CR-110: el porcentaje que se escribió; solo una
+            # línea sin él (de otro sistema) lo calcula de su monto.
+            written = lines.filtered(
+                lambda l, r=role: l.construction_line_role == r)[:1].construction_footer_pct
+            pct = abs(written or amounts[role] / base * 100.0)
             result.append([label, round(pct, 6)])
         return result
 
@@ -1550,6 +1633,9 @@ class ProjectProject(models.Model):
         sheets.append({'id': 'sheet_obra', 'name': 'OBRA', 'colNumber': 4, 'rowNumber': 30,
                        'cells': obra_cells, 'styles': obra_styles,
                        'cols': {'0': {'size': 220}, '1': {'size': 260}},
+                       # Paquete 14, CR-112: las fechas, siempre como fecha.
+                       'formats': {'B%s' % (OBRA_LABELS.index(label) + 1): DATE_FORMAT
+                                   for label in ('Fecha', 'Inicio de la obra', 'Fin de la obra')},
                        'dataValidationRules': obra_rules})
         letters_by_sheet = {}
         # CR-43: la lista de productos va en LISTAS, después de las unidades.
@@ -1667,25 +1753,7 @@ class ProjectProject(models.Model):
                 'conditionalFormats': conditional,
             })
         sheets.append(self._construction_presupuesto_sheet(values['PRESUPUESTO'], rows, last))
-        plan_cells = {'%s1' % _col(i): header for i, header in enumerate(PLAN_COLUMNS)}
-        for number, row in enumerate(values['PLAN'], start=2):
-            for i, value in enumerate(row):
-                if value not in (None, '', False):
-                    plan_cells['%s%s' % (_col(i), number)] = cell_text(value)
-        plan_styles = {'%s1' % _col(i): DATA_STYLE for i in range(len(PLAN_COLUMNS))}
-        plan_conditional = self._construction_plan_columns(plan_cells, plan_styles, last, company)
-        sheets.append({'id': 'sheet_plan', 'name': 'PLAN', 'colNumber': 18,
-                       'rowNumber': rows + 50, 'cells': plan_cells,
-                       'styles': plan_styles, 'conditionalFormats': plan_conditional,
-                       # El ítem como texto: «01.01» no se vuelve 1.01 y se
-                       # encuentra en PRESUPUESTO.
-                       'formats': {'A2:A%s' % last: '@'},
-                       'panes': {'xSplit': 0, 'ySplit': 1},
-                       'dataValidationRules': [{
-                           'id': 'plan_mode', 'isBlocking': True,
-                           'ranges': ['C2:C%s' % last],
-                           'criterion': {'type': 'isValueInList', 'displayStyle': 'arrow',
-                                         'values': LISTS['Modalidad']}}]})
+        sheets.append(self._construction_plan_sheet(values['PLAN'], rows, last, company))
         # LISTAS: valores válidos y la tabla de equivalencias de unidades.
         list_cells = {}
         for column, (title, items) in enumerate(LISTS.items()):

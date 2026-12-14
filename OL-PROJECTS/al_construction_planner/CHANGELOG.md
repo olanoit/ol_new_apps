@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-118: los asistentes, tableros y campos «Etapa» ofrecen solo las etapas del perfil de la obra o de la compañía.
+- CR-111: las fechas de un título son su marco; ya no se recalculan desde sus partidas, salvo que una salga de él.
+- CR-110: la contrata elegida para la partida en la hoja manda sobre la de su receta.
+
 ## 20261212.12 — 12/12/2026
 
 - Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «Presupuesto de mano de obra» (línea del presupuesto) y «Avance físico del tablero». En los formularios y listas se ve igual que antes.

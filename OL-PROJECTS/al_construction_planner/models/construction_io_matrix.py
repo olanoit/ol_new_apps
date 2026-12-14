@@ -71,7 +71,7 @@ class ConstructionResourcePlan(models.Model):
                 {'key': 'actual', 'name': self.env._('Real')},
                 {'key': 'remaining', 'name': self.env._('Saldo')},
             ],
-            'stage_tree': self.env['construction.stage']._get_tree(),
+            'stage_tree': self.env['construction.stage']._get_tree(project=self.project_id),
             'show_amounts': can_see_amounts(self.env),
         }
 

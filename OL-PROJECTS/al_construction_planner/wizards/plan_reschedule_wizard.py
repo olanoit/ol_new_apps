@@ -70,14 +70,13 @@ class ConstructionPlanRescheduleWizard(models.TransientModel):
     @api.depends('plan_id', 'task_ids', 'whole_project', 'mode', 'days', 'date_new',
                  'stage_ids')
     def _compute_preview(self):
-        all_stages = self.env['construction.stage'].search([])
         for wizard in self:
             commands = [Command.clear()]
             wizard.date_current = False
             wizard.delta_days = 0
             wizard.task_count = 0
-            # Con todas las etapas del catálogo se mueven también las tareas.
-            wizard.move_tasks = not (all_stages - wizard.stage_ids)
+            # Con todas las etapas de la obra se mueven también las tareas.
+            wizard.move_tasks = not (wizard.offered_stage_ids - wizard.stage_ids)
             if not wizard.plan_id:
                 wizard.line_ids = commands
                 continue

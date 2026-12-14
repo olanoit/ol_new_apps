@@ -41,3 +41,42 @@ class PurchaseRequestAllocation(models.Model):
             'al_construction_material_request.message_purchase_request_received',
             {'product': message_data['product_name'],
              'qty': f"{qty} {message_data['product_uom']}"})
+
+
+class StockMoveLine(models.Model):
+    _inherit = 'stock.move.line'
+
+    def _al_receipt_message(self, message_data, title):
+        qty = formatLang(self.env, message_data['product_qty'], digits=2)
+        return self.env['ir.qweb']._render(
+            'al_construction_material_request.message_purchase_request_receipt',
+            {'title': title, 'location': message_data['location_name'],
+             'product': message_data['product_name'],
+             'qty': f"{qty} {message_data['product_uom']}"})
+
+    @api.model
+    def _purchase_request_confirm_done_message_content(self, message_data):
+        """En el requerimiento de compra (paquete 14, CR-117: en español)."""
+        return self._al_receipt_message(message_data, self.env._(
+            'Recepción hecha · %(picking)s del requerimiento %(request)s',
+            picking=message_data['picking_name'], request=message_data['request_name']))
+
+    @api.model
+    def _picking_confirm_done_message_content(self, message_data):
+        """En la recepción."""
+        return self._al_receipt_message(message_data, self.env._(
+            'Recepción del requerimiento de compra %(request)s, solicitado por %(requestor)s',
+            request=message_data['request_name'], requestor=message_data['requestor']))
+
+
+class PurchaseOrderLine(models.Model):
+    _inherit = 'purchase.order.line'
+
+    @api.model
+    def _purchase_request_confirm_done_message_content(self, message_data):
+        """Servicio recibido."""
+        qty = formatLang(self.env, message_data['product_qty'], digits=2)
+        return self.env['ir.qweb']._render(
+            'al_construction_material_request.message_purchase_request_received',
+            {'product': message_data['product_name'],
+             'qty': f"{qty} {message_data['product_uom']}"})

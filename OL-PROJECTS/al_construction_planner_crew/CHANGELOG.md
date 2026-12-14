@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_crew.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-118: el asistente de cuadrillas ofrece solo las etapas del perfil de la obra.
+
 ## 20261101.6 — 01/11/2026
 
 - M116-08: el cuadro dinámico «Jornales de las cuadrillas» parte los nombres largos con el ancho máximo de Ajustes.

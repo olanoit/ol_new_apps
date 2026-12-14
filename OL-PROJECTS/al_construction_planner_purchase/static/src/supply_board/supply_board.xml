@@ -15,8 +15,8 @@
                     Horizonte
                     <select class="form-select form-select-sm w-auto o_cp_supply_weeks" t-on-change="onWeeksChange">
                         <t t-foreach="weekOptions" t-as="weeks" t-key="weeks">
-                            <option t-att-value="weeks" t-att-selected="weeks === state.weeks"
-                                    t-esc="weeks + ' semanas'"/>
+                            <option t-att-value="weeks" t-att-selected="weeks === shownWeeks"
+                                    t-esc="weeksLabel(weeks)"/>
                         </t>
                     </select>
                 </label>
@@ -71,15 +71,17 @@
                                 </t>
                                 <th class="text-end">Stock</th>
                                 <th class="text-end">En OC</th>
-                                <th class="text-end">A comprar</th>
+                                <th class="text-end" title="En un requerimiento de compra, sin orden todavía">Por ordenar</th>
+                                <th class="text-end" title="En ningún requerimiento de compra">A comprar</th>
                                 <th t-if="state.data.show_amounts" class="text-end">Costo plan</th>
                                 <th class="text-end">Último</th>
                                 <th t-if="state.data.show_amounts" class="text-end">Monto</th>
+                                <th>Requerimiento de compra</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr t-if="!rows.length">
-                                <td t-att-colspan="10 + state.data.weeks.length" class="text-muted">
+                                <td t-att-colspan="12 + state.data.weeks.length" class="text-muted">
                                     El plan no tiene materiales con estos filtros.
                                 </td>
                             </tr>
@@ -110,7 +112,12 @@
                                             t-esc="qty ? formatQty(qty) : '—'"/>
                                     </t>
                                     <td class="text-end" t-esc="formatQty(row.stock)"/>
-                                    <td class="text-end" t-esc="formatQty(row.on_order)"/>
+                                    <td class="text-end">
+                                        <t t-esc="formatQty(row.on_order)"/>
+                                        <div t-if="row.quoted" class="text-muted small text-nowrap">+<t t-esc="formatQty(row.quoted)"/> en cotización</div>
+                                    </td>
+                                    <td class="text-end o_cp_supply_to_order" t-att-class="row.to_order ? 'fw-bold text-warning-emphasis' : 'text-muted'"
+                                        t-esc="formatQty(row.to_order)"/>
                                     <td class="text-end fw-bold" t-esc="formatQty(row.qty_to_buy)"/>
                                     <td t-if="state.data.show_amounts" class="text-end" t-esc="formatQty(row.cost_plan)"/>
                                     <td class="text-end">
@@ -120,12 +127,19 @@
                                               t-esc="formatPct(row.price_pct)"/>
                                     </td>
                                     <td t-if="state.data.show_amounts" class="text-end" t-esc="formatQty(row.amount)"/>
+                                    <td>
+                                        <t t-foreach="row.requests" t-as="request" t-key="request.id">
+                                            <a t-if="state.data.can_open_requests" href="#" class="o_cp_supply_request d-block text-nowrap"
+                                               t-on-click.prevent="() => this.openRequest(request)" t-esc="request.name"/>
+                                            <span t-else="" class="d-block text-nowrap" t-esc="request.name"/>
+                                        </t>
+                                    </td>
                                 </tr>
                             </t>
                         </tbody>
                         <tfoot t-if="rows.length and state.data.show_amounts">
                             <tr class="fw-bold">
-                                <td t-att-colspan="9 + state.data.weeks.length">
+                                <td t-att-colspan="10 + state.data.weeks.length">
                                     <t t-if="selectedRows.length">
                                         Total de lo marcado (<t t-esc="selectedRows.length"/> productos)
                                     </t>
@@ -133,13 +147,15 @@
                                 </td>
                                 <td class="text-end o_cp_supply_total"
                                     t-esc="formatQty(selectedRows.length ? selectedAmount : totalAmount)"/>
+                                <td/>
                             </tr>
                         </tfoot>
                     </table>
                     <p class="text-muted small mb-0">
                         Necesidad por semana de inicio de la etapa que consume el material (cronograma);
-                        lo atrasado entra en la primera semana. A comprar = necesidad del horizonte − stock − en
-                        OC, en la unidad de compra. Alerta cuando el último precio supera el costo del plan en
+                        lo atrasado entra en la primera semana. Por ordenar: ya está en un requerimiento de compra y
+                        falta pedirlo al proveedor desde ahí. A comprar = necesidad del horizonte − stock − en OC −
+                        en cotización − por ordenar, en la unidad de compra. Alerta cuando el último precio supera el costo del plan en
                         <t t-esc="formatQty(state.data.threshold)"/> % o más.
                     </p>
                 </t>

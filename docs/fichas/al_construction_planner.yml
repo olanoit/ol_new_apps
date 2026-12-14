@@ -1220,6 +1220,12 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261214.1'
+  fecha: 14/12/2026
+  cambios:
+  - "Paquete 14 de CREVAL, CR-118: los asistentes, tableros y campos «Etapa» ofrecen solo las etapas del perfil de la obra o de la compañía."
+  - "CR-111: las fechas de un título son su marco; ya no se recalculan desde sus partidas, salvo que una salga de él."
+  - "CR-110: la contrata elegida para la partida en la hoja manda sobre la de su receta."
 - version: '20261212.12'
   fecha: 12/12/2026
   cambios:

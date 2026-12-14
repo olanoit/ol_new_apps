@@ -190,13 +190,19 @@ esa misma regla.
    `al_construction_planner_mrp/models/plan_exceed_wizard.py` y
    `al_construction_planner_budget/models/plan_exceed_wizard.py`.
 2. **Un reemplazo sin `super()` se documenta en este archivo, con su alcance.**
-   Hoy hay tres:
+   Hoy hay cuatro:
    - El cálculo de la cantidad comprada del requerimiento de compra
      (`al_construction_material_request/models/purchase_request.py`). Corrige el
      reparto de OCA cuando una línea de OC consolida varias solicitudes, y afecta a
      todos los requerimientos de compra de la base, no solo a los de obra. Con una
      sola solicitud por línea de OC da el mismo resultado que OCA. También se
      reemplazan los mensajes de OCA en `purchase_request_messages.py`.
+   - La cantidad de la línea de OC que sale del requerimiento de compra
+     (`_calc_new_qty`, en el mismo archivo; paquete 14 de CREVAL, CR-114). OCA
+     compra el total pedido aunque el asistente diga otra cantidad; el reemplazo
+     deja la que se escribió y, en una línea existente, suma lo que se agrega.
+     Afecta a todos los requerimientos de compra de la base. Sin línea de OC
+     llama a `super()`.
    - `invalidatePositionsDependingOnSpread` del evaluador de la hoja de Odoo
      (`al_construction_planner_spreadsheet/static/src/send_to_planner.js`): las
      celdas que dependen de lo que derrama una fórmula de matriz. El original copia
@@ -317,6 +323,11 @@ esa misma regla.
 | 12-dic-2026 | Paquete 1.31: el encargado de producción es un dato del almacén (`construction_production_manager_id`), configurado en Manufactura › Configuración › «Plantas de producción»; los administradores de Fabricación escriben solo ese campo. Cada parte del requerimiento global es del encargado de su planta (`_stage_heads`, `_check_stage_operator`); la fecha de una orden suelta y la reposición van al encargado de la planta de la orden, sin tocar el puente ni las reposiciones. Los accesorios de armado se comparan con el plan en el requerimiento y la orden de armado hereda la aprobación por lo que le toca del reparto | Mobiliario | Mobiliario (fabricación en bloque) |
 | 12-dic-2026 | Paquete 1.32, M132-01 y M132-02: la tabla de rutas, los tramos, el documento de origen de la solicitud y el motor de la compañía son del módulo genérico `al_approval_route` (OL-TOOLS), sin dependencia del planificador; conserva los nombres técnicos `construction_*`, así que no se movieron datos. Un documento nuevo hereda `approval.route.mixin`; si es de obra, `construction.approval.mixin` y su entrada en `_construction_document_changes()`. La receta real ya no pide autorización | Las dos | `al_approval_route`, puente de Aprobaciones, mobiliario |
 | 12-dic-2026 | Paquete 1.32, M132-05 y M132-06: con el motor «Aprobaciones», la valorización de contrata, la meta y el metrado también usan la tabla de rutas. La valorización tiene su tipo «Aprobación de contrata» y el tipo de cambio «Pago repetido o % manual» reemplaza a «Autorizar (jefatura)». El motor de un documento lo escribe solo el sistema | Las dos | Puentes de Aprobaciones (`_approvals_subcontract`, `_approvals_sale`) |
+| 14-dic-2026 | Paquete 14 de CREVAL, CR-118: las etapas que se ofrecen en asistentes, tableros y campos «Etapa» salen del perfil de la obra; sin obra, del perfil de la compañía. El catálogo sigue siendo de toda la base (C-01) | Las dos | Núcleo y puentes |
+| 14-dic-2026 | Paquete 14 de CREVAL, CR-114, CR-117 y CR-123: «Por ordenar» sale de la cantidad de las órdenes no canceladas, no de la tabla de asignación de OCA. El requerimiento de compra se cierra solo con todo ordenado y confirmado, y se reabre si la orden baja; cerrarlo con saldo es un permiso propio. El servidor exige lo mismo que los botones (`_al_check_state_change`) | Las dos | Requerimiento de obra (todas las compras de la base) |
+| 14-dic-2026 | Paquete 14 de CREVAL, CR-115: la compra masiva directa a la obra que entra por el almacén central encadena un traslado hasta la obra. La analítica de la partida va en la recepción o en la entrega final, nunca en las dos (`construction_direct_purchase`) | Las dos | Puente de Compras |
+| 14-dic-2026 | Paquete 14 de CREVAL, CR-110: la hoja de planificación de obra es una copia de los datos (JSON) de la hoja de presupuesto, a la que el servidor le pone INICIO, PLAN y CONTROL (`plan_sheet.py`). Si la hoja tiene cambios en revisiones, se copian y el navegador la termina al abrirla (`construction_plan_setup`). La contrata de una partida sale de CONTRATAS y llega a la receta por el contexto `construction_contract_services` | Construcción por partidas | Puentes de hoja de trabajo y de Ventas; gancho en el núcleo |
+| 14-dic-2026 | Paquete 14 de CREVAL, CR-111: un título con fechas propias las conserva como marco (`project.task.construction_frame_start` y `_end`); el nodo va del menor al mayor entre su marco y sus hijos. Sin marco, como antes | Las dos | Núcleo |
 
 ## 9. Conflictos abiertos
 

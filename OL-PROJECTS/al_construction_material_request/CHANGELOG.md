@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_material_request.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-114: «Por ordenar» se recalcula al bajar, borrar o cancelar la orden; el asistente propone lo que falta y la orden compra lo que dice el asistente.
+- CR-117: los botones del requerimiento de compra dicen lo que hacen y se ven según su estado; el requerimiento se cierra solo al quedar todo ordenado y confirmado, y cerrarlo con saldo pide motivo y el permiso «Cierra requerimientos de compra».
+- CR-123: «Comprador» y «Obra» en el requerimiento de compra, con los filtros «Por ordenar», «Mis compras» y «Por obra»; logística trabaja todos los requerimientos sin aprobarlos.
+
 ## 20261120.39 — 20/11/2026
 
 - Cabecera completa (paquete 1.24): «Almacén por defecto», «Distribución analítica», «Jefe de proyecto» e «Indicaciones para logística» suben a la cabecera; la pestaña «Otra información» se quita y «Materiales» titula la tabla. Los permisos de edición no cambian.

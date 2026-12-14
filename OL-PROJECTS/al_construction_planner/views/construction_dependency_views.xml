@@ -11,7 +11,8 @@
                 <field name="kind"/>
                 <field name="partner_id"/>
                 <field name="task_ids" widget="many2many_tags" optional="show"/>
-                <field name="stage"/>
+                <field name="construction_stage_codes" column_invisible="1"/>
+                <field name="stage" widget="filterable_selection" options="{'whitelist_fname': 'construction_stage_codes'}"/>
                 <field name="date_expected"/>
                 <field name="date_done" optional="hide"/>
                 <field name="state" widget="badge" decoration-warning="state == 'open'" decoration-success="state == 'done'"/>
@@ -50,7 +51,8 @@
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                         <group>
-                            <field name="stage"/>
+                            <field name="construction_stage_codes" invisible="1"/>
+                            <field name="stage" widget="filterable_selection" options="{'whitelist_fname': 'construction_stage_codes'}"/>
                             <field name="date_expected"/>
                             <field name="date_done" invisible="not date_done"/>
                         </group>

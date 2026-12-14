@@ -7,6 +7,7 @@ ambiente: sobrevive a las versiones nuevas. Mover sus fechas desplaza la
 fecha de necesidad de las líneas de esa etapa en el ambiente y sus módulos
 (en el plan vigente) y avisa a Logística como «Cambiar fechas» (W-08).
 Contrata, cuadrilla, monto y avance salen de esas líneas."""
+import re
 from collections import defaultdict
 from datetime import timedelta
 
@@ -20,6 +21,21 @@ from .common import DRIVER_TYPES, stage_selection
 
 #: Días hábiles de una etapa por defecto (lunes a viernes de su semana).
 DEFAULT_STAGE_DAYS = 5
+
+
+def _unique_message(env, diagnostics):
+    """«Cada partida tiene una sola fila por etapa»: el nivel se nombra como en
+    la plantilla de la obra (paquete 14, CR-118)."""
+    template = None
+    detail = (diagnostics and diagnostics.message_detail) or ''
+    match = re.search(r'=\((\d+),', detail)
+    if match:
+        # sudo: solo se lee el nombre del nivel para el mensaje.
+        task_sudo = env['project.task'].sudo().browse(int(match.group(1))).exists()
+        template = task_sudo.project_id.construction_level_template_id or None
+    terms = env['construction.level.labels.mixin']._construction_level_terms(template)
+    level = (terms.get('space') or env._('Ambiente')).lower()
+    return env._('Cada %(level)s tiene una sola fila por etapa.', level=level)
 
 
 class ConstructionSpaceStage(models.Model):
@@ -65,7 +81,7 @@ class ConstructionSpaceStage(models.Model):
              'ambiente y sus módulos.')
 
     _space_stage_unique = models.Constraint(
-        'UNIQUE(space_task_id, stage)', 'Cada ambiente tiene una sola fila por etapa.')
+        'UNIQUE(space_task_id, stage)', _unique_message)
 
     @api.depends('stage')
     def _compute_sequence(self):
@@ -300,6 +316,10 @@ class ConstructionSpaceStage(models.Model):
                               if start_field and c[start_field]]
                     ends = [day_of(end_field, node, c) for c in children
                             if end_field and c[end_field]]
+                    # Paquete 14, CR-111: el marco que puso presupuestos manda;
+                    # solo crece si algo de adentro se sale.
+                    starts += [day for day in [node.construction_frame_start] if day]
+                    ends += [day for day in [node.construction_frame_end] if day]
                 vals = {}
                 if start_field:
                     vals[start_field] = value(start_field, min(starts) if starts else False, node)
@@ -509,8 +529,19 @@ class ConstructionSpaceStage(models.Model):
         moved._rollup_task_dates(spaces)
         return moved
 
+
 class ProjectTask(models.Model):
     _inherit = 'project.task'
+
+    # Paquete 14 de CREVAL, CR-111.
+    construction_frame_start = fields.Date(
+        string='Inicio del marco', copy=False,
+        help='Inicio del título que fijó el presupuesto. Sin él, el título toma el rango de lo '
+             'que tiene debajo.')
+    construction_frame_end = fields.Date(
+        string='Fin del marco', copy=False,
+        help='Fin del título que fijó el presupuesto. Sin él, el título toma el rango de lo que '
+             'tiene debajo.')
 
     construction_stage_ids = fields.One2many(
         'construction.space.stage', 'space_task_id', string='Etapas del ambiente')

@@ -10,8 +10,12 @@ Por producto de material del plan vigente:
 - «Obra»: la necesidad total del plan;
 - stock libre en el almacén de la obra y en el central; «En OC»: lo pedido y
   no recibido en OC confirmadas con la analítica de la obra;
-- a comprar = necesidad del horizonte − stock − en OC, en la unidad de compra
-  (la del proveedor) y redondeado hacia arriba si la unidad no es de medida;
+- «Por ordenar» (paquete 14, CR-114): lo que ya está en un requerimiento de
+  compra de la obra y todavía no en una orden, con enlace a ese requerimiento;
+- a comprar = necesidad del horizonte − stock − en OC − en solicitud de
+  presupuesto − por ordenar, sin pasar de lo que el plan aún no pidió, en la
+  unidad de compra (la del proveedor) y redondeado hacia arriba si la unidad
+  no es de medida;
 - costo del plan (W-12), último precio de compra y alerta cuando lo supera
   en el umbral de la compañía o más; monto = a comprar × costo del plan.
 
@@ -33,6 +37,8 @@ DEFAULT_WEEKS = 4
 #: Claves en soles de las filas del tablero.
 SUPPLY_AMOUNT_KEYS = frozenset({'amount', 'cost_plan', 'price_last'})
 MAX_WEEKS = 12
+#: «Todo el plan»: columnas de semana que se muestran; el resto va en la última.
+MAX_PLAN_WEEKS = 26
 #: Días que cuentan como «necesidad inmediata» para la alerta sin OC.
 SOON_DAYS = 7
 
@@ -47,9 +53,11 @@ class ConstructionSupplyBoard(models.AbstractModel):
     @api.model
     def _get_board_data(self, project, weeks=DEFAULT_WEEKS, stages=None, date_ref=None):
         """Filas del tablero de ``project``. ``stages``: etapas a incluir
-        (``'none'`` = líneas sin etapa); vacío o ``None``, todas."""
+        (``'none'`` = líneas sin etapa); vacío o ``None``, todas. Con
+        ``weeks=0``, todo el plan."""
         project.ensure_one()
         plan = project._construction_current_plan()
+        whole_plan = weeks == 0
         weeks = max(1, min(int(weeks or DEFAULT_WEEKS), MAX_WEEKS))
         today = date_ref or fields.Date.context_today(self)
         week0 = project._construction_period(today)[0]
@@ -63,7 +71,8 @@ class ConstructionSupplyBoard(models.AbstractModel):
             'plan_name': plan._construction_short_name() if plan else '',
             'plan_state': plan.state or '',
             'weeks': [fields.Date.to_string(week) for week in week_starts],
-            'horizon_end': fields.Date.to_string(horizon_end),
+            'weeks_option': 0 if whole_plan else weeks,
+            'horizon_end': False if whole_plan else fields.Date.to_string(horizon_end),
             'threshold': (plan.company_id or self.env.company).construction_price_alert_pct,
             'rows': [],
         }
@@ -89,9 +98,20 @@ class ConstructionSupplyBoard(models.AbstractModel):
                 [('project_id', '=', project.id)])}
 
         products = lines_sudo.product_id
+        need_dates = {
+            line: (stage_dates.get((line.space_task_id.id, line.stage))
+                   or line.date_needed or plan.date_start)
+            for line in lines_sudo}
+        if whole_plan:
+            last = max([project._construction_period(day)[0] for day in need_dates.values()]
+                       + [week0])
+            count = min((last - week0).days // 7 + 1, MAX_PLAN_WEEKS)
+            week_starts = [week0 + timedelta(weeks=i) for i in range(count)]
+            result['weeks'] = [fields.Date.to_string(week) for week in week_starts]
         need_total = defaultdict(float)
         need_weeks = defaultdict(lambda: defaultdict(float))
         need_soon = defaultdict(float)
+        not_requested = defaultdict(float)
         amount_plan = defaultdict(float)
         qty_plan = defaultdict(float)
         for line in lines_sudo:
@@ -101,11 +121,17 @@ class ConstructionSupplyBoard(models.AbstractModel):
             qty_plan[product] += planned
             amount_plan[product] += line.amount_planned
             need_total[product] += remaining
+            # Como la compra masiva: lo planificado que la obra no ha pedido
+            # ni comprado todavía.
+            not_requested[product] += max(
+                planned - line._qty_to_product_uom(max(line.qty_requested, line.qty_purchased)),
+                0.0)
             if product.uom_id.is_zero(remaining):
                 continue
-            need_date = (stage_dates.get((line.space_task_id.id, line.stage))
-                         or line.date_needed or plan.date_start)
+            need_date = need_dates[line]
             week = max(project._construction_period(need_date)[0], week0)
+            if whole_plan:
+                week = min(week, week_starts[-1])
             if week <= week_starts[-1]:
                 need_weeks[product][week] += remaining
             if need_date < soon_end:
@@ -113,6 +139,7 @@ class ConstructionSupplyBoard(models.AbstractModel):
 
         stock = self._get_free_stock(project, company, products)
         on_order = self._get_on_order(project, company, products)
+        requested = self._get_requested(project, products)
         # sudo: el informe de precios es de quien planifica o valida; el
         # tablero lo usa quien ejecuta y oculta los montos sin «Ve montos».
         report_sudo = self.env['construction.purchase.price.report'].sudo()
@@ -122,7 +149,11 @@ class ConstructionSupplyBoard(models.AbstractModel):
         for product in products.sorted('display_name'):
             uom = product.uom_id
             horizon = sum(need_weeks[product].values())
-            to_buy = max(horizon - stock[product] - on_order[product], 0.0)
+            to_order = requested[product]['to_order']
+            quoted = requested[product]['quoted']
+            to_buy = min(
+                max(horizon - stock[product] - on_order[product] - to_order - quoted, 0.0),
+                not_requested[product])
             purchase_uom = self._get_purchase_uom(product, company)
             # Planchas enteras (M111-12): el tablero se redondea en planchas
             # y luego pasa a la unidad de compra (M111-18).
@@ -151,6 +182,9 @@ class ConstructionSupplyBoard(models.AbstractModel):
                 'need_horizon': horizon,
                 'stock': stock[product],
                 'on_order': on_order[product],
+                'quoted': quoted,
+                'to_order': to_order,
+                'requests': requested[product]['requests'],
                 'to_buy': to_buy,
                 'qty_to_buy': qty_to_buy,
                 'cost_plan': cost_plan,
@@ -207,12 +241,53 @@ class ConstructionSupplyBoard(models.AbstractModel):
             ('company_id', '=', company.id), ('display_type', '=', False),
             ('analytic_distribution', 'in', account.ids),
         ])
-        for po_line in po_lines_sudo:
+        def pending_of(po_line):
             received = po_line.product_uom_id._compute_quantity(
                 po_line.qty_received, po_line.product_id.uom_id, round=False)
-            pending = po_line.product_uom_qty - received
-            if pending > 0:
-                result[po_line.product_id.sudo(False)] += pending
+            return max(po_line.product_uom_qty - received, 0.0)
+
+        for po_line in po_lines_sudo:
+            result[po_line.product_id.sudo(False)] += pending_of(po_line)
+        # Lo que la obra compra por el almacén central va sin su analítica: se
+        # suma la parte de sus requerimientos en cada orden (CR-114).
+        for request_line in self._get_request_lines(project, products):
+            for po_line in request_line.purchase_lines - po_lines_sudo:
+                if po_line.state != 'purchase' or not po_line.product_qty:
+                    continue
+                uom = request_line.product_uom_id or po_line.product_uom_id
+                whole = po_line.product_uom_id._compute_quantity(po_line.product_qty, uom)
+                share = request_line._al_ordered_from(po_line) / whole if whole else 0.0
+                result[po_line.product_id.sudo(False)] += pending_of(po_line) * share
+        return result
+
+    @api.model
+    def _get_request_lines(self, project, products):
+        """Líneas vivas de los requerimientos de compra de la obra (sudo)."""
+        # sudo: el planificador no es de Compras; solo se leen cantidades.
+        return self.env['purchase.request.line'].sudo().search([
+            ('request_id.construction_project_id', '=', project.id),
+            ('product_id', 'in', products.ids), ('cancelled', '=', False),
+            ('request_state', '!=', 'rejected')])
+
+    @api.model
+    def _get_requested(self, project, products):
+        """{producto: por ordenar, en solicitud de presupuesto y sus
+        requerimientos}, en la unidad del producto (paquete 14, CR-114)."""
+        result = defaultdict(lambda: {'to_order': 0.0, 'quoted': 0.0, 'requests': []})
+        for line in self._get_request_lines(project, products):
+            product = line.product_id.sudo(False)
+            uom = line.product_uom_id or product.uom_id
+            data = result[product]
+            data['quoted'] += uom._compute_quantity(
+                line._al_ordered_qty(states=('draft', 'sent', 'to approve')), product.uom_id,
+                round=False)
+            if not line._al_is_to_order():
+                continue
+            data['to_order'] += uom._compute_quantity(
+                line.al_qty_to_order, product.uom_id, round=False)
+            reference = {'id': line.request_id.id, 'name': line.request_id.name}
+            if reference not in data['requests']:
+                data['requests'].append(reference)
         return result
 
     # ------------------------------------------------------------------
@@ -276,11 +351,22 @@ class ConstructionSupplyBoard(models.AbstractModel):
         project = self.env['project.project'].browse(project_id).exists()
         if not project:
             raise UserError(self.env._('La obra ya no existe.'))
+        weeks = options.get('weeks')
+        stages = options.get('stages') or None
         data = self._get_board_data(
-            project, weeks=options.get('weeks') or DEFAULT_WEEKS,
-            stages=options.get('stages') or None)
+            project, weeks=DEFAULT_WEEKS if weeks is None else weeks, stages=stages)
+        if weeks is None and any(row['need_total'] > row['need_horizon'] + 1e-6
+                                 for row in data['rows']):
+            # Sin horizonte elegido y con necesidad fuera de las 4 semanas, se
+            # abre en «Todo el plan» (CR-114).
+            data = self._get_board_data(project, weeks=0, stages=stages)
         data['alerts'] = self._alerts_from_rows(project, data['rows'])
-        data['stages'] = [list(stage) for stage in self.env['construction.stage']._get_selection()] + [['none', self.env._('Sin etapa')]]
+        # Solo las etapas del perfil de la obra (CR-118).
+        data['stages'] = [
+            [node['code'], node['label']]
+            for node in self.env['construction.stage']._get_tree(project=project) if node['leaf']
+        ] + [['none', self.env._('Sin etapa')]]
+        data['can_open_requests'] = self.env['purchase.request'].has_access('read')
         data['currency_symbol'] = (
             self.env['construction.resource.plan'].browse(data['plan_id']).currency_id.symbol
             or self.env.company.currency_id.symbol)
@@ -301,15 +387,17 @@ class ConstructionSupplyBoard(models.AbstractModel):
         if not product_ids:
             raise UserError(self.env._('Marque los productos a comprar.'))
         plan._check_supply_wizard_state()
-        data_weeks = max(1, min(int(options.get('weeks') or DEFAULT_WEEKS), MAX_WEEKS))
-        week0 = project._construction_period(fields.Date.context_today(self))[0]
-        horizon_end = week0 + timedelta(weeks=data_weeks) - timedelta(days=1)
+        horizon_end = False
+        if options.get('weeks') != 0:
+            data_weeks = max(1, min(int(options.get('weeks') or DEFAULT_WEEKS), MAX_WEEKS))
+            week0 = project._construction_period(fields.Date.context_today(self))[0]
+            horizon_end = week0 + timedelta(weeks=data_weeks) - timedelta(days=1)
         stages = [s for s in options.get('stages') or [] if s != 'none']
         action = self.env['ir.actions.act_window']._for_xml_id(
             'al_construction_planner_purchase.action_plan_purchase_wizard')
         action['context'] = {
             'default_plan_id': plan.id,
-            'default_date_to': fields.Date.to_string(horizon_end),
+            'default_date_to': horizon_end and fields.Date.to_string(horizon_end),
             'construction_selection_project': True,
             'construction_selection_stages': stages,
             'construction_selection_product_ids': product_ids,

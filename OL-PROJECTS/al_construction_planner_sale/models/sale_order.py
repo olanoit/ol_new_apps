@@ -10,6 +10,15 @@ class SaleOrder(models.Model):
         string='Nombre de la obra',
         help='Con la referencia del cliente como código de obra, la obra que crea esta venta '
              'se llama «<código> <nombre de la obra>» (p. ej. «ROOFG-04-25 ROOF GARDEN»).')
+    # Paquete 14, CR-111: el plazo que el presupuestador escribe en OBRA.
+    construction_date_start = fields.Date(
+        string='Inicio de la obra', copy=False,
+        help='Con «Fin de la obra», el plazo que toma la obra al confirmar la venta.')
+    construction_date_end = fields.Date(string='Fin de la obra', copy=False)
+
+    _construction_dates_order = models.Constraint(
+        'CHECK(construction_date_end >= construction_date_start)',
+        'El fin de la obra no puede ser anterior a su inicio.')
 
     def _construction_is_site_order(self):
         """Venta de una obra: su proyecto es una obra o creó una."""
@@ -109,6 +118,7 @@ class SaleOrder(models.Model):
             # CREVAL 8, CR-66: primero el vínculo de la obra; el contrato y la
             # hoja de planificación lo leen.
             order._construction_link_project_order()
+            order._construction_set_site_dates()
             order._construction_create_draft_contract()
         return res
 
@@ -135,6 +145,30 @@ class SaleOrder(models.Model):
         project_sudo._track_set_log_message(self.env._(
             'Al confirmar la cotización %s.', self.name))
         project_sudo.construction_sale_order_id = self.id
+        return True
+
+    def _construction_set_site_dates(self):
+        """Paquete 14, CR-111: la obra de la venta toma el plazo de la
+        cotización. Si la obra ya tiene uno distinto, no se cambia y la orden
+        lo avisa."""
+        self.ensure_one()
+        start, end = self.construction_date_start, self.construction_date_end
+        # sudo: quien confirma o envía puede no escribir en la obra; el plazo
+        # lo pone el sistema y el historial conserva a quien lo hizo.
+        project_sudo = self._construction_linked_site().sudo()
+        if not project_sudo or not start or not end or \
+                project_sudo.construction_sale_order_id not in (self, self.browse()):
+            return False
+        current = (project_sudo.date_start, project_sudo.date)
+        if current == (start, end):
+            return False
+        if any(current):
+            self.message_post(body=self.env._(
+                'La obra %s ya tiene su plazo; no se cambió por el de la cotización.',
+                project_sudo.display_name))
+            return False
+        project_sudo._track_set_log_message(self.env._('Plazo de la cotización %s.', self.name))
+        project_sudo.write({'date_start': start, 'date': end})
         return True
 
     def _construction_draft_contract_project(self):

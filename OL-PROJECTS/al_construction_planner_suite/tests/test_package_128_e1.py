@@ -148,8 +148,10 @@ class TestPackage128Delivery1(TestPackage127Analysis):
         el plan exacto (S/ 196.59). Pedido 19, plan 17.40, 18 en planchas."""
         Request = type(self.request)
         versus = {'rows': [{'product_id': self.board.id, 'plan': 17.40}], 'plan_amount': 3345.28}
-        with patch.object(Request, '_excess_rows', lambda req, stage: [(self.board, 19.0, 18.0)]), \
-                patch.object(Request, '_versus', lambda req, space_ids=None: versus), \
+        excess = {'cut': [(self.board, 19.0, 18.0)]}
+        with patch.object(Request, '_excess_rows', lambda req, stage: excess.get(stage, [])), \
+                patch.object(Request, '_versus', lambda req, space_ids=None, stage=None: (
+                    versus if stage in excess else {'rows': [], 'plan_amount': 0.0})), \
                 patch.object(Request, '_plan_prices', lambda req, stage='cut': {self.board: 122.87}):
             info = self.request._construction_approval_info()
         self.assertAlmostEqual(info['amount'], 196.59, 2)

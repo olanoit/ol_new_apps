@@ -15,6 +15,14 @@
                                  help="«Aplicar costo» por grupo deja sin marcar los productos cuyo costo de la base se aleja del costo de referencia más que este porcentaje.">
                             <field name="construction_price_review_pct" class="oe_inline"/> %
                         </setting>
+                        <setting company_dependent="1" id="construction_purchase_approver" string="Aprobador del requerimiento de compra"
+                                 help="Aprueba los requerimientos de la compra masiva y recibe una actividad al solicitar la aprobación. Vacío: se elige en cada requerimiento.">
+                            <field name="construction_purchase_approver_id" options="{'no_create': True}"/>
+                        </setting>
+                        <setting company_dependent="1" id="construction_direct_purchase_in_warehouse"
+                                 help="La compra masiva «Directo a la obra» entra al almacén central y crea el traslado a la obra, en espera de la recepción. Apagado, entra en la ubicación de la obra.">
+                            <field name="construction_direct_purchase_in_warehouse"/>
+                        </setting>
                         <setting company_dependent="1" id="construction_hand_tools" string="Herramientas manuales"
                                  help="Las compras de esta categoría cargadas a una obra consumen su bolsa de herramientas (líneas del plan en % de la mano de obra).">
                             <field name="construction_hand_tools_categ_id" options="{'no_create': True}"/>

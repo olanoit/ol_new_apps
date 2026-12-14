@@ -40,12 +40,21 @@ class PurchaseOrderLine(models.Model):
         de la obra (``location_final_id``, puesto por el asistente de OCA)."""
         vals = super()._prepare_stock_move_vals(picking, price_unit, product_uom_qty, product_uom)
         site = self.location_final_id
-        direct_lines = self.purchase_request_lines.construction_request_line_id.filtered(
-            lambda l: l.supply_mode == 'direct')
-        if site and direct_lines and site in direct_lines.mapped(
-                lambda l: l._get_site_location()):
+        if site and site in self._al_direct_site_locations():
             vals['location_dest_id'] = site.id
         return vals
+
+    def _al_direct_site_locations(self):
+        """Ubicaciones de obra donde entra directamente lo que compra la
+        línea. El planificador suma la compra masiva «Directo a la obra»."""
+        self.ensure_one()
+        # sudo: quien confirma la orden puede no leer el requerimiento.
+        direct_sudo = self.sudo().purchase_request_lines.construction_request_line_id.filtered(
+            lambda line: line.supply_mode == 'direct')
+        locations = self.env['stock.location']
+        for line in direct_sudo:
+            locations |= line._get_site_location().sudo(False)
+        return locations
 
     @api.onchange('product_qty', 'product_uom_id', 'product_id')
     def _onchange_construction_whole_sheet(self):
@@ -68,6 +77,19 @@ class PurchaseOrderLine(models.Model):
                 whole=formatLang(self.env, whole, digits=0),
                 qty=formatLang(self.env, qty, digits=2)),
         }}
+
+    def write(self, vals):
+        res = super().write(vals)
+        if {'product_qty', 'product_uom_id'} & set(vals):
+            # sudo: quien compra puede no leer el requerimiento.
+            self.sudo().purchase_request_lines.request_id._al_sync_closed_state()
+        return res
+
+    def unlink(self):
+        requests_sudo = self.sudo().purchase_request_lines.request_id
+        res = super().unlink()
+        requests_sudo.exists()._al_sync_closed_state()
+        return res
 
 
 class PurchaseOrder(models.Model):
@@ -93,7 +115,7 @@ class PurchaseOrder(models.Model):
         if 'project_id' not in self._fields or self.project_id:
             return
         lines = self.order_line.filtered('purchase_request_lines')
-        projects = lines.purchase_request_lines.construction_request_line_id.request_id.project_id
+        projects = lines.purchase_request_lines.request_id.construction_project_id
         if len(projects) != 1 or not all(lines.mapped('analytic_distribution')):
             return
         distributions = {line: line.analytic_distribution for line in self.order_line}
@@ -101,3 +123,21 @@ class PurchaseOrder(models.Model):
         for line, distribution in distributions.items():
             if line.analytic_distribution != distribution:
                 line.analytic_distribution = distribution
+
+    def _al_purchase_requests(self):
+        # sudo: quien compra puede no leer el requerimiento.
+        return self.sudo().order_line.purchase_request_lines.request_id
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'state' in vals:
+            # Confirmar, cancelar o devolver a borrador cierra o reabre el
+            # requerimiento de compra (paquete 14, CR-117).
+            self._al_purchase_requests()._al_sync_closed_state()
+        return res
+
+    def unlink(self):
+        requests_sudo = self._al_purchase_requests()
+        res = super().unlink()
+        requests_sudo.exists()._al_sync_closed_state()
+        return res

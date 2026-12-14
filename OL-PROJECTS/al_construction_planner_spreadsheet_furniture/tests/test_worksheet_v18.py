@@ -101,6 +101,7 @@ class TestWorksheetV18(PlannerCommon):
         return data
 
     def test_template_structure(self):
+        self.env.company.construction_worksheet_rows = 300
         data = self.site._construction_spreadsheet_data()
         sheets = {sheet['name']: sheet for sheet in data['sheets']}
         self.assertFalse(sheets['_LISTAS'].get('isVisible', True))

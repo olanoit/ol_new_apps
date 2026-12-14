@@ -41,6 +41,8 @@ class BringCommon(SaleSheetCommon):
 
     @classmethod
     def _setup_bring(cls):
+        # La compañía nace con 600 filas; estas pruebas cuentan desde 300.
+        cls.env.company.construction_worksheet_rows = 300
         cls._setup_quote()
         env = cls.env
         cls.order.order_line.unlink()

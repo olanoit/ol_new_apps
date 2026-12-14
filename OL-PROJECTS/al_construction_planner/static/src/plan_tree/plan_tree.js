@@ -155,6 +155,12 @@ export class ConstructionPlanTree extends Component {
             planId ? this.orm.call(PLAN, "get_tree_site_option", [[planId]]) : this.state.site,
         ]);
         this.state.site = site || null;
+        // Paquete 14, CR-118: solo las etapas del perfil de la obra del plan.
+        if (this.state.terms.stage_tree) {
+            this.state.options.stage_tree = this.state.terms.stage_tree;
+            const offered = new Set(this.state.terms.stage_tree.flatMap((node) => node.leaves));
+            this.state.filters.stages = this.state.filters.stages.filter((code) => offered.has(code));
+        }
         // Sin el grupo de montos (v1.8, M18-10) el árbol abre en cantidades.
         if (!this.state.terms.show_amounts && this.state.measure === "amount") {
             this.state.measure = "driver";

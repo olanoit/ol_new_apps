@@ -69,5 +69,13 @@
             <field name="comment">Aprueba los requerimientos que superan el umbral de la regla de aprobación por monto.</field>
         </record>
 
+        <!-- Paquete 14, CR-117: cerrar con saldo es decisión de la empresa;
+             no lo da ningún otro grupo y nadie lo trae por defecto. -->
+        <record id="group_purchase_request_close" model="res.groups">
+            <field name="name">Cierra requerimientos de compra</field>
+            <field name="implied_ids" eval="[Command.link(ref('purchase_request.group_purchase_request_user'))]"/>
+            <field name="comment">Cierra un requerimiento de compra aunque quede algo por ordenar. Se asigna aparte de Logística y de los responsables de requerimientos de compra.</field>
+        </record>
+
     </data>
 </odoo>

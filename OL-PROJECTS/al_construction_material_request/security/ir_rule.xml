@@ -50,6 +50,76 @@
             <field name="domain_force">[('request_id.request_type', '=', 'internal'), ('request_id.requested_by', '=', user.id)]</field>
             <field name="groups" eval="[Command.link(ref('group_construction_internal_requester'))]"/>
         </record>
+
+        <!-- Paquete 14, CR-123: el requerimiento de compra por rol. -->
+        <record id="rule_purchase_request_logistics" model="ir.rule">
+            <field name="name">Requerimiento de compra: logística, todos</field>
+            <field name="model_id" ref="purchase_request.model_purchase_request"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[Command.link(ref('group_construction_logistics'))]"/>
+        </record>
+        <record id="rule_purchase_request_close" model="ir.rule">
+            <field name="name">Requerimiento de compra: quien cierra, lectura</field>
+            <field name="model_id" ref="purchase_request.model_purchase_request"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[Command.link(ref('group_purchase_request_close'))]"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        <record id="rule_purchase_request_site_requester" model="ir.rule">
+            <field name="name">Requerimiento de compra: de mis requerimientos de obra, lectura</field>
+            <field name="model_id" ref="purchase_request.model_purchase_request"/>
+            <field name="domain_force">[('construction_request_id.requested_by', '=', user.id)]</field>
+            <field name="groups" eval="[Command.link(ref('group_construction_requester'))]"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        <!-- Global: «Solicitado por» es quien pidió en la obra y OCA le daría
+             escritura; el que nace de un requerimiento de obra lo trabajan
+             logística y los responsables. -->
+        <record id="rule_purchase_request_site_write" model="ir.rule">
+            <field name="name">Requerimiento de compra: el de obra lo edita logística</field>
+            <field name="model_id" ref="purchase_request.model_purchase_request"/>
+            <field name="domain_force">[(1, '=', 1)] if user.has_group('al_construction_material_request.group_construction_logistics') or user.has_group('purchase_request.group_purchase_request_manager') else [('construction_request_id', '=', False)]</field>
+            <field name="perm_read" eval="False"/>
+            <field name="perm_create" eval="False"/>
+        </record>
+        <record id="rule_purchase_request_line_logistics" model="ir.rule">
+            <field name="name">Línea de requerimiento de compra: logística, todos</field>
+            <field name="model_id" ref="purchase_request.model_purchase_request_line"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[Command.link(ref('group_construction_logistics'))]"/>
+        </record>
+        <record id="rule_purchase_request_line_close" model="ir.rule">
+            <field name="name">Línea de requerimiento de compra: quien cierra, lectura</field>
+            <field name="model_id" ref="purchase_request.model_purchase_request_line"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+            <field name="groups" eval="[Command.link(ref('group_purchase_request_close'))]"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        <record id="rule_purchase_request_line_site_requester" model="ir.rule">
+            <field name="name">Línea de requerimiento de compra: de mis requerimientos de obra, lectura</field>
+            <field name="model_id" ref="purchase_request.model_purchase_request_line"/>
+            <field name="domain_force">[('request_id.construction_request_id.requested_by', '=', user.id)]</field>
+            <field name="groups" eval="[Command.link(ref('group_construction_requester'))]"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+        </record>
+        <!-- Global: «Solicitado por» es quien pidió en la obra y OCA le daría
+             escritura; el que nace de un requerimiento de obra lo trabajan
+             logística y los responsables. -->
+        <record id="rule_purchase_request_line_site_write" model="ir.rule">
+            <field name="name">Línea de requerimiento de compra: el de obra lo edita logística</field>
+            <field name="model_id" ref="purchase_request.model_purchase_request_line"/>
+            <field name="domain_force">[(1, '=', 1)] if user.has_group('al_construction_material_request.group_construction_logistics') or user.has_group('purchase_request.group_purchase_request_manager') else [('request_id.construction_request_id', '=', False)]</field>
+            <field name="perm_read" eval="False"/>
+            <field name="perm_create" eval="False"/>
+        </record>
     </data>
     <data noupdate="1">
 

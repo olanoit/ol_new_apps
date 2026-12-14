@@ -31,7 +31,8 @@ SHEET_KINDS = [
     ('furniture', 'Maestro de mobiliario'),
 ]
 # Pestañas de la hoja que van al libro de carga.
-BOOK_SHEETS = ('OBRA', 'INSUMOS', 'APU', 'APU_DETALLE', 'PRESUPUESTO', 'PLAN', 'LISTAS')
+BOOK_SHEETS = ('OBRA', 'INSUMOS', 'APU', 'APU_DETALLE', 'PRESUPUESTO', 'PLAN', 'CONTRATAS',
+               'LISTAS')
 # Pestañas que «Traer de Odoo» escribe por clave de columna.
 KEYED_SHEETS = ('INSUMOS', 'APU', 'APU_DETALLE')
 # Estado de la hoja (paquete 1.13, M113-11): lo escriben «Importar Excel a la
@@ -66,6 +67,10 @@ class DocumentsDocument(models.Model):
     construction_budget_role = fields.Selection(
         [('sale', 'Presupuesto de venta'), ('plan', 'Planificación de obra')],
         string='Uso de la hoja', readonly=True, copy=True)
+    # Paquete 14, CR-110: copia de la hoja de presupuesto con cambios que aún
+    # no están en su archivo; el navegador la termina de armar al abrirla.
+    construction_plan_setup = fields.Boolean(
+        string='Hoja de planificación por armar', readonly=True, copy=False)
     construction_version = fields.Integer(string='Versión de la hoja', default=1, copy=False,
                                           readonly=True)
     # Paquete 1.13, M113-04/05: filas con listas y fórmulas con que nació la
@@ -145,6 +150,7 @@ class DocumentsDocument(models.Model):
         document_sudo = self.sudo()
         data['construction_project_id'] = document_sudo.construction_project_id.id or False
         data['construction_budget_role'] = document_sudo.construction_budget_role or False
+        data['construction_plan_setup'] = document_sudo.construction_plan_setup
         data['construction_sheet_kind'] = document_sudo.construction_sheet_kind or (
             'furniture' if document_sudo.construction_project_id else False)
         order = document_sudo.construction_sale_order_id or \
@@ -393,6 +399,26 @@ class DocumentsDocument(models.Model):
                              order.partner_id or project.partner_id)]}
         return result
 
+    def construction_plan_sheet_setup(self, data, sheets=None):
+        """Paquete 14, CR-110: termina de armar la hoja de planificación que
+        nació como copia de la de presupuesto.
+
+        :param data: el contenido de la hoja con sus cambios aplicados
+            (``model.exportData()``).
+        :param sheets: ``{pestaña: filas}`` con los valores calculados.
+        :return: la acción que abre la hoja armada.
+        """
+        self.ensure_one()
+        if self.construction_budget_role != 'plan' or not self.construction_project_id:
+            raise UserError(self.env._('Esta hoja no es la de planificación de una obra.'))
+        if self.construction_plan_setup:
+            data = self.env['project.project']._construction_plan_sheet_data(
+                data, self.construction_project_id, sheets)
+            self._delete_collaborative_data()
+            self.write({'datas': base64.b64encode(json.dumps(data).encode()),
+                        'construction_plan_setup': False})
+        return self.action_open_spreadsheet()
+
     def construction_plan_bring(self):
         """CREVAL, paquete 5, CR-45, punto 2: «Traer la venta» de la hoja de
         planificación de obra, con vista previa y huella (como mobiliario,
@@ -400,10 +426,12 @@ class DocumentsDocument(models.Model):
         que escribe el planificador (metrado de obra, modalidad, contratista,
         fechas) no se trae. INSUMOS, APU y APU_DETALLE son los APU de obra:
         lo que cambió en la hoja desde la última vez queda desmarcado. OBRA y
-        PRESUPUESTO son la copia de lo vendido y se reescriben enteras.
+        PRESUPUESTO son la copia de lo vendido: se comparan también (paquete
+        14, CR-110), por etiqueta y por ítem, y lo que cambió viene marcado;
+        así no se tocan las columnas que agregó el usuario.
 
         :return: ``{'tabs': {pestaña: {'keys', 'match', 'headers', 'rows',
-            'keep_extra'}}, 'from_top': {pestaña: filas}, 'warnings': [...]}``
+            'keep_extra'}}, 'warnings': [...]}``
         """
         self.ensure_one()
         if self.construction_budget_role != 'plan':
@@ -447,12 +475,33 @@ class DocumentsDocument(models.Model):
                       self.env._('APU')],
             'info': [sold.get(row[0], ['', '']) for row in plan_rows],
         }
+        # Paquete 14, CR-110: PLAN de una hoja copiada lleva también los
+        # títulos; en las demás no se agregan.
+        columns = presupuesto_columns(layout)
+        sale_rows = [dict(zip(keys, values)) for values in rows['PRESUPUESTO'][1:]]
+        partidas = {row[0] for row in plan_rows}
+        tabs['PLAN']['known'] = [row['item'] for row in sale_rows
+                                 if row.get('item') and row['item'] not in partidas]
+        data = [key for key, _header, kind in columns if kind == 'data']
+        data.sort(key=lambda key: key != 'item')
+        tabs['PRESUPUESTO'] = {
+            'keys': data, 'match': ['item'], 'keep_extra': False, 'always': True,
+            'headers': {key: [header] for key, header, _kind in columns if key in data},
+            # Solo datos: las fórmulas de la plantilla (la unidad del APU) ya
+            # están en la hoja, con las referencias de sus columnas.
+            'rows': [['' if row.get(key, '').startswith('=') else row.get(key, '')
+                      for key in data] for row in sale_rows if row.get('item')],
+        }
+        tabs['OBRA'] = {
+            'keys': ['label', 'value'], 'match': ['label'], 'keep_extra': True, 'always': True,
+            'columns': {'label': 0, 'value': 1}, 'first_row': 0, 'headers': {},
+            'rows': [[cell_text(value) for value in row[:2]] for row in rows['OBRA']],
+        }
         warnings = []
         if not tabs['PLAN']['rows']:
             warnings.append(self.env._(
                 'La cotización no tiene partidas con ítem: PLAN no cambia.'))
-        return {'tabs': tabs, 'from_top': {name: rows[name] for name in rows['_from_top']},
-                'products': rows['_products'], 'warnings': warnings}
+        return {'tabs': tabs, 'products': rows['_products'], 'warnings': warnings}
 
     def construction_plan_control(self):
         """CREVAL, paquete 5, CR-46, punto 3: «Actualizar CONTROL» de la hoja

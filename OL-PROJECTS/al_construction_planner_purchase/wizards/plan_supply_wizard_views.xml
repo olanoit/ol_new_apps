@@ -15,6 +15,7 @@
                         <field name="whole_project"/>
                         <field name="task_ids" widget="many2many_tags" options="{'no_create': True}"/>
                         <field name="product_ids" widget="many2many_tags" invisible="not product_ids" options="{'no_create': True}"/>
+                        <field name="offered_stage_ids" invisible="1"/>
                         <field name="stage_ids" widget="many2many_checkboxes"/>
                         <label for="date_from" string="Necesidad"/>
                         <div class="o_row">
@@ -78,6 +79,7 @@
                     <group string="Selección">
                         <field name="whole_project"/>
                         <field name="task_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <field name="offered_stage_ids" invisible="1"/>
                         <field name="stage_ids" widget="many2many_checkboxes"/>
                     </group>
                     <group string="Requerimiento">

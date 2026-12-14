@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- Paquete 14, CR-116: aviso al aprobador del requerimiento de compra. -->
+    <record id="mail_activity_purchase_request_approval" model="mail.activity.type">
+        <field name="name">Aprobar requerimiento de compra</field>
+        <field name="summary">Aprobar requerimiento de compra</field>
+        <field name="icon">fa-check</field>
+        <field name="res_model">purchase.request</field>
+    </record>
+
 
     <!-- Mensajes del chatter con el patrón nativo (p. ej.
          purchase.track_po_line_template): título en negrita y lista. Los
@@ -79,6 +87,31 @@
                     <t t-out="line['qty']"/> pedidos<t t-if="line['date']">, llegada prevista el <t t-out="line['date']"/></t>.
                 </li>
             </ul>
+        </div>
+    </template>
+
+    <!-- Paquete 14, CR-117: recepciones en español. -->
+    <template id="message_purchase_request_receipt">
+        <div>
+            <strong t-out="title"/>
+            <div>Se recibieron en <t t-out="location"/>:</div>
+            <ul class="mb-0">
+                <li><strong t-out="product"/>: <t t-out="qty"/>.</li>
+            </ul>
+        </div>
+    </template>
+
+    <!-- Paquete 14, CR-117: cierre con saldo. -->
+    <template id="message_purchase_request_closed">
+        <div>
+            <strong>Requerimiento cerrado</strong>
+            <div>Motivo: <t t-out="reason"/></div>
+            <t t-if="lines">
+                <div>Quedó sin ordenar:</div>
+                <ul class="mb-0">
+                    <li t-foreach="lines" t-as="line"><strong t-out="line['name']"/>: <t t-out="line['qty']"/>.</li>
+                </ul>
+            </t>
         </div>
     </template>
 

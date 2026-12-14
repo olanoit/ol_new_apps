@@ -85,10 +85,17 @@ class ConstructionResourcePlanAllocation(models.Model):
         if self.kind == 'purchase_request':
             line = self.purchase_request_line_id
             confirmed = self._confirmed_purchase_qty(line)
-            active = not (line.cancelled or line.request_state == 'rejected')
+            active = not (line.cancelled or line.request_state in ('rejected', 'done'))
             # La compra masiva sube el comprado al crearse (especificación,
-            # P-10); si se cancela, queda solo lo que ya llegó a una OC.
-            purchased = max(line.product_qty, confirmed) if active else confirmed
+            # P-10); si se cancela, queda solo lo que ya llegó a una OC. Si se
+            # cierra con saldo (paquete 14, CR-117), lo que no se ordenó vuelve
+            # a la necesidad del plan.
+            if active:
+                purchased = max(line.product_qty, confirmed)
+            elif line.request_state == 'done' and not line.cancelled:
+                purchased = line._al_ordered_qty()
+            else:
+                purchased = confirmed
             return {'purchased': self._to_uom(purchased, line.product_uom_id),
                     'done': self._to_uom(confirmed, line.product_uom_id)}
         if self.kind == 'material_request':

@@ -45,6 +45,9 @@
         <field name="model">purchase.request</field>
         <field name="inherit_id" ref="purchase_request.view_purchase_request_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='line_ids']/list/field[@name='date_required']" position="before">
+                <field name="construction_task_ids" widget="many2many_tags" optional="show" column_invisible="not parent.construction_project_id"/>
+            </xpath>
             <xpath expr="//field[@name='line_ids']/list/field[@name='date_required']" position="after">
                 <field name="construction_plan_mode" optional="show" column_invisible="not parent.construction_plan_id"/>
             </xpath>
