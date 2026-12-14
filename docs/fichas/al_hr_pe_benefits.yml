@@ -803,6 +803,10 @@ faq:
       en microempresa solo se provisionan vacaciones.
 
 novedades:
+  - version: '20261214.2'
+    fecha: 14/12/2026
+    cambios:
+      - "La liquidación de cese creada por código o importación recibe el nombre de su lote, como la gratificación y la CTS."
   - version: '20261214.1'
     fecha: 14/12/2026
     cambios:

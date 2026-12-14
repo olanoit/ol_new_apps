@@ -688,3 +688,13 @@ class TestRev2VacLiq(TransactionCase):
         # truncas de ese año.
         self.assertEqual(balance_years(date(2025, 9, 30)), expected[:2])
         self.assertEqual(balance_years(date(2026, 1, 31)), expected)
+
+    def test_liquidacion_por_codigo_lleva_nombre(self):
+        run = self.env['hr.payslip.run'].create({
+            'name': 'Lote nombre', 'company_id': self.company.id,
+            'date_start': date(2026, 7, 1), 'date_end': date(2026, 7, 31)})
+        liquidation = self.env['hr.liquidation'].create({
+            'company_id': self.company.id, 'year': 2026,
+            'gratification_type': '12', 'cts_type': '11',
+            'payslip_run_id': run.id})
+        self.assertEqual(liquidation.name, 'Liquidación Lote nombre')
