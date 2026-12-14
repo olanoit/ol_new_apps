@@ -452,7 +452,7 @@ export class ConstructionRowsPlugin extends UIPlugin {
 featurePluginRegistry.add("al_construction_rows", ConstructionRowsPlugin);
 
 /**
- * Una celda con lista cuya fórmula queda vacía no es un error, y el nombre de una
+ * Lo que calcula la hoja en una celda con lista no es un error, y el nombre de una
  * partida se puede escribir sin que esté en el catálogo: sin la marca roja.
  */
 patch(coreViewsPluginRegistry.get("data_validation_ui").prototype, {
@@ -460,7 +460,7 @@ patch(coreViewsPluginRegistry.get("data_validation_ui").prototype, {
         const result = super.getValidationResultForCell(position);
         if (
             !result.isValid && this.getters.getSheetIdByName("INSUMOS DEL PROYECTO") &&
-            (result.rule.id === "PRESUPUESTO_partida" || this.getters.getEvaluatedCell(position).value === "")
+            (result.rule.id === "PRESUPUESTO_partida" || this.getters.getCell(position)?.isFormula)
         ) {
             return { isValid: true };
         }

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.5 — 14/12/2026
+
+- Hojas de construcción: el APU que calcula la hoja ya no lleva marca roja, y todas las filas del presupuesto se sangran según su nivel, también las insertadas.
+
 ## 20261214.4 — 14/12/2026
 
 - Hojas de construcción: las celdas con lista vacía ya no llevan marca roja; anchos de columna, y la actualización de una hoja quita la pestaña CONTROL anterior.

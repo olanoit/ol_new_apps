@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261214.5'
+  fecha: 14/12/2026
+  cambios:
+    - "Hojas de construcción: el APU que calcula la hoja ya no lleva marca roja, y todas las filas del presupuesto se sangran según su nivel, también las insertadas."
 - version: '20261214.4'
   fecha: 14/12/2026
   cambios:

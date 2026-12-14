@@ -562,8 +562,8 @@ class ProjectProject(models.Model):
             for key, value in zip(('start', 'end'), frame):
                 tab.put(key, row, text_of(value))
             level = len(budget_code_levels(item))
-            if level == 2 and not partida.get('qty_real'):
-                tab.formats['C%s' % row] = '"   "@'
+            if level > 1:
+                tab.formats['C%s' % row] = '"%s"@' % ('   ' * (level - 1))
         formulas = {
             'level': LEVEL,
             'apu_pick': '=IF([item]="","",IFERROR(XLOOKUP([item]&"",[A.item],[A.apu],""),""))',
