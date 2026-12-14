@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_reports.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.6 — 14/12/2026
+
+- Las horas ordinarias de la boleta impresa ya no incluyen las de los feriados no laborados, igual que el .jor de la PLAME.
+
 ## 20261214.5 — 14/12/2026
 
 - Liquidación de CTS en PDF para cada trabajador (art. 29 del D.S. 001-97-TR): periodo, remuneración computable, cálculo, banco y cuenta, con la firma del empleador y el cargo del trabajador. Se imprime desde el depósito de CTS exportado.

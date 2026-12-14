@@ -153,6 +153,21 @@ class HrMainParameter(models.Model):
             'target': 'current',
         }
 
+    def _l10n_pe_ordinary_hour_types(self):
+        """Tipos cuyas horas son «horas ordinarias» en la PLAME y la boleta:
+        los días laborados sin el descanso semanal ni los feriados.
+
+        La ayuda del PDT 601 (SUNAT) cuenta esos días en «días
+        efectivamente laborados», pero en horas ordinarias pide las
+        laboradas; el MTPE (preguntas frecuentes de la planilla
+        electrónica) precisa: las que el trabajador efectivamente trabajó.
+        El feriado llega como DOM con las horas del calendario, así que
+        hay que dejarlo fuera.
+        """
+        types = self._l10n_pe_voucher_value('wd_dlab')
+        rest = self.env.ref('al_hr_pe.wd_DOM', raise_if_not_found=False)
+        return types.filtered(lambda t: t.code != rest.code) if rest else types
+
     def _l10n_pe_voucher_value(self, field_name):
         """Lo configurado en ``field_name`` (pestaña Boleta) o, si está
         vacío, los conceptos o categorías de al_hr_pe. Punto de extensión:

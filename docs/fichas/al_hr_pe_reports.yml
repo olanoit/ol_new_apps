@@ -522,6 +522,10 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261214.6'
+    fecha: 14/12/2026
+    cambios:
+      - "Las horas ordinarias de la boleta impresa ya no incluyen las de los feriados no laborados, igual que el .jor de la PLAME."
   - version: '20261214.5'
     fecha: 14/12/2026
     cambios:

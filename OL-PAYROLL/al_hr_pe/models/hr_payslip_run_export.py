@@ -114,15 +114,15 @@ class HrPayslipRun(models.Model):
         return code.zfill(2) if code.isdigit() else code
 
     def _l10n_pe_get_dlabs(self, slip, param):
-        """Días efectivamente laborados: los tipos configurados como
-        laborados (DLAB, DOM…).
+        """Días con horas ordinarias: los configurados como laborados,
+        sin el descanso semanal ni los feriados (DOM).
 
         v18 les restaba subsidios y vacaciones porque ahí venían incluidos.
         En v19 son líneas aparte (y la línea DOM ya es el complemento del
         mes), así que restarlos los descontaba dos veces: con 10 días de
         vacaciones el .jor declaraba 80 h en vez de 160 h.
         """
-        dlab_codes = param._l10n_pe_voucher_value('wd_dlab').mapped('code')
+        dlab_codes = param._l10n_pe_ordinary_hour_types().mapped('code')
         dlab = slip.worked_days_line_ids.filtered(
             lambda wd: wd.code in dlab_codes)
         return sum(dlab.mapped('number_of_days'))
@@ -299,7 +299,8 @@ class HrPayslipRun(models.Model):
             # Horas reales de los días laborados (en una jornada de 45 h
             # el sábado tiene 5 h: días × 8 declaraba de más). Si las
             # líneas no traen horas, días × horas por día del calendario.
-            dlab_codes = param._l10n_pe_voucher_value('wd_dlab').mapped('code')
+            dlab_codes = param._l10n_pe_ordinary_hour_types().mapped(
+                'code')
             hours = sum(slip.worked_days_line_ids.filtered(
                 lambda wd: wd.code in dlab_codes).mapped('number_of_hours'))
             if not hours:

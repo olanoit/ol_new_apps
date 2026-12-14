@@ -135,10 +135,18 @@ class TestFase2Engine(TransactionCase):
         self.assertEqual(
             dlab_types,
             self.env.ref('al_hr_pe.wd_DLAB') | self.env.ref('al_hr_pe.wd_DOM'))
-        hours = sum(slip.worked_days_line_ids.filtered(
-            lambda wd: wd.work_entry_type_id in dlab_types
-        ).mapped('number_of_hours'))
+        worked = slip.worked_days_line_ids.filtered(
+            lambda wd: wd.code == 'DLAB')
+        hours = sum(worked.mapped('number_of_hours'))
         self.assertTrue(hours)
+        # Feriado no laborado: suma en días, no en horas ordinarias.
+        rest = slip.worked_days_line_ids.filtered(
+            lambda wd: wd.code == 'DOM')
+        self.assertTrue(rest)
+        rest[0].number_of_hours = 24.0
+        # Sin horas en las líneas, días × jornada tampoco cuenta el descanso.
+        self.assertEqual(run._l10n_pe_get_dlabs(slip, param),
+                         sum(worked.mapped('number_of_days')))
         slip.state = 'validated'
         action = run.action_export_plame_jor()
         attachment_id = int(action['url'].split('/')[3].split('?')[0])
