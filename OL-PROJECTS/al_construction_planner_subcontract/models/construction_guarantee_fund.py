@@ -9,6 +9,7 @@ from odoo.exceptions import UserError
 
 FUND_STATES = [
     ('pending', 'Por cumplir requisitos'),
+    ('to_approve', 'Devolución por aprobar'),
     ('ready', 'Lista para devolver'),
     ('retained', 'Devolución retenida'),
     ('paid', 'Devuelto'),
@@ -23,9 +24,13 @@ HOLD_REFERENCE_MODELS = [
 class ConstructionGuaranteeFund(models.Model):
     _name = 'construction.guarantee.fund'
     _description = 'Fondo de garantía de contrata'
-    _inherit = ['mail.thread']
+    _inherit = ['construction.tier.document.mixin']
     _order = 'date_maturity, id'
     _check_company_auto = True
+    _state_field = 'return_state'
+    _state_from = ['open']
+    _state_to = ['approved']
+    _cancel_state = 'cancel'
     _rec_name = 'display_name'
 
     purchase_order_id = fields.Many2one(
@@ -35,6 +40,13 @@ class ConstructionGuaranteeFund(models.Model):
                                  store=True, index=True)
     project_id = fields.Many2one(related='purchase_order_id.construction_project_id',
                                  string='Obra', store=True, index=True)
+    # Paquete 14 de CREVAL, CR-119: revisor por campo de las reglas.
+    project_manager_id = fields.Many2one(
+        related='project_id.user_id', string='Jefe de proyecto', store=True, index=True)
+    # CR-121: la devolución con reglas por niveles.
+    return_state = fields.Selection([
+        ('open', 'Por aprobar'), ('approved', 'Aprobada')], string='Aprobación de la devolución',
+        required=True, default='open', readonly=True, copy=False, tracking=True)
     company_id = fields.Many2one(related='purchase_order_id.company_id', string='Compañía',
                                  store=True, index=True)
     currency_id = fields.Many2one(related='purchase_order_id.currency_id', string='Moneda')
@@ -88,7 +100,7 @@ class ConstructionGuaranteeFund(models.Model):
             result.append((status.requirement_id, done))
         return result
 
-    @api.depends('hold', 'amount_residual', 'date_maturity',
+    @api.depends('hold', 'amount_residual', 'date_maturity', 'return_state', 'review_ids.status',
                  'purchase_order_id.construction_requirement_ids.done')
     def _compute_state(self):
         today = fields.Date.context_today(self)
@@ -102,9 +114,46 @@ class ConstructionGuaranteeFund(models.Model):
             elif fund.hold:
                 fund.state = 'retained'
             elif fund.requirements_ok and fund.date_maturity and fund.date_maturity <= today:
-                fund.state = 'ready'
+                fund.state = 'to_approve' if fund._construction_tier_waiting() else 'ready'
             else:
                 fund.state = 'pending'
+
+    # ------------------------------------------------------------------
+    # Aprobación de la devolución (CR-121)
+    # ------------------------------------------------------------------
+    def _construction_tier_requestable(self):
+        """Se pide con los requisitos cumplidos y el plazo vencido."""
+        return super()._construction_tier_requestable() and self.state == 'to_approve'
+
+    def action_construction_request_approval(self):
+        if not self.env.su and not self.env.user.has_groups(
+                'account.group_account_invoice,al_construction_planner.group_planner_user'):
+            raise UserError(self.env._(
+                'Pide la devolución del fondo administración o quien ejecuta la obra.'))
+        self.check_access('read')
+        # sudo: quien ejecuta la obra pide la devolución y no edita el fondo.
+        return super(ConstructionGuaranteeFund,
+                     self.sudo()).action_construction_request_approval()
+
+    def _construction_tier_approved(self):
+        self.write({'return_state': 'approved'})
+        for fund in self:
+            fund.message_post(body=self.env._('Devolución aprobada: ya se puede pagar.'))
+
+    def _check_allow_write_under_validation(self, vals):
+        # Administración puede retener la cuota mientras se aprueba.
+        return not set(vals) - {'hold', 'hold_reason', 'hold_reference', 'amount_charged',
+                                'hold_by_intervention', 'date_maturity'} \
+            or super()._check_allow_write_under_validation(vals)
+
+    def _construction_check_return(self):
+        """No se paga la cuota cuya devolución tiene reglas por cumplir."""
+        waiting = self._construction_tier_waiting()
+        if waiting:
+            raise UserError(self.env._(
+                'El fondo de garantía %s necesita la aprobación de su devolución antes de '
+                'pagarse (Contratas › Fondos de garantía).',
+                ', '.join(waiting.mapped('display_name'))))
 
     def write(self, vals):
         if {'hold', 'hold_reason', 'hold_reference'} & set(vals) and not self.env.su \
@@ -115,6 +164,13 @@ class ConstructionGuaranteeFund(models.Model):
                 'Retiene la devolución del fondo administración o la gerencia.'))
         if vals.get('hold') and not (vals.get('hold_reason') or all(self.mapped('hold_reason'))):
             raise UserError(self.env._('Escriba el motivo de la retención del fondo.'))
+        if vals.get('hold'):
+            # Retenida, la aprobación que tenía no vale: se pide otra vez.
+            held_sudo = self.filtered(lambda f: not f.hold and f.review_ids).sudo()
+            res = super().write(vals)
+            held_sudo.review_ids.unlink()
+            super(ConstructionGuaranteeFund, held_sudo).write({'return_state': 'open'})
+            return res
         return super().write(vals)
 
     def action_view_move(self):

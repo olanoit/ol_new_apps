@@ -930,6 +930,8 @@ class ConstructionResourcePlan(models.Model):
             feature = TREE_ACTION_FEATURES.get(xmlid)
             if feature and not self.env.user.has_group(feature):
                 continue
+            if not self._construction_tree_action_allowed(xmlid):
+                continue
             if action_sudo and (not action_sudo.group_ids
                                 or action_sudo.group_ids & user_groups):
                 actions.append({
@@ -937,6 +939,11 @@ class ConstructionResourcePlan(models.Model):
                     'icon': icon, 'group': group, 'group_label': group_labels[group],
                 })
         return actions
+
+    @api.model
+    def _construction_tree_action_allowed(self, xmlid):
+        """Gancho: un puente esconde su acción a quien no puede usarla."""
+        return True
 
     @api.model
     def get_tree_action_groups(self):

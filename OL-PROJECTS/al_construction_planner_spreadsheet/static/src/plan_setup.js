@@ -7,6 +7,7 @@
  */
 import { SpreadsheetAction } from "@documents_spreadsheet/bundle/actions/spreadsheet_action";
 import { onMounted } from "@odoo/owl";
+import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
 import { collectSheets } from "@al_construction_planner_spreadsheet/send_to_planner";
 
@@ -21,6 +22,18 @@ patch(SpreadsheetAction.prototype, {
     },
 
     async constructionPlanSetup() {
+        // Con cientos de filas toma varios segundos: que se sepa qué pasa.
+        this.env.services.ui.block({
+            message: _t("Armando la hoja de planificación con lo del presupuesto…"),
+        });
+        try {
+            await this.constructionPlanSetupRun();
+        } finally {
+            this.env.services.ui.unblock();
+        }
+    },
+
+    async constructionPlanSetupRun() {
         const action = await this.orm.call("documents.document", "construction_plan_sheet_setup", [
             [this.resId],
             this.model.exportData(),

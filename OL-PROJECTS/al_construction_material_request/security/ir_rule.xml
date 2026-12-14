@@ -137,6 +137,21 @@
             <field name="groups" eval="[Command.link(ref('group_construction_approver'))]"/>
         </record>
 
+        <!-- Paquete 14 de CREVAL, CR-124: también revisa quien solo pide (el
+             jefe de proyecto, el respaldo de la regla). -->
+        <record id="rule_construction_request_reviewer_requester" model="ir.rule">
+            <field name="name">Requerimiento de obra: por revisar (solicitante)</field>
+            <field name="model_id" ref="model_construction_material_request"/>
+            <field name="domain_force">[('review_ids.reviewer_ids', 'in', [user.id])]</field>
+            <field name="groups" eval="[Command.link(ref('group_construction_requester'))]"/>
+        </record>
+        <record id="rule_construction_request_line_reviewer_requester" model="ir.rule">
+            <field name="name">Línea de requerimiento de obra: por revisar (solicitante)</field>
+            <field name="model_id" ref="model_construction_material_request_line"/>
+            <field name="domain_force">[('request_id.review_ids.reviewer_ids', 'in', [user.id])]</field>
+            <field name="groups" eval="[Command.link(ref('group_construction_requester'))]"/>
+        </record>
+
         <!-- Logística: todos (dentro de sus compañías). -->
         <record id="rule_construction_request_all" model="ir.rule">
             <field name="name">Requerimiento de obra: todos</field>

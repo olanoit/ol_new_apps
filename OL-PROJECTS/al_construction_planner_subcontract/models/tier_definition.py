@@ -9,4 +9,7 @@ class TierDefinition(models.Model):
     def _get_tier_validation_model_names(self):
         res = super()._get_tier_validation_model_names()
         res.append('construction.contract.settlement')
+        # Paquete 14 de CREVAL, CR-121.
+        res += ['construction.contract.deduction', 'construction.contract.intervention',
+                'construction.guarantee.fund']
         return res

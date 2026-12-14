@@ -87,6 +87,9 @@ class ConstructionContractSettlement(models.Model):
     advance_manual_amount = fields.Monetary(
         string='Amortización manual', currency_field='currency_id', copy=False,
         help='Solo con la forma de amortizar «Manual».')
+    construction_deduction_waiting = fields.Char(
+        string='Deductivos por aprobar', compute='_compute_construction_deduction_waiting',
+        help='No entran a esta valorización hasta que se cumplan sus reglas de aprobación.')
     deduction_ids = fields.One2many(
         'construction.contract.deduction', 'settlement_id', string='Deductivos del periodo',
         readonly=True)
@@ -437,6 +440,8 @@ class ConstructionContractSettlement(models.Model):
             ('date', '<=', self.period_end),
             '|', ('state', '=', 'pending'),
             '&', ('state', '=', 'in_valuation'), ('settlement_id', '=', self.id)])
+        # CR-121: el que tiene reglas por cumplir espera a la siguiente.
+        current -= current.filtered(lambda d: d.state == 'pending')._construction_tier_waiting()
         released = (self.sudo().deduction_ids - current).filtered(
             lambda d: d.state == 'in_valuation')
         released.write({'state': 'pending', 'settlement_id': False})
@@ -613,7 +618,27 @@ class ConstructionContractSettlement(models.Model):
     # ------------------------------------------------------------------
     # Estados
     # ------------------------------------------------------------------
+    def _compute_construction_deduction_waiting(self):
+        # sudo: solo se cuentan; quien prepara quizá no ve los deductivos.
+        Deduction_sudo = self.env['construction.contract.deduction'].sudo()
+        for settlement in self:
+            waiting = Deduction_sudo
+            if settlement.uses_terms and settlement.state in ('draft', 'submitted'):
+                waiting = Deduction_sudo.search([
+                    ('purchase_order_id', '=', settlement.purchase_order_id.id),
+                    ('state', '=', 'pending'), ('date', '<=', settlement.period_end)
+                    if settlement.period_end else (1, '=', 1)])._construction_tier_waiting()
+            settlement.construction_deduction_waiting = ', '.join(waiting.mapped('name')) or False
+
     def action_submit(self):
+        # CR-121: después de la liquidación final no hay otra valorización
+        # que descuente el deductivo que aún no se aprueba.
+        for settlement in self.filtered(lambda s: s.settlement_type == 'settlement'):
+            if settlement.construction_deduction_waiting:
+                raise UserError(self.env._(
+                    'La liquidación final %(name)s espera la aprobación de estos deductivos: '
+                    '%(deductions)s.', name=settlement.display_name,
+                    deductions=settlement.construction_deduction_waiting))
         self.filtered('uses_terms')._terms_recompute()
         res = super().action_submit()
         self.write({'submitted_by_id': self.env.user.id,
@@ -621,7 +646,9 @@ class ConstructionContractSettlement(models.Model):
         return res
 
     def action_validate(self):
-        self.filtered('uses_terms')._terms_recompute()
+        # sudo: el total sale del adelanto y de la orden, que quien valida (el
+        # jefe de proyecto que designa la regla) no lee.
+        self.filtered('uses_terms').sudo()._terms_recompute()
         self.write({'validated_by_id': self.env.user.id,
                     'date_validated': fields.Datetime.now()})
         return super().action_validate()
@@ -1023,9 +1050,9 @@ class ConstructionContractSettlement(models.Model):
             order._construction_progress_domain() + [
                 '|', ('settlement_id', '=', False), ('settlement_id.state', '=', 'cancel')],
             order='date', limit=1)
-        deduction = self.env['construction.contract.deduction'].sudo().search([
-            ('purchase_order_id', '=', order.id), ('state', '=', 'pending')],
-            order='date', limit=1)
+        deductions = self.env['construction.contract.deduction'].sudo().search([
+            ('purchase_order_id', '=', order.id), ('state', '=', 'pending')], order='date')
+        deduction = (deductions - deductions._construction_tier_waiting())[:1]
         dates = [d for d in (progress.date, deduction.date) if d]
         return min(dates) if dates else False
 

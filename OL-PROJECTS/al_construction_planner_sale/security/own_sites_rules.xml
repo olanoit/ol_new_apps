@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 14 de CREVAL, CR-125: «Ve solo sus obras». Reglas globales: sin
+         el grupo no limitan nada (res.users.construction_sites_domain). Un
+         modelo nuevo con obra suma la suya y su fila en
+         docs/planificador/ARQUITECTURA_COMUN.md. -->
+    <record id="rule_own_sites_contract" model="ir.rule">
+        <field name="name">Ve solo sus obras: contratos de obra</field>
+        <field name="model_id" ref="model_construction_contract"/>
+        <field name="domain_force">user.construction_sites_domain()</field>
+    </record>
+    <record id="rule_own_sites_change_order" model="ir.rule">
+        <field name="name">Ve solo sus obras: cambios de obra</field>
+        <field name="model_id" ref="model_construction_change_order"/>
+        <field name="domain_force">user.construction_sites_domain()</field>
+    </record>
+    <record id="rule_own_sites_change_order_line" model="ir.rule">
+        <field name="name">Ve solo sus obras: líneas de cambio de obra</field>
+        <field name="model_id" ref="model_construction_change_order_line"/>
+        <field name="domain_force">user.construction_sites_domain('change_id.project_id')</field>
+    </record>
+    <record id="rule_own_sites_weekly_delivery" model="ir.rule">
+        <field name="name">Ve solo sus obras: entregas semanales</field>
+        <field name="model_id" ref="model_construction_weekly_delivery"/>
+        <field name="domain_force">user.construction_sites_domain()</field>
+    </record>
+    <record id="rule_own_sites_unit_milestone" model="ir.rule">
+        <field name="name">Ve solo sus obras: hitos de cobro por unidad</field>
+        <field name="model_id" ref="model_construction_unit_milestone"/>
+        <field name="domain_force">user.construction_sites_domain('contract_id.project_id')</field>
+    </record>
+    <record id="rule_own_sites_valuation" model="ir.rule">
+        <field name="name">Ve solo sus obras: valorizaciones al cliente</field>
+        <field name="model_id" ref="model_construction_valuation"/>
+        <field name="domain_force">user.construction_sites_domain()</field>
+    </record>
+    <record id="rule_own_sites_valuation_target" model="ir.rule">
+        <field name="name">Ve solo sus obras: metas de valorización</field>
+        <field name="model_id" ref="model_construction_valuation_target"/>
+        <field name="domain_force">user.construction_sites_domain('project_id', 'review_ids')</field>
+    </record>
+</odoo>

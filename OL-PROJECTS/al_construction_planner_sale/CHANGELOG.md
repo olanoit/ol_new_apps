@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.2 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-121: el cambio de obra admite reglas por niveles («Solicitar aprobación»); con el último nivel entra al plan y a la venta.
+- Paquete 14 de CREVAL, CR-124: las reglas de la meta de valorización se pueden crear desde la pantalla; filtros de búsqueda en las metas.
+- Paquete 14 de CREVAL, CR-125: «Ve solo sus obras» en contratos, cambios, entregas, hitos, valorizaciones y metas.
+
 ## 20261214.1 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-111: «Plazo de la obra» en la cotización, desde OBRA; al confirmar pasa a la obra, y las fechas de los títulos de PLAN son su marco. Aviso «Fecha fuera del título».

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 14 de CREVAL, CR-125: «Ve solo sus obras». Reglas globales: sin
+         el grupo no limitan nada (res.users.construction_sites_domain). Un
+         modelo nuevo con obra suma la suya y su fila en
+         docs/planificador/ARQUITECTURA_COMUN.md. -->
+    <record id="rule_own_sites_project" model="ir.rule">
+        <field name="name">Ve solo sus obras: obras</field>
+        <field name="model_id" ref="project.model_project_project"/>
+        <field name="domain_force">user.construction_sites_domain('')</field>
+    </record>
+    <record id="rule_own_sites_task" model="ir.rule">
+        <field name="name">Ve solo sus obras: tareas</field>
+        <field name="model_id" ref="project.model_project_task"/>
+        <field name="domain_force">user.construction_sites_domain()</field>
+    </record>
+    <record id="rule_own_sites_plan" model="ir.rule">
+        <field name="name">Ve solo sus obras: planes de recursos</field>
+        <field name="model_id" ref="model_construction_resource_plan"/>
+        <field name="domain_force">user.construction_sites_domain()</field>
+    </record>
+    <record id="rule_own_sites_plan_line" model="ir.rule">
+        <field name="name">Ve solo sus obras: líneas del plan</field>
+        <field name="model_id" ref="model_construction_resource_plan_line"/>
+        <field name="domain_force">user.construction_sites_domain()</field>
+    </record>
+    <record id="rule_own_sites_task_progress" model="ir.rule">
+        <field name="name">Ve solo sus obras: avances</field>
+        <field name="model_id" ref="model_construction_task_progress"/>
+        <field name="domain_force">user.construction_sites_domain()</field>
+    </record>
+    <record id="rule_own_sites_measurement" model="ir.rule">
+        <field name="name">Ve solo sus obras: metrados</field>
+        <field name="model_id" ref="model_construction_measurement"/>
+        <field name="domain_force">user.construction_sites_domain('project_id', 'review_ids')</field>
+    </record>
+    <record id="rule_own_sites_measurement_line" model="ir.rule">
+        <field name="name">Ve solo sus obras: medidas del metrado</field>
+        <field name="model_id" ref="model_construction_measurement_line"/>
+        <field name="domain_force">user.construction_sites_domain('measurement_id.project_id', 'measurement_id.review_ids')</field>
+    </record>
+    <record id="rule_own_sites_operation_request" model="ir.rule">
+        <field name="name">Ve solo sus obras: autorizaciones para operar</field>
+        <field name="model_id" ref="model_construction_operation_request"/>
+        <field name="domain_force">user.construction_sites_domain('project_id', 'review_ids')</field>
+    </record>
+</odoo>

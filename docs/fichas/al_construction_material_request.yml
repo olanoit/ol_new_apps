@@ -429,6 +429,10 @@ faq:
       revisor, además, los que tiene por revisar. Logística ve todos.
 
 novedades:
+  - version: '20261214.2'
+    fecha: 14/12/2026
+    cambios:
+      - "Paquete 14 de CREVAL, CR-124: el filtro de los requerimientos por aprobar se llama «Por revisar», como en los demás documentos."
   - version: '20261214.1'
     fecha: 14/12/2026
     cambios:

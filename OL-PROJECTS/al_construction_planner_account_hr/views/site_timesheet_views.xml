@@ -127,9 +127,9 @@
         <field name="arch" type="xml">
             <search>
                 <field name="project_id"/>
+                <filter name="to_review_me" string="Por revisar" domain="[('can_review', '=', True)]"/>
                 <filter name="to_send" string="Por enviar" domain="[('state', '=', 'draft')]"/>
                 <filter name="with_resident" string="Con el residente" domain="[('state', '=', 'sent')]"/>
-                <filter name="to_review_me" string="Por aprobar: yo" domain="[('reviewer_ids', 'in', uid), ('state', '=', 'to_approve')]"/>
                 <filter name="overdue" string="Vencidos" domain="[('date_deadline', '&lt;', context_today().strftime('%Y-%m-%d')), ('state', 'in', ('draft', 'sent', 'to_approve'))]"/>
                 <filter name="to_apply" string="Por aplicar" domain="[('state', '=', 'approved')]"/>
                 <filter name="with_alerts" string="Con alertas" domain="[('alert_count', '&gt;', 0)]"/>

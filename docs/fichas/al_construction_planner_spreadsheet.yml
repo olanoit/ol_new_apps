@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261214.2'
+  fecha: 14/12/2026
+  cambios:
+    - "Paquete 14 de CREVAL, CR-110: aviso de espera mientras se arma la hoja de planificación; los títulos no muestran unidad ni metrado en 0."
 - version: '20261214.1'
   fecha: 14/12/2026
   cambios:

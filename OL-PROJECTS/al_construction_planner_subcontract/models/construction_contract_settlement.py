@@ -55,6 +55,9 @@ class ConstructionContractSettlement(models.Model):
     project_id = fields.Many2one(
         'project.project', string='Obra', required=True, index=True, check_company=True,
         domain=[('is_construction_site', '=', True)], tracking=True)
+    # Paquete 14 de CREVAL, CR-119: revisor por campo de las reglas.
+    project_manager_id = fields.Many2one(
+        related='project_id.user_id', string='Jefe de proyecto', store=True, index=True)
     company_id = fields.Many2one(
         'res.company', string='Compañía', required=True, index=True, store=True,
         compute='_compute_company_id', precompute=True, readonly=True)
@@ -589,7 +592,7 @@ class ConstructionContractSettlement(models.Model):
         jefatura (tier validation). Sin reglas que apliquen, se aprueba. Con
         un pago repetido o un porcentaje manual sobre el avance validado,
         espera la autorización de la jefatura (M18-21, M18-09)."""
-        self._check_supervisor()
+        designated = self._construction_check_validator()
         self._check_state(('submitted',))
         waiting = self.filtered('needs_head_authorization')
         if waiting:
@@ -597,11 +600,73 @@ class ConstructionContractSettlement(models.Model):
                 'La liquidación %s tiene pagos repetidos o porcentajes manuales sobre el avance '
                 'validado: espera la autorización de la jefatura de proyectos.',
                 ', '.join(waiting.mapped('display_name'))))
-        self.write({'state': 'validated'})
+        (self - designated).write({'state': 'validated'})
+        # sudo: quien la regla designa no tiene el papel de supervisor, que es
+        # el que puede escribir el estado; ya se comprobó arriba.
+        designated.sudo().write({'state': 'validated'})
         for settlement in self:
             reviews = settlement.request_validation() if settlement.need_validation else False
             if not reviews:
                 settlement._action_approve()
+            elif settlement in designated:
+                # CR-119: validó quien la regla designa; su nivel queda
+                # aprobado con el mismo paso.
+                settlement.sudo()._validate_tier(reviews.filtered(
+                    lambda r: r.sequence == min(reviews.mapped('sequence'))))
+                settlement._update_counter({'review_deleted': True})
+
+    construction_can_validate = fields.Boolean(compute='_compute_construction_can_validate')
+
+    @api.depends('state')
+    @api.depends_context('uid')
+    def _compute_construction_can_validate(self):
+        supervisor = self.env.user.has_group(EXEC_VALIDATOR_GROUP)
+        for settlement in self:
+            settlement.construction_can_validate = settlement.state == 'submitted' and (
+                self.env.user in settlement._construction_designated_users()
+                if settlement._construction_designated_tiers() else supervisor)
+
+    def _construction_designated_users(self):
+        self.ensure_one()
+        users = self.env['res.users'].sudo()
+        for tier in self._construction_designated_tiers():
+            users |= self[tier.reviewer_field_id.name] \
+                | tier.construction_backup_group_id.all_user_ids
+        return users.sudo(False)
+
+    def _construction_designated_tiers(self):
+        """Las reglas por campo del primer nivel de la valorización."""
+        self.ensure_one()
+        # sudo: la configuración de la regla (campo revisor, grupo) no la lee
+        # quien valida; solo se mira a quién designa.
+        tiers = self.env['tier.definition'].sudo().search([
+            ('model', '=', self._name), ('company_id', 'in', [False, self.company_id.id])])
+        tiers = tiers.filtered(lambda tier: self.evaluate_tier(tier))
+        if not tiers:
+            return tiers
+        # OCA numera los niveles de mayor a menor secuencia.
+        first = max(tiers.mapped('sequence'))
+        return tiers.filtered(lambda t: t.sequence == first and t.review_type == 'field')
+
+    def _construction_check_validator(self):
+        """CR-119, punto 2: «Validar» es de quien designa la regla (el jefe de
+        proyecto y su respaldo); sin una regla por campo, del supervisor, como
+        siempre. Devuelve las valorizaciones validadas por quien designa la
+        regla."""
+        designated = self.browse()
+        for settlement in self:
+            tiers = settlement._construction_designated_tiers()
+            if not tiers:
+                settlement._check_supervisor()
+                continue
+            users = settlement._construction_designated_users()
+            if self.env.user not in users:
+                raise UserError(self.env._(
+                    'Valida la valorización %(name)s quien designa la regla de aprobación: '
+                    '%(users)s.', name=settlement.display_name,
+                    users=', '.join(users[:5].mapped('name')) or '—'))
+            designated |= settlement
+        return designated
 
     def _validate_tier(self, tiers=False):
         res = super()._validate_tier(tiers)

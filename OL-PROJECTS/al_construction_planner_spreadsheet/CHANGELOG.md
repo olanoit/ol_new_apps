@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.2 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-110: aviso de espera mientras se arma la hoja de planificación; los títulos no muestran unidad ni metrado en 0.
+
 ## 20261214.1 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-110: la hoja de planificación nace como copia de la hoja de presupuesto de la venta, con todas sus pestañas, fechas y porcentajes tal como se escribieron; INICIO es el del planificador.

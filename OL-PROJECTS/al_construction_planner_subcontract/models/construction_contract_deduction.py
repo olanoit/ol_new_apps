@@ -35,9 +35,12 @@ class ConstructionContractDeductionType(models.Model):
 class ConstructionContractDeduction(models.Model):
     _name = 'construction.contract.deduction'
     _description = 'Deductivo de contrata'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['construction.tier.document.mixin']
     _order = 'date desc, id desc'
     _check_company_auto = True
+    _state_from = ['pending']
+    _state_to = ['in_valuation']
+    _cancel_state = 'cancel'
 
     name = fields.Char(string='Número', required=True, readonly=True, copy=False, default='/')
     purchase_order_id = fields.Many2one(
@@ -47,6 +50,9 @@ class ConstructionContractDeduction(models.Model):
     project_id = fields.Many2one(
         related='purchase_order_id.construction_project_id', string='Obra', store=True,
         index=True)
+    # Paquete 14 de CREVAL, CR-119: revisor por campo de las reglas.
+    project_manager_id = fields.Many2one(
+        related='project_id.user_id', string='Jefe de proyecto', store=True, index=True)
     partner_id = fields.Many2one(
         related='purchase_order_id.partner_id', string='Contratista', store=True, index=True)
     company_id = fields.Many2one(
@@ -182,6 +188,13 @@ class ConstructionContractDeduction(models.Model):
         # sudo: sacar el deductivo de su valorización en borrador es del
         # sistema; quien anula ya pasó el control de acceso y el de estado.
         self.sudo().write({'state': 'cancel', 'settlement_id': False})
+
+    def _allow_to_remove_reviews(self, values):
+        # Al anular su valorización el deductivo vuelve a «Pendiente», ya
+        # aprobado: no se pide otra vez.
+        if values.get('state') == 'pending' and self.state == 'in_valuation':
+            return False
+        return super()._allow_to_remove_reviews(values)
 
     def action_draft(self):
         self.filtered(lambda d: d.state == 'cancel').state = 'pending'

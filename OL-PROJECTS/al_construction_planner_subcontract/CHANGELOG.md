@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_subcontract.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.2 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-121: el deductivo, la intervención y la devolución del fondo de garantía admiten reglas por niveles. Con reglas, el deductivo no entra a la valorización, la intervención no cambia la orden y la cuota del fondo no se paga hasta el último nivel.
+- Paquete 14 de CREVAL, CR-119: la valorización de contrata la valida quien designa la regla por campo (y su respaldo); sin esa regla, el supervisor, como antes.
+- Paquete 14 de CREVAL, CR-125: «Ve solo sus obras» en órdenes de compra, valorizaciones, deductivos, intervenciones, fondos y resumen de contratas.
+
 ## 20261212.2 — 12/12/2026
 
 - Paquete 1.32, M132-05: el registro de la autorización de la jefatura queda en un método que usa el puente de Aprobaciones.

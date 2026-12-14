@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_material_request.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.2 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-124: el filtro de los requerimientos por aprobar se llama «Por revisar», como en los demás documentos.
+
 ## 20261214.1 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-114: «Por ordenar» se recalcula al bajar, borrar o cancelar la orden; el asistente propone lo que falta y la orden compra lo que dice el asistente.

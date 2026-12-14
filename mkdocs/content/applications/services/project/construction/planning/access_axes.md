@@ -23,6 +23,20 @@ selección de la sección Servicios.
 
 Un usuario puede tener solo plan, solo ejecución o los dos, en cualquier nivel.
 
+## Ve solo sus obras
+
+Asigne **Ve solo sus obras** a coordinadores y residentes para limitar las obras
+que ven. Una obra es suya si es su **jefe de proyecto**, si la sigue o si está en
+el personal de su portal con usuario.
+
+El límite vale para la obra y todo lo suyo: tareas, plan, requerimientos,
+órdenes de compra, contratas, cambios, valorizaciones, tareos y consumos. Siguen
+a la vista los registros sin obra y los documentos de otra obra mientras le toca
+aprobarlos.
+
+Quien no tiene el grupo ve todas las obras. No lo asigne a la gerencia, logística
+ni contabilidad.
+
 ## Desde la versión anterior
 
 Al actualizar, cada usuario pasa a los grupos equivalentes y conserva sus

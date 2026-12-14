@@ -52,6 +52,23 @@
         </field>
     </record>
 
+    <record id="construction_operation_request_view_search" model="ir.ui.view">
+        <field name="name">construction.operation.request.search</field>
+        <field name="model">construction.operation.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="project_id"/>
+                <filter name="to_review" string="Por revisar" domain="[('can_review', '=', True)]"/>
+                <filter name="to_approve" string="En aprobación" domain="[('state', '=', 'to_approve')]"/>
+                <filter name="approved" string="Aprobadas" domain="[('state', '=', 'approved')]"/>
+                <group>
+                    <filter name="group_project" string="Obra" context="{'group_by': 'project_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
     <record id="action_construction_operation_request" model="ir.actions.act_window">
         <field name="name">Solicitudes para operar con lo cargado</field>
         <field name="res_model">construction.operation.request</field>

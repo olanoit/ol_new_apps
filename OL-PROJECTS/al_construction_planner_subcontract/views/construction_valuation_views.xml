@@ -176,6 +176,10 @@
                     </field>
                 </page>
                 <page string="Deductivos" name="deductions" invisible="not uses_terms">
+                    <div class="alert alert-warning mb-2" role="alert" invisible="not construction_deduction_waiting">
+                        Esperan su aprobación y no entran a esta valorización:
+                        <field name="construction_deduction_waiting" class="d-inline" nolabel="1"/>
+                    </div>
                     <field name="deduction_ids" nolabel="1"
                            context="{'list_view_ref': 'al_construction_planner_subcontract.construction_contract_deduction_view_list'}"/>
                 </page>

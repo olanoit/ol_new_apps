@@ -113,7 +113,8 @@ class ConstructionAccessoryRequest(models.Model):
             if not request.has_changes:
                 request._construction_apply()
                 continue
-            request.construction_approval_engine = 'approvals'
+            # sudo: el motor lo fija el sistema, no quien envía el pedido.
+            request.sudo().construction_approval_engine = 'approvals'
             if not request._construction_submit_approval():
                 raise UserError(self.env._(
                     'No hay ruta de aprobación para los accesorios de armado: configure la tabla '

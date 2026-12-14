@@ -139,6 +139,31 @@ class TestTimesheetLabor(AccrualCommon):
         with self.assertRaises(UserError):
             timesheet.with_user(self.hr_user).action_apply()
 
+    def test_package14_reviewers_get_their_activity(self):
+        """Paquete 14, CR-124: cada nivel recibe su actividad, también con
+        «Ve solo sus obras»."""
+        self.env['tier.definition'].search([
+            ('model', '=', 'construction.site.timesheet')]).write({'notify_on_pending': True})
+        self.coordinator.group_ids += self.env.ref(
+            'al_construction_planner.group_planner_own_sites')
+        timesheet = self._week()
+        timesheet.with_user(self.foreman).action_send()
+        timesheet.with_user(self.resident).action_resident_approve()
+
+        def mine(user):
+            self.env.flush_all()
+            return self.env['mail.activity'].search([
+                ('res_model', '=', timesheet._name), ('res_id', '=', timesheet.id),
+                ('user_id', '=', user.id)])
+        self.assertIn('Aprobar (', mine(self.coordinator).summary)
+        self.assertFalse(mine(self.hr_user))
+        timesheet.with_user(self.coordinator).action_approve()
+        self.assertFalse(mine(self.coordinator))
+        self.assertTrue(mine(self.hr_user))
+        timesheet.with_user(self.hr_user).action_approve()
+        self.assertFalse(mine(self.hr_user))
+        self.assertEqual(timesheet.state, 'approved')
+
     def test_cr86_tareaje_warning(self):
         self._week()
         tareaje = self.env['hr.tareaje.manager'].create({

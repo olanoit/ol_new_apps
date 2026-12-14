@@ -65,13 +65,17 @@ class TestPackage4Contracts(ContractTermsCommon):
         intervention = self.env['construction.contract.intervention'].browse(action['res_id'])
         # En la prueba todo ocurre en la misma transacción: la confirmación
         # se mueve un minuto atrás.
+        self.env.flush_all()
         self.env.cr.execute(SQL(
             "UPDATE construction_contract_intervention "
-            "SET create_date = create_date - interval '1 minute' WHERE id = %s",
+            "SET create_date = create_date - interval '1 minute', "
+            "date_applied = create_date - interval '1 minute' WHERE id = %s",
             intervention.id))
-        intervention.invalidate_recordset(['create_date'])
+        intervention.invalidate_recordset(['create_date', 'date_applied'])
         with self.assertRaisesRegex(ValidationError, intervention.name):
-            self._report(self.partida, self.act_wall, 5.0, date(2026, 11, 25))
+            self.env['construction.task.progress'].create({
+                'task_id': self.partida.id, 'activity_id': self.act_wall.id, 'qty': 5.0,
+                'date': date(2026, 11, 25), 'partner_id': self.contractor.id})
 
     def test_cr33_cancelled_order_frees_the_plan_line(self):
         _wizard, order = self._assign()

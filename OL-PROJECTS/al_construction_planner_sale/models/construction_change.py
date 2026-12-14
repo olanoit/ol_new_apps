@@ -57,14 +57,20 @@ def _price_rule_for_state(state):
 class ConstructionChangeOrder(models.Model):
     _name = 'construction.change.order'
     _description = 'Cambio de obra (adicional o deductivo)'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['construction.tier.document.mixin']
     _order = 'date desc, id desc'
     _check_company_auto = True
+    _state_from = ['draft']
+    _state_to = ['approved']
+    _cancel_state = 'cancel'
 
     name = fields.Char(string='Número', required=True, readonly=True, copy=False, default='/')
     project_id = fields.Many2one(
         'project.project', string='Obra', required=True, index=True, check_company=True,
         domain="[('is_construction_site', '=', True)]", tracking=True)
+    # Paquete 14 de CREVAL, CR-119: revisor por campo de las reglas.
+    project_manager_id = fields.Many2one(
+        related='project_id.user_id', string='Jefe de proyecto', store=True, index=True)
     company_id = fields.Many2one(
         'res.company', string='Compañía', compute='_compute_company_id', store=True, index=True,
         precompute=True)
@@ -232,6 +238,7 @@ class ConstructionChangeOrder(models.Model):
         # autorizó (paquete 10, CR-92: el de material de un consumo).
         if not self.env.su and not self.env.user.has_groups(PROJECT_HEAD_GROUPS):
             raise UserError(self.env._('Solo la jefatura de proyectos aprueba cambios.'))
+        self._construction_check_tier()
         for change in self:
             if change.state != 'draft':
                 raise UserError(self.env._('%s ya no está en borrador.', change.display_name))
@@ -259,6 +266,26 @@ class ConstructionChangeOrder(models.Model):
                 count=len(lines), plan=plan.display_name,
                 amount=change.currency_id.format(change.amount_cost)))
         return True
+
+    def action_construction_request_approval(self):
+        for change in self:
+            if not change.line_ids:
+                raise UserError(self.env._('%s no tiene líneas.', change.display_name))
+        return super().action_construction_request_approval()
+
+    def _construction_tier_approved(self):
+        # CR-121: con el último nivel, el cambio entra al plan y a la venta.
+        self.action_approve()
+
+    def _construction_check_lines_editable(self):
+        """Mientras se revisa, lo que se aprueba no cambia."""
+        if self.env.su:
+            return
+        for change in self:
+            if change.state == 'draft' and change.review_ids \
+                    and change.validation_status != 'rejected':
+                raise UserError(self.env._(
+                    '%s está en aprobación: sus líneas no se cambian.', change.display_name))
 
     def _create_plan_lines(self, plan):
         self.ensure_one()
@@ -391,6 +418,20 @@ class ConstructionChangeOrderLine(models.Model):
                 raise ValidationError(self.env._(
                     'Las líneas de %s necesitan una cantidad distinta de cero.',
                     line.change_id.name))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        lines = super().create(vals_list)
+        lines.change_id._construction_check_lines_editable()
+        return lines
+
+    def write(self, vals):
+        self.change_id._construction_check_lines_editable()
+        return super().write(vals)
+
+    def unlink(self):
+        self.change_id._construction_check_lines_editable()
+        return super().unlink()
 
     def _plan_line_vals(self, plan):
         self.ensure_one()

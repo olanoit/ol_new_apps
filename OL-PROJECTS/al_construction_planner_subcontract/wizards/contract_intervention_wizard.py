@@ -174,9 +174,10 @@ class ConstructionContractInterventionWizard(models.TransientModel):
     # ------------------------------------------------------------------
     def _check_can_intervene(self, rows):
         self.ensure_one()
-        if not self.env.user.has_groups(EXEC_APPROVER_GROUPS):
-            raise UserError(self.env._('Interviene una contrata quien aprueba la ejecución.'))
         order = self.purchase_order_id
+        # env.su: la aplica el sistema con el último nivel de su aprobación.
+        if not self.env.su and not order._construction_user_can_intervene():
+            raise UserError(self.env._('Interviene una contrata quien aprueba la ejecución.'))
         if not order.construction_is_service_order or order.state != 'purchase' \
                 or order.construction_closed:
             raise UserError(self.env._(
@@ -240,6 +241,12 @@ class ConstructionContractInterventionWizard(models.TransientModel):
         self._check_can_intervene(rows)
         values = self._fresh_rows(rows)
         order = self.purchase_order_id
+        waiting_sudo = order.sudo().construction_intervention_ids.filtered(
+            lambda i: i.state == 'to_approve')
+        if waiting_sudo:
+            raise UserError(self.env._(
+                'La orden %(order)s ya tiene una intervención por aprobar (%(name)s).',
+                order=order.sudo().name, name=waiting_sudo[0].name))
         # sudo: la intervención la decide ejecución › aprueba, que no
         # administra compras ni el fondo (lo retiene el sistema, como pide
         # CR-20: quien interviene puede no ser de contabilidad).
@@ -251,25 +258,52 @@ class ConstructionContractInterventionWizard(models.TransientModel):
             'date': self.date,
             'reason': self.reason,
             'user_id': self.env.user.id,
-            'line_ids': [Command.create({
-                'sequence': index,
-                'purchase_line_id': vals['purchase_line_id'],
-                'task_label': vals['task_label'],
-                'activity_id': vals['activity_id'],
-                'uom_id': vals['uom_id'],
-                'price_unit': vals['price_unit'],
-                'qty_contracted': vals['qty_contracted'],
-                'qty_validated': vals['qty_validated'],
-                'qty_valued': vals['qty_valued'],
-                'qty_new': vals['qty_new'],
-                'qty_released': vals['qty_released'],
-                'amount_valued': vals['amount_valued'],
-                'amount_released': vals['amount_released'],
-            }) for index, vals in enumerate(values)],
+            'state': 'to_approve',
+            'line_ids': self._construction_line_commands(values),
         })
+        if intervention_sudo._construction_tier_waiting():
+            # CR-121: con reglas, espera sus niveles; la orden no cambia.
+            intervention_sudo.request_validation()
+            return self._construction_open(intervention_sudo)
+        if not self.env.user.has_groups(EXEC_APPROVER_GROUPS):
+            raise UserError(self.env._('Interviene una contrata quien aprueba la ejecución.'))
+        self._construction_apply(intervention_sudo, values)
+        return self._construction_open(intervention_sudo)
+
+    def _construction_line_commands(self, values):
+        return [Command.create({
+            'sequence': index,
+            'purchase_line_id': vals['purchase_line_id'],
+            'task_label': vals['task_label'],
+            'activity_id': vals['activity_id'],
+            'uom_id': vals['uom_id'],
+            'price_unit': vals['price_unit'],
+            'qty_contracted': vals['qty_contracted'],
+            'qty_validated': vals['qty_validated'],
+            'qty_valued': vals['qty_valued'],
+            'qty_new': vals['qty_new'],
+            'qty_released': vals['qty_released'],
+            'amount_valued': vals['amount_valued'],
+            'amount_released': vals['amount_released'],
+        }) for index, vals in enumerate(values)]
+
+    def _construction_apply(self, intervention_sudo, values=None):
+        """La intervención surte su efecto: baja la orden, libera el saldo y
+        retiene el fondo. Sin ``values`` (aprobada por niveles), las cifras se
+        recalculan en este momento."""
+        self.ensure_one()
+        order_sudo = self.purchase_order_id.sudo()
+        rows = self.line_ids.filtered('intervene')
+        if values is None:
+            self._check_can_intervene(rows)
+            values = self._fresh_rows(rows)
+            intervention_sudo.write({
+                'date': self.date,
+                'line_ids': [Command.clear()] + self._construction_line_commands(values)})
         plan_lines = self._apply_to_order(order_sudo, intervention_sudo)
         funds = self._retain_fund(order_sudo, intervention_sudo)
-        intervention_sudo.fund_ids = funds
+        intervention_sudo.write({'fund_ids': [Command.set(funds.ids)], 'state': 'approved',
+                                 'date_applied': fields.Datetime.now()})
         body = self.env._(
             'Contrata intervenida (%(name)s) el %(date)s por %(user)s: %(count)s partidas; '
             'comprometido liberado %(amount)s. Motivo: %(reason)s',
@@ -280,6 +314,8 @@ class ConstructionContractInterventionWizard(models.TransientModel):
         for plan in plan_lines.plan_id:
             plan.message_post(body=body)
         intervention_sudo.message_post(body=body)
+
+    def _construction_open(self, intervention_sudo):
         if intervention_sudo.sudo(False).has_access('read'):
             return {
                 'type': 'ir.actions.act_window',

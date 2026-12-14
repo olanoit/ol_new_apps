@@ -228,6 +228,31 @@ esa misma regla.
    `construction_approval_engine`. Todo cambio en aprobaciones se prueba con los
    dos.
 
+### 7.1. «Ve solo sus obras»: qué cubre
+
+El grupo `al_construction_planner.group_planner_own_sites` limita al usuario a
+sus obras: es jefe de proyecto, sigue la obra o está en su equipo (personal del
+portal con usuario). Sin el grupo no cambia nada. Siempre quedan a la vista los
+registros sin obra, los de proyectos que no son obras y lo que el usuario debe
+revisar ahora. Las reglas son globales: se suman a las de multicompañía y a las
+de cada rol, no las amplían.
+
+| Módulo | Modelos |
+|---|---|
+| Núcleo | obras, tareas, planes y sus líneas, avances, metrados y sus medidas, autorizaciones para operar |
+| Compras | requerimientos de obra y de compra, con sus líneas (quien lo registró siempre lo ve) |
+| Contratas | órdenes de compra y sus líneas, valorizaciones y sus líneas, deductivos, intervenciones, fondos de garantía, resumen de valorizaciones |
+| Ventas | contratos, cambios y sus líneas, entregas semanales, hitos por unidad, valorizaciones, metas |
+| Contabilidad | líneas del cierre de costos, tareos y sus días, reportes de consumo y sus líneas |
+
+**Un modelo nuevo con obra suma su regla** en `security/own_sites_rules.xml` de
+su módulo y su nombre en esta tabla. Quien debe revisar algo de una obra ajena
+ve, mientras le toca, lo que ese documento muestra: la obra, sus tareas, su plan,
+sus órdenes, sus deductivos y sus cambios. Los demás documentos que se aprueban
+(requerimientos, metrados, valorizaciones, tareos, consumos y metas) solo se abren
+si son los que revisa: su regla lleva el camino a sus revisiones,
+`construction_sites_domain('project_id', 'review_ids')`.
+
 ## 8. Registro de decisiones
 
 | Fecha | Decisión | Vertical de origen | Alcance |
@@ -328,6 +353,9 @@ esa misma regla.
 | 14-dic-2026 | Paquete 14 de CREVAL, CR-115: la compra masiva directa a la obra que entra por el almacén central encadena un traslado hasta la obra. La analítica de la partida va en la recepción o en la entrega final, nunca en las dos (`construction_direct_purchase`) | Las dos | Puente de Compras |
 | 14-dic-2026 | Paquete 14 de CREVAL, CR-110: la hoja de planificación de obra es una copia de los datos (JSON) de la hoja de presupuesto, a la que el servidor le pone INICIO, PLAN y CONTROL (`plan_sheet.py`). Si la hoja tiene cambios en revisiones, se copian y el navegador la termina al abrirla (`construction_plan_setup`). La contrata de una partida sale de CONTRATAS y llega a la receta por el contexto `construction_contract_services` | Construcción por partidas | Puentes de hoja de trabajo y de Ventas; gancho en el núcleo |
 | 14-dic-2026 | Paquete 14 de CREVAL, CR-111: un título con fechas propias las conserva como marco (`project.task.construction_frame_start` y `_end`); el nodo va del menor al mayor entre su marco y sus hijos. Sin marco, como antes | Las dos | Núcleo |
+| 14-dic-2026 | Paquete 14 de CREVAL, CR-120 y CR-124: el revisor de respaldo, la actividad «Aprobar (regla)», la bandeja «Por aprobar» y el filtro «Por revisar» viven en el núcleo y valen para todo documento `construction.*` con validación por niveles. `tier.review.construction_todo` dice qué nivel toca ahora y lo mantiene el sistema; un documento nuevo solo hereda `tier.validation` y `mail.activity.mixin`. Con «Ve solo sus obras» o sin permiso de escritura, lo que sigue a una aprobación lo escribe el sistema (`_construction_reviewing`) | Las dos | Núcleo |
+| 14-dic-2026 | Paquete 14 de CREVAL, CR-121: un documento con un solo paso de aprobación hereda `construction.tier.document.mixin`: sin reglas sigue como siempre; con reglas, `_construction_tier_waiting()` dice si todavía no surte efecto y `_construction_tier_approved()` lo aplica. Estos documentos usan reglas por niveles con los dos motores, porque no tienen ruta en la app Aprobaciones | Las dos | Núcleo, contratas, Ventas |
+| 14-dic-2026 | Paquete 14 de CREVAL, CR-125: la visibilidad por obra es el grupo «Ve solo sus obras» con reglas globales (`security/own_sites_rules.xml` de cada módulo) que llaman a `res.users.construction_sites_domain()`. Lista en el apartado 7.1 | Las dos | Núcleo y puentes |
 
 ## 9. Conflictos abiertos
 

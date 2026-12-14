@@ -20,6 +20,9 @@ from collections import defaultdict
 from odoo import Command, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
+from odoo.addons.al_construction_planner.models.common import (
+    EXEC_APPROVER_GROUPS, EXEC_USER_GROUP)
+
 from .construction_contract_valuation import OPEN_SETTLEMENT_STATES, VALUED_STATES
 
 INTERVENTION_HOLD = 'Contrata intervenida'
@@ -34,9 +37,12 @@ CONTRACT_STATUS = [
 class ConstructionContractIntervention(models.Model):
     _name = 'construction.contract.intervention'
     _description = 'Intervención de contrata'
-    _inherit = ['mail.thread']
+    _inherit = ['construction.tier.document.mixin']
     _order = 'date desc, id desc'
     _check_company_auto = True
+    _state_from = ['to_approve']
+    _state_to = ['approved']
+    _cancel_state = 'cancel'
 
     name = fields.Char(string='Número', required=True, readonly=True, copy=False)
     purchase_order_id = fields.Many2one(
@@ -46,6 +52,16 @@ class ConstructionContractIntervention(models.Model):
                                  store=True, index=True)
     project_id = fields.Many2one(related='purchase_order_id.construction_project_id',
                                  string='Obra', store=True, index=True)
+    # Paquete 14 de CREVAL, CR-119: revisor por campo de las reglas.
+    project_manager_id = fields.Many2one(
+        related='project_id.user_id', string='Jefe de proyecto', store=True, index=True)
+    # CR-121: con reglas por niveles, la intervención se registra y surte su
+    # efecto con el último nivel; sin reglas, al confirmar el asistente.
+    state = fields.Selection([
+        ('to_approve', 'Por aprobar'), ('approved', 'Aplicada'), ('cancel', 'Anulada'),
+    ], string='Estado', required=True, default='approved', readonly=True, copy=False,
+        tracking=True)
+    date_applied = fields.Datetime(string='Aplicada el', readonly=True, copy=False)
     company_id = fields.Many2one(related='purchase_order_id.company_id', string='Compañía',
                                  store=True, index=True)
     currency_id = fields.Many2one(related='purchase_order_id.currency_id', string='Moneda')
@@ -68,6 +84,55 @@ class ConstructionContractIntervention(models.Model):
         for intervention in self:
             intervention.amount_valued = sum(intervention.line_ids.mapped('amount_valued'))
             intervention.amount_released = sum(intervention.line_ids.mapped('amount_released'))
+
+    def action_cancel(self):
+        """Anula una intervención que todavía no surte efecto."""
+        self.check_access('read')
+        for intervention in self:
+            if intervention.state != 'to_approve':
+                raise UserError(self.env._(
+                    'La intervención %s ya se aplicó: no se anula.', intervention.name))
+            if intervention.user_id != self.env.user and not self.env.user.has_groups(
+                    EXEC_APPROVER_GROUPS):
+                raise UserError(self.env._(
+                    'Anula la intervención quien la registró o quien aprueba la ejecución.'))
+        # sudo: las personas no escriben la intervención; ya se comprobó quién.
+        self.sudo().state = 'cancel'
+
+    def action_construction_request_approval(self):
+        # sudo: quien la registró la envía, y no tiene escritura sobre ella.
+        own = self.filtered(lambda i: i.user_id == self.env.user)
+        own.check_access('read')
+        super(ConstructionContractIntervention,
+              own.sudo()).action_construction_request_approval()
+        rest = self - own
+        return super(ConstructionContractIntervention,
+                     rest).action_construction_request_approval() if rest else True
+
+    def _construction_tier_approved(self):
+        """Con el último nivel: baja la orden, libera el saldo y retiene el
+        fondo, con las cifras de este momento."""
+        for intervention in self:
+            lines = intervention.line_ids.purchase_line_id
+            wizard = self.env['construction.contract.intervention.wizard'].create({
+                'purchase_order_id': intervention.purchase_order_id.id,
+                'date': intervention._construction_effective_date(),
+                'reason': intervention.reason,
+            })
+            for row in wizard.line_ids:
+                row.intervene = row.purchase_line_id in lines
+            wizard._construction_apply(intervention)
+
+    def _construction_effective_date(self):
+        """La contrata siguió trabajando mientras se aprobaba: la intervención
+        no queda antes de su último avance validado."""
+        self.ensure_one()
+        last = self.env['construction.task.progress'].sudo().search(
+            self.purchase_order_id._construction_progress_domain() + [
+                ('plan_line_id', 'in', self.line_ids.purchase_line_id
+                 .construction_allocation_ids.plan_line_id.ids)],
+            order='date desc', limit=1).date
+        return max(self.date, last) if last else self.date
 
 
 class ConstructionContractInterventionLine(models.Model):
@@ -107,15 +172,29 @@ class PurchaseOrder(models.Model):
              'orden sigue abierta para los deductivos, la liquidación final y el fondo.')
     construction_can_intervene = fields.Boolean(compute='_compute_construction_can_intervene')
 
-    @api.depends('construction_intervention_ids')
+    @api.depends('construction_intervention_ids.state')
     def _compute_construction_intervened(self):
         for order in self:
-            order.construction_intervened = bool(order.construction_intervention_ids)
+            order.construction_intervened = any(
+                i.state == 'approved' for i in order.construction_intervention_ids)
+
+    def _construction_user_can_intervene(self):
+        """Interviene quien aprueba la ejecución; con reglas por niveles, la
+        registra también quien ejecuta (CR-121)."""
+        user = self.env.user
+        if user.has_groups(EXEC_APPROVER_GROUPS):
+            return True
+        return user.has_group(EXEC_USER_GROUP) and bool(
+            self.env['tier.definition'].search_count([
+                ('model', '=', 'construction.contract.intervention'),
+                ('company_id', 'in', [False] + (self.company_id or self.env.company).ids)],
+                limit=1))
 
     @api.depends('state', 'construction_closed', 'construction_is_service_order')
+    @api.depends_context('uid')
     def _compute_construction_can_intervene(self):
         for order in self:
-            order.construction_can_intervene = (
+            order.construction_can_intervene = order._construction_user_can_intervene() and (
                 order.construction_is_service_order and order.state == 'purchase'
                 and not order.construction_closed)
 
@@ -180,7 +259,7 @@ class ConstructionTaskProgress(models.Model):
             # CR-36 (paquete 4 de CREVAL): del día de la intervención vale solo
             # lo reportado antes de confirmarla.
             intervention = po_line.construction_intervention_line_id.intervention_id
-            confirmed = intervention.create_date
+            confirmed = intervention.date_applied or intervention.create_date
             reported = progress.create_date or fields.Datetime.now()
             if confirmed and reported > confirmed:
                 hour = fields.Datetime.context_timestamp(
@@ -501,3 +580,14 @@ class AccountMove(models.Model):
                     amount=refund.currency_id.format(abs(refund_line.amount_residual_currency))))
             order.sudo().construction_guarantee_fund_ids._construction_release_intervention_hold(
                 settlement)
+
+
+class ConstructionResourcePlan(models.Model):
+    _inherit = 'construction.resource.plan'
+
+    @api.model
+    def _construction_tree_action_allowed(self, xmlid):
+        if xmlid == 'al_construction_planner_subcontract.action_contract_intervention_wizard' \
+                and not self.env['purchase.order']._construction_user_can_intervene():
+            return False
+        return super()._construction_tree_action_allowed(xmlid)

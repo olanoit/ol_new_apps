@@ -315,6 +315,11 @@ class PurchaseRequestLine(models.Model):
                     for a in own)
         return po_qty * share / total
 
+    # OCA no declara de qué depende: leído dos veces en la misma operación
+    # devolvía la cifra anterior.
+    @api.depends('product_uom_id', 'purchase_lines.product_qty',
+                 'purchase_lines.product_uom_id', 'purchase_lines.state',
+                 'purchase_lines.purchase_request_allocation_ids.requested_product_uom_qty')
     def _compute_purchased_qty(self):
         """Comprado de la línea: su parte de cada línea de OC, no la línea
         entera (OCA suma la línea de OC completa en cada solicitud que atiende,

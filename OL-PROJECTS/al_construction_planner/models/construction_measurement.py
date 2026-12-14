@@ -65,6 +65,9 @@ class ConstructionMeasurement(models.Model):
         help='El nivel con etapas de la plantilla: ambiente, partida, spool.')
     project_id = fields.Many2one(
         related='task_id.project_id', string='Obra', store=True, index=True)
+    # Paquete 14 de CREVAL, CR-119: revisor por campo de las reglas.
+    project_manager_id = fields.Many2one(
+        related='project_id.user_id', string='Jefe de proyecto', store=True, index=True)
     floor_task_id = fields.Many2one(
         related='task_id.construction_floor_task_id', string='Piso', store=True, index=True)
     apartment_task_id = fields.Many2one(

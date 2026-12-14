@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 14 de CREVAL, CR-125: «Ve solo sus obras». Reglas globales: sin
+         el grupo no limitan nada (res.users.construction_sites_domain). Un
+         modelo nuevo con obra suma la suya y su fila en
+         docs/planificador/ARQUITECTURA_COMUN.md. -->
+    <record id="rule_own_sites_purchase_order" model="ir.rule">
+        <field name="name">Ve solo sus obras: órdenes de compra</field>
+        <field name="model_id" ref="purchase.model_purchase_order"/>
+        <field name="domain_force">user.construction_purchase_sites_domain()</field>
+    </record>
+    <record id="rule_own_sites_purchase_order_line" model="ir.rule">
+        <field name="name">Ve solo sus obras: líneas de órdenes de compra</field>
+        <field name="model_id" ref="purchase.model_purchase_order_line"/>
+        <field name="domain_force">user.construction_purchase_sites_domain('order_id')</field>
+    </record>
+    <record id="rule_own_sites_settlement" model="ir.rule">
+        <field name="name">Ve solo sus obras: valorizaciones de contrata</field>
+        <field name="model_id" ref="model_construction_contract_settlement"/>
+        <field name="domain_force">user.construction_sites_domain('project_id', 'review_ids')</field>
+    </record>
+    <record id="rule_own_sites_settlement_line" model="ir.rule">
+        <field name="name">Ve solo sus obras: líneas de valorización de contrata</field>
+        <field name="model_id" ref="model_construction_contract_settlement_line"/>
+        <field name="domain_force">user.construction_sites_domain('settlement_id.project_id', 'settlement_id.review_ids')</field>
+    </record>
+    <record id="rule_own_sites_deduction" model="ir.rule">
+        <field name="name">Ve solo sus obras: deductivos de contrata</field>
+        <field name="model_id" ref="model_construction_contract_deduction"/>
+        <field name="domain_force">user.construction_sites_domain()</field>
+    </record>
+    <record id="rule_own_sites_intervention" model="ir.rule">
+        <field name="name">Ve solo sus obras: intervenciones de contrata</field>
+        <field name="model_id" ref="model_construction_contract_intervention"/>
+        <field name="domain_force">user.construction_sites_domain()</field>
+    </record>
+    <record id="rule_own_sites_fund" model="ir.rule">
+        <field name="name">Ve solo sus obras: fondos de garantía</field>
+        <field name="model_id" ref="model_construction_guarantee_fund"/>
+        <field name="domain_force">user.construction_sites_domain()</field>
+    </record>
+    <record id="rule_own_sites_contract_summary" model="ir.rule">
+        <field name="name">Ve solo sus obras: resumen de valorizaciones</field>
+        <field name="model_id" ref="model_construction_contract_summary_report"/>
+        <field name="domain_force">user.construction_sites_domain()</field>
+    </record>
+</odoo>

@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
   `al_construction_portal` y `al_l10n_pe_stock_consumption`. Licencia LGPL-3.
 novedades:
+- version: '20261214.2'
+  fecha: 14/12/2026
+  cambios:
+    - "Paquete 14 de CREVAL, CR-124 y CR-125: actividad para el revisor del reporte de consumo, filtro «Por revisar» y «Ve solo sus obras»."
 - version: '20261212.1'
   fecha: 12/12/2026
   cambios:

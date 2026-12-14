@@ -19,6 +19,7 @@ from . import construction_board
 from . import construction_quote_recipe
 from . import project_task
 from . import construction_accounting
+from . import tier_definition
 from . import construction_valuation_target
 from . import construction_indicators
 from . import construction_portfolio

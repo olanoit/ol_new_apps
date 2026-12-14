@@ -18,6 +18,7 @@ from . import construction_plan_tree
 from . import construction_io_matrix
 from . import construction_exceed
 from . import tier_definition
+from . import tier_document_mixin
 from . import res_company
 from . import res_users
 from . import res_config_settings

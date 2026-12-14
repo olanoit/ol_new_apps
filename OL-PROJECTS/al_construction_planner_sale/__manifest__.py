@@ -17,13 +17,14 @@ Calendario e ingresos, contratos de obra con hitos, entrega semanal, valorizaci√
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_sale/static/description/icon.png',
-    'version': '20261214.1',
+    'version': '20261214.2',
     # LGPL-3 como el planificador del que depende (base_tier_validation es AGPL).
     'license': 'LGPL-3',
     'depends': ['al_construction_planner', 'sale_project', 'al_report_base'],
     'data': [
         'security/ir.model.access.csv',
         'security/ir_rule.xml',
+        'security/own_sites_rules.xml',
         'data/ir_sequence_data.xml',
         'data/ir_cron_data.xml',
         'data/mail_message_subtype_data.xml',

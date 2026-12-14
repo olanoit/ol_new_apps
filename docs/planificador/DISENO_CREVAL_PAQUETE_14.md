@@ -7,7 +7,7 @@ partes, en el orden del requerimiento.
 |---|---|---|
 | 1 | CR-114, CR-115, CR-116, CR-117, CR-118, CR-123 | Programada |
 | 2 | CR-110, CR-111 | Programada |
-| 3 | CR-119, CR-120, CR-121, CR-124, CR-125 | Pendiente |
+| 3 | CR-119, CR-120, CR-121, CR-124, CR-125 | Programada |
 | 4 | CR-112, CR-113 | Pendiente |
 | 5 | CR-122 | Pendiente |
 
@@ -24,6 +24,10 @@ CR-116 se adelantó a la entrega 1 porque comparte archivos con CR-123.
 | CR-116 | `al_construction_planner_purchase` | `models/res_company.py`, `models/purchase_request.py` |
 | CR-117, CR-123 | `al_construction_material_request` | `models/purchase_request.py`, `models/purchase_request_close_wizard.py`, `views/purchase_request_views.xml`, `security/`, `translations/` |
 | CR-118 | núcleo y puentes | `models/construction_stage.py` y los asistentes |
+| CR-119 | núcleo, `_subcontract`, `_sale` | `project_manager_id` en cada documento; `models/construction_contract_settlement.py` |
+| CR-120, CR-124 | núcleo | `models/tier_definition.py`, `views/tier_review_views.xml`, `migrations/20261214.2/` |
+| CR-121 | núcleo, `_subcontract`, `_sale` | `models/tier_document_mixin.py`; `construction_contract_deduction.py`, `construction_contract_intervention.py`, `construction_guarantee_fund.py`, `wizards/account_payment_register.py`; `construction_change.py` |
+| CR-125 | todos | `models/res_users.py`, `security/own_sites_rules.xml` |
 
 ## 2. CR-110 · La hoja de planificación nace de la de presupuesto
 
@@ -53,10 +57,38 @@ CR-116 se adelantó a la entrega 1 porque comparte archivos con CR-123.
 Ver las decisiones del 14-dic-2026 en `ARQUITECTURA_COMUN.md`, sección 8, y el
 reemplazo de `_calc_new_qty` en la 7.
 
-## 5. Diferencias frente al requerimiento
+## 5. CR-119, CR-120, CR-121, CR-124 y CR-125 · Aprobaciones
+
+1. Cada vez que cambia el estado de una revisión, el sistema marca el nivel que
+   toca (`construction_todo`) y crea o cierra las actividades de sus revisores.
+   De esa marca salen la bandeja, el permiso para ver el documento y la
+   actividad.
+2. El cambio, el deductivo, la intervención y el fondo surten efecto con el
+   último nivel. Mientras esperan:
+   - el deductivo no entra a la valorización, que lo avisa; la liquidación
+     final no se presenta con deductivos por aprobar;
+   - la intervención no toca la orden, y al aprobarse se recalcula con el
+     avance validado de ese día;
+   - el pago de una factura no puede incluir la cuota del fondo.
+3. «Gerencia aprueba sola» (CR-121, punto 3) se configura: la gerencia es el
+   respaldo del primer nivel y el segundo lleva la opción «Approve Sequence
+   Bypass» de OCA.
+4. La actualización activa los avisos en las reglas existentes del planificador
+   y crea las actividades de lo que ya esperaba a un revisor.
+
+Reglas provisionales de staging: con el grupo nuevo asignado a las mismas
+personas, el grupo provisional y sus reglas se archivan. El asistente «Precios
+de compra del producto» no lleva regla propia: solo lo ve quien lo abre y lee el
+plan, que sí la tiene.
+
+## 6. Diferencias frente al requerimiento
 
 | Código | Pide | Queda | Por qué |
 |---|---|---|---|
 | CR-114 | El asistente no muestra líneas en 0 | Con todo en solicitudes de presupuesto sin confirmar, las muestra en 0 y la cantidad se escribe | Sin esto, Compras no podía cotizar lo mismo a varios proveedores, que ya funcionaba |
 | CR-110 | La hoja nace al abrirla por primera vez | Con cambios recientes en la hoja de presupuesto, se arma en el navegador en esa misma apertura | Odoo solo aplica las revisiones de una hoja en el navegador |
 | CR-110 | «Traer la venta» muestra lo que cambia | Una partida nueva entra al final de PRESUPUESTO, no en su lugar | Insertar filas movería las fórmulas del usuario; el orden sale del ítem |
+| CR-120, CR-124 | Van en el puente de Aprobaciones | Van en el núcleo | El puente exige la app Aprobaciones; la validación por niveles ya es del núcleo y debe funcionar sin esa app |
+| CR-121 | Reglas por niveles con los dos motores | Con el motor «Aprobaciones» estos cuatro documentos siguen las reglas por niveles | No tienen ruta en la app Aprobaciones; el requerimiento solo pide niveles |
+| CR-121 | Intervención con reglas | La registra también quien ejecuta la obra; sin reglas, solo quien aprueba la ejecución | Con reglas, la decisión la toman los revisores |
+| CR-125 | El administrador y la gerencia no llevan el grupo | El grupo se asigna por persona; ningún rol lo trae | Evita quitar acceso al actualizar |

@@ -25,6 +25,12 @@ configuracion:
 requisitos_nota: Requiere Compras y Portal. Licencia LGPL-3 porque el planificador depende
   de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261214.2'
+  fecha: 14/12/2026
+  cambios:
+    - "Paquete 14 de CREVAL, CR-121: el deductivo, la intervención y la devolución del fondo de garantía admiten reglas por niveles. Con reglas, el deductivo no entra a la valorización, la intervención no cambia la orden y la cuota del fondo no se paga hasta el último nivel."
+    - "Paquete 14 de CREVAL, CR-119: la valorización de contrata la valida quien designa la regla por campo (y su respaldo); sin esa regla, el supervisor, como antes."
+    - "Paquete 14 de CREVAL, CR-125: «Ve solo sus obras» en órdenes de compra, valorizaciones, deductivos, intervenciones, fondos y resumen de contratas."
 - version: '20261212.2'
   fecha: 12/12/2026
   cambios:

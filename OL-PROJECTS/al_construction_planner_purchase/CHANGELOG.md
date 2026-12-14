@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_purchase.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.2 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-125: «Ve solo sus obras» en los requerimientos de obra y de compra; quien registró uno siempre lo ve.
+
 ## 20261214.1 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-114: el tablero de abastecimiento separa «Por ordenar» de «A comprar», enlaza el requerimiento de compra y tiene el horizonte «Todo el plan».

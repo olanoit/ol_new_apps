@@ -403,6 +403,7 @@
                     <group>
                         <group>
                             <field name="project_id" readonly="line_count" options="{'no_create': True}"/>
+                            <field name="project_manager_id" widget="many2one_avatar_user"/>
                             <field name="version"/>
                             <field name="parent_id" invisible="not parent_id"/>
                             <field name="user_id" widget="many2one_avatar_user"
@@ -498,12 +499,11 @@
                 <field name="name"/>
                 <field name="project_id"/>
                 <field name="user_id"/>
+                <filter name="to_review" string="Por revisar" domain="[('can_review', '=', True)]"/>
                 <filter string="Vigentes y en preparación" name="current"
                         domain="[('state', 'not in', ('replaced', 'cancel', 'closed'))]"/>
                 <filter string="Borradores" name="draft" domain="[('state', '=', 'draft')]"/>
                 <filter string="En aprobación" name="to_approve" domain="[('state', '=', 'to_approve')]"/>
-                <filter string="Por aprobar por mí" name="needs_my_review"
-                        domain="[('reviewer_ids', 'in', uid), ('state', '=', 'to_approve')]"/>
                 <group>
                     <filter string="Obra" name="group_project" context="{'group_by': 'project_id'}"/>
                     <filter string="Estado" name="group_state" context="{'group_by': 'state'}"/>
@@ -544,7 +544,7 @@
         <field name="name">Reglas de aprobación</field>
         <field name="res_model">tier.definition</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[('model', 'in', ('construction.resource.plan', 'construction.contract.settlement'))]</field>
+        <field name="domain">[('model', '=like', 'construction.%')]</field>
         <!-- eval: ref() se resuelve al cargar; el cliente web no conoce ref() -->
         <field name="context" eval="{'default_model_id': ref('al_construction_planner.model_construction_resource_plan')}"/>
     </record>

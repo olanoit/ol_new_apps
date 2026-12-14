@@ -24,6 +24,12 @@ class ConstructionContractSettlement(models.Model):
         super(ConstructionContractSettlement, self - approvals)._compute_need_validation()
         approvals.need_validation = False
 
+    def _construction_designated_tiers(self):
+        # La tabla de rutas no designa a quien valida: sigue el supervisor.
+        if self._construction_routes_apply():
+            return self.env['tier.definition']
+        return super()._construction_designated_tiers()
+
     @api.depends('state', 'construction_approval_engine',
                  'company_id.construction_approval_engine')
     def _compute_needs_head_authorization(self):

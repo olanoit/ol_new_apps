@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 14 de CREVAL, CR-125: «Ve solo sus obras». Reglas globales: sin
+         el grupo no limitan nada (res.users.construction_sites_domain). Un
+         modelo nuevo con obra suma la suya y su fila en
+         docs/planificador/ARQUITECTURA_COMUN.md. -->
+    <record id="rule_own_sites_accrual_consumption" model="ir.rule">
+        <field name="name">Ve solo sus obras: reportes de consumo</field>
+        <field name="model_id" ref="model_construction_accrual_consumption"/>
+        <field name="domain_force">user.construction_sites_domain('project_id', 'review_ids')</field>
+    </record>
+    <record id="rule_own_sites_accrual_consumption_line" model="ir.rule">
+        <field name="name">Ve solo sus obras: líneas del consumo</field>
+        <field name="model_id" ref="model_construction_accrual_consumption_line"/>
+        <field name="domain_force">user.construction_sites_domain('consumption_id.project_id', 'consumption_id.review_ids')</field>
+    </record>
+</odoo>

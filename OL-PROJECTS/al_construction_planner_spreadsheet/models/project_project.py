@@ -1052,9 +1052,11 @@ class ProjectProject(models.Model):
         sold = lambda key: ('IF($A{r}="","",IFERROR(XLOOKUP($A{r}&"",PRESUPUESTO!$%s$2:$%s$%s,'
                             'PRESUPUESTO!$%s$2:$%s$%s),""))' % (p['item'], p['item'], last,
                                                               p[key], p[key], last))
+        # Un título no tiene unidad ni metrado: la celda vacía se leería 0.
         columns = [
-            ('Unidad (calc.)', '=' + sold('uom'), CALC_STYLE),
-            ('Metrado vendido (calc.)', '=' + sold('qty_real'), CALC_STYLE),
+            ('Unidad (calc.)', '=%s&""' % sold('uom'), CALC_STYLE),
+            ('Metrado vendido (calc.)', '=IF(%s&""="","",%s)' % (
+                sold('qty_real'), sold('qty_real')), CALC_STYLE),
             ('APU vendido (calc.)', '=' + sold('apu'), CALC_STYLE),
             ('Metrado de obra', None, DATA_STYLE),
             ('Estado (calc.)', None, CALC_STYLE),
@@ -1077,7 +1079,7 @@ class ProjectProject(models.Model):
         if 'partida_catalog' in p:
             columns.append((
                 PLAN_CATALOG_HEADER, '=IF($A{r}="","",IFERROR(XLOOKUP(IF($%s{r}<>"",$%s{r},'
-                '$A{r}&""),%s,PRESUPUESTO!$%s$2:$%s$%s),""))' % (
+                '$A{r}&""),%s,PRESUPUESTO!$%s$2:$%s$%s)&"",""))' % (
                     mother, mother, items, p['partida_catalog'], p['partida_catalog'], last),
                 CALC_STYLE))
         letters = {header: _col(base + index) for index, (header, _f, _s) in

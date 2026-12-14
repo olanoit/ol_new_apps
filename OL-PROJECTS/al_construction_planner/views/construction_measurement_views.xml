@@ -23,6 +23,7 @@
                             <field name="task_id" readonly="state != 'draft' or line_ids"
                                    options="{'no_create': True}"/>
                             <field name="project_id"/>
+                            <field name="project_manager_id" widget="many2one_avatar_user"/>
                             <field name="floor_task_id"/>
                             <field name="apartment_task_id"/>
                             <field name="typology_id"/>
@@ -103,6 +104,7 @@
                 <field name="project_id"/>
                 <field name="floor_task_id"/>
                 <field name="user_id"/>
+                <filter name="to_review" string="Por revisar" domain="[('can_review', '=', True)]"/>
                 <filter name="to_approve" string="Por aprobar"
                         domain="[('state', '=', 'submitted')]"/>
                 <filter name="with_difference" string="Con diferencia"

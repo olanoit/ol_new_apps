@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261214.2'
+  fecha: 14/12/2026
+  cambios:
+    - "Paquete 14 de CREVAL, CR-125: «Ve solo sus obras» en las líneas del cierre de costos."
 - version: '20261212.1'
   fecha: 12/12/2026
   cambios:

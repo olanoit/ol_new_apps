@@ -1,5 +1,5 @@
 ---
-modulos: [al_approval_route, al_construction_planner_approvals, al_construction_planner_approvals_mrp, al_construction_planner_approvals_subcontract, al_construction_planner_approvals_sale, al_construction_planner, al_construction_material_request, al_construction_planner_purchase]
+modulos: [al_construction_planner_subcontract, al_construction_planner_sale, al_approval_route, al_construction_planner_approvals, al_construction_planner_approvals_mrp, al_construction_planner_approvals_subcontract, al_construction_planner_approvals_sale, al_construction_planner, al_construction_material_request, al_construction_planner_purchase]
 ---
 
 # Aprobaciones del plan y del requerimiento
@@ -232,3 +232,56 @@ grupo».
     - [Requerimientos de materiales](../material_requests.md)
     - [Asignaciones y compras](supply.md)
     - [Línea base y versiones](baseline.md)
+
+## Validación por niveles
+
+Es el motor que trae la validación por niveles, y el único de los cambios de
+obra, deductivos, intervenciones y fondos de garantía, también cuando la
+compañía usa la aplicación **Aprobaciones**.
+
+### Configurar las reglas
+
+En **Planificación de obra ‣ Configuración ‣ Aprobaciones y Gantt ‣ Reglas de
+aprobación**, cada regla es un nivel: primero aprueba la de **secuencia** más
+alta.
+
+| Campo | Para qué |
+|---|---|
+| Tipo de revisor | Una persona, un grupo o un campo del documento. Con **Jefe de proyecto** aprueba el responsable de cada obra |
+| Grupo de respaldo | Si falta la persona del campo, cualquiera del grupo aprueba. El historial dice **Aprobado por respaldo** |
+| Días para aprobar | Vencimiento de la actividad del revisor; por defecto, 1 día |
+
+!!! tip "La gerencia aprueba sola"
+    Ponga a la gerencia como **Grupo de respaldo** del primer nivel y marque la
+    opción de omitir la secuencia (**Approve Sequence Bypass**) en el segundo:
+    aprueba los dos con un paso.
+
+### Aprobar lo pendiente
+
+1. Cuando le toca un nivel, recibe la actividad **Aprobar (regla)** en el
+   documento.
+2. Vaya a **Planificación de obra ‣ Ejecución ‣ Por aprobar**: reúne todos los
+   documentos que esperan su aprobación. Haga clic en uno para abrirlo.
+3. Haga clic en **Validar** o **Rechazar**. Su actividad se cierra y, si hay
+   otro nivel, recibe la suya el siguiente revisor.
+
+En cada lista, el filtro **Por revisar** muestra solo lo que puede aprobar
+ahora.
+
+### Documentos que esperan su aprobación
+
+Con una regla activa, quien registra el documento hace clic en **Solicitar
+aprobación**. Su efecto llega con el último nivel:
+
+| Documento | Mientras espera |
+|---|---|
+| Cambio de obra | No entra al plan ni a la venta; sus líneas no se cambian |
+| Deductivo | No se descuenta: la valorización avisa cuáles esperan, y la liquidación final no se presenta |
+| Intervención de contrata | La orden no cambia. Al aprobarse, las cantidades se recalculan con el avance validado de ese día |
+| Devolución del fondo de garantía | Se solicita con los requisitos cumplidos y el plazo vencido; la cuota no se puede pagar antes. Si se retiene, la aprobación se pide otra vez |
+
+Sin reglas, cada documento funciona como siempre.
+
+La valorización de contrata con una regla por campo la valida quien la regla
+designa, y con ese paso queda aprobado su nivel. Sin esa regla la valida el
+supervisor.

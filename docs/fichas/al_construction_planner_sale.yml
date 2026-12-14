@@ -31,6 +31,12 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261214.2'
+  fecha: 14/12/2026
+  cambios:
+    - "Paquete 14 de CREVAL, CR-121: el cambio de obra admite reglas por niveles («Solicitar aprobación»); con el último nivel entra al plan y a la venta."
+    - "Paquete 14 de CREVAL, CR-124: las reglas de la meta de valorización se pueden crear desde la pantalla; filtros de búsqueda en las metas."
+    - "Paquete 14 de CREVAL, CR-125: «Ve solo sus obras» en contratos, cambios, entregas, hitos, valorizaciones y metas."
 - version: '20261214.1'
   fecha: 14/12/2026
   cambios:

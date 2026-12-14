@@ -158,7 +158,7 @@
             <search>
                 <field name="project_id"/>
                 <field name="period_id"/>
-                <filter name="to_review_me" string="Por aprobar: yo" domain="[('reviewer_ids', 'in', uid), ('state', '=', 'to_approve')]"/>
+                <filter name="to_review_me" string="Por revisar" domain="[('can_review', '=', True)]"/>
                 <filter name="draft" string="Con el residente" domain="[('state', '=', 'draft')]"/>
                 <filter name="approved" string="Aprobados" domain="[('state', '=', 'approved')]"/>
                 <separator/>

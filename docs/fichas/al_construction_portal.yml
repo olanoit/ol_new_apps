@@ -73,6 +73,10 @@ pasos:
     imagen: screenshots/06-valorizacion.png
 
 novedades:
+  - version: '20261214.2'
+    fecha: 14/12/2026
+    cambios:
+      - "Paquete 14 de CREVAL, CR-125: el personal del portal con usuario es el equipo de la obra en «Ve solo sus obras»."
   - version: '20261112.21'
     fecha: 18/11/2026
     cambios:

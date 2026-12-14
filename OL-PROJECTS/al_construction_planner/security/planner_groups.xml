@@ -50,6 +50,18 @@
             <field name="comment">Ve costos, precios, presupuestos, comprometido, real, saldos, márgenes y valorizaciones en el árbol, el cronograma, los paneles, la matriz insumo-producto, los análisis, los reportes y las exportaciones.</field>
         </record>
 
+        <!-- Paquete 14 de CREVAL, CR-125: sin él se ven todas las obras. -->
+        <record id="res_groups_privilege_construction_sites" model="res.groups.privilege">
+            <field name="name">Planificación de obra: obras que ve</field>
+            <field name="sequence">49</field>
+            <field name="category_id" ref="base.module_category_services"/>
+        </record>
+        <record id="group_planner_own_sites" model="res.groups">
+            <field name="name">Ve solo sus obras</field>
+            <field name="privilege_id" ref="res_groups_privilege_construction_sites"/>
+            <field name="comment">Ve las obras donde es jefe de proyecto, seguidor o parte del equipo, con sus planes, contratos, órdenes y requerimientos, y lo que debe revisar de otra obra mientras le toca. Para coordinadores y residentes; la gerencia, logística y contabilidad no lo llevan.</field>
+        </record>
+
         <!-- Eje plan -->
         <record id="group_planner_plan_viewer" model="res.groups">
             <field name="name">Consulta</field>

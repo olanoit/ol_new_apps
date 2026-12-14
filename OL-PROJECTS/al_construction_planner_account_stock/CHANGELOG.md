@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_stock.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.2 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-124 y CR-125: actividad para el revisor del reporte de consumo, filtro «Por revisar» y «Ve solo sus obras».
+
 ## 20261212.1 — 12/12/2026
 
 - Etiquetas sin repetir en filtros, agrupaciones y exportaciones: «N.º de cambios de material». En los formularios y listas se ve igual que antes.

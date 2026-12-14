@@ -13,6 +13,10 @@ class ProjectProject(models.Model):
 
     # También lo define al_construction_material_request (con la ubicación de
     # la obra); el núcleo lo necesita sin depender de él.
+    # Lo que se revisa de la obra (paquete 14, CR-125): quien tiene algo por
+    # aprobar de una obra ajena la ve mientras le toca.
+    construction_review_ids = fields.One2many(
+        'tier.review', 'construction_project_id', string='Revisiones por niveles')
     is_construction_site = fields.Boolean(
         string='Es obra', help='Habilita el planificador y, con compras, los requerimientos de '
                                'materiales y la ubicación de obra.')

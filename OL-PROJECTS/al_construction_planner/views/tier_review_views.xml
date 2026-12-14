@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Regla por niveles: respaldo y vencimiento (paquete 14, CR-120 y CR-124) -->
+    <record id="tier_definition_view_form_construction" model="ir.ui.view">
+        <field name="name">tier.definition.form.construction</field>
+        <field name="model">tier.definition</field>
+        <field name="inherit_id" ref="base_tier_validation.tier_definition_view_form"/>
+        <field name="arch" type="xml">
+            <field name="reviewer_field_id" position="after">
+                <field name="construction_is_planner" invisible="1"/>
+                <field name="construction_backup_group_id" options="{'no_create': True}"
+                       invisible="review_type != 'field'"/>
+                <field name="construction_activity_days" invisible="not construction_is_planner"/>
+            </field>
+        </field>
+    </record>
+
+    <!-- Bandeja «Por aprobar» (CR-124) -->
+    <record id="tier_review_view_list_construction_to_approve" model="ir.ui.view">
+        <field name="name">tier.review.list.construction.to.approve</field>
+        <field name="model">tier.review</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Por aprobar" create="0" edit="0" delete="0"
+                  action="action_construction_open_document" type="object">
+                <field name="construction_document_type"/>
+                <field name="construction_document"/>
+                <field name="construction_project_id"/>
+                <field name="name" string="Nivel"/>
+                <field name="requested_by" string="Lo pide" widget="many2one_avatar_user"/>
+                <field name="construction_deadline" widget="remaining_days"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="tier_review_view_search_construction_to_approve" model="ir.ui.view">
+        <field name="name">tier.review.search.construction.to.approve</field>
+        <field name="model">tier.review</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search string="Por aprobar">
+                <field name="construction_project_id"/>
+                <field name="requested_by" string="Lo pide"/>
+                <filter string="Por revisar" name="to_review" domain="[('construction_todo', '=', True), ('reviewer_ids', 'in', [uid])]"/>
+                <group>
+                    <filter string="Obra" name="group_project" context="{'group_by': 'construction_project_id'}"/>
+                    <filter string="Tipo de documento" name="group_model" context="{'group_by': 'model'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_construction_to_approve" model="ir.actions.act_window">
+        <field name="name">Por aprobar</field>
+        <field name="res_model">tier.review</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="tier_review_view_list_construction_to_approve"/>
+        <field name="search_view_id" ref="tier_review_view_search_construction_to_approve"/>
+        <field name="domain">[('construction_todo', '=', True), ('reviewer_ids', 'in', [uid])]</field>
+        <field name="context">{'search_default_to_review': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No tiene nada por aprobar</p>
+            <p>Aquí llegan los requerimientos, planes, metrados, valorizaciones, metas, tareos,
+               consumos, cambios y demás documentos de obra cuando le toca revisarlos.</p>
+        </field>
+    </record>
+
+</odoo>

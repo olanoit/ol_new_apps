@@ -487,7 +487,9 @@ class ConstructionAccrualConsumption(models.Model):
                 raise UserError(self.env._('El reporte %s no está en aprobación.', record.name))
             if not record.can_review:
                 raise AccessError(self.env._('No le toca aprobar el reporte %s.', record.name))
-            record._validate_tier(record.review_ids.filtered(
+            # El siguiente nivel puede dejar de verlo («Ve solo sus obras»).
+            target = record._construction_reviewing()
+            target._validate_tier(target.review_ids.filtered(
                 lambda r: r.sequence in record._get_sequences_to_approve(self.env.user)))
         return True
 

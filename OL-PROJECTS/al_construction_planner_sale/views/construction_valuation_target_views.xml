@@ -66,6 +66,23 @@
         </field>
     </record>
 
+    <record id="view_construction_valuation_target_search" model="ir.ui.view">
+        <field name="name">construction.valuation.target.search</field>
+        <field name="model">construction.valuation.target</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="project_id"/>
+                <filter name="to_review" string="Por revisar" domain="[('can_review', '=', True)]"/>
+                <filter name="proposed" string="En aprobación" domain="[('state', '=', 'proposed')]"/>
+                <filter name="approved" string="Aprobadas" domain="[('state', '=', 'approved')]"/>
+                <filter name="expired" string="Vencidas" domain="[('expired', '=', True)]"/>
+                <group>
+                    <filter name="group_project" string="Obra" context="{'group_by': 'project_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
     <record id="action_construction_valuation_target" model="ir.actions.act_window">
         <field name="name">Metas de valorización</field>
         <field name="res_model">construction.valuation.target</field>

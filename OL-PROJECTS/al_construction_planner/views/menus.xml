@@ -36,6 +36,7 @@
     </menuitem>
 
     <menuitem id="menu_planner_execution" name="Ejecución" parent="menu_planner_root" sequence="20">
+        <menuitem id="menu_planner_to_approve" name="Por aprobar" action="action_construction_to_approve" sequence="5"/>
         <menuitem id="menu_planner_progress" name="Avance" groups="group_planner_feature_progress" sequence="10">
             <menuitem id="menu_planner_progress_register" name="Registrar avance" action="action_plan_progress_wizard" sequence="10"/>
             <menuitem id="menu_planner_progress_to_validate" name="Avances por validar" action="action_construction_progress_to_validate" sequence="20"/>

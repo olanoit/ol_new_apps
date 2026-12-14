@@ -341,7 +341,7 @@
                 <field name="line_ids" string="Material" filter_domain="[('line_ids.product_id', 'ilike', self)]"/>
                 <filter name="my_requests" string="Mis requerimientos"
                         domain="[('requested_by', '=', uid)]"/>
-                <filter name="needs_my_review" string="Necesita mi revisión"
+                <filter name="needs_my_review" string="Por revisar"
                         domain="[('can_review', '=', True)]"/>
                 <filter name="urgent" string="Urgentes" domain="[('priority', '=', '1')]"/>
                 <filter name="extra" string="Material extra" domain="[('is_extra', '=', True)]"/>

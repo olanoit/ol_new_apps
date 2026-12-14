@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.2 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-124: cada revisor recibe la actividad «Aprobar (regla)» con vencimiento cuando le toca su nivel, y se cierra al aprobar o rechazar; menú «Por aprobar» en Ejecución y filtro «Por revisar» en los planes, metrados y autorizaciones.
+- Paquete 14 de CREVAL, CR-120: grupo de respaldo en las reglas por campo; el historial dice «Aprobado por respaldo».
+- Paquete 14 de CREVAL, CR-125: grupo «Ve solo sus obras» (jefe de proyecto, seguidor o equipo); quien debe aprobar un documento de otra obra lo ve mientras le toca.
+- Paquete 14 de CREVAL, CR-119: «Jefe de proyecto» en el plan y en el metrado, para usarlo como revisor.
+
 ## 20261214.1 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-118: los asistentes, tableros y campos «Etapa» ofrecen solo las etapas del perfil de la obra o de la compañía.

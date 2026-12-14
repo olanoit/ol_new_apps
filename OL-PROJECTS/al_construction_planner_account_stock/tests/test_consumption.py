@@ -191,8 +191,18 @@ class TestConsumption(ConsumptionCommon):
         reports.invalidate_recordset(['approval_label'])
         self.assertEqual(set(reports.mapped('approval_label')),
                          {'Por aprobar: coordinador de la obra'})
+        # Paquete 14, CR-124: cada uno con su actividad en su turno.
+        def activities(user):
+            self.env.flush_all()
+            return self.env['mail.activity'].search([
+                ('res_model', '=', reports._name), ('res_id', 'in', reports.ids),
+                ('user_id', '=', user.id)])
+        self.assertEqual(len(activities(self.coordinator)), 2)
+        self.assertFalse(activities(self.manager))
         # El coordinador aprueba los dos a la vez: pasan a la gerencia.
         reports.with_user(self.coordinator).action_approve()
+        self.assertFalse(activities(self.coordinator))
+        self.assertEqual(len(activities(self.manager)), 2)
         self.assertEqual(set(reports.mapped('state')), {'to_approve'})
         with self.assertRaises(AccessError):
             reports.with_user(self.coordinator).action_approve()
