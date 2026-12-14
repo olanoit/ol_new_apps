@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- El importe en letras termina en «UNO» y no en «UN»: OCHOCIENTOS SETENTA Y UNO CON 60/100.
+
 ## 20261213.1 — 13/12/2026
 
 - Las exportaciones PLAME (.jor) ya no exigen la pestaña Boleta de los Parámetros principales: si está vacía usan los conceptos y categorías de al_hr_pe, los mismos que la boleta impresa.

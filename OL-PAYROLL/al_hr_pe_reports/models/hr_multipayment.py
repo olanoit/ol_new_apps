@@ -48,6 +48,9 @@ No portado (veredictos):
   v18 — el dispatcher solo llamaba a la variante 2. Solo se porta la 2.
 """
 import re
+from datetime import timedelta
+
+from babel.dates import format_date as babel_format_date
 
 from odoo import api, fields, models
 from odoo.addons.al_hr_pe.models.display_name import pe_join
@@ -992,6 +995,23 @@ class HrAutomateMultipayment(models.Model):
         return (employee_sudo.primary_bank_account_id
                 or employee_sudo.bank_account_ids[:1])
 
+    @staticmethod
+    def _get_wage_reference(slip):
+        """Referencia del abono: «Haberes noviembre 2026».
+
+        El nombre de la boleta («Recibo de nómina - trabajador - mes») no
+        cabe en las 40 posiciones del banco y perdía el mes. Si la boleta
+        no cubre un mes completo (semana, quincena) van sus días. Sin
+        guiones ni barras: el TXT los elimina."""
+        start, end = slip.date_from, slip.date_to
+        if not start or not end:
+            return slip.name or ''
+        if start == end.replace(day=1) and (end + timedelta(days=1)).day == 1:
+            return 'Haberes %s' % babel_format_date(end, 'MMMM y', locale='es')
+        return 'Haberes %s al %s' % (
+            babel_format_date(start, 'dd MMM', locale='es'),
+            babel_format_date(end, 'dd MMM y', locale='es'))
+
     def _iter_origin_lines(self):
         """Genera dicts crudos (empleado, cuenta destino, montos,
         referencia) del origen, SIN filtrar por banco."""
@@ -1025,9 +1045,7 @@ class HrAutomateMultipayment(models.Model):
                     'employee': slip.employee_id,
                     'account': self._get_wage_account(slip.employee_id),
                     'amount': amount,
-                    # v18 numeraba la boleta en ``number``; v19 eliminó
-                    # ese campo y deja solo ``name``.
-                    'reference': slip.name or '',
+                    'reference': self._get_wage_reference(slip),
                 }
         elif field_name == 'gratification_id':
             for line in origin.line_ids:

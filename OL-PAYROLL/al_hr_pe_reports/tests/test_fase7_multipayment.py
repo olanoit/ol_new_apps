@@ -557,8 +557,19 @@ class TestFase7MultipaymentOrigen(TransactionCase):
         linea = lineas[0]
         self.assertEqual(linea['employee'], self.employee)
         self.assertEqual(linea['account'], self.account)
-        # La referencia es el nombre de la boleta (v19 no tiene number).
-        self.assertEqual(linea['reference'], self.slip.name)
+        # La referencia lleva el mes y cabe en las 40 posiciones del banco.
+        self.assertEqual(linea['reference'], 'Haberes abril 2026')
+
+    def test_referencia_de_periodo_parcial(self):
+        """Dos semanas del mismo mes no comparten referencia."""
+        slip = self.slip.new({
+            'date_from': date(2026, 11, 2), 'date_to': date(2026, 11, 8)})
+        reference = self.env['hr.automate.multipayment']._get_wage_reference(slip)
+        self.assertEqual(clean_text(reference), 'Haberes 02 nov al 08 nov 2026')
+        slip = self.slip.new({
+            'date_from': date(2026, 9, 28), 'date_to': date(2026, 10, 4)})
+        reference = self.env['hr.automate.multipayment']._get_wage_reference(slip)
+        self.assertLessEqual(len(reference), 40)
 
     def _pago(self, code):
         journal = self.env['account.journal'].create({

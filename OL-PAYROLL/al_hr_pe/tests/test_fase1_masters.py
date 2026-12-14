@@ -121,7 +121,13 @@ class TestFase1Masters(TransactionCase):
         self.assertEqual(Param.number_to_letter(2500),
                          'DOS MIL QUINIENTOS CON 00/100')
         self.assertEqual(Param.number_to_letter(21),
-                         'VEINTIUN CON 00/100')
+                         'VEINTIUNO CON 00/100')
+        self.assertEqual(Param.number_to_letter(1), 'UNO CON 00/100')
+        self.assertEqual(Param.number_to_letter(871.60),
+                         'OCHOCIENTOS SETENTA Y UNO CON 60/100')
+        self.assertEqual(Param.number_to_letter(11), 'ONCE CON 00/100')
+        self.assertEqual(Param.number_to_letter(21101),
+                         'VEINTIUN MIL CIENTO UNO CON 00/100')
         self.assertEqual(Param.number_to_letter(100000),
                          'CIEN MIL CON 00/100')
 

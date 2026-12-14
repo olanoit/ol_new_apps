@@ -521,6 +521,10 @@ faq:
       regularizar o lo retenido en exceso.
 
 novedades:
+  - version: '20261214.1'
+    fecha: 14/12/2026
+    cambios:
+      - "La referencia de los abonos de haberes en el TXT del banco es «Haberes noviembre 2026» (o el rango de días en semanas y quincenas); el nombre de la boleta se cortaba a 40 posiciones y perdía el mes."
   - version: '20261213.1'
     fecha: 13/12/2026
     cambios:
