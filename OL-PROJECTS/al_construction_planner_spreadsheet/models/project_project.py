@@ -428,6 +428,8 @@ PRODUCT_LIST = [('product_pick', 'Producto (nombre · código)'), ('name', 'Nomb
                 ('price', 'Precio vigente'), ('currency', 'Moneda'),
                 ('date', 'Fecha del precio'), ('source', 'Fuente del precio')]
 PRODUCT_LIST_ROWS = 5000
+# Filas de «Contratistas» en REFERENCIAS: mínimo, holgura y tope de la pestaña.
+SUPPLIER_LIST_ROWS = (300, 200, 2000)
 # Columnas calculadas que el envío lee con una clave.
 CALCULATED_KEYS = {('APU_DETALLE', 'Código de la receta'): 'apu',
                    ('APU_DETALLE', 'Código del insumo'): 'code'}
@@ -1680,6 +1682,14 @@ class ProjectProject(models.Model):
         return list_cells
 
     @api.model
+    def _construction_supplier_rows(self):
+        """Filas de la lista de contratistas: todos los proveedores y una holgura
+        para los que se agreguen con la hoja ya creada."""
+        low, spare, high = SUPPLIER_LIST_ROWS
+        count = self.env['res.partner'].search_count([('supplier_rank', '>', 0)])
+        return min(max(low, count + spare), high)
+
+    @api.model
     def _construction_references_sheet(self, project, company):
         """(REFERENCIAS, listas de Odoo): las listas vivas de la hoja."""
         reference_lists = [
@@ -1687,8 +1697,8 @@ class ProjectProject(models.Model):
              300, [['company_id', 'in', [company.id, False]]], 'code'),
             ('2', 'Unidades y equivalencias', 'construction.uom.alias', ['name', 'uom_id'], 4,
              200, [], 'name'),
-            ('3', 'Contratistas', 'res.partner', ['name', 'vat'], 7, 300,
-             [['supplier_rank', '>', 0]], 'name'),
+            ('3', 'Contratistas', 'res.partner', ['name', 'vat'], 7,
+             self._construction_supplier_rows(), [['supplier_rank', '>', 0]], 'name'),
             ('4', 'Productos', 'product.product',
              ['default_code', 'display_name', 'uom_id', 'standard_price'], 10, 2000,
              [['default_code', '!=', False], ['company_id', 'in', [company.id, False]]],

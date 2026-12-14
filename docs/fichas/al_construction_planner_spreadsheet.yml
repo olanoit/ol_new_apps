@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261214.6'
+  fecha: 14/12/2026
+  cambios:
+    - "CRONOGRAMA: la lista de contratistas muestra todos los proveedores de la compañía; antes se cortaba en 300."
 - version: '20261214.5'
   fecha: 14/12/2026
   cambios:

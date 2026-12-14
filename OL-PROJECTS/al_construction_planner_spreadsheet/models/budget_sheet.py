@@ -1358,7 +1358,8 @@ class ProjectProject(models.Model):
             panes={'xSplit': 3, 'ySplit': 1}, conditionalFormats=conditional,
             dataValidationRules=[
                 in_range('CRONOGRAMA_mode', tab.zone('mode'), LISTS['Modalidad'], True),
-                in_range('CRONOGRAMA_partner', tab.zone('partner'), 'REFERENCIAS!$H$3:$H$302')])
+                in_range('CRONOGRAMA_partner', tab.zone('partner'), 'REFERENCIAS!$H$3:$H$%s' % (
+                    self._construction_supplier_rows() + 2))])
 
     @api.model
     def _construction_schedule_control_sheet(self, tabs, company):

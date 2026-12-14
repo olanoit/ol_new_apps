@@ -250,6 +250,19 @@ class TestCrevalPackage14Levels(LevelSheetCommon):
         self.assertIn('CRONOGRAMA', tabs)
         self.assertFalse(tabs['PIE DE PRESUPUESTO'].get('isVisible', True))
 
+    def test_cr113_every_supplier_is_offered(self):
+        """La lista de contratistas no se corta en 300 proveedores."""
+        self.order.company_id = self.env.company
+        self.env['res.partner'].create([
+            {'name': 'Contratista %03d' % number, 'supplier_rank': 1} for number in range(320)])
+        count = self.env['res.partner'].search_count([('supplier_rank', '>', 0)])
+        tabs = self._tabs(self._open_plan())
+        self.assertIn('ODOO.LIST(3,%s,' % count, tabs['REFERENCIAS']['cells']['H%s' % (count + 2)])
+        rule = next(rule for rule in tabs['CRONOGRAMA']['dataValidationRules']
+                    if rule['id'] == 'CRONOGRAMA_partner')
+        last = int(rule['criterion']['values'][0].rpartition('$')[2])
+        self.assertGreaterEqual(last, count + 2)
+
     def test_cr113_send_the_schedule(self):
         """Fechas de partidas, títulos y subpartidas, y la predecesora como
         «Bloqueada por»; el residente, sin derechos de administrador."""

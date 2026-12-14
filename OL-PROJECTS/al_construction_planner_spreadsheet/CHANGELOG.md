@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.6 — 14/12/2026
+
+- CRONOGRAMA: la lista de contratistas muestra todos los proveedores de la compañía; antes se cortaba en 300.
+
 ## 20261214.5 — 14/12/2026
 
 - Hojas de construcción: el APU que calcula la hoja ya no lleva marca roja, y todas las filas del presupuesto se sangran según su nivel, también las insertadas.
