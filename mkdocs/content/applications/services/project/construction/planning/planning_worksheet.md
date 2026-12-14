@@ -53,7 +53,7 @@ mismas hojas y columnas del [libro de APU y presupuesto](recipe_calc.md#libro-de
 4. En **INSUMOS DEL PROYECTO**, revise los precios. Para usar el de un proveedor,
    escríbalo en **Precio cotizado**.
 5. En **CONTRATAS**, elija el servicio de cada partida por contrata.
-6. Revise **PIE DE PRESUPUESTO** y use **Planificación de obra ‣ Validar plantilla** y
+6. Revise **PIE DE PRESUPUESTO** y use **Planificación de obra ‣ Validar** y
    **Pasar a la cotización**.
 
 Para agregar una fila, use el clic derecho: la fila nueva trae sus fórmulas y
@@ -74,7 +74,7 @@ listas, y entra en los subtotales.
    última.
 4. Si cambia una cuadrilla o un rendimiento, corríjalo en **ARMAR APU**.
 5. Revise **CONTROL**, que compara lo vendido con lo planificado.
-6. Use **Validar plantilla** y **Enviar al planificador: plan**. Llegan las fechas de
+6. Use **Validar** y **Enviar al planificador: plan**. Llegan las fechas de
    partidas, títulos y subpartidas, y la predecesora queda en la tarea como
    **Bloqueada por**.
 
@@ -83,7 +83,7 @@ venta**: muestra cada diferencia antes de escribir y no marca lo que usted cambi
 
 ### Menú Planificación de obra
 
-- **Validar plantilla**: los errores en ERRORES con su hoja, fila y columna.
+- **Validar**: los errores en ERRORES con su hoja, fila y columna.
 - **Traer de Odoo** y **Traer la venta**: comparan la hoja con Odoo y escriben lo que
   marque en la vista previa.
 - **Actualizar insumos**: el costo vigente del maestro.

@@ -24,7 +24,7 @@ from .sheet_tab import Tab
 ARMAR_SHEET = 'ARMAR APU'
 OBRA_DATES = ('fecha', 'inicio de la obra', 'fin de la obra')
 # Pestañas de las plantillas anteriores que la vigente ya no tiene.
-RETIRED = ('INSTRUCCIONES', 'PLAN', 'LEEME')
+RETIRED = ('INSTRUCCIONES', 'PLAN', 'LEEME', 'CONTROL')
 BOOK_PLAN = ('Ítem', 'Partida', 'Modalidad final', 'Contratista', 'Inicio', 'Fin',
              'Metrado de obra', 'Predecesora')
 

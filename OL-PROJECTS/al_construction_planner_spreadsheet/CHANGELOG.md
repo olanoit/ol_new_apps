@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.4 — 14/12/2026
+
+- Hojas de construcción: las celdas con lista vacía ya no llevan marca roja; anchos de columna, y la actualización de una hoja quita la pestaña CONTROL anterior.
+
 ## 20261214.3 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-112: hoja de presupuesto por niveles, con la ruta en INICIO, la partida del catálogo, ARMAR APU en una sola pestaña, INSUMOS DEL PROYECTO, CONTRATAS y la biblioteca de la compañía. Aviso de doble recargo.

@@ -39,7 +39,7 @@ BAR_LABELS = {1: 'Especialidad (nivel 1)', 2: 'Sub-especialidad (nivel 2)',
 
 PRESUPUESTO = [
     ('level', 'Nivel', 'calc', 48), ('item', 'Ítem', 'data', 76),
-    ('name', 'Partida', 'data', 300), ('uom', 'Und', 'data', 52),
+    ('name', 'Partida', 'data', 300), ('uom', 'Und', 'data', 72),
     ('qty_real', 'Metrado', 'data', 84), ('mode', 'Modalidad', 'data', 200),
     ('apu_pick', 'APU', 'data', 120), ('unit_cost', 'Costo unitario', 'data', 100),
     ('price_unit', 'Precio', 'calc', 90), ('partial', 'Parcial', 'calc', 110),
@@ -82,7 +82,7 @@ ARMAR = [
     ('uom', 'Und', 'calc', 70), ('crew', 'Cuadrilla', 'data', 80),
     ('qty', 'Cantidad', 'data', 90), ('pct', '% MO', 'data', 60), ('price', 'Precio', 'calc', 90),
     ('partial', 'Parcial', 'calc', 90), ('stage', 'Etapa', 'data', 130),
-    ('client_supply', 'Suministro del cliente', 'data', 110),
+    ('client_supply', 'Suministro del cliente', 'data', 150),
     ('blue', 'Cabecera', 'hidden', 0), ('block', 'Bloque', 'hidden', 0),
     ('caption', 'Título del bloque', 'hidden', 0), ('code', 'Código del APU', 'hidden_data', 0),
     ('apu', 'APU del bloque', 'hidden', 0), ('apu_name', 'Nombre del APU', 'hidden_data', 0),
@@ -137,7 +137,7 @@ INSUMOS_OBRA = [
     ('code', 'Código', 'hidden', 0), ('issue', 'Por corregir', 'hidden', 0),
 ]
 CONTRATAS = [
-    ('item', 'Ítem', 'calc', 76), ('name', 'Partida', 'calc', 260), ('uom', 'Und', 'calc', 60),
+    ('item', 'Ítem', 'calc', 76), ('name', 'Partida', 'calc', 260), ('uom', 'Und', 'calc', 72),
     ('qty', 'Metrado', 'calc', 90), ('mode', 'Modalidad', 'calc', 200),
     ('apu', 'Código del APU', 'calc', 110), ('service', 'Contrata (servicio)', 'data', 340),
     ('code', 'Código de la contrata', 'calc', 150), ('cost', 'Costo unitario', 'calc', 110),
@@ -150,7 +150,7 @@ CRONOGRAMA = [
     ('partner', 'Contratista', 'data', 160), ('fixed', 'Inicio fijo', 'data', 90),
     ('days', 'Días', 'data', 50), ('pred', 'Predecesora', 'data', 96),
     ('start', 'Inicio', 'calc', 90), ('end', 'Fin', 'calc', 90), ('state', 'Estado', 'calc', 170),
-    ('uom', 'Und', 'calc', 50), ('sold_qty', 'Metrado vendido', 'calc', 110),
+    ('uom', 'Und', 'calc', 72), ('sold_qty', 'Metrado vendido', 'calc', 110),
     ('site_qty', 'Metrado de obra', 'data', 110),
 ]
 CRONOGRAMA_HIDDEN = [
@@ -413,7 +413,9 @@ class ProjectProject(models.Model):
         sheets.append(keys_sheet({}, header_style=HEADER_STYLE,
                                  marks=self._construction_layout_marks(tabs)))
         return self._construction_finish_sheets(
-            sheets, PLAN_ORDER if role == 'plan' else SALE_ORDER, HIDDEN, odoo_lists)
+            sheets, PLAN_ORDER if role == 'plan' else SALE_ORDER,
+            # El pie es de la venta: en la planificación solo lo leen las fórmulas.
+            HIDDEN + (('PIE DE PRESUPUESTO',) if role == 'plan' else ()), odoo_lists)
 
     @api.model
     def _construction_layout_marks(self, tabs):
@@ -758,7 +760,10 @@ class ProjectProject(models.Model):
         }.items():
             tab.fill(key, text, tabs)
         pending = join_found('P.unarmed', '"ninguna"')
-        tab.cells['A1'] = tab.formula('="Partidas con APU por armar: "&%s' % pending, 1, tabs)
+        # El texto va después de la columna fija: ahí no se corta.
+        tab.cells['A1'] = 'APU por armar'
+        tab.cells['B1'] = tab.formula('=' + pending, 1, tabs)
+        tab.styles['B1'] = TITLE_STYLE
         tab.cells['%s1' % tab.letters['hours']] = text_of(hours)
         tab.styles['A1'] = TITLE_STYLE
         # Los títulos de las auxiliares van en la fila 1: la fila 2 es la de

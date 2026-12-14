@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261214.4'
+  fecha: 14/12/2026
+  cambios:
+    - "Hojas de construcción: las celdas con lista vacía ya no llevan marca roja; anchos de columna, y la actualización de una hoja quita la pestaña CONTROL anterior."
 - version: '20261214.3'
   fecha: 14/12/2026
   cambios:

@@ -246,7 +246,9 @@ class TestCrevalPackage14Levels(LevelSheetCommon):
         document = self._open_plan()
         self.assertFalse(document.construction_plan_setup)
         self.assertEqual(document.construction_sheet_layout, SHEET_LAYOUT)
-        self.assertIn('CRONOGRAMA', self._tabs(document))
+        tabs = self._tabs(document)
+        self.assertIn('CRONOGRAMA', tabs)
+        self.assertFalse(tabs['PIE DE PRESUPUESTO'].get('isVisible', True))
 
     def test_cr113_send_the_schedule(self):
         """Fechas de partidas, títulos y subpartidas, y la predecesora como

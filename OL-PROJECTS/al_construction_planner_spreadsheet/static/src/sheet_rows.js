@@ -22,7 +22,7 @@ import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
 import { KEYS_SHEET, normText } from "@al_construction_planner_spreadsheet/send_to_planner";
 
-const { featurePluginRegistry } = registries;
+const { coreViewsPluginRegistry, featurePluginRegistry } = registries;
 
 export const ARMAR = "ARMAR APU";
 const REFERENCE = /!\$?([A-Z]+)\$?(\d+)\)$/;
@@ -450,6 +450,23 @@ export class ConstructionRowsPlugin extends UIPlugin {
     }
 }
 featurePluginRegistry.add("al_construction_rows", ConstructionRowsPlugin);
+
+/**
+ * Una celda con lista cuya fórmula queda vacía no es un error, y el nombre de una
+ * partida se puede escribir sin que esté en el catálogo: sin la marca roja.
+ */
+patch(coreViewsPluginRegistry.get("data_validation_ui").prototype, {
+    getValidationResultForCell(position) {
+        const result = super.getValidationResultForCell(position);
+        if (
+            !result.isValid && this.getters.getSheetIdByName("INSUMOS DEL PROYECTO") &&
+            (result.rule.id === "PRESUPUESTO_partida" || this.getters.getEvaluatedCell(position).value === "")
+        ) {
+            return { isValid: true };
+        }
+        return result;
+    },
+});
 
 /**
  * CR-113, punto 6: en la hoja de planificación PRESUPUESTO es lo vendido, solo de
