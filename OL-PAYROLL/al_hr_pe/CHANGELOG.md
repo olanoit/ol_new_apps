@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.2 — 14/12/2026
+
+- El .jor de la PLAME declara como horas ordinarias solo las laboradas: las horas de los feriados no laborados ya no se suman (los días laborados no cambian).
+
 ## 20261214.1 — 14/12/2026
 
 - El importe en letras termina en «UNO» y no en «UN»: OCHOCIENTOS SETENTA Y UNO CON 60/100.

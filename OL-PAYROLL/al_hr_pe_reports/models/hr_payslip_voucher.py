@@ -178,7 +178,7 @@ class HrPayslip(models.Model):
             dias_laborados = max(
                 0.0, 30.0 - dias_no_laborados - dias_subsidiados - dias_vacaciones)
         h_ord, m_ord = self._voucher_split_hours(
-            wd_sum(wd_dlab, 'number_of_hours'))
+            wd_sum(param._l10n_pe_ordinary_hour_types(), 'number_of_hours'))
         h_ext, m_ext = self._voucher_split_hours(
             wd_sum(wd_ext, 'number_of_hours'))
         # Sobretiempo desglosado por tasa (25 % / 35 % / 100 %): el D.S.

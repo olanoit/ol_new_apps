@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261214.2'
+    fecha: 14/12/2026
+    cambios:
+      - "El .jor de la PLAME declara como horas ordinarias solo las laboradas: las horas de los feriados no laborados ya no se suman (los días laborados no cambian)."
   - version: '20261214.1'
     fecha: 14/12/2026
     cambios:
