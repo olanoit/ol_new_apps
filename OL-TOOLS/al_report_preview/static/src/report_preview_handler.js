@@ -24,17 +24,17 @@ export function getReportPreviewUrl(action) {
 /**
  * Abre en una pestaña los reportes PDF que el servidor marca con
  * `al_preview_in_browser`. Devuelve false para que siga el flujo nativo
- * (descarga) cuando el reporte no está marcado, wkhtmltopdf no sirve o el
+ * (descarga) cuando el reporte no está marcado, el motor de PDF no sirve o el
  * navegador bloquea la pestaña.
  */
 export async function reportPreviewHandler(action, options, env) {
     if (action.report_type !== "qweb-pdf" || !action.al_preview_in_browser) {
         return false;
     }
-    reportPreviewHandler.wkhtmltopdfStatusProm ||= rpc("/report/check_wkhtmltopdf");
-    const status = await reportPreviewHandler.wkhtmltopdfStatusProm;
+    reportPreviewHandler.pdfEngineStatusProm ||= rpc("/report/get_pdf_engine_state", {});
+    const status = await reportPreviewHandler.pdfEngineStatusProm;
     if (!["ok", "upgrade"].includes(status)) {
-        // El flujo nativo ya explica qué le pasa a wkhtmltopdf.
+        // El flujo nativo ya explica qué le pasa al motor de PDF.
         return false;
     }
     const tab = browser.open(getReportPreviewUrl(action), "_blank");

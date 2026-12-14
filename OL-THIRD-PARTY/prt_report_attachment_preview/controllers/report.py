@@ -23,7 +23,6 @@ from typing import Any
 
 from werkzeug.wrappers import Response
 
-from odoo import http
 from odoo.http import request, route
 from odoo.http.stream import content_disposition
 from odoo.tools.safe_eval import safe_eval
@@ -187,7 +186,7 @@ class CxReportController(ReportController):
             ],
         )
 
-    @http.route(["/report/download"], type="http", auth="user")
+    @route(["/report/download"], type="http", auth="user")
     def report_download(self, data, context=None, token=None, readonly=True):
         """The core download calls report_routes() (which here already sets an
         inline Content-Disposition) and then adds its own attachment header.
@@ -202,7 +201,3 @@ class CxReportController(ReportController):
             if len(dispositions) > 1:
                 response.headers["Content-Disposition"] = dispositions[-1]
         return response
-
-    @http.route("/report/check_wkhtmltopdf", type="jsonrpc", auth="user")
-    def check_wkhtmltopdf(self):
-        return request.env["ir.actions.report"].get_wkhtmltopdf_state()

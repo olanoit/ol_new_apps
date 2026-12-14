@@ -89,6 +89,11 @@ ejemplos:
       etiquetas, que suelen enviarse a una impresora térmica desde el archivo.
 
 novedades:
+  - version: '20261214.1'
+    fecha: 14/12/2026
+    cambios:
+      - "El módulo vuelve a instalarse en Odoo 20 y consulta el motor de PDF por la ruta nueva del núcleo."
+      - "Se retira el filtro «Reportes PDF»: Odoo 20 ya trae el suyo en la lista de reportes."
   - version: '20261126.1'
     fecha: 26/11/2026
     cambios:

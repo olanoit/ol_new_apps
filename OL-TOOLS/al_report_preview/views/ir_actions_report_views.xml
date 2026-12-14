@@ -18,15 +18,14 @@
         <field name="model">ir.actions.report</field>
         <field name="inherit_id" ref="base.act_report_xml_search_view"/>
         <field name="arch" type="xml">
-            <field name="model" position="after">
-                <filter string="Reportes PDF" name="al_pdf_reports"
-                        domain="[('report_type', '=', 'qweb-pdf')]"/>
+            <!-- El filtro «PDF» ya lo trae Odoo 20 (report_pdf). -->
+            <filter name="report_text" position="after">
                 <separator/>
                 <filter string="Abrir en el navegador" name="al_preview_forced"
                         domain="[('al_preview_mode', '=', 'preview')]"/>
                 <filter string="Descargar" name="al_download_forced"
                         domain="[('al_preview_mode', '=', 'download')]"/>
-            </field>
+            </filter>
         </field>
     </record>
 

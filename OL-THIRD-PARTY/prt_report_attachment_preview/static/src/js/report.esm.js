@@ -31,9 +31,10 @@ registry.category("ir.actions.report handlers").add(
     "open_report_handler",
     async function (action, options, env) {
         if (action.type === "ir.actions.report" && action.report_type === "qweb-pdf") {
-            // Check the state of wkhtmltopdf before proceeding
+            // Check the state of the PDF engine before proceeding (core route;
+            // Odoo 20 replaced /report/check_wkhtmltopdf)
             if (!wkhtmltopdfStateProm) {
-                wkhtmltopdfStateProm = rpc("/report/check_wkhtmltopdf");
+                wkhtmltopdfStateProm = rpc("/report/get_pdf_engine_state", {});
             }
             const state = await wkhtmltopdfStateProm;
             if (state in WKHTMLTOPDF_MESSAGES) {
