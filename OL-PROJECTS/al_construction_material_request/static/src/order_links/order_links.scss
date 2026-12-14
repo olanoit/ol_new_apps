@@ -10,4 +10,10 @@
         z-index: 1;
         background-color: $o-view-background-color;
     }
+
+    // El producto se lee completo, en dos líneas si hace falta.
+    td[name="product_id"],
+    td[name="product_id"] .o_field_widget {
+        white-space: normal;
+    }
 }
