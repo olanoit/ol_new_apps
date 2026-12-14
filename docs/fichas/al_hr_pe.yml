@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261214.2'
+    fecha: 14/12/2026
+    cambios:
+      - "El «Costo total» de los periodos de nómina suma los ingresos y los aportes del empleador; antes mostraba solo los aportes y salía menor que el neto. Se recalcula también en los meses cerrados."
   - version: '20261214.1'
     fecha: 14/12/2026
     cambios:

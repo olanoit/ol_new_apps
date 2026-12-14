@@ -63,10 +63,11 @@ L10N_PE_AUDIT_RULES = {
 
 L10N_PE_EXTRA_HOURS_TYPES = ('wd_HE25', 'wd_HE35', 'wd_HE100')
 
-# Aportes del empleador que suman en el coste del empleado (campo nativo
-# ``employer_cost`` y su tablero): sin la marca, el coste salía en cero.
+# Reglas que suman en el coste del empleado (campo nativo ``employer_cost``,
+# «Costo total» del lote, y su tablero): el total de ingresos más los aportes
+# del empleador. Solo con los aportes, el costo salía menor que el neto.
 L10N_PE_EMPLOYER_COST_RULES = (
-    'salary_rule_ESSALUD', 'salary_rule_EPS225', 'salary_rule_SVLEY',
+    'salary_rule_TINGR', 'salary_rule_ESSALUD', 'salary_rule_EPS225', 'salary_rule_SVLEY',
     'salary_rule_SCTRS', 'salary_rule_SCTRP')
 
 

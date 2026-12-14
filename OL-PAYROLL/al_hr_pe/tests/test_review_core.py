@@ -156,6 +156,10 @@ class TestReviewCore(TransactionCase):
         self.assertIn('ESSALUD', employer.mapped('code'))
         self.assertAlmostEqual(
             slip.employer_cost, sum(employer.mapped('total')), places=2)
+        # Costo = ingresos + aportes: nunca menor que el neto.
+        self.assertAlmostEqual(slip.employer_cost, slip.gross_wage + sum(
+            self._line(slip, code).total
+            for code in ('ESSALUD', 'EPS225', 'SVLEY', 'SCTRS', 'SCTRP')), places=2)
         self.assertTrue(slip.employer_cost)
         run = self.env['hr.payslip.run'].create({
             'name': 'Lote neto', 'date_start': date(2026, 3, 1),

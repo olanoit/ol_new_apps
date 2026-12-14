@@ -390,6 +390,7 @@ result = -payslip._l10n_pe_construction_conafovicer()
             <field name="code">ESSALUD</field>
             <field name="sunat_code">0804</field>
             <field name="sequence">195</field>
+            <field name="appears_on_employee_cost_dashboard" eval="True"/>
             <field name="appears_on_payslip">always</field>
             <field name="condition_select">none</field>
             <field name="amount_select">code</field>
@@ -406,6 +407,7 @@ result = payslip._l10n_pe_construction_employer_rate(
             <field name="code">SCTRS</field>
             <field name="sunat_code">0806</field>
             <field name="sequence">196</field>
+            <field name="appears_on_employee_cost_dashboard" eval="True"/>
             <field name="appears_on_payslip">always</field>
             <field name="condition_select">none</field>
             <field name="amount_select">code</field>
@@ -421,6 +423,7 @@ result = payslip._l10n_pe_construction_sctr('health', TREM)
             <field name="code">SCTRP</field>
             <field name="sunat_code">0814</field>
             <field name="sequence">197</field>
+            <field name="appears_on_employee_cost_dashboard" eval="True"/>
             <field name="appears_on_payslip">always</field>
             <field name="condition_select">none</field>
             <field name="amount_select">code</field>
@@ -643,6 +646,7 @@ result = inputs['QUINTA'].amount if inputs['QUINTA'] else 0
             <field name="name">Total ingresos</field>
             <field name="code">TINGR</field>
             <field name="sequence">200</field>
+            <field name="appears_on_employee_cost_dashboard" eval="True"/>
             <field name="appears_on_payslip">never</field>
             <field name="condition_select">none</field>
             <field name="amount_select">code</field>

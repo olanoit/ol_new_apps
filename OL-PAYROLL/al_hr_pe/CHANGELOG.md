@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.2 — 14/12/2026
+
+- El «Costo total» de los periodos de nómina suma los ingresos y los aportes del empleador; antes mostraba solo los aportes y salía menor que el neto. Se recalcula también en los meses cerrados.
+
 ## 20261214.1 — 14/12/2026
 
 - El importe en letras termina en «UNO» y no en «UN»: OCHOCIENTOS SETENTA Y UNO CON 60/100.

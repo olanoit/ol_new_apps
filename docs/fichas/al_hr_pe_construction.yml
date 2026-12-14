@@ -607,6 +607,10 @@ faq:
       TXT publicado que implementar.
 
 novedades:
+  - version: '20261214.1'
+    fecha: 14/12/2026
+    cambios:
+      - "El «Costo total» de los periodos de nómina de construcción civil suma los ingresos y los aportes del empleador; antes salía en cero."
   - version: '20261213.1'
     fecha: 13/12/2026
     cambios:

@@ -599,6 +599,7 @@ result = inputs['UTIL'].amount if inputs['UTIL'] else 0
             <field name="name">Total Ingresos</field>
             <field name="code">TINGR</field>
             <field name="sequence">54</field>
+            <field name="appears_on_employee_cost_dashboard" eval="True"/>
             <field name="appears_on_payslip">always</field>
             <field name="condition_select">none</field>
             <field name="amount_select">code</field>

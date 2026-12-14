@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_construction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.1 — 14/12/2026
+
+- El «Costo total» de los periodos de nómina de construcción civil suma los ingresos y los aportes del empleador; antes salía en cero.
+
 ## 20261213.1 — 13/12/2026
 
 - Las extras al 60 % cuentan como sobretiempo también en la PLAME (.jor), no solo en la boleta.

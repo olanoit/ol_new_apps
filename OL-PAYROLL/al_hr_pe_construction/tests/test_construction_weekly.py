@@ -65,6 +65,16 @@ class TestConstructionWeekly(TransactionCase):
         payslip.compute_sheet()
         return payslip
 
+    def test_employer_cost_is_income_plus_contributions(self):
+        """«Costo total» nativo: salía en cero porque ninguna regla del
+        régimen estaba marcada."""
+        slip = self._payslip(self._worker(), date(2026, 3, 2), date(2026, 3, 8))
+        totals = {line.code: line.total for line in slip.line_ids}
+        self.assertGreater(totals['ESSALUD'], 0)
+        self.assertAlmostEqual(
+            slip.employer_cost, totals['TINGR'] + totals['ESSALUD']
+            + totals['SCTRS'] + totals['SCTRP'], 2)
+
     # ------------------------------------------------------------------
     # Generación de semanas
     # ------------------------------------------------------------------
