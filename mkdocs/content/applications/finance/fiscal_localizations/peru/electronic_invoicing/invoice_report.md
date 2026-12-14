@@ -36,7 +36,9 @@ El comprobante impreso muestra:
    comprobante tiene pocas líneas (10 al instalar). Una descripción de varios
    renglones cuenta por cada renglón. Escriba `0` para no agregar filas.
 3. Complete el logo y los datos de la compañía: dirección con distrito,
-   teléfono y correo.
+   teléfono y correo. Con **Ajustes ‣ Configurar diseño del documento**, el A4 toma
+   la letra y el color principal de la compañía, como la cotización. Sin color
+   principal sale en blanco y negro; el ticket no cambia.
 4. Registre la cuenta en el Banco de la Nación en la compañía si vende bienes o
    servicios sujetos a detracción.
 5. Revise en **Perú ‣ Configuración ‣ Comprobantes electrónicos ‣

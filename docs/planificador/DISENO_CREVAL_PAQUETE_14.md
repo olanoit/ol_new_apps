@@ -9,7 +9,7 @@ partes, en el orden del requerimiento.
 | 2 | CR-110, CR-111 | Programada |
 | 3 | CR-119, CR-120, CR-121, CR-124, CR-125 | Programada |
 | 4 | CR-112, CR-113 | Programada |
-| 5 | CR-122 | Pendiente |
+| 5 | CR-122 | Programada |
 
 CR-116 se adelantó a la entrega 1 porque comparte archivos con CR-123.
 
@@ -109,7 +109,16 @@ de desarrollo:
 | Planificación, 400 partidas | 22 s | 14.6 s |
 | Planificación, 4 partidas | 21 s | 5.2 s |
 
-## 7. Diferencias frente al requerimiento
+## 7. CR-122 · Comprobante con el diseño de la compañía
+
+`OL-INVOICING/al_l10n_pe_invoice`, `reports/cpe_company_style.xml`: reglas propias
+en la hoja de estilos por compañía de Odoo (`web.styles_company_report`), que se
+rehace sola al cambiar el diseño. Solo existen si la compañía tiene color
+principal, y solo alcanzan al A4 (`cpe-a4`). Los demás documentos que usan el
+formato común (guía, boleta de pago) no cambian: el requerimiento pide el
+comprobante.
+
+## 8. Diferencias frente al requerimiento
 
 | Código | Pide | Queda | Por qué |
 |---|---|---|---|

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Paquete 14 de CREVAL, CR-122: el comprobante A4 toma la letra y el color
+         principal de «Configurar diseño del documento», como la cotización y la
+         orden de compra. Son reglas de la hoja de estilos por compañía de Odoo,
+         que se rehace sola al cambiar el diseño. Sin color principal no hay
+         reglas y el comprobante queda en Arial, blanco y negro. El ticket no
+         cambia. -->
+    <template id="cpe_company_style" inherit_id="web.styles_company_report">
+        <xpath expr="//t[@t-foreach='company_ids']" position="inside">
+            <t t-if="company.primary_color">
+                .cpe-a4.cpe-company-<t t-esc="company.id"/> {
+                    font-family: <t t-esc="font"/>, 'Arial', sans-serif;
+
+                    .pe-doc-table, .pe-doc-box {
+                        border-color: <t t-esc="primary"/>;
+                    }
+
+                    .pe-doc-box, .pe-doc-box li, .pe-doc-box span, .pe-doc-label {
+                        color: <t t-esc="primary"/>;
+                    }
+
+                    .pe-doc-table .pe-doc-thead > td, .pe-doc-table .pe-doc-thead > th {
+                        background-color: <t t-esc="primary"/>;
+                        border-color: <t t-esc="primary"/>;
+                        color: preview-color-contrast(<t t-esc="primary"/>);
+                    }
+
+                    .cpe-detail > tbody > .cpe-sum > .cpe-sum-cell,
+                    .cpe-sum-cell .cpe-totals-cell,
+                    .cpe-totals .cpe-grand td {
+                        border-color: <t t-esc="primary"/>;
+                    }
+
+                    .cpe-totals .cpe-grand td {
+                        color: <t t-esc="primary"/>;
+                    }
+                }
+            </t>
+        </xpath>
+    </template>
+
+    <!-- La hoja por compañía solo se rehace al cambiar el diseño: aquí, además,
+         al instalar o actualizar el módulo. -->
+    <function model="res.company" name="_update_asset_style">
+        <value eval="[]"/>
+    </function>
+</odoo>

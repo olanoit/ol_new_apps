@@ -382,6 +382,10 @@ faq:
       `al_l10n_pe_delivery_guide_report`, instalable por separado.
 
 novedades:
+- version: '20261214.1'
+  fecha: 14/12/2026
+  cambios:
+    - "Paquete 14 de CREVAL, CR-122: la factura, la boleta y las notas en A4 toman la letra y el color principal de «Configurar diseño del documento». Sin color configurado y en el ticket, como antes."
   - version: '20261212.1'
     fecha: 12/12/2026
     cambios:

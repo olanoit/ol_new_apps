@@ -20,7 +20,7 @@
             <!-- QR oficial SUNAT: el core lo extrae del XML firmado (incluye
                  el hash de la firma); vacío si aún no se generó el XML. -->
             <t t-set="extra_edi_vals" t-value="o._l10n_pe_edi_get_extra_report_values()"/>
-            <div class="article cpe-a4"
+            <div t-attf-class="article cpe-a4 cpe-company-#{o.company_id.id}"
                  t-att-data-oe-model="o and o._name"
                  t-att-data-oe-id="o and o.id"
                  t-att-data-oe-lang="o and o.env.context.get('lang')">

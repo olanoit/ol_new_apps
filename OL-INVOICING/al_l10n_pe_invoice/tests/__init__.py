@@ -8,3 +8,4 @@ from . import test_default_pdf_report
 from . import test_blank_lines
 from . import test_report_layout
 from . import test_ubl_signature_cache
+from . import test_company_style
