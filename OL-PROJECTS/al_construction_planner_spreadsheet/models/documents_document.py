@@ -19,11 +19,12 @@ from odoo.exceptions import UserError
 from odoo.addons.al_construction_planner_sale.wizards.budget_book_wizard import COLUMNS
 
 from .project_project import (
-    BUDGET_LAYOUT, CALCULATED_KEYS, LISTS, PARTIDA_LIST, PLAN_COLUMNS, PRODUCT_LIST, ROW_KEYS,
+    CALCULATED_KEYS, LISTS, PARTIDA_LIST, PLAN_COLUMNS, PRODUCT_LIST, ROW_KEYS,
     TEMPLATE_LABELS,
     calculated, cell_text, data_keys, presupuesto_columns, presupuesto_headers, presupuesto_row,
     sheet_digits,
 )
+from .budget_sheet import PARTIDA_PICK_LIST, RESOURCE_LIST, SERVICE_HEADER, SHEET_LAYOUT
 from .sheet_keys import KEYS_SHEET, apply_keys
 
 SHEET_KINDS = [
@@ -151,6 +152,7 @@ class DocumentsDocument(models.Model):
         data['construction_project_id'] = document_sudo.construction_project_id.id or False
         data['construction_budget_role'] = document_sudo.construction_budget_role or False
         data['construction_plan_setup'] = document_sudo.construction_plan_setup
+        data['construction_sheet_layout'] = document_sudo.construction_sheet_layout
         data['construction_sheet_kind'] = document_sudo.construction_sheet_kind or (
             'furniture' if document_sudo.construction_project_id else False)
         order = document_sudo.construction_sale_order_id or \
@@ -173,7 +175,23 @@ class DocumentsDocument(models.Model):
 
     def _construction_send_sheet_names(self):
         """Pestañas que lee el envío (M113-02): las del libro y _CLAVES."""
-        return list(BOOK_SHEETS) + [KEYS_SHEET]
+        names = list(BOOK_SHEETS) + [KEYS_SHEET]
+        if self._construction_by_levels():
+            names += ['CRONOGRAMA', 'ARMAR APU']
+        return names
+
+    def _construction_by_levels(self):
+        """¿Es una hoja de construcción de la plantilla 6 (paquete 14 de CREVAL,
+        CR-112 y CR-113)?"""
+        self.ensure_one()
+        return self.construction_sheet_kind == 'budget' and \
+            (self.construction_sheet_layout or 0) >= SHEET_LAYOUT
+
+    def _construction_sheets_to_book(self, sheets):
+        """Las pestañas como las lee el asistente del libro."""
+        if self._construction_by_levels():
+            return self.env['project.project']._construction_sheet_to_book(sheets)
+        return apply_keys(sheets)
 
     # ------------------------------------------------------------------
     # Enviar al planificador
@@ -260,7 +278,7 @@ class DocumentsDocument(models.Model):
         if self.construction_budget_role == 'plan' and target != 'plan':
             raise UserError(self.env._('La hoja de planificación envía el plan.'))
         # Las columnas se leen por su clave interna (M116-09, CR-22 d).
-        sheets = apply_keys(sheets)
+        sheets = self._construction_sheets_to_book(sheets)
         if self.construction_sheet_kind != 'budget':
             return self._construction_send_furniture(sheets)
         wizard = self._construction_book_wizard(sheets, target)
@@ -284,9 +302,19 @@ class DocumentsDocument(models.Model):
             'errors': n, 'warnings': m}``
         """
         self.ensure_one()
-        sheets = apply_keys(sheets)
+        written = sheets
+        sheets = self._construction_sheets_to_book(sheets)
         if self.construction_sheet_kind == 'budget':
             issues = self._construction_validate_budget(sheets)
+            if self._construction_by_levels():
+                # Cada error, en la pestaña y la fila donde se corrige.
+                Project = self.env['project.project']
+                issues = [(*Project._construction_sheet_place(written, sheet, row), column,
+                           message, kind) for sheet, row, column, message, kind in issues]
+                issues += [('ARMAR APU', row, '', self.env._(
+                    'El bloque «%s» no es de ninguna partida: elija la partida o bórrelo.', name),
+                    'warning') for name, row in
+                    Project._construction_sheet_loose_blocks(written)]
         else:
             issues = self._construction_validate_furniture(sheets)
         # Primero los errores, en el orden de la hoja.
@@ -412,8 +440,10 @@ class DocumentsDocument(models.Model):
         if self.construction_budget_role != 'plan' or not self.construction_project_id:
             raise UserError(self.env._('Esta hoja no es la de planificación de una obra.'))
         if self.construction_plan_setup:
-            data = self.env['project.project']._construction_plan_sheet_data(
-                data, self.construction_project_id, sheets)
+            project = self.construction_project_id
+            data = project._construction_plan_from_sale(data, sheets) \
+                if self._construction_by_levels() else \
+                self.env['project.project']._construction_plan_sheet_data(data, project, sheets)
             self._delete_collaborative_data()
             self.write({'datas': base64.b64encode(json.dumps(data).encode()),
                         'construction_plan_setup': False})
@@ -503,6 +533,53 @@ class DocumentsDocument(models.Model):
                 'La cotización no tiene partidas con ítem: PLAN no cambia.'))
         return {'tabs': tabs, 'products': rows['_products'], 'warnings': warnings}
 
+    def construction_sheet_bring(self, sheets, trace=None):
+        """«Traer de Odoo» (venta) y «Traer la venta» (planificación) de una
+        hoja de la plantilla 6: lo que tiene Odoo frente a lo escrito, para la
+        vista previa, y las listas de LISTAS al día.
+
+        :param sheets: ``{pestaña: filas}`` con los valores calculados.
+        :param trace: lo que se trajo la vez anterior (pestaña _HUELLA).
+        """
+        self.ensure_one()
+        if not self._construction_by_levels():
+            raise UserError(self.env._('Actualice antes la hoja a la plantilla vigente.'))
+        order = self._construction_order()
+        project = self.construction_project_id or order.project_id
+        role = self.construction_budget_role or 'sale'
+        if role == 'plan':
+            # Paquete 10, CR-84, punto 7.5: con sus partidas resueltas.
+            order._construction_check_catalog_pending()
+        Document = self
+        if self._construction_budgeter_only() and not self.env.su:
+            order.check_access('read')
+            # sudo: el presupuestador compara con las recetas de su cotización,
+            # que no administra (solo lectura).
+            Document = self.sudo()
+        Project = Document.env['project.project']
+        order, project = order.with_env(Document.env), project.with_env(Document.env)
+        company = project.company_id or order.company_id or self.env.company
+        tabs = Project._construction_sheet_compare(order, project, role, sheets, trace or {})
+        insumos = {row['code']: row for row in Project._construction_sheet_read(
+            sheets, SHEET_LAYOUT)['INSUMOS']}
+        resources = Project._construction_resource_rows(company, insumos)
+        text = lambda rows: [[cell_text(value) for value in row] for row in rows]  # noqa: E731
+        lists = [{'headers': [header for _key, header in RESOURCE_LIST], 'rows': text(resources)},
+                 {'headers': [SERVICE_HEADER], 'rows': [
+                     ['%s · %s' % (row[2], row[4])] for row in resources
+                     if row[1] in ('Subcontrato', 'Servicio')]}]
+        if self.env['construction.partida']._construction_catalog_active():
+            lists.append({
+                'headers': [header for _key, header in PARTIDA_PICK_LIST],
+                'rows': text(Project._construction_partida_pick_rows(
+                    Project._construction_partida_rows(
+                        company, order.partner_id or project.partner_id)))})
+        warnings = []
+        if not any(tab['name'] == 'PRESUPUESTO' and any(
+                item['kind'] != 'extra' for item in tab['items']) for tab in tabs):
+            warnings.append(self.env._('La cotización no tiene partidas con ítem.'))
+        return {'tabs': tabs, 'lists': lists, 'warnings': warnings}
+
     def construction_plan_control(self):
         """CREVAL, paquete 5, CR-46, punto 3: «Actualizar CONTROL» de la hoja
         de planificación de obra compara también con el plan de Odoo, como el
@@ -537,39 +614,54 @@ class DocumentsDocument(models.Model):
                 'items': {item: plan.currency_id.round(amount) if plan.currency_id else amount
                           for item, amount in items.items()}}
 
-    def construction_budget_upgrade(self, sheets):
+    def construction_budget_upgrade(self, sheets, data=None):
         """CREVAL, paquete 5, CR-38, punto 4 (decisión del 05-nov):
-        «Actualizar a la plantilla vigente» de una hoja «Presupuesto y plan»:
-        guarda una versión y la rehace como hoja de presupuesto de venta, con
-        la plantilla de hoy y lo escrito en la anterior. Las fórmulas propias
-        de la hoja anterior pasan como su valor. La hoja de planificación de
-        obra se crea aparte, desde la obra, con «Traer la venta».
+        «Actualizar a la plantilla vigente»: guarda una versión y rehace la
+        hoja con la plantilla de hoy, lo escrito en la anterior y la biblioteca
+        de la compañía (paquete 14, CR-112 y CR-113). Una hoja «Presupuesto y
+        plan» pasa a ser la de presupuesto de venta; la de venta y la de
+        planificación siguen siendo lo que eran. Las fórmulas propias de las
+        pestañas de la plantilla pasan como su valor; las pestañas que agregó
+        la persona se quedan.
 
         :param sheets: ``{pestaña: [[valor, …], …]}``, los valores calculados.
+        :param data: el contenido de la hoja (``model.exportData()``), de donde
+            salen las pestañas agregadas.
         :return: la acción que abre la hoja actualizada.
         """
         self.ensure_one()
-        if self.construction_sheet_kind != 'budget' or self.construction_budget_role:
+        if self.construction_sheet_kind != 'budget':
             raise UserError(self.env._(
-                'Solo una hoja «Presupuesto y plan» se actualiza a la hoja de venta.'))
+                'Solo una hoja de construcción por partidas se actualiza a la plantilla '
+                'vigente.'))
         order = self._construction_order()
         project = self.construction_project_id or order.project_id
+        role = self.construction_budget_role or 'sale'
         Project = self.env['project.project']
-        values = Project._construction_budget_rows_from_sheets(apply_keys(sheets))
+        if self._construction_budgeter_only() and not self.env.su:
+            order.check_access('read')
+            # sudo: la biblioteca de recetas, que el presupuestador no administra.
+            Project = Project.sudo()
         self._construction_copy_version(self.env._('Antes de actualizar a la plantilla vigente'))
-        data = Project._construction_budget_spreadsheet_data(order, project, values=values)
-        self.write({
-            'name': self.env._('Presupuesto de venta · %(order)s · %(partner)s', order=order.name,
-                               partner=order.partner_id.commercial_partner_id.name or ''),
-            'datas': base64.b64encode(json.dumps(data).encode()),
+        result = Project._construction_sheet_upgrade(
+            order.with_env(Project.env), project.with_env(Project.env), role, data, sheets,
+            self.construction_sheet_layout)
+        values = {
+            'datas': base64.b64encode(json.dumps(result).encode()),
             'construction_sale_order_id': order.id,
-            'construction_budget_role': 'sale',
-            'construction_sheet_layout': BUDGET_LAYOUT,
-        })
+            'construction_budget_role': role,
+            'construction_sheet_layout': SHEET_LAYOUT,
+        }
+        if not self.construction_budget_role:
+            values['name'] = self.env._(
+                'Presupuesto de venta · %(order)s · %(partner)s', order=order.name,
+                partner=order.partner_id.commercial_partner_id.name or '')
+        self.write(values)
         self._delete_collaborative_data()
-        order.message_post(body=self.env._(
-            'Hoja «Presupuesto y plan» actualizada a hoja de presupuesto de venta (versión '
-            'anterior guardada).'))
+        record = order if role == 'sale' or not project else project
+        record.message_post(body=self.env._(
+            'Hoja «%s» actualizada a la plantilla vigente (versión anterior guardada).',
+            self.name))
         return self.action_open_spreadsheet()
 
     def action_construction_new_version(self):
@@ -639,8 +731,10 @@ class DocumentsDocument(models.Model):
         messages = self.env['mail.message']
         if order:
             messages |= order.message_post(body=body)
+        # Un presupuestador no ve el plan: el enlace queda en la cotización.
         plan = self.construction_project_id._construction_current_plan() \
-            if self.construction_project_id else False
+            if self.construction_project_id and \
+            self.env['construction.resource.plan'].has_access('read') else False
         if plan:
             messages |= plan.message_post(body=body)
         if not messages and self.construction_project_id:

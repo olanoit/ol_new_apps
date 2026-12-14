@@ -517,8 +517,12 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             names = [norm(_text(cell)) for cell in plan_rows[0]]
             index = {key: names.index(norm(header)) for key, header in (
                 ('item', 'Ítem'), ('name', 'Partida'), ('mode', 'Modalidad final'),
-                ('start', 'Inicio'), ('end', 'Fin'), ('qty_site', 'Metrado de obra'))
+                ('start', 'Inicio'), ('end', 'Fin'), ('qty_site', 'Metrado de obra'),
+                ('pred', 'Predecesora'))
                 if norm(header) in names}
+            # Paquete 14, CR-113: solo una hoja con esa columna maneja las
+            # dependencias de las tareas.
+            book['has_pred'] = 'pred' in index
             for number, row in enumerate(plan_rows[1:], start=2):
                 item = _text(row[index['item']]) if 'item' in index and \
                     index['item'] < len(row) else ''
@@ -542,6 +546,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     # planificador; vacío, el vendido.
                     'qty_site': _number(row[index['qty_site']]) if 'qty_site' in index and
                     index['qty_site'] < len(row) else None,
+                    'pred': _text(row[index['pred']]) if 'pred' in index and
+                    index['pred'] < len(row) else '',
                 }
         start, end = (_date(book['obra'].get(key)) for key in ('site_start', 'site_end'))
         book['site_dates'] = (start, end)
@@ -571,6 +577,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         warnings += self._check_subpartidas(book)
         warnings += self._check_plan_sold_rows(book)
         warnings += self._check_plan_title_dates(book)
+        warnings += self._check_predecessors(book)
         unnumbered = [p for p in book['partidas'] if not p['item']]
         if unnumbered:
             warnings.append(self.env._('%s partidas sin número de ítem.', len(unnumbered)))
@@ -1011,14 +1018,17 @@ class ConstructionBudgetBookWizard(models.TransientModel):
     def _plan_subpartidas(self, book):
         """{ítem de la partida: [(ítem de la subpartida, fila de PLAN)]}: las
         filas de PLAN que no están en PRESUPUESTO y cuelgan de una partida
-        («02.01.01» de «02.01»)."""
-        sold = {p['item'] for p in book['partidas'] if p['item']}
+        («02.01.01» de «02.01») o de otra subpartida (paquete 14, CR-113)."""
+        inside = {p['item'] for p in book['partidas'] if p['item']}
         result = defaultdict(list)
-        for item, row in (book.get('plan') or {}).items():
-            if item in sold or '.' not in item:
+        # De arriba abajo: una subpartida se conoce antes que las suyas.
+        for item, row in sorted((book.get('plan') or {}).items(),
+                                key=lambda entry: entry[0].count('.')):
+            if item in inside or '.' not in item:
                 continue
             parent = item.rsplit('.', 1)[0]
-            if parent in sold:
+            if parent in inside:
+                inside.add(item)
                 result[parent].append((item, row))
         return result
 
@@ -1032,10 +1042,10 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             parts = item.split('.')
             titles.update('.'.join(parts[:depth]) for depth in range(1, len(parts)))
         result = []
+        inside = {item for children in self._plan_subpartidas(book).values()
+                  for item, _row in children}
         for item, row in (book.get('plan') or {}).items():
-            if item in sold or item in titles or '.' not in item:
-                continue
-            if item.rsplit('.', 1)[0] in sold:
+            if item in sold or item in titles or item in inside or '.' not in item:
                 continue
             result.append((item, row))
         return sorted(result)
@@ -1140,11 +1150,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             return []
         return [self.env._('Fecha fuera del título: %s.', ', '.join(outside[:20]))]
 
-    def _apply_title_frames(self, book, by_line):
-        """El marco de cada título en su nivel de la obra. Un título cuyas
-        fechas se borraron en la hoja vuelve a tomar el rango de sus
-        partidas."""
-        frames = self._plan_title_frames(book)
+    def _plan_title_nodes(self, by_line):
+        """{código del título: su nivel en la obra}."""
         nodes = {}
         for line, task in by_line.items():
             ancestors, node = [], task.parent_id
@@ -1153,6 +1160,14 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 node = node.parent_id
             codes = budget_code_levels(line.construction_budget_item or '')[:-1]
             nodes.update(zip(codes, ancestors))
+        return nodes
+
+    def _apply_title_frames(self, book, by_line):
+        """El marco de cada título en su nivel de la obra. Un título cuyas
+        fechas se borraron en la hoja vuelve a tomar el rango de sus
+        partidas."""
+        frames = self._plan_title_frames(book)
+        nodes = self._plan_title_nodes(by_line)
         for code, node in nodes.items():
             if code not in (book.get('plan') or {}):
                 continue
@@ -1161,21 +1176,76 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 {'construction_frame_start': start, 'construction_frame_end': end})
         return self.env['project.task'].union(*nodes.values())
 
+    def _check_predecessors(self, book):
+        """Avisos de la columna «Predecesora» (paquete 14, CR-113): no está en
+        la hoja, o es la misma fila, su título o una de las suyas."""
+        plan = book.get('plan') or {}
+        unknown, wrong = [], []
+        for item, row in plan.items():
+            pred = row.get('pred')
+            if not pred:
+                continue
+            if pred not in plan:
+                unknown.append('%s ← %s' % (item, pred))
+            elif pred == item or item.startswith(pred + '.') or pred.startswith(item + '.'):
+                wrong.append('%s ← %s' % (item, pred))
+        warnings = []
+        if unknown:
+            warnings.append(self.env._(
+                'Predecesora que no está en la hoja: %s.', ', '.join(unknown[:20])))
+        if wrong:
+            warnings.append(self.env._(
+                'Una fila no puede depender de sí misma, de su título ni de sus subpartidas: %s.',
+                ', '.join(wrong[:20])))
+        return warnings
+
+    def _apply_predecessors(self, book, by_item):
+        """La predecesora de cada fila como dependencia nativa de su tarea
+        («Bloqueada por»). Entre las tareas de la hoja manda la hoja; las
+        dependencias con otras tareas de la obra se conservan.
+
+        :param by_item: ``{ítem: tarea}``
+        :return: cuántas tareas quedaron con predecesora.
+        """
+        if not book.get('has_pred'):
+            return 0
+        plan = book.get('plan') or {}
+        links = {}
+        for item, row in plan.items():
+            pred = row.get('pred')
+            if item in by_item and pred in by_item and pred != item and \
+                    not item.startswith(pred + '.') and not pred.startswith(item + '.'):
+                links[item] = by_item[pred]
+        project = self.project_id
+        if links and not project.allow_task_dependencies:
+            # sudo: quien planifica puede no administrar proyectos.
+            project.sudo().allow_task_dependencies = True
+        managed = self.env['project.task'].union(*by_item.values())
+        for item in plan:
+            task = by_item.get(item)
+            if not task:
+                continue
+            wanted = (task.depend_on_ids - managed) | links.get(item, managed.browse())
+            if wanted != task.depend_on_ids:
+                task.with_context(construction_plan_force=PLAN_FORCE).depend_on_ids = wanted
+        return len(links)
+
     def _check_subpartidas(self, book):
         """Aviso de CONTROL: el metrado de las subpartidas no suma el de su
         partida."""
         warnings = []
         by_item = {p['item']: p for p in book['partidas'] if p['item']}
         for parent, children in self._plan_subpartidas(book).items():
-            partida = by_item[parent]
+            # Una subpartida con las suyas no está en PRESUPUESTO.
+            partida = by_item.get(parent) or {}
             planned = (book['plan'].get(parent) or {}).get('qty_site')
-            total = planned if planned else partida['qty_real']
+            total = planned if planned else partida.get('qty_real') or 0.0
             done = sum(row.get('qty_site') or 0.0 for _item, row in children)
             if abs(done - total) > 0.005:
                 warnings.append(self.env._(
                     'Partida %(item)s: las subpartidas suman %(done).2f de %(total).2f %(uom)s.',
                     item=parent, done=done, total=total,
-                    uom=partida['uom'].name if partida['uom'] else ''))
+                    uom=partida['uom'].name if partida.get('uom') else ''))
         return warnings
 
     def _apply_subpartidas(self, book, plan, task, recipe, children):
@@ -1213,6 +1283,13 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 child.construction_execution_mode = mode
             if row.get('start') or row.get('end'):
                 dates[child] = (row.get('start'), row.get('end'))
+            nested = self._plan_subpartidas(book).get(item)
+            if nested:
+                # Una subpartida detallada a su vez: su costo sale de las suyas.
+                tasks, inner = self._apply_subpartidas(book, plan, child, recipe, nested)
+                result |= tasks
+                dates.update(inner)
+                continue
             result |= child
         # Lo que la partida había generado de su receta se reemplaza por lo
         # de sus subpartidas, y la partida ya no lleva receta propia (la
@@ -1867,9 +1944,24 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             messages.append(self.env._('%s subpartidas de la obra.', subpartida_count))
         # Paquete 10, CR-84, punto 11.5: partidas fuera de la venta.
         outside, outside_warnings = self._apply_out_of_sale(book, project, by_line)
+        self._construction_apply_plan_dates(plan, {
+            task: (row['start'], row['end']) for task in outside
+            for row in [book['plan'][task.construction_item]] if row['start'] or row['end']})
         if outside:
             messages.append(self.env._('%s partidas fuera de la venta.', len(outside)))
         messages.extend(outside_warnings)
+        # Paquete 14, CR-113: la predecesora de cada fila.
+        by_item = self._plan_title_nodes(by_line)
+        by_item.update({line.construction_budget_item: task for line, task in by_line.items()
+                        if line.construction_budget_item})
+        for children in subpartidas.values():
+            for task in Task.search([('project_id', '=', project.id), (
+                    'construction_item', 'in', [item for item, _row in children])]):
+                by_item[task.construction_item] = task
+        by_item.update({task.construction_item: task for task in outside})
+        linked = self._apply_predecessors(book, by_item)
+        if linked:
+            messages.append(self.env._('%s partidas con su predecesora.', linked))
         if blocked:
             messages.append(self.env._(
                 'Con compromisos o avance, no se regeneraron (resuélvalas con un cambio de '

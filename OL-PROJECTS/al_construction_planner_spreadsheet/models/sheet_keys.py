@@ -16,6 +16,9 @@ import re
 
 KEYS_SHEET = '_CLAVES'
 KEYS_HEADERS = ['Pestaña', 'Clave', 'Columna']
+# Pestañas que el envío lee por sus encabezados aunque tengan claves: las
+# claves son para la hoja (paquete 14 de CREVAL, CR-112).
+HEADER_SHEETS = ('CONTRATAS',)
 
 
 def col_letter(index):
@@ -35,21 +38,34 @@ def sheet_ref(name):
     return "'%s'" % name.replace("'", "''")
 
 
-def keys_rows(columns_by_sheet):
-    """Filas de ``_CLAVES``: ``{pestaña: [(clave, índice de columna)]}``."""
-    rows = [list(KEYS_HEADERS)]
+def keys_rows(columns_by_sheet, header_rows=None):
+    """Filas de ``_CLAVES``: ``{pestaña: [(clave, índice de columna)]}``.
+    ``header_rows`` = {pestaña: fila de sus encabezados} si no es la primera
+    (paquete 14 de CREVAL, CR-112: la fila 1 lleva el total)."""
+    rows = [list(KEYS_HEADERS) + (['Fila'] if header_rows else [])]
     for sheet, columns in columns_by_sheet.items():
+        number = (header_rows or {}).get(sheet, 1)
         for key, index in columns:
-            rows.append([sheet, key, '=COLUMN(%s!%s1)' % (sheet_ref(sheet), col_letter(index))])
+            cell = '%s!%s%s' % (sheet_ref(sheet), col_letter(index), number)
+            rows.append([sheet, key, '=COLUMN(%s)' % cell] + (
+                ['=ROW(%s)' % cell] if header_rows else []))
     return rows
 
 
-def keys_sheet(columns_by_sheet, sheet_id='sheet_claves', header_style=None):
-    """Pestaña oculta ``_CLAVES`` (datos de o-spreadsheet)."""
+def keys_sheet(columns_by_sheet, sheet_id='sheet_claves', header_style=None, header_rows=None,
+               marks=()):
+    """Pestaña oculta ``_CLAVES`` (datos de o-spreadsheet). ``marks`` =
+    ``[(pestaña, marca, fórmula)]``: filas que la hoja necesita ubicar («x:»
+    columna que el envío no lee, «template:» fila plantilla, «first:» fila
+    donde empieza algo). Su clave lleva «:» y el envío no la mira."""
     cells, styles = {}, {}
-    for number, row in enumerate(keys_rows(columns_by_sheet), start=1):
+    for number, row in enumerate(
+            keys_rows(columns_by_sheet, header_rows) +
+            [list(mark) for mark in marks], start=1):
         for index, value in enumerate(row):
             cells['%s%s' % (col_letter(index), number)] = value
+    if marks:
+        cells['D1'] = 'Fila'
     if header_style:
         styles = {'%s1' % col_letter(i): header_style for i in range(len(KEYS_HEADERS))}
     return {'id': sheet_id, 'name': KEYS_SHEET, 'colNumber': 4,
@@ -65,25 +81,49 @@ def keys_by_sheet(sheets):
         if len(row) < 3 or row[0] in KEYS_HEADERS[:1]:
             continue
         sheet, key, column = row[0], row[1], row[2]
-        if not sheet or not key or isinstance(column, bool) or \
+        if not sheet or not key or ':' in str(key) or isinstance(column, bool) or \
                 not isinstance(column, (int, float)) or column < 1:
             continue
         result.setdefault(str(sheet), {})[int(column) - 1] = str(key)
     return result
 
 
+def key_marks(sheets):
+    """{(pestaña, marca): número} de las filas con «:» de ``_CLAVES``."""
+    return {(str(row[0]), str(row[1])): int(row[2])
+            for row in (sheets or {}).get(KEYS_SHEET) or []
+            if len(row) > 2 and ':' in str(row[1]) and isinstance(row[2], (int, float))
+            and not isinstance(row[2], bool)}
+
+
+def header_rows(sheets):
+    """{pestaña: fila de sus encabezados (0)} desde ``_CLAVES``."""
+    result = {}
+    for row in (sheets or {}).get(KEYS_SHEET) or []:
+        if len(row) > 3 and isinstance(row[3], (int, float)) and row[3] >= 1:
+            result.setdefault(str(row[0]), int(row[3]) - 1)
+    return result
+
+
 def apply_keys(sheets):
     """Copia de ``sheets`` sin ``_CLAVES`` y con la clave como encabezado de
     cada columna que la tiene."""
-    mapping = keys_by_sheet(sheets)
+    mapping, positions = keys_by_sheet(sheets), header_rows(sheets)
     result = {}
     for name, rows in (sheets or {}).items():
         if name == KEYS_SHEET:
             continue
         rows = [list(row) for row in rows or []]
-        columns = mapping.get(name)
-        if columns and rows:
-            header = rows[0]
+        columns = None if name in HEADER_SHEETS else mapping.get(name)
+        position = positions.get(name, 0)
+        if columns and len(rows) > position:
+            header = rows[position]
+            # Una columna sin clave cuyo título es igual a una («APU», la que
+            # se elige por nombre) no debe tomarse por ella.
+            taken = {key.lower() for key in columns.values()}
+            for index, text in enumerate(header):
+                if index not in columns and str(text).strip().lower() in taken:
+                    header[index] = '%s (texto)' % text
             width = max(columns) + 1
             if len(header) < width:
                 header.extend([''] * (width - len(header)))

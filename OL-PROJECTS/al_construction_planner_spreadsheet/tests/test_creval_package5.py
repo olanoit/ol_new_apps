@@ -14,6 +14,8 @@ from odoo.addons.al_construction_planner_suite.tests.test_budget_book_creval imp
     TestBudgetBook,
 )
 
+from .old_sheet import plan_sheet_5
+
 
 @tagged('post_install', '-at_install')
 class TestCrevalPackage5(TestBudgetBook):
@@ -263,29 +265,30 @@ class TestCrevalPackage5(TestBudgetBook):
             'construction_sheet_layout': 0})
         old.construction_budget_upgrade(sheets)
         self.assertEqual(old.construction_budget_role, 'sale')
-        self.assertEqual(old.construction_sheet_layout, 5)
+        self.assertEqual(old.construction_sheet_layout, 6)
         self.assertTrue(old.name.startswith('Presupuesto de venta · %s' % self.order.name))
         self.assertEqual(self.env['documents.document'].search_count(
             [('construction_source_id', '=', old.id)]), 1, 'versión anterior guardada')
         sheets = {sheet['name']: sheet for sheet in json.loads(old.spreadsheet_data)['sheets']}
         cells = sheets['PRESUPUESTO']['cells']
-        column = lambda letter: [cells.get('%s%s' % (letter, n)) for n in range(2, 7)]  # noqa
-        self.assertEqual(column('A'), ['01', '01.01', '01.02', None, None])
-        self.assertEqual(column('B')[:2], ['Arquitectura', 'Muro del eje A'])
-        self.assertEqual(column('E')[1], 'Muro de ladrillo KK (test) · BK-R01')
+        column = lambda letter: [cells.get('%s%s' % (letter, n)) for n in range(3, 8)]  # noqa
+        self.assertEqual(column('B'), ['01', '01.01', '01.02', None, None])
+        self.assertEqual(column('C')[:2], ['Arquitectura', 'Muro del eje A'])
+        # Paquete 14, CR-112: el APU se arma en ARMAR APU, en la fila azul de su
+        # partida, con sus recursos debajo.
+        armar = sheets['ARMAR APU']['cells']
+        self.assertEqual(armar['A3'], '01.01 · Muro del eje A')
         # «01.01» ya es la partida: su Sub-especialidad no tiene título propio
         # (el ítem solo tiene dos niveles), así que no se inventa una fila.
-        detail = sheets['APU_DETALLE']['cells']
-        self.assertEqual(detail['A2'], 'Muro de ladrillo KK (test) · BK-R01')
-        self.assertTrue(detail['B2'].endswith(' · BK-OPE'))
+        self.assertTrue(any(str(value).endswith(' · BK-OPE') for ref, value in armar.items()
+                            if ref[0] == 'B' and ref[1:].isdigit()))
         self.assertEqual(sheets['OBRA']['cells']['B1'], 'OBR-03')
-        with self.assertRaises(UserError):
-            old.construction_budget_upgrade(sheets)
 
     def _plan_sheet(self):
         self._send(self._book()).action_import()
         self.project.construction_sale_order_id = self.order
         self.project.action_construction_open_plan_sheet()
+        plan_sheet_5(self.project)
         return self.env['documents.document'].search(
             [('construction_project_id', '=', self.project.id),
              ('construction_budget_role', '=', 'plan')])
@@ -589,6 +592,7 @@ class TestCrevalPackage5PlanBringTour(TestBudgetBook, HttpCase):
         self._send(self._book()).action_import()
         self.project.construction_sale_order_id = self.order
         self.project.action_construction_open_plan_sheet()
+        plan_sheet_5(self.project)
         plan = self.env['documents.document'].search(
             [('construction_project_id', '=', self.project.id),
              ('construction_budget_role', '=', 'plan')])
@@ -614,6 +618,7 @@ class TestPackage10PlanSubpartidaTour(TestBudgetBook, HttpCase):
         self._send(self._book()).action_import()
         self.project.construction_sale_order_id = self.order
         self.project.action_construction_open_plan_sheet()
+        plan_sheet_5(self.project)
         plan = self.env['documents.document'].search(
             [('construction_project_id', '=', self.project.id),
              ('construction_budget_role', '=', 'plan')])

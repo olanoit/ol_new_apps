@@ -122,7 +122,11 @@ class Package14SheetCommon(TransactionCase):
         document = self.env['documents.document'].search([
             ('construction_sale_order_id', '=', self.order.id),
             ('construction_budget_role', '=', 'sale')])
-        data = json.loads(document.spreadsheet_data)
+        # Una hoja de la plantilla 5, como las que ya existen: la de hoy se
+        # prueba en test_creval_package14_levels.
+        document.construction_sheet_layout = 5
+        data = self.env['project.project']._construction_budget_spreadsheet_data(
+            self.order, self.project)
         sheets = {sheet['name']: sheet for sheet in data['sheets']}
         book = SheetData(data)
 
@@ -219,8 +223,8 @@ class TestCrevalPackage14Sheet(Package14SheetCommon):
         document = self._open_plan()
         self.assertFalse(document.construction_plan_setup)
         names = [sheet['name'] for sheet in json.loads(document.spreadsheet_data)['sheets']]
-        self.assertNotIn('CONTRATAS', names)
-        self.assertIn('PLAN', names)
+        self.assertIn('CRONOGRAMA', names)
+        self.assertNotIn('PLAN', names)
 
     def _budget(self, **kwargs):
         """La cotización con sus partidas, desde la misma hoja."""

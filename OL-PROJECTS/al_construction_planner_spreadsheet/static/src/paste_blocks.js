@@ -19,6 +19,7 @@
 import { registries, UIPlugin } from "@odoo/o-spreadsheet";
 import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
+import { sheetMarks } from "@al_construction_planner_spreadsheet/sheet_rows";
 
 const { featurePluginRegistry, statefulUIPluginRegistry } = registries;
 
@@ -89,7 +90,10 @@ export class ConstructionPastePlugin extends UIPlugin {
         // puede pisar, como hoy.
         const key = `${sheetId}:${col}`;
         if (!(key in this.calcColumns)) {
-            const position = { sheetId, col, row: 0 };
+            // La fila de los encabezados: la de _CLAVES en la plantilla 6.
+            const name = this.getters.getSheetName(sheetId);
+            this.calcMarks = this.calcMarks || sheetMarks(this.getters);
+            const position = { sheetId, col, row: this.calcMarks[name]?.header || 0 };
             const header = String(this.getters.getEvaluatedCell(position).value || "");
             const fill = (this.getters.getCellStyle(position).fillColor || "").toUpperCase();
             this.calcColumns[key] = header.includes("(calc") || CALC_FILLS.includes(fill);
@@ -133,6 +137,7 @@ export class ConstructionPastePlugin extends UIPlugin {
             return "Success";
         }
         this.calcColumns = {};
+        this.calcMarks = null;
         const grid = parseClipboardText(text);
         const { commands, used, skipped } = this.pasteCommands(sheetId, zones[0], grid);
         if (!commands.length) {

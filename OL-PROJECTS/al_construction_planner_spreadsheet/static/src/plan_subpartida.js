@@ -12,6 +12,7 @@ import { registries } from "@odoo/o-spreadsheet";
 import { _t } from "@web/core/l10n/translation";
 // El menú «Planificación de obra» lo registra send_to_planner: va primero.
 import "@al_construction_planner_spreadsheet/send_to_planner";
+import { sheetMarks } from "@al_construction_planner_spreadsheet/sheet_rows";
 
 const { cellMenuRegistry, rowMenuRegistry, topbarMenuRegistry } = registries;
 
@@ -55,7 +56,8 @@ export function nextSubpartidaItem(items, parent) {
 function planSheet(env) {
     const getters = env.model.getters;
     const sheetId = getters.getActiveSheetId();
-    if (getters.getSheetName(sheetId) !== "PLAN") {
+    // CRONOGRAMA es el PLAN de la plantilla 6 (paquete 14, CR-113).
+    if (!["PLAN", "CRONOGRAMA"].includes(getters.getSheetName(sheetId))) {
         return null;
     }
     if (env.constructionSheetKind && env.constructionSheetKind() !== "budget") {
@@ -87,6 +89,35 @@ export function insertRowWithFormulas(model, sheetId, row, rows) {
     }
 }
 
+/**
+ * CR-113, punto 3: la subpartida nueva va debajo de las que ya tiene la partida
+ * (o de la fila activa, si es una de ellas), con la modalidad de la partida. Las
+ * fórmulas las pone sheet_rows.js y CONTROL la sigue sola.
+ */
+function insertScheduleRow(env, sheetId, row, parent, item) {
+    const model = env.model;
+    const getters = model.getters;
+    const { columns } = sheetMarks(getters).CRONOGRAMA;
+    const value = (key, at) =>
+        String(getters.getEvaluatedCell({ sheetId, col: columns[key], row: at }).value ?? "").trim();
+    while (value("item", row + 1).startsWith(parent + ".")) {
+        row++;
+    }
+    let mother = row;
+    while (mother > 0 && value("item", mother) !== parent) {
+        mother--;
+    }
+    const mode = value("mode", mother);
+    model.dispatch("ADD_COLUMNS_ROWS", {
+        sheetId, sheetName: getters.getSheetName(sheetId), dimension: "ROW", base: row, quantity: 1,
+        position: "after",
+    });
+    for (const [key, content] of [["item", item], ["mode", mode]]) {
+        model.dispatch("UPDATE_CELL", { sheetId, col: columns[key], row: row + 1, content });
+    }
+    model.selection.selectCell(columns.name, row + 1);
+}
+
 export function insertSubpartida(env) {
     const model = env.model;
     const getters = model.getters;
@@ -109,6 +140,9 @@ export function insertSubpartida(env) {
         if (value) {
             items.push(String(value).trim());
         }
+    }
+    if (getters.getSheetName(sheetId) === "CRONOGRAMA") {
+        return insertScheduleRow(env, sheetId, row, parent, nextSubpartidaItem(items, parent));
     }
     // PLAN: la fila nueva queda debajo de la activa, con sus fórmulas.
     insertRowWithFormulas(model, sheetId, row, { [row + 1]: row + 2 });

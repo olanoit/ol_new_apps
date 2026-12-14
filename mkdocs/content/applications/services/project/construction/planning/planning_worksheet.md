@@ -26,25 +26,71 @@ Con **Documentos** y **Hoja de cálculo** (Odoo Enterprise) se instala solo
 oficina técnica trabajan el presupuesto, los APU y el plan en una hoja con las
 mismas hojas y columnas del [libro de APU y presupuesto](recipe_calc.md#libro-de-apu-y-presupuesto):
 
-- El botón **Hoja de trabajo** de la cotización crea la hoja en **Presupuestos ‣
-  <cotización>** de Documentos con lo que ya tiene la cotización; desde la obra
-  (pestaña Planificación) se abre la de su cotización o una propia.
-- Pestañas: INSTRUCCIONES, OBRA, INSUMOS, APU, APU_DETALLE, PRESUPUESTO, PLAN
-  (modalidad final y fechas de cada partida), LISTAS, REFERENCIAS (listas vivas
-  de actividades, unidades, contratistas y productos) y ERRORES. Encabezados
-  amarillos: datos; grises: fórmulas (cantidad y precio del recurso, parcial,
-  costo unitario del APU, costo del APU y costo real de la partida).
-- Menú **Planificación de obra** de la hoja:
-    - **Validar plantilla**: los errores en ERRORES con su hoja, fila y columna.
-    - **Enviar al planificador: presupuesto** o **presupuesto y plan**: abre la
-      revisión del asistente del libro; los errores impiden enviar y los avisos
-      se aceptan. Con el plan aprobado, pide el motivo de la nueva versión.
-    - **Actualizar insumos**: el costo vigente del maestro en INSUMOS.
-    - **Traer de Odoo**: los datos de la cotización y de las recetas de la obra.
-    - **Nueva versión**: guarda una copia numerada en la misma carpeta, con el
-      enlace en el historial de la cotización y del plan. Cada envío guarda
-      también su copia.
+- El botón **Hoja de presupuesto** de la cotización crea la hoja en **Presupuestos ‣
+  <cotización>** de Documentos, con lo que ya tiene la cotización y la biblioteca de
+  APU e insumos de la compañía.
+- El botón **Hoja de planificación** de la obra abre una copia de esa hoja con el
+  cronograma. Sin hoja de presupuesto, nace de la cotización.
+- En las dos, el amarillo lo escribe usted y el gris lo calcula la hoja. Si borra
+  una celda calculada, su fórmula vuelve.
+
 - **Archivo ‣ Descargar** da el libro en Excel, que se puede volver a importar.
+
+### Hoja de presupuesto
+
+**INICIO** muestra la ruta: cada paso con su enlace, su estado y qué le falta.
+
+1. En **OBRA**, escriba la moneda, el contrato, los porcentajes y el plazo.
+2. En **PRESUPUESTO**, escriba los títulos y las partidas. Elija la partida de la
+   lista del catálogo: trae su unidad. Elija la **Modalidad**:
+    - con **Contrata a todo costo**, escriba el costo unitario en la fila;
+    - con personal propio o contrata de mano de obra, arme su APU en el paso 3.
+    - Ponga inicio y fin solo en los títulos.
+3. En **ARMAR APU**, elija la partida en una fila libre de la primera columna. La
+   fila pasa a azul. Escriba el rendimiento por día y la jornada, y en las filas de
+   abajo elija los recursos con su cuadrilla, cantidad o % de la mano de obra. El
+   costo unitario se ve en la fila azul.
+4. En **INSUMOS DEL PROYECTO**, revise los precios. Para usar el de un proveedor,
+   escríbalo en **Precio cotizado**.
+5. En **CONTRATAS**, elija el servicio de cada partida por contrata.
+6. Revise **PIE DE PRESUPUESTO** y use **Planificación de obra ‣ Validar plantilla** y
+   **Pasar a la cotización**.
+
+Para agregar una fila, use el clic derecho: la fila nueva trae sus fórmulas y
+listas, y entra en los subtotales.
+
+!!! warning "Advertencia"
+    Si la partida lleva margen y el pie lleva utilidad o gastos generales, el precio
+    se recarga dos veces. INICIO lo avisa y **Pasar a la cotización** lo pregunta.
+
+### Hoja de planificación de obra
+
+1. En **CRONOGRAMA**, escriba en cada partida los **Días** hábiles y su **Inicio
+   fijo** o su **Predecesora**, que debe estar más arriba. La hoja calcula el inicio
+   y el fin con el calendario de la obra y dibuja las barras por semana.
+2. Elija la **Modalidad final** y el **Contratista**.
+3. Para dividir una partida, use **Planificación de obra ‣ Insertar subpartida**.
+   Escriba el nombre, el metrado y los días de cada una: la partida termina con la
+   última.
+4. Si cambia una cuadrilla o un rendimiento, corríjalo en **ARMAR APU**.
+5. Revise **CONTROL**, que compara lo vendido con lo planificado.
+6. Use **Validar plantilla** y **Enviar al planificador: plan**. Llegan las fechas de
+   partidas, títulos y subpartidas, y la predecesora queda en la tarea como
+   **Bloqueada por**.
+
+**PRESUPUESTO** es lo vendido, solo de consulta. Si la venta cambia, use **Traer la
+venta**: muestra cada diferencia antes de escribir y no marca lo que usted cambió.
+
+### Menú Planificación de obra
+
+- **Validar plantilla**: los errores en ERRORES con su hoja, fila y columna.
+- **Traer de Odoo** y **Traer la venta**: comparan la hoja con Odoo y escriben lo que
+  marque en la vista previa.
+- **Actualizar insumos**: el costo vigente del maestro.
+- **Nueva versión**: una copia numerada en la misma carpeta. Cada envío guarda la suya.
+- **Actualizar a la plantilla vigente**: pasa una hoja anterior a esta plantilla, con
+  sus datos y sus pestañas propias, y trae la biblioteca al día. Las fórmulas propias
+  escritas en las pestañas de la plantilla quedan como valor.
 
 ## Hoja de trabajo del maestro (mobiliario)
 

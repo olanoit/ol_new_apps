@@ -12,6 +12,8 @@ from odoo.addons.al_construction_planner_suite.tests.test_budget_book_creval imp
     TestBudgetBook,
 )
 
+from .old_sheet import plan_sheet_5
+
 
 @tagged('post_install', '-at_install')
 class TestCrevalPackage8Sheets(TestBudgetBook):
@@ -38,6 +40,7 @@ class TestCrevalPackage8Sheets(TestBudgetBook):
         self.assertEqual([row['item'] for row in rows], ['01', '01.01', '01.02'])
         self.assertEqual(rows[0], {'item': '01', 'name': 'Arquitectura'})
         self.project.with_user(self.planner).action_construction_open_plan_sheet()
+        plan_sheet_5(self.project)
         document = self.env['documents.document'].search([
             ('construction_project_id', '=', self.project.id),
             ('construction_budget_role', '=', 'plan')])
@@ -146,6 +149,7 @@ class TestCrevalPackage8SheetsTour(TestBudgetBook, HttpCase):
         self._send(self._book()).action_import()
         self.project.construction_sale_order_id = self.order
         self.project.with_user(self.planner).action_construction_open_plan_sheet()
+        plan_sheet_5(self.project)
         document = self.env['documents.document'].search([
             ('construction_project_id', '=', self.project.id),
             ('construction_budget_role', '=', 'plan')])

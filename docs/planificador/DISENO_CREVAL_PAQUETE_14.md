@@ -8,7 +8,7 @@ partes, en el orden del requerimiento.
 | 1 | CR-114, CR-115, CR-116, CR-117, CR-118, CR-123 | Programada |
 | 2 | CR-110, CR-111 | Programada |
 | 3 | CR-119, CR-120, CR-121, CR-124, CR-125 | Programada |
-| 4 | CR-112, CR-113 | Pendiente |
+| 4 | CR-112, CR-113 | Programada |
 | 5 | CR-122 | Pendiente |
 
 CR-116 se adelantó a la entrega 1 porque comparte archivos con CR-123.
@@ -19,6 +19,7 @@ CR-116 se adelantó a la entrega 1 porque comparte archivos con CR-123.
 |---|---|---|
 | CR-110 | `al_construction_planner_spreadsheet`, `_sale`, núcleo | `models/plan_sheet.py`, `models/documents_document.py`, `static/src/plan_setup.js`, `plan_bring.js`, `bring_preview.js`; `wizards/budget_book_wizard.py`; `wizards/plan_recipe_wizard.py` |
 | CR-111 | `al_construction_planner_sale`, núcleo | `models/sale_order.py`, `wizards/budget_book_wizard.py`; `models/construction_space_stage.py` |
+| CR-112, CR-113 | `al_construction_planner_spreadsheet`, `_sale` | `models/budget_sheet.py` (generador), `sheet_tab.py`, `sheet_work.py` (lectura, comparación y actualización), `sheet_keys.py`; `static/src/sheet_rows.js`, `sheet_bring.js`; `wizards/budget_book_wizard.py` |
 | CR-114 | `al_construction_material_request`, `al_construction_planner_purchase` | `models/purchase_request.py`, `models/purchase_request_line_make_purchase_order.py`; `models/construction_supply_board.py`, `static/src/supply_board/`, `wizards/plan_purchase_wizard.py` |
 | CR-115 | `al_construction_planner_purchase` | `models/stock_move.py` |
 | CR-116 | `al_construction_planner_purchase` | `models/res_company.py`, `models/purchase_request.py` |
@@ -81,7 +82,34 @@ personas, el grupo provisional y sus reglas se archivan. El asistente «Precios
 de compra del producto» no lleva regla propia: solo lo ve quien lo abre y lee el
 plan, que sí la tiene.
 
-## 6. Diferencias frente al requerimiento
+## 6. CR-112 y CR-113 · Plantilla 6 de las hojas
+
+1. El envío no cambia: APU, APU_DETALLE e INSUMOS siguen siendo lo que lee el
+   asistente. Quedan ocultas y las calcula ARMAR APU. CRONOGRAMA se lee como PLAN.
+2. APU y APU_DETALLE tienen primero la biblioteca de la compañía y luego una fila
+   por cada fila de ARMAR APU. Por eso un error del asistente se lleva a la fila
+   de ARMAR APU que lo causó. Solo se envían los APU que usa alguna partida.
+3. Cada pestaña guarda una fila plantilla oculta con sus fórmulas, y `_CLAVES`
+   dice dónde está (`template:row`, `template:blue`). `sheet_rows.js` la copia en
+   las filas insertadas y en las celdas calculadas que se vacían. Una hoja sin esa
+   marca (mobiliario, plantillas anteriores) no se toca.
+4. Los días se calculan con `WORKDAY.INTL`, la semana de la obra y sus feriados,
+   que van en LISTAS.
+5. La predecesora es una dependencia nativa de la tarea. El envío reemplaza solo
+   las dependencias entre tareas de la hoja; las demás se conservan.
+6. Las hojas anteriores siguen con su plantilla hasta «Actualizar a la plantilla
+   vigente».
+
+Tiempo de apertura, medido en el motor de la hoja (sin el navegador), en el equipo
+de desarrollo:
+
+| Hoja | Antes | Plantilla 6 |
+|---|---|---|
+| Presupuesto, 400 partidas | 34 s | 11.5 s |
+| Planificación, 400 partidas | 22 s | 14.6 s |
+| Planificación, 4 partidas | 21 s | 5.2 s |
+
+## 7. Diferencias frente al requerimiento
 
 | Código | Pide | Queda | Por qué |
 |---|---|---|---|
@@ -92,3 +120,7 @@ plan, que sí la tiene.
 | CR-121 | Reglas por niveles con los dos motores | Con el motor «Aprobaciones» estos cuatro documentos siguen las reglas por niveles | No tienen ruta en la app Aprobaciones; el requerimiento solo pide niveles |
 | CR-121 | Intervención con reglas | La registra también quien ejecuta la obra; sin reglas, solo quien aprueba la ejecución | Con reglas, la decisión la toman los revisores |
 | CR-125 | El administrador y la gerencia no llevan el grupo | El grupo se asigna por persona; ningún rol lo trae | Evita quitar acceso al actualizar |
+| CR-112 | INSUMOS e INICIO marcan «Falta» mientras un insumo no tiene precio | Cuentan solo los insumos que usa la obra | La biblioteca trae insumos sin precio que nadie usa |
+| CR-112 | Pestañas ocultas: APU, APU_DETALLE, LISTAS, REFERENCIAS, `_CLAVES` | También INSUMOS | INSUMOS DEL PROYECTO la reemplaza; el precio cotizado se guarda allí |
+| CR-113 | Subpartidas con clic derecho | Clic derecho o «Insertar subpartida», que además propone el ítem y la modalidad | El clic derecho de la hoja no sabe de ítems |
+| CR-113 | Cabecera con la obra y el plazo, fija sobre la tabla | El plazo, con sus días hábiles, va en INICIO | El encabezado de la tabla queda en la fila 1, como en las demás pestañas de datos |

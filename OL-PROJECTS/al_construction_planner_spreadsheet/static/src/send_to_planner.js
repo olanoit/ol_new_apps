@@ -415,10 +415,15 @@ export function errorLink(model, sheet, row, column) {
     let col = 0;
     const wanted = normText(column || "");
     if (wanted) {
-        for (let index = 0; index < getters.getNumberCols(sheetId); index++) {
-            const title = normText(getters.getEvaluatedCell({ sheetId, col: index, row: 0 }).value ?? "");
+        // Los encabezados van en la fila 1 o, en la plantilla 6, en la 2.
+        for (let index = 0; index < 2 * getters.getNumberCols(sheetId); index++) {
+            const position = {
+                sheetId, col: index % getters.getNumberCols(sheetId),
+                row: Math.floor(index / getters.getNumberCols(sheetId)),
+            };
+            const title = normText(getters.getEvaluatedCell(position).value ?? "");
             if (title === wanted || title.replace(/\s*\(calc\.?\)$/, "") === wanted) {
-                col = index;
+                col = position.col;
                 break;
             }
         }
@@ -529,6 +534,8 @@ async function updateCosts(env) {
     const keys = keyColumns(model).INSUMOS || {};
     const codeCol = keys.code ?? 0;
     const priceCol =
+        // En la plantilla 6 el precio es una fórmula: el cotizado o el vigente.
+        keys.current ??
         keys.price ??
         header.findIndex((name) => ["Precio sin IGV", "Precio", "Costo vigente"].includes(name));
     const codes = rows.slice(1).map((row) => row[codeCol]).filter(Boolean);
@@ -700,7 +707,11 @@ async function newVersion(env) {
 }
 
 async function upgradeBudget(env) {
-    const action = await env.constructionCall("construction_budget_upgrade", collectForSend(env));
+    const action = await env.constructionCall(
+        "construction_budget_upgrade",
+        collectForSend(env),
+        env.model.exportData()
+    );
     await env.constructionDoAction(action);
 }
 
@@ -798,6 +809,16 @@ const furnitureItems = [
 for (const [id, item] of budgetItems) {
     topbarMenuRegistry.addChild(id, ["construction_planner"], { ...item, isVisible: isBudgetLegacy });
 }
+// «Traer de Odoo» de la plantilla 6 vive en sheet_bring.js, que usa este archivo.
+export const bringHooks = {};
+
+/** El aviso de INICIO: margen en las partidas y además utilidad en el pie. */
+export function doubleCharge(model) {
+    const sheetId = model.getters.getSheetIdByName("INICIO");
+    const value = sheetId && model.getters.getEvaluatedCell({ sheetId, col: 0, row: 5 }).value;
+    return typeof value === "string" && !value.startsWith("#") ? value : "";
+}
+
 // CR-38: hoja de presupuesto de venta y hoja de planificación de obra.
 const offerLocked = (env) => env.constructionOfferLocked && env.constructionOfferLocked();
 const roleItems = [
@@ -811,12 +832,28 @@ const roleItems = [
             return;
         }
         const result = await validate(env, { quiet: true });
-        if (!result.errors) {
-            await send(env, "budget");
+        if (result.errors) {
+            return;
         }
+        // CR-112, punto 9: el aviso de doble recargo de INICIO, otra vez aquí.
+        const warning = doubleCharge(env.model);
+        if (warning) {
+            env.askConfirmation(_t("%s ¿Pasar de todas formas a la cotización?", warning), () =>
+                send(env, "budget")
+            );
+            return;
+        }
+        await send(env, "budget");
     }],
     [isBudgetSale, "construction_budget_sale_costs", _t("Actualizar insumos"), 40, (env) => updateCosts(env)],
-    [isBudgetSale, "construction_budget_sale_bring", _t("Traer de Odoo"), 50, (env) => bringFromOdoo(env)],
+    [isBudgetSale, "construction_budget_sale_bring", _t("Traer de Odoo"), 50, (env) =>
+        env.constructionMetadata("construction_sheet_layout") >= 6
+            ? bringHooks.sheet(env, {
+                  title: _t("Traer de Odoo"),
+                  reason: _t("Antes de traer de Odoo"),
+                  names: env.constructionSendSheets(),
+              })
+            : bringFromOdoo(env)],
     [isBudgetSale, "construction_budget_sale_version", _t("Nueva versión"), 60, (env) => newVersion(env)],
     // «Traer la venta» (con vista previa y huella) vive en plan_bring.js.
     [isBudgetPlan, "construction_budget_plan_validate", _t("Validar"), 20, (env) => validate(env)],
@@ -827,6 +864,16 @@ const roleItems = [
         }
     }],
     [isBudgetPlan, "construction_budget_plan_version", _t("Nueva versión"), 60, (env) => newVersion(env)],
+    // CR-112 y CR-113: la plantilla de hoy en una hoja ya creada, o la biblioteca
+    // de la compañía al día en una hoja de la plantilla 6.
+    [(env) => isBudgetSale(env) || isBudgetPlan(env), "construction_budget_role_upgrade",
+        _t("Actualizar a la plantilla vigente…"), 70, (env) =>
+            env.askConfirmation(
+                _t(
+                    "La hoja se rehace con la plantilla de hoy, la biblioteca de APU de la compañía y los datos que escribió (las fórmulas propias de las pestañas de la plantilla pasan como su valor; las pestañas que agregó se quedan). Antes se guarda una versión. ¿Continuar?"
+                ),
+                () => upgradeBudget(env)
+            )],
 ];
 for (const [isVisible, id, name, sequence, execute] of roleItems) {
     topbarMenuRegistry.addChild(id, ["construction_planner"], { name, sequence, isVisible, execute });

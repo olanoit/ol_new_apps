@@ -1,0 +1,1418 @@
+# -*- coding: utf-8 -*-
+"""Hojas de construcción por partidas desde la plantilla 6 (paquete 14 de
+CREVAL): la de presupuesto de venta por niveles, con el APU armado por bloques,
+los insumos y las contratas calculados (CR-112), y la de planificación con
+CRONOGRAMA (CR-113).
+
+Las pestañas del libro de carga (INSUMOS, APU y APU_DETALLE) siguen existiendo,
+ocultas: primero la biblioteca de la compañía, como dato; después, lo que se
+arma en ARMAR APU, con una fórmula por columna que se extiende hacia abajo. El
+envío las lee como siempre, por las claves de ``_CLAVES``."""
+import math
+from datetime import date, timedelta
+
+from odoo import api, fields, models
+
+from odoo.addons.al_construction_planner.models.common import budget_code_levels, norm
+
+from .project_project import (
+    BUDGET_HIDDEN_SHEETS, CALC_STYLE, DATE_FORMAT, HEADER_STYLE, LISTS, OBRA_LABELS,
+    PRODUCT_LIST_ROWS, ROW_KEYS, SHEET_LAYOUT, TITLE_STYLE, YES_NO, _col, sheet_digits,
+)
+from .sheet_keys import keys_sheet, sheet_ref
+from .sheet_tab import Tab, in_range
+
+WEEK_STYLE = 6
+OWN, LABOR, FULL = LISTS['Modalidad']
+CONTRACT_KIND = 'Subcontrato'
+MONEY, QTY = '#,##0.00', '#,##0.0000'
+YELLOW, GREY = {'fillColor': '#FFF2CC'}, {'fillColor': '#EFEFEF'}
+LEVEL1 = {'fillColor': '#1F3864', 'textColor': '#FFFFFF', 'bold': True}
+LEVEL2 = {'fillColor': '#C9D7EB', 'bold': True}
+LEVEL3 = {'fillColor': '#E6EDF7', 'bold': True}
+GOOD = {'textColor': '#1E7B34', 'bold': True}
+WARN = {'fillColor': '#FCE5CD', 'textColor': '#8A4B08'}
+# Barras del cronograma por tipo de fila (el texto, del color del fondo).
+BARS = {1: '#1F3864', 2: '#7F9DC9', 3: '#4F9D5D', 4: '#C8501E'}
+BAR_LABELS = {1: 'Especialidad (nivel 1)', 2: 'Sub-especialidad (nivel 2)',
+              3: 'Partida con personal propio', 4: 'Partida en contrata'}
+
+PRESUPUESTO = [
+    ('level', 'Nivel', 'calc', 48), ('item', 'Ítem', 'data', 76),
+    ('name', 'Partida', 'data', 300), ('uom', 'Und', 'data', 52),
+    ('qty_real', 'Metrado', 'data', 84), ('mode', 'Modalidad', 'data', 200),
+    ('apu_pick', 'APU', 'data', 120), ('unit_cost', 'Costo unitario', 'data', 100),
+    ('price_unit', 'Precio', 'calc', 90), ('partial', 'Parcial', 'calc', 110),
+    ('start', 'Inicio', 'data', 90), ('end', 'Fin', 'data', 90),
+    ('state', 'Estado', 'calc', 150),
+    # Grupo plegado «Holguras y margen» y los datos del catálogo.
+    ('qty_slack_pct', 'Holgura de metrado (%)', 'data', 110),
+    ('qty_slack', 'Holgura de metrado (cantidad)', 'data', 110),
+    ('qty_offered', 'Metrado ofertado', 'calc', 110),
+    ('cost_slack_pct', 'Holgura de costo (%)', 'data', 110),
+    ('cost_slack', 'Holgura de costo (monto)', 'data', 110),
+    ('cost_offered', 'Costo unitario ofertado', 'calc', 110),
+    ('margin_pct', 'Margen (%)', 'data', 90), ('margin', 'Margen (monto)', 'data', 90),
+    ('amount_offered', 'Costo ofertado', 'calc', 110), ('cost_real', 'Costo real', 'calc', 110),
+    ('reserve', 'Reserva por holguras', 'calc', 110),
+    ('client_description', 'Descripción para el cliente', 'data', 300),
+    ('save_alias', 'Guardar como alias', 'data', 90),
+    ('specialty_catalog', 'Especialidad (catálogo)', 'data', 160),
+    ('subspecialty_catalog', 'Sub-especialidad (catálogo)', 'data', 160),
+    ('partida_catalog', 'Partida (catálogo)', 'data', 280),
+    # Auxiliares ocultas.
+    ('catalog_code', 'Código (catálogo)', 'hidden', 0),
+    ('specialty', 'Especialidad', 'hidden', 0),
+    ('subspecialty', 'Sub-especialidad', 'hidden', 0),
+    ('cost_no_apu', 'Costo sin APU', 'hidden', 0), ('apu', 'Código del APU (calc.)', 'hidden', 0),
+    ('subtotal', 'Parcial de venta', 'hidden', 0), ('mode_eff', 'Modalidad (calc.)', 'hidden', 0),
+    ('contract_pick', 'Contrata elegida', 'hidden_data', 0),
+    ('contract', 'Va por contrata', 'hidden', 0), ('pick', 'Para ARMAR APU', 'hidden', 0),
+    ('issue', 'Por corregir', 'hidden', 0), ('unarmed', 'APU por armar', 'hidden', 0),
+]
+GROUP_START, GROUP_END = 'qty_slack_pct', 'partida_catalog'
+CATALOG_COLUMNS = ('client_description', 'save_alias', 'specialty_catalog',
+                   'subspecialty_catalog', 'partida_catalog')
+# Columnas de PRESUPUESTO que el envío no lee.
+PRESUPUESTO_UNKEYED = ('level', 'partial', 'state', 'apu_pick', 'mode_eff', 'contract', 'pick',
+                       'issue', 'unarmed')
+ARMAR = [
+    ('title', 'Partida (se elige una vez)', 'data', 240),
+    ('pick', 'Recurso (escriba tipo o nombre)', 'data', 340), ('kind', 'Tipo', 'calc', 120),
+    ('uom', 'Und', 'calc', 70), ('crew', 'Cuadrilla', 'data', 80),
+    ('qty', 'Cantidad', 'data', 90), ('pct', '% MO', 'data', 60), ('price', 'Precio', 'calc', 90),
+    ('partial', 'Parcial', 'calc', 90), ('stage', 'Etapa', 'data', 130),
+    ('client_supply', 'Suministro del cliente', 'data', 110),
+    ('blue', 'Cabecera', 'hidden', 0), ('block', 'Bloque', 'hidden', 0),
+    ('caption', 'Título del bloque', 'hidden', 0), ('code', 'Código del APU', 'hidden_data', 0),
+    ('apu', 'APU del bloque', 'hidden', 0), ('apu_name', 'Nombre del APU', 'hidden_data', 0),
+    ('apu_uom', 'Unidad del APU', 'hidden_data', 0), ('item', 'Ítem', 'hidden', 0),
+    ('insumo', 'Código del recurso', 'hidden', 0), ('output', 'Rendimiento', 'hidden', 0),
+    ('hours', 'Jornada', 'hidden', 0), ('quantity', 'Cantidad por unidad', 'hidden', 0),
+    ('labor', 'Parcial MO', 'hidden', 0), ('labor_total', 'MO del bloque', 'hidden', 0),
+    ('amount', 'Parcial del recurso', 'hidden', 0), ('manual', 'Precio manual', 'hidden', 0),
+    ('sold', 'Metrado del APU', 'hidden', 0),
+    # Lo que pasa a APU y APU_DETALLE: una fórmula por fila, porque «&» y
+    # XLOOKUP no se extienden sobre un rango.
+    ('full_name', 'APU: descripción', 'hidden', 0), ('full_uom', 'APU: unidad', 'hidden', 0),
+    ('mode', 'APU: modalidad', 'hidden', 0), ('choice', 'APU: para elegir', 'hidden', 0),
+    ('contract', 'APU: contrata', 'hidden', 0), ('contract_cost', 'APU: costo de la contrata',
+                                                 'hidden', 0),
+    ('line_apu', 'Detalle: APU', 'hidden', 0), ('key', 'Detalle: APU y tipo', 'hidden', 0),
+    ('total', 'Detalle: cantidad en la obra', 'hidden', 0),
+    ('cost', 'Detalle: costo en la obra', 'hidden', 0), ('items', 'Usado en', 'hidden', 0),
+]
+INSUMOS = [
+    ('kind', 'Tipo de insumo', 'data', 110), ('name', 'Descripción', 'data', 280),
+    ('uom', 'Unidad', 'data', 70), ('price', 'Precio sin IGV', 'calc', 100),
+    ('currency', 'Moneda', 'data', 70), ('date', 'Fecha del precio', 'data', 100),
+    ('source', 'Fuente del precio', 'data', 150), ('worker_category', 'Categoría de obrero', 'data', 120),
+    ('code', 'Código', 'data', 120), ('current', 'Precio vigente', 'data', 100),
+    ('quote', 'Precio cotizado', 'data', 100),
+]
+APU = [
+    ('name', 'Descripción', 'data', 280), ('uom', 'Unidad', 'data', 70),
+    ('productivity', 'Rendimiento por día', 'data', 110), ('hours', 'Horas por jornada', 'data', 110),
+    ('mode', 'Modalidad por defecto', 'data', 200), ('stage', 'Etapa', 'data', 120),
+    ('code', 'Código', 'data', 100), ('unit', 'Costo unitario', 'calc', 110),
+    ('pick', 'Para elegir', 'calc', 300), ('sold', 'Metrado', 'calc', 100),
+    ('items', 'Usado en', 'calc', 160), ('contract', 'Contrata', 'calc', 120),
+    ('contract_cost', 'Costo de la contrata', 'calc', 110),
+]
+APU_DETALLE = [
+    ('apu', 'Código del APU', 'data', 110), ('code', 'Código del insumo', 'data', 120),
+    ('crew', 'Cuadrilla', 'data', 90), ('pct', '% de la mano de obra', 'data', 110),
+    ('qty', 'Cantidad por unidad', 'data', 120), ('price', 'Precio manual', 'data', 100),
+    ('stage', 'Etapa', 'data', 120), ('client_supply', 'Suministro del cliente', 'data', 120),
+    ('kind', 'Tipo (calc.)', 'calc', 120), ('quantity', 'Cantidad (calc.)', 'calc', 100),
+    ('unit', 'Precio (calc.)', 'calc', 100), ('partial', 'Parcial (calc.)', 'calc', 100),
+    ('total', 'Cantidad en la obra', 'calc', 120), ('amount', 'Costo en la obra', 'calc', 120),
+    ('key', 'APU y tipo', 'calc', 150), ('items', 'Usado en', 'calc', 160),
+]
+INSUMOS_OBRA = [
+    ('kind', 'Tipo', 'calc', 110), ('name', 'Insumo', 'calc', 380), ('uom', 'Und', 'calc', 80),
+    ('qty', 'Cantidad total', 'calc', 110), ('current', 'Precio vigente', 'calc', 100),
+    ('quote', 'Precio cotizado', 'data', 110), ('cost', 'Costo total', 'calc', 110),
+    ('used', 'Usado en', 'calc', 220), ('state', 'Estado', 'calc', 180),
+    ('code', 'Código', 'hidden', 0), ('issue', 'Por corregir', 'hidden', 0),
+]
+CONTRATAS = [
+    ('item', 'Ítem', 'calc', 76), ('name', 'Partida', 'calc', 260), ('uom', 'Und', 'calc', 60),
+    ('qty', 'Metrado', 'calc', 90), ('mode', 'Modalidad', 'calc', 200),
+    ('apu', 'Código del APU', 'calc', 110), ('service', 'Contrata (servicio)', 'data', 340),
+    ('code', 'Código de la contrata', 'calc', 150), ('cost', 'Costo unitario', 'calc', 110),
+    ('amount', 'Monto por adjudicar', 'calc', 140), ('state', 'Estado', 'calc', 170),
+    ('issue', 'Por corregir', 'hidden', 0),
+]
+CRONOGRAMA = [
+    ('item', 'Ítem', 'data', 76), ('level', 'Nivel', 'calc', 46),
+    ('name', 'Descripción', 'data', 260), ('mode', 'Modalidad final', 'data', 200),
+    ('partner', 'Contratista', 'data', 160), ('fixed', 'Inicio fijo', 'data', 90),
+    ('days', 'Días', 'data', 50), ('pred', 'Predecesora', 'data', 96),
+    ('start', 'Inicio', 'calc', 90), ('end', 'Fin', 'calc', 90), ('state', 'Estado', 'calc', 170),
+    ('uom', 'Und', 'calc', 50), ('sold_qty', 'Metrado vendido', 'calc', 110),
+    ('site_qty', 'Metrado de obra', 'data', 110),
+]
+CRONOGRAMA_HIDDEN = [
+    ('title', 'Título (calc.)', 'hidden', 0), ('kids', 'Con subpartidas (calc.)', 'hidden', 0),
+    ('mother', 'Partida madre (calc.)', 'hidden', 0), ('origin', 'Origen (calc.)', 'hidden', 0),
+    ('frame_start', 'Marco: inicio', 'hidden', 0), ('frame_end', 'Marco: fin', 'hidden', 0),
+    ('limit_start', 'Título: inicio', 'hidden', 0), ('limit_end', 'Título: fin', 'hidden', 0),
+    ('pred_end', 'Fin de la predecesora', 'hidden', 0), ('own_start', 'Inicio propio', 'hidden', 0),
+    ('own_end', 'Fin propio', 'hidden', 0), ('contract', 'Va por contrata', 'hidden', 0),
+    ('bar', 'Barra', 'hidden', 0), ('issue', 'Fecha por corregir', 'hidden', 0),
+    ('who', 'Modalidad o contratista por definir', 'hidden', 0),
+]
+CONTROL = [
+    ('item', 'Ítem', 'calc', 76), ('name', 'Partida', 'calc', 320),
+    ('sold', 'Costo vendido (sin margen)', 'calc', 160), ('planned', 'Costo planificado', 'calc', 140),
+    ('diff', 'Diferencia', 'calc', 110), ('pct', '%', 'calc', 70), ('state', 'Estado', 'calc', 220),
+    ('odoo', 'Costo en el plan de Odoo', 'data', 160),
+    ('odoo_diff', 'Hoja menos plan de Odoo', 'calc', 160),
+    ('title', 'Título', 'hidden', 0), ('mother', 'Partida madre', 'hidden', 0),
+    ('qty', 'Metrado', 'hidden', 0), ('uom', 'Und', 'hidden', 0),
+    ('issue', 'Por revisar', 'hidden', 0),
+]
+# Listas de LISTAS desde la plantilla 6, después de las equivalencias.
+RESOURCE_LIST = [('pick', 'Recurso (tipo · nombre · und · código)'), ('kind', 'Tipo'),
+                 ('name', 'Nombre'), ('uom', 'Unidad'), ('code', 'Código'),
+                 ('price', 'Precio vigente'), ('currency', 'Moneda'),
+                 ('date', 'Fecha del precio'), ('source', 'Fuente del precio')]
+PARTIDA_PICK_LIST = [('partida_catalog', 'Partida (nombre · und · código)'),
+                     ('specialty_catalog', 'Especialidad del catálogo'),
+                     ('subspecialty_catalog', 'Sub-especialidad del catálogo'),
+                     ('uom', 'Und del catálogo'), ('client_description', 'Descripción sugerida'),
+                     ('state', 'Estado del catálogo'), ('apu_pick', 'APU base'),
+                     ('name', 'Partida (escriba el nombre)')]
+SERVICE_HEADER = 'Contrata (servicio · código)'
+HOLIDAY_HEADER = 'Días no laborables de la obra'
+SALE_ORDER = ('INICIO', 'OBRA', 'PRESUPUESTO', 'ARMAR APU', 'INSUMOS DEL PROYECTO', 'CONTRATAS',
+              'PIE DE PRESUPUESTO', 'ERRORES')
+PLAN_ORDER = ('INICIO', 'OBRA', 'CRONOGRAMA', 'CONTRATAS', 'ARMAR APU', 'INSUMOS DEL PROYECTO',
+              'CONTROL', 'ERRORES', 'PRESUPUESTO', 'PIE DE PRESUPUESTO')
+HIDDEN = BUDGET_HIDDEN_SHEETS + ('INSUMOS', 'APU', 'APU_DETALLE')
+DOUBLE_CHARGE = 'La partida lleva margen y el pie lleva utilidad: el precio se recarga dos veces. ' \
+    'Deje uno de los dos en OBRA.'
+
+
+def number(text):
+    """Valor numérico de una celda que puede estar vacía o ser texto."""
+    return 'IFERROR(VALUE(%s&""),0)' % text
+
+
+def obra(label):
+    return 'OBRA!$B$%s' % (OBRA_LABELS.index(label) + 1)
+
+
+# Código del nivel de arriba: lo que va antes del último punto.
+PARENT = ('IFERROR(LEFT([item]&"",FIND("§",SUBSTITUTE([item]&"",".","§",'
+          'LEN([item]&"")-LEN(SUBSTITUTE([item]&"",".",""))))-1),"")')
+# Nivel: los puntos del ítem; en el estilo compacto («01.0102»), además los
+# pares de dígitos del último tramo.
+LEVEL = ('=IF([item]="","",LEN([item]&"")-LEN(SUBSTITUTE([item]&"",".",""))+1+IF(AND('
+         'ISNUMBER(FIND(".",[item]&"")),MOD(LEN(TEXTAFTER("."&[item],".",-1)),2)=0),'
+         'LEN(TEXTAFTER("."&[item],".",-1))/2-1,0))')
+
+
+def text_of(value):
+    # Un 0 es un dato (CREVAL 8, CR-72); en Python ``0 == False``.
+    return '' if value is None or value is False else str(value).strip()
+
+
+def join_found(key, empty='""'):
+    """Lo que falta en una pestaña: los cinco primeros textos de su columna."""
+    return 'IFERROR(TEXTJOIN(", ",TRUE,ARRAY.CONSTRAIN(FILTER([%s],[%s]<>""),5,1)),%s)' % (
+        key, key, empty)
+
+
+class ProjectProject(models.Model):
+    _inherit = 'project.project'
+
+    # ------------------------------------------------------------------
+    # Datos: de Odoo o de una hoja anterior a la plantilla 6
+    # ------------------------------------------------------------------
+    @api.model
+    def _construction_sheet_values(self, values):
+        """Las filas de ``_construction_budget_rows`` (o las de una hoja que se
+        actualiza) como {clave: valor}, con los APU que usan las partidas
+        aparte de los de la biblioteca."""
+        rows = {name: [dict(row) if isinstance(row, dict) else dict(zip(ROW_KEYS[name], row))
+                       for row in values.get(name) or []]
+                for name in ('INSUMOS', 'APU', 'APU_DETALLE')}
+        insumos = {}
+        for row in rows['INSUMOS']:
+            if text_of(row.get('code')):
+                insumos.setdefault(text_of(row['code']), row)
+        partidas = [dict(row) for row in values.get('PRESUPUESTO') or []]
+        details = {}
+        for row in rows['APU_DETALLE']:
+            details.setdefault(text_of(row.get('apu')), []).append(row)
+        modes = {text_of(row.get('code')): text_of(row.get('mode')) for row in rows['APU']}
+        users = {}
+        for row in partidas:
+            code = text_of(row.get('apu')) or text_of(row.get('apu_pick')).split(' · ')[-1]
+            row['mode'] = text_of(row.get('mode')) or modes.get(code, '')
+            if code and row['mode'] == FULL and not details.get(code):
+                # A todo costo no se arma un APU: la fila lleva su costo.
+                cost = next((row[key] for key in ('cost_no_apu', 'cost_apu', 'unit_cost')
+                             if text_of(row.get(key)) not in ('', '0', '0.0')), '')
+                contract = values.get('CONTRACT_COSTS') or {}
+                row['cost_no_apu'] = cost or contract.get(text_of(row.get('item')), '')
+                row['apu'] = row['apu_pick'] = code = ''
+            if code:
+                row['apu'] = code
+                users.setdefault(code, []).append(row)
+        blocks, library = [], []
+        for row in rows['APU']:
+            code = text_of(row.get('code'))
+            if not code:
+                continue
+            entry = dict(row, code=code, lines=details.get(code, []))
+            (blocks if code in users or row.get('block') else library).append(entry)
+        order = {text_of(row.get('item')): index for index, row in enumerate(partidas)}
+        for entry in blocks:
+            first = (users.get(entry['code']) or [{}])[0]
+            entry['item'] = text_of(first.get('item'))
+            entry['partida'] = text_of(first.get('name'))
+            first['own_block'] = bool(entry['item'])
+        blocks.sort(key=lambda entry: order.get(entry['item'], len(order)))
+        return {'OBRA': values.get('OBRA') or [], 'insumos': insumos, 'partidas': partidas,
+                'blocks': blocks, 'library': library, 'plan': values.get('PLAN') or [],
+                'contracts': values.get('CONTRATAS') or {}, 'frames': values.get('FRAMES') or {},
+                'schedule': values.get('CRONOGRAMA') or {}}
+
+    @api.model
+    def _construction_insumo_label(self, code, insumo, pick=''):
+        """«Tipo · nombre · und · código», como la lista de ARMAR APU."""
+        if not insumo:
+            return text_of(pick) or code
+        return ' · '.join([text_of(insumo.get('kind')) or 'Material',
+                           text_of(insumo.get('name')) or code,
+                           text_of(insumo.get('uom')), code])
+
+    @api.model
+    def _construction_resource_rows(self, company, insumos):
+        """Recursos para elegir en ARMAR APU (orden de ``RESOURCE_LIST``): los
+        insumos de la hoja, los productos del maestro con código y las
+        actividades de mano de obra y contrata."""
+        currency = company.currency_id.name
+        result, seen = [], set()
+
+        def add(kind, name, uom, code, price, money=currency, day='', source=''):
+            if code and code not in seen:
+                seen.add(code)
+                result.append([' · '.join([kind, name, uom, code]), kind, name, uom, code, price,
+                               money, day, source])
+        for code, row in insumos.items():
+            add(text_of(row.get('kind')) or 'Material', text_of(row.get('name')) or code,
+                text_of(row.get('uom')), code, row.get('price') or '',
+                text_of(row.get('currency')) or currency)
+        Line = self.env['construction.execution.template.line']
+        kinds = {}
+        for line in Line.search([('activity_id', '!=', False)], order='id desc'):
+            kinds.setdefault(line.activity_id.id, line.resource_type)
+        activities = self.env['construction.labor.activity'].search(
+            [('company_id', 'in', (company.id, False))], order='name, id')
+        for activity in activities:
+            contract = kinds.get(activity.id) == 'contract'
+            add(CONTRACT_KIND if contract else 'Mano de obra', activity.name or '',
+                activity.uom_id.name or '', activity.code, activity.default_price)
+        for _pick, name, code, kind, uom, price, money, day, source in \
+                self._construction_product_rows(company):
+            add(kind, name, uom, code, price, money, day, source)
+        return result[:PRODUCT_LIST_ROWS - 1]
+
+    @api.model
+    def _construction_site_calendar(self, company, start=None, end=None):
+        """(máscara de WORKDAY.INTL, días no laborables): el calendario de la
+        obra. La máscara marca con 1 los días de la semana sin horario (de
+        lunes a domingo); la lista, los feriados que caen en día de trabajo."""
+        weekdays = company._construction_site_weekdays()
+        mask = ''.join('0' if day in weekdays else '1' for day in range(7))
+        today = fields.Date.context_today(self)
+        first = min(start or today, today) - timedelta(days=60)
+        last = max(end or today, today) + timedelta(days=540)
+        holidays, day = [], first
+        while day <= last:
+            if day.weekday() in weekdays and company._construction_is_holiday(day):
+                holidays.append(day)
+            day += timedelta(days=1)
+        return mask, holidays
+
+    # ------------------------------------------------------------------
+    # La hoja
+    # ------------------------------------------------------------------
+    @api.model
+    def _construction_budget_sheet_data(self, order, project, role='sale', values=None):
+        """Datos de la hoja de presupuesto de venta o de planificación de obra
+        con la plantilla vigente.
+
+        :param role: ``sale`` o ``plan``.
+        :param values: las filas de una hoja anterior que se actualiza; sin
+            ellas, lo que ya hay en Odoo.
+        """
+        if values is None:
+            values = self.with_context(construction_with_library=True)._construction_budget_rows(
+                order, project, sold=role == 'sale')
+        values = self._construction_sheet_values(values)
+        company = (project.company_id if project else False) or \
+            (order.company_id if order else False) or self.env.company
+        default = max((project.construction_spreadsheet_rows if project else 0) or
+                      company._construction_sheet_default_rows(), 10)
+        given = {text_of(row[0]): row[1] for row in values['OBRA'] if len(row) > 1}
+        start, end = (_sheet_date(given.get(label))
+                      for label in ('Inicio de la obra', 'Fin de la obra'))
+        lists, lists_sheet = self._construction_lists_sheet(
+            company, values, order.partner_id if order else (
+                project.partner_id if project else False), start, end)
+        block_rows = sum(len(entry['lines']) + 2 for entry in values['blocks'])
+        library_rows = len(values['library'])
+        library_lines = sum(len(entry['lines']) for entry in values['library'])
+        armar_rows = max(default, block_rows + 100)
+        tabs = {
+            'P': Tab('PRESUPUESTO', 'sheet_presupuesto', PRESUPUESTO, 2,
+                     max(default, len(values['partidas']) + 100)),
+            'A': Tab('ARMAR APU', 'sheet_armar', ARMAR, 2, armar_rows),
+            'N': Tab('INSUMOS', 'sheet_insumos', INSUMOS, 1, len(values['insumos']) + 200),
+            # Con sitio para que ARMAR APU crezca.
+            'U': Tab('APU', 'sheet_apu', APU, 1, library_rows + armar_rows + 500),
+            'D': Tab('APU_DETALLE', 'sheet_apu_detalle', APU_DETALLE, 1,
+                     library_lines + armar_rows + 500),
+            'I': Tab('INSUMOS DEL PROYECTO', 'sheet_insumos_obra', INSUMOS_OBRA, 2,
+                     len(values['insumos']) + 100),
+            'C': Tab('CONTRATAS', 'sheet_contratas', CONTRATAS, 1, default),
+        }
+        if role == 'plan':
+            tabs['K'] = self._construction_schedule_tab(
+                start, end, default, len(values['partidas']) + len(values['plan']) +
+                len(values['schedule']))
+        sheets = [
+            self._construction_obra_sheet(values['OBRA']),
+            self._construction_levels_sheet(tabs, values, lists, role),
+            self._construction_armar_sheet(tabs, values, lists, project, company),
+            self._construction_insumos_sheet(tabs, values),
+            self._construction_apu_sheet(tabs, values),
+            self._construction_apu_detail_sheet(tabs, values),
+            self._construction_site_insumos_sheet(tabs, company),
+            self._construction_contracts_sheet(tabs, values, lists, role),
+            lists_sheet,
+            self._construction_errors_sheet(),
+        ]
+        sheets.append(self.with_context(
+            construction_presupuesto_letters=tabs['P'].letters,
+            construction_presupuesto_first=tabs['P'].first)._construction_budget_footer_sheet(
+                tabs['P'].last))
+        if role == 'plan':
+            sheets += [self._construction_schedule_sheet(tabs, values, lists),
+                       self._construction_schedule_control_sheet(tabs, company),
+                       self._construction_schedule_start_sheet(tabs)]
+        else:
+            sheets.append(self._construction_sale_start_sheet(tabs))
+        references, odoo_lists = self._construction_references_sheet(project, company)
+        sheets.append(references)
+        sheets.append(keys_sheet({}, header_style=HEADER_STYLE,
+                                 marks=self._construction_layout_marks(tabs)))
+        return self._construction_finish_sheets(
+            sheets, PLAN_ORDER if role == 'plan' else SALE_ORDER, HIDDEN, odoo_lists)
+
+    @api.model
+    def _construction_layout_marks(self, tabs):
+        """Filas de _CLAVES: la columna de cada clave y la fila de los
+        encabezados; las columnas que el envío no lee, marcadas con «x:»; la
+        fila plantilla de cada pestaña, y la fila de APU y de APU_DETALLE donde
+        empieza lo armado en ARMAR APU."""
+        marks = []
+        for tab in tabs.values():
+            ref = sheet_ref(tab.name)
+            for key in tab.keys():
+                if key.startswith('week'):
+                    continue
+                unread = tab.name == 'PRESUPUESTO' and key in PRESUPUESTO_UNKEYED
+                cell = '%s!%s%s' % (ref, tab.letters[key], tab.header_row)
+                marks.append((tab.name, ('x:%s' if unread else '%s') % key, '=COLUMN(%s)' % cell,
+                              '=ROW(%s)' % cell))
+            marks += [(tab.name, 'template:' + variant, '=ROW(%s!A%s)' % (ref, row))
+                      for variant, row in tab.templates().items()]
+            if tab.name in ('APU', 'APU_DETALLE'):
+                marks.append((tab.name, 'first:block', '=ROW(%s!A%s)' % (tab.name, tab.block_row)))
+        return marks
+
+    @api.model
+    def _construction_week_count(self, start, end):
+        if not start or not end or end < start:
+            return 52
+        return min(max(math.ceil((end - start).days / 7) + 9, 20), 130)
+
+    @api.model
+    def _construction_finish_sheets(self, sheets, order, hidden, odoo_lists):
+        """El libro: las pestañas en su orden, las internas ocultas y los
+        formatos por su número, como los lee la hoja de cálculo."""
+        position = {name: index for index, name in enumerate(order)}
+        sheets.sort(key=lambda sheet: position.get(sheet['name'], len(position)))
+        formats = {}
+        for sheet in sheets:
+            if sheet['name'] in hidden:
+                sheet['isVisible'] = False
+            if sheet.get('formats'):
+                sheet['formats'] = {ref: formats.setdefault(text, len(formats) + 1)
+                                    for ref, text in sheet['formats'].items()}
+        settings = self.env['documents.document']._empty_spreadsheet_data().get('settings', {})
+        return {
+            'version': self._construction_sheet_version(), 'sheets': sheets,
+            'styles': self._construction_sheet_styles(),
+            'formats': {str(format_id): text for text, format_id in formats.items()},
+            'settings': settings, 'lists': odoo_lists, 'listNextId': len(odoo_lists) + 1,
+            'pivots': {}, 'pivotNextId': 1, 'revisionId': 'START_REVISION',
+        }
+
+    # ------------------------------------------------------------------
+    # LISTAS
+    # ------------------------------------------------------------------
+    @api.model
+    def _construction_lists_sheet(self, company, values, partner, start, end):
+        """({nombre: rango}, pestaña LISTAS): valores válidos, equivalencias de
+        unidades, recursos, contratas, partidas del catálogo y días no
+        laborables."""
+        cells = self._construction_list_cells()
+        col = len(LISTS) * 2 + 3
+        ranges = {}
+
+        def block(name, headers, rows, pick=0):
+            nonlocal col
+            for offset, header in enumerate(headers):
+                cells['%s1' % _col(col + offset)] = header
+            for index, row in enumerate(rows, start=2):
+                for offset, value in enumerate(row):
+                    if value not in (None, '', False):
+                        cells['%s%s' % (_col(col + offset), index)] = str(value)
+            letter = _col(col + pick)
+            ranges[name] = 'LISTAS!$%s$2:$%s$%s' % (letter, letter, PRODUCT_LIST_ROWS)
+            col += len(headers) + 1
+        resources = self._construction_resource_rows(company, values['insumos'])
+        block('resources', [header for _key, header in RESOURCE_LIST], resources)
+        services = [['%s · %s' % (row[2], row[4])] for row in resources
+                    if row[1] in (CONTRACT_KIND, 'Servicio')]
+        block('services', [SERVICE_HEADER], services)
+        if self.env['construction.partida']._construction_catalog_active():
+            rows = self._construction_partida_rows(company, partner)
+            block('partidas', [header for _key, header in PARTIDA_PICK_LIST],
+                  self._construction_partida_pick_rows(rows), len(PARTIDA_PICK_LIST) - 1)
+        mask, holidays = self._construction_site_calendar(company, start, end)
+        cells['%s2' % _col(col + 1)] = "%s días" % mask
+        cells['%s1' % _col(col + 1)] = 'Semana (1: no se trabaja)'
+        ranges['mask'] = 'LEFT(LISTAS!$%s$2,7)' % _col(col + 1)
+        block('holidays', [HOLIDAY_HEADER], [[fields.Date.to_string(day)] for day in holidays])
+        # Cada cálculo de fecha recorre esta lista: solo las filas con sitio.
+        ranges['holidays'] = self._construction_holiday_range(_col(col - 2), len(holidays))
+        return ranges, {
+            'id': 'sheet_listas', 'name': 'LISTAS', 'colNumber': col + 3,
+            'rowNumber': PRODUCT_LIST_ROWS, 'cells': cells, 'styles': {},
+            'formats': {'%s2:%s%s' % (_col(col - 2), _col(col - 2), PRODUCT_LIST_ROWS): DATE_FORMAT}}
+
+    @api.model
+    def _construction_holiday_range(self, letter, days):
+        return 'LISTAS!$%s$2:$%s$%s' % (letter, letter, max(days, 20) + 20)
+
+    @api.model
+    def _construction_partida_pick_rows(self, rows):
+        """Las partidas del catálogo con el texto que se elige en «Partida»: el
+        nombre (o el alias) y, si se repite, también su unidad y su código."""
+        names = {}
+        for row in rows:
+            names[norm(row[4])] = names.get(norm(row[4]), 0) + 1
+        return [list(row) + [row[4] if names[norm(row[4])] == 1 else row[0]] for row in rows]
+
+    # ------------------------------------------------------------------
+    # PRESUPUESTO
+    # ------------------------------------------------------------------
+    @api.model
+    def _construction_direct_cost(self, tabs):
+        """Costo directo sin el redondeo del costo unitario, como el pie."""
+        return tabs['P'].formula('=SUM(IFERROR([P.qty_real]*[P.unit_cost],0))', 1, tabs)
+
+    @api.model
+    def _construction_levels_sheet(self, tabs, values, lists, role):
+        """PRESUPUESTO por niveles: los títulos con su subtotal y su marco de
+        fechas, las partidas del catálogo con su modalidad y, en «Holguras y
+        margen», lo que se abre con el signo + de la cabecera."""
+        tab, digits = tabs['P'], sheet_digits(self.env)
+        plan_frames = values['frames']
+        for row, partida in enumerate(values['partidas'], start=tab.first):
+            for key in ('item', 'name', 'uom', 'qty_real', 'mode', 'qty_slack_pct', 'qty_slack',
+                        'cost_slack_pct', 'cost_slack', 'margin_pct', 'margin',
+                        'client_description', 'save_alias', 'specialty_catalog',
+                        'subspecialty_catalog', 'partida_catalog', 'contract_pick'):
+                tab.put(key, row, text_of(partida.get(key)))
+            item = text_of(partida.get('item'))
+            tab.put('contract_pick', row, values['contracts'].get(item))
+            code = partida.get('apu')
+            if code:
+                if not partida.get('own_block'):
+                    name = next((entry['name'] for entry in values['blocks'] + values['library']
+                                 if entry['code'] == code), '')
+                    tab.put('apu_pick', row, '%s · %s' % (name, code) if name else code)
+            else:
+                cost = partida.get('cost_no_apu')
+                if text_of(cost) not in ('', '0', '0.0') or (
+                        text_of(cost) and text_of(partida.get('qty_real'))):
+                    tab.put('unit_cost', row, cost)
+            frame = plan_frames.get(item) or (partida.get('start'), partida.get('end'))
+            for key, value in zip(('start', 'end'), frame):
+                tab.put(key, row, text_of(value))
+            level = len(budget_code_levels(item))
+            if level == 2 and not partida.get('qty_real'):
+                tab.formats['C%s' % row] = '"   "@'
+        formulas = {
+            'level': LEVEL,
+            'apu_pick': '=IF([item]="","",IFERROR(XLOOKUP([item]&"",[A.item],[A.apu],""),""))',
+            'apu': '=IF([apu_pick]="","",TEXTAFTER(" · "&[apu_pick]," · ",-1))',
+            'unit_cost': '=IF([apu]="","",IFERROR(XLOOKUP([apu],[U.code],[U.unit]),0))',
+            'cost_no_apu': '=IF([apu]="",[unit_cost]&"","")',
+            'qty_offered': '=IF([qty_real]="","",[qty_real]*(1+{qty_slack_pct}/100)+{qty_slack})',
+            'cost_offered': '=IF([unit_cost]="","",[unit_cost]*(1+{cost_slack_pct}/100)+{cost_slack})',
+            'price_unit': '=IF([cost_offered]="","",[cost_offered]*(1+IF([margin_pct]="",%s,'
+                          '{margin_pct})/100)+{margin})' % number(obra('Margen por defecto %')),
+            'cost_real': '=IF(OR([qty_real]="",[unit_cost]=""),"",ROUND([qty_real]*ROUND('
+                         '[unit_cost],%s),%s))' % digits,
+            'amount_offered': '=IF(OR([qty_offered]="",[cost_offered]=""),"",'
+                              '[qty_offered]*[cost_offered])',
+            'subtotal': '=IF(OR([qty_offered]="",[price_unit]=""),"",[qty_offered]*[price_unit])',
+            'reserve': '=IF(OR([amount_offered]="",[cost_real]=""),"",ROUND([amount_offered]-'
+                       '[cost_real],2)+0)',
+            'mode_eff': '=IF([mode]<>"",[mode]&"",IF([apu]="","",IFERROR(XLOOKUP([apu],[U.code],'
+                        '[U.mode])&"","")))',
+            # El subtotal del título suma la columna auxiliar: sumar la suya
+            # sería una referencia circular.
+            'partial': '=IF([state]="Título",IF(COUNTIF([$item],[item]&".*")>0,SUMIF([$item],'
+                       '[item]&".*",[$subtotal]),SUMIF([$item],[item]&"??*",[$subtotal])),'
+                       '[subtotal])',
+            'state': '=IF(AND([item]="",[name]=""),"",IF(AND([qty_real]="",[unit_cost]="",'
+                     '[uom]=""),"Título",IF([item]="","Falta el ítem",IF(COUNTIF([$item],[item]&"")>1,'
+                     '"Ítem repetido",IF([uom]="","Falta unidad",IF(%s=0,"Falta metrado",'
+                     'IF(AND([apu]="",[unit_cost]=""),IF([mode]="%s","Falta costo","Falta APU"),'
+                     'IF(AND([apu]<>"",COUNTIF([U.code],[apu])=0),"APU no existe",IF(%s=0,'
+                     'IF([apu]="","Falta costo","APU sin costo"),"OK")))))))))' % (
+                         number('[qty_real]'), FULL, number('[unit_cost]')),
+            'catalog_code': '=IF([partida_catalog]="","",TEXTAFTER(" · "&[partida_catalog]," · ",'
+                            '-1))',
+            'contract': '=IF(OR([mode_eff]="%s",[mode_eff]="%s"),1,0)' % (LABOR, FULL),
+            'pick': '=IF(OR([item]="",[state]="Título"),"",[item]&" · "&[name])',
+            'unarmed': '=IF(OR([state]="Falta APU",[state]="APU sin costo"),[item]&" "&[name],"")',
+            'issue': '=IF(OR([state]="",[state]="OK",[state]="Título",[unarmed]<>""),"",'
+                     '[item]&": "&[state])',
+        }
+        level1 = 'IFERROR(LEFT([item],FIND(".",[item])-1),[item])'
+        segment = 'IFERROR(LEFT(MID([item],LEN({1})+2,99),FIND(".",MID([item],LEN({1})+2,99))-1),' \
+            'MID([item],LEN({1})+2,99))'.replace('{1}', level1)
+        level2 = '%s&"."&IF(AND(LEN(%s)>2,MOD(LEN(%s),2)=0),LEFT(%s,2),%s)' % (
+            level1, segment, segment, segment, segment)
+        for key, code in (('specialty', level1), ('subspecialty', level2)):
+            guard = ',ISERROR(FIND(".",[item]))' if key == 'subspecialty' else ''
+            formulas[key] = '=IF(OR([item]=""%s,%s=[item]&""),"",IFERROR(XLOOKUP(%s,[$item],' \
+                '[$name]),""))' % (guard, code, code)
+        for key, text in formulas.items():
+            for other in ('qty_slack_pct', 'qty_slack', 'cost_slack_pct', 'cost_slack',
+                          'margin_pct', 'margin'):
+                text = text.replace('{%s}' % other, number('[%s]' % other))
+            tab.fill(key, text, tabs)
+        tab.cells.update({'A1': 'Costo directo',
+                          '%s1' % tab.letters['partial']: self._construction_direct_cost(tabs)})
+        tab.styles.update({'A1': TITLE_STYLE, '%s1' % tab.letters['partial']: CALC_STYLE})
+        tab.format('@', 'item')
+        tab.format(DATE_FORMAT, 'start', 'end')
+        tab.format('0" %"', 'qty_slack_pct', 'cost_slack_pct', 'margin_pct')
+        tab.format(MONEY, 'qty_real', 'unit_cost', 'price_unit', 'partial', 'qty_offered',
+                   'cost_offered', 'amount_offered', 'cost_real', 'reserve')
+        tab.formats['%s1' % tab.letters['partial']] = MONEY
+        shown = [key for key, _h, kind, _w in tab.columns[:13]]
+        title = '[state]="Título"'
+        frame_keys = ('start', 'end')
+        conditional = [
+            tab.rule('level1', shown, 'AND(%s,[level]=1)' % title, LEVEL1),
+            tab.rule('level2', [k for k in shown if k not in frame_keys],
+                     'AND(%s,[level]=2)' % title, LEVEL2),
+            tab.rule('level3', shown, 'AND(%s,[level]>2)' % title, LEVEL3),
+            tab.rule('frame', frame_keys, 'AND(%s,[level]=2)' % title,
+                     dict(YELLOW if role == 'sale' else GREY, bold=True)),
+            tab.rule('data', ['name', 'qty_real', 'mode'],
+                     'AND([item]<>"",[state]<>"Título")', YELLOW if role == 'sale' else GREY),
+            # A todo costo, el costo se escribe; con APU, lo calcula la hoja.
+            tab.rule('cost', ['unit_cost'],
+                     'AND([item]<>"",[state]<>"Título",[mode]="%s",[apu]="")' % FULL, YELLOW),
+            tab.rule('calc', ['uom', 'apu_pick', 'unit_cost', 'price_unit', 'partial'],
+                     'AND([item]<>"",[state]<>"Título")', GREY),
+            tab.rule('ok', ['state'], '[state]="OK"', GOOD),
+            tab.rule('warn', ['state'], 'AND([state]<>"",[state]<>"OK",[state]<>"Título")', WARN),
+        ]
+        rules = [in_range('PRESUPUESTO_mode', tab.zone('mode'), LISTS['Modalidad'], True),
+                 in_range('PRESUPUESTO_apu_pick', tab.zone('apu_pick'), tabs['U'].ref('pick'))]
+        extra = {}
+        keys = tab.keys()
+        if 'partidas' in lists:
+            rules += [in_range('PRESUPUESTO_partida', tab.zone('name'), lists['partidas']),
+                      in_range('PRESUPUESTO_save_alias', tab.zone('save_alias'), ['Sí'])]
+        data = tab.data(
+            panes={'xSplit': keys.index('name') + 1, 'ySplit': 2},
+            headerGroups={'ROW': [], 'COL': [{'start': keys.index(GROUP_START),
+                                              'end': keys.index(GROUP_END), 'isFolded': True}]},
+            conditionalFormats=conditional, dataValidationRules=rules, **extra)
+        if 'partidas' not in lists:
+            # Sin la función «Catálogo de partidas», sus columnas no se ven.
+            for key in CATALOG_COLUMNS:
+                data['cols'][str(keys.index(key))]['isHidden'] = True
+        return data
+
+    # ------------------------------------------------------------------
+    # ARMAR APU y las pestañas que lee el envío
+    # ------------------------------------------------------------------
+    @api.model
+    def _construction_armar_sheet(self, tabs, values, lists, project, company):
+        """ARMAR APU: la fila azul elige la partida, el rendimiento y la
+        jornada y muestra el costo unitario; debajo, sus recursos."""
+        tab = tabs['A']
+        hours = company.construction_workday_hours or 8.0
+        block_sum = lambda kind: 'SUMIFS([$amount],[$block],[block],[$kind],"%s")' % kind  # noqa
+        summary = '=TEXTJOIN(" · ",TRUE,%s)' % ','.join(
+            'IF({0}>0,"{1} "&TEXT({0},"#,##0.00"),"")'.format(block_sum(kind), label)
+            for kind, label in (('Material', 'Materiales'), ('Mano de obra', 'Mano de obra'),
+                                ('Equipo', 'Equipo'), (CONTRACT_KIND, 'Contrata')))
+        row = tab.first
+        blue_rows = []
+        for entry in values['blocks']:
+            blue_rows.append(row)
+            title = ' · '.join(filter(None, [entry['item'], entry['partida']])) or entry['name']
+            tab.put('title', row, title)
+            tab.put('code', row, entry['code'])
+            if text_of(entry.get('name')) != entry['partida']:
+                tab.put('apu_name', row, text_of(entry.get('name')))
+            if not entry['item']:
+                tab.put('apu_uom', row, text_of(entry.get('uom')))
+            tab.put('crew', row, text_of(entry.get('productivity')))
+            tab.put('qty', row, text_of(entry.get('hours')))
+            tab.put('stage', row, text_of(entry.get('stage')))
+            row += 1
+            for line in entry['lines']:
+                code = text_of(line.get('code'))
+                tab.put('pick', row, self._construction_insumo_label(
+                    code, values['insumos'].get(code), line.get('pick')))
+                for key in ('crew', 'qty', 'pct', 'stage', 'client_supply'):
+                    tab.put(key, row, text_of(line.get(key)))
+                price = text_of(line.get('price'))
+                insumo = values['insumos'].get(code) or {}
+                if price and price != text_of(insumo.get('price')):
+                    tab.put('price', row, price)
+                row += 1
+            row += 1
+        partida = lambda key: 'IFERROR(XLOOKUP([item],[P.item],[P.%s])&"","")' % key  # noqa: E731
+        # Las búsquedas sobre toda la pestaña van solo en la cabecera de cada
+        # bloque; los recursos leen la fila de arriba. Y ninguna celda de la
+        # cabecera lee su columna de recurso, donde va el resumen: sería una
+        # referencia circular.
+        for key, text in {
+            'pick': summary, 'kind': '="Rend. por día"', 'uom': '=""', 'price': '="C. unit."',
+            'partial': '=SUMIF([$block],[block],[$amount])', 'blue': '=1',
+            'block': '=ROW([title])', 'caption': '=[title]&""',
+            'item': '=TRIM(TEXTBEFORE([title]&" · "," · ",1))',
+            'apu': '=IF([code]<>"",[code]&"","APU-"&[item])', 'insumo': '=""',
+            'output': '=' + number('[crew]'),
+            'hours': '=IF([qty]="",$%s$1,%s)' % (tab.letters['hours'], number('[qty]')),
+            'quantity': '=0', 'labor': '=0', 'amount': '=0', 'manual': '=""',
+            'labor_total': '=SUMIF([$block],[block],[$labor])',
+            'sold': '=SUMIFS([P.qty_real],[P.apu],[apu],[P.mode_eff],"<>%s")' % FULL,
+            'full_name': '=IF([apu_name]<>"",[apu_name],IF({0}<>"",{0},[title]&""))'.replace(
+                '{0}', partida('name')),
+            'full_uom': '=IF([apu_uom]<>"",[apu_uom],%s)' % partida('uom'),
+            'mode': '=' + partida('mode'),
+            'choice': '=IF([apu_name]<>"",[apu_name],TEXTAFTER(" · "&[title]," · ",-1))&" · "&'
+                      '[apu]',
+            'contract': '=IFERROR(XLOOKUP([apu]&"|%s",[$key],[$insumo])&"","")' % CONTRACT_KIND,
+            'contract_cost': '=' + block_sum(CONTRACT_KIND),
+            'line_apu': '=""', 'key': '=""', 'total': '=0', 'cost': '=0',
+            'items': '=IFERROR(TEXTJOIN(", ",TRUE,FILTER([P.item],([P.apu]=[apu])*'
+                     '([P.mode_eff]<>"%s")=1)),"")' % FULL,
+        }.items():
+            tab.fill(key, text, tabs, blue_rows, 'blue')
+        above = lambda key: '=[%s-]' % key  # noqa: E731
+        for key, text in {
+            'title': '=IF([pick]="","",[caption-]&"")',
+            'kind': '=IF([pick]="","",TEXTBEFORE([pick]&" · "," · ",1))',
+            'uom': '=IF([pick]="","",IFERROR(TEXTBEFORE(TEXTAFTER([pick]," · ",-2)," · "),""))',
+            'price': '=IF([pick]="","",IFERROR(XLOOKUP([insumo],[N.code],[N.price]),0))',
+            'partial': '=IF([pick]="","",[amount])', 'blue': '=0', 'block': above('block'),
+            'caption': above('caption'), 'item': '=""', 'apu': above('apu'),
+            'insumo': '=IF([pick]="","",TEXTAFTER(" · "&[pick]," · ",-1))',
+            'output': above('output'), 'hours': above('hours'),
+            'quantity': '=IF([pick]="",0,IF(AND([crew]<>"",[output]>0),%s*[hours]/[output],%s))' % (
+                number('[crew]'), number('[qty]')),
+            'labor': '=IF(OR([kind]="Mano de obra",[kind]="%s"),[quantity]*%s,0)' % (
+                CONTRACT_KIND, number('[price]')),
+            'labor_total': above('labor_total'),
+            'amount': '=IF([pick]="",0,IF(OR([pct]<>"",[kind]="Herramienta %%MO"),%s/100*'
+                      '[labor_total],[quantity]*%s))' % (number('[pct]'), number('[price]')),
+            'manual': '=IF(OR([pick]="",ISFORMULA([price])),"",[price])',
+            'sold': above('sold'), 'full_name': '=""', 'full_uom': '=""', 'mode': '=""',
+            'choice': '=""', 'contract': '=""', 'contract_cost': '=0',
+            'line_apu': '=IF([insumo]="","",[apu])',
+            'key': '=IF([insumo]="","",[apu]&"|"&[kind])',
+            'total': '=[quantity]*[sold]', 'cost': '=[amount]*[sold]', 'items': above('items'),
+        }.items():
+            tab.fill(key, text, tabs)
+        pending = join_found('P.unarmed', '"ninguna"')
+        tab.cells['A1'] = tab.formula('="Partidas con APU por armar: "&%s' % pending, 1, tabs)
+        tab.cells['%s1' % tab.letters['hours']] = text_of(hours)
+        tab.styles['A1'] = TITLE_STYLE
+        # Los títulos de las auxiliares van en la fila 1: la fila 2 es la de
+        # arriba de la primera y sus valores se arrastran.
+        for key in ('block', 'caption', 'apu', 'output', 'hours', 'labor_total', 'sold',
+                    'items'):
+            tab.cells.pop('%s2' % tab.letters[key])
+        tab.format(QTY, 'qty')
+        tab.format('#,##0.000', 'price')
+        tab.format(MONEY, 'partial')
+        jornada = '"Jornada "0' if hours == int(hours) else '"Jornada "0.0'
+        for blue in blue_rows:
+            tab.formats['%s%s' % (tab.letters['qty'], blue)] = jornada
+        shown = [key for key, _h, kind, _w in tab.columns if not kind.startswith('hidden')]
+        conditional = [
+            tab.rule('blue_data', ['crew'], '[blue]=1', dict(YELLOW, bold=True)),
+            tab.rule('blue', shown, '[blue]=1', LEVEL1),
+            tab.rule('data', ['pick', 'crew', 'qty', 'pct', 'stage', 'client_supply'],
+                     '[pick]<>""', YELLOW),
+            tab.rule('material', ['kind'], '[kind]="Material"', {'fillColor': '#E3F4EC'}),
+            tab.rule('contract', ['kind'], '[kind]="%s"' % CONTRACT_KIND,
+                     {'fillColor': '#FBE4DC', 'textColor': '#B23C17'}),
+            tab.rule('calc', ['kind', 'uom', 'price', 'partial'], '[pick]<>""', GREY),
+            tab.rule('partida', ['title'], '[pick]<>""', {'textColor': '#7A7A7A'}),
+        ]
+        stages = len(self.env['construction.stage']._offered_stages(project))
+        rules = [in_range('ARMAR_title', tab.zone('title'), tabs['P'].ref('pick')),
+                 in_range('ARMAR_pick', tab.zone('pick'), lists['resources']),
+                 in_range('ARMAR_client_supply', tab.zone('client_supply'), YES_NO)]
+        if stages:
+            rules.append(in_range('ARMAR_stage', tab.zone('stage'),
+                                  'REFERENCIAS!$P$3:$P$%s' % (stages + 2)))
+        return tab.data(panes={'xSplit': 1, 'ySplit': 2}, conditionalFormats=conditional,
+                        dataValidationRules=rules)
+
+    @api.model
+    def _construction_insumos_sheet(self, tabs, values):
+        """INSUMOS (oculta): los datos de cada recurso, con el precio que usa
+        el APU: el cotizado o, si no hay, el vigente."""
+        tab = tabs['N']
+        for row, (code, insumo) in enumerate(values['insumos'].items(), start=tab.first):
+            for key in ('kind', 'name', 'uom', 'currency', 'date', 'source', 'worker_category',
+                        'code'):
+                tab.put(key, row, text_of(insumo.get(key)))
+            tab.put('current', row, text_of(insumo.get('current', insumo.get('price'))))
+            tab.put('quote', row, text_of(insumo.get('quote')))
+        tab.fill('price', '=IF([code]="","",IF([quote]<>"",[quote],[current]))', tabs)
+        tab.format(DATE_FORMAT, 'date')
+        tab.format('@', 'code')
+        return tab.data(panes={'xSplit': 0, 'ySplit': 1})
+
+    @api.model
+    def _construction_apu_sheet(self, tabs, values):
+        """APU (oculta): la biblioteca y, debajo, los bloques de ARMAR APU."""
+        tab = tabs['U']
+        for row, entry in enumerate(values['library'], start=tab.first):
+            for key in ('name', 'uom', 'productivity', 'hours', 'mode', 'stage', 'code'):
+                tab.put(key, row, text_of(entry.get(key)))
+        library = range(tab.first, tab.first + len(values['library']))
+        tab.fill('unit', '=SUMIF([D.apu],[code],[D.partial])', tabs, library)
+        tab.fill('pick', '=[name]&" · "&[code]', tabs, library)
+        tab.fill('sold', '=SUMIFS([P.qty_real],[P.apu],[code],[P.mode_eff],"<>%s")' % FULL, tabs,
+                 library)
+        tab.fill('items', '=IFERROR(TEXTJOIN(", ",TRUE,FILTER([P.item],([P.apu]=[code])*'
+                 '([P.mode_eff]<>"%s")=1)),"")' % FULL, tabs, library)
+        # Solo los de la biblioteca con contrata la buscan en su detalle.
+        for at, entry in enumerate(values['library'], start=tab.first):
+            if any(text_of((values['insumos'].get(text_of(line.get('code'))) or {}).get('kind'))
+                   == CONTRACT_KIND for line in entry['lines']):
+                tab.fill('contract', '=IFERROR(XLOOKUP([code]&"|%s",[D.key],[D.code])&"","")'
+                         % CONTRACT_KIND, tabs, [at], '')
+                tab.fill('contract_cost', '=SUMIF([D.key],[code]&"|%s",[D.partial])'
+                         % CONTRACT_KIND, tabs, [at], '')
+        row = tab.block_row = tab.first + len(values['library'])
+        spilled = {
+            'name': '=[A.full_name]', 'uom': '=[A.full_uom]',
+            'productivity': '=IF([A.blue]*([A.crew]<>"")=1,[A.crew],"")',
+            'hours': '=IF([A.blue]*([A.crew]<>"")=1,[A.hours],"")',
+            'mode': '=[A.mode]', 'stage': '=IF([A.blue]*([A.stage]<>"")=1,[A.stage],"")',
+            'code': '=IF([A.blue]=1,[A.apu],"")', 'unit': '=IF([A.blue]=1,[A.partial],"")',
+            'pick': '=[A.choice]', 'items': '=[A.items]', 'contract': '=[A.contract]',
+            'contract_cost': '=[A.contract_cost]',
+        }
+        for key, text in spilled.items():
+            tab.cells['%s%s' % (tab.letters[key], row)] = tab.formula(text, row, tabs)
+        tab.format('@', 'code')
+        return tab.data(panes={'xSplit': 1, 'ySplit': 1})
+
+    @api.model
+    def _construction_apu_detail_sheet(self, tabs, values):
+        """APU_DETALLE (oculta): los recursos de la biblioteca y, debajo, los de
+        ARMAR APU, con la cantidad y el costo que suman en la obra."""
+        tab, row = tabs['D'], tabs['D'].first
+        for entry in values['library']:
+            for line in entry['lines']:
+                code = text_of(line.get('code'))
+                tab.put('apu', row, entry['code'])
+                tab.put('code', row, code)
+                for key in ('crew', 'pct', 'qty', 'price', 'stage', 'client_supply'):
+                    tab.put(key, row, text_of(line.get(key)))
+                insumo = values['insumos'].get(code) or {}
+                tab.put('kind', row, text_of(insumo.get('kind')) or 'Material')
+                productivity = float(text_of(entry.get('productivity')) or 0)
+                if text_of(line.get('crew')) and productivity:
+                    tab.put('quantity', row, float(line['crew']) * float(
+                        entry.get('hours') or 8) / productivity)
+                else:
+                    tab.put('quantity', row, text_of(line.get('qty')) or '0')
+                row += 1
+        library = range(tab.first, row)
+        tab.fill('unit', '=IF([price]<>"",[price],IFERROR(XLOOKUP([code],[N.code],[N.price]),0))',
+                 tabs, library)
+        at = tab.first
+        for entry in values['library']:
+            plain = '=%s*%s' % (number('[quantity]'), number('[unit]'))
+            rows = range(at, at + len(entry['lines']))
+            base = ','.join(
+                'N(%s{r})*N(%s{r})'.replace('{r}', str(index)) % (
+                    tab.letters['quantity'], tab.letters['unit'])
+                for index, line in zip(rows, entry['lines'])
+                if text_of((values['insumos'].get(text_of(line.get('code'))) or {}).get('kind'))
+                in ('Mano de obra', CONTRACT_KIND)) or '0'
+            for index, line in zip(rows, entry['lines']):
+                tab.fill('partial', '=%s/100*SUM(%s)' % (number('[pct]'), base)
+                         if text_of(line.get('pct')) else plain, tabs, [index], '')
+            at += len(entry['lines'])
+        tab.fill('total', '=%s*IFERROR(XLOOKUP([apu],[U.code],[U.sold]),0)' % number('[quantity]'),
+                 tabs, library)
+        tab.fill('amount', '=%s*IFERROR(XLOOKUP([apu],[U.code],[U.sold]),0)' % number('[partial]'),
+                 tabs, library)
+        tab.fill('key', '=[apu]&"|"&[kind]', tabs, library)
+        tab.fill('items', '=IFERROR(XLOOKUP([apu],[U.code],[U.items])&"","")', tabs, library)
+        tab.block_row = row
+        given = lambda key: '=IF(([A.insumo]<>"")*([A.%s]<>"")=1,[A.%s],"")' % (  # noqa: E731
+            key, key)
+        spilled = {
+            'apu': '=[A.line_apu]', 'code': '=[A.insumo]', 'crew': given('crew'),
+            'pct': given('pct'), 'qty': given('qty'), 'price': given('manual'),
+            'stage': given('stage'), 'client_supply': given('client_supply'),
+            'kind': '=IF([A.insumo]="","",[A.kind])', 'quantity': '=[A.quantity]',
+            'unit': '=IF([A.insumo]="","",[A.price])', 'partial': '=[A.amount]',
+            'total': '=[A.total]', 'amount': '=[A.cost]', 'key': '=[A.key]',
+            'items': '=[A.items]',
+        }
+        for key, text in spilled.items():
+            tab.cells['%s%s' % (tab.letters[key], row)] = tab.formula(text, row, tabs)
+        tab.format('@', 'apu', 'code')
+        return tab.data(panes={'xSplit': 2, 'ySplit': 1})
+
+    @api.model
+    def _construction_site_insumos_sheet(self, tabs, company):
+        """INSUMOS DEL PROYECTO: lo que suman los APU por el metrado de las
+        partidas. Una contrata a todo costo no aporta, y lo contratado se ve en
+        CONTRATAS."""
+        tab = tabs['I']
+        days = company.construction_budget_price_days or 90
+        row = tab.first
+        tab.cells['%s%s' % (tab.letters['code'], row)] = tab.formula(
+            '=IFERROR(UNIQUE(FILTER([D.code],([D.code]<>"")*([D.kind]<>"%s")*([D.total]>0))),"")'
+            % CONTRACT_KIND, row, tabs)
+        insumo = lambda key: 'XLOOKUP([code],[N.code],[N.%s])' % key  # noqa: E731
+        for key, text in {
+            'kind': '=IF([code]="","",IFERROR(%s&"",""))' % insumo('kind'),
+            'name': '=IF([code]="","","["&[code]&"] "&IFERROR(%s&"",""))' % insumo('name'),
+            'uom': '=IF([code]="","",IFERROR(%s&"",""))' % insumo('uom'),
+            'qty': '=IF([code]="","",SUMIF([D.code],[code],[D.total]))',
+            'current': '=IF([code]="","",IFERROR(%s+0,0))' % insumo('current'),
+            'quote': '=IF([code]="","",IFERROR(IF(%s="","",%s),""))' % (
+                insumo('quote'), insumo('quote')),
+            'cost': '=IF([code]="","",SUMIF([D.code],[code],[D.amount]))',
+            'used': '=IF([code]="","",IFERROR(TEXTJOIN(", ",TRUE,UNIQUE(FILTER([D.items],'
+                    '([D.code]=[code])*([D.items]<>"")=1))),""))',
+            'state': '=IF([code]="","",IF([kind]="Herramienta %%MO","OK",IF(IF([quote]="",[current],'
+                     '%s)=0,"Sin precio",IF(AND([quote]="",%s>0,TODAY()-%s>%s),'
+                     '"Precio de más de %s días","OK"))))' % (
+                         number('[quote]'), 'IFERROR(%s+0,0)' % insumo('date'),
+                         'IFERROR(%s+0,0)' % insumo('date'), days, days),
+            'issue': '=IF([state]="Sin precio",[name]&": sin precio","")',
+        }.items():
+            tab.fill(key, text, tabs)
+        cost = tab.letters['cost']
+        others = ','.join(
+            'IF(SUMIF({k},"{name}",{c})>0,"{name} "&TEXT(SUMIF({k},"{name}",{c}),"#,##0.00"),"")'
+            .format(k=tab.rng('kind'), c=tab.rng('cost'), name=name)
+            for name in ('Mano de obra', 'Equipo', 'Herramienta %MO', 'Servicio'))
+        tab.cells.update({
+            'A1': 'Materiales', '%s1' % cost: '=SUMIF(%s,"Material",%s)' % (
+                tab.rng('kind'), tab.rng('cost')),
+            '%s1' % tab.letters['used']: '=TEXTJOIN(" · ",TRUE,%s)' % others})
+        tab.styles.update({'A1': TITLE_STYLE, '%s1' % cost: HEADER_STYLE})
+        tab.format(MONEY, 'qty', 'cost')
+        tab.format('#,##0.000', 'current', 'quote')
+        tab.formats['%s1' % cost] = MONEY
+        shown = [key for key, _h, kind, _w in tab.columns if kind != 'hidden']
+        return tab.data(panes={'xSplit': 2, 'ySplit': 2}, conditionalFormats=[
+            tab.rule('quote', ['quote'], '[code]<>""', YELLOW),
+            tab.rule('calc', [key for key in shown if key not in ('quote', 'state')],
+                     '[code]<>""', GREY),
+            tab.rule('ok', ['state'], '[state]="OK"', GOOD),
+            tab.rule('warn', ['state'], 'AND([state]<>"",[state]<>"OK")', WARN)])
+
+    @api.model
+    def _construction_contracts_sheet(self, tabs, values, lists, role):
+        """CONTRATAS: las partidas por contrata con su servicio y lo que hay
+        por adjudicar. En la planificación manda la modalidad del CRONOGRAMA."""
+        tab = tabs['C']
+        source = 'K' if role == 'plan' else 'P'
+        tab.cells['A2'] = tab.formula('=IFERROR(FILTER([%s.item],[%s.contract]=1),"")' % (
+            source, source), 2, tabs)
+        sold = lambda key: 'XLOOKUP([item]&"",[P.item],[P.%s])' % key  # noqa: E731
+        site = lambda key: 'XLOOKUP([item]&"",[K.item],[K.%s])' % key  # noqa: E731
+        qty = 'IFERROR(IF(%s="",%s,%s),0)' % (site('site_qty'), sold('qty_real'),
+                                              site('site_qty')) if role == 'plan' else \
+            'IFERROR(%s+0,0)' % sold('qty_real')
+        recipe = lambda key: 'XLOOKUP([apu],[U.code],[U.%s])' % key  # noqa: E731
+        for key, text in {
+            'name': '=IF([item]="","",IFERROR(%s&"",""))' % sold('name'),
+            'uom': '=IF([item]="","",IFERROR(%s&"",""))' % sold('uom'),
+            'qty': '=IF([item]="","",%s)' % qty,
+            'mode': '=IF([item]="","",IFERROR(%s&"",""))' % (
+                site('mode') if role == 'plan' else sold('mode_eff')),
+            'apu': '=IF([item]="","",IFERROR(%s&"",""))' % sold('apu'),
+            'service': '=IF([item]="","",IF(IFERROR(%s&"","")<>"",%s&"",IF([apu]="","",IFERROR('
+                       'XLOOKUP({0},[N.code],[N.name])&" · "&{0},""))))'.replace(
+                           '{0}', recipe('contract')) % (
+                               sold('contract_pick'), sold('contract_pick')),
+            'code': '=IF([service]="","",TEXTAFTER(" · "&[service]," · ",-1))',
+            # A todo costo, el de la partida; solo mano de obra, la contrata
+            # que lleva su APU.
+            'cost': '=IF([item]="","",IF([mode]="%s",IFERROR(%s+0,0),IF([apu]="",0,IFERROR(%s+0,0))))' % (
+                FULL, sold('unit_cost'), recipe('contract_cost')),
+            'amount': '=IF([item]="","",ROUND([qty]*[cost],2))',
+            'state': '=IF([item]="","",IF([code]="","Falta contrata",IF([cost]=0,'
+                     '"Falta costo de la contrata","OK")))',
+            'issue': '=IF(OR([state]="",[state]="OK"),"",[item]&": "&[state])',
+        }.items():
+            tab.fill(key, text, tabs)
+        tab.cells.update({'M1': 'Total por adjudicar', 'N1': '=SUM(%s)' % tab.rng('amount')})
+        tab.styles.update({'M1': HEADER_STYLE, 'N1': HEADER_STYLE})
+        tab.format('@', 'item')
+        tab.format(MONEY, 'qty', 'cost', 'amount')
+        tab.formats['N1'] = MONEY
+        data = tab.data(
+            panes={'xSplit': 2, 'ySplit': 1},
+            conditionalFormats=[
+                tab.rule('data', ['service'], '[item]<>""', YELLOW),
+                tab.rule('ok', ['state'], '[state]="OK"', GOOD),
+                tab.rule('warn', ['state'], 'AND([state]<>"",[state]<>"OK")', WARN)],
+            dataValidationRules=[in_range('CONTRATAS_service', tab.zone('service'),
+                                          lists['services'])])
+        data['cols'].update({'12': {'size': 150}, '13': {'size': 110}})
+        data['colNumber'] = 16
+        return data
+
+    # ------------------------------------------------------------------
+    # INICIO
+    # ------------------------------------------------------------------
+    @api.model
+    def _construction_route_sheet(self, title, steps, indicators, warning='', **extra):
+        """INICIO: cabecera, aviso, ruta con su estado y enlaces, e
+        indicadores. Cada paso es ``(nombre, qué se hace, pestaña, su id,
+        estado, qué falta)``; el estado y lo que falta son fórmulas, y
+        ``{before}`` vale verdadero si los pasos anteriores están listos."""
+        first, last = 9, 8 + len(steps)
+        cells = {
+            'A1': title, 'A3': 'Obra', 'B3': '=%s&""' % obra('Obra'),
+            'A4': 'Cliente', 'B4': '=%s&""' % obra('Cliente'),
+            'A5': 'Última validación', 'B5': '=IF(ERRORES!$A$1="","Sin validar",ERRORES!$A$1)',
+            'A7': 'Ruta', 'A8': 'Paso', 'B8': 'Qué se hace', 'C8': 'Ir', 'D8': 'Estado',
+            'E8': 'Qué falta',
+        }
+        if warning:
+            cells['A6'] = warning
+        for index, (name, what, sheet, sheet_id, state, missing) in enumerate(steps):
+            row = first + index
+            before = 'COUNTIF($D$%s:$D$%s,"<>Listo")=0' % (first, row - 1) if index else 'TRUE'
+            cells.update({
+                'A%s' % row: '%s · %s' % (index + 1, name), 'B%s' % row: what,
+                'C%s' % row: '[%s](o-spreadsheet://%s)' % (sheet, sheet_id),
+                'D%s' % row: '=IFERROR(%s,"Falta")' % state.replace('{before}', before),
+                'E%s' % row: '=IF(D{r}="Listo","",IF({b},"◀ Siguiente","")&IF(IFERROR({m},"")="",'
+                             '"",IF({b}," · ","")&IFERROR({m},"")))'.format(
+                                 r=row, b=before, m=missing),
+            })
+        row = last + 2
+        cells['A%s' % row] = 'Indicadores'
+        styles = {ref: HEADER_STYLE for ref in ('A3', 'A4', 'A5', 'A8', 'B8', 'C8', 'D8', 'E8')}
+        styles.update({'A1': TITLE_STYLE, 'A7': TITLE_STYLE, 'A%s' % row: TITLE_STYLE})
+        formats = {}
+        for label, formula, style in indicators:
+            row += 1
+            cells['A%s' % row], cells['B%s' % row] = label, formula
+            styles['A%s' % row] = HEADER_STYLE
+            if style:
+                formats['B%s' % row] = style
+        zone = 'D%s:D%s' % (first, last)
+        colors = (('Listo', {'fillColor': '#D9EAD3'}), ('Falta', {'fillColor': '#FCE5CD'}),
+                  ('Pendiente', {'fillColor': '#EFEFEF'}))
+        return dict({
+            'id': 'sheet_inicio', 'name': 'INICIO', 'colNumber': 8, 'rowNumber': 40,
+            'cells': cells, 'styles': styles, 'formats': formats,
+            'cols': {'0': {'size': 220}, '1': {'size': 330}, '2': {'size': 190},
+                     '3': {'size': 90}, '4': {'size': 460}},
+            'conditionalFormats': [
+                {'id': 'inicio_%s' % text.lower(), 'ranges': [zone], 'stopIfTrue': False,
+                 'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
+                          'values': ['=$D%s="%s"' % (first, text)], 'style': style}}
+                for text, style in colors] + [
+                {'id': 'inicio_warning', 'ranges': ['A6:E6'], 'stopIfTrue': False,
+                 'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
+                          'values': ['=$A$6<>""'], 'style': dict(WARN, bold=True)}}],
+        }, **extra)
+
+    @api.model
+    def _construction_route_parts(self, tabs):
+        """Fórmulas que comparten los dos INICIO."""
+        any_tab = tabs['P']
+        compiled = lambda text: any_tab.formula(text, 1, tabs)  # noqa: E731
+        partidas = compiled('COUNTIF([P.pick],"?*")')
+        validated = 'AND(LEFT(ERRORES!$A$1,7)="Validad",ISNUMBER(SEARCH("· 0 errores",' \
+            'ERRORES!$A$1)))'
+        return compiled, partidas, validated
+
+    @api.model
+    def _construction_sale_start_sheet(self, tabs):
+        compiled, partidas, validated = self._construction_route_parts(tabs)
+        needed = ('Moneda', 'Tipo de contrato', 'Inicio de la obra', 'Fin de la obra')
+        gaps = 'TEXTJOIN(", ",TRUE,%s)' % ','.join(
+            'IF(%s="","%s","")' % (obra(label), label) for label in needed)
+        count = lambda key: compiled('COUNTIF([%s],"?*")' % key)  # noqa: E731
+        found = lambda key: compiled(join_found(key))  # noqa: E731
+        wrong, unarmed = count('P.issue'), count('P.unarmed')
+        unpriced, loose = count('I.issue'), count('C.issue')
+        step = lambda ready: 'IF(%s=0,"Pendiente",IF(%s,"Listo","Falta"))' % (  # noqa: E731
+            partidas, ready)
+        steps = [
+            ('OBRA', 'Moneda, contrato, porcentajes y plazo', 'OBRA', 'sheet_obra',
+             'IF(%s="","Listo","Falta")' % gaps, gaps),
+            ('PRESUPUESTO', 'Títulos, partidas, unidad, metrado y modalidad', 'PRESUPUESTO',
+             'sheet_presupuesto', 'IF(AND(%s>0,%s=0),"Listo","Falta")' % (partidas, wrong),
+             'IF(%s=0,"Escriba las partidas",%s)' % (partidas, found('P.issue'))),
+            ('ARMAR APU', 'Un bloque por partida con APU', 'ARMAR APU', 'sheet_armar',
+             step('%s=0' % unarmed), found('P.unarmed')),
+            ('INSUMOS DEL PROYECTO', 'Precio de cada insumo', 'INSUMOS DEL PROYECTO',
+             'sheet_insumos_obra', step('%s=0' % unpriced), found('I.issue')),
+            ('CONTRATAS', 'Servicio de cada partida por contrata', 'CONTRATAS',
+             'sheet_contratas', step('%s=0' % loose), found('C.issue')),
+            ('PIE DE PRESUPUESTO', 'Gastos generales, utilidad y total', 'PIE DE PRESUPUESTO',
+             'sheet_pie', "IF(AND({before},'PIE DE PRESUPUESTO'!$B$11>0),\"Listo\",\"Pendiente\")",
+             '""'),
+            ('Validar', '«Validar» y «Pasar a la cotización»', 'ERRORES', 'sheet_errores',
+             'IF({before},IF(%s,"Listo","Falta"),"Pendiente")' % validated,
+             'IF(ERRORES!$A$1="","Menú Planificación de obra › Validar",ERRORES!$A$1)'),
+        ]
+        margin = compiled('OR(%s<>0,COUNTIF([P.margin_pct],">0")+COUNTIF([P.margin],">0")>0)'
+                          % number(obra('Margen por defecto %')))
+        footer = 'OR(%s>0,%s>0)' % (number(obra('Utilidad %')), number(obra('Gastos generales %')))
+        return self._construction_route_sheet(
+            'Hoja de presupuesto', steps, [
+                ('Partidas', '=%s' % partidas, ''),
+                ('Por corregir', '=%s+%s+%s+%s' % (wrong, unarmed, unpriced, loose), ''),
+                ('Costo directo', self._construction_direct_cost(tabs), MONEY),
+                ('Total con IGV', "='PIE DE PRESUPUESTO'!$B$11", MONEY),
+                ('Títulos', compiled('=COUNTIF([P.state],"Título")'), ''),
+            ], '=IF(AND(%s,%s),"%s","")' % (margin, footer, DOUBLE_CHARGE))
+
+    # ------------------------------------------------------------------
+    # CRONOGRAMA
+    # ------------------------------------------------------------------
+    @api.model
+    def _construction_schedule_start_sheet(self, tabs):
+        compiled, _partidas, validated = self._construction_route_parts(tabs)
+        rows = compiled('COUNTIFS([K.item],"?*",[K.title],0)')
+        dated = compiled('COUNTIFS([K.title],0,[K.start],">0",[K.end],">0")')
+        count = lambda key: compiled('COUNTIF([%s],"?*")' % key)  # noqa: E731
+        found = lambda key: compiled(join_found(key))  # noqa: E731
+        dates, who, over = count('K.issue'), count('K.who'), count('T.issue')
+        step = lambda ready: 'IF(%s=0,"Pendiente",IF(%s,"Listo","Falta"))' % (rows, ready)  # noqa
+        steps = [
+            ('Traer la venta', 'Títulos, partidas y APU de lo vendido', 'PRESUPUESTO',
+             'sheet_presupuesto', 'IF(%s>0,"Listo","Falta")' % rows,
+             '"Menú Planificación de obra › Traer la venta…"'),
+            ('CRONOGRAMA', 'Días, predecesora o inicio fijo de cada partida', 'CRONOGRAMA',
+             'sheet_cronograma', step('AND(%s=%s,%s=0)' % (dated, rows, dates)),
+             'IF(%s>0,%s,(%s-%s)&" filas sin fechas")' % (dates, found('K.issue'), rows, dated)),
+            ('Modalidad y contratista', 'De cada partida', 'CRONOGRAMA', 'sheet_cronograma',
+             step('%s=0' % who), found('K.who')),
+            ('ARMAR APU', 'Solo si cambia la cuadrilla o el rendimiento', 'ARMAR APU',
+             'sheet_armar', step('TRUE'), '""'),
+            ('CONTROL', 'Planificado frente a lo vendido', 'CONTROL', 'sheet_control_budget',
+             step('%s=0' % over), found('T.issue')),
+            ('Validar', 'Menú Planificación de obra › Validar', 'ERRORES', 'sheet_errores',
+             'IF(%s,"Listo","Pendiente")' % validated, 'ERRORES!$A$1&""'),
+            ('Enviar al planificador: plan', 'Menú Planificación de obra', 'ERRORES',
+             'sheet_errores', '"Pendiente"', 'IF({0},"Ya puede enviar el plan","")'.format(
+                 validated)),
+        ]
+        return self._construction_route_sheet('Hoja de planificación de obra', steps, [
+            ('Partidas', '=%s' % rows, ''), ('Por corregir', '=%s+%s' % (dates, who), ''),
+            ('Costo vendido', compiled('=SUM([T.sold])'), MONEY),
+            ('Costo planificado', compiled('=SUM([T.planned])'), MONEY),
+            ('Títulos', compiled('=SUM([K.title])'), ''),
+            ('Plazo', '=IF(OR({s}="",{e}=""),"OBRA sin plazo",TEXT({s},"dd/mm/yyyy")&" a "&'
+                      'TEXT({e},"dd/mm/yyyy")&" · "&NETWORKDAYS.INTL({s},{e},{m},{h})&'
+                      '" días hábiles")'.format(
+                          s=obra('Inicio de la obra'), e=obra('Fin de la obra'),
+                          m=tabs['K'].mask, h=tabs['K'].holidays), '')])
+
+    @api.model
+    def _construction_schedule_tab(self, start, end, default, rows):
+        weeks = [('week%s' % index, '', 'calc', 38)
+                 for index in range(self._construction_week_count(start, end))]
+        # Las filas en blanco también se calculan: bastan 100 para crecer, y
+        # «Insertar fila» lleva las fórmulas a las demás.
+        return Tab('CRONOGRAMA', 'sheet_cronograma', CRONOGRAMA + weeks + CRONOGRAMA_HIDDEN, 1,
+                   min(default, rows + 100) if default else rows + 100)
+
+    @api.model
+    def _construction_schedule_rows(self, values, tabs):
+        """Filas de CRONOGRAMA: los títulos y las partidas de PRESUPUESTO en su
+        orden; después, donde corresponde, las subpartidas y las partidas
+        fuera de la venta que ya tenía la hoja."""
+        planned = {item: dict(row) for item, row in values['schedule'].items()}
+        for row in values['plan']:
+            item = text_of(row[0]) if row else ''
+            if item and item not in planned:
+                planned[item] = {
+                    'name': text_of(row[1]) if len(row) > 1 else '',
+                    'mode': text_of(row[2]) if len(row) > 2 else '',
+                    'partner': text_of(row[3]) if len(row) > 3 else '',
+                    'start': text_of(row[4]) if len(row) > 4 else '',
+                    'end': text_of(row[5]) if len(row) > 5 else '',
+                    'site_qty': text_of(row[10]) if len(row) > 10 else ''}
+        apus = {entry['code']: entry for entry in values['blocks'] + values['library']}
+        result, order = [], []
+        for partida in values['partidas']:
+            item = text_of(partida.get('item'))
+            if not item:
+                continue
+            row = dict(planned.pop(item, {}), item=item)
+            row['name'] = row.get('name') or text_of(partida.get('name'))
+            row['is_title'] = not (partida.get('apu') or text_of(partida.get('qty_real'))
+                                   or text_of(partida.get('uom')))
+            if not row['is_title']:
+                row['mode'] = row.get('mode') or text_of(partida.get('mode')) or text_of(
+                    (apus.get(partida.get('apu')) or {}).get('mode'))
+            result.append(row)
+            order.append(item)
+        for item, row in planned.items():
+            position = len(result)
+            for parent in reversed(budget_code_levels(item)[:-1]):
+                inside = [index for index, code in enumerate(order)
+                          if code == parent or code.startswith(parent + '.')]
+                if inside:
+                    position = inside[-1] + 1
+                    break
+            result.insert(position, dict(row, item=item))
+            order.insert(position, item)
+        return result
+
+    @api.model
+    def _construction_schedule_sheet(self, tabs, values, lists):
+        """CRONOGRAMA: días hábiles y predecesora de cada partida; la hoja
+        calcula inicio y fin con el calendario de la obra y dibuja una barra
+        por semana. La predecesora es siempre una fila de arriba."""
+        tab = tabs['K']
+        mask, holidays = tab.mask, tab.holidays = lists['mask'], lists['holidays']
+        rows = self._construction_schedule_rows(values, tabs)
+        company = self.env.company
+        for row, entry in enumerate(rows, start=tab.first):
+            for key in ('item', 'name', 'partner', 'pred', 'site_qty', 'days'):
+                tab.put(key, row, text_of(entry.get(key)))
+            fixed = text_of(entry.get('fixed'))
+            if not entry.get('is_title'):
+                tab.put('mode', row, text_of(entry.get('mode')))
+                start, end = (_sheet_date(entry.get(key)) for key in ('start', 'end'))
+                if start and not fixed and not entry.get('pred'):
+                    # Una hoja con PLAN traía inicio y fin escritos.
+                    fixed = fields.Date.to_string(start)
+                    if end and end >= start and not entry.get('days'):
+                        tab.put('days', row, company._construction_count_site_days(start, end))
+                tab.put('fixed', row, fixed)
+            level = len(budget_code_levels(entry['item']))
+            if level > 1:
+                tab.formats['%s%s' % (tab.letters['name'], row)] = '"%s"@' % ('   ' * (level - 1))
+        sold = lambda key: 'XLOOKUP([item]&"",[P.item],[P.%s])' % key  # noqa: E731
+        day = lambda text: 'IF(IFERROR(%s+0,0)=0,"",%s)' % (text, text)  # noqa: E731
+        children = lambda key: '%sIFS([$%s],[$item],[item]&".*")' % (  # noqa: E731
+            'MIN' if key == 'own_start' else 'MAX', key)
+        s, e = obra('Inicio de la obra'), obra('Fin de la obra')
+        outside = lambda low, high: ('OR(AND([start]<>"",{l}<>"",[start]<{l}),'  # noqa: E731
+                                     'AND([end]<>"",{h}<>"",[end]>{h}))').format(l=low, h=high)
+        formulas = {
+            'level': LEVEL,
+            'title': '=IF([item]="",0,IF(IFERROR(%s,"")="Título",1,0))' % sold('state'),
+            'kids': '=IF([item]="",0,IF(COUNTIF([$item],[item]&".*")>0,1,0))',
+            'mother': '=IF(OR([item]="",COUNTIF([P.item],[item]&"")>0),"",IF(COUNTIF([P.item],{p})'
+                      '>0,{p},""))'.replace('{p}', PARENT),
+            'origin': '=IF([item]="","",IF(COUNTIF([P.item],[item]&"")>0,"Venta",IF([mother]<>"",'
+                      '"Obra","Fuera de la venta")))',
+            'frame_start': '=IF([title]=1,IFERROR(%s,""),"")' % day(sold('start')),
+            'frame_end': '=IF([title]=1,IFERROR(%s,""),"")' % day(sold('end')),
+            # El marco que vale para la fila: el suyo o el del título de arriba.
+            'limit_start': '=IF([item]="","",IF([frame_start]<>"",[frame_start],IFERROR(XLOOKUP('
+                           '%s,[^item],[^limit_start],""),"")))' % PARENT,
+            'limit_end': '=IF([item]="","",IF([frame_end]<>"",[frame_end],IFERROR(XLOOKUP('
+                         '%s,[^item],[^limit_end],""),"")))' % PARENT,
+            # La predecesora puede ser una partida con subpartidas o un título.
+            'pred_end': '=IF([pred]="","",MAX(MAXIFS([^own_end],[^item],[pred]&""),MAXIFS('
+                        '[^own_end],[^item],[pred]&".*")))',
+            'own_start': '=IF(OR([item]="",[title]=1,[kids]=1),"",IF([pred]<>"",IF(%s=0,"",'
+                         'WORKDAY.INTL([pred_end],1,{m},{h})),IF([fixed]="","",WORKDAY.INTL('
+                         '[fixed]-1,1,{m},{h}))))' % number('[pred_end]'),
+            'own_end': '=IF(OR([own_start]="",%s<=0),"",WORKDAY.INTL([own_start]-1,[days],{m},'
+                       '{h}))' % number('[days]'),
+            'start': '=IF([item]="","",IF([frame_start]<>"",[frame_start],IF(OR([title]=1,'
+                     '[kids]=1),%s,[own_start])))' % day(children('own_start')),
+            'end': '=IF([item]="","",IF([frame_end]<>"",[frame_end],IF(OR([title]=1,[kids]=1),%s,'
+                   '[own_end])))' % day(children('own_end')),
+            'contract': '=IF(AND([origin]="Venta",[title]=0,OR([mode]="%s",[mode]="%s")),1,0)' % (
+                LABOR, FULL),
+            'state': '=IF([item]="","",IF([title]=1,IF(%s,"Fecha fuera de la obra",""),'
+                     'IF(AND([pred]<>"",COUNTIF([^item],[pred]&"")=0),"Predecesora no está arriba",'
+                     'IF([mode]="","Falta modalidad",IF(AND([mode]<>"%s",[partner]=""),'
+                     '"Falta contratista",IF(%s,"Fecha fuera de la obra",IF(%s,'
+                     '"Fecha fuera del título","OK")))))))' % (
+                         outside(s, e), OWN, outside(s, e),
+                         outside('[limit_start]', '[limit_end]')),
+            'uom': '=IF([item]="","",IFERROR(XLOOKUP(IF([mother]<>"",[mother],[item]&""),[P.item],'
+                   '[P.uom])&"",""))',
+            'sold_qty': '=IF(OR([item]="",[title]=1),"",IFERROR(IF(%s="","",%s),""))' % (
+                sold('qty_real'), sold('qty_real')),
+            'bar': '=IF(OR([item]="",[start]="",[end]=""),0,IF([title]=1,IF([level]=1,1,2),'
+                   'IF([mode]="%s",3,4)))' % OWN,
+            'who': '=IF(LEFT([state],5)="Falta",[item]&": "&[state],"")',
+            'issue': '=IF(OR([state]="",[state]="OK",[who]<>""),"",[item]&": "&[state])',
+        }
+        for key, text in formulas.items():
+            tab.fill(key, text.replace('{m}', mask).replace('{h}', holidays), tabs)
+        weeks = [key for key in tab.letters if key.startswith('week')]
+        begin = tab.formula('IF(%s<>"",%s,IF(COUNT([$own_start])=0,"",MIN([$own_start])))' % (s, s),
+                            1)
+        finish = tab.formula('IF(%s<>"",%s,MAX([$own_end]))' % (e, e), 1)
+        previous = None
+        drawn = range(tab.first, min(tab.first + len(rows) + 60, tab.last + 1))
+        for key in weeks:
+            letter = tab.letters[key]
+            tab.cells['%s1' % letter] = '=IF({b}="","",{b}-WEEKDAY({b},3))'.format(b=begin) \
+                if previous is None else '=IF({p}1="","",IF({p}1+7>{f},"",{p}1+7))'.format(
+                    p=previous, f=finish)
+            tab.fill(key, '=IF(OR({w}$1="",[bar]=0),"",IF(AND([start]<={w}$1+6,[end]>={w}$1),'
+                          '[bar],""))'.replace('{w}', letter), tabs, drawn)
+            tab.formats['%s1' % letter] = 'dd/mm'
+            previous = letter
+        for key in weeks:
+            tab.styles['%s1' % tab.letters[key]] = WEEK_STYLE
+        # La leyenda, en una línea debajo de la tabla.
+        legend = tab.last + 2
+        legend_rules = []
+        for index, (code, label) in enumerate(BAR_LABELS.items()):
+            ref = '%s%s' % (tab.letters[('name', 'mode', 'partner', 'start')[index]], legend)
+            tab.cells[ref] = label
+            legend_rules.append({
+                'id': 'cronograma_legend%s' % code, 'ranges': [ref], 'stopIfTrue': False,
+                'rule': {'type': 'CellIsRule', 'operator': 'customFormula', 'values': ['=TRUE'],
+                         'style': {'fillColor': BARS[code], 'textColor': '#FFFFFF'}}})
+        tab.format('@', 'item', 'pred')
+        tab.format(DATE_FORMAT, 'fixed', 'start', 'end', 'frame_start', 'frame_end', 'limit_start',
+                   'limit_end', 'pred_end', 'own_start', 'own_end')
+        tab.format(MONEY, 'sold_qty', 'site_qty')
+        shown = [column[0] for column in CRONOGRAMA]
+        bars_zone = '%s%s:%s%s' % (tab.letters[weeks[0]], tab.first, tab.letters[weeks[-1]],
+                                   tab.last)
+        first_bar = '%s%s' % (tab.letters[weeks[0]], tab.first)
+        conditional = [
+            tab.rule('level1', shown, 'AND([title]=1,[level]=1)', LEVEL1),
+            tab.rule('level2', shown, 'AND([title]=1,[level]=2)', LEVEL2),
+            tab.rule('level3', shown, 'AND([title]=1,[level]>2)', LEVEL3),
+            tab.rule('data', ['mode', 'partner', 'fixed', 'days', 'pred', 'site_qty'],
+                     'AND([item]<>"",[title]=0)', YELLOW),
+            tab.rule('calc', ['start', 'end', 'uom', 'sold_qty'], '[item]<>""', GREY),
+            tab.rule('sold', ['item', 'name'], '[origin]="Venta"',
+                     {'fillColor': '#F5F5F5', 'textColor': '#555555'}),
+            tab.rule('ok', ['state'], '[state]="OK"', GOOD),
+            tab.rule('warn', ['state'], 'AND([state]<>"",[state]<>"OK")', WARN),
+        ] + [{'id': 'cronograma_bar%s' % code, 'ranges': [bars_zone], 'stopIfTrue': True,
+              'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
+                       'values': ['=%s=%s' % (first_bar, code)],
+                       'style': {'fillColor': color, 'textColor': color}}}
+             for code, color in BARS.items()] + legend_rules
+        return tab.data(
+            panes={'xSplit': 3, 'ySplit': 1}, conditionalFormats=conditional,
+            dataValidationRules=[
+                in_range('CRONOGRAMA_mode', tab.zone('mode'), LISTS['Modalidad'], True),
+                in_range('CRONOGRAMA_partner', tab.zone('partner'), 'REFERENCIAS!$H$3:$H$302')])
+
+    @api.model
+    def _construction_schedule_control_sheet(self, tabs, company):
+        """CONTROL: vendido frente a planificado, fila por fila de CRONOGRAMA
+        (paquete 5, CR-46). Las columnas de la izquierda siguen solas a
+        CRONOGRAMA cuando se insertan filas."""
+        tab = tabs['T'] = Tab('CONTROL', 'sheet_control_budget', CONTROL, 2,
+                              tabs['K'].last + 200)
+        threshold = (company.construction_budget_control_pct or 5.0) / 100.0
+        row = tab.first
+        for key, text in {
+            'item': '=IF([K.item]="","",[K.item])', 'name': '=IF([K.name]="","",[K.name])',
+            'title': '=[K.title]', 'mother': '=[K.mother]',
+            'qty': '=IF([K.site_qty]="",IF([K.sold_qty]="",0,[K.sold_qty]),[K.site_qty])',
+            'uom': '=[K.uom]',
+        }.items():
+            tab.cells['%s%s' % (tab.letters[key], row)] = tab.formula(text, row, tabs)
+        sold = lambda key: number('XLOOKUP([item],[P.item],[P.%s])' % key)  # noqa: E731
+        total = 'SUMIF([$mother],[item],[$qty])'
+        for key, text in {
+            'sold': '=IF(OR([item]="",[title]=1),"",%s)' % sold('cost_real'),
+            'planned': '=IF(OR([item]="",[title]=1),"",ROUND([qty]*%s,2))' % sold('unit_cost'),
+            'diff': '=IF(OR([item]="",[sold]=""),"",[planned]-[sold])',
+            'pct': '=IF(OR([item]="",%s=0),"",[diff]/[sold])' % number('[sold]'),
+            'state': '=IF([item]="","",IF([title]=1,"Título",IF([mother]<>"","Subpartida",IF(AND('
+                     'COUNTIF([$mother],[item])>0,ABS({t}-[qty])>0.005),"Las subpartidas suman "&'
+                     'TEXT({t},"0.00")&" de "&TEXT([qty],"0.00")&" "&[uom],IF(ABS({p})<0.005,'
+                     '"Igual",IF({p}<=$P$2,"Más de lo vendido","Supera el umbral"))))))'.replace(
+                         '{t}', total).replace('{p}', number('[pct]')),
+            'odoo_diff': '=IF(OR([item]="",[odoo]=""),"",[planned]-[odoo])',
+            'issue': '=IF(OR([state]="Supera el umbral",LEFT([state],15)="Las subpartidas"),'
+                     '[item]&": "&[state],"")',
+        }.items():
+            tab.fill(key, text, tabs)
+        tab.cells.update({'A1': 'Vendido frente a planificado',
+                          '%s1' % tab.letters['odoo']: 'Plan de Odoo', 'O2': 'Umbral',
+                          'P2': str(threshold)})
+        tab.styles.update({'A1': TITLE_STYLE, '%s1' % tab.letters['odoo']: TITLE_STYLE,
+                           'O2': HEADER_STYLE})
+        tab.format(MONEY, 'sold', 'planned', 'diff', 'odoo', 'odoo_diff')
+        tab.format('0.0%', 'pct')
+        tab.formats['P2'] = '0%'
+        return tab.data(colNumber=18, panes={'xSplit': 2, 'ySplit': 2}, conditionalFormats=[
+            tab.rule('title', [key for key, _h, kind, _w in tab.columns if kind != 'hidden'],
+                     '[title]=1', LEVEL2),
+            tab.rule('over', ['state'], 'OR([state]="Supera el umbral",LEFT([state],15)='
+                                        '"Las subpartidas")', {'fillColor': '#F6E1E4'})])
+
+
+def _sheet_date(value):
+    """Fecha de una celda: texto ISO, dd/mm/aaaa o número de serie."""
+    if isinstance(value, date):
+        return value
+    text = text_of(value)
+    try:
+        if text[4:5] == '-':
+            return fields.Date.to_date(text[:10])
+        if text[2:3] == '/':
+            return date(int(text[6:10]), int(text[3:5]), int(text[:2]))
+        return date(1899, 12, 30) + timedelta(days=int(float(text))) if text else None
+    except ValueError:
+        return None

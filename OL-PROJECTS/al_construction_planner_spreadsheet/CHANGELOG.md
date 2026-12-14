@@ -7,6 +7,14 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.3 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-112: hoja de presupuesto por niveles, con la ruta en INICIO, la partida del catálogo, ARMAR APU en una sola pestaña, INSUMOS DEL PROYECTO, CONTRATAS y la biblioteca de la compañía. Aviso de doble recargo.
+- Paquete 14 de CREVAL, CR-113: hoja de planificación con CRONOGRAMA (días hábiles, inicio fijo, predecesora y barras por semana); PRESUPUESTO queda de consulta.
+- Una fila insertada hereda las fórmulas y una celda calculada que se borra las recupera.
+- «Traer de Odoo», «Traer la venta» y «Actualizar a la plantilla vigente» para la plantilla nueva; las hojas anteriores siguen igual hasta actualizarlas.
+- Guardar una versión ya no exige acceso al plan a quien solo presupuesta.
+
 ## 20261214.2 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-110: aviso de espera mientras se arma la hoja de planificación; los títulos no muestran unidad ni metrado en 0.

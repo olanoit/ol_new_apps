@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261214.3 — 14/12/2026
+
+- Paquete 14 de CREVAL, CR-113: el envío del plan lee la predecesora y la deja en la tarea como «Bloqueada por».
+- CR-113: subpartidas y tareas debajo de otra subpartida, con sus fechas.
+
 ## 20261214.2 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-121: el cambio de obra admite reglas por niveles («Solicitar aprobación»); con el último nivel entra al plan y a la venta.

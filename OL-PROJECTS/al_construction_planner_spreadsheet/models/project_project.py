@@ -163,6 +163,9 @@ PRESUPUESTO_UOM_FORMULA = '=IFERROR(XLOOKUP({apu}{r},APU!${apu_code}:${apu_code}
 # 5: paquete 10 de CREVAL, CR-84: columnas del catálogo de partidas al final
 #    de PRESUPUESTO, fuera del grupo plegable (no mueven ninguna fórmula).
 BUDGET_LAYOUT = 5
+# Las hojas de venta y de planificación (paquete 14, CR-112 y CR-113): por
+# niveles, con ARMAR APU y CRONOGRAMA (budget_sheet.py).
+SHEET_LAYOUT = 6
 # Primera plantilla con las columnas del catálogo de partidas.
 CATALOG_LAYOUT = 5
 # Primera plantilla con el producto del maestro por nombre en INSUMOS.
@@ -623,7 +626,10 @@ class ProjectProject(models.Model):
             # Paquete 14, CR-110: con hoja de presupuesto, la hoja nace como
             # su copia; sin ella, de la cotización y los APU.
             source_sudo = self._construction_plan_source_sheet(order)
-            pending = bool(source_sudo.spreadsheet_revision_ids)
+            by_levels = bool(source_sudo) and source_sudo._construction_by_levels()
+            # La plantilla 6 toma los valores calculados de la hoja: la arma
+            # siempre el navegador, al abrirla (CR-113).
+            pending = bool(source_sudo.spreadsheet_revision_ids) or by_levels
             if pending:
                 # Los cambios de la hoja viven en sus revisiones, que solo el
                 # navegador sabe aplicar: se copian y la hoja se termina de
@@ -633,9 +639,7 @@ class ProjectProject(models.Model):
                 data = self._construction_plan_sheet_data(
                     json.loads(source_sudo._get_spreadsheet_serialized_snapshot()), self)
             else:
-                data = self.with_context(
-                    construction_plan_sheet=True)._construction_budget_spreadsheet_data(
-                        order, self)
+                data = self._construction_budget_sheet_data(order, self, 'plan')
             vals = {
                 'name': self.env._('Planificación de obra · %s', self.name),
                 'mimetype': 'application/o-spreadsheet', 'handler': 'spreadsheet',
@@ -645,7 +649,7 @@ class ProjectProject(models.Model):
                 'construction_sale_order_id': order.id or False,
                 'construction_sheet_kind': 'budget',
                 'construction_budget_role': 'plan',
-                'construction_sheet_layout': BUDGET_LAYOUT,
+                'construction_sheet_layout': SHEET_LAYOUT,
             }
             folder = self['documents_folder_id'] if 'documents_folder_id' in self._fields \
                 else False
@@ -780,6 +784,15 @@ class ProjectProject(models.Model):
             else:
                 recipes |= sold_recipes.filtered(
                     lambda r: r.code not in recipes.mapped('code'))
+        if self.env.context.get('construction_with_library'):
+            # Paquete 14, CR-112, punto 6: además, la biblioteca de la
+            # compañía (la receta de la obra o de la venta manda).
+            company = project.company_id or order.company_id if project or order \
+                else self.env.company
+            recipes |= Template.search([
+                ('project_id', '=', False), ('construction_sale_order_id', '=', False),
+                ('company_id', '=', (company or self.env.company).id),
+                ('code', 'not in', recipes.mapped('code'))])
         insumos = {}
         # CR-22 g: unidades en español y la etapa por su nombre.
         lang = 'es_PE' if 'es_PE' in dict(self.env['res.lang'].get_installed()) \
@@ -875,6 +888,11 @@ class ProjectProject(models.Model):
                         'specialty_catalog': partida.specialty_account_id.name or '',
                         'subspecialty_catalog': partida.group_id.name or '',
                     }
+                mode = task.construction_execution_mode
+                if not mode and self.env.context.get('construction_with_library'):
+                    # Vendida y aún sin partida en la obra: la de su APU; con
+                    # solo un costo y sin APU es una contrata a todo costo.
+                    mode = recipe.execution_mode if recipe else 'full_contract'
                 rows['PRESUPUESTO'].append(dict({
                     'item': item, 'specialty': section, 'subspecialty': subsection,
                     'name': name, 'apu': apu,
@@ -885,8 +903,9 @@ class ProjectProject(models.Model):
                     # vino de otro sistema solo con precio por partida).
                     'cost_no_apu': '' if apu else (
                         line.construction_cost_apu or line.price_unit),
+                    'cost_apu': line.construction_cost_apu or '',
                     'uom': line.product_uom_id.name or '',
-                    'mode': modes.get(task.construction_execution_mode, ''),
+                    'mode': modes.get(mode, ''),
                     'qty_real': line.construction_qty_real or line.product_uom_qty,
                     'qty_slack_pct': line.construction_qty_slack_pct or '',
                     'qty_slack': line.construction_qty_slack or '',
@@ -904,7 +923,27 @@ class ProjectProject(models.Model):
                     rows['PLAN'].append([item, name, modes.get(task.construction_execution_mode,
                                                                '') if task else '', '', '', '',
                                          ''])
+        # Paquete 14, CR-112: el marco de cada título, si la obra ya lo tiene.
+        if self.env.context.get('construction_with_library'):
+            rows['FRAMES'] = self._construction_budget_frames(order) if order else {}
         return rows
+
+    @api.model
+    def _construction_budget_frames(self, order):
+        """{código del título: (inicio, fin)} de los niveles de la obra con
+        marco de fechas (paquete 14, CR-111)."""
+        result = {}
+        for task in self.env['project.task'].search([
+                ('sale_line_id', 'in', order.order_line.ids)]):
+            ancestors, node = [], task.parent_id
+            while node.construction_level:
+                ancestors.insert(0, node)
+                node = node.parent_id
+            codes = budget_code_levels(task.sale_line_id.construction_budget_item or '')[:-1]
+            for code, node in zip(codes, ancestors):
+                if node.construction_frame_start or node.construction_frame_end:
+                    result[code] = (node.construction_frame_start, node.construction_frame_end)
+        return result
 
     @api.model
     def _construction_budget_rows_from_sheets(self, sheets):
@@ -1224,8 +1263,10 @@ class ProjectProject(models.Model):
         parcial de cada especialidad con su peso. Mismas reglas que el pie de
         la cotización: gastos generales, imprevistos y utilidad sobre las
         partidas; el descuento sobre su suma."""
-        p = presupuesto_letters()
-        rng = lambda key: 'PRESUPUESTO!$%s$2:$%s$%s' % (p[key], p[key], last)  # noqa: E731
+        p = self._construction_presupuesto_letters()
+        first = self.env.context.get('construction_presupuesto_first', 2)
+        rng = lambda key: 'PRESUPUESTO!$%s$%s:$%s$%s' % (  # noqa: E731
+            p[key], first, p[key], last)
         pct = lambda label: 'IFERROR(VALUE(OBRA!$B$%s),0)/100' % (  # noqa: E731
             OBRA_LABELS.index(label) + 1)
         rows = [
@@ -1592,6 +1633,115 @@ class ProjectProject(models.Model):
                 for product in products]
 
     @api.model
+    def _construction_obra_sheet(self, rows):
+        """OBRA: campo y valor."""
+        obra_cells, obra_styles = {}, {}
+        given = {row[0]: row[1] for row in rows}
+        for index, label in enumerate(OBRA_LABELS, start=1):
+            obra_cells['A%s' % index] = label
+            obra_styles['A%s' % index] = HEADER_STYLE
+            obra_styles['B%s' % index] = DATA_STYLE
+            if given.get(label) not in (None, ''):
+                obra_cells['B%s' % index] = cell_text(given[label])
+        # Paquete 13 de CREVAL, CR-108: Moneda, Tipo de contrato y Formato de
+        # impresión se eligen de una lista.
+        currencies = self.env['res.currency'].search([('active', '=', True)]).mapped('name')
+        obra_rules = []
+        for label, options in (('Moneda', currencies),
+                               ('Tipo de contrato', LISTS['Tipo de contrato']),
+                               ('Formato de impresión', LISTS['Formato de impresión'])):
+            row = OBRA_LABELS.index(label) + 1
+            obra_rules.append({
+                'id': 'OBRA_%s' % row, 'isBlocking': True, 'ranges': ['B%s' % row],
+                'criterion': {'type': 'isValueInList', 'displayStyle': 'arrow',
+                              'values': options}})
+        return {'id': 'sheet_obra', 'name': 'OBRA', 'colNumber': 4, 'rowNumber': 30,
+                       'cells': obra_cells, 'styles': obra_styles,
+                       'cols': {'0': {'size': 220}, '1': {'size': 260}},
+                       # Paquete 14, CR-112: las fechas, siempre como fecha.
+                       'formats': {'B%s' % (OBRA_LABELS.index(label) + 1): DATE_FORMAT
+                                   for label in ('Fecha', 'Inicio de la obra', 'Fin de la obra')},
+                       'dataValidationRules': obra_rules}
+
+    @api.model
+    def _construction_list_cells(self):
+        """Los valores válidos y las equivalencias de unidades de LISTAS."""
+        list_cells = {}
+        for column, (title, items) in enumerate(LISTS.items()):
+            list_cells['%s1' % _col(column * 2)] = title
+            for number, item in enumerate(items, start=2):
+                list_cells['%s%s' % (_col(column * 2), number)] = item
+        alias_col = len(LISTS) * 2
+        list_cells['%s1' % _col(alias_col)] = 'Escrito como'
+        list_cells['%s1' % _col(alias_col + 1)] = 'Unidad'
+        for number, alias in enumerate(self.env['construction.uom.alias'].search([]), start=2):
+            list_cells['%s%s' % (_col(alias_col), number)] = alias.name
+            list_cells['%s%s' % (_col(alias_col + 1), number)] = alias.uom_id.name
+        return list_cells
+
+    @api.model
+    def _construction_references_sheet(self, project, company):
+        """(REFERENCIAS, listas de Odoo): las listas vivas de la hoja."""
+        reference_lists = [
+            ('1', 'Actividades', 'construction.labor.activity', ['code', 'name', 'uom_id'], 0,
+             300, [['company_id', 'in', [company.id, False]]], 'code'),
+            ('2', 'Unidades y equivalencias', 'construction.uom.alias', ['name', 'uom_id'], 4,
+             200, [], 'name'),
+            ('3', 'Contratistas', 'res.partner', ['name', 'vat'], 7, 300,
+             [['supplier_rank', '>', 0]], 'name'),
+            ('4', 'Productos', 'product.product',
+             ['default_code', 'display_name', 'uom_id', 'standard_price'], 10, 2000,
+             [['default_code', '!=', False], ['company_id', 'in', [company.id, False]]],
+             'default_code'),
+        ]
+        ref_cells, ref_styles, lists = {}, {}, {}
+        for list_id, title, model, columns, start, count, domain, order_by in reference_lists:
+            ref_cells['%s1' % _col(start)] = title
+            ref_styles['%s1' % _col(start)] = TITLE_STYLE
+            for offset, field in enumerate(columns):
+                col = _col(start + offset)
+                ref_cells['%s2' % col] = '=ODOO.LIST.HEADER(%s,"%s")' % (list_id, field)
+                ref_styles['%s2' % col] = HEADER_STYLE
+                for row in range(1, count + 1):
+                    ref_cells['%s%s' % (col, row + 2)] = '=ODOO.LIST(%s,%s,"%s")' % (
+                        list_id, row, field)
+            lists[list_id] = {'id': list_id, 'name': title, 'model': model, 'columns': columns,
+                              'domain': domain, 'context': {},
+                              'orderBy': [{'name': order_by, 'asc': True}], 'fieldMatching': {}}
+        ref_cells['P1'] = 'Especialidades'
+        ref_styles['P1'] = TITLE_STYLE
+        # Las etapas del perfil de la obra (paquete 1.16, M116-01).
+        stage_labels = [stage._label() for stage in
+                        self.env['construction.stage']._offered_stages(project)]
+        for number, label in enumerate(stage_labels, start=3):
+            ref_cells['P%s' % number] = label
+        return {'id': 'sheet_referencias', 'name': 'REFERENCIAS', 'colNumber': 26,
+                       'rowNumber': 2010, 'cells': ref_cells, 'styles': ref_styles}, lists
+
+    @api.model
+    def _construction_errors_sheet(self):
+        return {'id': 'sheet_errores', 'name': 'ERRORES', 'colNumber': 8, 'rowNumber': 300,
+                       'cells': {'A2': 'Hoja', 'B2': 'Fila', 'C2': 'Columna', 'D2': 'Mensaje',
+                                 'E2': 'Tipo', 'F2': 'Ir'},
+                       'styles': {'%s2' % c: HEADER_STYLE for c in 'ABCDEF'},
+                       'cols': {'3': {'size': 700}}}
+
+    @api.model
+    def _construction_sheet_version(self):
+        return SPREADSHEET_VERSION
+
+    @api.model
+    def _construction_sheet_styles(self):
+        return {str(HEADER_STYLE): {'bold': True, 'fillColor': '#DDE4EE'},
+                       str(TITLE_STYLE): {'bold': True, 'fontSize': 12},
+                       str(CALC_STYLE): {'bold': True, 'fillColor': '#D9D9D9'},
+                       str(DATA_STYLE): {'bold': True, 'fillColor': '#FFF2CC'},
+                       str(WRAP_STYLE): {'wrapping': 'wrap'},
+                # Encabezado de una semana del CRONOGRAMA.
+                '6': {'bold': True, 'fillColor': '#1F3864', 'textColor': '#FFFFFF',
+                      'fontSize': 8}}
+
+    @api.model
     def _construction_budget_spreadsheet_data(self, order=None, project=None, values=None):
         """Datos de la hoja de presupuesto y plan, con lo que ya hay en Odoo
         (o con ``values``, las filas de una hoja anterior que se actualiza:
@@ -1612,33 +1762,7 @@ class ProjectProject(models.Model):
             'rowNumber': 40, 'cells': {'A%s' % (i + 1): text for i, text in
                                        enumerate(INSTRUCTIONS) if text},
             'styles': {'A1': TITLE_STYLE}, 'cols': {'0': {'size': 900}}})
-        obra_cells, obra_styles = {}, {}
-        given = {row[0]: row[1] for row in values['OBRA']}
-        for index, label in enumerate(OBRA_LABELS, start=1):
-            obra_cells['A%s' % index] = label
-            obra_styles['A%s' % index] = HEADER_STYLE
-            obra_styles['B%s' % index] = DATA_STYLE
-            if given.get(label) not in (None, ''):
-                obra_cells['B%s' % index] = cell_text(given[label])
-        # Paquete 13 de CREVAL, CR-108: Moneda, Tipo de contrato y Formato de
-        # impresión se eligen de una lista.
-        currencies = self.env['res.currency'].search([('active', '=', True)]).mapped('name')
-        obra_rules = []
-        for label, options in (('Moneda', currencies),
-                               ('Tipo de contrato', LISTS['Tipo de contrato']),
-                               ('Formato de impresión', LISTS['Formato de impresión'])):
-            row = OBRA_LABELS.index(label) + 1
-            obra_rules.append({
-                'id': 'OBRA_%s' % row, 'isBlocking': True, 'ranges': ['B%s' % row],
-                'criterion': {'type': 'isValueInList', 'displayStyle': 'arrow',
-                              'values': options}})
-        sheets.append({'id': 'sheet_obra', 'name': 'OBRA', 'colNumber': 4, 'rowNumber': 30,
-                       'cells': obra_cells, 'styles': obra_styles,
-                       'cols': {'0': {'size': 220}, '1': {'size': 260}},
-                       # Paquete 14, CR-112: las fechas, siempre como fecha.
-                       'formats': {'B%s' % (OBRA_LABELS.index(label) + 1): DATE_FORMAT
-                                   for label in ('Fecha', 'Inicio de la obra', 'Fin de la obra')},
-                       'dataValidationRules': obra_rules})
+        sheets.append(self._construction_obra_sheet(values['OBRA']))
         letters_by_sheet = {}
         # CR-43: la lista de productos va en LISTAS, después de las unidades.
         product_start = len(LISTS) * 2 + 3
@@ -1757,17 +1881,8 @@ class ProjectProject(models.Model):
         sheets.append(self._construction_presupuesto_sheet(values['PRESUPUESTO'], rows, last))
         sheets.append(self._construction_plan_sheet(values['PLAN'], rows, last, company))
         # LISTAS: valores válidos y la tabla de equivalencias de unidades.
-        list_cells = {}
-        for column, (title, items) in enumerate(LISTS.items()):
-            list_cells['%s1' % _col(column * 2)] = title
-            for number, item in enumerate(items, start=2):
-                list_cells['%s%s' % (_col(column * 2), number)] = item
+        list_cells = self._construction_list_cells()
         alias_col = len(LISTS) * 2
-        list_cells['%s1' % _col(alias_col)] = 'Escrito como'
-        list_cells['%s1' % _col(alias_col + 1)] = 'Unidad'
-        for number, alias in enumerate(self.env['construction.uom.alias'].search([]), start=2):
-            list_cells['%s%s' % (_col(alias_col), number)] = alias.name
-            list_cells['%s%s' % (_col(alias_col + 1), number)] = alias.uom_id.name
         list_styles = {'%s1' % _col(i): HEADER_STYLE for i in range(alias_col + 2)}
         for offset, (_key, header) in enumerate(PRODUCT_LIST):
             list_cells['%s1' % _col(product_start + offset)] = header
@@ -1794,49 +1909,9 @@ class ProjectProject(models.Model):
                        'colNumber': partida_start + len(PARTIDA_LIST) + 1,
                        'rowNumber': PRODUCT_LIST_ROWS, 'cells': list_cells,
                        'styles': list_styles})
-        # REFERENCIAS: listas vivas de Odoo.
-        company = (project.company_id if project else False) or \
-            (order.company_id if order else False) or self.env.company
-        reference_lists = [
-            ('1', 'Actividades', 'construction.labor.activity', ['code', 'name', 'uom_id'], 0,
-             300, [['company_id', 'in', [company.id, False]]], 'code'),
-            ('2', 'Unidades y equivalencias', 'construction.uom.alias', ['name', 'uom_id'], 4,
-             200, [], 'name'),
-            ('3', 'Contratistas', 'res.partner', ['name', 'vat'], 7, 300,
-             [['supplier_rank', '>', 0]], 'name'),
-            ('4', 'Productos', 'product.product',
-             ['default_code', 'display_name', 'uom_id', 'standard_price'], 10, 2000,
-             [['default_code', '!=', False], ['company_id', 'in', [company.id, False]]],
-             'default_code'),
-        ]
-        ref_cells, ref_styles, lists = {}, {}, {}
-        for list_id, title, model, columns, start, count, domain, order_by in reference_lists:
-            ref_cells['%s1' % _col(start)] = title
-            ref_styles['%s1' % _col(start)] = TITLE_STYLE
-            for offset, field in enumerate(columns):
-                col = _col(start + offset)
-                ref_cells['%s2' % col] = '=ODOO.LIST.HEADER(%s,"%s")' % (list_id, field)
-                ref_styles['%s2' % col] = HEADER_STYLE
-                for row in range(1, count + 1):
-                    ref_cells['%s%s' % (col, row + 2)] = '=ODOO.LIST(%s,%s,"%s")' % (
-                        list_id, row, field)
-            lists[list_id] = {'id': list_id, 'name': title, 'model': model, 'columns': columns,
-                              'domain': domain, 'context': {},
-                              'orderBy': [{'name': order_by, 'asc': True}], 'fieldMatching': {}}
-        ref_cells['P1'] = 'Especialidades'
-        ref_styles['P1'] = TITLE_STYLE
-        # Las etapas del perfil de la obra (paquete 1.16, M116-01).
-        stage_labels = [stage._label() for stage in
-                        self.env['construction.stage']._offered_stages(project)]
-        for number, label in enumerate(stage_labels, start=3):
-            ref_cells['P%s' % number] = label
-        sheets.append({'id': 'sheet_referencias', 'name': 'REFERENCIAS', 'colNumber': 26,
-                       'rowNumber': 2010, 'cells': ref_cells, 'styles': ref_styles})
-        sheets.append({'id': 'sheet_errores', 'name': 'ERRORES', 'colNumber': 8, 'rowNumber': 300,
-                       'cells': {'A2': 'Hoja', 'B2': 'Fila', 'C2': 'Columna', 'D2': 'Mensaje',
-                                 'E2': 'Tipo', 'F2': 'Ir'},
-                       'styles': {'%s2' % c: HEADER_STYLE for c in 'ABCDEF'},
-                       'cols': {'3': {'size': 700}}})
+        references, lists = self._construction_references_sheet(project, company)
+        sheets.append(references)
+        sheets.append(self._construction_errors_sheet())
         # Clave interna de cada columna (paquete 1.16, M116-09 y CR-22 d).
         sheets.append(keys_sheet(key_columns, header_style=HEADER_STYLE))
         sheets = self._construction_budget_order_sheets(sheets, last)
@@ -1852,13 +1927,9 @@ class ProjectProject(models.Model):
         settings = self.env['documents.document']._empty_spreadsheet_data().get('settings', {})
         return {
             'version': SPREADSHEET_VERSION, 'sheets': sheets,
-            'styles': {str(HEADER_STYLE): {'bold': True, 'fillColor': '#DDE4EE'},
-                       str(TITLE_STYLE): {'bold': True, 'fontSize': 12},
-                       str(CALC_STYLE): {'bold': True, 'fillColor': '#D9D9D9'},
-                       str(DATA_STYLE): {'bold': True, 'fillColor': '#FFF2CC'},
-                       str(WRAP_STYLE): {'wrapping': 'wrap'}},
+            'styles': self._construction_sheet_styles(),
             'formats': {str(format_id): text for text, format_id in formats.items()},
-            'settings': settings, 'lists': lists, 'listNextId': len(reference_lists) + 1,
+            'settings': settings, 'lists': lists, 'listNextId': len(lists) + 1,
             'pivots': {}, 'pivotNextId': 1, 'revisionId': 'START_REVISION',
         }
 
@@ -1916,8 +1987,8 @@ class SaleOrder(models.Model):
             project = self.project_id
             # sudo: el presupuestador no administra recetas; la hoja nace con
             # la biblioteca y las recetas de la cotización (solo lectura).
-            data = self.env['project.project'].sudo()._construction_budget_spreadsheet_data(
-                self.sudo(), project.sudo())
+            data = self.env['project.project'].sudo()._construction_budget_sheet_data(
+                self.sudo(), project.sudo(), 'sale')
             # sudo: el presupuestador no administra Documentos; la hoja se crea
             # en Presupuestos › <cotización> y queda a su nombre.
             document = Document.sudo().create({
@@ -1932,6 +2003,6 @@ class SaleOrder(models.Model):
                 'construction_project_id': project.id,
                 'construction_sheet_kind': 'budget',
                 'construction_budget_role': 'sale',
-                'construction_sheet_layout': BUDGET_LAYOUT,
+                'construction_sheet_layout': SHEET_LAYOUT,
             }).sudo(False)
         return document.action_open_spreadsheet()

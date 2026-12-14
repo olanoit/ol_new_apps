@@ -220,7 +220,7 @@ export function compareBring(model, data) {
 
 export class BringDialog extends Component {
     static components = { Dialog };
-    static props = ["close", "tabs", "warnings", "apply"];
+    static props = ["close", "tabs", "warnings", "apply", "title?"];
     static template = xml`
         <Dialog title="title" size="'xl'">
             <div t-foreach="props.warnings" t-as="warning" t-key="warning_index"
@@ -284,7 +284,7 @@ export class BringDialog extends Component {
     `;
 
     setup() {
-        this.title = _t("Traer la venta");
+        this.title = this.props.title || _t("Traer la venta");
         this.labels = { new: _t("Nuevo"), change: _t("Cambia"), extra: _t("Sobra") };
         this.state = useState({ tabs: this.props.tabs });
     }
@@ -296,7 +296,7 @@ export class BringDialog extends Component {
         }
         if (item.kind === "change") {
             const names = item.differs.map(
-                (key) => tab.spec.table?.[tab.spec.keys.indexOf(key)] || key
+                (key) => tab.spec.labels?.[key] || tab.spec.table?.[tab.spec.keys.indexOf(key)] || key
             );
             return `${this.labels.change}: ${names.join(", ")}`;
         }

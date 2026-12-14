@@ -24,6 +24,8 @@ import {
     writeProducts,
 } from "@al_construction_planner_spreadsheet/send_to_planner";
 
+import { bringSheet } from "@al_construction_planner_spreadsheet/sheet_bring";
+
 const { topbarMenuRegistry } = registries;
 
 const isBudgetPlan = (env) =>
@@ -75,6 +77,14 @@ export function applyPlanBring(model, tabs, data) {
 }
 
 export async function bringPlanSale(env) {
+    if (env.constructionMetadata("construction_sheet_layout") >= 6) {
+        // CR-113: la hoja con CRONOGRAMA.
+        return bringSheet(env, {
+            title: _t("Traer la venta"),
+            reason: _t("Antes de traer la venta"),
+            names: env.constructionSendSheets(),
+        });
+    }
     const data = await env.constructionCall("construction_plan_bring");
     const tabs = compareBring(env.model, data);
     env.constructionDialog(BringDialog, {

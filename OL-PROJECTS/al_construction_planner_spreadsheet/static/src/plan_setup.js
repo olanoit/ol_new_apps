@@ -37,7 +37,13 @@ patch(SpreadsheetAction.prototype, {
         const action = await this.orm.call("documents.document", "construction_plan_sheet_setup", [
             [this.resId],
             this.model.exportData(),
-            collectSheets(this.model, ["PRESUPUESTO", "PLAN", "APU"]),
+            collectSheets(
+                this.model,
+                // La plantilla 6 (CR-113) se arma con todo lo escrito en ella.
+                this.data.construction_sheet_layout >= 6
+                    ? this.data.construction_send_sheets
+                    : ["PRESUPUESTO", "PLAN", "APU"]
+            ),
         ]);
         await this.actionService.doAction(action, { stackPosition: "replaceCurrentAction" });
     },
