@@ -190,7 +190,9 @@ class PurchaseOrder(models.Model):
                     ref=payment_move.ref or payment_move.name),
                     paid=sign.get(move.move_type, 1) * partial['amount'])
         for fund in order.construction_guarantee_fund_ids:
-            returned = fund.amount - fund.amount_residual
+            # La cuota del fondo puede ser la de toda la factura (cargas antiguas):
+            # lo devuelto nunca pasa del monto retenido ni baja de cero.
+            returned = min(max(fund.amount - fund.amount_residual, 0.0), fund.amount)
             if not order.currency_id.is_zero(returned):
                 add(fund.date_maturity, fund, self.env._('Devolución del fondo de garantía'),
                     guarantee=-returned)
