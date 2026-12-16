@@ -216,12 +216,18 @@ class ProjectProject(models.Model):
                 result[line] = section
         return result
 
-    def _construction_terms_contract(self):
+    def _construction_terms_contract(self, include_draft=False):
         """Contrato vigente de la obra del que salen el adelanto, el fondo de
-        garantía y la detracción de la valorización por avance (CR-01)."""
+        garantía y la detracción de la valorización (CR-01). Con
+        «include_draft», si no hay vigente, el que está en borrador (CR-153)."""
         self.ensure_one()
-        return self.env['construction.contract'].search([
-            ('project_id', '=', self.id), ('state', '=', 'active')], limit=1)
+        Contract = self.env['construction.contract']
+        contract = Contract.search([('project_id', '=', self.id), ('state', '=', 'active')],
+                                   limit=1)
+        if not contract and include_draft:
+            contract = Contract.search([('project_id', '=', self.id), ('state', '=', 'draft')],
+                                       order='id desc', limit=1)
+        return contract
 
     def _construction_proportional_lines(self):
         """Líneas de la venta que se valorizan en proporción al costo directo."""
@@ -436,18 +442,13 @@ class ConstructionValuation(models.Model):
                 'ingresos): sirve la cotización de la obra con sus metrados.',
                 project.display_name))
         values = self._get_progress_line_values(project, cutoff)
-        contract = project._construction_terms_contract()
-        valuation = self.create({
+        # Paquete 19, CR-153: las condiciones salen del método común.
+        valuation = self.create(dict(self._construction_contract_values(project), **{
             'project_id': project.id,
             'sale_order_id': project.construction_sale_order_id.id,
             'cutoff_date': cutoff,
-            'guarantee_pct': contract.guarantee_pct if contract
-            else project.construction_guarantee_pct,
-            'advance_amortization_pct': contract.advance_pct if contract
-            else project.construction_advance_amortization_pct,
-            'detraction_pct': contract.detraction_pct,
             'line_ids': [Command.create(vals) for vals in values],
-        })
+        }))
         valuation._construction_sync_proportional()
         return valuation
 
@@ -493,8 +494,10 @@ class ConstructionValuation(models.Model):
                 confirmed = currency.round(price * confirmed_ratio - confirmed_before)
                 line = valuation.line_ids.filtered(lambda l, s=sale_line: l.sale_line_id == s)
                 if line and line.is_manual:
-                    # CR-132: el pie cerrado a mano conserva su % cerrado.
-                    confirmed = currency.round(price * line.pct_manual / 100.0 - confirmed_before)
+                    # CR-132: el pie cerrado a mano conserva su % cerrado; con
+                    # importe escrito, el importe (CR-151).
+                    confirmed = line.amount_confirmed if line.closed_by == 'amount' \
+                        else currency.round(price * line.pct_manual / 100.0 - confirmed_before)
                 vals = {
                     'price': price, 'confirmed_before': confirmed_before,
                     'amortization_before': sum(line_before.mapped('amount_amortization'))
@@ -567,9 +570,13 @@ class ConstructionValuation(models.Model):
                 continue
             if line.is_manual:
                 # CR-131: la valorización por alcance sigue la regla; la
-                # cerrada conserva su % cerrado sobre lo cerrado antes.
-                amount = self.currency_id.round(
-                    vals['price'] * line.pct_manual / 100.0 - vals['confirmed_before'])
+                # cerrada conserva su % cerrado sobre lo cerrado antes, o el
+                # importe escrito (CR-151).
+                if line.closed_by == 'amount':
+                    amount = line.amount_confirmed
+                else:
+                    amount = self.currency_id.round(
+                        vals['price'] * line.pct_manual / 100.0 - vals['confirmed_before'])
                 vals = dict(vals, amount_confirmed=max(amount, 0.0))
             commands.append(Command.update(line.id, vals))
         # Las partidas que ya no están (sin plan) salen; las de prorrateo las
@@ -583,7 +590,7 @@ class ConstructionValuation(models.Model):
         obra, como el fondo y la detracción (CR-01)."""
         self.ensure_one()
         if not self.contract_id and self.project_id.construction_valuation_basis == 'progress':
-            contract = self.project_id._construction_terms_contract()
+            contract = self.works_contract_id or self.project_id._construction_terms_contract()
             if contract:
                 return contract.advance_pct
         return super()._construction_advance_pct()
@@ -622,10 +629,22 @@ class ConstructionValuationLine(models.Model):
     is_footer = fields.Boolean(string='Pie del presupuesto', compute='_compute_is_footer',
                                store=True)
 
+    # Paquete 19, CR-152: el pie que no se cerró a mano sigue a las partidas.
+    follows_partidas = fields.Boolean(string='Sigue a las partidas',
+                                      compute='_compute_follows_partidas')
+    follow_note = fields.Char(string='Nota', compute='_compute_follows_partidas')
+
     @api.depends('sale_line_id.construction_line_role')
     def _compute_is_footer(self):
         for line in self:
             line.is_footer = line.line_role not in (False, 'partida')
+
+    @api.depends('is_footer', 'is_manual')
+    def _compute_follows_partidas(self):
+        for line in self:
+            line.follows_partidas = line.is_footer and not line.is_manual
+            line.follow_note = self.env._('Sigue a las partidas') \
+                if line.follows_partidas else False
 
     def write(self, vals):
         # Paquete 16, CR-132: el pie admite «% cerrado» y «Valorización

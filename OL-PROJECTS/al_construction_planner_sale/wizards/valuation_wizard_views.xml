@@ -92,7 +92,13 @@
                         <field name="amount_confirmed" sum="Total"/>
                         <field name="amount_difference" sum="Total"
                                decoration-bf="amount_difference != 0"/>
-                        <field name="manual_reason" required="amount_difference != 0"/>
+                        <!-- Paquete 19, CR-152: motivo solo en lo escrito a mano. -->
+                        <field name="is_edited" column_invisible="True"/>
+                        <field name="follows_partidas" column_invisible="True"/>
+                        <field name="manual_reason" required="is_edited and amount_difference != 0"
+                               invisible="follows_partidas"/>
+                        <field name="follow_note" string=" " class="text-muted fst-italic"
+                               invisible="not follows_partidas"/>
                         <!-- Paquete 13, CR-107: la línea se envía al confirmar. -->
                         <field name="valuation_line_id" column_invisible="True" force_save="1"/>
                         <field name="currency_id" column_invisible="True"/>

@@ -6,20 +6,24 @@
         <field name="name">construction.contract.account.line.list</field>
         <field name="model">construction.contract.account.line</field>
         <field name="arch" type="xml">
-            <list create="0" delete="0" edit="0" decoration-muted="block == 'footer'">
+            <list create="0" delete="0" edit="0" class="o_cp_contract_account"
+                  decoration-bf="row_type != 'line'" decoration-muted="block == 'footer' and row_type == 'line'"
+                  decoration-info="row_type == 'title'">
                 <field name="contract_id" optional="hide"/>
                 <field name="project_id" optional="hide"/>
                 <field name="name"/>
                 <field name="block" column_invisible="True"/>
+                <field name="row_type" column_invisible="True"/>
                 <field name="is_ahead" column_invisible="True"/>
-                <field name="amount_budget" sum="Total" groups="al_construction_planner.group_planner_amounts"/>
-                <field name="pct_scope"/>
-                <field name="amount_scope" sum="Total" groups="al_construction_planner.group_planner_amounts"/>
-                <field name="amount_closed" sum="Total" groups="al_construction_planner.group_planner_amounts"/>
-                <field name="amount_pending" sum="Total" decoration-warning="is_ahead" groups="al_construction_planner.group_planner_amounts"/>
-                <field name="amount_invoiced" sum="Total" groups="al_construction_planner.group_planner_amounts"/>
-                <field name="amount_to_invoice" sum="Total" groups="al_construction_planner.group_planner_amounts"/>
-                <field name="amount_balance" sum="Total" groups="al_construction_planner.group_planner_amounts"/>
+                <field name="amount_budget" invisible="row_type == 'title'" groups="al_construction_planner.group_planner_amounts"/>
+                <field name="pct_scope" invisible="row_type != 'line'"/>
+                <field name="amount_scope" invisible="row_type == 'title'" groups="al_construction_planner.group_planner_amounts"/>
+                <field name="amount_closed" invisible="row_type == 'title'" groups="al_construction_planner.group_planner_amounts"/>
+                <field name="amount_pending" invisible="row_type == 'title'" groups="al_construction_planner.group_planner_amounts"/>
+                <field name="amount_ahead" invisible="row_type == 'title'" decoration-warning="amount_ahead" groups="al_construction_planner.group_planner_amounts"/>
+                <field name="amount_invoiced" invisible="row_type == 'title'" groups="al_construction_planner.group_planner_amounts"/>
+                <field name="amount_to_invoice" invisible="row_type == 'title'" groups="al_construction_planner.group_planner_amounts"/>
+                <field name="amount_balance" invisible="row_type == 'title'" groups="al_construction_planner.group_planner_amounts"/>
                 <field name="currency_id" column_invisible="True"/>
             </list>
         </field>
@@ -33,6 +37,7 @@
                 <field name="name"/>
                 <field name="contract_id"/>
                 <filter name="ahead" string="Valorizado por adelantado" domain="[('is_ahead', '=', True)]"/>
+                <filter name="lines_only" string="Solo líneas" domain="[('row_type', '=', 'line')]"/>
                 <group>
                     <filter name="group_block" string="Bloque" context="{'group_by': 'block'}"/>
                     <filter name="group_contract" string="Contrato" context="{'group_by': 'contract_id'}"/>
@@ -60,6 +65,7 @@
                     <t t-set="doc_number" t-value="o.name"/>
                     <t t-set="doc_extra" t-value="'Obra: %s' % o.project_id.display_name"/>
                     <t t-set="show_amounts" t-value="o.env.user.has_group('al_construction_planner.group_planner_amounts')"/>
+                    <!-- Paquete 19, CR-157: el mismo orden y las mismas columnas que la pestaña. -->
                     <table class="pe-doc-table">
                         <thead>
                             <tr>
@@ -70,6 +76,7 @@
                                     <th class="text-end">Valorización por alcance</th>
                                     <th class="text-end">Valorización cerrada</th>
                                     <th class="text-end">Por valorizar</th>
+                                    <th class="text-end">Valorizado por adelantado</th>
                                     <th class="text-end">Facturado</th>
                                     <th class="text-end">Por facturar</th>
                                     <th class="text-end">Saldo del presupuesto</th>
@@ -77,46 +84,25 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <t t-foreach="[('partida', 'Partidas'), ('footer', 'Pie del presupuesto')]" t-as="blk">
-                                <t t-set="rows" t-value="o.account_line_ids.filtered(lambda l: l.block == blk[0])"/>
-                                <t t-if="rows">
-                                    <tr><td t-att-colspan="9 if show_amounts else 2"><strong t-out="blk[1]"/></td></tr>
-                                    <tr t-foreach="rows" t-as="r">
-                                        <td t-out="r.name"/>
-                                        <td t-if="show_amounts" class="text-end" t-out="r.amount_budget" t-options="{'widget': 'float', 'precision': 2}"/>
-                                        <td class="text-end" t-out="r.pct_scope" t-options="{'widget': 'float', 'precision': 2}"/>
-                                        <t t-if="show_amounts">
-                                            <td class="text-end" t-out="r.amount_scope" t-options="{'widget': 'float', 'precision': 2}"/>
-                                            <td class="text-end" t-out="r.amount_closed" t-options="{'widget': 'float', 'precision': 2}"/>
-                                            <td class="text-end"><t t-if="r.is_ahead">Valorizado por adelantado </t><t t-out="abs(r.amount_pending)" t-options="{'widget': 'float', 'precision': 2}"/></td>
-                                            <td class="text-end" t-out="r.amount_invoiced" t-options="{'widget': 'float', 'precision': 2}"/>
-                                            <td class="text-end" t-out="r.amount_to_invoice" t-options="{'widget': 'float', 'precision': 2}"/>
-                                            <td class="text-end" t-out="r.amount_balance" t-options="{'widget': 'float', 'precision': 2}"/>
-                                        </t>
-                                    </tr>
-                                    <tr t-if="show_amounts">
-                                        <td><strong>Total <t t-out="blk[1].lower()"/></strong></td>
-                                        <td class="text-end"><strong t-out="sum(rows.mapped('amount_budget'))" t-options="{'widget': 'float', 'precision': 2}"/></td>
-                                        <td/>
-                                        <td class="text-end" t-out="sum(rows.mapped('amount_scope'))" t-options="{'widget': 'float', 'precision': 2}"/>
-                                        <td class="text-end" t-out="sum(rows.mapped('amount_closed'))" t-options="{'widget': 'float', 'precision': 2}"/>
-                                        <td class="text-end" t-out="sum(rows.mapped('amount_pending'))" t-options="{'widget': 'float', 'precision': 2}"/>
-                                        <td class="text-end" t-out="sum(rows.mapped('amount_invoiced'))" t-options="{'widget': 'float', 'precision': 2}"/>
-                                        <td class="text-end" t-out="sum(rows.mapped('amount_to_invoice'))" t-options="{'widget': 'float', 'precision': 2}"/>
-                                        <td class="text-end" t-out="sum(rows.mapped('amount_balance'))" t-options="{'widget': 'float', 'precision': 2}"/>
-                                    </tr>
-                                </t>
+                            <t t-foreach="o.account_line_ids" t-as="r">
+                                <tr t-if="r.row_type == 'title'">
+                                    <td t-att-colspan="10 if show_amounts else 2"><strong t-out="r.name"/></td>
+                                </tr>
+                                <tr t-elif="r.row_type == 'line' or show_amounts">
+                                    <td><strong t-if="r.row_type != 'line'" t-out="r.name"/><t t-else="" t-out="r.name"/></td>
+                                    <td t-if="show_amounts" class="text-end"><t t-out="r.amount_budget" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    <td class="text-end"><t t-if="r.row_type == 'line'" t-out="r.pct_scope" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    <t t-if="show_amounts">
+                                    <td class="text-end"><t t-if="r.row_type != 'title'" t-out="r.amount_scope" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    <td class="text-end"><t t-if="r.row_type != 'title'" t-out="r.amount_closed" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    <td class="text-end"><t t-if="r.row_type != 'title'" t-out="r.amount_pending" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    <td class="text-end"><t t-if="r.row_type != 'title'" t-out="r.amount_ahead" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    <td class="text-end"><t t-if="r.row_type != 'title'" t-out="r.amount_invoiced" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    <td class="text-end"><t t-if="r.row_type != 'title'" t-out="r.amount_to_invoice" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    <td class="text-end"><t t-if="r.row_type != 'title'" t-out="r.amount_balance" t-options="{'widget': 'float', 'precision': 2}"/></td>
+                                    </t>
+                                </tr>
                             </t>
-                            <tr t-if="show_amounts">
-                                <td><strong>Total general</strong></td>
-                                <td class="text-end"><strong t-out="o.account_total_budget" t-options="{'widget': 'float', 'precision': 2}"/></td>
-                                <td/>
-                                <td class="text-end" t-out="o.account_total_scope" t-options="{'widget': 'float', 'precision': 2}"/>
-                                <td class="text-end"><strong t-out="o.account_total_closed" t-options="{'widget': 'float', 'precision': 2}"/></td>
-                                <td/>
-                                <td class="text-end" t-out="o.account_total_invoiced" t-options="{'widget': 'float', 'precision': 2}"/>
-                                <td/><td/>
-                            </tr>
                         </tbody>
                     </table>
                     <p class="text-muted small mt-2">Importes sin IGV en <t t-out="o.sale_order_id.currency_id.name"/>. Acumulado al <t t-out="o.account_date" t-options="{'widget': 'datetime'}"/>.</p>

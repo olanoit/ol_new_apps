@@ -13,12 +13,16 @@ ACCOUNT_BLOCKS = [
     ('partida', 'Partidas'),
     ('footer', 'Pie del presupuesto'),
 ]
+AMOUNT_FIELDS = ('amount_budget', 'amount_scope', 'amount_closed', 'amount_pending',
+                 'amount_ahead', 'amount_invoiced', 'amount_to_invoice', 'amount_balance')
 
 
 class ConstructionContractAccountLine(models.Model):
     _name = 'construction.contract.account.line'
     _description = 'Cuenta del contrato por línea de la venta'
-    _order = 'contract_id, block, sequence, id'
+    # Paquete 19 de CREVAL, CR-157: partidas primero, después el pie; cada
+    # bloque con su título y su subtotal, y al final el total.
+    _order = 'contract_id, block_order, row_order, sequence, id'
     _check_company_auto = True
 
     contract_id = fields.Many2one(
@@ -29,9 +33,14 @@ class ConstructionContractAccountLine(models.Model):
     project_id = fields.Many2one(related='contract_id.project_id', string='Obra', store=True)
     currency_id = fields.Many2one('res.currency', string='Moneda', required=True)
     sale_line_id = fields.Many2one(
-        'sale.order.line', string='Línea de la venta (registro)', required=True, check_company=True)
+        'sale.order.line', string='Línea de la venta (registro)', check_company=True)
     sequence = fields.Integer(string='Secuencia')
-    block = fields.Selection(ACCOUNT_BLOCKS, string='Bloque', required=True)
+    block = fields.Selection(ACCOUNT_BLOCKS, string='Bloque')
+    block_order = fields.Integer(string='Orden del bloque')
+    row_type = fields.Selection(
+        [('title', 'Título'), ('line', 'Línea'), ('subtotal', 'Subtotal'), ('total', 'Total')],
+        string='Tipo de fila', default='line', required=True)
+    row_order = fields.Integer(string='Orden de la fila')
     name = fields.Char(string='Línea de la venta', required=True)
     amount_budget = fields.Monetary(string='Presupuestado', aggregator='sum')
     pct_scope = fields.Float(string='% por alcance', digits=(16, 2), aggregator=False)
@@ -39,9 +48,11 @@ class ConstructionContractAccountLine(models.Model):
     amount_closed = fields.Monetary(string='Valorización cerrada', aggregator='sum')
     amount_pending = fields.Monetary(
         string='Por valorizar', aggregator='sum',
-        help='Valorización por alcance menos valorización cerrada. Negativo: valorizado por '
-             'adelanto.')
-    is_ahead = fields.Boolean(string='Valorizado por adelantado')
+        help='Valorización por alcance menos valorización cerrada, si es positiva.')
+    amount_ahead = fields.Monetary(
+        string='Valorizado por adelantado', aggregator='sum',
+        help='Valorización cerrada por encima de la valorización por alcance.')
+    is_ahead = fields.Boolean(string='Con valorizado por adelantado')
     amount_invoiced = fields.Monetary(string='Facturado', aggregator='sum')
     amount_to_invoice = fields.Monetary(string='Por facturar', aggregator='sum')
     amount_balance = fields.Monetary(string='Saldo del presupuesto', aggregator='sum')
@@ -66,7 +77,7 @@ class ConstructionContract(models.Model):
     @api.depends('account_line_ids.amount_budget', 'account_line_ids.amount_closed')
     def _compute_account_totals(self):
         for contract in self:
-            lines = contract.account_line_ids
+            lines = contract.account_line_ids.filtered(lambda l: l.row_type == 'line')
             contract.account_total_budget = sum(lines.mapped('amount_budget'))
             contract.account_total_scope = sum(lines.mapped('amount_scope'))
             contract.account_total_closed = sum(lines.mapped('amount_closed'))
@@ -101,25 +112,53 @@ class ConstructionContract(models.Model):
             invoiced = sum(row.amount * row._net_factor()
                            for row in rows.filtered(lambda r, s=sale_line: r.sale_line_id == s))
             pending = currency.round(scope - closed)
+            block = 'partida' if sale_line.construction_line_role in (False, 'partida') \
+                else 'footer'
             values.append({
                 'contract_id': self.id,
                 'currency_id': currency.id,
                 'sale_line_id': sale_line.id,
                 'sequence': sale_line.sequence,
-                'block': 'partida' if sale_line.construction_line_role in (False, 'partida')
-                else 'footer',
+                'block': block,
+                'block_order': 1 if block == 'partida' else 2,
+                'row_type': 'line',
+                'row_order': 2,
                 'name': sale_line._construction_line_label(),
                 'amount_budget': budget,
                 'pct_scope': pct,
                 'amount_scope': currency.round(scope),
                 'amount_closed': currency.round(closed),
-                'amount_pending': pending,
+                'amount_pending': max(pending, 0.0),
+                'amount_ahead': max(-pending, 0.0),
                 'is_ahead': currency.compare_amounts(pending, 0.0) < 0,
                 'amount_invoiced': currency.round(invoiced),
                 'amount_to_invoice': currency.round(closed - invoiced),
                 'amount_balance': currency.round(budget - closed),
             })
-        return values
+        return self._construction_account_blocks(values, currency)
+
+    def _construction_account_blocks(self, values, currency):
+        """CR-157: título y subtotal por bloque y total general."""
+        rows = []
+        base = {'contract_id': self.id, 'currency_id': currency.id}
+        for block, label in ACCOUNT_BLOCKS:
+            lines = [vals for vals in values if vals['block'] == block]
+            if not lines:
+                continue
+            order = 1 if block == 'partida' else 2
+            rows.append(dict(base, block=block, block_order=order, row_type='title', row_order=1,
+                             name=label))
+            rows += lines
+            rows.append(dict(base, block=block, block_order=order, row_type='subtotal',
+                             row_order=3, name=self.env._('Subtotal %s', label.lower()),
+                             **{f: currency.round(sum(v[f] for v in lines))
+                                for f in AMOUNT_FIELDS}))
+        if values:
+            rows.append(dict(base, block_order=3, row_type='total', row_order=1,
+                             name=self.env._('Total general'),
+                             **{f: currency.round(sum(v[f] for v in values))
+                                for f in AMOUNT_FIELDS}))
+        return rows
 
     def action_refresh_account(self):
         for contract in self:
@@ -145,7 +184,7 @@ class ConstructionContract(models.Model):
                 'al_construction_planner_sale.construction_contract_account_line_view_list').id,
                 'list')],
             'domain': [('contract_id', '=', self.id)],
-            'context': {'group_by': 'block'},
+            'context': {},
         }
 
     def action_print_account(self):

@@ -227,6 +227,10 @@
                                 icon="fa-file-text-o" string="Factura" invisible="not invoice_id"
                                 groups="account.group_account_invoice"/>
                     </div>
+                    <!-- Paquete 19, CR-153: contrato en borrador. -->
+                    <div class="alert alert-warning" role="alert" invisible="not contract_warning">
+                        <field name="contract_warning" readonly="1"/>
+                    </div>
                     <div class="oe_title">
                         <h1>
                             <field name="name" readonly="1"/>
@@ -239,6 +243,8 @@
                         <group>
                             <field name="project_id" readonly="id" options="{'no_create': True}"/>
                             <field name="sale_order_id"/>
+                            <field name="works_contract_id" invisible="contract_id or not works_contract_id"/>
+                            <field name="contract_id" invisible="1"/>
                             <field name="partner_id"/>
                             <field name="invoicing_status" invisible="not invoicing_status"/>
                             <field name="invoice_id" invisible="not invoice_id"/>
@@ -276,11 +282,18 @@
                                     <field name="progress_cumulative" widget="percentage" optional="hide"/>
                                     <field name="pct_rule"/>
                                     <field name="amount_delivered" sum="Por alcance" readonly="1"/>
-                                    <field name="pct_manual"/>
+                                    <field name="pct_manual" decoration-muted="closed_by == 'amount'"/>
                                     <field name="amount_confirmed" sum="Cerrada"/>
                                     <field name="amount_difference" sum="Diferencia"
                                            decoration-bf="amount_difference != 0"/>
-                                    <field name="manual_reason" required="amount_difference != 0"/>
+                                    <!-- Paquete 19, CR-151 y CR-152. -->
+                                    <field name="closed_by" column_invisible="True"/>
+                                    <field name="follows_partidas" column_invisible="True"/>
+                                    <field name="manual_reason"
+                                           required="amount_difference != 0 and (not is_footer or is_manual)"
+                                           invisible="follows_partidas and not manual_reason"/>
+                                    <field name="follow_note" string=" " class="text-muted fst-italic"
+                                           invisible="not follows_partidas or manual_reason"/>
                                     <field name="amount_balance" string="Saldo" sum="Saldo"/>
                                     <field name="is_manual" optional="hide" readonly="1"/>
                                     <field name="manual_user_id" optional="hide" readonly="1"/>
@@ -345,10 +358,10 @@
                         </page>
                     </notebook>
                     <p class="text-muted small">
-                        Sin fecha, nombre, cargo y documento del cliente no pasa a Confirmada, y
-                        sin Confirmada no se factura. Lo no confirmado queda por valorizar y entra
-                        en la siguiente. «Crear factura» lleva la cantidad entregada de la línea de
-                        la OV al % acumulado confirmado.
+                        Sin la conformidad del cliente (fecha, nombre, cargo y documento) la
+                        valorización no pasa a Confirmada. La valorización confirmada entra a
+                        «Valorizaciones por facturar», y la factura lleva la valorización cerrada
+                        de cada partida.
                     </p>
                 </sheet>
                 <chatter/>

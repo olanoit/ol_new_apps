@@ -186,6 +186,14 @@ class ConstructionContract(models.Model):
         string='Devolución del fondo (días)', tracking=True,
         help='Días desde la fecha de la factura de la valorización hasta la devolución del fondo '
              'de garantía retenido: vencimiento de su cuota en la cuenta por cobrar.')
+    # Paquete 19 de CREVAL, CR-149: vencimiento de la primera cuota de la
+    # factura de cada valorización (SUNAT rechaza una cuota que vence el día
+    # de emisión).
+    collection_days = fields.Integer(
+        string='Plazo de cobro (días)', default=1, tracking=True,
+        help='Días desde la fecha de la factura de la valorización hasta el vencimiento de la '
+             'cuota que se cobra; mínimo 1. Al crear el contrato se toma de las condiciones de '
+             'pago de la orden de venta.')
     performance_bond_pct = fields.Float(string='Fiel cumplimiento %', digits=(16, 2), tracking=True)
     detraction_pct = fields.Float(string='Detracción %', digits=(16, 2), tracking=True)
     valuation_frequency = fields.Selection(
@@ -232,6 +240,29 @@ class ConstructionContract(models.Model):
             contract.amount_total = sum(milestones.mapped('amount'))
             contract.amount_earned = sum(m.amount * m.progress_pct / 100 for m in milestones)
             contract.amount_billed = sum(m.amount * m.billed_pct / 100 for m in milestones)
+
+    @api.model
+    def _construction_payment_term_days(self, term):
+        """Plazo de cobro desde unas condiciones de pago: su mayor plazo;
+        con pago inmediato (o sin condiciones), 1 día (CR-149)."""
+        return max(max(term.line_ids.mapped('nb_days') or [0]), 1) if term else 1
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if 'collection_days' not in vals and vals.get('sale_order_id'):
+                order = self.env['sale.order'].browse(vals['sale_order_id'])
+                vals['collection_days'] = self._construction_payment_term_days(
+                    order.payment_term_id)
+        return super().create(vals_list)
+
+    @api.constrains('collection_days')
+    def _check_collection_days(self):
+        for contract in self:
+            if contract.collection_days < 1:
+                raise ValidationError(self.env._(
+                    'El plazo de cobro del contrato %s es de 1 día como mínimo: SUNAT no acepta '
+                    'una cuota que vence el día de emisión.', contract.display_name))
 
     @api.constrains('discount_factor', 'advance_pct', 'guarantee_pct', 'penalty_cap_pct')
     def _check_conditions(self):
@@ -353,6 +384,33 @@ class ConstructionContract(models.Model):
 
     def action_activate(self):
         self.write({'state': 'active'})
+        # Paquete 19, CR-153: las valorizaciones abiertas de la obra toman las
+        # condiciones del contrato; las confirmadas o facturadas no cambian.
+        Valuation = self.env['construction.valuation']
+        for contract in self:
+            valuations = Valuation.search([
+                ('project_id', '=', contract.project_id.id), ('contract_id', '=', False),
+                ('state', 'in', ('draft', 'sent', 'observed')),
+                '|', ('works_contract_id', '=', False), ('works_contract_id', '=', contract.id)])
+            if valuations:
+                # sudo: quien activa el contrato (ventas) no siempre edita las
+                # valorizaciones; solo se copian las condiciones del contrato.
+                valuations_sudo = valuations.sudo()
+                valuations_sudo.write(dict(contract._construction_valuation_conditions(),
+                                           works_contract_id=contract.id))
+                for valuation_sudo in valuations_sudo:
+                    valuation_sudo.message_post(body=self.env._(
+                        'Toma las condiciones del contrato %s, activado.', contract.display_name))
+        return True
+
+    def _construction_valuation_conditions(self):
+        """Condiciones que la valorización copia del contrato (CR-153)."""
+        self.ensure_one()
+        return {
+            'guarantee_pct': self.guarantee_pct,
+            'advance_amortization_pct': self.advance_pct,
+            'detraction_pct': self.detraction_pct,
+        }
 
     def action_close(self):
         self.write({'state': 'closed'})

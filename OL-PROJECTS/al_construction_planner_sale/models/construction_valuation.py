@@ -124,6 +124,15 @@ class ConstructionValuation(models.Model):
                 'al_construction_planner_sale.mt_valuation_observation').id)])
     line_ids = fields.One2many(
         'construction.valuation.line', 'valuation_id', string='Líneas por partida')
+    # Paquete 19 de CREVAL, CR-153: contrato de obra (por partidas) del que
+    # salen las condiciones. «contract_id» es el de la valorización por hitos.
+    works_contract_id = fields.Many2one(
+        'construction.contract', string='Contrato', readonly=True, index='btree_not_null',
+        check_company=True, copy=False,
+        help='Contrato de la obra del que la valorización toma el fondo de garantía, la '
+             'amortización del adelanto, la detracción y la forma de la factura.')
+    contract_warning = fields.Char(string='Aviso del contrato',
+                                   compute='_compute_contract_warning')
     guarantee_pct = fields.Float(
         string='Fondo de garantía (%)', readonly=True,
         help='El de la obra al preparar la valorización.')
@@ -357,15 +366,13 @@ class ConstructionValuation(models.Model):
             raise UserError(self.env._(
                 'La obra %s no tiene entregas semanales confirmadas sin valorizar hasta el '
                 'corte.', project.display_name))
-        valuation = self.create({
+        valuation = self.create(dict(self._construction_contract_values(project), **{
             'project_id': project.id,
             'sale_order_id': project.construction_sale_order_id.id,
             'cutoff_date': cutoff,
-            'guarantee_pct': project.construction_guarantee_pct,
-            'advance_amortization_pct': project.construction_advance_amortization_pct,
             'line_ids': [Command.create(vals) for vals in self._get_line_values(
                 project, deliveries, cutoff)],
-        })
+        }))
         # sudo: incluir la entrega en la valorización es efecto del sistema;
         # Proyectos prepara la valorización sin poder editar las entregas.
         deliveries_sudo = deliveries.sudo()
@@ -534,9 +541,37 @@ class ConstructionValuation(models.Model):
             # sudo: ídem, el enlace de las entregas lo mantiene el sistema.
             valuation.delivery_ids.sudo().write({'valuation_id': False})
             deliveries.sudo().write({'valuation_id': valuation.id})
-            valuation.line_ids = [Command.clear()] + [
-                Command.create(vals) for vals in self._get_line_values(
-                    valuation.project_id, deliveries, valuation.cutoff_date, exclude=valuation)]
+            # Paquete 19, CR-156: lo cerrado a mano (importe o %, con su
+            # motivo, autor y fecha) se conserva; lo demás se rehace.
+            kept = valuation._construction_refresh_keep_manual(self._get_line_values(
+                valuation.project_id, deliveries, valuation.cutoff_date, exclude=valuation))
+            valuation.message_post(body=self.env._(
+                'Se tomaron %(deliveries)s entregas. Se conservaron %(kept)s valorizaciones '
+                'cerradas escritas.', deliveries=len(deliveries), kept=kept))
+
+    def _construction_refresh_keep_manual(self, values):
+        """Rehace las líneas desde «values» y conserva las cerradas a mano;
+        devuelve cuántas se conservaron."""
+        self.ensure_one()
+        existing = {line.sale_line_id.id: line for line in self.line_ids}
+        commands, kept = [], 0
+        for vals in values:
+            line = existing.pop(vals['sale_line_id'], None)
+            if not line:
+                commands.append(Command.create(vals))
+                continue
+            if line.is_manual:
+                kept += 1
+                amount = line.amount_confirmed if line.closed_by == 'amount' else \
+                    self.currency_id.round(
+                        vals['price'] * line.pct_manual / 100.0 - vals['confirmed_before'])
+                vals = dict(vals, amount_confirmed=max(amount, 0.0))
+            commands.append(Command.update(line.id, vals))
+        # Una línea cerrada a mano sin entregas al corte queda; las demás salen.
+        commands += [Command.delete(line.id) for line in existing.values() if not line.is_manual]
+        kept += len([line for line in existing.values() if line.is_manual])
+        self.with_context(construction_proportional_sync=True).line_ids = commands
+        return kept
 
     # ------------------------------------------------------------------
     # Estados
@@ -569,8 +604,39 @@ class ConstructionValuation(models.Model):
         """Adelanto del cliente (% del precio) que se amortiza: el del
         contrato de la valorización o el de la obra."""
         self.ensure_one()
-        return self.contract_id.advance_pct if self.contract_id \
-            else self.project_id.construction_advance_pct
+        contract = self.contract_id or self.works_contract_id
+        return contract.advance_pct if contract else self.project_id.construction_advance_pct
+
+    # ------------------------------------------------------------------
+    # Paquete 19, CR-153: condiciones del contrato de obra
+    # ------------------------------------------------------------------
+    @api.model
+    def _construction_contract_values(self, project):
+        """Contrato de la obra y sus condiciones para una valorización nueva,
+        nazca de entregas o de avance: el vigente o, si solo hay uno en
+        borrador, ese (con aviso). Sin contrato, las de la obra."""
+        contract = project._construction_terms_contract(include_draft=True)
+        if not contract:
+            return {
+                'guarantee_pct': project.construction_guarantee_pct,
+                'advance_amortization_pct': project.construction_advance_amortization_pct,
+            }
+        return dict(contract._construction_valuation_conditions(),
+                    works_contract_id=contract.id)
+
+    @api.depends('works_contract_id.state', 'contract_id')
+    def _compute_contract_warning(self):
+        for valuation in self:
+            contract = valuation.works_contract_id
+            valuation.contract_warning = valuation._construction_contract_draft_text() \
+                if contract and not valuation.contract_id and contract.state != 'active' \
+                else False
+
+    def _construction_contract_draft_text(self):
+        self.ensure_one()
+        return self.env._(
+            'El contrato %s está en borrador. La valorización toma sus condiciones al activarlo; '
+            'para facturar, el contrato debe estar vigente.', self.works_contract_id.display_name)
 
     def _construction_valued_by_progress(self):
         """Valorización por avance de la partida (CR-01): no lleva entregas
@@ -973,7 +1039,8 @@ class ConstructionValuation(models.Model):
     def _construction_terms_contract_for_invoice(self):
         """Contrato del que salen el plazo y las condiciones de la factura."""
         self.ensure_one()
-        return self.contract_id or self.project_id._construction_terms_contract()
+        return self.contract_id or self.works_contract_id \
+            or self.project_id._construction_terms_contract()
 
     def _construction_guarantee_due(self, invoice_date):
         """Vencimiento del fondo de garantía: fecha de la factura más los días
@@ -987,8 +1054,8 @@ class ConstructionValuation(models.Model):
     # ------------------------------------------------------------------
     def _construction_invoice_form(self):
         self.ensure_one()
-        return self.contract_id.invoice_form or self.company_id.construction_invoice_form \
-            or 'by_partida'
+        return (self.contract_id or self.works_contract_id).invoice_form \
+            or self.company_id.construction_invoice_form or 'by_partida'
 
     def _construction_invoice_text(self):
         """El texto de la línea, con la plantilla de la compañía. Un dato vacío
@@ -1236,6 +1303,10 @@ class ConstructionValuation(models.Model):
         self._check_state(('confirmed',))
         if self.invoice_id and self.invoice_id.state != 'cancel':
             raise UserError(self.env._('La valorización %s ya tiene factura.', self.display_name))
+        # CR-153, punto 4: sin contrato vigente no se factura.
+        if not self.contract_id and self.works_contract_id \
+                and self.works_contract_id.state != 'active':
+            raise UserError(self._construction_contract_draft_text())
         self._construction_check_invoice_balance()
         order = self.sale_order_id.with_company(self.company_id)
         today = fields.Date.context_today(self)
@@ -1254,6 +1325,12 @@ class ConstructionValuation(models.Model):
             'invoice_origin': '%s, %s' % (order.name, self.name),
             'invoice_line_ids': [Command.create(line) for line in lines],
         })
+        # Paquete 19, CR-149: la cuota que se cobra vence a «Plazo de cobro»
+        # del contrato; la valorización por hitos sigue sus condiciones de pago.
+        contract = self._construction_terms_contract_for_invoice()
+        if not self.milestone_line_ids:
+            vals.update({'invoice_payment_term_id': False,
+                         'construction_collection_days': max(contract.collection_days or 1, 1)})
         guarantee = self._construction_to_invoice_currency(self.amount_guarantee, today)
         if not review['currency'].is_zero(guarantee):
             vals.update({'construction_guarantee_amount': guarantee,
@@ -1387,6 +1464,12 @@ class ConstructionValuationLine(models.Model):
              'línea a la valorización por alcance.')
     manual_reason = fields.Text(string='Motivo')
     is_manual = fields.Boolean(string='Manual', readonly=True)
+    # Paquete 19 de CREVAL, CR-151: lo que la persona escribió manda; el otro
+    # valor se calcula para mostrarse y no lo recalcula.
+    closed_by = fields.Selection(
+        [('amount', 'Importe'), ('pct', '% cerrado')], string='Cerrada por', readonly=True,
+        help='Qué escribió la persona: el importe (el % solo se muestra) o el % (el importe se '
+             'calcula una vez, redondeado a la moneda).')
     manual_user_id = fields.Many2one('res.users', string='Escrito por', readonly=True)
     manual_date = fields.Datetime(string='Escrito el', readonly=True)
 
@@ -1413,6 +1496,12 @@ class ConstructionValuationLine(models.Model):
     @api.onchange('pct_manual')
     def _onchange_pct_manual(self):
         for line in self:
+            # CR-151: el % que sale de un importe escrito no lo recalcula.
+            if line.pct_manual and line.currency_id.compare_amounts(
+                    line.amount_confirmed, line.amount_delivered) and round(
+                    line._construction_closed_pct(line.amount_confirmed), 2) == round(
+                    line.pct_manual, 2):
+                continue
             line.amount_confirmed = line._construction_closed_amount(line.pct_manual) \
                 if line.pct_manual else line.amount_delivered
 
@@ -1456,9 +1545,15 @@ class ConstructionValuationLine(models.Model):
             manual = currency.compare_amounts(amount, line.amount_delivered) != 0
             was_manual = line.is_manual
             line._construction_check_closed_range(amount)
+            # CR-151: manda el %, si lo escribió y el importe es el que sale de
+            # él; si no, el importe escrito.
+            by_pct = bool(vals.get('pct_manual')) and currency.compare_amounts(
+                amount, line._construction_closed_amount(vals['pct_manual'])) == 0
             values = {
                 'amount_confirmed': amount,
-                'pct_manual': line._construction_closed_pct(amount) if manual else 0.0,
+                'pct_manual': (vals['pct_manual'] if by_pct
+                               else line._construction_closed_pct(amount)) if manual else 0.0,
+                'closed_by': ('pct' if by_pct else 'amount') if manual else False,
                 'is_manual': manual,
                 'manual_user_id': self.env.user.id if manual else False,
                 'manual_date': fields.Datetime.now() if manual else False,

@@ -147,14 +147,17 @@ class ConstructionValuationConfirmWizard(models.TransientModel):
             raise UserError(self.env._(
                 'Para confirmar la valorización falta: %s.', ', '.join(missing)))
         valuation = self.valuation_id
-        # CR-131, punto 4: lo cerrado distinto del alcance pide motivo.
+        # CR-131, punto 4, y paquete 19, CR-152: pide motivo solo la línea
+        # que alguien cerró a mano (antes o en este asistente); el pie que
+        # sigue a las partidas no lo pide aunque difiera de su alcance.
         without_reason = self.line_ids.filtered(
-            lambda l: l.currency_id.compare_amounts(l.amount_confirmed, l.amount_delivered)
+            lambda l: l.is_edited
+            and l.currency_id.compare_amounts(l.amount_confirmed, l.amount_delivered)
             and not (l.manual_reason or '').strip())
         if without_reason:
             raise UserError(self.env._(
-                'Una valorización cerrada distinta de la valorización por alcance pide su motivo: '
-                '%s.', ', '.join(without_reason.mapped(
+                'Falta el motivo de la valorización cerrada escrita en: %s.',
+                ', '.join(without_reason.mapped(
                     lambda l: l.sale_line_id._construction_line_label()))))
         for line in self.line_ids.filtered(
                 lambda l: (l.manual_reason or False) != (l.valuation_line_id.manual_reason or False)):
@@ -197,8 +200,25 @@ class ConstructionValuationConfirmWizardLine(models.TransientModel):
         string='Diferencia', compute='_compute_difference',
         help='Valorización cerrada menos valorización por alcance.')
     manual_reason = fields.Text(string='Motivo')
+    # Paquete 19, CR-152.
+    is_edited = fields.Boolean(
+        string='Escrita', compute='_compute_is_edited',
+        help='La valorización cerrada la escribió alguien: antes de abrir el asistente o en él.')
+    follows_partidas = fields.Boolean(string='Sigue a las partidas', compute='_compute_is_edited')
+    follow_note = fields.Char(string='Nota', compute='_compute_is_edited')
 
     @api.depends('amount_delivered', 'amount_confirmed')
     def _compute_difference(self):
         for line in self:
             line.amount_difference = line.amount_confirmed - line.amount_delivered
+
+    @api.depends('amount_confirmed', 'valuation_line_id.is_manual',
+                 'valuation_line_id.amount_confirmed')
+    def _compute_is_edited(self):
+        for line in self:
+            source = line.valuation_line_id
+            line.is_edited = source.is_manual or bool(line.currency_id.compare_amounts(
+                line.amount_confirmed, source.amount_confirmed))
+            line.follows_partidas = line.is_footer and not line.is_edited
+            line.follow_note = self.env._('Sigue a las partidas') \
+                if line.follows_partidas else False

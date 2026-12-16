@@ -196,18 +196,22 @@
                                 </span>
                             </div>
                             <field name="account_line_ids" nolabel="1">
-                                <list create="0" delete="0" decoration-muted="block == 'footer'">
+                                <list create="0" delete="0" class="o_cp_contract_account"
+                                      decoration-bf="row_type != 'line'" decoration-muted="block == 'footer' and row_type == 'line'"
+                                      decoration-info="row_type == 'title'">
                                     <field name="name"/>
                                     <field name="block" column_invisible="True"/>
+                                    <field name="row_type" column_invisible="True"/>
                                     <field name="is_ahead" column_invisible="True"/>
-                                    <field name="amount_budget" sum="Total" groups="al_construction_planner.group_planner_amounts"/>
-                                    <field name="pct_scope"/>
-                                    <field name="amount_scope" sum="Total" groups="al_construction_planner.group_planner_amounts"/>
-                                    <field name="amount_closed" sum="Total" groups="al_construction_planner.group_planner_amounts"/>
-                                    <field name="amount_pending" sum="Total" decoration-warning="is_ahead" groups="al_construction_planner.group_planner_amounts"/>
-                                    <field name="amount_invoiced" sum="Total" groups="al_construction_planner.group_planner_amounts"/>
-                                    <field name="amount_to_invoice" sum="Total" groups="al_construction_planner.group_planner_amounts"/>
-                                    <field name="amount_balance" sum="Total" groups="al_construction_planner.group_planner_amounts"/>
+                                    <field name="amount_budget" invisible="row_type == 'title'" groups="al_construction_planner.group_planner_amounts"/>
+                                    <field name="pct_scope" invisible="row_type != 'line'"/>
+                                    <field name="amount_scope" invisible="row_type == 'title'" groups="al_construction_planner.group_planner_amounts"/>
+                                    <field name="amount_closed" invisible="row_type == 'title'" groups="al_construction_planner.group_planner_amounts"/>
+                                    <field name="amount_pending" invisible="row_type == 'title'" groups="al_construction_planner.group_planner_amounts"/>
+                                    <field name="amount_ahead" invisible="row_type == 'title'" decoration-warning="amount_ahead" groups="al_construction_planner.group_planner_amounts"/>
+                                    <field name="amount_invoiced" invisible="row_type == 'title'" groups="al_construction_planner.group_planner_amounts"/>
+                                    <field name="amount_to_invoice" invisible="row_type == 'title'" groups="al_construction_planner.group_planner_amounts"/>
+                                    <field name="amount_balance" invisible="row_type == 'title'" groups="al_construction_planner.group_planner_amounts"/>
                                     <field name="currency_id" column_invisible="True"/>
                                 </list>
                             </field>
@@ -224,6 +228,7 @@
                                     <field name="detraction_pct"/>
                                 </group>
                                 <group string="Valorización y penalidades">
+                                    <field name="collection_days" required="1"/>
                                     <field name="valuation_frequency"/>
                                     <field name="penalty_daily_pct"/>
                                     <field name="penalty_cap_pct"/>
