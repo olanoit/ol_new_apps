@@ -92,14 +92,14 @@
                 <field name="has_lines" invisible="1"/>
                 <field name="line_ids" nolabel="1" readonly="1">
                     <list>
-                        <field name="purchase_order_id"/>
+                        <field name="purchase_order_id" width="110px"/>
                         <field name="partner_id"/>
                         <field name="progress_count"/>
                         <field name="date_from"/>
                         <field name="date_to"/>
                         <field name="currency_id" column_invisible="True"/>
                         <field name="amount_estimated" sum="Total"/>
-                        <field name="result"/>
+                        <field name="result" width="260px"/>
                     </list>
                 </field>
                 <p class="text-muted small">
@@ -109,9 +109,9 @@
                 <separator string="Avances que quedan fuera" invisible="not skip_ids"/>
                 <field name="skip_ids" nolabel="1" readonly="1" invisible="not skip_ids">
                     <list>
-                        <field name="progress_id"/>
+                        <field name="progress_id" width="170px"/>
                         <field name="task_id"/>
-                        <field name="reason"/>
+                        <field name="reason" width="320px"/>
                     </list>
                 </field>
                 <footer>
