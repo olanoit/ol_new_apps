@@ -14,6 +14,7 @@ from collections import defaultdict
 
 from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import float_round
 
 from odoo.addons.al_construction_planner.models.common import DRIVER_TYPES, norm
 
@@ -214,15 +215,25 @@ class ConstructionValuation(models.Model):
         string='Detracción (%)', readonly=True,
         help='La del contrato vigente de la obra al preparar la valorización.')
     amount_tax = fields.Monetary(string='IGV', compute='_compute_collection')
+    # Paquete 17 de CREVAL, CR-140: el resumen anuncia lo que tendrá el
+    # comprobante.
+    amount_invoice_total = fields.Monetary(
+        string='Total del comprobante', compute='_compute_collection',
+        help='Lo confirmado más el IGV.')
     amount_detraction = fields.Monetary(
         string='Detracción', compute='_compute_collection',
-        help='Sobre el total con IGV de lo confirmado; el cliente la deposita en la cuenta de '
-             'detracciones.')
+        help='Con el criterio de la localización: sobre el total del comprobante y, en soles, sin '
+             'decimales. El cliente la deposita en la cuenta de detracciones.')
     amount_to_collect = fields.Monetary(
-        string='Neto a cobrar con IGV', compute='_compute_collection',
-        help='Neto (confirmado menos fondo de garantía y amortización) más IGV menos detracción.')
+        string='Por cobrar ahora', compute='_compute_collection',
+        help='Total del comprobante menos la detracción, el fondo de garantía retenido y la '
+             'amortización del adelanto con su IGV.')
 
-    @api.depends('line_ids.amount_confirmed', 'amount_net', 'detraction_pct')
+    # Monto desde el que se aplica la detracción en la localización (soles).
+    DETRACTION_MIN_AMOUNT = 700.0
+
+    @api.depends('line_ids.amount_confirmed', 'amount_guarantee', 'amount_amortization',
+                 'detraction_pct', 'currency_id')
     def _compute_collection(self):
         for valuation in self:
             currency = valuation.currency_id
@@ -233,12 +244,38 @@ class ConstructionValuation(models.Model):
                     res = taxes.compute_all(line.amount_confirmed, currency=currency)
                     tax += res['total_included'] - res['total_excluded']
             tax = currency.round(tax) if currency else tax
-            total = valuation.amount_confirmed + tax
-            detraction = total * valuation.detraction_pct / 100.0
-            detraction = currency.round(detraction) if currency else detraction
+            confirmed = valuation.amount_confirmed
+            total = confirmed + tax
+            amortization = valuation.amount_amortization
+            if amortization and confirmed:
+                amortization += amortization * tax / confirmed
+            amortization = currency.round(amortization) if currency else amortization
             valuation.amount_tax = tax
-            valuation.amount_detraction = detraction
-            valuation.amount_to_collect = valuation.amount_net + tax - detraction
+            valuation.amount_invoice_total = total
+            valuation.amount_detraction = valuation._construction_detraction(total - amortization)
+            valuation.amount_to_collect = total - valuation.amount_detraction \
+                - valuation.amount_guarantee - amortization
+
+    def _construction_detraction(self, total):
+        """La detracción como la calcula la localización
+        (al_l10n_pe_detraction): sobre el total del comprobante en soles,
+        desde 700, sin decimales."""
+        self.ensure_one()
+        if not self.detraction_pct or not total or not self.currency_id:
+            return 0.0
+        company = self.company_id
+        company_currency = company.currency_id
+        day = self.cutoff_date or fields.Date.context_today(self)
+        total_company = total if self.currency_id == company_currency else \
+            self.currency_id._convert(total, company_currency, company, day)
+        if company_currency.name == 'PEN' and total_company <= self.DETRACTION_MIN_AMOUNT:
+            return 0.0
+        amount = float_round(total_company * self.detraction_pct / 100.0,
+                             precision_rounding=1.0 if company_currency.name == 'PEN'
+                             else company_currency.rounding)
+        if self.currency_id == company_currency:
+            return amount
+        return company_currency._convert(amount, self.currency_id, company, day)
 
     @api.model
     def _get_progress_line_values(self, project, cutoff, exclude=None):
@@ -299,11 +336,13 @@ class ConstructionValuation(models.Model):
 
             def convert(amount, move=move, date=date):
                 return move.currency_id._convert(amount, company.currency_id, company, date)
-            # M117-25: con una línea por valorización, lo facturado está en el registro.
+            # M117-25: lo facturado desde una valorización está en el registro
+            # (paquete 17: también la forma por partida, que factura importes).
             Recorded = self.env['construction.valuation.invoiced'].sudo()
-            recorded = Recorded.search([('invoice_id', '=', move.id)]) or Recorded.search(
-                [('invoice_id', '=', move.reversed_entry_id.id)]) if not move.invoice_line_ids.filtered(
-                    'sale_line_ids') else Recorded
+            recorded = Recorded.search([('invoice_id', '=', move.id)])
+            if not recorded and move.reversed_entry_id:
+                recorded = Recorded.search([('invoice_id', '=', move.reversed_entry_id.id)])
+            recorded = recorded.filtered(lambda r: not r.sale_line_id.is_downpayment)
             if recorded:
                 ratio = 1.0
                 if move.move_type == 'out_refund' and move.reversed_entry_id.amount_untaxed:

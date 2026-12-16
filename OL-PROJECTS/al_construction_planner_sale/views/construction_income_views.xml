@@ -280,21 +280,21 @@
                                 </list>
                             </field>
                             <group>
-                                <group string="Retenciones">
+                                <group string="Condiciones del contrato">
                                     <field name="guarantee_pct" string="Fondo de garantía (%)"/>
                                     <field name="advance_amortization_pct"/>
-                                    <field name="detraction_pct" invisible="not detraction_pct"/>
+                                    <field name="detraction_pct"/>
                                 </group>
                                 <group class="oe_subtotal_footer">
                                     <field name="amount_delivered"/>
                                     <field name="amount_confirmed"/>
                                     <field name="amount_pending"/>
-                                    <field name="amount_amortization"/>
-                                    <field name="amount_guarantee"/>
-                                    <field name="amount_net" class="oe_subtotal_footer_separator"/>
-                                    <field name="amount_tax" invisible="not amount_tax"/>
+                                    <field name="amount_tax"/>
+                                    <field name="amount_invoice_total" class="fw-bold"/>
                                     <field name="amount_detraction" invisible="not detraction_pct"/>
-                                    <field name="amount_to_collect" invisible="not amount_tax"/>
+                                    <field name="amount_guarantee" string="Fondo de garantía retenido"/>
+                                    <field name="amount_amortization"/>
+                                    <field name="amount_to_collect" class="oe_subtotal_footer_separator fw-bold"/>
                                     <field name="currency_id" invisible="1"/>
                                 </group>
                             </group>
@@ -471,6 +471,13 @@
             <xpath expr="//field[@name='invoice_origin']" position="after">
                 <field name="construction_valuation_id" invisible="not construction_valuation_id"
                        groups="al_construction_planner.group_planner_user"/>
+            </xpath>
+            <!-- Paquete 17, CR-142: el fondo de garantía retenido, fuera de las líneas. -->
+            <xpath expr="//group[@id='header_left_group']" position="inside">
+                <field name="construction_guarantee_amount" readonly="1"
+                       invisible="not construction_guarantee_amount or move_type not in ('out_invoice', 'out_refund')"/>
+                <field name="construction_guarantee_date" readonly="1"
+                       invisible="not construction_guarantee_amount or move_type not in ('out_invoice', 'out_refund')"/>
             </xpath>
         </field>
     </record>

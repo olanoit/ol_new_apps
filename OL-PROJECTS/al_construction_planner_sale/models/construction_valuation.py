@@ -5,6 +5,8 @@ recibe sus observaciones y su conformidad (fecha, nombre, cargo y documento)
 y se factura lo confirmado desde la orden de venta del contrato. Lo no
 confirmado queda por valorizar para la siguiente."""
 import base64
+from collections import defaultdict
+from datetime import timedelta
 from string import Formatter
 
 from markupsafe import Markup
@@ -16,9 +18,17 @@ from odoo.tools.misc import formatLang
 
 from odoo.addons.al_construction_planner.models.common import PROJECT_HEAD_GROUPS
 
-# Tope del ajuste de redondeo entre la valorización y su factura (CR-01): el
-# precio por partida se redondea hacia abajo para no pasar lo confirmado.
-MAX_INVOICE_ROUNDING = 1.0
+# Paquete 17 de CREVAL, CR-130: la factura copia el importe de cada línea de
+# la valorización (cantidad 1 × importe) y ya no lleva línea de ajuste de
+# redondeo ni tolerancia: debe sumar lo confirmado al céntimo.
+# Revisión de cada línea antes de crear la factura (punto 10).
+INVOICE_REVIEW = {
+    'ok': ('Conforme', 'success'),
+    'discount': ('Descuento global', 'info'),
+    'advance': ('Deducción del anticipo', 'info'),
+    'zero': ('Importe cero', 'danger'),
+    'no_tax': ('Sin impuesto', 'danger'),
+}
 # Diferencia entre los hitos de una partida y su línea de la orden que se toma
 # por redondeo (D1 del paquete 1.22): el factor de descuento guarda 6
 # decimales y cada hito se redondea al céntimo. Es relativa al precio de la
@@ -584,49 +594,98 @@ class ConstructionValuation(models.Model):
     # ------------------------------------------------------------------
     # Factura
     # ------------------------------------------------------------------
+    def _construction_invoice_currency(self):
+        """Moneda de la factura: la de la venta del contrato."""
+        self.ensure_one()
+        return self.sale_order_id.currency_id or self.currency_id
+
+    def _construction_to_invoice_currency(self, amount, invoice_date):
+        """Un importe de la valorización en la moneda de la factura. Con la
+        valorización en la moneda del contrato (paquete 16, CR-143) no hay
+        conversión: la factura copia el importe."""
+        self.ensure_one()
+        currency = self._construction_invoice_currency()
+        if currency == self.currency_id:
+            return currency.round(amount)
+        return self.currency_id._convert(amount, currency, self.company_id, invoice_date)
+
+    def _construction_from_move(self, move, amount):
+        """Un importe de la factura en la moneda de la valorización."""
+        self.ensure_one()
+        if move.currency_id == self.currency_id:
+            return amount
+        return move.currency_id._convert(
+            amount, self.currency_id, self.company_id,
+            move.invoice_date or move.date or fields.Date.context_today(self))
+
+    def _construction_inside_lines(self):
+        """Líneas del pie que la factura «por partida» reparte entre las
+        partidas (paquete 16, CR-132). Sin el campo, ninguna."""
+        self.ensure_one()
+        return self.env['construction.valuation.line']
+
+    def _construction_inside_shares(self):
+        """{línea de partida de la valorización: importe del pie que recibe}
+        (paquete 16, CR-132)."""
+        self.ensure_one()
+        return {}
+
+    def _construction_invoice_product_lines(self, move):
+        """Líneas de la factura que cobran la valorización: sin la deducción
+        del anticipo (paquete 17, CR-142)."""
+        return move.invoice_line_ids.filtered(
+            lambda l: l.display_type == 'product'
+            and not any(l.sale_line_ids.mapped('is_downpayment')))
+
+    def _construction_expected_by_sale_line(self):
+        """{línea de la venta: lo que la factura «por partida» le asigna}: lo
+        confirmado, más lo repartido del pie «dentro de las partidas»; el pie
+        repartido no tiene línea propia."""
+        self.ensure_one()
+        result = defaultdict(float)
+        inside = self._construction_inside_lines()
+        for line in self.line_ids - inside:
+            result[line.sale_line_id] += line.amount_confirmed
+        for line, share in self._construction_inside_shares().items():
+            result[line.sale_line_id] += share
+        return result
+
     def _construction_check_invoice_balance(self):
         """La factura de la valorización no puede superar lo confirmado por
-        el cliente en ninguna partida (gancho de la fase 7, §6.4)."""
+        el cliente, ni en el total ni en ninguna partida (gancho de la fase 7,
+        §6.4). Paquete 17, CR-130: al céntimo, sin la tolerancia de S/ 1.00."""
         for valuation in self:
-            company = valuation.company_id
+            currency = valuation.currency_id
             moves = self.env['account.move'].search([
                 ('construction_valuation_id', '=', valuation.id), ('state', '!=', 'cancel')])
+            product = valuation.company_id.construction_invoice_product_id
+            confirmed = sum(valuation.line_ids.mapped('amount_confirmed'))
+            expected = valuation._construction_expected_by_sale_line()
             errors = []
-            # M117-25: una factura sin vínculo con las partidas (una línea por
-            # valorización) se compara en su total: no hay línea por partida.
-            single = moves.filtered(lambda move: not move.invoice_line_ids.filtered('sale_line_ids'))
-            product = company.construction_invoice_product_id
-            for move in single:
-                billed = sum(move.invoice_line_ids.filtered(
-                    lambda ml: product and ml.product_id == product).mapped('price_subtotal'))
-                billed = move.currency_id._convert(
-                    billed, company.currency_id, company,
-                    move.invoice_date or move.date or fields.Date.context_today(self))
-                if valuation.currency_id.compare_amounts(
-                        billed, sum(valuation.line_ids.mapped('amount_confirmed'))
-                        + MAX_INVOICE_ROUNDING) > 0:
+            invoiced = defaultdict(float)
+            for move in moves:
+                lines = valuation._construction_invoice_product_lines(move)
+                billed = sum(valuation._construction_from_move(move, line.price_subtotal)
+                             for line in lines)
+                if currency.compare_amounts(billed, confirmed) > 0:
                     errors.append(self.env._(
                         '%(invoice)s: facturado %(invoiced)s, confirmado %(confirmed)s',
-                        invoice=move.display_name, invoiced=round(billed, 2),
-                        confirmed=round(sum(valuation.line_ids.mapped('amount_confirmed')), 2)))
-            for line in valuation.line_ids:
-                invoiced = 0.0
-                for move_line in (moves - single).invoice_line_ids.filtered(
-                        lambda ml, s=line.sale_line_id: s in ml.sale_line_ids):
-                    move = move_line.move_id
-                    sign = -1 if move.move_type == 'out_refund' else 1
-                    invoiced += sign * move.currency_id._convert(
-                        move_line.price_subtotal, company.currency_id, company,
-                        move.invoice_date or move.date or fields.Date.context_today(self))
-                # Con signo: el descuento valorizado es negativo (CR-12) y no
-                # puede facturarse por más de lo confirmado en valor absoluto.
-                sign = -1 if line.amount_confirmed < 0 else 1
-                if valuation.currency_id.compare_amounts(
-                        sign * invoiced, sign * line.amount_confirmed) > 0:
+                        invoice=move.display_name, invoiced=currency.round(billed),
+                        confirmed=currency.round(confirmed)))
+                # M117-25: la línea única no se compara por partida.
+                for line in lines.filtered(lambda l: not (product and l.product_id == product)):
+                    for sale_line in line.sale_line_ids[:1]:
+                        invoiced[sale_line] += valuation._construction_from_move(
+                            move, line.price_subtotal)
+            for sale_line, amount in invoiced.items():
+                limit = expected.get(sale_line, 0.0)
+                # Con signo: el descuento valorizado es negativo (CR-12).
+                sign = -1 if limit < 0 else 1
+                if currency.compare_amounts(sign * amount, sign * limit) > 0:
                     errors.append(self.env._(
                         '%(partida)s: facturado %(invoiced)s, confirmado %(confirmed)s',
-                        partida=line.sale_line_id._construction_line_label(),
-                        invoiced=round(invoiced, 2), confirmed=round(line.amount_confirmed, 2)))
+                        partida=sale_line._construction_line_label(),
+                        invoiced=currency.round(amount), confirmed=currency.round(limit)))
             if errors:
                 raise UserError(self.env._(
                     'La factura de %(valuation)s supera lo confirmado por el cliente:\n%(lines)s',
@@ -642,91 +701,156 @@ class ConstructionValuation(models.Model):
             elif valuation.state == 'invoiced' and not posted:
                 valuation.sudo().state = 'confirmed'
 
-    def _prepare_invoice_lines(self, invoice_date):
-        """Una línea por partida con la cantidad entregada de la OV al %
-        acumulado confirmado (OV por partida con cantidad 1, D23) menos lo ya
-        facturado, por el monto confirmado. Con la precisión de la unidad (2
-        decimales en la base del cliente) la cantidad se redondea y, si
-        cantidad × precio no da lo confirmado, el precio unitario se ajusta
-        hacia abajo para no superarlo."""
+    @api.model
+    def _construction_format_qty(self, qty):
+        """Metrado para la descripción: sin decimales que sobran (180, 48.68)."""
+        text = formatLang(self.env, qty, digits=2)
+        point = self.env['res.lang']._get_data(code=self.env.lang or 'en_US').decimal_point or '.'
+        zeros = point + '00'
+        return text[:-len(zeros)] if text.endswith(zeros) else text
+
+    def _construction_invoice_line_name(self, line, period_qty):
+        """CR-130, punto 3: el nombre de la línea de la venta y, debajo, el
+        metrado del periodo, el de la venta, el porcentaje y el precio
+        unitario; en el pie, solo el porcentaje."""
         self.ensure_one()
-        order = self.sale_order_id
-        company = self.company_id
-        vals_list = []
-        delivered = {}
-        recorded = []
-        # Con signo: el descuento valorizado en proporción es negativo (CR-12).
-        # Por avance de la partida la línea se cobra por porcentaje (CR-01): la
-        # cantidad lleva la precisión de la cantidad, no el redondeo de su
-        # unidad (una línea de 1 «Unidad» al 49.08 %).
+        sale_line = line.sale_line_id
+        pct = formatLang(self.env, line.amount_confirmed / line.price * 100 if line.price else 0.0)
+        label = sale_line._construction_line_label()
+        if line.is_footer:
+            detail = self.env._('Valorización %(number)s: %(pct)s %%',
+                                number=self.sequence_number, pct=pct)
+        else:
+            uom = sale_line.product_uom_id.name or ''
+            price = sale_line.price_unit * (1 - (sale_line.discount or 0.0) / 100.0)
+            detail = self.env._(
+                'Valorización %(number)s: %(qty)s %(uom)s de %(total)s %(uom)s (%(pct)s %%) · '
+                'P.U. %(price)s', number=self.sequence_number,
+                qty=self._construction_format_qty(period_qty), uom=uom,
+                total=self._construction_format_qty(sale_line.product_uom_qty), pct=pct,
+                price=formatLang(self.env, price,
+                                 currency_obj=self._construction_invoice_currency()))
+        return '%s\n%s' % (label, detail)
+
+    def _prepare_invoice_lines(self, invoice_date):
+        """Paquete 17 de CREVAL, CR-130: una línea por línea de la valorización
+        con cantidad 1 («Unidades») y precio igual a su importe confirmado,
+        en las partidas y en el pie. La suma de la factura es la de la
+        valorización, sin residuo y sin línea de ajuste de redondeo. El
+        metrado, el porcentaje y el precio unitario van en la descripción;
+        lo facturado de cada línea de la venta se lleva por importe
+        (construction.valuation.invoiced)."""
+        self.ensure_one()
+        unit = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
+        vals_list, delivered, recorded = [], {}, []
         by_progress = self._construction_valued_by_progress()
         qty_digits = self.env['decimal.precision'].precision_get('Product Unit')
+        inside = self._construction_inside_lines()
+        shares = self._construction_inside_shares()
         for line in self.line_ids.filtered(lambda l: not l.currency_id.is_zero(l.amount_confirmed)):
             sale_line = line.sale_line_id
-            uom = sale_line.product_uom_id
-            if by_progress:
-                # La parte del periodo, sin depender de lo ya facturado (una
-                # valorización facturada directo puede haber usado otra cantidad).
-                cumulative = float_round(sale_line.product_uom_qty * line.progress_confirmed,
-                                         precision_digits=qty_digits)
-                quantity = float_round(
-                    sale_line.product_uom_qty * line.amount_confirmed / line.price
-                    if line.price else 0.0, precision_digits=qty_digits)
-            else:
-                cumulative = uom.round(sale_line.product_uom_qty * line.progress_confirmed)
-                quantity = uom.round(cumulative - self.env[
-                    'construction.valuation.invoiced'].sudo()._recorded_qty(sale_line))
-            if quantity <= 0:
-                raise UserError(self.env._(
-                    '%(partida)s: el %% acumulado confirmado (%(pct)s %%) no alcanza una unidad '
-                    'facturable con la precisión de la cantidad. Suba la precisión de «Product '
-                    'Unit» o facture junto con la siguiente valorización.',
-                    partida=sale_line._construction_line_label(),
-                    pct=round(line.progress_confirmed * 100, 2)))
-            amount = company.currency_id._convert(
-                line.amount_confirmed, order.currency_id, company, invoice_date)
-            vals = sale_line._prepare_invoice_line(quantity=quantity)
-            price = sale_line.price_unit * (1 - (sale_line.discount or 0.0) / 100.0)
-            if order.currency_id.compare_amounts(price * quantity, amount):
-                digits = self.env['decimal.precision'].precision_get('Product Price')
-                vals.update({
-                    'price_unit': float_round(amount / quantity, precision_digits=digits,
-                                              rounding_method='DOWN'),
-                    'discount': 0.0,
-                })
-            vals['name'] = self.env._(
-                '%(name)s\nValorización %(number)s: %(period)s %% del periodo, %(cumulative)s %% '
-                'acumulado', name=sale_line.name, number=self.sequence_number,
-                period=round(line.progress_period * 100, 2),
-                cumulative=round(line.progress_confirmed * 100, 2))
-            if line.is_manual:
-                vals['name'] += self.env._(
-                    ' (manual: %(pct)s %% escrito por %(user)s; motivo: %(reason)s)',
-                    pct=round(line.pct_manual, 2), user=line.manual_user_id.name,
-                    reason=line.manual_reason)
-            vals_list.append(vals)
+            cumulative = sale_line.product_uom_qty * line.progress_confirmed
+            cumulative = float_round(cumulative, precision_digits=qty_digits) if by_progress \
+                else sale_line.product_uom_id.round(cumulative)
+            period_qty = float_round(
+                sale_line.product_uom_qty * line.amount_confirmed / line.price
+                if line.price else 0.0, precision_digits=qty_digits)
+            amount = self._construction_to_invoice_currency(line.amount_confirmed, invoice_date)
             delivered[sale_line] = cumulative
-            recorded.append({'sale_line': sale_line, 'qty': quantity, 'amount': line.amount_confirmed,
-                             'converted': amount})
-        self.env.context.get('construction_invoice_recorded', []).extend(recorded)
+            recorded.append({'sale_line': sale_line, 'qty': period_qty,
+                             'amount': line.amount_confirmed, 'converted': amount})
+            if line in inside:
+                continue
+            share = shares.get(line, 0.0)
+            vals = sale_line._prepare_invoice_line(quantity=1.0)
+            vals.update({
+                'price_unit': amount + (self._construction_to_invoice_currency(share, invoice_date)
+                                        if share else 0.0),
+                'discount': 0.0,
+                'name': self._construction_invoice_line_name(line, period_qty),
+            })
+            if unit:
+                vals['product_uom_id'] = unit.id
+            vals_list.append(vals)
         if self._construction_invoice_form() == 'single':
             vals_list = self._construction_single_lines(recorded, invoice_date)
-        for field, account, label in (
-                ('amount_guarantee', company.construction_guarantee_account_id,
-                 self.env._('Fondo de garantía retenido (%s %%)', round(self.guarantee_pct, 2))),
-                ('amount_amortization', company.construction_advance_account_id,
-                 self.env._('Amortización del adelanto'))):
-            if account and not self.currency_id.is_zero(self[field]):
-                vals_list.append({
-                    'display_type': 'product',
-                    'name': '%s · %s' % (label, self.name),
-                    'account_id': account.id,
-                    'quantity': 1.0,
-                    'price_unit': -company.currency_id._convert(
-                        self[field], order.currency_id, company, invoice_date),
-                    'tax_ids': [Command.clear()],
-                })
+        advance_vals, advance_rows = self._construction_advance_deduction(invoice_date)
+        vals_list += advance_vals
+        self.env.context.get('construction_invoice_recorded', []).extend(recorded + advance_rows)
         return vals_list, delivered
+
+    # ------------------------------------------------------------------
+    # Paquete 17, CR-142: adelanto y fondo de garantía fuera de las líneas
+    # ------------------------------------------------------------------
+    def _construction_downpayment_lines(self):
+        """Líneas de anticipo de la venta con saldo facturado y publicado."""
+        self.ensure_one()
+        return self.sale_order_id.order_line.filtered(
+            lambda l: l.is_downpayment and not l.display_type and l.price_unit > 0
+            and l.qty_invoiced_posted > 0)
+
+    def _construction_advance_deduction(self, invoice_date):
+        """La amortización del adelanto se descuenta como deducción del
+        anticipo de la venta, con el mecanismo de anticipos de la
+        localización: una línea en negativo por cada anticipo, en proporción
+        a su saldo. Sin anticipo facturado no se descuenta (la vista previa
+        lo avisa).
+
+        :return: (valores de las líneas, filas de lo facturado)"""
+        self.ensure_one()
+        if self.currency_id.is_zero(self.amount_amortization):
+            return [], []
+        currency = self._construction_invoice_currency()
+        dp_lines = self._construction_downpayment_lines()
+        available = {line: currency.round(line.price_unit * line.qty_invoiced_posted)
+                     for line in dp_lines}
+        total_available = sum(available.values())
+        if not dp_lines or currency.compare_amounts(total_available, 0.0) <= 0:
+            return [], []
+        total = min(self._construction_to_invoice_currency(self.amount_amortization, invoice_date),
+                    total_available)
+        vals_list, rows, remaining = [], [], total
+        for index, line in enumerate(dp_lines):
+            share = remaining if index == len(dp_lines) - 1 \
+                else currency.round(total * available[line] / total_available)
+            share = min(share, available[line])
+            remaining -= share
+            if currency.is_zero(share):
+                continue
+            vals = line._prepare_invoice_line(quantity=-1.0)
+            vals.update({
+                'price_unit': share,
+                'name': self.env._('Deducción del anticipo · Valorización %(number)s (%(name)s)',
+                                   number=self.sequence_number, name=self.name),
+            })
+            vals_list.append(vals)
+            rows.append({'sale_line': line, 'qty': -share / line.price_unit,
+                         'amount': -(self.amount_amortization * share / total if total else 0.0),
+                         'converted': -share})
+        return vals_list, rows
+
+    def _construction_advance_warning(self):
+        """Aviso de la vista previa: la amortización no se puede descontar."""
+        self.ensure_one()
+        if self.currency_id.is_zero(self.amount_amortization) \
+                or self._construction_downpayment_lines():
+            return False
+        return self.env._(
+            'La amortización del adelanto (%s) no se descuenta en esta factura: la venta no tiene '
+            'un anticipo facturado. Facture el adelanto como anticipo de la venta.',
+            formatLang(self.env, self.amount_amortization, currency_obj=self.currency_id))
+
+    def _construction_terms_contract_for_invoice(self):
+        """Contrato del que salen el plazo y las condiciones de la factura."""
+        self.ensure_one()
+        return self.contract_id or self.project_id._construction_terms_contract()
+
+    def _construction_guarantee_due(self, invoice_date):
+        """Vencimiento del fondo de garantía: fecha de la factura más los días
+        de devolución del contrato de obra."""
+        self.ensure_one()
+        contract = self._construction_terms_contract_for_invoice()
+        return invoice_date + timedelta(days=contract.guarantee_return_days or 0)
 
     # ------------------------------------------------------------------
     # M117-25: forma de la factura
@@ -785,6 +909,7 @@ class ConstructionValuation(models.Model):
                 'Indique el producto de la factura de valorización en Ajustes › Planificación '
                 'de obra.'))
         text = self._construction_invoice_text()
+        unit = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
         groups = {}
         for row in recorded:
             key = tuple(sorted(row['sale_line'].tax_ids.ids))
@@ -797,11 +922,17 @@ class ConstructionValuation(models.Model):
                 for key, pct in (row['sale_line'].analytic_distribution or {}).items():
                     share = row['converted'] / total if total else 0.0
                     distribution[key] = distribution.get(key, 0.0) + pct * share
-            lines.append({
+            vals = {
                 'display_type': 'product', 'product_id': product.id, 'name': text, 'quantity': 1.0,
                 'price_unit': total, 'tax_ids': [Command.set(list(taxes))],
                 'analytic_distribution': distribution or False,
-            })
+                # Paquete 17, CR-130, punto 9: la venta registra la factura;
+                # lo facturado de cada línea sale del registro por importe.
+                'sale_line_ids': [Command.set([row['sale_line'].id for row in rows])],
+            }
+            if unit:
+                vals['product_uom_id'] = unit.id
+            lines.append(vals)
         return lines
 
     def _construction_annex_detail(self):
@@ -827,13 +958,113 @@ class ConstructionValuation(models.Model):
                 'name': self.env._('Crear factura'), 'view_mode': 'form',
                 'views': [(False, 'form')], 'target': 'new'}
 
-    def action_create_invoice(self):
-        """Factura lo confirmado desde la OV del contrato (Administración y
-        Finanzas): la factura guarda la valorización y la línea de la OV
-        queda con la cantidad entregada al % acumulado confirmado."""
+    def _construction_check_invoice_group(self):
+        """Quién factura la valorización."""
         self._check_group('al_construction_planner.group_planner_revenue', self.env._(
             'Factura la valorización Administración y Finanzas (grupo Planificación de obra: '
             'ingresos).'))
+
+    @api.model
+    def _construction_vals_tax_ids(self, vals):
+        """Los impuestos de los valores de una línea de factura."""
+        ids = []
+        for command in vals.get('tax_ids') or []:
+            if command[0] == Command.SET:
+                ids = list(command[2])
+            elif command[0] == Command.LINK:
+                ids.append(command[1])
+            elif command[0] == Command.CLEAR:
+                ids = []
+        return ids
+
+    @api.model
+    def _construction_vals_sale_line_ids(self, vals):
+        ids = []
+        for command in vals.get('sale_line_ids') or []:
+            if command[0] == Command.SET:
+                ids = list(command[2])
+            elif command[0] == Command.LINK:
+                ids.append(command[1])
+        return ids
+
+    def _construction_invoice_review(self, vals_list, invoice_date):
+        """Paquete 17, CR-130, puntos 6 y 10: cada línea tal como saldrá en
+        la factura, con su importe, sus impuestos y su revisión para el
+        comprobante electrónico, y los totales comparados con la valorización.
+
+        :return: dict con ``lines`` (nombre, cantidad, precio, impuestos,
+            importe, revisión), ``base``, ``tax``, ``total``, ``expected``,
+            ``equal`` y ``problems`` (lo que impide crear la factura)."""
+        self.ensure_one()
+        currency = self._construction_invoice_currency()
+        Tax = self.env['account.tax']
+        downpayments = set(self.sale_order_id.order_line.filtered('is_downpayment').ids)
+        rows, problems, rejected = [], [], []
+        by_taxes = defaultdict(float)
+        advance = 0.0
+        for vals in vals_list:
+            amount = currency.round((vals.get('quantity') or 0.0) * (vals.get('price_unit') or 0.0)
+                                    * (1 - (vals.get('discount') or 0.0) / 100.0))
+            tax_ids = self._construction_vals_tax_ids(vals)
+            is_advance = bool(downpayments & set(self._construction_vals_sale_line_ids(vals)))
+            if currency.is_zero(amount):
+                review = 'zero'
+            elif not tax_ids:
+                review = 'no_tax'
+            elif is_advance:
+                review = 'advance'
+            elif amount < 0:
+                review = 'discount'
+            else:
+                review = 'ok'
+            name = (vals.get('name') or '').split('\n')[0]
+            if review == 'zero':
+                rejected.append(self.env._('«%s» tiene importe cero', name))
+            elif review == 'no_tax':
+                rejected.append(self.env._('«%s» no tiene impuesto', name))
+            if is_advance:
+                advance += amount
+            by_taxes[tuple(sorted(tax_ids))] += amount
+            rows.append({
+                'name': vals.get('name') or '', 'quantity': vals.get('quantity') or 0.0,
+                'price_unit': vals.get('price_unit') or 0.0, 'amount': amount,
+                'taxes': ', '.join(Tax.browse(tax_ids).mapped('name')), 'review': review,
+            })
+        base = currency.round(sum(by_taxes.values()))
+        tax = 0.0
+        for tax_ids, amount in by_taxes.items():
+            if tax_ids and amount:
+                res = Tax.browse(tax_ids).compute_all(amount, currency=currency)
+                tax += res['total_included'] - res['total_excluded']
+        tax = currency.round(tax)
+        expected = currency.round(sum(
+            self._construction_to_invoice_currency(line.amount_confirmed, invoice_date)
+            for line in self.line_ids) + advance)
+        if rejected:
+            problems.append(self.env._(
+                '%(count)s %(lines)s en el comprobante electrónico: %(detail)s. La factura se crea '
+                'cuando todas las líneas estén conformes.', count=len(rejected),
+                lines=self.env._('línea no se admite') if len(rejected) == 1
+                else self.env._('líneas no se admiten'), detail='; '.join(rejected)))
+        equal = currency.compare_amounts(base, expected) == 0
+        if not equal:
+            problems.append(self.env._(
+                'La base de la factura (%(base)s) difiere de lo confirmado en la valorización '
+                '(%(expected)s).', base=formatLang(self.env, base, currency_obj=currency),
+                expected=formatLang(self.env, expected, currency_obj=currency)))
+        return {'lines': rows, 'base': base, 'tax': tax, 'total': currency.round(base + tax),
+                'expected': expected, 'equal': equal, 'problems': problems,
+                'currency': currency}
+
+    def action_create_invoice(self):
+        """Factura lo confirmado desde la OV del contrato (Administración y
+        Finanzas): la factura guarda la valorización y la línea de la OV
+        queda con la cantidad entregada al % acumulado confirmado.
+
+        Paquete 17: antes de crearla se revisa al céntimo y por línea (sin
+        importes cero ni líneas sin impuesto); el fondo de garantía va como
+        cuota aparte de la cuenta por cobrar, no como línea."""
+        self._construction_check_invoice_group()
         self.ensure_one()
         self._check_state(('confirmed',))
         if self.invoice_id and self.invoice_id.state != 'cancel':
@@ -846,6 +1077,9 @@ class ConstructionValuation(models.Model):
             construction_invoice_recorded=recorded)._prepare_invoice_lines(today)
         if not lines:
             raise UserError(self.env._('No hay montos confirmados que facturar.'))
+        review = self._construction_invoice_review(lines, today)
+        if review['problems']:
+            raise UserError('\n'.join(review['problems']))
         vals = order._prepare_invoice()
         vals.update({
             'construction_valuation_id': self.id,
@@ -853,9 +1087,12 @@ class ConstructionValuation(models.Model):
             'invoice_origin': '%s, %s' % (order.name, self.name),
             'invoice_line_ids': [Command.create(line) for line in lines],
         })
+        guarantee = self._construction_to_invoice_currency(self.amount_guarantee, today)
+        if not review['currency'].is_zero(guarantee):
+            vals.update({'construction_guarantee_amount': guarantee,
+                         'construction_guarantee_date': self._construction_guarantee_due(today)})
         invoice = self.env['account.move'].with_company(self.company_id).with_context(
             default_move_type='out_invoice').create(vals)
-        self._construction_invoice_rounding(invoice, today)
         for sale_line, qty in delivered.items():
             if sale_line.qty_delivered_method == 'manual':
                 sale_line.qty_delivered = qty
@@ -864,64 +1101,16 @@ class ConstructionValuation(models.Model):
             'valuation_id': self.id, 'invoice_id': invoice.id,
             'sale_line_id': row['sale_line'].id, 'qty': row['qty'], 'amount': row['amount'],
         } for row in recorded])
+        # Lo facturado se lleva por importe: se recalcula con el registro.
         self._construction_check_invoice_balance()
         self._construction_attach_annex(invoice)
+        self._construction_after_invoice(invoice)
         self.message_post(body=Markup(self.env._('Factura creada: %s')) % invoice._get_html_link())
         return self.action_view_invoice()
 
-    def _construction_invoice_expected(self, invoice_date):
-        """Base que debe tener la factura: lo confirmado por partida menos el
-        fondo de garantía y la amortización que van en la factura."""
-        self.ensure_one()
-        company = self.company_id
-        currency = self.sale_order_id.currency_id
-
-        def convert(amount):
-            return company.currency_id._convert(amount, currency, company, invoice_date)
-        expected = sum(convert(line.amount_confirmed) for line in self.line_ids)
-        for field, account in (('amount_guarantee', company.construction_guarantee_account_id),
-                               ('amount_amortization', company.construction_advance_account_id)):
-            if account and not self.currency_id.is_zero(self[field]):
-                expected -= convert(self[field])
-        return currency.round(expected)
-
-    def _construction_invoice_rounding(self, invoice, invoice_date):
-        """La factura suma lo mismo que la valorización (CR-01): el precio de
-        cada partida se ajusta hacia abajo para no pasar lo confirmado y el
-        redondeo global de impuestos suma sin redondear; la diferencia va en
-        una línea de ajuste sin partida."""
-        self.ensure_one()
-        currency = invoice.currency_id
-        # Contra la base sin redondear (cantidad × precio): así cuadran también
-        # el IGV y el total.
-        lines = invoice.invoice_line_ids.filtered(lambda l: l.display_type == 'product')
-        digits = self.env['decimal.precision'].precision_get('Product Price')
-        raw = sum(line.quantity * line.price_unit * (1 - (line.discount or 0.0) / 100.0)
-                  for line in lines)
-        diff = float_round(self._construction_invoice_expected(invoice_date) - raw,
-                           precision_digits=digits)
-        if not diff:
-            return
-        if currency.compare_amounts(abs(diff), MAX_INVOICE_ROUNDING) > 0:
-            self.message_post(body=self.env._(
-                'La factura %(invoice)s difiere en %(diff)s de la valorización: pasa el ajuste de '
-                'redondeo permitido y se revisa a mano.', invoice=invoice.display_name, diff=diff))
-            return
-        if self._construction_invoice_form() == 'single':
-            # M117-25: en la forma de una línea, el ajuste va en esa línea.
-            main = lines.filtered(lambda line: line.price_unit > 0)[:1]
-            main.price_unit = main.price_unit + diff
-            return
-        main = invoice.invoice_line_ids.filtered('sale_line_ids')[:1]
-        invoice.write({'invoice_line_ids': [Command.create({
-            'display_type': 'product',
-            'name': self.env._('Ajuste de redondeo (%s)', self.name),
-            'account_id': main.account_id.id,
-            'quantity': 1.0,
-            'price_unit': diff,
-            'tax_ids': [Command.set(main.tax_ids.ids)],
-            'analytic_distribution': main.analytic_distribution,
-        })]})
+    def _construction_after_invoice(self, invoice):
+        """Gancho: lo que la valorización registra al crear su factura."""
+        return True
 
     def action_view_invoice(self):
         self.ensure_one()
@@ -1119,9 +1308,19 @@ class ConstructionValuationInvoiced(models.Model):
     invoice_id = fields.Many2one('account.move', required=True, index=True, ondelete='cascade')
     sale_line_id = fields.Many2one('sale.order.line', string='Partida', required=True, index=True,
                                    ondelete='cascade')
-    qty = fields.Float(string='Cantidad', digits='Product Unit')
+    qty = fields.Float(string='Cantidad', digits='Product Unit',
+                       help='Metrado del periodo en la unidad de la línea de la venta (paquete 17, '
+                            'CR-130: cantidad de la venta × importe facturado ÷ precio de la línea).')
     amount = fields.Float(string='Importe', digits='Product Price',
-                          help='En la moneda de la compañía.')
+                          help='En la moneda de la valorización.')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        rows = super().create(vals_list)
+        # Paquete 17, CR-130, punto 9: lo facturado de la línea de la venta se
+        # calcula con este registro.
+        rows.sale_line_id.modified(['invoice_lines'])
+        return rows
 
     def _net_factor(self):
         """Lo que sigue facturado: 0 con la factura cancelada; una nota de crédito

@@ -189,6 +189,7 @@
                                     <field name="advance_bond"/>
                                     <field name="guarantee_pct"/>
                                     <field name="guarantee_base"/>
+                                    <field name="guarantee_return_days"/>
                                     <field name="performance_bond_pct"/>
                                     <field name="detraction_pct"/>
                                 </group>

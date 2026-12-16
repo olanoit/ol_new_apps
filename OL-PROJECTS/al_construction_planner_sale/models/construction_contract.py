@@ -180,6 +180,12 @@ class ConstructionContract(models.Model):
     guarantee_base = fields.Selection(
         [('with_tax', 'Con IGV'), ('without_tax', 'Sin IGV')], string='Base del fondo',
         default='without_tax', tracking=True)
+    # Paquete 17 de CREVAL, CR-142: vencimiento de la cuota del fondo en la
+    # factura de cada valorización.
+    guarantee_return_days = fields.Integer(
+        string='Devolución del fondo (días)', tracking=True,
+        help='Días desde la fecha de la factura de la valorización hasta la devolución del fondo '
+             'de garantía retenido: vencimiento de su cuota en la cuenta por cobrar.')
     performance_bond_pct = fields.Float(string='Fiel cumplimiento %', digits=(16, 2), tracking=True)
     detraction_pct = fields.Float(string='Detracción %', digits=(16, 2), tracking=True)
     valuation_frequency = fields.Selection(

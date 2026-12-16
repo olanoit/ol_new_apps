@@ -843,7 +843,10 @@ class ConstructionContractSettlement(models.Model):
         # La diferencia se mide contra la base sin redondear: así la línea de
         # ajuste deja también el IGV igual al de la valorización.
         diff = _raw_rounding_gap(lines, sum(lines.mapped('price_subtotal')))
-        if not diff:
+        # Paquete 17 de CREVAL, CR-139, punto 1: la línea solo se crea si vale
+        # al menos un céntimo en la moneda; una de S/ 0.00 no calza con el
+        # comprobante del proveedor.
+        if not diff or currency.is_zero(diff):
             return
         if currency.compare_amounts(abs(diff), MAX_INVOICE_ROUNDING) > 0:
             self.message_post(body=self.env._(
@@ -926,7 +929,12 @@ class ConstructionContractSettlement(models.Model):
     def _invoice_regularization_values(self):
         """Regularización del adelanto: línea negativa del producto de
         anticipo por la amortización sin IGV. Sin analítica, como el adelanto:
-        el costo de la obra lo dan las líneas del servicio (CR-13)."""
+        el costo de la obra lo dan las líneas del servicio (CR-13).
+
+        Paquete 17 de CREVAL, CR-139, punto 3: la base sale de la base de la
+        factura de adelanto, en proporción a lo amortizado, y la
+        regularización que completa el adelanto lleva el saldo de la base:
+        las regularizaciones suman la base de la factura de adelanto."""
         self.ensure_one()
         amount = self.amount_advance
         if self.currency_id.is_zero(amount):
@@ -940,15 +948,46 @@ class ConstructionContractSettlement(models.Model):
             lambda t: t.company_id in self.company_id.parent_ids | self.company_id)
         rate = sum(t.amount for t in taxes if t.amount_type == 'percent'
                    and not t.price_include) / 100.0
+        base = self._regularization_base(amount, product)
+        if base is None:
+            base = self.currency_id.round(amount / (1.0 + rate))
         return [{
             'display_type': 'product',
             'product_id': product.id,
             'name': self.env._('Regularización del adelanto (%s)', self.title or self.name),
             'quantity': 1.0,
-            'price_unit': -self.currency_id.round(amount / (1.0 + rate)),
+            'price_unit': -base,
             'tax_ids': [Command.set(taxes.ids)],
             'analytic_distribution': False,
         }]
+
+    def _regularization_base(self, amount, product):
+        """Base de la regularización tomada de las facturas de adelanto de la
+        orden (CR-139). ``None`` si no hay de dónde tomarla (adelanto de
+        apertura o sin factura de adelanto): se divide entre 1 + IGV."""
+        self.ensure_one()
+        currency = self.currency_id
+        # sudo: quien aprueba la valorización no siempre ve contabilidad; solo
+        # se leen los totales de las facturas de adelanto de esta orden.
+        order_sudo = self.purchase_order_id.sudo()
+        if not currency.is_zero(order_sudo.construction_opening_advance_granted or 0.0):
+            return None
+        advances = order_sudo.construction_advance_move_ids.filtered(
+            lambda m: m.state == 'posted')
+        sign = {'in_invoice': 1, 'in_refund': -1}
+        granted_total = sum(sign.get(m.move_type, 0) * m.amount_total for m in advances)
+        granted_base = sum(sign.get(m.move_type, 0) * m.amount_untaxed for m in advances)
+        if currency.compare_amounts(granted_total, 0.0) <= 0:
+            return None
+        previous = order_sudo.construction_settlement_ids.filtered(
+            lambda s: s.id != self.id and s.state in VALUED_STATES)
+        amortized_before = sum(previous.mapped('amount_advance'))
+        regularized_before = -sum(previous.invoice_id.filtered(
+            lambda m: m.state != 'cancel').invoice_line_ids.filtered(
+            lambda l: l.product_id == product and l.price_subtotal < 0).mapped('price_subtotal'))
+        if currency.compare_amounts(amortized_before + amount, granted_total) >= 0:
+            return currency.round(granted_base - regularized_before)
+        return currency.round(granted_base * amount / granted_total)
 
     def _guarantee_date(self):
         """Inicio del plazo más los días de devolución: desde la factura (el

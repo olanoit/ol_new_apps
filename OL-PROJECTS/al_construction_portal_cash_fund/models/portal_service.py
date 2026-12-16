@@ -202,6 +202,7 @@ class ConstructionPortalService(models.AbstractModel):
             'construction_portal_task_id': task.id or False,
             'construction_portal_user_id': self.env.uid,
         })
+        self._match_receipt_total(move, amount)
         attachments.write({'res_id': move.id})
         move.message_post(body=self.env._(
             'Registrado en obra por %(user)s desde el portal; pagado con %(fund)s.',
@@ -209,6 +210,24 @@ class ConstructionPortalService(models.AbstractModel):
         self._portal_register('expense', values['uuid'], move)
         return {'status': 'done', 'ids': str(move.id), 'name': number,
                 'amount': move.amount_total}
+
+    @api.model
+    def _match_receipt_total(self, move, amount):
+        """Paquete 17 de CREVAL, CR-141: el comprobante queda con el total
+        digitado por el residente. La base sale del monto (÷ 1 + IGV) y el IGV
+        es la diferencia entre el monto y la base: con S/ 120.00, base 101.69
+        e IGV 18.31. Contabilidad puede corregirlos en el borrador."""
+        currency = move.currency_id
+        diff = currency.round(amount - move.amount_total)
+        if currency.is_zero(diff):
+            return
+        totals = move.tax_totals or {}
+        groups = [group for subtotal in totals.get('subtotals', [])
+                  for group in subtotal.get('tax_groups', [])]
+        if len(groups) != 1:
+            return
+        groups[0]['tax_amount_currency'] += diff
+        move.tax_totals = totals
 
     # ------------------------------------------------------------------
     # Rendir

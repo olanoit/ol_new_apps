@@ -25,6 +25,16 @@ class SaleOrder(models.Model):
         help='Con «Fin de la obra», el plazo que toma la obra al confirmar la venta.')
     construction_date_end = fields.Date(string='Fin de la obra', copy=False)
 
+    # Paquete 17 de CREVAL, CR-138: en la venta de una obra por partidas el
+    # importe de cada línea es su subtotal con dos decimales y el subtotal de
+    # la venta es su suma. Rige en las cotizaciones (borrador o enviadas); al
+    # confirmar, la venta lo guarda para conservar su total. Las ventas ya
+    # confirmadas antes del paquete conservan el suyo.
+    construction_line_rounding = fields.Boolean(
+        string='Importe por línea redondeado', copy=False, readonly=True,
+        help='La venta de obra se totalizó con el importe de cada línea redondeado a dos '
+             'decimales: el subtotal es la suma de las líneas.')
+
     _construction_dates_order = models.Constraint(
         'CHECK(construction_date_end >= construction_date_start)',
         'El fin de la obra no puede ser anterior a su inicio.')
@@ -137,6 +147,22 @@ class SaleOrder(models.Model):
         if parent:
             parent()
 
+    def _construction_is_budget_quote(self):
+        """Venta de una obra por partidas (CR-138): con partidas del libro
+        de presupuesto o de una obra."""
+        self.ensure_one()
+        lines = self.order_line.filtered(lambda l: not l.display_type)
+        if any(lines.mapped('construction_budget_item')):
+            return True
+        return bool(self.id) and self._construction_is_site_order()
+
+    def _construction_rounds_lines(self):
+        """¿Se totaliza con el importe de cada línea redondeado (CR-138)?"""
+        self.ensure_one()
+        if self.state in ('draft', 'sent'):
+            return self._construction_is_budget_quote()
+        return self.construction_line_rounding
+
     def action_confirm(self):
         """CREVAL, paquete 5, CR-44, punto 5 (decisión D2 del 02-nov): al
         confirmar la cotización de una obra sin contrato de obra, nace su
@@ -145,6 +171,10 @@ class SaleOrder(models.Model):
         obra."""
         self._construction_check_site_code()
         self._construction_check_site_manager()
+        # Paquete 17, CR-138: la venta confirmada conserva el total por línea.
+        self.filtered(lambda o: o.state in ('draft', 'sent') and not o.construction_line_rounding
+                      and o._construction_is_budget_quote()).write(
+            {'construction_line_rounding': True})
         res = super().action_confirm()
         for order in self.filtered(lambda o: o.state == 'sale'):
             # CREVAL 8, CR-66: primero el vínculo de la obra; el contrato y la

@@ -98,16 +98,17 @@ class ResCompany(models.Model):
     construction_guarantee_account_id = fields.Many2one(
         'account.account', string='Cuenta del fondo de garantía', check_company=True,
         domain="[('account_type', 'in', ('asset_receivable', 'asset_current'))]",
-        help='Si se indica, la factura de cada valorización lleva el fondo de garantía como '
-             'línea negativa a esta cuenta (por cobrar al cierre) y su total es el neto. Sin '
-             'cuenta, la factura va por lo confirmado y el fondo queda en la valorización.')
+        help='Paquete 17 (CR-142): ya no genera líneas en la factura. La factura de cada '
+             'valorización va por lo confirmado más IGV y su cuenta por cobrar se divide en lo que '
+             'se cobra ahora y el fondo retenido, con su vencimiento. La cuenta queda como '
+             'referencia para contabilidad.')
     construction_advance_account_id = fields.Many2one(
         'account.account', string='Cuenta del adelanto de clientes', check_company=True,
         domain="[('account_type', 'in', ('liability_current', 'liability_payable', "
                "'asset_receivable'))]",
-        help='Si se indica, la factura de cada valorización lleva la amortización del adelanto '
-             'como línea negativa a esta cuenta. Sin cuenta, la amortización queda solo en la '
-             'valorización.')
+        help='Paquete 17 (CR-142): ya no genera líneas en la factura. La amortización del '
+             'adelanto se descuenta como deducción del anticipo facturado en la venta (mecanismo de '
+             'anticipos de la localización).')
 
     # Hoja de trabajo (CR-18, e): la vista previa del envío marca en rojo la
     # partida cuyo precio o metrado cambia más que este porcentaje.
