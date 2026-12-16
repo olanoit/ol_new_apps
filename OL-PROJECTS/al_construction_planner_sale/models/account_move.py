@@ -54,6 +54,26 @@ class AccountMove(models.Model):
             terms[fund_key] = fund_values
             invoice.needed_terms = terms
 
+    def _construction_sync_guarantee_date(self):
+        """CR-142: el vencimiento del fondo corre desde la fecha de la factura
+        (sin fecha, la de hoy, que es la que toma al publicar)."""
+        for move in self.filtered(lambda m: m.state == 'draft' and m.construction_valuation_id
+                                  and m.construction_guarantee_amount):
+            # sudo: lo publica contabilidad, que puede no ver el planificador.
+            valuation_sudo = move.sudo().construction_valuation_id
+            contract = valuation_sudo._construction_terms_contract_for_invoice()
+            invoice_date = move.invoice_date or fields.Date.context_today(move)
+            due = invoice_date + timedelta(days=contract.guarantee_return_days or 0)
+            if due != move.construction_guarantee_date:
+                move.construction_guarantee_date = due
+
+    def action_post(self):
+        # Antes de cualquier _post: cambiar el vencimiento recalcula las
+        # cuotas y desharía las que otros módulos dividen al publicar (la
+        # detracción de la localización).
+        self._construction_sync_guarantee_date()
+        return super().action_post()
+
     def _post(self, soft=True):
         # Control de la valorización (gancho de la fase 7, §6.4): la factura
         # no puede superar lo confirmado por el cliente en cada partida.
@@ -61,15 +81,8 @@ class AccountMove(models.Model):
         valuations_sudo = self.sudo().construction_valuation_id
         for valuation_sudo in valuations_sudo:
             valuation_sudo._construction_check_invoice_balance()
-        # CR-142: el vencimiento del fondo corre desde la fecha de la factura.
-        # Sin fecha, la factura toma la de hoy al publicar (super()._post).
-        for move in self.filtered(lambda m: m.construction_valuation_id
-                                  and m.construction_guarantee_amount):
-            contract = move.sudo().construction_valuation_id._construction_terms_contract_for_invoice()
-            invoice_date = move.invoice_date or fields.Date.context_today(move)
-            due = invoice_date + timedelta(days=contract.guarantee_return_days or 0)
-            if due != move.construction_guarantee_date:
-                move.construction_guarantee_date = due
+        # Publicaciones que no pasan por action_post (publicación automática).
+        self._construction_sync_guarantee_date()
         posted = super()._post(soft=soft)
         posted.sudo().construction_valuation_id._construction_sync_invoiced()
         return posted
