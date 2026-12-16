@@ -62,10 +62,12 @@ class AccountMove(models.Model):
         for valuation_sudo in valuations_sudo:
             valuation_sudo._construction_check_invoice_balance()
         # CR-142: el vencimiento del fondo corre desde la fecha de la factura.
+        # Sin fecha, la factura toma la de hoy al publicar (super()._post).
         for move in self.filtered(lambda m: m.construction_valuation_id
-                                  and m.construction_guarantee_amount and m.invoice_date):
+                                  and m.construction_guarantee_amount):
             contract = move.sudo().construction_valuation_id._construction_terms_contract_for_invoice()
-            due = move.invoice_date + timedelta(days=contract.guarantee_return_days or 0)
+            invoice_date = move.invoice_date or fields.Date.context_today(move)
+            due = invoice_date + timedelta(days=contract.guarantee_return_days or 0)
             if due != move.construction_guarantee_date:
                 move.construction_guarantee_date = due
         posted = super()._post(soft=soft)

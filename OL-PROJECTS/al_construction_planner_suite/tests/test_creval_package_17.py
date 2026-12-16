@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """Paquete 17 de CREVAL: redondeo de comprobantes (CR-130, CR-138, CR-139,
 CR-140, CR-141 y CR-142)."""
-from datetime import date
+from datetime import date, timedelta
 
-from odoo import Command
+from odoo import Command, fields
 from odoo.tests import tagged
 
 from .test_income import IncomeCommon
@@ -89,6 +89,22 @@ class TestCrevalPackage17(IncomeCommon):
         self.assertEqual(len(terms), 2)
         self.assertIn(round(valuation.amount_guarantee, 2),
                       [round(abs(t.amount_currency), 2) for t in terms])
+
+    def test_cr142_fund_due_date_when_posting_without_date(self):
+        """El borrador sin fecha toma la de hoy al publicar; el fondo vence
+        con el plazo vigente del contrato en ese momento."""
+        valuation = self._valuation('by_partida', guarantee_return_days=0)
+        valuation.sudo().write({'guarantee_pct': 5.0})
+        valuation.with_user(self.finance).action_create_invoice()
+        invoice = valuation.invoice_id
+        invoice.invoice_date = False
+        valuation._construction_terms_contract_for_invoice().guarantee_return_days = 365
+        invoice.action_post()
+        today = fields.Date.context_today(invoice)
+        self.assertEqual(invoice.construction_guarantee_date, today + timedelta(days=365))
+        terms = invoice.line_ids.filtered(lambda l: l.display_type == 'payment_term')
+        fund = terms.filtered(lambda l: l.date_maturity == today + timedelta(days=365))
+        self.assertAlmostEqual(abs(fund.amount_currency), valuation.amount_guarantee, places=2)
 
     def test_cr140_detraction_like_the_localization(self):
         valuation = self._valuation('by_partida')
