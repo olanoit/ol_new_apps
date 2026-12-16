@@ -73,6 +73,7 @@ class TestCrevalPackage16(IncomeCommon):
         line.write({'pct_manual': 0.0})
         self.assertEqual(line.amount_confirmed, line.amount_delivered)
         self.assertFalse(line.is_manual)
+        self.assertFalse(line.manual_reason)
 
     # CR-132 -------------------------------------------------------------
     def test_cr132_footer_inside_is_spread_over_partidas(self):

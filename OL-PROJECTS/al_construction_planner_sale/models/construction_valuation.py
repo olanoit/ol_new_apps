@@ -1454,14 +1454,24 @@ class ConstructionValuationLine(models.Model):
             if not changed:
                 continue
             manual = currency.compare_amounts(amount, line.amount_delivered) != 0
+            was_manual = line.is_manual
             line._construction_check_closed_range(amount)
-            super(ConstructionValuationLine, line).write({
+            values = {
                 'amount_confirmed': amount,
                 'pct_manual': line._construction_closed_pct(amount) if manual else 0.0,
                 'is_manual': manual,
                 'manual_user_id': self.env.user.id if manual else False,
                 'manual_date': fields.Datetime.now() if manual else False,
-            })
+            }
+            if not manual:
+                # Vuelve al alcance: no queda motivo de una diferencia que ya no existe.
+                values['manual_reason'] = False
+            super(ConstructionValuationLine, line).write(values)
+            if not manual and was_manual:
+                line.valuation_id.message_post(body=self.env._(
+                    '%(partida)s: la valorización cerrada vuelve a la valorización por alcance '
+                    '(%(scope)s).', partida=line.sale_line_id._construction_line_label(),
+                    scope=round(line.amount_delivered, 2)))
             if manual and not line.manual_reason:
                 raise UserError(self.env._(
                     '%s: una valorización cerrada distinta de la valorización por alcance pide su '
