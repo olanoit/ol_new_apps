@@ -262,11 +262,17 @@ class ConstructionValuation(models.Model):
     def _compute_collection(self):
         for valuation in self:
             currency = valuation.currency_id
-            tax = 0.0
+            # Paquete 17: el IGV como en la vista previa y la factura, sobre la
+            # base agrupada por impuestos (si no, céntimos de diferencia).
+            by_taxes = defaultdict(float)
             for line in valuation.line_ids:
-                taxes = line.sale_line_id.tax_ids
-                if taxes and line.amount_confirmed:
-                    res = taxes.compute_all(line.amount_confirmed, currency=currency)
+                if line.amount_confirmed:
+                    by_taxes[tuple(sorted(line.sale_line_id.tax_ids.ids))] += line.amount_confirmed
+            tax = 0.0
+            for tax_ids, amount in by_taxes.items():
+                if tax_ids and amount:
+                    res = self.env['account.tax'].browse(tax_ids).compute_all(
+                        amount, currency=currency)
                     tax += res['total_included'] - res['total_excluded']
             tax = currency.round(tax) if currency else tax
             confirmed = valuation.amount_confirmed

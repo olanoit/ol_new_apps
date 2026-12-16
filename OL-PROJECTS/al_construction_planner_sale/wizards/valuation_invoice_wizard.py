@@ -20,7 +20,8 @@ class ConstructionValuationInvoiceWizard(models.TransientModel):
     _name = 'construction.valuation.invoice.wizard'
     _description = 'Vista previa de la factura de la valorización'
 
-    valuation_id = fields.Many2one('construction.valuation', required=True, ondelete='cascade')
+    valuation_id = fields.Many2one('construction.valuation', string='Valorización', required=True,
+                                   ondelete='cascade')
     partner_id = fields.Many2one(related='valuation_id.partner_id', string='Cliente')
     invoice_form = fields.Char(string='Forma de la factura', compute='_compute_preview')
     preview_html = fields.Html(string='Factura', compute='_compute_preview', sanitize=False)
