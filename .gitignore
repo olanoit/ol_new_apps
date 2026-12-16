@@ -29,3 +29,6 @@ mkdocs/content/administration/versions.md
 mkdocs/content/index.md
 /backups/
 /docs/md/
+
+# Requerimientos de clientes: no se publican (repositorio público).
+docs/new-requirements/
