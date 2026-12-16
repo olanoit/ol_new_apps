@@ -152,7 +152,10 @@ class PurchaseOrder(models.Model):
                 concept = self.env._('%(concept)s · %(state)s, no suma', concept=concept,
                                      state=dict(settlement._fields['state']._description_selection(
                                          self.env))[settlement.state])
-            add(settlement.settlement_date or settlement.period_end or start, settlement, concept,
+            # La fecha en que se aprobó; sin aprobar, la prevista.
+            when = settlement.date_approved.date() if settlement.date_approved \
+                else settlement.settlement_date or settlement.period_end or start
+            add(when, settlement, concept,
                 valued=settlement.amount_total if valued else 0.0,
                 guarantee=settlement.amount_retention if valued else 0.0,
                 advance=-settlement.amount_advance if valued else 0.0)
@@ -191,7 +194,9 @@ class PurchaseOrder(models.Model):
             if not order.currency_id.is_zero(returned):
                 add(fund.date_maturity, fund, self.env._('Devolución del fondo de garantía'),
                     guarantee=-returned)
-        rows.sort(key=lambda r: (r['date'] or start, r['model'] != 'purchase.order'))
+        order_rank = {'purchase.order': 0, 'construction.contract.settlement': 1,
+                      'construction.contract.deduction': 2, 'account.move': 3}
+        rows.sort(key=lambda r: (r['date'] or start, order_rank.get(r['model'], 4)))
         totals = {key: sum(r[key] for r in rows) for key in AMOUNT_KEYS}
         drafts = invoices.filtered(lambda m: m.state == 'draft')
         return {
