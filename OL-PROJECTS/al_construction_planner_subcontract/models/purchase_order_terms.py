@@ -366,6 +366,26 @@ class PurchaseOrder(models.Model):
         }
 
 
+    # Paquete 19 de CREVAL, CR-155: con la validación por niveles de OCA
+    # instalada (purchase_tier_validation), los documentos requeridos se
+    # adjuntan en la orden aprobada hasta que se cierra. Sin ese módulo, nadie
+    # los llama y no hay método que extender.
+    @api.model
+    def _get_all_validation_exceptions(self):
+        parent = getattr(super(), '_get_all_validation_exceptions', None)
+        return (parent() if parent else []) + ['construction_document_ids']
+
+    @api.model
+    def _get_under_validation_exceptions(self):
+        parent = getattr(super(), '_get_under_validation_exceptions', None)
+        return (parent() if parent else []) + ['construction_document_ids']
+
+    @api.model
+    def _get_after_validation_exceptions(self):
+        parent = getattr(super(), '_get_after_validation_exceptions', None)
+        return (parent() if parent else []) + ['construction_document_ids']
+
+
 class PurchaseOrderLine(models.Model):
     _inherit = 'purchase.order.line'
 

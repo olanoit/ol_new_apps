@@ -48,6 +48,11 @@ class ConstructionTaskProgress(models.Model):
         related='settlement_id.invoice_id', string='Factura de la valorización')
     settlement_payment_state = fields.Selection(
         related='settlement_id.invoice_id.payment_state', string='Estado del pago')
+    # Paquete 19, CR-158: la orden con condiciones se valoriza (no se liquida
+    # por semana).
+    construction_order_uses_terms = fields.Boolean(
+        related='construction_purchase_order_id.construction_uses_terms',
+        string='Orden con condiciones')
 
     @api.depends('settlement_id.state')
     def _compute_settled(self):

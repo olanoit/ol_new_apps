@@ -138,7 +138,7 @@ class ConstructionContractSettlement(models.Model):
     # Datos
     # ------------------------------------------------------------------
     @api.depends('number', 'settlement_type', 'purchase_order_id.construction_specialty',
-                 'uses_terms', 'name')
+                 'uses_terms', 'name', 'period_start', 'period_end')
     def _compute_title(self):
         for settlement in self:
             if not settlement.uses_terms:
@@ -152,7 +152,27 @@ class ConstructionContractSettlement(models.Model):
                 head = self.env._('Apertura')
             else:
                 head = self.env._('Valorizado %02d', settlement.number)
-            settlement.title = '%s - %s' % (head, specialty) if specialty else head
+            title = '%s - %s' % (head, specialty) if specialty else head
+            # Paquete 19, CR-158: el periodo distingue dos valorizados de la
+            # misma especialidad.
+            if settlement.settlement_type not in ('settlement', 'opening') \
+                    and settlement.period_start and settlement.period_end:
+                title = '%s · %s' % (title, settlement._construction_period_label())
+            settlement.title = title
+
+    def _construction_period_label(self):
+        """«11 al 17-dic» (o «28-nov al 04-dic» entre meses)."""
+        self.ensure_one()
+        if not self.period_start or not self.period_end:
+            return ''
+        months = ('ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov',
+                  'dic')
+        start, end = self.period_start, self.period_end
+        end_text = '%02d-%s' % (end.day, months[end.month - 1])
+        if (start.year, start.month) == (end.year, end.month):
+            return self.env._('%(start)02d al %(end)s', start=start.day, end=end_text)
+        return self.env._('%(start)s al %(end)s', start='%02d-%s' % (
+            start.day, months[start.month - 1]), end=end_text)
 
     @api.depends('name', 'partner_id', 'title')
     def _compute_display_name(self):

@@ -181,8 +181,8 @@
                     <p class="text-muted small">
                         Entran los avances validados del periodo más los validados antes y aún sin
                         liquidar; lo reportado sin validar pasa a la semana siguiente. Al aprobar
-                        se recibe en la OC de servicio y se crea la factura con vencimiento el día
-                        de pago.
+                        se recibe el servicio en la orden de contrata. Si hay importe por pagar, se
+                        crea la factura con vencimiento el día de pago.
                     </p>
                 </sheet>
                 <chatter/>

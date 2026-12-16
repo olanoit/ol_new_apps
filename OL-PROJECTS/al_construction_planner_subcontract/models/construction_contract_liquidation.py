@@ -120,6 +120,9 @@ class ConstructionContractSettlement(models.Model):
     order_closed = fields.Boolean(related='purchase_order_id.construction_closed',
                                   string='Orden cerrada')
     can_close_order = fields.Boolean(compute='_compute_documents_complete')
+    # Paquete 19 de CREVAL, CR-154: el botón está a la vista aunque falte algo;
+    # al pulsarlo dice qué falta.
+    show_close_order = fields.Boolean(compute='_compute_documents_complete')
     liquidation_without_balance = fields.Boolean(
         string='Liquidación sin saldo', compute='_compute_liquidation_without_balance')
 
@@ -138,9 +141,11 @@ class ConstructionContractSettlement(models.Model):
             # Paquete 16 de CREVAL, CR-136: con la liquidación aprobada, los
             # documentos adjuntos y todas las facturas de las valorizaciones
             # de la orden publicadas (la liquidación puede no tener factura).
-            settlement.can_close_order = (
+            settlement.show_close_order = (
                 settlement.settlement_type == 'settlement' and settlement.state in VALUED_STATES
-                and not settlement.order_closed and not settlement._close_order_missing())
+                and bool(settlement.purchase_order_id) and not settlement.order_closed)
+            settlement.can_close_order = settlement.show_close_order \
+                and not settlement._close_order_missing()
 
     # Paquete 18 de CREVAL, CR-148: la liquidación muestra las valorizaciones
     # y los avances de la orden.
@@ -209,6 +214,27 @@ class ConstructionContractSettlement(models.Model):
         })
         return action
 
+    # Paquete 19 de CREVAL, CR-155: los documentos requeridos se adjuntan
+    # con la liquidación en aprobación o aprobada (validación por niveles);
+    # con la orden cerrada, el documento no admite cambios.
+    @api.model
+    def _construction_document_exceptions(self):
+        return ['order_document_ids']
+
+    @api.model
+    def _get_all_validation_exceptions(self):
+        return super()._get_all_validation_exceptions() + self._construction_document_exceptions()
+
+    @api.model
+    def _get_under_validation_exceptions(self):
+        return super()._get_under_validation_exceptions() \
+            + self._construction_document_exceptions()
+
+    @api.model
+    def _get_after_validation_exceptions(self):
+        return super()._get_after_validation_exceptions() \
+            + self._construction_document_exceptions()
+
     def _close_order_missing(self):
         """Lo que falta para cerrar la orden: [(qué falta, documento,
         estado)]."""
@@ -224,8 +250,9 @@ class ConstructionContractSettlement(models.Model):
                                 '%s · %s' % (other.name, other.invoice_id.display_name),
                                 self.env._('Borrador')))
         for document in self.order_document_ids.filtered(lambda d: not d.is_attached):
-            missing.append((self.env._('Documento sin adjuntar'), document.display_name,
-                            self.env._('Pendiente')))
+            missing.append((self.env._('Documento sin adjuntar'),
+                            document.document_type_id.name or document.display_name,
+                            self.env._('sin adjuntar')))
         return missing
 
     def _action_approve(self):
@@ -262,7 +289,7 @@ class ConstructionContractSettlement(models.Model):
             missing = self._close_order_missing() if self.state in VALUED_STATES else []
             if missing:
                 raise UserError(self.env._(
-                    'No se puede cerrar la orden %(order)s todavía. Qué falta:\n%(lines)s',
+                    'Para cerrar la orden %(order)s falta:\n%(lines)s',
                     order=self.purchase_order_id.name,
                     lines='\n'.join('· %s: %s (%s)' % row for row in missing)))
             raise UserError(self.env._(

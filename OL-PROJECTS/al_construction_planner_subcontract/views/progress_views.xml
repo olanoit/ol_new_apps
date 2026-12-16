@@ -61,8 +61,14 @@
         <field name="model">construction.task.progress</field>
         <field name="inherit_id" ref="al_construction_planner.construction_task_progress_view_form"/>
         <field name="arch" type="xml">
+            <!-- Paquete 19, CR-158: con condiciones de contrata, una sola sección
+                 «Valorización»; sin ellas (liquidación semanal), como antes. -->
+            <xpath expr="//group[field[@name='settled']]" position="attributes">
+                <attribute name="invisible">construction_order_uses_terms</attribute>
+            </xpath>
             <xpath expr="//group[field[@name='settled']]" position="after">
                 <group string="Valorización">
+                    <field name="construction_order_uses_terms" invisible="1"/>
                     <field name="construction_purchase_order_id"/>
                     <field name="settlement_id"/>
                     <field name="valuation_state" widget="badge"
@@ -73,6 +79,10 @@
                            decoration-muted="valuation_state == 'own'"/>
                     <field name="settlement_invoice_id" invisible="not settlement_invoice_id"/>
                     <field name="settlement_payment_state" invisible="not settlement_invoice_id"/>
+                    <field name="settlement_date_planned" string="Valorización prevista"
+                           invisible="not construction_order_uses_terms"/>
+                    <field name="period_start" string="Semana de valorización"
+                           invisible="not construction_order_uses_terms"/>
                 </group>
             </xpath>
         </field>

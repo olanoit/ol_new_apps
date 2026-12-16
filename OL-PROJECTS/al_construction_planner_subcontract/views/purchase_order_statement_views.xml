@@ -29,7 +29,9 @@
                             <div class="border rounded p-2 h-100">
                                 <div class="text-muted small">Valorizado</div>
                                 <div class="fs-5 fw-bold"><field name="construction_statement_valued" nolabel="1"/></div>
-                                <div class="small text-muted">Por valorizar:
+                                <div class="small text-muted">
+                                    <span invisible="construction_closed">Por valorizar:</span>
+                                    <span invisible="not construction_closed">Orden cerrada · no ejecutado:</span>
                                     <field name="construction_statement_to_value" nolabel="1" class="d-inline"/></div>
                             </div>
                         </div>

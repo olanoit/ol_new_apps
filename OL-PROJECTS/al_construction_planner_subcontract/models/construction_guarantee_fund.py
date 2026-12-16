@@ -219,3 +219,21 @@ class ConstructionContractOrderDocument(models.Model):
     def _compute_is_attached(self):
         for document in self:
             document.is_attached = bool(document.attachment_ids)
+
+    # Paquete 19 de CREVAL, CR-154: el aviso nombra el documento por su tipo.
+    @api.depends('document_type_id.name', 'is_attached')
+    def _compute_display_name(self):
+        for document in self:
+            document.display_name = self.env._(
+                '%(name)s (%(state)s)', name=document.document_type_id.name or '',
+                state=self.env._('adjuntado') if document.is_attached
+                else self.env._('sin adjuntar'))
+
+    def write(self, vals):
+        # CR-155, punto 3: con la orden cerrada, los documentos quedan como
+        # están.
+        if not self.env.su and self.order_id.filtered('construction_closed'):
+            raise UserError(self.env._(
+                'La orden %s está cerrada: sus documentos requeridos ya no cambian.',
+                ', '.join(self.order_id.filtered('construction_closed').mapped('name'))))
+        return super().write(vals)

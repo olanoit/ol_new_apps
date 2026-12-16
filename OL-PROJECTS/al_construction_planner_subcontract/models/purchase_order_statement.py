@@ -145,9 +145,14 @@ class PurchaseOrder(models.Model):
             period = '%s – %s' % (format_date(self.env, settlement.period_start),
                                   format_date(self.env, settlement.period_end)) \
                 if settlement.period_start and settlement.period_end else ''
-            concept = self.env._('%(title)s · %(period)s · %(count)s avances',
-                                 title=settlement.title or settlement.name, period=period,
-                                 count=len(settlement.progress_ids))
+            count = len(settlement.progress_ids)
+            word = self.env._('avance') if count == 1 else self.env._('avances')
+            title = settlement.title or settlement.name
+            # CR-158: el título del valorizado ya lleva su periodo.
+            if period and settlement._construction_period_label() not in title:
+                title = '%s · %s' % (title, period)
+            concept = self.env._('%(title)s · %(count)s %(word)s', title=title, count=count,
+                                 word=word)
             if not valued:
                 concept = self.env._('%(concept)s · %(state)s, no suma', concept=concept,
                                      state=dict(settlement._fields['state']._description_selection(

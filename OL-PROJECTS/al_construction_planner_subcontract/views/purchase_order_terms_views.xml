@@ -110,7 +110,8 @@
                             </field>
                         </group>
                         <group string="Documentos requeridos para la liquidación">
-                            <field name="construction_document_ids" nolabel="1" colspan="2">
+                            <field name="construction_document_ids" nolabel="1" colspan="2"
+                                   readonly="construction_closed">
                                 <list editable="bottom" create="0">
                                     <field name="document_type_id" readonly="1"/>
                                     <field name="attachment_ids" widget="many2many_binary"/>

@@ -59,11 +59,19 @@
                         invisible="not uses_terms"/>
                 <button name="action_send_valuation" type="object" string="Enviar por correo"
                         invisible="not uses_terms or state not in ('approved', 'paid')"/>
+            </xpath>
+            <!-- Paquete 19, CR-154: «Cerrar orden» primero en la barra; con algo
+                 pendiente, el mismo botón dice qué falta y no cierra. -->
+            <xpath expr="//header/*[1]" position="before">
                 <field name="can_close_order" invisible="1"/>
+                <field name="show_close_order" invisible="1"/>
                 <button name="action_close_order" type="object" string="Cerrar orden" class="btn-primary"
                         invisible="not can_close_order"
                         groups="account.group_account_invoice,al_construction_planner.group_planner_exec_approver"
                         confirm="Cada línea de la orden baja a lo recibido, se libera el saldo del plan y la orden queda bloqueada. ¿Continuar?"/>
+                <button name="action_close_order" type="object" string="Cerrar orden" class="btn-primary"
+                        invisible="not show_close_order or can_close_order"
+                        groups="account.group_account_invoice,al_construction_planner.group_planner_exec_approver"/>
             </xpath>
             <xpath expr="//field[@name='purchase_order_id']" position="before">
                 <field name="settlement_type" readonly="id" invisible="not uses_terms"/>
@@ -126,7 +134,10 @@
                     <field name="summary_ids" nolabel="1">
                         <list create="0" delete="0" decoration-bf="is_total">
                             <field name="name"/>
-                            <field name="percent" optional="show"/>
+                            <field name="row_type" column_invisible="True"/>
+                            <!-- Paquete 19, CR-158: dos decimales; vacío en subtotales. -->
+                            <field name="percent" optional="show" digits="[16, 2]"
+                                   invisible="row_type in ('direct', 'additional', 'subtotal', 'total', 'to_pay')"/>
                             <field name="amount_contract"/>
                             <field name="amount_previous"/>
                             <field name="amount_current"/>
@@ -167,7 +178,7 @@
                     <field name="order_closed" invisible="1"/>
                     <!-- Paquete 13, CR-106: en una valorización nueva la orden se elige aquí;
                          sus documentos se editan después de guardar. -->
-                    <field name="order_document_ids" nolabel="1" readonly="not id">
+                    <field name="order_document_ids" nolabel="1" readonly="not id or order_closed">
                         <list editable="bottom" create="0" delete="0">
                             <field name="document_type_id" readonly="1"/>
                             <field name="attachment_ids" widget="many2many_binary"/>
