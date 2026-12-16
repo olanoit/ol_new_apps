@@ -51,6 +51,30 @@ class ProjectProject(models.Model):
     construction_typology_count = fields.Integer(
         string='Nº de tipologías', compute='_compute_construction_plan_count')
 
+    def _construction_document_prefix(self, kind):
+        """«<código de la obra>-<kind>-»: el código de la obra o, sin él, el
+        primer término de su nombre (paquete 18 de CREVAL, CR-144)."""
+        self.ensure_one()
+        code = 'construction_code' in self._fields and self['construction_code'] \
+            or (self.name or '').split(' ')[0]
+        return '%s-%s-' % (code or kind, kind)
+
+    def _construction_document_name(self, model_name, kind, taken=0):
+        """Número por obra de un documento: «<código>-<kind>-0001», después
+        del mayor número de la obra con ese prefijo (no del conteo, que repite
+        números al borrar uno). ``taken``: los números ya dados en la misma
+        creación. Lo usan el avance, la valorización, la liquidación y el
+        deductivo."""
+        self.ensure_one()
+        prefix = self._construction_document_prefix(kind)
+        # sudo: el número sigue a los documentos de toda la obra, también los
+        # que el usuario no ve.
+        names = self.env[model_name].sudo().with_context(active_test=False).search(
+            [('project_id', '=', self.id), ('name', '=like', prefix + '%')]).mapped('name')
+        last = max((int(name[len(prefix):]) for name in names
+                    if name[len(prefix):].isdigit()), default=0)
+        return '%s%04d' % (prefix, last + taken + 1)
+
     @api.model_create_multi
     def create(self, vals_list):
         # Por defecto, el perfil de la compañía (no como default del campo: la

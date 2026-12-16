@@ -142,6 +142,73 @@ class ConstructionContractSettlement(models.Model):
                 settlement.settlement_type == 'settlement' and settlement.state in VALUED_STATES
                 and not settlement.order_closed and not settlement._close_order_missing())
 
+    # Paquete 18 de CREVAL, CR-148: la liquidación muestra las valorizaciones
+    # y los avances de la orden.
+    order_settlement_ids = fields.Many2many(
+        'construction.contract.settlement', string='Valorizaciones de la orden',
+        compute='_compute_order_history')
+    order_progress_ids = fields.Many2many(
+        'construction.task.progress', string='Avances de la orden',
+        compute='_compute_order_history')
+    order_progress_count = fields.Integer(string='Nº de avances de la orden',
+                                          compute='_compute_order_history')
+    order_settlement_total = fields.Monetary(
+        string='Total valorizado de la orden', compute='_compute_order_history',
+        currency_field='currency_id')
+    qty_total = fields.Float(string='Cantidad', compute='_compute_qty_total',
+                             digits='Product Unit')
+    close_missing_text = fields.Text(string='Falta para cerrar la orden',
+                                     compute='_compute_close_missing_text')
+
+    @api.depends('purchase_order_id', 'settlement_type')
+    def _compute_order_history(self):
+        Progress = self.env['construction.task.progress']
+        for settlement in self:
+            order = settlement.purchase_order_id
+            if not order or settlement.settlement_type != 'settlement' or not settlement.uses_terms:
+                settlement.order_settlement_ids = False
+                settlement.order_progress_ids = False
+                settlement.order_progress_count = 0
+                settlement.order_settlement_total = 0.0
+                continue
+            others = self.search([
+                ('purchase_order_id', '=', order.id), ('state', '!=', 'cancel'),
+                ('id', '!=', settlement._origin.id)], order='period_start, id')
+            progresses = Progress.search(
+                [('construction_purchase_order_id', '=', order.id)], order='settlement_id, date')
+            settlement.order_settlement_ids = others
+            settlement.order_progress_ids = progresses
+            settlement.order_progress_count = len(progresses)
+            settlement.order_settlement_total = sum(others.filtered(
+                lambda s: s.state in ('approved', 'paid') or s.settlement_type == 'opening'
+            ).mapped('amount_total'))
+
+    @api.depends('line_ids.qty_settle')
+    def _compute_qty_total(self):
+        for settlement in self:
+            settlement.qty_total = sum(settlement.line_ids.mapped('qty_settle'))
+
+    @api.depends('settlement_type', 'purchase_order_id')
+    def _compute_close_missing_text(self):
+        for settlement in self:
+            missing = settlement._close_order_missing() \
+                if settlement.settlement_type == 'settlement' and settlement.uses_terms \
+                and settlement.id else []
+            settlement.close_missing_text = '\n'.join(
+                '%s: %s (%s)' % item for item in missing) or False
+
+    def action_view_order_progress(self):
+        """CR-148: los avances de la orden agrupados por valorización."""
+        self.ensure_one()
+        action = self.env['ir.actions.act_window']._for_xml_id(
+            'al_construction_planner.action_construction_progress')
+        action.update({
+            'name': self.env._('Avances de %s', self.purchase_order_id.name),
+            'domain': [('construction_purchase_order_id', '=', self.purchase_order_id.id)],
+            'context': {'search_default_group_settlement': 1, 'create': False},
+        })
+        return action
+
     def _close_order_missing(self):
         """Lo que falta para cerrar la orden: [(qué falta, documento,
         estado)]."""

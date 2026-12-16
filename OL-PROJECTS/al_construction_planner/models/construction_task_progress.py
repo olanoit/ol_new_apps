@@ -402,10 +402,22 @@ class ConstructionTaskProgress(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        taken = {}
         for vals in vals_list:
             if vals.get('name', '/') == '/':
-                vals['name'] = self.env['ir.sequence'].next_by_code(
-                    'construction.task.progress') or '/'
+                # Paquete 18 de CREVAL, CR-144: «<código de la obra>-AVN-0001».
+                # sudo: solo la obra de la línea del plan o de la partida, para
+                # su código.
+                project_sudo = self.env['construction.resource.plan.line'].sudo().browse(
+                    vals.get('plan_line_id') or []).project_id \
+                    or self.env['project.task'].sudo().browse(vals.get('task_id') or []).project_id
+                if project_sudo:
+                    vals['name'] = project_sudo._construction_document_name(
+                        self._name, 'AVN', taken.get(project_sudo.id, 0))
+                    taken[project_sudo.id] = taken.get(project_sudo.id, 0) + 1
+                else:
+                    vals['name'] = self.env['ir.sequence'].next_by_code(
+                        'construction.task.progress') or '/'
             if vals.get('rework_reason') and not vals.get('rework_reason_id'):
                 # sudo: solo la compañía de la línea, para elegir su catálogo.
                 line_sudo = self.env['construction.resource.plan.line'].sudo().browse(

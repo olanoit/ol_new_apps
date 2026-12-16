@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 18 de CREVAL, CR-147: estado de cuenta de la orden de contrata. -->
+    <record id="purchase_order_view_form_construction_statement" model="ir.ui.view">
+        <field name="name">purchase.order.form.construction.statement</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase_order_view_form_construction_terms"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_construction_progress" type="object" class="oe_stat_button"
+                        icon="fa-tasks" invisible="not construction_uses_terms"
+                        groups="al_construction_planner.group_planner_user,al_construction_planner.group_planner_progress,al_construction_planner.group_planner_plan_viewer,account.group_account_invoice">
+                    <field name="construction_progress_count" widget="statinfo" string="Avances"/>
+                </button>
+            </xpath>
+            <xpath expr="//page[@name='construction_terms']" position="after">
+                <page string="Estado de cuenta" name="construction_statement"
+                      invisible="not construction_uses_terms">
+                    <div class="row g-2 mb-3">
+                        <div class="col-3">
+                            <div class="border rounded p-2 h-100">
+                                <div class="text-muted small">Contratado</div>
+                                <div class="fs-5 fw-bold"><field name="construction_statement_contracted" nolabel="1"/></div>
+                                <div class="small text-muted">Ampliaciones:
+                                    <field name="construction_statement_additional" nolabel="1" class="d-inline"/></div>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="border rounded p-2 h-100">
+                                <div class="text-muted small">Valorizado</div>
+                                <div class="fs-5 fw-bold"><field name="construction_statement_valued" nolabel="1"/></div>
+                                <div class="small text-muted">Por valorizar:
+                                    <field name="construction_statement_to_value" nolabel="1" class="d-inline"/></div>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="border rounded p-2 h-100">
+                                <div class="text-muted small">Facturado (publicado)</div>
+                                <div class="fs-5 fw-bold"><field name="construction_statement_invoiced" nolabel="1"/></div>
+                                <div class="small text-muted">
+                                    <field name="construction_statement_draft_count" nolabel="1" class="d-inline"/>
+                                    en borrador por
+                                    <field name="construction_statement_draft_amount" nolabel="1" class="d-inline"/></div>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="border border-primary rounded p-2 h-100 bg-light">
+                                <div class="text-muted small">Pagado</div>
+                                <div class="fs-5 fw-bold"><field name="construction_statement_paid" nolabel="1"/></div>
+                                <div class="small text-muted">Por pagar:
+                                    <field name="construction_statement_to_pay" nolabel="1" class="d-inline"/>
+                                    · Fondo retenido:
+                                    <field name="construction_statement_guarantee" nolabel="1" class="d-inline"/></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-end gap-2 mb-2">
+                        <button name="action_print_construction_statement" type="object"
+                                string="Imprimir estado de cuenta" icon="fa-print" class="btn-secondary"/>
+                        <button name="action_export_construction_statement" type="object"
+                                string="Exportar" icon="fa-table" class="btn-secondary"/>
+                    </div>
+                    <field name="construction_statement_html" nolabel="1" readonly="1"/>
+                    <p class="text-muted small">
+                        Importes con IGV, en la moneda de la orden. Las valorizaciones que aún no
+                        están aprobadas aparecen sin importe.
+                    </p>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_report_construction_order_statement" model="ir.actions.report">
+        <field name="name">Estado de cuenta de la orden de contrata</field>
+        <field name="model">purchase.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">al_construction_planner_subcontract.report_construction_order_statement</field>
+        <field name="report_file">al_construction_planner_subcontract.report_construction_order_statement</field>
+        <field name="print_report_name">'Estado de cuenta - %s' % object.name</field>
+        <field name="paperformat_id" ref="al_report_base.paperformat_pe_a4_landscape"/>
+    </record>
+
+    <template id="report_construction_order_statement">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="company" t-value="o.company_id"/>
+                <t t-set="data" t-value="o._construction_statement_data()"/>
+                <t t-call="al_report_base.report_pe_page">
+                    <t t-set="doc_title" t-value="'Estado de cuenta de la orden de contrata'"/>
+                    <t t-set="doc_number" t-value="o.name"/>
+                    <t t-set="doc_extra" t-value="'%s · Obra: %s' % (o.partner_id.display_name, o.construction_project_id.display_name or '')"/>
+                    <table class="pe-doc-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Documento</th>
+                                <th>Concepto</th>
+                                <th class="text-end">Contratado</th>
+                                <th class="text-end">Valorizado</th>
+                                <th class="text-end">Facturado</th>
+                                <th class="text-end">Pagado</th>
+                                <th class="text-end">Fondo de garantía</th>
+                                <th class="text-end">Adelanto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="data['rows']" t-as="row">
+                                <td><span t-out="row['date']" t-options="{'widget': 'date'}"/></td>
+                                <td><span t-out="row['document']"/></td>
+                                <td><span t-out="row['concept']"/></td>
+                                <t t-foreach="('contracted', 'valued', 'invoiced', 'paid', 'guarantee', 'advance')" t-as="key">
+                                    <td class="text-end">
+                                        <span t-if="row[key]" t-out="row[key]"
+                                              t-options="{'widget': 'monetary', 'display_currency': data['currency']}"/>
+                                    </td>
+                                </t>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3"><strong>Total</strong></td>
+                                <t t-foreach="('contracted', 'valued', 'invoiced', 'paid', 'guarantee', 'advance')" t-as="key">
+                                    <td class="text-end"><strong>
+                                        <span t-out="data['totals'][key]"
+                                              t-options="{'widget': 'monetary', 'display_currency': data['currency']}"/>
+                                    </strong></td>
+                                </t>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

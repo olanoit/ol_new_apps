@@ -134,21 +134,11 @@ class ConstructionContractDeduction(models.Model):
         return deductions
 
     def _next_name(self, project, taken=0):
-        """Secuencia por obra: «<código de la obra>-DED-0001», después del
-        mayor número de la obra (no del conteo, que repite números al borrar
-        uno). ``taken``: los números ya dados en la misma creación."""
-        code = project and (project._fields.get('construction_code') and project.construction_code
-                            or (project.name or '').split(' ')[0])
-        prefix = (code or 'DED') + '-DED-'
-        last = 0
-        if project:
-            # sudo: el número sigue a los deductivos de toda la obra, también
-            # los de órdenes que el usuario no ve.
-            names = self.sudo().with_context(active_test=False).search(
-                [('project_id', '=', project.id), ('name', '=like', prefix + '%')]).mapped('name')
-            last = max((int(name[len(prefix):]) for name in names
-                        if name[len(prefix):].isdigit()), default=0)
-        return '%s%04d' % (prefix, last + taken + 1)
+        """Secuencia por obra: «<código de la obra>-DED-0001», con la regla
+        común del núcleo (paquete 18, CR-144)."""
+        if not project:
+            return 'DED-DED-%04d' % (taken + 1)
+        return project._construction_document_name(self._name, 'DED', taken)
 
     def write(self, vals):
         # Un deductivo en una valorización o aplicado no se edita, tampoco

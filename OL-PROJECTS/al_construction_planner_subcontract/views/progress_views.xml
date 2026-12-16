@@ -1,14 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- La liquidación del avance (puente de contratas). -->
+    <!-- La valorización del avance (puente de contratas). Paquete 18 de
+         CREVAL, CR-145 y CR-146: orden de contrata, estado de valorización y
+         «Valorizar» con los avances marcados. -->
     <record id="construction_task_progress_view_list_subcontract" model="ir.ui.view">
         <field name="name">construction.task.progress.list.subcontract</field>
         <field name="model">construction.task.progress</field>
         <field name="inherit_id" ref="al_construction_planner.construction_task_progress_view_list"/>
         <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_open_valuation_wizard" type="object" string="Valorizar"
+                        class="btn-primary"
+                        groups="al_construction_planner.group_planner_user"/>
+            </xpath>
             <field name="period_start" position="after">
-                <field name="settlement_id" optional="hide"/>
+                <field name="construction_purchase_order_id" optional="show"/>
+                <field name="settlement_id" optional="show"/>
+                <field name="valuation_state" optional="show" widget="badge"
+                       decoration-warning="valuation_state == 'to_value'"
+                       decoration-info="valuation_state in ('in_valuation', 'valued')"
+                       decoration-primary="valuation_state == 'invoiced'"
+                       decoration-success="valuation_state == 'paid'"
+                       decoration-muted="valuation_state == 'own'"/>
             </field>
+        </field>
+    </record>
+
+    <record id="construction_task_progress_view_search_subcontract" model="ir.ui.view">
+        <field name="name">construction.task.progress.search.subcontract</field>
+        <field name="model">construction.task.progress</field>
+        <field name="inherit_id" ref="al_construction_planner.construction_task_progress_view_search"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="construction_purchase_order_id"/>
+                <field name="settlement_id"/>
+            </field>
+            <filter name="unsettled" position="after">
+                <separator/>
+                <filter string="Por valorizar" name="to_value"
+                        domain="[('valuation_state', '=', 'to_value')]"/>
+                <filter string="En valorización" name="in_valuation"
+                        domain="[('valuation_state', '=', 'in_valuation')]"/>
+                <filter string="Valorizados sin pagar" name="valued_unpaid"
+                        domain="[('valuation_state', 'in', ('valued', 'invoiced'))]"/>
+                <filter string="Pagados" name="paid" domain="[('valuation_state', '=', 'paid')]"/>
+            </filter>
+            <filter name="group_partner" position="after">
+                <filter string="Orden de contrata" name="group_purchase_order"
+                        context="{'group_by': 'construction_purchase_order_id'}"/>
+                <filter string="Estado de valorización" name="group_valuation_state"
+                        context="{'group_by': 'valuation_state'}"/>
+                <filter string="Valorización de contrata" name="group_settlement"
+                        context="{'group_by': 'settlement_id'}"/>
+            </filter>
         </field>
     </record>
 
@@ -17,9 +61,65 @@
         <field name="model">construction.task.progress</field>
         <field name="inherit_id" ref="al_construction_planner.construction_task_progress_view_form"/>
         <field name="arch" type="xml">
-            <field name="settled" position="before">
-                <field name="settlement_id"/>
-            </field>
+            <xpath expr="//group[field[@name='settled']]" position="after">
+                <group string="Valorización">
+                    <field name="construction_purchase_order_id"/>
+                    <field name="settlement_id"/>
+                    <field name="valuation_state" widget="badge"
+                           decoration-warning="valuation_state == 'to_value'"
+                           decoration-info="valuation_state in ('in_valuation', 'valued')"
+                           decoration-primary="valuation_state == 'invoiced'"
+                           decoration-success="valuation_state == 'paid'"
+                           decoration-muted="valuation_state == 'own'"/>
+                    <field name="settlement_invoice_id" invisible="not settlement_invoice_id"/>
+                    <field name="settlement_payment_state" invisible="not settlement_invoice_id"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Ventana «Valorizar avances». -->
+    <record id="construction_progress_valuation_wizard_view_form" model="ir.ui.view">
+        <field name="name">construction.progress.valuation.wizard.form</field>
+        <field name="model">construction.progress.valuation.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Valorizar avances">
+                <p class="text-muted">
+                    Por cada orden de contrata nace una valorización periódica en borrador con los
+                    avances marcados; si la orden ya tiene una en borrador, se suman a esa.
+                    Después, presente cada valorización como siempre.
+                </p>
+                <field name="has_lines" invisible="1"/>
+                <field name="line_ids" nolabel="1" readonly="1">
+                    <list>
+                        <field name="purchase_order_id"/>
+                        <field name="partner_id"/>
+                        <field name="progress_count"/>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="currency_id" column_invisible="True"/>
+                        <field name="amount_estimated" sum="Total"/>
+                        <field name="result"/>
+                    </list>
+                </field>
+                <p class="text-muted small">
+                    Valor estimado: cantidad por la tarifa de la línea de la orden. El importe final
+                    lo calcula la valorización con las condiciones de la orden.
+                </p>
+                <separator string="Avances que quedan fuera" invisible="not skip_ids"/>
+                <field name="skip_ids" nolabel="1" readonly="1" invisible="not skip_ids">
+                    <list>
+                        <field name="progress_id"/>
+                        <field name="task_id"/>
+                        <field name="reason"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_confirm" type="object" string="Crear valorizaciones"
+                            class="btn-primary" invisible="not has_lines"/>
+                    <button string="Cancelar" special="cancel"/>
+                </footer>
+            </form>
         </field>
     </record>
 </odoo>

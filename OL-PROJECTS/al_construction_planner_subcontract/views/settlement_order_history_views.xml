@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 18 de CREVAL: origen de la valorización (CR-146) y, en la
+         liquidación, las valorizaciones y los avances de la orden (CR-148). -->
+    <record id="construction_contract_settlement_view_form_order_history" model="ir.ui.view">
+        <field name="name">construction.contract.settlement.form.order.history</field>
+        <field name="model">construction.contract.settlement</field>
+        <field name="inherit_id" ref="construction_contract_settlement_view_form_terms"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_order_progress" type="object" class="oe_stat_button"
+                        icon="fa-tasks" invisible="not order_progress_count">
+                    <field name="order_progress_count" widget="statinfo" string="Avances de la orden"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='payment_date']" position="after">
+                <field name="construction_origin" invisible="not uses_terms or settlement_type != 'periodic'"/>
+            </xpath>
+            <xpath expr="//page[@name='lines']" position="after">
+                <page string="Valorizaciones de la orden" name="order_settlements"
+                      invisible="settlement_type != 'settlement' or not uses_terms">
+                    <field name="order_settlement_ids" nolabel="1" readonly="1">
+                        <list create="0" delete="0">
+                            <field name="name"/>
+                            <field name="title"/>
+                            <field name="period_start"/>
+                            <field name="period_end"/>
+                            <field name="progress_count"/>
+                            <button name="action_view_progress" type="object" icon="fa-check-square-o"
+                                    title="Avances"/>
+                            <field name="qty_total"/>
+                            <field name="currency_id" column_invisible="True"/>
+                            <field name="amount_total" sum="Total"/>
+                            <field name="state" widget="badge"/>
+                            <field name="invoice_id"/>
+                            <field name="invoice_payment_state" widget="badge"/>
+                        </list>
+                    </field>
+                    <div class="alert alert-warning mt-2" role="alert" invisible="not close_missing_text">
+                        <strong>Para «Cerrar orden» falta:</strong>
+                        <field name="close_missing_text" nolabel="1" readonly="1"/>
+                    </div>
+                </page>
+                <page string="Avances de la orden" name="order_progress"
+                      invisible="settlement_type != 'settlement' or not uses_terms">
+                    <p class="text-muted small">Todos los avances de la orden, ordenados por su
+                        valorización; los del periodo de la liquidación se editan en «Avances
+                        incluidos».</p>
+                    <field name="order_progress_ids" nolabel="1" readonly="1">
+                        <list create="0" delete="0">
+                            <field name="settlement_id"/>
+                            <field name="name"/>
+                            <field name="task_id"/>
+                            <field name="date"/>
+                            <field name="qty" sum="Total"/>
+                            <field name="uom_id"/>
+                            <field name="valuation_state" widget="badge"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

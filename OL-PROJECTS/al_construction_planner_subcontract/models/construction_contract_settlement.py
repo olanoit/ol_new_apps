@@ -114,6 +114,11 @@ class ConstructionContractSettlement(models.Model):
     invoice_payment_state = fields.Selection(
         related='invoice_id.payment_state', string='Estado del pago')
     return_reason = fields.Text(string='Motivo de la devolución', readonly=True, copy=False)
+    # Paquete 18 de CREVAL, CR-146: la valorización nace al corte del periodo
+    # o de los avances elegidos en su lista; esta no corre el periodo siguiente.
+    construction_origin = fields.Selection(
+        [('period', 'Corte del periodo'), ('selection', 'Selección de avances')],
+        string='Origen', default='period', readonly=True, copy=False)
     date_approved = fields.Datetime(string='Aprobada el', readonly=True, copy=False)
     # Pago repetido y porcentaje manual sobre el avance (v1.8, M18-21 y
     # M18-09): la liquidación espera la autorización de la jefatura.
@@ -129,7 +134,8 @@ class ConstructionContractSettlement(models.Model):
     # periodo (CREVAL v1.0, 3.5).
     _period_order_unique = models.UniqueIndex(
         '(partner_id, project_id, period_start, COALESCE(purchase_order_id, 0)) '
-        'WHERE state != \'cancel\' AND settlement_type = \'periodic\'',
+        'WHERE state != \'cancel\' AND settlement_type = \'periodic\' '
+        'AND construction_origin IS DISTINCT FROM \'selection\'',
         'Ya hay una valorización de esta orden (o de esta contrata en la obra) para ese periodo.')
 
     @api.depends('project_id')

@@ -177,7 +177,8 @@ class TestContracts(TransactionCase):
         line = self._line('Dpto 504', 'INB')
         self.assertAlmostEqual(line.qty_planned, 2.70)
         progress = self._report('Dpto 504', 'INB', 2.70, date(2026, 11, 3))
-        self.assertTrue(progress.name.startswith('AVN/'))
+        # Paquete 18, CR-144: el avance de mobiliario toma el código de su obra.
+        self.assertIn('-AVN-', progress.name)
         self.assertEqual(progress.plan_line_id, line)
         self.assertEqual(progress.partner_id, self.leandro)
         # Reportado no suma: solo lo validado.

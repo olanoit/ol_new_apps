@@ -22,3 +22,4 @@ from . import construction_board
 from . import construction_contract_intervention
 from . import ir_ui_menu
 from . import plan_header
+from . import purchase_order_statement

@@ -160,7 +160,7 @@ class ConstructionContractSettlement(models.Model):
         for settlement in self.filtered(lambda s: s.uses_terms and s.name != '/'):
             settlement.display_name = '%s · %s' % (settlement.name, settlement.title)
 
-    @api.depends('date_cutoff', 'settlement_type', 'uses_terms',
+    @api.depends('date_cutoff', 'settlement_type', 'uses_terms', 'construction_origin',
                  'purchase_order_id.construction_terms_id.frequency',
                  'project_id.construction_week_start_day',
                  'purchase_order_id.construction_terms_id.monthly_cutoff',
@@ -175,6 +175,7 @@ class ConstructionContractSettlement(models.Model):
                 settlement.payment_date = False
                 continue
             end = settlement.date_cutoff if settlement.settlement_type != 'periodic' \
+                or settlement.construction_origin == 'selection' \
                 or settlement.purchase_order_id.construction_frequency == 'end' \
                 else self._terms_period_end(settlement.purchase_order_id, start)
             end = end or settlement.date_cutoff or start
@@ -299,11 +300,18 @@ class ConstructionContractSettlement(models.Model):
                         and s.settlement_type != 'opening'):
                     settlement.number = max(order.construction_settlement_ids.filtered(
                         lambda s: s.state != 'cancel').mapped('number') or [0]) + 1
+                    project = order.construction_project_id
+                    if project and settlement.state == 'draft' and not settlement.uses_terms:
+                        # CR-144: la que se crea sin orden toma el número de la obra.
+                        settlement.name = project._construction_document_name(
+                            self._name, self._construction_name_kind(
+                                vals.get('settlement_type', settlement.settlement_type)))
         return super().write(vals)
 
     @api.model_create_multi
     def create(self, vals_list):
         Order = self.env['purchase.order']
+        taken = {}
         for vals in vals_list:
             order = Order.browse(vals.get('purchase_order_id'))
             if order and order.construction_uses_terms:
@@ -313,7 +321,20 @@ class ConstructionContractSettlement(models.Model):
                 if vals.get('settlement_type', 'periodic') != 'opening' and not vals.get('number'):
                     vals['number'] = max(order.construction_settlement_ids.filtered(
                         lambda s: s.state != 'cancel').mapped('number') or [0]) + 1
+                project = order.construction_project_id
+                if project and vals.get('name', '/') == '/':
+                    # Paquete 18 de CREVAL, CR-144: «<obra>-VC-0001» (periódica y
+                    # apertura) y «<obra>-LQ-0001» (liquidación).
+                    kind = self._construction_name_kind(vals.get('settlement_type', 'periodic'))
+                    key = (project.id, kind)
+                    vals['name'] = project._construction_document_name(
+                        self._name, kind, taken.get(key, 0))
+                    taken[key] = taken.get(key, 0) + 1
         return super().create(vals_list)
+
+    @api.model
+    def _construction_name_kind(self, settlement_type):
+        return 'LQ' if settlement_type == 'settlement' else 'VC'
 
     # ------------------------------------------------------------------
     # Periodo (3.10)
@@ -364,8 +385,10 @@ class ConstructionContractSettlement(models.Model):
     def _terms_next_start(self, order):
         """El día siguiente al fin de la última valorización de la orden o,
         sin valorizaciones, el inicio del periodo del primer avance validado."""
+        # CR-146: la valorización por selección de avances no corre el periodo.
         previous = order.construction_settlement_ids.filtered(
-            lambda s: s.state != 'cancel' and s.period_end)
+            lambda s: s.state != 'cancel' and s.period_end
+            and s.construction_origin != 'selection')
         if previous:
             return max(previous.mapped('period_end')) + timedelta(days=1)
         progress = self.env['construction.task.progress'].sudo().search(
@@ -389,10 +412,16 @@ class ConstructionContractSettlement(models.Model):
         Progress = self.env['construction.task.progress']
         # sudo: quien prepara la valorización no siempre tiene acceso a
         # compras; solo se enlazan los avances de las líneas de esta orden.
-        domain = order._construction_progress_domain() + [
-            ('date', '<=', self.period_end),
-            '|', '|', ('settlement_id', '=', False), ('settlement_id.state', '=', 'cancel'),
-            ('settlement_id', '=', self.id)]
+        if self.construction_origin == 'selection':
+            # CR-146: solo los avances elegidos (los que ya están en ella).
+            domain = order._construction_progress_domain() + [('settlement_id', '=', self.id)]
+        else:
+            # Los que ya están en ella se quedan aunque sean posteriores al corte:
+            # los suma «Valorizar» desde la lista de avances (CR-146).
+            domain = order._construction_progress_domain() + [
+                '|', ('settlement_id', '=', self.id),
+                '&', ('date', '<=', self.period_end),
+                '|', ('settlement_id', '=', False), ('settlement_id.state', '=', 'cancel')]
         progresses_sudo = Progress.sudo().search(domain)
         groups = defaultdict(lambda: Progress.sudo())
         for progress in progresses_sudo:
