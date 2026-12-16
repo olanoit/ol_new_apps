@@ -51,7 +51,7 @@ class IncomeCommon(TransactionCase):
             cls.env, 'ing_proyectos', name='Proyectos (test)', groups=f'{grp}user')
         cls.finance = new_test_user(
             cls.env, 'ing_finanzas', name='Finanzas (test)',
-            groups=f'{grp}revenue,account.group_account_invoice,'
+            groups=f'{grp}revenue,{grp}invoicing,account.group_account_invoice,'
                    'sales_team.group_sale_salesman_all_leads')
 
         cls.unit = cls.env.ref('uom.product_uom_unit')

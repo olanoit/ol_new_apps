@@ -545,9 +545,16 @@ class ConstructionContractSettlement(models.Model):
         self._check_preparer()
         self._check_state(('draft',))
         for settlement in self:
-            if not settlement.line_ids:
+            # Paquete 16 de CREVAL, CR-135: la liquidación se presenta aunque
+            # no tenga cantidad por valorizar; la periódica exige avances.
+            if settlement.settlement_type == 'settlement' and settlement.line_ids:
+                continue
+            if not settlement.line_ids or (
+                    settlement.settlement_type == 'periodic'
+                    and not any(settlement.line_ids.mapped('qty_period'))
+                    and not any(settlement.line_ids.mapped('qty_settle'))):
                 raise UserError(self.env._(
-                    'La liquidación %s no tiene líneas: actualice sus avances.',
+                    'La valorización %s no tiene avances por valorizar: actualice sus avances.',
                     settlement.display_name))
         self.write({'state': 'submitted', 'return_reason': False})
         self.filtered('needs_head_authorization')._notify_heads()
@@ -701,7 +708,10 @@ class ConstructionContractSettlement(models.Model):
             # son la consecuencia de su aprobación y salen de la liquidación.
             settlement_sudo = settlement.sudo()
             settlement_sudo._receive_on_purchase_order()
-            invoice_sudo = settlement_sudo._create_invoice()
+            # Paquete 16 de CREVAL, CR-136: sin importe por facturar no nace
+            # una factura en cero.
+            invoice_sudo = settlement_sudo._create_invoice() \
+                if settlement_sudo._has_amount_to_invoice() else self.env['account.move']
             # sudo: «Aprobada» la escribe el sistema al cumplirse la última
             # aprobación (del supervisor sin reglas, o del último revisor).
             settlement.sudo().with_context(al_construction_approving=True).write({
@@ -710,14 +720,24 @@ class ConstructionContractSettlement(models.Model):
                 'date_approved': fields.Datetime.now(),
             })
             settlement._log_rework()
-            settlement.message_post(body=Markup(self.env._(
-                'Aprobada: recibido en %(order)s y factura %(invoice)s con vencimiento el '
-                '%(due)s.')) % {
-                    'order': settlement_sudo.purchase_order_id.name,
-                    'invoice': invoice_sudo._get_html_link(),
-                    'due': fields.Date.to_string(settlement.payment_date)})
+            if invoice_sudo:
+                settlement.message_post(body=Markup(self.env._(
+                    'Aprobada: recibido en %(order)s y factura %(invoice)s con vencimiento el '
+                    '%(due)s.')) % {
+                        'order': settlement_sudo.purchase_order_id.name,
+                        'invoice': invoice_sudo._get_html_link(),
+                        'due': fields.Date.to_string(settlement.payment_date)})
+            else:
+                settlement.message_post(body=self.env._(
+                    'Aprobada sin factura: no hay importe por facturar.'))
             if settlement.plan_id:
                 settlement.plan_id._mark_in_progress()
+
+    def _has_amount_to_invoice(self):
+        """CR-136: al menos una línea que se factura con importe."""
+        self.ensure_one()
+        return any(not self.currency_id.is_zero(line.amount) for line in self.line_ids.filtered(
+            lambda l: not l.is_rework or l.rework_paid))
 
     def _log_rework(self):
         """El re-trabajo liquidado queda separado en el análisis (M18-21)."""

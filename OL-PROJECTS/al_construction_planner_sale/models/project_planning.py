@@ -95,7 +95,7 @@ class ProjectProject(models.Model):
             cost = sum(lines.mapped('amount_planned'))
             earned = sum(Valuation.search([
                 ('project_id', '=', project.id),
-                ('state', 'in', EARNED_VALUATION_STATES)]).mapped('amount_confirmed')) \
+                ('state', 'in', EARNED_VALUATION_STATES)]).mapped('amount_confirmed_company')) \
                 if project.id else 0.0
             accrued = sum(lines.mapped('amount_actual'))
             # Paquete 7 de CREVAL, CR-62: gasto e ingreso por el tipo de la

@@ -89,6 +89,16 @@
                 <field name="construction_has_footer" invisible="1"/>
                 <field name="construction_footer_html" nolabel="1" colspan="2" readonly="1"
                        class="o_cp_sale_footer w-100" invisible="not construction_has_footer"/>
+                <!-- Paquete 16, CR-132: presentación de cada línea del pie en la factura. -->
+                <field name="construction_footer_line_ids" nolabel="1" colspan="2"
+                       invisible="not construction_has_footer" class="w-100">
+                    <list editable="bottom" create="0" delete="0">
+                        <field name="name" string="Línea del pie" readonly="1"/>
+                        <field name="price_subtotal" readonly="1" optional="hide"/>
+                        <field name="construction_invoice_presentation" width="150px"/>
+                        <field name="currency_id" column_invisible="True"/>
+                    </list>
+                </field>
             </xpath>
             <xpath expr="//field[@name='tax_totals']" position="after">
                 <field name="construction_amount_real" invisible="not construction_amount_real"/>

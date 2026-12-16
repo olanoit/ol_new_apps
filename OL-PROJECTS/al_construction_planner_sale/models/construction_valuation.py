@@ -68,7 +68,18 @@ class ConstructionValuation(models.Model):
     company_id = fields.Many2one(
         'res.company', string='Compañía', required=True, index=True, store=True,
         compute='_compute_company_id', precompute=True, readonly=True)
-    currency_id = fields.Many2one(related='company_id.currency_id', string='Moneda', store=True)
+    # Paquete 16 de CREVAL, CR-143: la valorización se lleva en la moneda de
+    # la venta del contrato; la factura copia sus importes sin conversión.
+    # Las valorizaciones anteriores conservan la moneda de la compañía.
+    currency_id = fields.Many2one(
+        'res.currency', string='Moneda', compute='_compute_currency_id', store=True,
+        precompute=True, readonly=True)
+    amount_confirmed_company = fields.Monetary(
+        string='Valorización cerrada (moneda de la compañía)',
+        compute='_compute_amount_confirmed_company', currency_field='company_currency_id',
+        help='Al tipo de cambio de la fecha de conformidad: para los indicadores de la obra.')
+    company_currency_id = fields.Many2one(related='company_id.currency_id',
+                                          string='Moneda de la compañía')
     contract_id = fields.Many2one(
         'construction.contract', string='Contrato', index=True, check_company=True, tracking=True,
         help='Valorización por hitos de cobro del contrato (v1.5): lo ganado por los hitos de '
@@ -137,6 +148,72 @@ class ConstructionValuation(models.Model):
     invoice_state = fields.Selection(related='invoice_id.state', string='Estado de la factura')
     invoice_payment_state = fields.Selection(
         related='invoice_id.payment_state', string='Estado del cobro')
+    # Paquete 16 de CREVAL, CR-134: orden de facturación. La valorización
+    # confirmada entra a la cola de contabilidad (grupo «Factura
+    # valorizaciones»), que la factura desde su menú.
+    invoicing_status = fields.Selection(
+        [('to_invoice', 'Por facturar'), ('invoiced', 'Facturada')], string='Facturación',
+        compute='_compute_invoicing_status', store=True, index=True)
+    invoice_user_id = fields.Many2one('res.users', string='Facturó', readonly=True, copy=False)
+    invoice_datetime = fields.Datetime(string='Facturada el', readonly=True, copy=False)
+    invoice_form_label = fields.Char(string='Forma de la factura',
+                                     compute='_compute_invoice_form_label')
+    waiting_days = fields.Integer(
+        string='Espera', compute='_compute_waiting',
+        help='Días desde la conformidad del cliente sin factura.')
+    waiting_level = fields.Selection(
+        [('ok', 'A tiempo'), ('warning', 'Atención'), ('danger', 'Atrasada')],
+        string='Nivel de espera', compute='_compute_waiting')
+
+    @api.depends('sale_order_id.currency_id', 'company_id')
+    def _compute_currency_id(self):
+        for valuation in self:
+            valuation.currency_id = valuation.currency_id or \
+                valuation.sale_order_id.currency_id or valuation.company_id.currency_id
+
+    @api.depends('amount_confirmed', 'currency_id', 'confirm_date', 'cutoff_date')
+    def _compute_amount_confirmed_company(self):
+        for valuation in self:
+            valuation.amount_confirmed_company = valuation._construction_company_amount(
+                valuation.amount_confirmed)
+
+    def _construction_company_amount(self, amount):
+        """Un importe de la valorización en la moneda de la compañía, al tipo
+        de cambio de la conformidad (o del corte, sin ella)."""
+        self.ensure_one()
+        company = self.company_id
+        if not self.currency_id or self.currency_id == company.currency_id or not amount:
+            return amount
+        return self.currency_id._convert(
+            amount, company.currency_id, company,
+            self.confirm_date or self.cutoff_date or fields.Date.context_today(self))
+
+    @api.depends('state')
+    def _compute_invoicing_status(self):
+        for valuation in self:
+            valuation.invoicing_status = {'confirmed': 'to_invoice', 'invoiced': 'invoiced'}.get(
+                valuation.state, False)
+
+    def _compute_invoice_form_label(self):
+        labels = dict(self.env['construction.contract']._fields['invoice_form']._description_selection(
+            self.env))
+        for valuation in self:
+            valuation.invoice_form_label = labels.get(valuation._construction_invoice_form(), '')
+
+    @api.depends('state', 'confirm_date')
+    def _compute_waiting(self):
+        today = fields.Date.context_today(self)
+        for valuation in self:
+            company = valuation.company_id
+            days = (today - valuation.confirm_date).days \
+                if valuation.state == 'confirmed' and valuation.confirm_date else 0
+            valuation.waiting_days = days
+            if days >= (company.construction_invoice_wait_danger_days or 7):
+                valuation.waiting_level = 'danger'
+            elif days >= (company.construction_invoice_wait_warning_days or 3):
+                valuation.waiting_level = 'warning'
+            else:
+                valuation.waiting_level = 'ok'
 
     _number_unique = models.UniqueIndex(
         '(project_id, sequence_number) WHERE state != \'cancel\'',
@@ -252,12 +329,14 @@ class ConstructionValuation(models.Model):
         delivered = {}
         for line in deliveries.sorted('period_start').line_ids:
             delivered[line.sale_line_id] = line.progress_end
-        currency = project.company_id.currency_id or self.env.company.currency_id
+        # CR-143: en la moneda de la venta del contrato.
+        currency = project.construction_sale_order_id.currency_id \
+            or project.company_id.currency_id or self.env.company.currency_id
         values = []
         for sale_line in project._construction_partida_lines():
             if sale_line not in delivered:
                 continue
-            price = sale_line._construction_price(cutoff)
+            price = sale_line._construction_price(cutoff, currency)
             before = previous.filtered(lambda l, s=sale_line: l.sale_line_id == s)
             confirmed_before = sum(before.mapped('amount_confirmed'))
             amount = currency.round(price * delivered[sale_line] - confirmed_before)
@@ -320,7 +399,7 @@ class ConstructionValuation(models.Model):
             raise UserError(self.env._(
                 'El contrato %s ya tiene una valorización en curso.', contract.display_name))
         project = contract.project_id
-        currency = contract.company_id.currency_id
+        currency = contract.sale_order_id.currency_id or contract.company_id.currency_id
         previous = self.env['construction.valuation.line'].search([
             ('valuation_id.contract_id', '=', contract.id),
             ('valuation_id.state', 'in', DONE_STATES)])
@@ -347,7 +426,7 @@ class ConstructionValuation(models.Model):
         for sale_line, value in earned.items():
             # Los hitos van en la moneda del contrato; la partida, en la de la compañía.
             value = contract.currency_id._convert(value, currency, contract.company_id, cutoff)
-            price = sale_line._construction_price(cutoff)
+            price = sale_line._construction_price(cutoff, currency)
             before = previous.filtered(lambda l, s=sale_line: l.sale_line_id == s)
             confirmed_before = sum(before.mapped('amount_confirmed'))
             # Con signo: la línea de un deductivo tiene precio negativo y su
@@ -579,6 +658,16 @@ class ConstructionValuation(models.Model):
         # editan entregas; el paso a Valorizada es efecto del sistema.
         self.delivery_ids.sudo().write({'state': 'valued'})
         self._construction_bill_milestones()
+        self._construction_refresh_contract_account()
+        self._construction_notify_invoicing()
+
+    def _construction_refresh_contract_account(self):
+        """CR-133: la cuenta del contrato se rehace al confirmar y al
+        facturar."""
+        for valuation in self:
+            contract = valuation._construction_terms_contract_for_invoice()
+            if contract and contract.sale_order_id:
+                contract.action_refresh_account()
 
     def action_cancel(self):
         """Anular (Jefatura): sin factura; las entregas vuelven a Confirmada."""
@@ -618,17 +707,49 @@ class ConstructionValuation(models.Model):
             amount, self.currency_id, self.company_id,
             move.invoice_date or move.date or fields.Date.context_today(self))
 
+    def _construction_inside_targets(self):
+        """Partidas de la valorización que reciben el pie «Dentro de las
+        partidas»: las de la factura, con valorización cerrada."""
+        self.ensure_one()
+        return self.line_ids.filtered(
+            lambda l: not l.is_footer and not l.currency_id.is_zero(l.amount_confirmed))
+
     def _construction_inside_lines(self):
         """Líneas del pie que la factura «por partida» reparte entre las
-        partidas (paquete 16, CR-132). Sin el campo, ninguna."""
+        partidas (paquete 16, CR-132): las marcadas «Dentro de las partidas»
+        en la venta, si hay partidas que las reciban."""
         self.ensure_one()
-        return self.env['construction.valuation.line']
+        Line = self.env['construction.valuation.line']
+        if self._construction_invoice_form() != 'by_partida' \
+                or not self._construction_inside_targets():
+            return Line
+        return self.line_ids.filtered(
+            lambda l: l.is_footer
+            and l.sale_line_id.construction_invoice_presentation == 'inside'
+            and not l.currency_id.is_zero(l.amount_confirmed))
 
     def _construction_inside_shares(self):
         """{línea de partida de la valorización: importe del pie que recibe}
-        (paquete 16, CR-132)."""
+        (paquete 16, CR-132): en proporción a la valorización cerrada de cada
+        partida; la última lleva el saldo, así el reparto suma lo del pie."""
         self.ensure_one()
-        return {}
+        shares = defaultdict(float)
+        inside = self._construction_inside_lines()
+        if not inside:
+            return {}
+        targets = self._construction_inside_targets()
+        currency = self.currency_id
+        base = sum(targets.mapped('amount_confirmed'))
+        if currency.is_zero(base):
+            return {}
+        for footer in inside:
+            left = footer.amount_confirmed
+            for index, target in enumerate(targets):
+                share = left if index == len(targets) - 1 else currency.round(
+                    footer.amount_confirmed * target.amount_confirmed / base)
+                shares[target] += share
+                left -= share
+        return dict(shares)
 
     def _construction_invoice_product_lines(self, move):
         """Líneas de la factura que cobran la valorización: sin la deducción
@@ -674,7 +795,10 @@ class ConstructionValuation(models.Model):
                         confirmed=currency.round(confirmed)))
                 # M117-25: la línea única no se compara por partida.
                 for line in lines.filtered(lambda l: not (product and l.product_id == product)):
-                    for sale_line in line.sale_line_ids[:1]:
+                    # CR-132: con el pie dentro, la línea cobra su partida.
+                    for sale_line in line.sale_line_ids.filtered(
+                            lambda s: s.construction_line_role == 'partida')[:1] \
+                            or line.sale_line_ids[:1]:
                         invoiced[sale_line] += valuation._construction_from_move(
                             move, line.price_subtotal)
             for sale_line, amount in invoiced.items():
@@ -698,8 +822,10 @@ class ConstructionValuation(models.Model):
             # sudo: lo escribe el sistema según la factura.
             if valuation.state == 'confirmed' and posted:
                 valuation.sudo().state = 'invoiced'
+                valuation._construction_refresh_contract_account()
             elif valuation.state == 'invoiced' and not posted:
                 valuation.sudo().state = 'confirmed'
+                valuation._construction_refresh_contract_account()
 
     @api.model
     def _construction_format_qty(self, qty):
@@ -763,6 +889,10 @@ class ConstructionValuation(models.Model):
                 continue
             share = shares.get(line, 0.0)
             vals = sale_line._prepare_invoice_line(quantity=1.0)
+            if share:
+                # CR-132: la línea de la partida cobra también su parte del
+                # pie «Dentro de las partidas»; la venta lo registra.
+                vals['sale_line_ids'] = [Command.set((sale_line | inside.sale_line_id).ids)]
             vals.update({
                 'price_unit': amount + (self._construction_to_invoice_currency(share, invoice_date)
                                         if share else 0.0),
@@ -953,16 +1083,53 @@ class ConstructionValuation(models.Model):
     def action_open_invoice_preview(self):
         """Vista previa antes de crear la factura: un dato que falta se descubre aquí."""
         self.ensure_one()
+        self._construction_check_invoice_group()
         wizard = self.env['construction.valuation.invoice.wizard'].create({'valuation_id': self.id})
         return {'type': 'ir.actions.act_window', 'res_model': wizard._name, 'res_id': wizard.id,
                 'name': self.env._('Crear factura'), 'view_mode': 'form',
                 'views': [(False, 'form')], 'target': 'new'}
 
     def _construction_check_invoice_group(self):
-        """Quién factura la valorización."""
-        self._check_group('al_construction_planner.group_planner_revenue', self.env._(
-            'Factura la valorización Administración y Finanzas (grupo Planificación de obra: '
-            'ingresos).'))
+        """Quién factura la valorización (paquete 16, CR-134): contabilidad,
+        con el grupo «Factura valorizaciones»."""
+        self._check_group('al_construction_planner.group_planner_invoicing', self.env._(
+            'Factura la valorización contabilidad (grupo Planificación de obra: Factura '
+            'valorizaciones).'))
+
+    def _construction_notify_invoicing(self):
+        """CR-134, punto 2: aviso a cada usuario del grupo que factura."""
+        # sudo: quien confirma (proyectos) no lee los grupos ni los usuarios;
+        # solo se buscan los destinatarios del aviso.
+        group_sudo = self.env.ref('al_construction_planner.group_planner_invoicing',
+                                  raise_if_not_found=False).sudo()
+        if not group_sudo:
+            return
+        for valuation in self:
+            users = group_sudo.all_user_ids.filtered(
+                lambda u: not u.share and valuation.company_id in u.company_ids)
+            if not users:
+                continue
+            currency = valuation.currency_id
+            body = Markup(
+                '<p><strong>%s</strong></p><ul><li>%s</li><li>%s</li><li>%s</li><li>%s</li>'
+                '<li>%s</li></ul><p><a href="/odoo/action-%s/%s">%s</a> · '
+                '<a href="/odoo/action-%s">%s</a></p>') % (
+                self.env._('Valorización por facturar'),
+                self.env._('Obra: %s', valuation.project_id.display_name),
+                self.env._('Cliente: %s', valuation.partner_id.display_name),
+                self.env._('Importe sin IGV: %s', formatLang(
+                    self.env, valuation.amount_confirmed, currency_obj=currency)),
+                self.env._('Forma de la factura: %s', valuation.invoice_form_label),
+                self.env._('Conformidad: %s', valuation.confirm_date and
+                           valuation.confirm_date.strftime('%d/%m/%Y') or ''),
+                'al_construction_planner_sale.action_construction_valuation_to_invoice',
+                valuation.id, self.env._('Abrir valorización'),
+                'al_construction_planner_sale.action_construction_valuation_to_invoice',
+                self.env._('Ver valorizaciones por facturar'))
+            valuation.message_notify(
+                partner_ids=users.partner_id.ids,
+                subject=self.env._('Valorización por facturar: %s', valuation.display_name),
+                body=body, model_description=self.env._('Valorización'))
 
     @api.model
     def _construction_vals_tax_ids(self, vals):
@@ -1096,7 +1263,10 @@ class ConstructionValuation(models.Model):
         for sale_line, qty in delivered.items():
             if sale_line.qty_delivered_method == 'manual':
                 sale_line.qty_delivered = qty
-        self.invoice_id = invoice
+        # sudo: la traza la escribe el sistema; contabilidad no edita la
+        # valorización (CR-134, punto 4).
+        self.sudo().write({'invoice_id': invoice.id, 'invoice_user_id': self.env.uid,
+                           'invoice_datetime': fields.Datetime.now()})
         self.env['construction.valuation.invoiced'].sudo().create([{
             'valuation_id': self.id, 'invoice_id': invoice.id,
             'sale_line_id': row['sale_line'].id, 'qty': row['qty'], 'amount': row['amount'],
@@ -1166,25 +1336,56 @@ class ConstructionValuationLine(models.Model):
     progress_confirmed = fields.Float(
         string='% acumulado confirmado', compute='_compute_progress', store=True,
         help='(Confirmado antes + confirmado) ÷ precio: la cantidad entregada de la OV.')
-    amount_delivered = fields.Monetary(string='Entregado')
-    amount_confirmed = fields.Monetary(string='Confirmado')
+    # Paquete 16 de CREVAL, CR-131: dos valores por línea. «Valorización por
+    # alcance» (lo que calcula la regla de la obra con el avance registrado,
+    # de solo lectura) y «Valorización cerrada» (lo validado con el cliente,
+    # nace igual a la de alcance). Solo la cerrada pasa adelante: factura,
+    # cuenta del contrato e ingreso devengado.
+    amount_delivered = fields.Monetary(
+        string='Valorización por alcance',
+        help='Valor del periodo que calcula la regla de la obra con el avance registrado.')
+    amount_confirmed = fields.Monetary(
+        string='Valorización cerrada',
+        help='Valor del periodo validado con el cliente. Nace igual a la valorización por '
+             'alcance; se escribe como importe o como «% cerrado».')
+    amount_difference = fields.Monetary(
+        string='Diferencia', compute='_compute_amounts', store=True,
+        help='Valorización cerrada menos valorización por alcance.')
     amount_pending = fields.Monetary(
-        string='Por valorizar', compute='_compute_amounts', store=True)
+        string='Por valorizar', compute='_compute_amounts', store=True,
+        help='Valorización por alcance acumulada menos valorización cerrada acumulada. Si es '
+             'negativo, se valorizó por adelantado.')
     amount_amortization = fields.Monetary(
         string='Amortización del adelanto', compute='_compute_amounts', store=True)
     amount_guarantee = fields.Monetary(
         string='Fondo de garantía', compute='_compute_amounts', store=True)
     amount_net = fields.Monetary(string='Neto', compute='_compute_amounts', store=True)
+    # CR-133: la cuenta de la línea, acumulada a la valorización.
+    amount_scope_cumulative = fields.Monetary(
+        string='Valorización por alcance acumulada', compute='_compute_amounts', store=True)
+    amount_closed_cumulative = fields.Monetary(
+        string='Valorización cerrada acumulada', compute='_compute_amounts', store=True)
+    amount_balance = fields.Monetary(
+        string='Saldo del presupuesto', compute='_compute_amounts', store=True,
+        help='Presupuestado menos valorización cerrada acumulada.')
+    amount_invoiced = fields.Monetary(
+        string='Facturado', compute='_compute_invoiced',
+        help='Lo facturado de la línea de la venta, en las dos formas de la factura.')
+    amount_to_invoice = fields.Monetary(
+        string='Por facturar', compute='_compute_invoiced',
+        help='Valorización cerrada acumulada menos facturado.')
     # Porcentaje arbitrario (v1.8, M18-09): la línea propone el % de su regla
     # (avance de la partida o hitos por unidad) y admite escribir otro, con
     # motivo, marcado como manual con quién y cuándo.
     pct_rule = fields.Float(
-        string='% de la regla', digits=(16, 2), readonly=True,
-        help='Avance acumulado que propone la regla de la vertical al preparar la valorización.')
+        string='% por alcance', digits=(16, 2), readonly=True,
+        help='Avance acumulado que propone la regla de la obra al preparar la valorización.')
     pct_manual = fields.Float(
-        string='% escrito', digits=(16, 2),
-        help='Avance acumulado escrito a mano en lugar del de la regla; pide motivo.')
-    manual_reason = fields.Text(string='Motivo del porcentaje')
+        string='% cerrado', digits=(16, 2),
+        help='Porcentaje acumulado validado con el cliente, cuando difiere del de alcance; pide '
+             'motivo. Al escribirlo se calcula la valorización cerrada; borrarlo devuelve la '
+             'línea a la valorización por alcance.')
+    manual_reason = fields.Text(string='Motivo')
     is_manual = fields.Boolean(string='Manual', readonly=True)
     manual_user_id = fields.Many2one('res.users', string='Escrito por', readonly=True)
     manual_date = fields.Datetime(string='Escrito el', readonly=True)
@@ -1197,38 +1398,96 @@ class ConstructionValuationLine(models.Model):
                                   / line.price * 100, 2)
         return lines
 
-    def write(self, vals):
-        # Lo confirmado por el cliente no cambia después de la conformidad.
-        if 'amount_confirmed' in vals and not self.env.su and any(
-                line.state not in ('draft', 'sent', 'observed') for line in self):
-            raise UserError(self.env._(
-                'Lo confirmado por el cliente ya no se cambia: la valorización está confirmada.'))
-        if 'pct_manual' not in vals:
-            return super().write(vals)
-        if any(line.state != 'draft' for line in self):
-            raise UserError(self.env._('El porcentaje se escribe con la valorización en borrador.'))
-        pct = vals['pct_manual']
-        if pct and not (vals.get('manual_reason') or all(line.manual_reason for line in self)):
-            raise UserError(self.env._('Un porcentaje escrito a mano pide su motivo.'))
-        res = super().write(dict(vals, is_manual=bool(pct),
-                                 manual_user_id=self.env.user.id if pct else False,
-                                 manual_date=fields.Datetime.now() if pct else False))
+    def _construction_closed_amount(self, pct):
+        """Valorización cerrada del periodo para un % cerrado acumulado."""
+        self.ensure_one()
+        return self.currency_id.round(self.price * pct / 100.0 - self.confirmed_before)
+
+    def _construction_closed_pct(self, amount):
+        """% cerrado acumulado para una valorización cerrada del periodo."""
+        self.ensure_one()
+        if not self.price:
+            return 0.0
+        return round((self.confirmed_before + amount) / self.price * 100.0, 2)
+
+    @api.onchange('pct_manual')
+    def _onchange_pct_manual(self):
         for line in self:
-            target = pct if pct else line.pct_rule
-            amount = line.currency_id.round(line.price * target / 100.0 - line.confirmed_before)
-            if amount < 0:
-                raise UserError(self.env._(
-                    '%s: el porcentaje es menor que lo ya confirmado al cliente.',
-                    line.sale_line_id._construction_line_label()))
+            line.amount_confirmed = line._construction_closed_amount(line.pct_manual) \
+                if line.pct_manual else line.amount_delivered
+
+    @api.onchange('amount_confirmed')
+    def _onchange_amount_confirmed(self):
+        for line in self:
+            if line.currency_id.compare_amounts(line.amount_confirmed, line.amount_delivered):
+                line.pct_manual = line._construction_closed_pct(line.amount_confirmed)
+            else:
+                line.pct_manual = 0.0
+
+    def write(self, vals):
+        if self.env.context.get('construction_proportional_sync') or not (
+                {'pct_manual', 'amount_confirmed'} & set(vals)):
+            return super().write(vals)
+        # Lo cerrado con el cliente no cambia después de la conformidad.
+        if not self.env.su and any(line.state not in ('draft', 'sent', 'observed')
+                                   for line in self):
+            raise UserError(self.env._(
+                'La valorización cerrada ya no se cambia: la valorización está confirmada.'))
+        if 'pct_manual' in vals and 'amount_confirmed' not in vals and any(
+                line.state != 'draft' for line in self):
+            raise UserError(self.env._(
+                'El «% cerrado» se escribe con la valorización en borrador o al confirmarla.'))
+        before = {line: line.amount_confirmed for line in self}
+        res = super().write({k: v for k, v in vals.items()
+                             if k not in ('pct_manual', 'amount_confirmed')})
+        for line in self:
+            currency = line.currency_id
+            if 'amount_confirmed' in vals:
+                amount = vals['amount_confirmed']
+            elif vals.get('pct_manual'):
+                amount = line._construction_closed_amount(vals['pct_manual'])
+            else:
+                amount = line.amount_delivered
+            amount = currency.round(amount or 0.0)
+            changed = currency.compare_amounts(amount, before[line]) != 0 \
+                or 'pct_manual' in vals
+            if not changed:
+                continue
+            manual = currency.compare_amounts(amount, line.amount_delivered) != 0
+            line._construction_check_closed_range(amount)
             super(ConstructionValuationLine, line).write({
-                'amount_delivered': amount, 'amount_confirmed': amount,
-                'progress_delivered': target / 100.0})
-            if pct:
+                'amount_confirmed': amount,
+                'pct_manual': line._construction_closed_pct(amount) if manual else 0.0,
+                'is_manual': manual,
+                'manual_user_id': self.env.user.id if manual else False,
+                'manual_date': fields.Datetime.now() if manual else False,
+            })
+            if manual and not line.manual_reason:
+                raise UserError(self.env._(
+                    '%s: una valorización cerrada distinta de la valorización por alcance pide su '
+                    'motivo.', line.sale_line_id._construction_line_label()))
+            if manual:
                 line.valuation_id.message_post(body=self.env._(
-                    '%(partida)s: %(pct)s %% escrito a mano (la regla proponía %(rule)s %%). '
-                    'Motivo: %(reason)s', partida=line.sale_line_id._construction_line_label(),
-                    pct=round(pct, 2), rule=round(line.pct_rule, 2), reason=line.manual_reason))
+                    '%(partida)s: valorización cerrada %(closed)s (%(pct)s %% acumulado); por '
+                    'alcance %(scope)s (%(rule)s %%). Motivo: %(reason)s',
+                    partida=line.sale_line_id._construction_line_label(),
+                    closed=round(amount, 2), pct=line.pct_manual,
+                    scope=round(line.amount_delivered, 2), rule=round(line.pct_rule, 2),
+                    reason=line.manual_reason))
         return res
+
+    def _construction_check_closed_range(self, amount):
+        """CR-131, punto 3: la valorización cerrada acumulada va de lo cerrado
+        en las valorizaciones anteriores hasta el presupuesto de la línea."""
+        self.ensure_one()
+        currency = self.currency_id
+        low, high = sorted((0.0, self.price - self.confirmed_before))
+        if currency.compare_amounts(amount, low) < 0 or currency.compare_amounts(amount, high) > 0:
+            raise ValidationError(self.env._(
+                '%(line)s: la valorización cerrada acumulada va de lo cerrado antes (%(before)s) '
+                'al presupuesto de la línea (%(budget)s).',
+                line=self.sale_line_id._construction_line_label(),
+                before=round(self.confirmed_before, 2), budget=round(self.price, 2)))
 
     @api.depends('price', 'confirmed_before', 'amount_delivered', 'amount_confirmed')
     def _compute_progress(self):
@@ -1244,7 +1503,8 @@ class ConstructionValuationLine(models.Model):
             line.progress_confirmed = (line.confirmed_before + line.amount_confirmed) / price
 
     @api.depends('amount_delivered', 'amount_confirmed', 'price', 'amortization_before',
-                 'valuation_id.guarantee_pct', 'valuation_id.advance_amortization_pct',
+                 'confirmed_before', 'valuation_id.guarantee_pct',
+                 'valuation_id.advance_amortization_pct',
                  'valuation_id.project_id.construction_advance_pct',
                  'valuation_id.contract_id.advance_pct')
     def _compute_amounts(self):
@@ -1253,6 +1513,10 @@ class ConstructionValuationLine(models.Model):
             valuation = line.valuation_id
             confirmed = line.amount_confirmed
             line.amount_pending = line.amount_delivered - confirmed
+            line.amount_difference = confirmed - line.amount_delivered
+            line.amount_scope_cumulative = line.confirmed_before + line.amount_delivered
+            line.amount_closed_cumulative = line.confirmed_before + confirmed
+            line.amount_balance = line.price - line.confirmed_before - confirmed
             guarantee = confirmed * valuation.guarantee_pct / 100.0
             advance = line.price * valuation._construction_advance_pct() / 100.0
             amortization = min(confirmed * valuation.advance_amortization_pct / 100.0,
@@ -1263,16 +1527,25 @@ class ConstructionValuationLine(models.Model):
             line.amount_amortization = amortization
             line.amount_net = confirmed - guarantee - amortization
 
-    @api.constrains('amount_confirmed', 'amount_delivered')
+    @api.depends('sale_line_id', 'amount_confirmed', 'confirmed_before')
+    def _compute_invoiced(self):
+        # sudo: el registro de lo facturado se lee para la cuenta de la línea;
+        # quien prepara la valorización no siempre ve contabilidad.
+        Invoiced = self.env['construction.valuation.invoiced'].sudo()
+        rows = Invoiced.search([('sale_line_id', 'in', self.sale_line_id.ids),
+                                ('invoice_id.state', '=', 'posted')]) if self.sale_line_id \
+            else Invoiced
+        for line in self:
+            mine = rows.filtered(lambda r, l=line: r.sale_line_id == l.sale_line_id)
+            line.amount_invoiced = line.currency_id.round(
+                sum(row.amount * row._net_factor() for row in mine)) if line.currency_id \
+                else sum(row.amount * row._net_factor() for row in mine)
+            line.amount_to_invoice = line.amount_closed_cumulative - line.amount_invoiced
+
+    @api.constrains('amount_confirmed', 'price', 'confirmed_before')
     def _check_confirmed(self):
         for line in self:
-            low, high = sorted((0.0, line.amount_delivered))
-            currency = line.currency_id
-            if currency.compare_amounts(line.amount_confirmed, low) < 0 or \
-                    currency.compare_amounts(line.amount_confirmed, high) > 0:
-                raise ValidationError(self.env._(
-                    '%s: lo confirmado va de cero a lo entregado.',
-                    line.sale_line_id._construction_line_label()))
+            line._construction_check_closed_range(line.amount_confirmed)
 
 
 class ConstructionValuationMilestone(models.Model):

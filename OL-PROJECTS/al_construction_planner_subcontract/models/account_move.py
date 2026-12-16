@@ -45,11 +45,54 @@ class AccountMove(models.Model):
             move.construction_valuation_difference = move.currency_id.round(
                 move.amount_total - expected)
 
+    # Paquete 16 de CREVAL, CR-137: de la factura a su valorización.
+    construction_settlement_count = fields.Integer(
+        string='Valorizaciones de contrata', compute='_compute_construction_settlement_info')
+    construction_settlement_names = fields.Char(
+        string='Valorización de contrata', compute='_compute_construction_settlement_info')
+
+    @api.depends('construction_settlement_ids')
+    def _compute_construction_settlement_info(self):
+        for move in self:
+            # sudo: contabilidad no siempre ve las valorizaciones; solo se
+            # leen sus números.
+            settlements_sudo = move.sudo().construction_settlement_ids
+            move.construction_settlement_count = len(settlements_sudo)
+            move.construction_settlement_names = ', '.join(settlements_sudo.mapped('name'))
+
+    def action_view_construction_settlement(self):
+        self.ensure_one()
+        settlements = self.construction_settlement_ids
+        action = {
+            'type': 'ir.actions.act_window',
+            'name': self.env._('Valorización de contrata'),
+            'res_model': 'construction.contract.settlement',
+            'context': {'create': False},
+        }
+        if len(settlements) == 1:
+            return dict(action, res_id=settlements.id, view_mode='form', views=[(False, 'form')])
+        return dict(action, view_mode='list,form', domain=[('id', 'in', settlements.ids)])
+
+    def action_view_construction_progress(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._('Avances'),
+            'res_model': 'construction.task.progress',
+            'view_mode': 'list,form',
+            'domain': [('settlement_id', 'in', self.construction_settlement_ids.ids)],
+            'context': {'create': False},
+        }
+
     @api.depends('construction_guarantee_amount', 'construction_guarantee_date')
     def _compute_needed_terms(self):
         super()._compute_needed_terms()
         for invoice in self:
             amount = invoice.construction_guarantee_amount
+            # Paquete 17, CR-142: la factura al cliente divide su cuenta por
+            # cobrar en el puente de Ventas; aquí solo la de proveedor.
+            if not invoice.is_purchase_document(include_receipts=True):
+                continue
             if not amount or invoice.invoice_payment_term_id \
                     or not invoice.construction_guarantee_date or len(invoice.needed_terms) != 1:
                 continue

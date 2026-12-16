@@ -13,6 +13,39 @@
                     <field name="construction_valuation_difference" class="oe_inline fw-bold"/>.
                 </div>
             </xpath>
+            <!-- Paquete 16 de CREVAL, CR-137: la valorización y sus avances. -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <field name="construction_settlement_count" invisible="1"/>
+                <button name="action_view_construction_settlement" type="object" class="oe_stat_button"
+                        icon="fa-building-o" string="Valorización de contrata"
+                        invisible="not construction_settlement_count"/>
+                <button name="action_view_construction_progress" type="object" class="oe_stat_button"
+                        icon="fa-tasks" string="Avances"
+                        invisible="not construction_settlement_count"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_in_invoice_bill_tree_construction_settlement" model="ir.ui.view">
+        <field name="name">account.move.list.construction.settlement</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_in_invoice_bill_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="construction_settlement_names" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_account_invoice_filter_construction_settlement" model="ir.ui.view">
+        <field name="name">account.move.search.construction.settlement</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='myinvoices']" position="after">
+                <filter name="construction_settlement" string="De valorización de contrata"
+                        domain="[('construction_settlement_ids', '!=', False)]"/>
+            </xpath>
         </field>
     </record>
 </odoo>

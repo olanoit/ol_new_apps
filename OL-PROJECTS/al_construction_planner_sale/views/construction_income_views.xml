@@ -205,7 +205,12 @@
                     <button name="action_open_invoice_preview" type="object" string="Crear factura"
                             class="btn-primary"
                             invisible="state != 'confirmed' or (invoice_id and invoice_state != 'cancel')"
-                            groups="al_construction_planner.group_planner_revenue"/>
+                            groups="al_construction_planner.group_planner_invoicing"/>
+                    <!-- Paquete 16, CR-134: la valorización en la cola de contabilidad. -->
+                    <span class="badge text-bg-warning align-self-center ms-1"
+                          invisible="state != 'confirmed' or (invoice_id and invoice_state != 'cancel')">
+                        En cola de facturación · contabilidad · desde el <field name="confirm_date" readonly="1" class="d-inline"/>
+                    </span>
                     <button name="action_cancel" type="object" string="Anular"
                             invisible="state not in ('draft', 'sent', 'observed') or not id"
                             groups="al_construction_planner.group_planner_exec_approver,al_construction_planner.group_planner_manager"/>
@@ -235,9 +240,12 @@
                             <field name="project_id" readonly="id" options="{'no_create': True}"/>
                             <field name="sale_order_id"/>
                             <field name="partner_id"/>
+                            <field name="invoicing_status" invisible="not invoicing_status"/>
                             <field name="invoice_id" invisible="not invoice_id"/>
                             <field name="invoice_state" invisible="not invoice_id"/>
                             <field name="invoice_payment_state" invisible="not invoice_id"/>
+                            <field name="invoice_user_id" invisible="not invoice_user_id"/>
+                            <field name="invoice_datetime" invisible="not invoice_datetime"/>
                             <field name="company_id" groups="base.group_multi_company" readonly="1"/>
                         </group>
                         <group>
@@ -254,28 +262,38 @@
                             <field name="line_ids" nolabel="1" readonly="state != 'draft'">
                                 <list create="0" delete="0" editable="bottom" class="o_cp_valuation_lines"
                                       decoration-warning="is_manual" decoration-muted="is_footer">
+                                    <!-- Paquete 16, CR-131 a CR-133: valorización por alcance,
+                                         valorización cerrada y cuenta de la línea. -->
                                     <field name="is_footer" column_invisible="True"/>
                                     <field name="sale_line_id" string="Partida" readonly="1"
                                            context="{'construction_line_label': True}"/>
+                                    <field name="invoice_presentation" string="En la factura" readonly="1"
+                                           optional="show" invisible="not is_footer"/>
                                     <field name="line_role" optional="show"/>
-                                    <field name="price" readonly="1"/>
+                                    <field name="price" string="Presupuestado" readonly="1"/>
                                     <field name="progress_prev" widget="percentage"/>
-                                    <field name="progress_period" widget="percentage"/>
-                                    <field name="progress_cumulative" widget="percentage"/>
-                                    <field name="pct_rule" optional="show"/>
-                                    <field name="pct_manual" optional="show" readonly="line_role != 'partida'"/>
-                                    <field name="manual_reason" optional="show" required="pct_manual"
-                                           readonly="line_role != 'partida'"/>
-                                    <field name="is_manual" optional="show" readonly="1"/>
+                                    <field name="progress_period" widget="percentage" optional="hide"/>
+                                    <field name="progress_cumulative" widget="percentage" optional="hide"/>
+                                    <field name="pct_rule"/>
+                                    <field name="amount_delivered" sum="Por alcance" readonly="1"/>
+                                    <field name="pct_manual"/>
+                                    <field name="amount_confirmed" sum="Cerrada"/>
+                                    <field name="amount_difference" sum="Diferencia"
+                                           decoration-bf="amount_difference != 0"/>
+                                    <field name="manual_reason" required="amount_difference != 0"/>
+                                    <field name="amount_balance" string="Saldo" sum="Saldo"/>
+                                    <field name="is_manual" optional="hide" readonly="1"/>
                                     <field name="manual_user_id" optional="hide" readonly="1"/>
                                     <field name="manual_date" optional="hide" readonly="1"/>
                                     <field name="state" column_invisible="True"/>
-                                    <field name="amount_delivered" sum="Entregado" readonly="1"/>
-                                    <field name="amount_confirmed" sum="Confirmado" readonly="1"/>
+                                    <field name="amount_scope_cumulative" optional="hide"/>
+                                    <field name="amount_closed_cumulative" optional="hide"/>
                                     <field name="amount_pending" sum="Por valorizar" optional="hide"/>
+                                    <field name="amount_invoiced" optional="hide"/>
+                                    <field name="amount_to_invoice" optional="hide"/>
                                     <field name="amount_amortization" sum="Amortización" optional="hide"/>
-                                    <field name="amount_guarantee" sum="Fondo de garantía"/>
-                                    <field name="amount_net" sum="Neto"/>
+                                    <field name="amount_guarantee" sum="Fondo de garantía" optional="hide"/>
+                                    <field name="amount_net" sum="Neto" optional="hide"/>
                                     <field name="currency_id" column_invisible="True"/>
                                 </list>
                             </field>
@@ -481,5 +499,75 @@
             </xpath>
         </field>
     </record>
+
+    <!-- Paquete 16 de CREVAL, CR-134: orden de facturación en Contabilidad. -->
+    <record id="construction_valuation_view_list_to_invoice" model="ir.ui.view">
+        <field name="name">construction.valuation.list.to.invoice</field>
+        <field name="model">construction.valuation</field>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0" default_order="confirm_date">
+                <field name="name" string="Valorización"/>
+                <field name="project_id" string="Obra"/>
+                <field name="partner_id" string="Cliente"/>
+                <field name="confirm_date" string="Confirmada el"/>
+                <field name="confirm_name" string="Confirmó (cliente)"/>
+                <field name="invoice_form_label"/>
+                <field name="amount_confirmed" string="Importe sin IGV" sum="Total"/>
+                <field name="waiting_level" column_invisible="True"/>
+                <field name="state" column_invisible="True"/>
+                <field name="invoice_id" optional="hide"/>
+                <field name="waiting_days" decoration-success="waiting_level == 'ok'"
+                       decoration-warning="waiting_level == 'warning'"
+                       decoration-danger="waiting_level == 'danger'"
+                       invisible="state != 'confirmed'"/>
+                <button name="action_open_invoice_preview" type="object" string="Crear factura"
+                        class="btn-primary btn-sm" invisible="state != 'confirmed'"
+                        groups="al_construction_planner.group_planner_invoicing"/>
+                <field name="currency_id" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="construction_valuation_view_search_to_invoice" model="ir.ui.view">
+        <field name="name">construction.valuation.search.to.invoice</field>
+        <field name="model">construction.valuation</field>
+        <field name="priority">40</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="partner_id"/>
+                <filter name="to_invoice" string="Por facturar" domain="[('state', '=', 'confirmed')]"/>
+                <filter name="invoiced" string="Facturadas" domain="[('state', '=', 'invoiced')]"/>
+                <filter name="my_sites" string="Mis obras" domain="[('project_id.user_id', '=', uid)]"/>
+                <group>
+                    <filter name="group_project" string="Obra" context="{'group_by': 'project_id'}"/>
+                    <filter name="group_partner" string="Cliente" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_construction_valuation_to_invoice" model="ir.actions.act_window">
+        <field name="name">Valorizaciones por facturar</field>
+        <field name="res_model">construction.valuation</field>
+        <field name="path">valorizaciones-por-facturar</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', 'in', ('confirmed', 'invoiced'))]</field>
+        <field name="context">{'search_default_to_invoice': 1}</field>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'list', 'view_id': ref('construction_valuation_view_list_to_invoice')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('construction_valuation_view_form')})]"/>
+        <field name="search_view_id" ref="construction_valuation_view_search_to_invoice"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No hay valorizaciones por facturar</p>
+            <p>La valorización confirmada por el cliente entra aquí para que contabilidad cree su factura.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_account_valuations_to_invoice" name="Valorizaciones por facturar"
+              parent="account.menu_finance_receivables" action="action_construction_valuation_to_invoice"
+              sequence="3" groups="al_construction_planner.group_planner_invoicing"/>
 
 </odoo>

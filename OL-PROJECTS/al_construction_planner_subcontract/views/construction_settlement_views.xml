@@ -21,7 +21,8 @@
                 <field name="amount_discount" sum="Total" optional="hide"/>
                 <field name="amount_net" sum="Total"/>
                 <field name="currency_id" column_invisible="True"/>
-                <field name="invoice_id" optional="hide"/>
+                <field name="invoice_id" optional="show"/>
+                <field name="invoice_payment_state" optional="show"/>
                 <field name="state" widget="badge" decoration-info="state in ('draft', 'submitted')"
                        decoration-warning="state == 'validated'"
                        decoration-success="state in ('approved', 'paid')"/>
@@ -84,6 +85,12 @@
                          invisible="not return_reason or state != 'draft'">
                         <strong>Devuelta:</strong> <field name="return_reason" class="oe_inline"/>
                     </div>
+                    <!-- Paquete 16 de CREVAL, CR-135 y CR-136. -->
+                    <field name="liquidation_without_balance" invisible="1"/>
+                    <div class="alert alert-info mb-2" role="alert" invisible="not liquidation_without_balance">
+                        Liquidación sin saldo por valorizar: todo el avance validado ya está en valorizaciones
+                        anteriores. Se presenta para cerrar la orden.
+                    </div>
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
@@ -95,6 +102,10 @@
                             <field name="purchase_order_id" readonly="1"/>
                             <field name="plan_id" invisible="not plan_id"/>
                             <field name="invoice_id" invisible="not invoice_id"/>
+                            <div class="text-muted" colspan="2"
+                                 invisible="invoice_id or state not in ('approved', 'paid')">
+                                Sin factura: no hay importe por facturar
+                            </div>
                             <field name="invoice_payment_state" invisible="not invoice_id"/>
                             <field name="company_id" groups="base.group_multi_company" readonly="1"/>
                         </group>

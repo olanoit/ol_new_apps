@@ -91,7 +91,8 @@
                         <field name="amount_delivered" sum="Total"/>
                         <field name="amount_confirmed" sum="Total"/>
                         <field name="amount_difference" sum="Total"
-                               decoration-warning="amount_difference &gt; 0"/>
+                               decoration-bf="amount_difference != 0"/>
+                        <field name="manual_reason" required="amount_difference != 0"/>
                         <!-- Paquete 13, CR-107: la línea se envía al confirmar. -->
                         <field name="valuation_line_id" column_invisible="True" force_save="1"/>
                         <field name="currency_id" column_invisible="True"/>

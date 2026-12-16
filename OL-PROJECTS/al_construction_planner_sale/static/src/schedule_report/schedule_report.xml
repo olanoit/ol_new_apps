@@ -52,7 +52,7 @@
                         </div>
                         <div class="o_cp_sr_kpi">
                             <div class="o_cp_sr_kpi_value" t-esc="moneyAlways(totals.revenue)"/>
-                            <div class="o_cp_sr_kpi_label"><t t-esc="state.scenario === 'plan' ? 'Precio del contrato' : 'Ingreso devengado'"/></div>
+                            <div class="o_cp_sr_kpi_label"><t t-esc="state.scenario === 'plan' ? 'Precio del contrato' : 'Valorización por alcance'"/></div>
                         </div>
                         <div class="o_cp_sr_kpi">
                             <div class="o_cp_sr_kpi_value" t-att-class="totals.margin &lt; 0 ? 'text-danger' : ''"
@@ -108,10 +108,10 @@
                                 <th>Semana</th>
                                 <th class="text-end">Costo</th>
                                 <th class="text-end">Costo acum.</th>
-                                <th class="text-end">Ingreso devengado</th>
+                                <th class="text-end">Valorización por alcance</th>
                                 <th class="text-end">Ingreso acum.</th>
                                 <th class="text-end">Margen acum.</th>
-                                <th class="text-end">Valorización confirmada</th>
+                                <th class="text-end">Valorización cerrada</th>
                                 <th class="text-end">Facturado</th>
                                 <th class="text-end">Cobrado</th>
                                 <th class="text-end">Cobrado acum.</th>

@@ -424,6 +424,22 @@ class ConstructionContractSettlement(models.Model):
                 'qty_repeat': repeat,
                 'progress_ids': [Command.set(progresses.ids)],
             })
+        if self.settlement_type == 'settlement':
+            # Paquete 16 de CREVAL, CR-135: la liquidación lleva todas las
+            # líneas de la orden, también las ya valorizadas por completo
+            # (del periodo, cero), para revisar la cantidad final y cerrar.
+            present = {vals['purchase_line_id'] for vals in vals_list if not vals['is_rework']}
+            for po_line in order.order_line.filtered(
+                    lambda l: not l.display_type and l.id not in present
+                    and l.construction_activity_id and not l.construction_additional_pending
+                    and not l.is_downpayment).sorted(lambda l: (l.sequence, l.id)):
+                vals_list.append({
+                    'activity_id': po_line.construction_activity_id.id,
+                    'purchase_line_id': po_line.id, 'qty_period': 0.0,
+                    'price_unit': po_line.price_unit, 'retention_pct': 0.0, 'is_rework': False,
+                    'rework_reason_id': False, 'rework_reason': False, 'qty_repeat': 0.0,
+                    'progress_ids': [Command.clear()],
+                })
         self._sync_lines(vals_list)
         settlement_sudo.write({'plan_id': self.project_id._construction_current_plan().id})
         self._attach_deductions()
@@ -800,7 +816,10 @@ class ConstructionContractSettlement(models.Model):
         vals.update({
             'invoice_payment_term_id': False,
             'invoice_date_due': self.payment_date,
-            'ref': self.title or self.name,
+            # Paquete 16 de CREVAL, CR-137: la orden y el número de la
+            # valorización distinguen la factura hasta que contabilidad
+            # registre el comprobante.
+            'ref': '%s · %s' % (order.name, self.name),
             'invoice_origin': '%s, %s' % (order.name, self.name),
         })
         invoice = self.env['account.move'].with_company(company).with_context(
@@ -810,6 +829,9 @@ class ConstructionContractSettlement(models.Model):
         for line in self.line_ids.filtered(lambda l: not l.is_rework or l.rework_paid):
             values = line.purchase_line_id._prepare_account_move_line(invoice)
             values['quantity'] = line.qty_settle
+            product = line.purchase_line_id.product_id.display_name or values.get('name') or ''
+            values['name'] = '%s\n%s' % (product, ' · '.join(
+                part for part in (self.title, self.name) if part))
             service_vals.append(values)
         invoice.write({'invoice_line_ids': [Command.create(v) for v in service_vals]})
         services = invoice.invoice_line_ids.filtered(lambda l: l.purchase_line_id)

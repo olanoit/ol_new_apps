@@ -126,6 +126,11 @@
                                     <field name="construction_invoice_product_id" options="{'no_create': True}"/></div>
                                 <div class="row"><label for="construction_invoice_text" class="col-lg-5 o_light_label"/>
                                     <field name="construction_invoice_text"/></div>
+                                <!-- Paquete 16, CR-134: espera de la orden de facturación. -->
+                                <div class="row"><label for="construction_invoice_wait_warning_days" class="col-lg-5 o_light_label"/>
+                                    <field name="construction_invoice_wait_warning_days"/></div>
+                                <div class="row"><label for="construction_invoice_wait_danger_days" class="col-lg-5 o_light_label"/>
+                                    <field name="construction_invoice_wait_danger_days"/></div>
                             </div>
                         </setting>
                         <setting company_dependent="1" id="construction_sheet_change_pct" string="Envío del presupuesto"

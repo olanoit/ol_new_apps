@@ -36,8 +36,9 @@ class ConstructionPlannerHome(models.AbstractModel):
              self.env._('Ingresos'), 'construction.weekly.delivery',
              [('state', '=', 'draft')],
              'al_construction_planner_sale.action_construction_weekly_delivery'),
-            ('valuations_to_invoice', 'revenue',
-             self.env._('Valorizaciones confirmadas por facturar'), self.env._('Ingresos'),
+            # Paquete 16, CR-134: el pendiente es de quien factura.
+            ('valuations_to_invoice', 'invoicing',
+             self.env._('Valorizaciones por facturar'), self.env._('Ingresos'),
              'construction.valuation', [('state', '=', 'confirmed')],
-             'al_construction_planner_sale.action_construction_valuation'),
+             'al_construction_planner_sale.action_construction_valuation_to_invoice'),
         ]

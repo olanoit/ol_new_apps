@@ -9,15 +9,18 @@ class SaleOrderLine(models.Model):
         'construction.valuation.line', 'sale_line_id', string='Valorizaciones',
         readonly=True)
 
-    def _construction_price(self, day=None):
+    def _construction_price(self, day=None, currency=None):
         """Precio de la partida (subtotal sin impuestos de la línea) en la
-        moneda de la compañía de la obra."""
+        moneda de la compañía de la obra o en ``currency``. En la moneda de la
+        venta no hay conversión (paquete 16, CR-143)."""
         self.ensure_one()
         order = self.order_id
         company = order.company_id
+        target = currency or company.currency_id
+        if target == order.currency_id:
+            return self.price_subtotal
         return order.currency_id._convert(
-            self.price_subtotal, company.currency_id, company,
-            day or fields.Date.context_today(self))
+            self.price_subtotal, target, company, day or fields.Date.context_today(self))
 
     # ------------------------------------------------------------------
     # Paquete 17 de CREVAL, CR-130, punto 9: lo facturado por importe
@@ -44,16 +47,34 @@ class SaleOrderLine(models.Model):
         mine = rows.filtered(lambda r: r.sale_line_id.id == self.id)
         if not mine:
             return None
-        covered = rows.filtered(lambda r: r.sale_line_id.id in invoice_line.sale_line_ids.ids)
-        total = sum(covered.mapped('amount'))
-        portion = sum(mine.mapped('amount')) / total if total else 1.0
+        originals = origin.invoice_line_ids.filtered(
+            lambda l: l.display_type == 'product' and not any(
+                l.sale_line_ids.mapped('is_downpayment')))
+        original = invoice_line if move == origin else originals.filtered(
+            lambda l: l.sale_line_ids == invoice_line.sale_line_ids)[:1]
+
+        def weight(sale_line_id, line):
+            """Parte de lo facturado de una línea de la venta que va en una
+            línea de la factura: con el pie «Dentro de las partidas» (paquete
+            16, CR-132) la línea de la venta está en varias, en proporción a
+            su importe."""
+            linked = originals.filtered(lambda l: sale_line_id in l.sale_line_ids.ids)
+            total = sum(linked.mapped('price_subtotal'))
+            return line.price_subtotal / total if total and len(linked) > 1 else 1.0
+
+        contributions = {
+            sale_line_id: sum(rows.filtered(lambda r, s=sale_line_id: r.sale_line_id.id == s)
+                              .mapped('amount')) * weight(sale_line_id, original)
+            for sale_line_id in original.sale_line_ids.ids}
+        total = sum(contributions.values())
+        portion = contributions.get(self.id, 0.0) / total if total else 1.0
         ratio = 1.0
         if move != origin:
-            originals = origin.invoice_line_ids.filtered(
-                lambda l: l.sale_line_ids == invoice_line.sale_line_ids)
-            base = sum(originals.mapped('price_subtotal'))
+            base = sum(originals.filtered(
+                lambda l: l.sale_line_ids == invoice_line.sale_line_ids).mapped('price_subtotal'))
             ratio = invoice_line.price_subtotal / base if base else 0.0
-        return {'qty': sum(mine.mapped('qty')) * ratio, 'portion': portion}
+        return {'qty': sum(mine.mapped('qty')) * weight(self.id, original) * ratio,
+                'portion': portion}
 
     def _prepare_qty_invoiced(self):
         result = super()._prepare_qty_invoiced()

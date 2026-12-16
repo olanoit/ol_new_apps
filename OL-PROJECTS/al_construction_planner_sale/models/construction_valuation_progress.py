@@ -66,6 +66,31 @@ class SaleOrderLine(models.Model):
         help='Porcentaje de gastos generales, imprevistos, utilidad o descuento con que «Pasar a '
              'la cotización» calculó la línea.')
 
+    # Paquete 16 de CREVAL, CR-132: cómo sale la línea del pie en la factura
+    # «por partida». «Dentro de las partidas»: su valorización cerrada se
+    # reparte entre las partidas de la factura y la línea no aparece.
+    construction_invoice_presentation = fields.Selection(
+        [('own', 'Línea propia'), ('inside', 'Dentro de las partidas')],
+        string='En la factura', default='own', copy=True,
+        help='Solo en las líneas del pie. «Dentro de las partidas»: la factura «por partida» '
+             'reparte su valorización cerrada entre las partidas, en proporción a la valorización '
+             'cerrada de cada una, y no la muestra como línea propia.')
+
+    def write(self, vals):
+        if 'construction_invoice_presentation' in vals:
+            # sudo: solo se pregunta si la línea ya tiene valorizaciones
+            # confirmadas; el vendedor no siempre ve las valorizaciones.
+            done_sudo = self.env['construction.valuation.line'].sudo().search_count([
+                ('sale_line_id', 'in', self.ids),
+                ('valuation_id.state', 'in', DONE_STATES),
+                ('sale_line_id.construction_invoice_presentation', '!=',
+                 vals['construction_invoice_presentation'])], limit=1)
+            if done_sudo:
+                raise UserError(self.env._(
+                    '«En la factura» se corrige mientras la línea del pie no tenga valorizaciones '
+                    'confirmadas.'))
+        return super().write(vals)
+
     @api.depends('name')
     def _compute_construction_line_role(self):
         for line in self:
@@ -293,14 +318,16 @@ class ConstructionValuation(models.Model):
             ('valuation_id.project_id', '=', project.id),
             ('valuation_id.state', 'in', DONE_STATES),
             ('valuation_id', 'not in', (exclude or self).ids)])
-        currency = project.company_id.currency_id or self.env.company.currency_id
+        # CR-143: en la moneda de la venta del contrato.
+        currency = project.construction_sale_order_id.currency_id \
+            or project.company_id.currency_id or self.env.company.currency_id
         validated = self._construction_validated_qty(all_lines, cutoff) \
             if project.construction_progress_source == 'qty' else {}
         values = []
         for sale_line, plan_lines in lines_by_partida.items():
             progress = self._construction_partida_progress(
                 project, plan_lines, execution, validated)
-            price = sale_line._construction_price(cutoff)
+            price = sale_line._construction_price(cutoff, currency)
             before = previous.filtered(lambda l, s=sale_line: l.sale_line_id == s)
             confirmed_before = sum(before.mapped('amount_confirmed')) + outside[sale_line][0]
             amount = max(currency.round(price * progress - confirmed_before), 0.0)
@@ -335,7 +362,10 @@ class ConstructionValuation(models.Model):
             date = move.invoice_date or move.date or cutoff
 
             def convert(amount, move=move, date=date):
-                return move.currency_id._convert(amount, company.currency_id, company, date)
+                # CR-143: a la moneda de la venta del contrato.
+                return move.currency_id._convert(
+                    amount, project.construction_sale_order_id.currency_id or company.currency_id,
+                    company, date)
             # M117-25: lo facturado desde una valorización está en el registro
             # (paquete 17: también la forma por partida, que factura importes).
             Recorded = self.env['construction.valuation.invoiced'].sudo()
@@ -441,7 +471,7 @@ class ConstructionValuation(models.Model):
                 partidas = all_partidas.filtered(
                     lambda l, s=sections.get(sale_line): s and sections.get(l) == s) \
                     or all_partidas
-                direct = sum(line._construction_price(cutoff) for line in partidas)
+                direct = sum(line._construction_price(cutoff, currency) for line in partidas)
                 if not direct:
                     continue
                 mine = valuation.line_ids.filtered(lambda l, p=partidas: l.sale_line_id in p)
@@ -449,12 +479,16 @@ class ConstructionValuation(models.Model):
                     'amount_confirmed')) + sum(outside[line][0] for line in partidas)
                 delivered_ratio = (before + sum(mine.mapped('amount_delivered'))) / direct
                 confirmed_ratio = (before + sum(mine.mapped('amount_confirmed'))) / direct
-                price = sale_line._construction_price(cutoff)
+                price = sale_line._construction_price(cutoff, currency)
                 line_before = previous.filtered(lambda l, s=sale_line: l.sale_line_id == s)
                 confirmed_before = sum(line_before.mapped('amount_confirmed')) \
                     + outside[sale_line][0]
                 delivered = currency.round(price * delivered_ratio - confirmed_before)
                 confirmed = currency.round(price * confirmed_ratio - confirmed_before)
+                line = valuation.line_ids.filtered(lambda l, s=sale_line: l.sale_line_id == s)
+                if line and line.is_manual:
+                    # CR-132: el pie cerrado a mano conserva su % cerrado.
+                    confirmed = currency.round(price * line.pct_manual / 100.0 - confirmed_before)
                 vals = {
                     'price': price, 'confirmed_before': confirmed_before,
                     'amortization_before': sum(line_before.mapped('amount_amortization'))
@@ -463,7 +497,6 @@ class ConstructionValuation(models.Model):
                     'pct_rule': round(delivered_ratio * 100, 2),
                     'amount_delivered': delivered, 'amount_confirmed': confirmed,
                 }
-                line = valuation.line_ids.filtered(lambda l, s=sale_line: l.sale_line_id == s)
                 if line:
                     line.with_context(construction_proportional_sync=True).write(vals)
                 else:
@@ -527,11 +560,11 @@ class ConstructionValuation(models.Model):
                 commands.append(Command.create(vals))
                 continue
             if line.is_manual:
+                # CR-131: la valorización por alcance sigue la regla; la
+                # cerrada conserva su % cerrado sobre lo cerrado antes.
                 amount = self.currency_id.round(
                     vals['price'] * line.pct_manual / 100.0 - vals['confirmed_before'])
-                vals = dict(vals, amount_delivered=max(amount, 0.0),
-                            amount_confirmed=max(amount, 0.0),
-                            progress_delivered=line.pct_manual / 100.0)
+                vals = dict(vals, amount_confirmed=max(amount, 0.0))
             commands.append(Command.update(line.id, vals))
         # Las partidas que ya no están (sin plan) salen; las de prorrateo las
         # rehace _construction_sync_proportional.
@@ -557,12 +590,19 @@ class ConstructionValuation(models.Model):
     def _action_confirm(self, values, confirmed):
         """Lo que el cliente confirma de las partidas arrastra a los gastos
         generales, la utilidad y el descuento."""
-        for line, amount in confirmed.items():
+        partidas = {line: amount for line, amount in confirmed.items()
+                    if line.sale_line_id.construction_line_role == 'partida'}
+        # CR-132: el pie también se cierra en el asistente. Lo que se cambió
+        # ahí se escribe después de la proporción; lo demás la sigue.
+        footer = {line: amount for line, amount in confirmed.items()
+                  if line not in partidas
+                  and line.currency_id.compare_amounts(amount, line.amount_confirmed)}
+        for line, amount in partidas.items():
             line.amount_confirmed = amount
         self._construction_sync_proportional()
-        confirmed = {line: amount for line, amount in confirmed.items()
-                     if line.sale_line_id.construction_line_role == 'partida'}
-        return super()._action_confirm(values, confirmed)
+        for line, amount in footer.items():
+            line.amount_confirmed = amount
+        return super()._action_confirm(values, partidas)
 
 
 class ConstructionValuationLine(models.Model):
@@ -570,6 +610,8 @@ class ConstructionValuationLine(models.Model):
 
     line_role = fields.Selection(related='sale_line_id.construction_line_role',
                                  string='Rol en la obra')
+    invoice_presentation = fields.Selection(
+        related='sale_line_id.construction_invoice_presentation', string='En la factura')
     # CR-109: las líneas del pie van al final de la lista.
     is_footer = fields.Boolean(string='Pie del presupuesto', compute='_compute_is_footer',
                                store=True)
@@ -580,14 +622,13 @@ class ConstructionValuationLine(models.Model):
             line.is_footer = line.line_role not in (False, 'partida')
 
     def write(self, vals):
-        if 'pct_manual' in vals and any(
-                line.line_role != 'partida' for line in self) \
-                and not self.env.context.get('construction_proportional_sync'):
-            raise UserError(self.env._(
-                'Los gastos generales, la utilidad y el descuento siguen el avance del costo '
-                'directo: escriba el porcentaje en las partidas.'))
+        # Paquete 16, CR-132: el pie admite «% cerrado» y «Valorización
+        # cerrada» como las partidas; su valorización por alcance sigue la
+        # proporción del costo directo.
         res = super().write(vals)
-        if 'pct_manual' in vals:
-            self.valuation_id._construction_sync_proportional()
+        if ({'pct_manual', 'amount_confirmed'} & set(vals)) and not self.env.context.get(
+                'construction_proportional_sync') and any(
+                line.line_role == 'partida' for line in self):
+            self.valuation_id.filtered(lambda v: v.state == 'draft')._construction_sync_proportional()
         return res
 

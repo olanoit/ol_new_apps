@@ -147,17 +147,10 @@ class SaleOrder(models.Model):
         if parent:
             parent()
 
-    def _construction_is_budget_quote(self):
-        """Venta de una obra por partidas (CR-138): con partidas del libro
-        de presupuesto o de una obra."""
-        self.ensure_one()
-        lines = self.order_line.filtered(lambda l: not l.display_type)
-        if any(lines.mapped('construction_budget_item')):
-            return True
-        return bool(self.id) and self._construction_is_site_order()
-
     def _construction_rounds_lines(self):
-        """¿Se totaliza con el importe de cada línea redondeado (CR-138)?"""
+        """¿Se totaliza con el importe de cada línea redondeado (CR-138)? En
+        la cotización por partidas (`_construction_is_budget_quote`, paquete
+        13) mientras es cotización; confirmada, según lo que guardó."""
         self.ensure_one()
         if self.state in ('draft', 'sent'):
             return self._construction_is_budget_quote()

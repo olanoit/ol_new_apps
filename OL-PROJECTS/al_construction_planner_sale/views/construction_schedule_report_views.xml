@@ -56,8 +56,8 @@
                 <filter name="real" string="Real" domain="[('scenario', '=', 'real')]"/>
                 <separator/>
                 <filter name="cost" string="Costo" domain="[('concept', '=', 'cost')]"/>
-                <filter name="revenue" string="Ingreso devengado" domain="[('concept', '=', 'revenue')]"/>
-                <filter name="valuation" string="Valorización confirmada" domain="[('concept', '=', 'valuation')]"/>
+                <filter name="revenue" string="Valorización por alcance" domain="[('concept', '=', 'revenue')]"/>
+                <filter name="valuation" string="Valorización cerrada" domain="[('concept', '=', 'valuation')]"/>
                 <filter name="invoice" string="Facturado" domain="[('concept', '=', 'invoice')]"/>
                 <filter name="collection" string="Cobrado" domain="[('concept', '=', 'collection')]"/>
                 <separator/>

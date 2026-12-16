@@ -17,7 +17,7 @@ Calendario e ingresos, contratos de obra con hitos, entrega semanal, valorizaci√
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_sale/static/description/icon.png',
-    'version': '20261216.1',
+    'version': '20261216.2',
     # LGPL-3 como el planificador del que depende (base_tier_validation es AGPL).
     'license': 'LGPL-3',
     'depends': ['al_construction_planner', 'sale_project', 'al_report_base'],
@@ -34,6 +34,7 @@ Calendario e ingresos, contratos de obra con hitos, entrega semanal, valorizaci√
         'wizards/valuation_wizard_views.xml',
         'views/construction_income_views.xml',
         'views/construction_schedule_report_views.xml',
+        'views/construction_contract_account_views.xml',
         'views/construction_contract_views.xml',
         'views/construction_change_views.xml',
         'views/construction_valuation_target_views.xml',

@@ -31,6 +31,10 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.construction_guarantee_account_id', readonly=False)
     construction_invoice_form = fields.Selection(
         related='company_id.construction_invoice_form', readonly=False)
+    construction_invoice_wait_warning_days = fields.Integer(
+        related='company_id.construction_invoice_wait_warning_days', readonly=False)
+    construction_invoice_wait_danger_days = fields.Integer(
+        related='company_id.construction_invoice_wait_danger_days', readonly=False)
     construction_invoice_product_id = fields.Many2one(
         related='company_id.construction_invoice_product_id', readonly=False)
     construction_invoice_text = fields.Char(

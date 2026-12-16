@@ -114,16 +114,20 @@ class ConstructionValuationConfirmWizard(models.TransientModel):
     line_ids = fields.One2many(
         'construction.valuation.confirm.wizard.line', 'wizard_id', string='Partidas',
         compute='_compute_line_ids', store=True, readonly=False)
-    amount_delivered = fields.Monetary(string='Entregado', compute='_compute_totals')
-    amount_confirmed = fields.Monetary(string='Confirmado', compute='_compute_totals')
-    amount_pending = fields.Monetary(string='Por valorizar', compute='_compute_totals')
+    amount_delivered = fields.Monetary(string='Valorización por alcance',
+                                       compute='_compute_totals')
+    amount_confirmed = fields.Monetary(string='Valorización cerrada', compute='_compute_totals')
+    amount_pending = fields.Monetary(string='Diferencia', compute='_compute_totals')
 
     @api.depends('valuation_id')
     def _compute_line_ids(self):
         for wizard in self:
             wizard.line_ids = [Command.clear()] + [Command.create({
                 'valuation_line_id': line.id,
-                'amount_confirmed': line.amount_delivered,
+                # Paquete 16, CR-131: parte de la valorización cerrada de la
+                # línea y se corrige aquí por última vez.
+                'amount_confirmed': line.amount_confirmed,
+                'manual_reason': line.manual_reason,
             }) for line in wizard.valuation_id.line_ids]
 
     @api.depends('line_ids.amount_confirmed', 'line_ids.amount_delivered')
@@ -131,7 +135,7 @@ class ConstructionValuationConfirmWizard(models.TransientModel):
         for wizard in self:
             wizard.amount_delivered = sum(wizard.line_ids.mapped('amount_delivered'))
             wizard.amount_confirmed = sum(wizard.line_ids.mapped('amount_confirmed'))
-            wizard.amount_pending = wizard.amount_delivered - wizard.amount_confirmed
+            wizard.amount_pending = wizard.amount_confirmed - wizard.amount_delivered
 
     def action_confirm(self):
         self.ensure_one()
@@ -143,6 +147,18 @@ class ConstructionValuationConfirmWizard(models.TransientModel):
             raise UserError(self.env._(
                 'Para confirmar la valorización falta: %s.', ', '.join(missing)))
         valuation = self.valuation_id
+        # CR-131, punto 4: lo cerrado distinto del alcance pide motivo.
+        without_reason = self.line_ids.filtered(
+            lambda l: l.currency_id.compare_amounts(l.amount_confirmed, l.amount_delivered)
+            and not (l.manual_reason or '').strip())
+        if without_reason:
+            raise UserError(self.env._(
+                'Una valorización cerrada distinta de la valorización por alcance pide su motivo: '
+                '%s.', ', '.join(without_reason.mapped(
+                    lambda l: l.sale_line_id._construction_line_label()))))
+        for line in self.line_ids.filtered(
+                lambda l: (l.manual_reason or False) != (l.valuation_line_id.manual_reason or False)):
+            line.valuation_line_id.manual_reason = line.manual_reason
         # Los adjuntos subidos en el asistente pasan a la valorización.
         self.attachment_ids.write({'res_model': valuation._name, 'res_id': valuation.id})
         valuation._action_confirm({
@@ -153,8 +169,8 @@ class ConstructionValuationConfirmWizard(models.TransientModel):
         }, {line.valuation_line_id: line.amount_confirmed for line in self.line_ids})
         valuation.message_post(
             body=self.env._(
-                'Conformidad del cliente del %(date)s: %(name)s (%(role)s). Confirmado: '
-                '%(confirmed)s de %(delivered)s entregado.',
+                'Conformidad del cliente del %(date)s: %(name)s (%(role)s). Valorización '
+                'cerrada: %(confirmed)s; por alcance: %(delivered)s.',
                 date=self.confirm_date.strftime('%d/%m/%Y'), name=self.confirm_name,
                 role=self.confirm_role, confirmed=round(valuation.amount_confirmed, 2),
                 delivered=round(valuation.amount_delivered, 2)),
@@ -175,13 +191,14 @@ class ConstructionValuationConfirmWizardLine(models.TransientModel):
     sale_line_id = fields.Many2one(related='valuation_line_id.sale_line_id', string='Partida')
     is_footer = fields.Boolean(related='valuation_line_id.is_footer')
     amount_delivered = fields.Monetary(
-        related='valuation_line_id.amount_delivered', string='Entregado')
-    amount_confirmed = fields.Monetary(string='Confirmado')
+        related='valuation_line_id.amount_delivered', string='Valorización por alcance')
+    amount_confirmed = fields.Monetary(string='Valorización cerrada')
     amount_difference = fields.Monetary(
         string='Diferencia', compute='_compute_difference',
-        help='Entregado menos confirmado: queda por valorizar.')
+        help='Valorización cerrada menos valorización por alcance.')
+    manual_reason = fields.Text(string='Motivo')
 
     @api.depends('amount_delivered', 'amount_confirmed')
     def _compute_difference(self):
         for line in self:
-            line.amount_difference = line.amount_delivered - line.amount_confirmed
+            line.amount_difference = line.amount_confirmed - line.amount_delivered

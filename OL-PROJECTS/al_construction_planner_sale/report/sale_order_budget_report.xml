@@ -15,7 +15,9 @@
                     <td class="o_cp_amount" t-out="cur.format(footer['direct'])"/>
                 </tr>
                 <tr t-foreach="footer['rows']" t-as="row">
-                    <td t-out="row['label']"/>
+                    <td><t t-out="row['label']"/>
+                        <!-- Paquete 16, CR-132: solo en pantalla. -->
+                        <span t-if="show_inside and row.get('inside')" class="badge text-bg-info ms-1">dentro de las partidas</span></td>
                     <td class="o_cp_pct">(<t t-out="'%.2f' % row['pct']"/> %)</td>
                     <td class="o_cp_amount" t-out="cur.format(row['amount'])"/>
                 </tr>

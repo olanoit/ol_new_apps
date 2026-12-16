@@ -67,7 +67,7 @@ class ConstructionWeeklyDelivery(models.Model):
         string='Costo de materiales', compute='_compute_amounts', store=True)
     cost_amount = fields.Monetary(string='Costo devengado', compute='_compute_amounts', store=True)
     revenue_amount = fields.Monetary(
-        string='Ingreso devengado', compute='_compute_amounts', store=True)
+        string='Valorización por alcance', compute='_compute_amounts', store=True)
     margin_amount = fields.Monetary(string='Margen', compute='_compute_amounts', store=True)
     valuation_id = fields.Many2one(
         'construction.valuation', string='Valorización', readonly=True, copy=False,
@@ -351,7 +351,7 @@ class ConstructionWeeklyDeliveryLine(models.Model):
         help='Contratas y personal propio ejecutados en la semana más los materiales '
              'consumidos de la partida.')
     revenue_amount = fields.Monetary(
-        string='Ingreso devengado', compute='_compute_progress', store=True,
+        string='Valorización por alcance', compute='_compute_progress', store=True,
         help='Precio de la partida × (avance al cierre − avance anterior).')
     margin_amount = fields.Monetary(string='Margen', compute='_compute_progress', store=True)
 

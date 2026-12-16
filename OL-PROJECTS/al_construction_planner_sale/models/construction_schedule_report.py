@@ -39,8 +39,8 @@ SCENARIOS = [
 ]
 CONCEPTS = [
     ('cost', 'Costo'),
-    ('revenue', 'Ingreso devengado'),
-    ('valuation', 'Valorización confirmada'),
+    ('revenue', 'Valorización por alcance'),
+    ('valuation', 'Valorización cerrada'),
     ('invoice', 'Facturado'),
     ('collection', 'Cobrado'),
 ]
@@ -227,7 +227,7 @@ class ConstructionScheduleReport(models.Model):
         for valuation in self.env['construction.valuation'].search(
                 [('project_id', '=', project.id), ('state', 'in', CONFIRMED_VALUATION_STATES),
                  ('confirm_date', '!=', False)]):
-            weekly['valuation'][week(valuation.confirm_date)] += valuation.amount_confirmed
+            weekly['valuation'][week(valuation.confirm_date)] += valuation.amount_confirmed_company
         order = project.construction_sale_order_id
         if order:
             invoices = order.invoice_ids.filtered(
@@ -371,10 +371,10 @@ class ConstructionScheduleReport(models.Model):
         money_bold = workbook.add_format({'num_format': '#,##0.00', 'bold': True})
         labels = [
             ('cost', self.env._('Costo')), ('cost_cum', self.env._('Costo acum.')),
-            ('revenue', self.env._('Ingreso devengado')),
+            ('revenue', self.env._('Valorización por alcance')),
             ('revenue_cum', self.env._('Ingreso acum.')),
             ('margin_cum', self.env._('Margen acum.')),
-            ('valuation', self.env._('Valorización confirmada')),
+            ('valuation', self.env._('Valorización cerrada')),
             ('invoice', self.env._('Facturado')), ('collection', self.env._('Cobrado')),
             ('collection_cum', self.env._('Cobrado acum.')),
         ]

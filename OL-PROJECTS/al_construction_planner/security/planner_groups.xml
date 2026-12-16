@@ -134,7 +134,16 @@
             <field name="name">Ingresos</field>
             <field name="privilege_id" ref="res_groups_privilege_construction_revenue"/>
             <field name="implied_ids" eval="[Command.link(ref('group_planner_user')), Command.link(ref('group_planner_amounts'))]"/>
-            <field name="comment">Confirma valorizaciones al cliente, crea las facturas desde la valorización y ve el cronograma valorizado.</field>
+            <field name="comment">Confirma valorizaciones al cliente, lleva el contrato de obra y ve el cronograma valorizado.</field>
+        </record>
+
+        <!-- Paquete 16 de CREVAL, CR-134: factura las valorizaciones confirmadas
+             (contabilidad), separado de «Ingresos». -->
+        <record id="group_planner_invoicing" model="res.groups">
+            <field name="name">Factura valorizaciones</field>
+            <field name="privilege_id" ref="res_groups_privilege_construction_revenue"/>
+            <field name="implied_ids" eval="[Command.link(ref('group_planner_user')), Command.link(ref('group_planner_amounts'))]"/>
+            <field name="comment">Recibe la orden de facturación de las valorizaciones confirmadas y crea su factura.</field>
         </record>
 
         <!-- Compatibilidad: el «Planificador» de la escalera anterior validaba la

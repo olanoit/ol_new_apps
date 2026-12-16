@@ -44,8 +44,16 @@ class SaleOrder(models.Model):
     construction_footer_html = fields.Html(
         string='Pie del presupuesto', compute='_compute_construction_footer', sanitize=False)
 
+    # Paquete 16, CR-132: las líneas del pie, que la lista de la cotización
+    # no muestra, con su presentación en la factura.
+    construction_footer_line_ids = fields.One2many(
+        'sale.order.line', 'order_id', string='Líneas del pie',
+        domain=[('display_type', '=', False),
+                ('construction_line_role', 'not in', (False, 'partida'))])
+
     @api.depends('order_line.price_subtotal', 'order_line.construction_line_role',
                  'order_line.construction_footer_pct', 'order_line.display_type',
+                 'order_line.construction_invoice_presentation',
                  'amount_total', 'tax_totals', 'currency_id')
     def _compute_construction_footer(self):
         for order in self:
@@ -53,7 +61,8 @@ class SaleOrder(models.Model):
             order.construction_has_footer = has_footer
             order.construction_footer_html = self.env['ir.qweb']._render(
                 'al_construction_planner_sale.construction_footer_block',
-                {'footer': order._construction_footer_data()}) if has_footer else False
+                {'footer': order._construction_footer_data(), 'show_inside': True}) \
+                if has_footer else False
 
     def _construction_is_budget_quote(self):
         """La cotización de una obra por partidas: líneas del libro de
@@ -79,7 +88,8 @@ class SaleOrder(models.Model):
                 if currency.is_zero(line.price_subtotal):
                     continue
                 rows.append({'label': labels[role], 'pct': line._construction_footer_pct_value(),
-                             'amount': line.price_subtotal})
+                             'amount': line.price_subtotal,
+                             'inside': line.construction_invoice_presentation == 'inside'})
         taxes = []
         Tax = self.env['account.tax']
         for subtotal in (self.tax_totals or {}).get('subtotals', []):

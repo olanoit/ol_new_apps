@@ -120,17 +120,46 @@ class ConstructionContractSettlement(models.Model):
     order_closed = fields.Boolean(related='purchase_order_id.construction_closed',
                                   string='Orden cerrada')
     can_close_order = fields.Boolean(compute='_compute_documents_complete')
+    liquidation_without_balance = fields.Boolean(
+        string='Liquidación sin saldo', compute='_compute_liquidation_without_balance')
+
+    @api.depends('settlement_type', 'line_ids.qty_period')
+    def _compute_liquidation_without_balance(self):
+        for settlement in self:
+            settlement.liquidation_without_balance = settlement.settlement_type == 'settlement' \
+                and bool(settlement.line_ids) and not any(settlement.line_ids.mapped('qty_period'))
 
     @api.depends('order_document_ids.is_attached', 'invoice_id.state', 'state',
-                 'settlement_type')
+                 'settlement_type', 'purchase_order_id.construction_settlement_ids.invoice_id.state')
     def _compute_documents_complete(self):
         for settlement in self:
             settlement.documents_complete = all(settlement.order_document_ids.mapped(
                 'is_attached'))
+            # Paquete 16 de CREVAL, CR-136: con la liquidación aprobada, los
+            # documentos adjuntos y todas las facturas de las valorizaciones
+            # de la orden publicadas (la liquidación puede no tener factura).
             settlement.can_close_order = (
                 settlement.settlement_type == 'settlement' and settlement.state in VALUED_STATES
-                and settlement.invoice_id.state == 'posted' and settlement.documents_complete
-                and not settlement.order_closed)
+                and not settlement.order_closed and not settlement._close_order_missing())
+
+    def _close_order_missing(self):
+        """Lo que falta para cerrar la orden: [(qué falta, documento,
+        estado)]."""
+        self.ensure_one()
+        missing = []
+        # sudo: quien cierra no siempre ve contabilidad; solo se lee el estado
+        # de las facturas de las valorizaciones de esta orden.
+        settlements_sudo = self.purchase_order_id.sudo().construction_settlement_ids.filtered(
+            lambda s: s.state != 'cancel')
+        for other in settlements_sudo:
+            if other.invoice_id and other.invoice_id.state == 'draft':
+                missing.append((self.env._('Factura sin publicar'),
+                                '%s · %s' % (other.name, other.invoice_id.display_name),
+                                self.env._('Borrador')))
+        for document in self.order_document_ids.filtered(lambda d: not d.is_attached):
+            missing.append((self.env._('Documento sin adjuntar'), document.display_name,
+                            self.env._('Pendiente')))
+        return missing
 
     def _action_approve(self):
         res = super()._action_approve()
@@ -163,9 +192,16 @@ class ConstructionContractSettlement(models.Model):
         del plan y la orden queda bloqueada (el fondo se devuelve después)."""
         self.ensure_one()
         if not self.can_close_order:
+            missing = self._close_order_missing() if self.state in VALUED_STATES else []
+            if missing:
+                raise UserError(self.env._(
+                    'No se puede cerrar la orden %(order)s todavía. Qué falta:\n%(lines)s',
+                    order=self.purchase_order_id.name,
+                    lines='\n'.join('· %s: %s (%s)' % row for row in missing)))
             raise UserError(self.env._(
-                'Para cerrar la orden, la liquidación debe estar aprobada, con su factura '
-                'publicada y los documentos requeridos adjuntos.'))
+                'Para cerrar la orden, la liquidación debe estar aprobada, con las facturas de '
+                'las valorizaciones de la orden publicadas y los documentos requeridos '
+                'adjuntos.'))
         # sudo: quien liquida no administra compras; el cierre es la
         # consecuencia de la liquidación aprobada.
         order_sudo = self.purchase_order_id.sudo()

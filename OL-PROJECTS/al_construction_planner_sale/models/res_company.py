@@ -9,6 +9,13 @@ from odoo.addons.al_construction_planner.models.common import GUARANTEE_RELEASES
 class ResCompany(models.Model):
     _inherit = 'res.company'
 
+    # Paquete 16 de CREVAL, CR-134: umbrales de «Espera» en la lista de
+    # valorizaciones por facturar.
+    construction_invoice_wait_warning_days = fields.Integer(
+        string='Espera en ámbar desde (días)', default=3)
+    construction_invoice_wait_danger_days = fields.Integer(
+        string='Espera en rojo desde (días)', default=7)
+
     # Paquete 7 de CREVAL, CR-64, punto 5: sin seguimiento de servicio, para
     # no crear tareas ni proyectos al agregarlo a la orden confirmada.
     construction_change_product_id = fields.Many2one(

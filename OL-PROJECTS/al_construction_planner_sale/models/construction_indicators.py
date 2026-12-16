@@ -187,9 +187,9 @@ class ProjectProject(models.Model):
         ev = physical['earned_value']
         valuations = self.env['construction.valuation'].search([
             ('project_id', '=', self.id), ('state', 'in', CONFIRMED_VALUATION_STATES)])
-        valued_amount = sum(valuations.mapped('amount_confirmed'))
+        valued_amount = sum(valuations.mapped('amount_confirmed_company'))
         month_valuation = sum(valuations.filtered(
-            lambda v: first <= v.cutoff_date <= last).mapped('amount_confirmed'))
+            lambda v: first <= v.cutoff_date <= last).mapped('amount_confirmed_company'))
         valued_pct = valued_amount / sale_total if sale_total else 0.0
         ac = accounting['cost']
         # Sin partidas (sin orden del contrato) o con el plan sin aprobar no
@@ -445,7 +445,7 @@ class ConstructionProjectIndicators(models.AbstractModel):
         # Valorizado: escalones en cada corte confirmado.
         steps, cumulative = [], 0.0
         for valuation in data['valuations'].sorted('cutoff_date'):
-            cumulative += valuation.amount_confirmed
+            cumulative += valuation.amount_confirmed_company
             steps.append({'date': fields.Date.to_string(valuation.cutoff_date),
                           'value': cumulative / sale if sale else 0.0})
         planned_steps, cumulative = [], 0.0
@@ -511,7 +511,7 @@ class ConstructionProjectIndicators(models.AbstractModel):
                 'name': valuation.display_name,
                 'cutoff': format_date(self.env, valuation.cutoff_date, date_format='dd/MM/yy'),
                 'target': target.amount_approved or False,
-                'valued': valuation.amount_confirmed,
+                'valued': valuation.amount_confirmed_company,
                 'invoiced': invoice.amount_untaxed_signed if invoice else 0.0,
                 'collected': sum(Report._construction_collections(invoice).values())
                 if invoice else 0.0,
@@ -551,7 +551,8 @@ class ConstructionProjectIndicators(models.AbstractModel):
         for valuation_line in data['valuations'].line_ids:
             key = sale_level.get(valuation_line.sale_line_id)
             if key is not None:
-                groups[key]['valued'] += valuation_line.amount_confirmed
+                groups[key]['valued'] += valuation_line.valuation_id._construction_company_amount(
+                    valuation_line.amount_confirmed)
         rows = []
         for level, values in sorted(groups.items(), key=lambda item: item[0].display_name or ''):
             target = values['target']
