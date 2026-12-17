@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_invoice.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261217.2 — 17/12/2026
+
+- Nuevo ajuste «Datos que se imprimen» en Ajustes ▸ Perú ▸ Comprobantes electrónicos: casillas por compañía, todas activas por defecto, para términos y condiciones, glosa, cuentas bancarias, código del producto, pedido de venta, orden de compra del cliente, vendedor y condición de pago (A4; glosa y términos también en el ticket). Lo que exige SUNAT en la representación impresa se imprime siempre.
+
 ## 20261217.1 — 17/12/2026
 
 - El comprobante A4 imprime al final una sección «Términos y condiciones» con el texto del campo del mismo nombre de la factura (el de la compañía si están activos los términos por defecto en Ajustes ▸ Contabilidad, o el que se escriba a mano). Sin texto, la sección no sale.

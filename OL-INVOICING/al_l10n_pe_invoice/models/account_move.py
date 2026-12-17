@@ -331,11 +331,14 @@ class AccountMove(models.Model):
 
         Izquierda, quién compra; derecha, fechas y condiciones. Un dato sin
         valor (condición de pago, tipo de cambio, vendedor, pedido) no deja
-        su etiqueta vacía: la fila se arma solo con lo que hay.
+        su etiqueta vacía: la fila se arma solo con lo que hay. Pedido,
+        O/C, vendedor y condición se omiten si la compañía los desactiva
+        (Ajustes ▸ Perú ▸ Comprobantes electrónicos).
         """
         self.ensure_one()
         _ = self.env._
         buyer = self.commercial_partner_id
+        company = self.company_id
         rate = self._l10n_pe_report_exchange_rate()
         order_ref = self.external_purchase or self.sale_id.external_purchase
 
@@ -347,16 +350,16 @@ class AccountMove(models.Model):
             (buyer.l10n_latam_identification_type_id.name or _("Doc."), buyer.vat),
             (_("Dirección"), self._l10n_pe_report_partner_address()),
             (_("Forma de pago"), self._l10n_pe_report_payment_means()),
-            (_("Pedido de venta"), self.sale_id.name),
+            (_("Pedido de venta"), company.cpe_print_sale_order and self.sale_id.name),
         ]
         right = [
             (_("Fecha de emisión"), date(self.invoice_date)),
             (_("Fecha de vencimiento"), date(self.invoice_date_due)),
             (_("Moneda"), self._l10n_pe_report_currency_label()),
-            (_("Condición"), self.invoice_payment_term_id.name),
+            (_("Condición"), company.cpe_print_payment_term and self.invoice_payment_term_id.name),
             (_("Tipo de cambio"), rate and '%s %.3f' % (self.company_currency_id.symbol, rate)),
-            (_("Vendedor"), self.invoice_user_id.name),
-            (_("O/C externa"), order_ref),
+            (_("Vendedor"), company.cpe_print_salesperson and self.invoice_user_id.name),
+            (_("O/C externa"), company.cpe_print_customer_po and order_ref),
         ]
         # Las tres primeras de la izquierda van siempre: identifican al adquirente.
         left = left[:3] + [pair for pair in left[3:] if pair[1]]

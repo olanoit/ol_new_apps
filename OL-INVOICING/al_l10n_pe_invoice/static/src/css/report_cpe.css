@@ -398,3 +398,14 @@
 .cpe-a4 .cpe-terms .cpe-terms-text p:last-child {
     margin-bottom: 0;
 }
+
+/* --- Ticket: términos y condiciones --- */
+.cpe-ticket-terms {
+    font-size: 9px;
+    margin: 4px 0;
+    text-align: justify;
+}
+
+.cpe-ticket-terms p {
+    margin: 0 0 2px;
+}

@@ -233,6 +233,18 @@
                     </tr>
                 </table>
 
+                <!-- GLOSA Y TÉRMINOS Y CONDICIONES: opcionales por compañía -->
+                <table class="cpe-ticket-kv" t-if="o.company_id.cpe_print_gloss and o.l10n_pe_gloss">
+                    <tr>
+                        <td class="cpe-k">Glosa</td>
+                        <td><span t-field="o.l10n_pe_gloss"/></td>
+                    </tr>
+                </table>
+                <div class="cpe-ticket-terms" t-if="o.company_id.cpe_print_terms and not is_html_empty(o.narration)">
+                    <strong>Términos y condiciones</strong>
+                    <div t-field="o.narration"/>
+                </div>
+
                 <!-- USUARIO Y FECHA -->
                 <table class="cpe-ticket-kv">
                     <tr>

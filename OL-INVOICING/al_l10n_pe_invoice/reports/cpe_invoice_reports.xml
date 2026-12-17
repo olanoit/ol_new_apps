@@ -87,7 +87,8 @@
                 <t t-set="lines"
                    t-value="o.invoice_line_ids.filtered(lambda l: l.display_type not in ('line_section', 'line_note'))"/>
                 <t t-set="has_discount" t-value="any(l.discount for l in lines)"/>
-                <t t-set="ncols" t-value="8 if has_discount else 7"/>
+                <t t-set="show_code" t-value="o.company_id.cpe_print_product_code"/>
+                <t t-set="ncols" t-value="6 + bool(has_discount) + bool(show_code)"/>
                 <!-- Descuento en base imponible: % por línea + líneas negativas -->
                 <t t-set="discount_amount" t-value="o.get_amount_discount()"/>
                 <t t-set="qr_str" t-value="extra_edi_vals.get('qr_str')"/>
@@ -95,7 +96,7 @@
                     <thead>
                         <tr class="pe-doc-thead">
                             <td class="text-center" style="width: 5%;">Ítem</td>
-                            <td style="width: 10%;">Código</td>
+                            <td style="width: 10%;" t-if="show_code">Código</td>
                             <td>Descripción</td>
                             <td class="text-end" style="width: 8%;">Cant.</td>
                             <td class="text-center" style="width: 8%;">Unidad</td>
@@ -107,7 +108,7 @@
                     <tbody>
                         <tr t-foreach="lines" t-as="line">
                             <td class="text-center"><span t-out="line_index + 1"/></td>
-                            <td><span t-field="line.product_id.default_code"/></td>
+                            <td t-if="show_code"><span t-field="line.product_id.default_code"/></td>
                             <td><span t-field="line.name"/></td>
                             <td class="text-end"><span t-field="line.quantity"/></td>
                             <!-- Línea sin unidad (descuento, intereses): el XML
@@ -138,7 +139,7 @@
                                         <td class="cpe-words">
                                             <strong>SON:
                                             <span class="text-uppercase" t-out="o._l10n_pe_edi_amount_to_text()"/></strong>
-                                            <div t-if="o.l10n_pe_gloss"><strong>Glosa:</strong> <span t-field="o.l10n_pe_gloss"/></div>
+                                            <div t-if="o.company_id.cpe_print_gloss and o.l10n_pe_gloss"><strong>Glosa:</strong> <span t-field="o.l10n_pe_gloss"/></div>
                                             <div t-if="o.l10n_pe_edi_legend_value"><span t-field="o.l10n_pe_edi_legend_value"/></div>
                                         </td>
                                         <td class="cpe-totals-cell">
@@ -297,7 +298,7 @@
                 </table>
 
                 <!-- CUENTAS BANCARIAS -->
-                <table class="pe-doc-table pe-doc-lines mb-2" t-if="o.company_id.partner_id.bank_ids">
+                <table class="pe-doc-table pe-doc-lines mb-2" t-if="o.company_id.cpe_print_bank_accounts and o.company_id.partner_id.bank_ids">
                     <thead>
                         <tr class="pe-doc-thead">
                             <td class="text-center" style="width: 6%;">Ítem</td>
@@ -321,7 +322,7 @@
                      los de la compañía si está activo Ajustes ▸ Contabilidad ▸
                      Términos y condiciones por defecto, o se escribe a mano.
                      Sección propia al final; sin texto no se imprime. -->
-                <table class="pe-doc-table pe-doc-lines cpe-terms mb-2" t-if="not is_html_empty(o.narration)">
+                <table class="pe-doc-table pe-doc-lines cpe-terms mb-2" t-if="o.company_id.cpe_print_terms and not is_html_empty(o.narration)">
                     <thead>
                         <tr class="pe-doc-thead">
                             <td>Términos y condiciones</td>

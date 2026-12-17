@@ -26,6 +26,43 @@
                              help="El detalle del comprobante A4 se completa con filas en blanco hasta este número, para que un comprobante con pocos productos no se vea compacto. Con 0 no se agregan filas.">
                         <field name="cpe_min_detail_lines"/>
                     </setting>
+                    <setting company_dependent="1" string="Datos que se imprimen" name="cpe_print_options"
+                             help="Datos opcionales del comprobante impreso (A4 y ticket). Lo que exige SUNAT en la representación impresa (adquirente, fechas, moneda, forma de pago, cuotas, detracción, documento que modifica, QR y leyendas) se imprime siempre.">
+                        <div class="content-group mt8">
+                            <div>
+                                <field name="cpe_print_terms"/>
+                                <label for="cpe_print_terms" class="o_light_label"/>
+                            </div>
+                            <div>
+                                <field name="cpe_print_gloss"/>
+                                <label for="cpe_print_gloss" class="o_light_label"/>
+                            </div>
+                            <div>
+                                <field name="cpe_print_bank_accounts"/>
+                                <label for="cpe_print_bank_accounts" class="o_light_label"/>
+                            </div>
+                            <div>
+                                <field name="cpe_print_product_code"/>
+                                <label for="cpe_print_product_code" class="o_light_label"/>
+                            </div>
+                            <div>
+                                <field name="cpe_print_sale_order"/>
+                                <label for="cpe_print_sale_order" class="o_light_label"/>
+                            </div>
+                            <div>
+                                <field name="cpe_print_customer_po"/>
+                                <label for="cpe_print_customer_po" class="o_light_label"/>
+                            </div>
+                            <div>
+                                <field name="cpe_print_salesperson"/>
+                                <label for="cpe_print_salesperson" class="o_light_label"/>
+                            </div>
+                            <div>
+                                <field name="cpe_print_payment_term"/>
+                                <label for="cpe_print_payment_term" class="o_light_label"/>
+                            </div>
+                        </div>
+                    </setting>
                 </block>
             </xpath>
         </field>

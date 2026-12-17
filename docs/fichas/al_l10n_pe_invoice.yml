@@ -382,6 +382,10 @@ faq:
       `al_l10n_pe_delivery_guide_report`, instalable por separado.
 
 novedades:
+  - version: '20261217.2'
+    fecha: 17/12/2026
+    cambios:
+      - "Nuevo ajuste «Datos que se imprimen» en Ajustes ▸ Perú ▸ Comprobantes electrónicos: casillas por compañía, todas activas por defecto, para términos y condiciones, glosa, cuentas bancarias, código del producto, pedido de venta, orden de compra del cliente, vendedor y condición de pago (A4; glosa y términos también en el ticket). Lo que exige SUNAT en la representación impresa se imprime siempre."
   - version: '20261217.1'
     fecha: 17/12/2026
     cambios:
