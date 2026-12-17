@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- «PDF de la factura» y «PDF sin pago» (informe nativo de Odoo) siguen
+         las casillas de Ajustes ▸ Perú ▸ Comprobantes electrónicos ▸ Datos que
+         se imprimen, como el comprobante A4: la glosa (que el nativo no
+         imprimía) va antes de los términos y condiciones, y los términos solo
+         salen con su casilla activa. Solo en compañías peruanas. -->
+    <template id="report_invoice_document_pe_print_options" inherit_id="account.report_invoice_document">
+        <xpath expr="//div[@name='comment']" position="before">
+            <div class="mb-3" name="l10n_pe_gloss"
+                 t-if="o.country_code == 'PE' and o.company_id.cpe_print_gloss and o.l10n_pe_gloss">
+                <strong>Glosa:</strong> <span t-field="o.l10n_pe_gloss"/>
+            </div>
+        </xpath>
+        <!-- Se condiciona el span y no el div: l10n_pe_edi localiza ese div por
+             su t-if y cambiarlo rompe su herencia. El div vacío no se ve. -->
+        <xpath expr="//div[@name='comment']/span[@t-field='o.narration']" position="attributes">
+            <attribute name="t-if">o.country_code != 'PE' or o.company_id.cpe_print_terms</attribute>
+        </xpath>
+    </template>
+</odoo>

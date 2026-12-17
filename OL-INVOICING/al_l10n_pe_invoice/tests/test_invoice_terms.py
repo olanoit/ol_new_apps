@@ -121,3 +121,14 @@ class TestCpePrintOptions(AccountTestInvoicingCommon):
         self.env['res.config.settings'].create({'cpe_print_terms': False, 'cpe_print_gloss': False}).execute()
         self.assertFalse(self.env.company.cpe_print_terms)
         self.assertFalse(self.env.company.cpe_print_gloss)
+
+    def test_native_invoice_report(self):
+        """«PDF de la factura» (nativo): glosa y términos según sus casillas."""
+        name = 'account.report_invoice_with_payments'
+        html = self._html(name)
+        self.assertIn('Servicio de mantenimiento de diciembre', html)
+        self.assertIn('Garantía de 12 meses.', html)
+        self.env.company.write({'cpe_print_gloss': False, 'cpe_print_terms': False})
+        html = self._html(name)
+        self.assertNotIn('Servicio de mantenimiento de diciembre', html)
+        self.assertNotIn('Garantía de 12 meses.', html)

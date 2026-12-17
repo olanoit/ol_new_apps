@@ -382,6 +382,10 @@ faq:
       `al_l10n_pe_delivery_guide_report`, instalable por separado.
 
 novedades:
+  - version: '20261217.3'
+    fecha: 17/12/2026
+    cambios:
+      - "«PDF de la factura» y «PDF sin pago» (formato nativo de Odoo) imprimen la glosa antes de los términos y condiciones, y ambos siguen las casillas «Glosa» y «Términos y condiciones» de Ajustes ▸ Perú, como el comprobante A4 y el ticket."
   - version: '20261217.2'
     fecha: 17/12/2026
     cambios:

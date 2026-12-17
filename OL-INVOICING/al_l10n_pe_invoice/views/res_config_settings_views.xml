@@ -27,7 +27,7 @@
                         <field name="cpe_min_detail_lines"/>
                     </setting>
                     <setting company_dependent="1" string="Datos que se imprimen" name="cpe_print_options"
-                             help="Datos opcionales del comprobante impreso (A4 y ticket). Lo que exige SUNAT en la representación impresa (adquirente, fechas, moneda, forma de pago, cuotas, detracción, documento que modifica, QR y leyendas) se imprime siempre.">
+                             help="Datos opcionales del comprobante impreso (A4 y ticket; la glosa y los términos también en «PDF de la factura»). Lo que exige SUNAT en la representación impresa (adquirente, fechas, moneda, forma de pago, cuotas, detracción, documento que modifica, QR y leyendas) se imprime siempre.">
                         <div class="content-group mt8">
                             <div>
                                 <field name="cpe_print_terms"/>
