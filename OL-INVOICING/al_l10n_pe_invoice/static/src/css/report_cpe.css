@@ -384,3 +384,17 @@
     border-top: 1px solid #000;
     font-size: 9px;
 }
+
+/* --- Términos y condiciones: texto justificado, letra algo menor --- */
+.cpe-a4 .cpe-terms .cpe-terms-text {
+    font-size: 11px;
+    text-align: justify;
+}
+
+.cpe-a4 .cpe-terms .cpe-terms-text p {
+    margin: 0 0 4px;
+}
+
+.cpe-a4 .cpe-terms .cpe-terms-text p:last-child {
+    margin-bottom: 0;
+}

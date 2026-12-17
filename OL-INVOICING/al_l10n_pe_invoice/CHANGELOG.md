@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_invoice.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261217.1 — 17/12/2026
+
+- El comprobante A4 imprime al final una sección «Términos y condiciones» con el texto del campo del mismo nombre de la factura (el de la compañía si están activos los términos por defecto en Ajustes ▸ Contabilidad, o el que se escriba a mano). Sin texto, la sección no sale.
+
 ## 20261214.2 — 14/12/2026
 
 - El diseño de la compañía llega al comprobante al actualizar el módulo, sin volver a guardar el diseño.

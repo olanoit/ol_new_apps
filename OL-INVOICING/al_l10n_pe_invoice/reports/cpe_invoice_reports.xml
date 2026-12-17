@@ -315,6 +315,24 @@
                         </tr>
                     </tbody>
                 </table>
+
+                <!-- TÉRMINOS Y CONDICIONES: el campo nativo «Términos y
+                     condiciones» de la factura (narration), que Odoo llena con
+                     los de la compañía si está activo Ajustes ▸ Contabilidad ▸
+                     Términos y condiciones por defecto, o se escribe a mano.
+                     Sección propia al final; sin texto no se imprime. -->
+                <table class="pe-doc-table pe-doc-lines cpe-terms mb-2" t-if="not is_html_empty(o.narration)">
+                    <thead>
+                        <tr class="pe-doc-thead">
+                            <td>Términos y condiciones</td>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="cpe-terms-text"><div t-field="o.narration"/></td>
+                        </tr>
+                    </tbody>
+                </table>
             </div>
             <t t-call="al_account_base.report_pe_document_footer">
                 <t t-set="company" t-value="o.company_id"/>

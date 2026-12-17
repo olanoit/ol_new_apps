@@ -9,3 +9,4 @@ from . import test_blank_lines
 from . import test_report_layout
 from . import test_ubl_signature_cache
 from . import test_company_style
+from . import test_invoice_terms

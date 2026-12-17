@@ -382,6 +382,10 @@ faq:
       `al_l10n_pe_delivery_guide_report`, instalable por separado.
 
 novedades:
+  - version: '20261217.1'
+    fecha: 17/12/2026
+    cambios:
+      - "El comprobante A4 imprime al final una sección «Términos y condiciones» con el texto del campo del mismo nombre de la factura (el de la compañía si están activos los términos por defecto en Ajustes ▸ Contabilidad, o el que se escriba a mano). Sin texto, la sección no sale."
   - version: '20261214.2'
     fecha: 14/12/2026
     cambios:
