@@ -324,6 +324,10 @@ faq:
       dependencia y se instala con ellos.
 
 novedades:
+  - version: '20261217.1'
+    fecha: 17/12/2026
+    cambios:
+      - "Las páginas «Facturación PE» y «Contabilidad PE» (y cualquier página que solo agrupe pestañas internas) no se muestran cuando ninguna de sus pestañas tiene algo que enseñar en ese documento, p. ej. una factura de proveedor sin detracción, retención ni comprobante electrónico."
   - version: '20261212.2'
     fecha: 12/12/2026
     cambios:

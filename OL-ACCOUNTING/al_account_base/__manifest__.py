@@ -28,7 +28,7 @@ campos sin uso.
     'category': 'OL-ACCOUNTING/Apps',
     # Ícono propio de la app, con el estilo de Odoo 19 (icon.svg 50×50).
     'icon': '/al_account_base/static/description/icon.png',
-    'version': '20261212.2',
+    'version': '20261217.1',
     'license': 'OPL-1',
     # El formato de los documentos impresos (encabezado, pie y estilos del
     # comprobante A4) vive en al_report_base, común a toda la suite.
@@ -43,6 +43,13 @@ campos sin uso.
         'views/menu_pe.xml',
         'reports/report_pe_document.xml',
     ],
+    # Una página cuyo contenido es solo un notebook sin pestañas visibles
+    # («Facturación PE» en una factura sin datos PE) no se muestra.
+    'assets': {
+        'web.assets_backend': [
+            'al_account_base/static/src/views/form/form_compiler_patch.js',
+        ],
+    },
     'installable': True,
     'application': False,
 }
