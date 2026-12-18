@@ -53,8 +53,10 @@
                         <field name="write_uid" readonly="1" class="oe_inline fw-bold"
                                options="{'no_open': True}"/>
                         el <field name="write_date" readonly="1" class="oe_inline fw-bold"/>.
-                        La siguiente actualización del módulo la restablece, salvo que la
-                        regla esté protegida.
+                        <span invisible="l10n_pe_update_protected">La siguiente actualización
+                            del módulo la restablece y guarda esta fórmula.</span>
+                        <span invisible="not l10n_pe_update_protected">Está protegida: la
+                            actualización del módulo no la cambia.</span>
                     </span>
                     <button name="action_l10n_pe_compare_with_module" type="object"
                             string="Comparar con el módulo" class="btn btn-sm btn-secondary ms-auto"/>

@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261218.4'
+    fecha: 18/12/2026
+    cambios:
+      - "El aviso de una regla que difiere del módulo dice si la próxima actualización la restablece o si está protegida."
   - version: '20261218.3'
     fecha: 18/12/2026
     cambios:
