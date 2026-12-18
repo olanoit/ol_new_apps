@@ -117,7 +117,7 @@ su permanencia ante actualizaciones» (borrador del 15-dic-2026). Entregado el
    el usuario de nómina no ve «Volver a aplicar» (`test_screens_render`). No hay un
    recorrido automático clic a clic; los clics se recorrieron en creval-dev, con
    capturas.
-8. **Régimen general:** que sus recibos no cambien lo cubren las 192 pruebas de
+8. **Régimen general:** que sus recibos no cambien lo cubren las 442 pruebas de
    `al_hr_pe`, `al_hr_pe_benefits` y `al_hr_pe_construction`, no una prueba nueva. La
    estructura BASE no se tocó.
 
