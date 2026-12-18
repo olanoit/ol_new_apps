@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261218.1 — 18/12/2026
+
+- La valorización llama «Contrato de obra» al contrato del que toma las condiciones, para no repetir la etiqueta «Contrato» del de hitos.
+
 ## 20261214.4 — 14/12/2026
 
 - Paquete 15 de CREVAL, CR-126: «Gerente de proyecto de la obra» en la cotización que crea una obra; sin él no se confirma y la obra nace con ese usuario.

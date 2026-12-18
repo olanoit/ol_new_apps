@@ -127,7 +127,7 @@ class ConstructionValuation(models.Model):
     # Paquete 19 de CREVAL, CR-153: contrato de obra (por partidas) del que
     # salen las condiciones. «contract_id» es el de la valorización por hitos.
     works_contract_id = fields.Many2one(
-        'construction.contract', string='Contrato', readonly=True, index='btree_not_null',
+        'construction.contract', string='Contrato de obra', readonly=True, index='btree_not_null',
         check_company=True, copy=False,
         help='Contrato de la obra del que la valorización toma el fondo de garantía, la '
              'amortización del adelanto, la detracción y la forma de la factura.')

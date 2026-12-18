@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261218.1'
+  fecha: 18/12/2026
+  cambios:
+    - "La valorización llama «Contrato de obra» al contrato del que toma las condiciones, para no repetir la etiqueta «Contrato» del de hitos."
 - version: '20261214.4'
   fecha: 14/12/2026
   cambios:
