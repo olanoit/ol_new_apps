@@ -157,7 +157,7 @@ AF, BAS, TINGR y TDESN, editadas a mano en `al_hr_pe` el 3-nov y el 7-dic. Son
   AC-02 (1 a 5) y AC-03 (1 a 6), además de las pantallas.
 - La actualización del módulo se reproduce recargando el archivo de la estructura en
   modo actualización.
-- Suites de `al_hr_pe`, `al_hr_pe_benefits` y `al_hr_pe_construction`: 192 pruebas,
+- Suites de `al_hr_pe`, `al_hr_pe_benefits` y `al_hr_pe_construction`: 442 pruebas (con `-u al_hr_pe,al_hr_pe_construction`),
   0 fallos.
 
 ## Antes de llevarlo a otras bases
