@@ -724,6 +724,10 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261218.5'
+    fecha: 18/12/2026
+    cambios:
+      - "La primera actualización con el control de reglas ya no pone «Modificada por» OdooBot en todas las reglas salariales."
   - version: '20261218.4'
     fecha: 18/12/2026
     cambios:

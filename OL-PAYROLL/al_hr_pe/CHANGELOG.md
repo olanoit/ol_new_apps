@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261218.5 — 18/12/2026
+
+- La primera actualización con el control de reglas ya no pone «Modificada por» OdooBot en todas las reglas salariales.
+
 ## 20261218.4 — 18/12/2026
 
 - El aviso de una regla que difiere del módulo dice si la próxima actualización la restablece o si está protegida.
