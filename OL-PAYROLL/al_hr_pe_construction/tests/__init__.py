@@ -10,3 +10,4 @@ from . import test_wage_table_search
 from . import test_construction_audit_fixes
 from . import test_state_readonly
 from . import test_construction_cost
+from . import test_payroll_package_2

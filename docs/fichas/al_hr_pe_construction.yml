@@ -607,6 +607,11 @@ faq:
       TXT publicado que implementar.
 
 novedades:
+  - version: '20261218.1'
+    fecha: 18/12/2026
+    cambios:
+      - "Paquete 2 de nómina, AC-01: «Conceptos de la base de aportes» en la compañía (pestaña «Construcción civil (PE)», grupo «Cálculo del recibo»). TREM suma esa lista; la fórmula del módulo ya no enumera conceptos y la actualización conserva lo configurado. Botón «Restablecer la lista del módulo»."
+      - "AC-02: «Días para la movilidad» en la compañía: «Días exactos del tareaje» (como hasta ahora) o «Día parcial cuenta como día completo». Solo afecta a la movilidad."
   - version: '20261213.1'
     fecha: 13/12/2026
     cambios:

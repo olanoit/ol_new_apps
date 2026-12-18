@@ -17,6 +17,7 @@ from datetime import datetime, time, timedelta
 from pytz import UTC, timezone
 
 from odoo import _, api, fields, models
+from odoo.tools import float_round
 
 from odoo.addons.al_hr_pe.tools import custom_round
 
@@ -157,11 +158,34 @@ class HrPayslip(models.Model):
         return days
 
     def _l10n_pe_construction_mobility_days(self):
-        """Días con derecho a movilidad: los que se acudió a la obra."""
+        """Días con derecho a movilidad: los que se acudió a la obra.
+
+        Paquete 2 de nómina (AC-02): con «Día parcial cuenta como día
+        completo» en la compañía, cada fracción de día asistido cuenta
+        entera (5.6875 → 6). El jornal, el dominical y la BUC siguen con los
+        días exactos: solo la movilidad lee este criterio.
+        """
         self.ensure_one()
         lines = self.worked_days_line_ids.filtered(
             lambda wd: wd.work_entry_type_id.code in ATTENDED_DAY_CODES)
-        return sum(lines.mapped('number_of_days'))
+        days = sum(lines.mapped('number_of_days'))
+        if self.company_id.l10n_pe_construction_mobility_days == 'round_up':
+            # Tolerancia de una milésima: el tareaje en horas deja restos
+            # de coma flotante (6 días pueden llegar como 6.0000001).
+            whole = int(float_round(days, precision_digits=3))
+            days = whole + (1 if days - whole > 0.001 else 0)
+        return days
+
+    def _l10n_pe_construction_contribution_base(self, result_rules):
+        """Remuneración computable (TREM): suma de los conceptos que la
+        compañía eligió en «Conceptos de la base de aportes» (AC-01).
+
+        `result_rules` es el diccionario del cálculo de la boleta: un
+        concepto que no se calculó (condición falsa) suma cero.
+        """
+        self.ensure_one()
+        codes = self.company_id.l10n_pe_construction_trem_rule_ids.mapped('code')
+        return sum(result_rules[code]['total'] for code in set(codes))
 
     def _l10n_pe_construction_holiday_days(self):
         """Feriados no laborados del periodo que caen en día laborable.

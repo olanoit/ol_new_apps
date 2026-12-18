@@ -34,6 +34,40 @@
                                 name="l10n_pe_construction_school_age_study"/>
                         </group>
                     </group>
+                    <!-- Paquete 2 de nómina (AC-01 y AC-02): criterios de
+                         cálculo que antes solo se cambiaban editando las
+                         fórmulas de TREM y MOV. A todo el ancho. -->
+                    <group string="Cálculo del recibo"
+                           name="l10n_pe_construction_payslip_calc">
+                        <field name="l10n_pe_construction_trem_allowed_rule_ids"
+                               invisible="1"/>
+                        <label for="l10n_pe_construction_trem_rule_ids"/>
+                        <div>
+                            <field name="l10n_pe_construction_trem_rule_ids"
+                                   widget="many2many_tags" nolabel="1"
+                                   required="country_code == 'PE'"
+                                   domain="[('id', 'in', l10n_pe_construction_trem_allowed_rule_ids)]"
+                                   context="{'l10n_pe_rule_code_in_name': True}"
+                                   options="{'no_create': True, 'no_quick_create': True}"/>
+                            <div class="text-muted">
+                                Se suman para calcular ONP, AFP, EsSalud y SCTR.
+                                <button name="action_l10n_pe_construction_reset_trem_rules"
+                                        type="object" class="btn btn-link p-0 align-baseline"
+                                        string="Restablecer la lista del módulo"
+                                        groups="base.group_erp_manager"/>
+                            </div>
+                        </div>
+                        <label for="l10n_pe_construction_mobility_days"/>
+                        <div>
+                            <field name="l10n_pe_construction_mobility_days"
+                                   widget="radio" options="{'horizontal': true}"
+                                   nolabel="1"/>
+                            <div class="text-muted">
+                                La movilidad se paga por cada día en que el
+                                trabajador asistió a la obra.
+                            </div>
+                        </div>
+                    </group>
                 </page>
             </xpath>
         </field>

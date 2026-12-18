@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_construction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261218.1 — 18/12/2026
+
+- Paquete 2 de nómina, AC-01: «Conceptos de la base de aportes» en la compañía (pestaña «Construcción civil (PE)», grupo «Cálculo del recibo»). TREM suma esa lista; la fórmula del módulo ya no enumera conceptos y la actualización conserva lo configurado. Botón «Restablecer la lista del módulo».
+- AC-02: «Días para la movilidad» en la compañía: «Días exactos del tareaje» (como hasta ahora) o «Día parcial cuenta como día completo». Solo afecta a la movilidad.
+
 ## 20261213.1 — 13/12/2026
 
 - Las extras al 60 % cuentan como sobretiempo también en la PLAME (.jor), no solo en la boleta.

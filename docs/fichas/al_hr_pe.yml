@@ -724,6 +724,11 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261218.1'
+    fecha: 18/12/2026
+    cambios:
+      - "Paquete 2 de nómina, AC-03: en Nómina › Configuración › Reglas, filtro «Difieren del módulo», columnas «Protegida de actualizaciones» y «Estado», aviso en la regla y «Comparar con el módulo» con las líneas distintas resaltadas."
+      - "Antes de que una actualización restablezca una regla editada en la base, se guarda la fórmula anterior: la regla queda «Restablecida por la actualización», el administrador de nómina recibe una actividad y puede pulsar «Volver a aplicar»."
   - version: '20261214.2'
     fecha: 14/12/2026
     cambios:

@@ -56,3 +56,4 @@ access_l10n_pe_employee_education_user,l10n_pe.hr.employee.education user,model_
 access_l10n_pe_employee_education_manager,l10n_pe.hr.employee.education manager,model_l10n_pe_hr_employee_education,hr_payroll.group_hr_payroll_manager,1,1,1,1
 access_l10n_pe_hr_rmv_user,l10n_pe.hr.rmv user,model_l10n_pe_hr_rmv,base.group_user,1,0,0,0
 access_l10n_pe_hr_rmv_manager,l10n_pe.hr.rmv manager,model_l10n_pe_hr_rmv,hr_payroll.group_hr_payroll_manager,1,1,1,1
+access_l10n_pe_salary_rule_compare_user,l10n_pe.salary.rule.compare user,model_l10n_pe_salary_rule_compare,hr_payroll.group_hr_payroll_user,1,1,1,1

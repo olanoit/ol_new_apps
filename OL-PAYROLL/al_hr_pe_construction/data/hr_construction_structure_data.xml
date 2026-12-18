@@ -90,6 +90,8 @@ result = payslip._l10n_pe_construction_amount('buc')
             <field name="appears_on_payslip" eval="True"/>
             <field name="condition_select">none</field>
             <field name="amount_select">code</field>
+            <!-- Los días se cuentan según «Días para la movilidad» de la
+                 compañía (paquete 2 de nómina, AC-02). -->
             <field name="amount_python_compute">
 result = payslip._l10n_pe_construction_amount('movilidad')
             </field>
@@ -399,10 +401,14 @@ result = payslip._l10n_pe_construction_sctr('pension', TREM)
                  vez de sumar la categoría: los beneficios sociales
                  (INDEM, VAC10) y la gratificación con su bonificación
                  (Ley 30334) NO aportan, y sumar `categories['ING']` los
-                 metería dentro sin que nadie lo note. -->
+                 metería dentro sin que nadie lo note.
+                 Paquete 2 de nómina (AC-01): la lista de conceptos es de la
+                 compañía («Conceptos de la base de aportes», pestaña
+                 «Construcción civil (PE)»), para que una empresa con otro
+                 criterio no tenga que editar esta fórmula. -->
             <field name="amount_python_compute">
-result = (JOR + DSO + BUC + BAE + BALTI + BAGUA + BCOTA + BALTU
-          + HE60 + HE100 + FER100 + AESC)
+# Conceptos de la base: compañía, pestaña «Construcción civil (PE)».
+result = payslip._l10n_pe_construction_contribution_base(result_rules)
             </field>
             <field name="category_id" ref="al_hr_pe.SUB"/>
             <field name="struct_id" ref="construction_structure"/>
@@ -576,5 +582,13 @@ result = TINGR - TDES
     <data>
         <function model="l10n_pe.hr.construction.bonus"
                   name="_l10n_pe_fill_salary_rule_codes"/>
+        <!-- Paquete 2 de nómina. AC-01: lista inicial de «Conceptos de la
+             base de aportes» en las compañías que aún no la tienen (no
+             toca una lista configurada). AC-03: actividad al administrador
+             de nómina si esta carga restableció reglas editadas a mano. -->
+        <function model="res.company"
+                  name="_l10n_pe_construction_init_trem_rules"/>
+        <function model="hr.salary.rule"
+                  name="_l10n_pe_notify_restored_rules"/>
     </data>
 </odoo>

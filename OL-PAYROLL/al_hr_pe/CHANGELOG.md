@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261218.1 — 18/12/2026
+
+- Paquete 2 de nómina, AC-03: en Nómina › Configuración › Reglas, filtro «Difieren del módulo», columnas «Protegida de actualizaciones» y «Estado», aviso en la regla y «Comparar con el módulo» con las líneas distintas resaltadas.
+- Antes de que una actualización restablezca una regla editada en la base, se guarda la fórmula anterior: la regla queda «Restablecida por la actualización», el administrador de nómina recibe una actividad y puede pulsar «Volver a aplicar».
+
 ## 20261214.2 — 14/12/2026
 
 - El .jor de la PLAME declara como horas ordinarias solo las laboradas: las horas de los feriados no laborados ya no se suman (los días laborados no cambian).

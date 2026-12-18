@@ -30,7 +30,7 @@ cero códigos hardcodeados (ver plan §5).
     'category': 'OL-PAYROLL/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_hr_pe/static/description/icon.png',
-    'version': '20261214.2',
+    'version': '20261218.1',
     'license': 'OPL-1',
     'depends': [
         'hr_payroll',
@@ -80,6 +80,7 @@ cero códigos hardcodeados (ver plan §5).
         'views/hr_main_parameter_views.xml',
         'views/res_config_settings_views.xml',
         'views/hr_payslip_views.xml',
+        'views/hr_salary_rule_views.xml',
     ],
     'assets': {
         'web.assets_backend': [
