@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261218.2 — 18/12/2026
+
+- Las reglas salariales se buscan también por código (BNOC, VAC10…) en los selectores.
+
 ## 20261218.1 — 18/12/2026
 
 - Paquete 2 de nómina, AC-03: en Nómina › Configuración › Reglas, filtro «Difieren del módulo», columnas «Protegida de actualizaciones» y «Estado», aviso en la regla y «Comparar con el módulo» con las líneas distintas resaltadas.

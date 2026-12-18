@@ -607,6 +607,10 @@ faq:
       TXT publicado que implementar.
 
 novedades:
+  - version: '20261218.2'
+    fecha: 18/12/2026
+    cambios:
+      - "Las etiquetas de «Conceptos de la base de aportes» muestran el nombre completo de cada regla."
   - version: '20261218.1'
     fecha: 18/12/2026
     cambios:

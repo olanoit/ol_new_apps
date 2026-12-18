@@ -45,6 +45,7 @@
                         <div>
                             <field name="l10n_pe_construction_trem_rule_ids"
                                    widget="many2many_tags" nolabel="1"
+                                   class="o_l10n_pe_trem_tags"
                                    required="country_code == 'PE'"
                                    domain="[('id', 'in', l10n_pe_construction_trem_allowed_rule_ids)]"
                                    context="{'l10n_pe_rule_code_in_name': True}"

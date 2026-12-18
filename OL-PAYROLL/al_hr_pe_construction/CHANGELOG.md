@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_construction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261218.2 — 18/12/2026
+
+- Las etiquetas de «Conceptos de la base de aportes» muestran el nombre completo de cada regla.
+
 ## 20261218.1 — 18/12/2026
 
 - Paquete 2 de nómina, AC-01: «Conceptos de la base de aportes» en la compañía (pestaña «Construcción civil (PE)», grupo «Cálculo del recibo»). TREM suma esa lista; la fórmula del módulo ya no enumera conceptos y la actualización conserva lo configurado. Botón «Restablecer la lista del módulo».

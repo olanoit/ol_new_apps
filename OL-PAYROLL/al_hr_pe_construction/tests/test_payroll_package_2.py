@@ -171,6 +171,10 @@ class TestPayrollPackage2(TransactionCase):
     def test_ac01_code_in_tag_name(self):
         rule = self.rule('JOR').with_context(l10n_pe_rule_code_in_name=True)
         self.assertEqual(rule.display_name, 'JOR %s' % self.rule('JOR').name)
+        # Se busca por código en las etiquetas.
+        found = self.env['hr.salary.rule'].name_search(
+            'BNOC', [('id', 'in', self.company.l10n_pe_construction_trem_allowed_rule_ids.ids)])
+        self.assertIn(self.bnoc.id, [rule_id for rule_id, _name in found])
 
     # ------------------------------------------------------------------
     # AC-02 · Días para la movilidad

@@ -59,6 +59,9 @@ class HrSalaryRule(models.Model):
     # La actividad de «reglas restablecidas» necesita un registro con
     # actividades; el historial de la regla viene con ello.
     _inherit = ['hr.salary.rule', 'mail.thread', 'mail.activity.mixin']
+    # Las reglas se eligen por código (BNOC, VAC10…) en las etiquetas de la
+    # compañía y en los selectores.
+    _rec_names_search = ['name', 'code']
 
     l10n_pe_module_amount_code = fields.Text(
         string='Fórmula del módulo', readonly=True, copy=False,
