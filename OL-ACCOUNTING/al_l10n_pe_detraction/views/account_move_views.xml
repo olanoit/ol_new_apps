@@ -8,7 +8,7 @@
             <!-- Pestaña interna de «Facturación PE» (al_account_base). -->
             <xpath expr="//notebook[@name='l10n_pe_invoicing_notebook']" position="inside">
                 <page string="Detracción" name="l10n_pe_detraction"
-                      invisible="not l10n_pe_detraction_applies and not l10n_pe_detraction_type_id">
+                      invisible="not l10n_pe_detraction_applies and not l10n_pe_detraction_type_id and not (state == 'draft' and l10n_pe_edi_operation_type in ('1001', '1002', '1003', '1004'))">
                     <group>
                         <group string="Cálculo">
                             <field name="l10n_pe_detraction_type_id"

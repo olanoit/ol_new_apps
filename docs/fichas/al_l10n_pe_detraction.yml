@@ -636,6 +636,13 @@ faq:
       marcarlas y pulsar Aplicar marcadas.
 
 novedades:
+  - version: '20261218.1'
+    fecha: 18/12/2026
+    cambios:
+      - "La factura de anticipo de un pedido (línea sin producto) toma la detracción de los productos del pedido: el XML lleva el bloque de detracción y el PDF su recuadro."
+      - "Si una línea sin producto tiene el tipo de detracción elegido a mano, el XML también lleva el bloque de detracción."
+      - "No se publica una factura con tipo de operación 1001-1004 sin detracción: avisa que se elija el tipo. Si el importe se rebajó bajo el mínimo, el tipo de operación vuelve a 0101."
+      - "La pestaña «Detracción» se ve en borrador cuando el tipo de operación es 1001-1004, para elegir el tipo."
   - version: '20261212.1'
     fecha: 12/12/2026
     cambios:

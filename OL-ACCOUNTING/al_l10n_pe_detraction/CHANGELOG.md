@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_detraction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261218.1 — 18/12/2026
+
+- La factura de anticipo de un pedido (línea sin producto) toma la detracción de los productos del pedido: el XML lleva el bloque de detracción y el PDF su recuadro.
+- Si una línea sin producto tiene el tipo de detracción elegido a mano, el XML también lleva el bloque de detracción.
+- No se publica una factura con tipo de operación 1001-1004 sin detracción: avisa que se elija el tipo. Si el importe se rebajó bajo el mínimo, el tipo de operación vuelve a 0101.
+- La pestaña «Detracción» se ve en borrador cuando el tipo de operación es 1001-1004, para elegir el tipo.
+
 ## 20261212.1 — 12/12/2026
 
 - Diario de la cuenta de detracciones y banco para depósitos de compras en Ajustes: el depósito propone el diario según sea venta o compra y no acepta la cuenta de detracciones propia para pagar la de un proveedor.

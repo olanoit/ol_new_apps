@@ -87,6 +87,24 @@ class AccountMove(models.Model):
             self.amount_total, company_currency, self.company_id,
             self.invoice_date or self.date or fields.Date.context_today(self)))
 
+    def _l10n_pe_detraction_products(self):
+        """Productos que deciden la detracción de la factura.
+
+        Una línea sin producto que viene de un pedido de venta (el anticipo
+        de Odoo 19 no lleva producto) toma los productos del pedido: el
+        anticipo de un servicio sujeto a detracción también lo está
+        (R.S. 183-2004/SUNAT, art. 16). Sin ``sale`` instalado, la línea
+        no tiene ``sale_line_ids`` y solo cuentan los productos propios.
+        """
+        self.ensure_one()
+        lines = self.invoice_line_ids.filtered(lambda l: l.display_type == 'product')
+        products = lines.product_id
+        if 'sale_line_ids' in lines._fields:
+            orders = lines.filtered(lambda l: not l.product_id).sale_line_ids.order_id
+            products |= orders.order_line.filtered(
+                lambda l: not l.is_downpayment and not l.display_type).product_id
+        return products
+
     @staticmethod
     def _l10n_pe_product_detraction_percent(product):
         dtype = product.l10n_pe_detraction_type_id
@@ -104,7 +122,7 @@ class AccountMove(models.Model):
             best_type = self.env['l10n_pe.detraction.type']
             if move._l10n_pe_detraction_eligible():
                 best_percent = 0.0
-                for product in move.invoice_line_ids.product_id:
+                for product in move._l10n_pe_detraction_products():
                     percent = self._l10n_pe_product_detraction_percent(product)
                     if percent > best_percent:
                         best_percent = percent
@@ -122,7 +140,7 @@ class AccountMove(models.Model):
                 else:
                     percent = max(
                         (self._l10n_pe_product_detraction_percent(product)
-                         for product in move.invoice_line_ids.product_id),
+                         for product in move._l10n_pe_detraction_products()),
                         default=0.0)
             move.l10n_pe_detraction_percent = percent
 
@@ -168,6 +186,26 @@ class AccountMove(models.Model):
         # el XML UBL nativo solo emite el bloque «Detraccion» con un tipo
         # de operación 100x: se fija automáticamente si el usuario no lo hizo
         for move in self:
+            if (move.move_type == 'out_invoice'
+                    and move.l10n_pe_edi_operation_type in DETRACTION_OPERATION_TYPES
+                    and move._l10n_pe_detraction_eligible()
+                    and not move.l10n_pe_detraction_applies
+                    and move.l10n_pe_detraction_percent):
+                # tiene tipo pero no supera el mínimo (p. ej. se rebajó el
+                # importe en borrador): se deshace el 100x que se fijó solo
+                move.l10n_pe_edi_operation_type = '0101'
+            if (move.move_type == 'out_invoice'
+                    and move.l10n_pe_edi_operation_type in DETRACTION_OPERATION_TYPES
+                    and move._l10n_pe_detraction_eligible()
+                    and not move.l10n_pe_detraction_applies):
+                raise UserError(self.env._(
+                    'La factura %(name)s tiene el tipo de operación %(type)s '
+                    '(sujeta a detracción), pero no tiene detracción: ningún '
+                    'producto tiene tipo de detracción. Elija el tipo de '
+                    'detracción en «Facturación PE ▸ Detracción» o cambie el '
+                    'tipo de operación.',
+                    name=move.display_name,
+                    type=move.l10n_pe_edi_operation_type))
             if (move.l10n_pe_detraction_applies
                     and move.move_type == 'out_invoice'
                     and move.l10n_pe_edi_operation_type
@@ -300,6 +338,12 @@ class AccountMove(models.Model):
         # con el tipo, el porcentaje y el monto de la factura, que pueden
         # haberse corregido a mano y son los que van a la contabilidad.
         spot = super()._l10n_pe_edi_get_spot()
+        if (not spot and self.l10n_pe_detraction_applies
+                and self.l10n_pe_edi_operation_type in DETRACTION_OPERATION_TYPES
+                and self.move_type != 'out_refund'):
+            # El nativo solo mira los productos de las líneas: un anticipo
+            # sin producto saldría sin el bloque y el OSE lo rechaza (3127).
+            spot = self._l10n_pe_detraction_spot_base()
         if spot and self.l10n_pe_detraction_applies:
             percent = self.l10n_pe_detraction_percent
             pen = self.env.ref('base.PEN')
@@ -314,6 +358,26 @@ class AccountMove(models.Model):
                                         else self.currency_id.rounding)),
             })
         return spot
+
+    def _l10n_pe_detraction_spot_base(self):
+        """Bloque «Detraccion» del XML con los mismos datos que el nativo,
+        para cuando el nativo no lo arma (línea sin producto)."""
+        self.ensure_one()
+        national_bank = self.env.ref('l10n_pe.peruvian_national_bank')
+        bank_account = self.company_id.bank_ids.filtered(
+            lambda b: b.bank_id == national_bank)[:1]
+        return {
+            'id': 'Detraccion',
+            'currency': self.env.ref('base.PEN'),
+            'payment_means_id': self.l10n_pe_detraction_type_id.code,
+            'payee_financial_account': bank_account.acc_number or False,
+            'payment_means_code': '999',
+            'spot_amount': 0.0,
+            'amount': 0.0,
+            'payment_percent': self.l10n_pe_detraction_percent,
+            'has_installments': len(self.line_ids.filtered(
+                lambda l: l.display_type == 'payment_term')) > 1,
+        }
 
     def action_open_detraction_deposit(self):
         self.ensure_one()

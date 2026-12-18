@@ -509,3 +509,73 @@ class TestDetraction(TransactionCase):
         self.assertTrue(wizard.line_ids)
         self.assertNotIn(payable, wizard.line_ids.account_id)
         self.assertAlmostEqual(wizard.amount, 1038.0, 2)
+
+    # ------------------------------------------------------------------
+    # Líneas sin producto (anticipo de Odoo 19): el XML salía con 1001 y
+    # sin el bloque «Detraccion» (rechazo 3127 del OSE) y el PDF sin recuadro
+    # ------------------------------------------------------------------
+
+    def _invoice_without_product(self, price):
+        move = self._invoice('out_invoice', price)
+        move.invoice_line_ids.product_id = False
+        return move
+
+    def test_post_operation_type_without_detraction_refused(self):
+        product = self.env['product.product'].create({
+            'name': 'Sin detracción', 'type': 'service'})
+        move = self._invoice('out_invoice', 1000.0, products=[product])
+        move.l10n_pe_edi_operation_type = '1001'
+        self.assertFalse(move.l10n_pe_detraction_applies)
+        with self.assertRaisesRegex(UserError, 'no tiene detracción'):
+            move.action_post()
+
+    def test_line_without_product_manual_type_builds_spot(self):
+        move = self._invoice_without_product(1000.0)
+        self.assertFalse(move.l10n_pe_detraction_applies)
+        move.l10n_pe_detraction_type_id = self.dtype_4
+        move.l10n_pe_edi_operation_type = '1001'
+        self.assertTrue(move.l10n_pe_detraction_applies)
+        self.assertEqual(move.l10n_pe_detraction_percent, 4.0)
+        spot = move._l10n_pe_edi_get_spot()
+        self.assertEqual(spot['id'], 'Detraccion')
+        self.assertEqual(spot['payment_means_id'], '030')
+        self.assertEqual(spot['payment_percent'], 4.0)
+        # 1180 * 4 % = 47.2 → 47 en soles enteros
+        self.assertEqual(spot['amount'], 47.0)
+
+    def test_view_shows_tab_in_draft_with_operation_type(self):
+        from lxml import etree
+        arch = etree.fromstring(self.env['account.move'].get_view(
+            self.env.ref('account.view_move_form').id, 'form')['arch'])
+        page = arch.xpath("//page[@name='l10n_pe_detraction']")[0]
+        self.assertIn("l10n_pe_edi_operation_type in ('1001'", page.get('invisible'))
+
+    def test_downpayment_from_sale_order(self):
+        if 'sale.order' not in self.env:
+            self.skipTest('sale no está instalado')
+        order = self.env['sale.order'].create({
+            'partner_id': self.partner.id,
+            'company_id': self.company.id,
+            'order_line': [(0, 0, {
+                'product_id': self.service_4.id,
+                'product_uom_qty': 1.0,
+                'price_unit': 10000.0,
+                'tax_ids': [(6, 0, self.tax_sale.ids)],
+            })],
+        })
+        order.action_confirm()
+        wizard = self.env['sale.advance.payment.inv'].with_context(
+            active_model='sale.order', active_ids=order.ids).create({
+                'advance_payment_method': 'percentage',
+                'amount': 30.0,
+            })
+        wizard.create_invoices()
+        invoice = order.invoice_ids
+        self.assertEqual(len(invoice), 1)
+        self.assertFalse(invoice.invoice_line_ids.filtered(
+            lambda l: l.display_type == 'product').product_id)
+        self.assertEqual(invoice.l10n_pe_detraction_type_id, self.dtype_4)
+        self.assertEqual(invoice.l10n_pe_detraction_percent, 4.0)
+        self.assertTrue(invoice.l10n_pe_detraction_applies)
+        invoice.l10n_pe_edi_operation_type = '1001'
+        self.assertEqual(invoice._l10n_pe_edi_get_spot()['payment_means_id'], '030')
