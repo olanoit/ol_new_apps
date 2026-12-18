@@ -27,7 +27,7 @@ from lxml import etree
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError
 from odoo.modules import get_manifest
-from odoo.tools import file_open
+from odoo.tools import SQL, file_open
 from odoo.tools.misc import html_escape
 
 from .l10n_pe_rule_formulas import L10N_PE_AUDIT_RULES
@@ -150,6 +150,19 @@ class HrSalaryRule(models.Model):
         return [('id', 'in' if positive else 'not in',
                  list(self._l10n_pe_protected_rule_ids()))]
 
+    def _l10n_pe_write_keep_audit(self, vals):
+        """Escribe datos de control sin cambiar «Última modificación» ni
+        «Modificada por»: el aviso y la lista deben decir quién editó la
+        fórmula, no cuándo se registró la del módulo."""
+        audit = {rule.id: (rule.write_date, rule.write_uid.id) for rule in self}
+        self.write(vals)
+        self.flush_recordset()
+        for rule_id, (write_date, write_uid) in audit.items():
+            self.env.cr.execute(SQL(
+                "UPDATE hr_salary_rule SET write_date = %s, write_uid = %s WHERE id = %s",
+                write_date, write_uid, rule_id))
+        self.invalidate_recordset(['write_date', 'write_uid'])
+
     # ------------------------------------------------------------------
     # Carga de datos: guardar lo editado antes de restablecerlo
     # ------------------------------------------------------------------
@@ -167,7 +180,7 @@ class HrSalaryRule(models.Model):
                     for field, module_field, _saved in TRACKED_FIELDS
                     if field in data['values']}
             if vals and any(rule[key] != value for key, value in vals.items()):
-                rule.write(vals)
+                rule._l10n_pe_write_keep_audit(vals)
         return records
 
     @api.model
@@ -202,7 +215,7 @@ class HrSalaryRule(models.Model):
                     edited = True
             if not edited:
                 continue
-            rule.write({
+            rule._l10n_pe_write_keep_audit({
                 'l10n_pe_saved_amount_code': rule.amount_python_compute,
                 'l10n_pe_saved_condition_code': rule.condition_python,
                 'l10n_pe_saved_write_date': rule.write_date,
@@ -245,7 +258,7 @@ class HrSalaryRule(models.Model):
                     'mail.mail_activity_data_todo',
                     summary=_('Reglas restablecidas por la actualización'),
                     note=note, user_id=user.id)
-        rules.write({'l10n_pe_restored_notified': True})
+        rules._l10n_pe_write_keep_audit({'l10n_pe_restored_notified': True})
         return True
 
     # ------------------------------------------------------------------
@@ -303,7 +316,7 @@ class HrSalaryRule(models.Model):
                     for field, module_field, _saved in TRACKED_FIELDS
                     if field in values and not rule[module_field]}
             if vals:
-                rule.write(vals)
+                rule._l10n_pe_write_keep_audit(vals)
         return True
 
     # ------------------------------------------------------------------

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261218.3 — 18/12/2026
+
+- Registrar la fórmula del módulo en las reglas ya no cambia su «Última modificación» ni «Modificada por».
+
 ## 20261218.2 — 18/12/2026
 
 - Las reglas salariales se buscan también por código (BNOC, VAC10…) en los selectores.

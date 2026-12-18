@@ -46,8 +46,9 @@ class HrSalaryRule(models.Model):
                     'mano; no se actualiza. Revísela con la versión del '
                     'módulo.', xmlid)
                 continue
-            rule.write({'amount_python_compute': new_code,
-                        'l10n_pe_module_amount_code': _normalize(new_code)})
+            rule.write({'amount_python_compute': new_code})
+            rule._l10n_pe_write_keep_audit(
+                {'l10n_pe_module_amount_code': _normalize(new_code)})
             _logger.info('al_hr_pe: fórmula de la regla %s actualizada.', xmlid)
         for xmlid in L10N_PE_EXTRA_HOURS_TYPES:
             work_entry_type = self.env.ref(

@@ -270,10 +270,12 @@ class TestPayrollPackage2(TransactionCase):
     def test_ac03_update_restores_saves_and_reapplies(self):
         edited = ("dias = payslip._l10n_pe_construction_mobility_days()\n"
                   "result = payslip._l10n_pe_construction_amount('movilidad', days=dias)")
-        self.mov.amount_python_compute = edited
+        self.mov.with_user(self.payroll_manager).amount_python_compute = edited
         self.assertEqual(self.mov.l10n_pe_module_state, 'differs')
 
         self._update_module()
+        # Quién editó la fórmula se conserva con lo guardado.
+        self.assertEqual(self.mov.l10n_pe_saved_write_uid, self.payroll_manager)
 
         self.assertIn("result = payslip._l10n_pe_construction_amount('movilidad')",
                       self.mov.amount_python_compute)
@@ -348,3 +350,17 @@ class TestPayrollPackage2(TransactionCase):
              ('l10n_pe_update_protected', '=', False)],
             ['code', 'l10n_pe_module_state', 'l10n_pe_update_protected'])
         self.assertIn('TREM', [row['code'] for row in rows])
+
+    def test_ac03_seeding_keeps_who_modified(self):
+        """Registrar la fórmula del módulo no cambia «Modificada por»."""
+        rule = self.env.ref('al_hr_pe.salary_rule_BAS')
+        rule.with_user(self.payroll_manager).amount_python_compute += '\n# ajuste'
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE hr_salary_rule SET l10n_pe_module_amount_code = NULL WHERE id = %s",
+            [rule.id])
+        rule.invalidate_recordset()
+        self.env['hr.salary.rule']._l10n_pe_seed_module_formulas()
+        self.assertTrue(rule.l10n_pe_module_amount_code)
+        self.assertEqual(rule.write_uid, self.payroll_manager)
+        self.assertEqual(rule.l10n_pe_module_state, 'differs')
