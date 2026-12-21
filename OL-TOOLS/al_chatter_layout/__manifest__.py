@@ -25,7 +25,7 @@ de Odoo y la pantalla conservaba el diseño de ventana completa.
     'website': 'https://www.altabpo.com',
     'category': 'OL-TOOLS/Apps',
     'icon': '/al_chatter_layout/static/description/icon.png',
-    'version': '20261221.3',
+    'version': '20261221.4',
     'license': 'OPL-1',
     'depends': ['mail'],
     'data': [],

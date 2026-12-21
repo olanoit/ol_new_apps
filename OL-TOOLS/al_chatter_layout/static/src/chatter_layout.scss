@@ -31,6 +31,12 @@
     &.o-aside {
         position: relative;
     }
+
+    // En un panel angosto los botones pasan a otra línea en vez de desplazarse.
+    .o-mail-Chatter-topbar {
+        flex-wrap: wrap;
+        overflow-x: visible !important;
+    }
 }
 
 // El formulario ocupa el espacio que deja el panel oculto o movido abajo.

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_chatter_layout.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261221.4 — 21/12/2026
+
+- Con el panel angosto, los botones de su barra pasan a una segunda línea en vez de mostrar una barra de desplazamiento.
+
 ## 20261221.3 — 21/12/2026
 
 - En pantallas anchas, el formulario ocupa el espacio del panel oculto o movido debajo.

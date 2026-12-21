@@ -95,6 +95,10 @@ ejemplos:
       queda solo el formulario.
 
 novedades:
+  - version: '20261221.4'
+    fecha: 21/12/2026
+    cambios:
+      - "Con el panel angosto, los botones de su barra pasan a una segunda línea en vez de mostrar una barra de desplazamiento."
   - version: '20261221.3'
     fecha: 21/12/2026
     cambios:
