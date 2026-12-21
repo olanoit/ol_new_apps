@@ -23,7 +23,7 @@ Ventas financiadas — Perú
     'website': 'https://www.altabpo.com',
     'category': 'OL-ACCOUNTING/Apps',
     'icon': '/al_l10n_pe_financing/static/description/icon.png',
-    'version': '20261221.3',
+    'version': '20261221.4',
     'license': 'OPL-1',
     'countries': ['pe'],
     'depends': ['al_l10n_pe_collection', 'al_l10n_pe_detraction', 'al_l10n_pe_invoice'],

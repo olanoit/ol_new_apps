@@ -17,11 +17,17 @@ class ResCompany(models.Model):
         string='Adjuntar el cronograma al enviar la factura', default=True)
 
     def _l10n_pe_fin_interest_account(self):
-        """Cuenta configurada o, si no hay, la 7722 del PCGE de l10n_pe."""
+        """Cuenta configurada; si no hay, la 7722 del PCGE de l10n_pe o, si la empresa la archivó
+        porque lleva su propio detalle, la primera 7722 activa."""
         self.ensure_one()
         company = self.root_id
-        return company.l10n_pe_fin_interest_account_id or self.env.ref(
-            'account.%s_chart7722' % company.id, raise_if_not_found=False) or self.env['account.account']
+        account = company.l10n_pe_fin_interest_account_id or self.env.ref(
+            'account.%s_chart7722' % company.id, raise_if_not_found=False)
+        if account and account.active:
+            return account
+        Account = self.env['account.account'].with_company(company)
+        return Account.search(
+            [*Account._check_company_domain(company), ('code', '=like', '7722%'), ('active', '=', True)], limit=1)
 
 
 class ResConfigSettings(models.TransientModel):

@@ -370,6 +370,10 @@ caso:
       - [TCEA, "0,00 %", "36,23 %"]
 
 novedades:
+  - version: '20261221.4'
+    fecha: 21/12/2026
+    cambios:
+      - "Si la cuenta 7722 del plan está archivada, los intereses usan la primera 7722 activa de la empresa."
   - version: '20261221.3'
     fecha: 21/12/2026
     cambios:

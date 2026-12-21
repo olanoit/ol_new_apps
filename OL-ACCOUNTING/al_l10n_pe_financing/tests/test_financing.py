@@ -184,6 +184,14 @@ class TestFinancing(TransactionCase):
         self.assertEqual(len(move.debit_note_ids), 1)
         self.assertEqual(move.debit_note_ids.payment_state in ('paid', 'in_payment'), True)
 
+    def test_archived_interest_account(self):
+        account = self.company._l10n_pe_fin_interest_account()
+        detail = account.copy({'code': '7722010', 'name': 'Terceros'})
+        account.active = False
+        self.assertEqual(self.company._l10n_pe_fin_interest_account(), detail)
+        detail.active = False
+        self.assertFalse(self.company._l10n_pe_fin_interest_account())
+
     def test_duplicate_with_another_plan(self):
         move = self._invoice(plan=self.env.ref('account.account_payment_term_immediate'), post=False)
         plan = self._plan(l10n_pe_fin_down_percent=20)
