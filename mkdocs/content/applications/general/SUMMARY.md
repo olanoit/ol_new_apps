@@ -1,6 +1,7 @@
 * [Ajustes generales](index.md)
 * [Ayuda contextual](contextual_help.md)
 * [Ficha completa del módulo](module_info.md)
+* [Organizar el chatter](chatter_layout.md)
 * [Reportes PDF en el navegador](report_preview.md)
 * [Roles de usuario](user_roles.md)
 * [Servidor MCP](mcp_server.md)

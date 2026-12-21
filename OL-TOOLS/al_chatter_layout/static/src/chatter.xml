@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="mail.Chatter" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o-mail-Chatter-top')]" position="before">
+            <button t-if="alIsHidden" type="button" class="o_al_chatter_tab btn btn-light d-print-none"
+                    title="Mostrar mensajes y actividades" t-on-click="alShow">
+                <i class="fa fa-comments-o" role="img"/>
+                <span class="o_al_chatter_tab_label">Mostrar mensajes</span>
+                <span t-if="activities.length" class="badge rounded-pill text-bg-primary"
+                      title="Actividades pendientes" t-esc="activities.length"/>
+            </button>
+        </xpath>
+        <xpath expr="//div[hasclass('o-mail-Followers')]" position="after">
+            <div t-if="props.alLayoutControls" class="o_al_chatter_controls d-flex align-items-center me-1">
+                <Dropdown position="'bottom-end'">
+                    <button type="button" class="o_al_chatter_position btn btn-link text-action px-1"
+                            title="Posición del panel">
+                        <i class="fa fa-fw fa-columns" role="img"/>
+                    </button>
+                    <t t-set-slot="content">
+                        <t t-foreach="alPositions" t-as="option" t-key="option.id">
+                            <DropdownItem class="{ 'fw-bold': option.id === alLayoutState.position }"
+                                          attrs="{ 'data-position': option.id }"
+                                          onSelected="() => this.alLayout.set('position', option.id)">
+                                <i class="fa fa-fw me-2" t-att-class="option.icon"/>
+                                <t t-esc="option.label"/>
+                                <i t-if="option.id === alLayoutState.position" class="fa fa-check ms-2"/>
+                            </DropdownItem>
+                        </t>
+                        <div t-if="alIsNarrow" class="px-3 py-1 text-muted small">
+                            En una ventana angosta el panel va debajo.
+                        </div>
+                    </t>
+                </Dropdown>
+                <button type="button" class="o_al_chatter_hide btn btn-link text-action px-1"
+                        title="Ocultar mensajes y actividades" t-on-click="alHide">
+                    <i class="fa fa-fw" role="img"
+                       t-att-class="props.isChatterAside ? 'fa-angle-double-right' : 'fa-angle-double-down'"/>
+                </button>
+            </div>
+        </xpath>
+    </t>
+</templates>

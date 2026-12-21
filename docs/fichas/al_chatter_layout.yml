@@ -1,0 +1,102 @@
+titulo: Organizar el chatter
+subtitulo: >-
+  Cada usuario oculta, muestra, mueve o cambia de ancho el panel de mensajes
+  y actividades de los formularios.
+categoria: Herramientas · Interfaz
+etiquetas: [Chatter, Media pantalla, Preferencia por usuario]
+
+portada: screenshots/01-posicion.png
+
+destacados_intro: >-
+  Más espacio para el formulario, sobre todo al trabajar con dos ventanas en
+  la misma pantalla.
+destacados:
+  - icono: "»"
+    titulo: Ocultar y mostrar
+    texto: >-
+      Un clic oculta el panel y deja una pestaña angosta para volver a
+      mostrarlo, con el número de actividades pendientes.
+  - icono: "▥"
+    titulo: Al costado o debajo
+    texto: >-
+      **Automático** sigue a Odoo; **Al costado** y **Debajo** fijan la
+      posición en todos los formularios.
+  - icono: "↔"
+    titulo: Ancho a medida
+    texto: >-
+      Al costado, el panel se angosta o se ensancha arrastrando su borde.
+  - icono: "◧"
+    titulo: Media pantalla corregida
+    texto: >-
+      Con la escala de Windows al 125 % o 150 %, el formulario ya no queda
+      comprimido junto al chatter.
+
+contexto:
+  titulo: El problema que resuelve
+  texto: >-
+    Al poner Odoo en media pantalla, el chatter podía ocupar casi toda la
+    ventana y dejar el formulario en una columna ilegible. Odoo pasa el
+    chatter debajo cuando la ventana es angosta, pero sus rangos de ancho van
+    de entero a entero: media pantalla de 1920 px con la escala de Windows al
+    125 % mide 767.2 px, no cae en ninguno y se conservaba el diseño de
+    ventana completa.
+  nota: >-
+    **Convive con Odoo.** El módulo no reemplaza el chatter: usa los diseños
+    que Odoo ya tiene y agrega los controles. No cambia mensajes, seguidores
+    ni permisos.
+
+pasos_intro: >-
+  No requiere configuración. Los controles aparecen en la barra del chatter,
+  junto a los seguidores.
+pasos:
+  - titulo: Ocultar o mostrar el panel
+    ruta: Cualquier formulario ▸ barra del chatter ▸ »
+    texto: >-
+      El panel se reduce a la pestaña **Mostrar mensajes**. Un clic en la
+      pestaña lo vuelve a abrir.
+    imagen: screenshots/02-oculto.png
+  - titulo: Elegir la posición
+    ruta: Cualquier formulario ▸ barra del chatter ▸ Posición del panel
+    texto: >-
+      Elija **Automático**, **Al costado** o **Debajo**. En ventanas de menos
+      de 992 px el panel siempre va debajo.
+    imagen: screenshots/01-posicion.png
+  - titulo: Ajustar el ancho
+    ruta: Cualquier formulario ▸ borde izquierdo del panel
+    texto: >-
+      Arrastre el borde. Un doble clic vuelve al ancho original.
+    imagen: screenshots/03-ancho.png
+  - titulo: Trabajar en media pantalla
+    ruta: Cualquier formulario
+    texto: >-
+      El formulario usa todo el ancho y los mensajes van debajo.
+    imagen: screenshots/04-media-pantalla.png
+
+funcionalidades:
+  - grupo: Panel
+    items:
+      - "Ocultar y mostrar, con el número de actividades pendientes en la pestaña."
+      - "Posición automática, al costado o debajo del formulario."
+      - "Ancho ajustable cuando está al costado, con un mínimo garantizado para el formulario."
+      - "Quien abre el enlace a un mensaje ve el panel aunque lo tenga oculto."
+  - grupo: Preferencias
+    items:
+      - "Se guardan por usuario y valen para todos los formularios y equipos."
+  - grupo: Media pantalla
+    items:
+      - "El diseño se recalcula en cualquier ancho de ventana y escala de pantalla."
+      - "En facturas con vista previa del adjunto se mantiene el diseño de Odoo."
+
+ejemplos:
+  - titulo: Odoo junto al correo
+    texto: >-
+      Con Odoo en la mitad izquierda y el correo en la derecha, el formulario
+      usa toda su ventana y los mensajes van debajo. Con **»** se ocultan y
+      queda solo el formulario.
+
+novedades:
+  - version: '20261221.1'
+    fecha: 21/12/2026
+    cambios:
+      - "Ocultar, mostrar, mover y cambiar de ancho el chatter, por usuario."
+      - "Corrige el formulario comprimido en media pantalla con la escala de Windows al 125 % o 150 %."
