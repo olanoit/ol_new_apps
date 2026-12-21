@@ -1,5 +1,6 @@
 from odoo import Command, _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.misc import clean_context
 
 
 class L10nPeFinancingPaymentWizard(models.TransientModel):
@@ -26,7 +27,7 @@ class L10nPeFinancingPaymentWizard(models.TransientModel):
     journal_id = fields.Many2one(
         'account.journal', string='Diario', required=True, check_company=True,
         domain="[('type', 'in', ('bank', 'cash', 'credit')), ('company_id', 'parent_of', company_id)]",
-        compute='_compute_journal_id', store=True, readonly=False)
+        compute='_compute_journal_id', store=True, precompute=True, readonly=False)
     payment_method_line_id = fields.Many2one(
         'account.payment.method.line', string='Método de pago',
         domain="[('journal_id', '=', journal_id), ('payment_type', '=', 'inbound')]",
@@ -196,6 +197,9 @@ class L10nPeFinancingPaymentWizard(models.TransientModel):
 
     def action_confirm(self):
         self.ensure_one()
+        # El botón de la factura abre el asistente con default_move_id: sin limpiarlo, el pago
+        # nacería enlazado a la factura en lugar de crear su asiento.
+        self = self.with_context(clean_context(self.env.context))
         self._check()
         due = self._due_lines()
         self._create_notes()

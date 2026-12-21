@@ -168,6 +168,22 @@ class TestFinancing(TransactionCase):
         wizard = self._wizard(move)
         self.assertEqual((wizard.interest, wizard.amount), (first.interest, first.amount))
 
+    def test_payment_from_invoice_button(self):
+        """Como en pantalla: con el contexto de la acción y del menú de facturas."""
+        move = self._invoice(plan=self._plan(l10n_pe_fin_down_percent=20))
+        action = move.action_l10n_pe_fin_pay()
+        context = dict(action['context'], default_move_type='out_invoice', active_model='account.move',
+                       active_id=move.id, active_ids=move.ids)
+        for amount in (2360, 1000):  # la cuota inicial y un adelanto con intereses
+            wizard = self.env['l10n_pe.financing.payment.wizard'].with_context(**context).create({
+                'journal_id': self.bank.id, 'mode': 'custom', 'amount': amount})
+            payment = self.env['account.payment'].browse(wizard.action_confirm()['res_id'])
+            self.assertNotEqual(payment.move_id, move)
+            self.assertEqual(payment.move_id.move_type, 'entry')
+            self._freeze('2026-06-20')
+        self.assertEqual(len(move.debit_note_ids), 1)
+        self.assertEqual(move.debit_note_ids.payment_state in ('paid', 'in_payment'), True)
+
     def test_duplicate_with_another_plan(self):
         move = self._invoice(plan=self.env.ref('account.account_payment_term_immediate'), post=False)
         plan = self._plan(l10n_pe_fin_down_percent=20)

@@ -370,6 +370,10 @@ caso:
       - [TCEA, "0,00 %", "36,23 %"]
 
 novedades:
+  - version: '20261221.3'
+    fecha: 21/12/2026
+    cambios:
+      - "«Cobrar cuota» registra el pago desde el botón de la factura (daba un error)."
   - version: '20261221.2'
     fecha: 21/12/2026
     cambios:

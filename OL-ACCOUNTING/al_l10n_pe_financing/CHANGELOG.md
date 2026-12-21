@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_l10n_pe_financing.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261221.3 — 21/12/2026
+
+- «Cobrar cuota» registra el pago desde el botón de la factura (daba un error).
+
 ## 20261221.2 — 21/12/2026
 
 - Al cobrar solo la cuota inicial no se agregan intereses: los del saldo financiado se cobran con la primera cuota.
