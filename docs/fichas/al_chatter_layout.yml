@@ -95,7 +95,7 @@ ejemplos:
       queda solo el formulario.
 
 novedades:
-  - version: '20261221.2'
+  - version: '20261221.3'
     fecha: 21/12/2026
     cambios:
       - "En pantallas anchas, el formulario ocupa el espacio del panel oculto o movido debajo."

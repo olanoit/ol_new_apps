@@ -18,7 +18,7 @@ registry.category("web_tour.tours").add("al_chatter_layout_wide", {
         { trigger: ".o_al_chatter_tab", run: "click" },
         { trigger: `${SIDE} .o-mail-Chatter-sendMessage:visible` },
         ...choose("bottom"),
-        { trigger: `.o_form_sheet_bg ${BELOW} .o-mail-Chatter-sendMessage` },
+        { trigger: `.o_form_sheet_bg ${BELOW}.o_al_chatter_bottom .o-mail-Chatter-sendMessage` },
         {
             trigger: "body",
             run() {
