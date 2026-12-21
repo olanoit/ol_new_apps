@@ -7,14 +7,17 @@
         <field name="arch" type="xml">
             <xpath expr="//header/button[@name='button_draft']" position="before">
                 <field name="l10n_pe_fin_active" invisible="1"/>
+                <!-- En la cabecera, junto a «Pagar», que no documenta los intereses. -->
                 <button name="action_l10n_pe_fin_pay" type="object" string="Cobrar cuota"
                         groups="account.group_account_invoice"
                         invisible="not l10n_pe_fin_active or state != 'posted' or payment_state in ('paid', 'reversed')"/>
-                <button name="action_l10n_pe_fin_print" type="object" string="Imprimir cronograma"
-                        invisible="not l10n_pe_fin_active or state == 'cancel'"/>
             </xpath>
             <xpath expr="//sheet/notebook/page[@name='invoice_tab']" position="after">
                 <page string="Financiamiento" name="l10n_pe_financing" invisible="not l10n_pe_fin_active">
+                    <div class="d-flex justify-content-end">
+                        <button name="action_l10n_pe_fin_print" type="object" string="Imprimir cronograma"
+                                icon="fa-print" class="btn-secondary" invisible="state == 'cancel'"/>
+                    </div>
                     <group>
                         <group string="Condiciones">
                             <field name="l10n_pe_fin_start_type" invisible="1"/>

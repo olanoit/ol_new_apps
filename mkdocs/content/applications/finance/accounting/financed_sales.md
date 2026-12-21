@@ -125,7 +125,7 @@ periodo documentado no se repite; si anula la nota, vuelve a quedar pendiente.
 
 ## Hoja resumen y cronograma
 
-**Imprimir cronograma** genera el PDF con el precio al contado, la cuota inicial, las tasas, el
+En la pestaña **Financiamiento**, **Imprimir cronograma** genera el PDF con el precio al contado, la cuota inicial, las tasas, el
 total de intereses, la TCEA, las cuotas y las firmas, como pide el Código de Protección y Defensa
 del Consumidor (arts. 93 y 96). También se adjunta al enviar la factura por correo.
 

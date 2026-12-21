@@ -350,7 +350,7 @@ caso:
       Cuota007             09/02/2027  14 679,04
       Detraccion 030, 4 %               7 080,00
   - titulo: Entregar la hoja resumen
-    ruta: Factura ▸ Imprimir cronograma
+    ruta: Factura ▸ Financiamiento ▸ Imprimir cronograma
     texto: >-
       El cliente firma el cronograma con la tasa, la TCEA y el total por pagar.
     imagen: screenshots/14-ejemplo-hoja.png
@@ -370,6 +370,10 @@ caso:
       - [TCEA, "0,00 %", "36,23 %"]
 
 novedades:
+  - version: '20261221.5'
+    fecha: 21/12/2026
+    cambios:
+      - "«Imprimir cronograma» está en la pestaña Financiamiento."
   - version: '20261221.4'
     fecha: 21/12/2026
     cambios:
