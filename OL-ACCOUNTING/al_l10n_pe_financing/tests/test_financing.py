@@ -150,6 +150,32 @@ class TestFinancing(TransactionCase):
         self.assertFalse(move.l10n_pe_fin_total_interest)
         self.assertEqual(move.l10n_pe_fin_total_payable, move.amount_total)
 
+    def test_down_payment_alone_charges_no_interest(self):
+        move = self._invoice(plan=self._plan(l10n_pe_fin_down_percent=20))
+        self._freeze('2026-06-13')
+        for mode in ('installment', 'custom'):
+            wizard = self._wizard(move, mode=mode)
+            self.assertEqual((wizard.interest, wizard.amount, wizard.capital), (0, 2360, 2360))
+        self.assertTrue(self._wizard(move, mode='full').interest)
+        # Con un importe mayor que la inicial ya se amortiza capital: corren los intereses.
+        self.assertTrue(self._wizard(move, mode='custom', amount=5000).interest)
+        self._wizard(move).action_confirm()
+        self.assertFalse(move.debit_note_ids)
+        self.assertEqual(move.l10n_pe_fin_balance, 9440)
+        # El interés de esos días se cobra con la primera cuota, como en el cronograma.
+        first = move.l10n_pe_fin_line_ids[0]
+        self._freeze(first.date_due)
+        wizard = self._wizard(move)
+        self.assertEqual((wizard.interest, wizard.amount), (first.interest, first.amount))
+
+    def test_duplicate_with_another_plan(self):
+        move = self._invoice(plan=self.env.ref('account.account_payment_term_immediate'), post=False)
+        plan = self._plan(l10n_pe_fin_down_percent=20)
+        copy = move.copy({'invoice_payment_term_id': plan.id, 'invoice_date': move.invoice_date})
+        self.assertEqual(copy.l10n_pe_fin_installments, plan.l10n_pe_fin_installments)
+        self.assertEqual(copy.l10n_pe_fin_rate, plan.l10n_pe_fin_rate)
+        self.assertAlmostEqual(copy.l10n_pe_fin_down_payment, copy.amount_total * 0.2)
+
     def test_foreign_currency(self):
         usd = self.env.ref('base.USD')
         usd.active = True

@@ -33,14 +33,14 @@ class L10nPeFinancingPaymentWizard(models.TransientModel):
         compute='_compute_payment_method_line_id', store=True, readonly=False)
     charge_moratory = fields.Boolean(string='Cobrar intereses moratorios', default=True)
     memo = fields.Char(string='Memo', compute='_compute_memo', store=True, readonly=False)
-    interest = fields.Monetary(string='Interés compensatorio', compute='_compute_amounts')
-    interest_tax = fields.Monetary(string='IGV del interés', compute='_compute_amounts')
-    moratory = fields.Monetary(string='Interés moratorio', compute='_compute_amounts')
+    interest = fields.Monetary(string='Interés compensatorio', compute='_compute_charges')
+    interest_tax = fields.Monetary(string='IGV del interés', compute='_compute_charges')
+    moratory = fields.Monetary(string='Interés moratorio', compute='_compute_charges')
     notes_pending = fields.Monetary(
-        string='Notas de débito pendientes', compute='_compute_amounts',
+        string='Notas de débito pendientes', compute='_compute_charges',
         help='Notas de débito publicadas de esta factura que faltan cobrar.')
-    capital_due = fields.Monetary(string='Capital vencido y próxima cuota', compute='_compute_amounts')
-    capital_balance = fields.Monetary(string='Capital pendiente', compute='_compute_amounts')
+    capital_due = fields.Monetary(string='Capital vencido y próxima cuota', compute='_compute_capital_amounts')
+    capital_balance = fields.Monetary(string='Capital pendiente', compute='_compute_capital_amounts')
     amount = fields.Monetary(string='Importe', compute='_compute_amount', store=True, readonly=False)
     capital = fields.Monetary(string='Capital que se amortiza', compute='_compute_capital')
 
@@ -86,30 +86,51 @@ class L10nPeFinancingPaymentWizard(models.TransientModel):
                 result.append((line, detail))
         return result
 
-    @api.depends('move_id', 'date', 'charge_moratory')
-    def _compute_amounts(self):
+    def _only_down_payment(self, amount=None):
+        """El pago cubre solo la cuota inicial: no genera intereses, y los del saldo
+        financiado se cobran con su cuota. Sin ``amount`` se supone que paga lo vencido."""
+        self.ensure_one()
+        due = self._due_lines()
+        if self.mode == 'full' or not due or due & self.move_id._l10n_pe_fin_capital_lines():
+            return False
+        return amount is None or self.currency_id.compare_amounts(
+            amount, sum(due.mapped('amount_residual_currency'))) <= 0
+
+    def _get_charges(self, amount=None):
+        """Lo que se cobra antes que el capital. No lee el campo ``amount``, que depende de esto."""
+        self.ensure_one()
+        move, currency = self.move_id, self.currency_id
+        interest = tax = 0.0
+        if not self._only_down_payment(amount):
+            interest = pending = move._l10n_pe_fin_accrual(self.date)['interest']
+            groups = move._l10n_pe_fin_tax_groups()
+            for index, (taxes, share) in enumerate(groups):
+                base = pending if index == len(groups) - 1 else currency.round(interest * share)
+                pending -= base
+                tax += currency.round(base * move._l10n_pe_fin_percent(taxes))
+        return {
+            'interest': interest, 'interest_tax': tax,
+            'moratory': sum(detail['amount'] for _line, detail in self._moratory_lines())
+            if self.charge_moratory else 0.0,
+            'notes_pending': self._residual(self._pending_notes()._l10n_pe_fin_receivable_lines()),
+        }
+
+    def _residual(self, lines):
+        return sum(self._open(lines).mapped('amount_residual_currency'))
+
+    @api.depends('move_id', 'date', 'charge_moratory', 'mode', 'amount')
+    def _compute_charges(self):
         for wizard in self:
-            move, currency = wizard.move_id, wizard.currency_id
-            interest = tax = moratory = 0.0
-            if move and wizard.date:
-                interest = move._l10n_pe_fin_accrual(wizard.date)['interest']
-                pending = interest
-                groups = move._l10n_pe_fin_tax_groups()
-                for index, (taxes, share) in enumerate(groups):
-                    base = pending if index == len(groups) - 1 else currency.round(interest * share)
-                    pending -= base
-                    tax += currency.round(base * move._l10n_pe_fin_percent(taxes))
-                if wizard.charge_moratory:
-                    moratory = sum(detail['amount'] for _line, detail in wizard._moratory_lines())
-            wizard.interest = interest
-            wizard.interest_tax = tax
-            wizard.moratory = moratory
-            wizard.notes_pending = sum(wizard._open(
-                wizard._pending_notes()._l10n_pe_fin_receivable_lines()).mapped('amount_residual_currency'))
-            wizard.capital_due = sum(wizard._due_lines().mapped('amount_residual_currency')) \
-                if move and wizard.date else 0.0
-            wizard.capital_balance = sum(wizard._open(
-                move._l10n_pe_fin_receivable_lines()).mapped('amount_residual_currency'))
+            ready = wizard.move_id and wizard.date
+            wizard.update(wizard._get_charges(wizard.amount if wizard.mode == 'custom' else None) if ready else {
+                'interest': 0.0, 'interest_tax': 0.0, 'moratory': 0.0, 'notes_pending': 0.0})
+
+    @api.depends('move_id', 'date')
+    def _compute_capital_amounts(self):
+        for wizard in self:
+            ready = wizard.move_id and wizard.date
+            wizard.capital_due = wizard._residual(wizard._due_lines()) if ready else 0.0
+            wizard.capital_balance = wizard._residual(wizard.move_id._l10n_pe_fin_receivable_lines())
 
     def _charges(self):
         self.ensure_one()
@@ -118,9 +139,11 @@ class L10nPeFinancingPaymentWizard(models.TransientModel):
     @api.depends('mode', 'move_id', 'date', 'charge_moratory')
     def _compute_amount(self):
         for wizard in self:
-            if wizard.mode != 'custom' or not wizard.amount:
+            if not wizard.move_id or not wizard.date:
+                wizard.amount = 0.0
+            elif wizard.mode != 'custom' or not wizard.amount:
                 capital = wizard.capital_balance if wizard.mode == 'full' else wizard.capital_due
-                wizard.amount = wizard._charges() + capital
+                wizard.amount = sum(wizard._get_charges().values()) + capital
 
     @api.depends('amount', 'interest', 'interest_tax', 'moratory', 'notes_pending')
     def _compute_capital(self):
@@ -151,7 +174,9 @@ class L10nPeFinancingPaymentWizard(models.TransientModel):
     def _create_notes(self):
         """Publica las notas de débito del pago: compensatorios (con IGV) y moratorios
         (inafectos, con la liquidación de Cobranza)."""
-        notes = self.move_id._l10n_pe_fin_create_interest_note(self.date)
+        notes = self.env['account.move']
+        if not self._only_down_payment(self.amount):
+            notes |= self.move_id._l10n_pe_fin_create_interest_note(self.date)
         moratory = self._moratory_lines() if self.charge_moratory else []
         if moratory:
             # sudo: mismo motivo; crea las notas de esta factura con los importes ya mostrados.

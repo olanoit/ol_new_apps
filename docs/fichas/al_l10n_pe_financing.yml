@@ -370,6 +370,11 @@ caso:
       - [TCEA, "0,00 %", "36,23 %"]
 
 novedades:
+  - version: '20261221.2'
+    fecha: 21/12/2026
+    cambios:
+      - "Al cobrar solo la cuota inicial no se agregan intereses: los del saldo financiado se cobran con la primera cuota."
+      - "Una factura duplicada toma las condiciones de su plan de financiamiento."
   - version: '20261221.1'
     fecha: 21/12/2026
     cambios:

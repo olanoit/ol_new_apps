@@ -22,19 +22,20 @@ class AccountMove(models.Model):
         string='Venta financiada', compute='_compute_l10n_pe_fin_active', store=True)
     l10n_pe_fin_start_type = fields.Selection(related='invoice_payment_term_id.l10n_pe_fin_start')
     l10n_pe_fin_contract_date = fields.Date(string='Fecha del contrato', copy=False)
+    # Sin copia: la factura duplicada toma las condiciones de su plan.
     l10n_pe_fin_rate = fields.Float(
         string='Interés compensatorio (TEA %)', digits=(7, 4), compute='_compute_l10n_pe_fin_rate',
-        store=True, readonly=False)
+        store=True, readonly=False, copy=False)
     l10n_pe_fin_moratory_rate = fields.Float(
         string='Interés moratorio (TEA %)', digits=(7, 4), compute='_compute_l10n_pe_fin_moratory_rate',
-        store=True, readonly=False)
+        store=True, readonly=False, copy=False)
     l10n_pe_fin_installments = fields.Integer(
-        string='Número de cuotas', compute='_compute_l10n_pe_fin_installments', store=True, readonly=False)
+        string='Número de cuotas', compute='_compute_l10n_pe_fin_installments', store=True, readonly=False, copy=False)
     l10n_pe_fin_down_percent = fields.Float(
         string='Cuota inicial (%)', digits=(5, 2), compute='_compute_l10n_pe_fin_down_percent', store=True,
-        readonly=False)
+        readonly=False, copy=False)
     l10n_pe_fin_down_payment = fields.Monetary(
-        string='Cuota inicial', compute='_compute_l10n_pe_fin_down_payment', store=True, readonly=False,
+        string='Cuota inicial', compute='_compute_l10n_pe_fin_down_payment', store=True, readonly=False, copy=False,
         help='Se cobra en la fecha de la factura y no genera intereses. Con porcentaje se calcula sola; '
              'para escribir un importe deje el porcentaje en cero.')
     l10n_pe_fin_first_due = fields.Date(
