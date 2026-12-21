@@ -33,6 +33,19 @@
     }
 }
 
+// El formulario ocupa el espacio que deja el panel oculto o movido abajo.
+.o_xxl_form_view .o_form_sheet_bg {
+    &:has(> .o_al_chatter_bottom),
+    &:has(+ .o-mail-Form-chatter .o_al_chatter_tab) {
+        max-width: none;
+
+        .o_form_sheet,
+        .o-mail-Chatter {
+            max-width: none;
+        }
+    }
+}
+
 .o_al_chatter_tab {
     display: flex;
     align-items: center;

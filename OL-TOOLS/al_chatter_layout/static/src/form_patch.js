@@ -121,7 +121,7 @@ patch(FormCompiler.prototype, {
             setAttributes(inside, { "t-if": `(${inside.getAttribute("t-if")}) or ${isBottomWide}` });
         } else {
             inside = outside.cloneNode(true);
-            inside.classList.add("o-isInFormSheetBg", "w-auto");
+            inside.classList.add("o-isInFormSheetBg", "o_al_chatter_bottom", "w-auto");
             inside.removeAttribute("t-attf-class");
             const condition = outside.getAttribute("t-if");
             setAttributes(inside, { "t-if": `(${condition}) and ${isBottomWide}` });

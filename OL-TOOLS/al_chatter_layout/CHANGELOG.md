@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_chatter_layout.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261221.2 — 21/12/2026
+
+- En pantallas anchas, el formulario ocupa el espacio del panel oculto o movido debajo.
+
 ## 20261221.1 — 21/12/2026
 
 - Ocultar, mostrar, mover y cambiar de ancho el chatter, por usuario.
