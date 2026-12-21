@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_financing_line_list" model="ir.ui.view">
+        <field name="name">l10n_pe.financing.line.list</field>
+        <field name="model">l10n_pe.financing.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-danger="is_overdue" decoration-muted="payment_state == 'paid'">
+                <field name="is_overdue" column_invisible="1"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="move_id"/>
+                <field name="partner_id"/>
+                <field name="number"/>
+                <field name="date_due"/>
+                <field name="principal" sum="Capital"/>
+                <field name="interest" sum="Interés"/>
+                <field name="interest_tax" sum="IGV"/>
+                <field name="amount" sum="Total"/>
+                <field name="residual" sum="Pendiente"/>
+                <field name="payment_state" widget="badge" decoration-success="payment_state == 'paid'"
+                       decoration-warning="payment_state == 'partial'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_financing_line_pivot" model="ir.ui.view">
+        <field name="name">l10n_pe.financing.line.pivot</field>
+        <field name="model">l10n_pe.financing.line</field>
+        <field name="arch" type="xml">
+            <pivot>
+                <field name="partner_id" type="row"/>
+                <field name="date_due" interval="month" type="col"/>
+                <field name="residual" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_financing_line_search" model="ir.ui.view">
+        <field name="name">l10n_pe.financing.line.search</field>
+        <field name="model">l10n_pe.financing.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="move_id"/>
+                <field name="partner_id" operator="child_of"/>
+                <filter name="open" string="Por cobrar" domain="[('payment_state', '!=', 'paid')]"/>
+                <filter name="overdue" string="Vencidas"
+                        domain="[('payment_state', '!=', 'paid'), ('date_due', '&lt;', 'today')]"/>
+                <separator/>
+                <filter name="date_due" string="Vencimiento" date="date_due"/>
+                <group>
+                    <filter name="group_partner" string="Cliente" context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_move" string="Factura" context="{'group_by': 'move_id'}"/>
+                    <filter name="group_month" string="Vencimiento" context="{'group_by': 'date_due:month'}"/>
+                    <filter name="group_currency" string="Moneda" context="{'group_by': 'currency_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_financing_lines" model="ir.actions.act_window">
+        <field name="name">Cuotas</field>
+        <field name="res_model">l10n_pe.financing.line</field>
+        <field name="view_mode">list,pivot</field>
+        <field name="domain">[('move_state', '=', 'posted')]</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No hay cuotas</p>
+            <p>Aparecen al publicar una factura con un plan de financiamiento.</p>
+        </field>
+    </record>
+</odoo>

@@ -35,6 +35,7 @@ en el Perú.
 | [Letras de cambio](accounting/bills_of_exchange.md) | Canje de facturas por letras, renovación y protesto |
 | [Factoring](accounting/factoring.md) | Cesión de facturas a una entidad de factoring |
 | [Depósitos a plazo y garantías](accounting/term_deposits.md) | Depósitos, intereses y garantías |
+| [Ventas financiadas](accounting/financed_sales.md) | Venta a plazos con interés, cronograma y TCEA |
 | [Arrendamientos (NIIF 16)](accounting/leases.md) | Derecho de uso y pasivo por arrendamiento |
 | [Entregas a rendir y caja chica](accounting/cash_fund.md) | Entregas, rendición por facturas y movilidad, caja chica y reposición |
 | [Pagos masivos a proveedores](accounting/batch_payments.md) | Archivo TXT de pago masivo para BCP, BBVA, Interbank, Scotiabank y Banco de la Nación |

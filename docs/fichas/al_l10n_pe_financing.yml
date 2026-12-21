@@ -1,0 +1,378 @@
+titulo: Ventas financiadas
+subtitulo: >-
+  Venta a plazos con interés: cronograma, TCEA, notas de débito de intereses y cobro con pago
+  anticipado.
+categoria: Localización Perú · Facturación
+portada: screenshots/03-cronograma.png
+etiquetas: [Cuotas, Intereses, TCEA, Crédito, Pago anticipado]
+
+destacados_intro: >-
+  Para quien financia sus propias ventas, sin duplicar facturas ni llevar el cronograma en Excel.
+destacados:
+  - icono: "%"
+    titulo: Planes de cuotas
+    texto: >-
+      Cuota fija o capital fijo, cuotas mensuales o semanales, tasa efectiva anual y cuota
+      inicial, como término de pago.
+  - icono: "="
+    titulo: Comprobante correcto
+    texto: >-
+      Las cuotas del XML llevan solo capital, sin cuota inicial ni detracción.
+  - icono: "S/"
+    titulo: Interés del día
+    texto: >-
+      Se calcula sobre el saldo real y se documenta con una nota de débito con IGV.
+  - icono: "PDF"
+    titulo: Hoja resumen
+    texto: >-
+      Cronograma con la TCEA y firmas, adjunto al correo de la factura.
+
+  - icono: "↓"
+    titulo: Pago anticipado
+    texto: >-
+      El cliente paga intereses hasta el día del pago; el exceso adelanta cuotas o acorta el plazo.
+  - icono: "✓"
+    titulo: Tope del BCRP
+    texto: >-
+      Una factura con una tasa mayor que la máxima vigente no se publica.
+
+contexto:
+  titulo: El problema que resuelve
+  texto: >-
+    Odoo reparte una factura en vencimientos, pero no calcula intereses. Quien vende a plazos
+    lleva el cronograma aparte, incluye el interés en el precio o lo cobra sin comprobante, y
+    recalcula a mano cada pago anticipado o atrasado.
+  nota: >-
+    **Intereses moratorios.** Los liquida Cobranza, con la tasa pactada en la factura y el tope
+    del BCRP.
+
+flujos_intro: >-
+  Desde la venta hasta la última cuota.
+flujos:
+  - id: venta
+    titulo: Emisión de la factura
+    texto: >-
+      La factura lleva el precio. El cronograma se recalcula en borrador y queda fijo al publicar.
+    mermaid: |
+      flowchart TD
+        A[Factura en borrador<br/>con un plan de financiamiento] --> B[Cronograma y TCEA<br/>pestaña Financiamiento]
+        B --> C{¿La tasa supera<br/>el tope del BCRP?}
+        C -- Sí --> D[No se publica<br/>corrija la tasa]
+        C -- No --> E[Publicar]
+        E --> F[Vencimientos solo de capital<br/>cuota inicial, cuotas y detracción]
+        F --> G[Comprobante electrónico<br/>y hoja resumen al cliente]
+  - id: cobro
+    titulo: Cobro e intereses
+    texto: >-
+      Los intereses se documentan al cobrar o al vencer la cuota. Un periodo no se cobra dos veces.
+    mermaid: |
+      flowchart TD
+        A[Vence o se paga una cuota] --> B{¿Quién documenta<br/>el interés?}
+        B -- Cobrar cuota --> C[Interés hasta<br/>la fecha de pago]
+        B -- Liquidar intereses --> D[Interés hasta<br/>el último vencimiento]
+        C --> E[Notas de débito publicadas<br/>compensatorio y moratorio]
+        D --> F[Notas de débito<br/>en borrador]
+        E --> G[Cobro: primero intereses,<br/>después capital]
+        G --> H{¿Sobra importe?}
+        H -- Sí --> I[Adelanta las próximas cuotas<br/>o acorta el plazo]
+        H -- No --> J[Cuota pagada]
+
+pasos_intro: >-
+  Venta de S/ 11 800 con 20 % de cuota inicial y 12 cuotas mensuales al 40 % TEA.
+pasos:
+  - seccion: Configuración
+  - titulo: Crear el plan
+    ruta: Perú ▸ Clientes ▸ Ventas financiadas ▸ Planes de financiamiento
+    texto: >-
+      Es un término de pago con la casilla **Venta financiada**. Al marcarla se reemplazan las
+      líneas de porcentaje e importe fijo de Odoo por los datos del financiamiento.
+    puntos:
+      - "**Cuota fija (francés):** el cliente siempre paga lo mismo."
+      - "**Capital fijo (alemán):** el capital es igual y la cuota baja cada periodo."
+      - "Las tasas se escriben sin IGV."
+    imagen: screenshots/01-plan.png
+  - titulo: Ajustes
+    ruta: Cobranza ▸ Configuración ▸ Ajustes ▸ Ventas financiadas
+    texto: >-
+      Defina si las notas de débito se preparan solas al vencer cada cuota, la cuenta de ingreso
+      y si el cronograma se adjunta al enviar la factura.
+    imagen: screenshots/02-ajustes.png
+
+  - seccion: Facturación
+  - titulo: Emitir la factura
+    ruta: Perú ▸ Clientes ▸ Ventas financiadas ▸ Facturas financiadas
+    texto: >-
+      Elija el plan en **Términos de pago** y revise la pestaña **Financiamiento**. En borrador
+      puede cambiar, solo para esa venta, la cuota inicial, el número de cuotas, la primera fecha
+      y las tasas.
+    puntos:
+      - "En gris, las cuotas pagadas; en rojo, las vencidas."
+      - "**Capital pendiente** baja con cada cobro, también con los que vienen del extracto."
+    imagen: screenshots/03-cronograma.png
+  - titulo: Vencimientos en el asiento
+    ruta: Factura ▸ Apuntes contables
+    texto: >-
+      Cada cuota es un vencimiento propio con su capital. La antigüedad de deuda, los avisos de
+      Cobranza y el flujo de caja usan esas fechas.
+    imagen: screenshots/04-apuntes.png
+
+  - seccion: Cobro
+  - titulo: Cobrar la cuota
+    ruta: Factura ▸ Cobrar cuota
+    texto: >-
+      Propone lo vencido o la próxima cuota, con los intereses hasta la fecha de pago. Al
+      registrar, publica las notas de débito y aplica el cobro.
+    puntos:
+      - "En la imagen, la cuota 2 venció el 15/12 y se paga el 21/12: seis días más de interés compensatorio y S/ 1,28 de mora."
+    imagen: screenshots/05-cobrar.png
+  - titulo: Cancelar toda la deuda
+    ruta: Factura ▸ Cobrar cuota ▸ Cancelar toda la deuda
+    texto: >-
+      Suma el capital pendiente y los intereses hasta ese día. El cliente deja de pagar los
+      intereses de las cuotas que faltaban.
+    imagen: screenshots/06-cancelar-deuda.png
+  - titulo: Nota de débito de los intereses
+    ruta: Factura ▸ Notas de débito
+    texto: >-
+      Una nota de débito electrónica (motivo 02, aumento en el valor) con el periodo, la tasa y
+      los mismos impuestos de la venta.
+    imagen: screenshots/07-nota-debito.png
+
+  - seccion: Liquidación y seguimiento
+  - titulo: Liquidar intereses de varias facturas
+    ruta: Perú ▸ Clientes ▸ Ventas financiadas ▸ Liquidar intereses
+    texto: >-
+      Crea en borrador una nota de débito por factura con el interés de las cuotas ya vencidas.
+      Úselo si cobra con **Pagar** o desde el extracto.
+    imagen: screenshots/08-liquidar.png
+  - titulo: Cuotas por cobrar
+    ruta: Perú ▸ Clientes ▸ Ventas financiadas ▸ Cuotas
+    texto: >-
+      Todas las cuotas con su capital pendiente y estado, y una tabla dinámica por mes de
+      vencimiento.
+    imagen: screenshots/09-cuotas.png
+  - titulo: Facturas financiadas
+    ruta: Perú ▸ Clientes ▸ Ventas financiadas ▸ Facturas financiadas
+    texto: >-
+      Las ventas con plan, su importe y su estado de cobro.
+    imagen: screenshots/10-facturas.png
+
+campos:
+  - grupo: Plan de financiamiento
+    ruta: Perú ▸ Clientes ▸ Ventas financiadas ▸ Planes de financiamiento
+    campos:
+      - [Número de cuotas, "Cuotas del crédito, sin la inicial", "12", Se puede cambiar en la factura]
+      - [Método, Cuota fija o capital fijo, Cuota fija, Reparte el capital entre las cuotas]
+      - [Vence cada, "Cantidad de meses o semanas", 1 mes, Separación entre vencimientos]
+      - [Vencimiento, "El mismo día de cada mes o un día fijo", El mismo día, Solo en cuotas mensuales]
+      - ["Interés compensatorio (TEA %)", "Tasa efectiva anual, año de 360 días, sin IGV", "0", "Con 0 no hay intereses ni notas de débito"]
+      - ["Interés moratorio (TEA %)", Tasa adicional por atraso, "0", "Con 0, rige la tasa de Cobranza"]
+      - [Intereses desde, Fecha de la factura o del contrato, Fecha de la factura, Inicio del cálculo]
+      - ["Cuota inicial (%)", Parte del total que se paga al emitir, "0", No genera intereses ni figura como cuota]
+      - [Cuota inicial obligatoria, Exige el porcentaje del plan, "No", La factura no se publica con una inicial menor]
+  - grupo: Factura
+    ruta: Factura ▸ Financiamiento
+    campos:
+      - [Primera cuota, Vencimiento de la primera cuota, Un periodo después del inicio, Las demás se cuentan desde ella]
+      - [Importe financiado, "Total menos cuota inicial y detracción", Calculado, Base del cronograma]
+      - [Total por pagar, "Factura más intereses y su IGV", Calculado, —]
+      - ["TCEA (%)", "Costo anual para el cliente, con el IGV de los intereses", Calculado, Figura en la hoja resumen]
+      - [Intereses documentados hasta, Fecha de la última nota de intereses, Calculado, Desde ahí se calcula el siguiente periodo]
+  - grupo: Cobrar cuota
+    ruta: Factura ▸ Cobrar cuota
+    campos:
+      - [Qué paga, "Cuota, toda la deuda u otro importe", Lo vencido o la próxima cuota, Propone el importe]
+      - [Cobrar intereses moratorios, Incluye la mora del capital vencido, "Sí", Crea la nota de débito con motivo 01]
+
+asientos_intro: >-
+  Primera cuota del ejemplo, pagada en su vencimiento.
+asientos:
+  - titulo: Factura
+    referencia: F001-00000125
+    texto: >-
+      Un apunte por la cuota inicial y uno por cada cuota (aquí, las doce sumadas).
+    lineas:
+      - ["1213", F001-00000125 cuota inicial, "2.360,00", ""]
+      - ["1213", F001-00000125 cuotas 1/12 a 12/12, "9.440,00", ""]
+      - ["7012", Venta de mercaderías, "", "10.000,00"]
+      - ["4011", IGV 18 %, "", "1.800,00"]
+  - titulo: Intereses de la primera cuota
+    referencia: Nota de débito, 15/11/2026
+    lineas:
+      - ["1213", Intereses compensatorios de F001-00000125, "327,47", ""]
+      - ["7722", "Intereses del 15/10/2026 al 15/11/2026", "", "277,52"]
+      - ["4011", IGV 18 %, "", "49,95"]
+  - titulo: Cobro de la primera cuota
+    referencia: Pago, 15/11/2026
+    texto: >-
+      Cancela la nota de débito (S/ 327,47) y el capital de la cuota (S/ 643,82).
+    lineas:
+      - ["10", Cobros por conciliar del diario de banco, "971,29", ""]
+      - ["1213", F001-00000125, "", "971,29"]
+
+funcionalidades:
+  - grupo: Cálculo
+    items:
+      - Interés sobre el saldo de capital de cada día, cortado en cada cobro y en cada vencimiento.
+      - Cuotas mensuales o semanales; una cuota del día 31 vence el último día en los meses cortos.
+      - Facturas en soles y en moneda extranjera.
+      - Con capital fijo o cuota fija, la última cuota absorbe el redondeo.
+  - grupo: Comprobante electrónico
+    items:
+      - "Forma de pago al crédito con el capital de cada cuota."
+      - La cuota inicial y la detracción quedan fuera de las cuotas y del monto neto pendiente.
+      - Las notas de débito de intereses se envían a SUNAT como cualquier otra.
+  - grupo: Control
+    items:
+      - Las condiciones de una factura publicada no se modifican.
+      - Con notas de intereses vigentes, la factura no vuelve a borrador.
+      - Si se anula una nota de intereses, su periodo vuelve a quedar por cobrar.
+
+ejemplos_intro: >-
+  Resultados con la misma factura de S/ 11 800 y S/ 9 440 financiados.
+ejemplos:
+  - titulo: Cómo se calcula el interés de una cuota
+    texto: >-
+      La tasa anual se lleva a los días del periodo, con el saldo de capital.
+    codigo: |
+      Saldo de capital           S/ 9 440,00
+      Días (15/10 al 15/11)      31
+      9 440 x ((1 + 0,40)^(31/360) - 1)  =  277,52
+      IGV 18 %                              49,95
+      Capital de la cuota 1                643,82
+      Cuota                                971,29
+    nota: >-
+      La cuota se calcula con el IGV del interés incluido: por eso el cliente paga el mismo importe
+      todos los meses.
+  - titulo: Pago con seis días de atraso
+    texto: >-
+      La cuota 2 vence el 15/12/2026 y se paga el 21/12/2026.
+    tabla:
+      - [Concepto, En fecha, Con atraso]
+      - [Capital, "676,14", "676,14"]
+      - [Interés compensatorio, "250,13", "299,60"]
+      - [IGV del interés, "45,02", "53,93"]
+      - ["Interés moratorio (12 % TEA)", "0,00", "1,28"]
+      - [Total, "971,29", "1 030,95"]
+  - titulo: Cancelación anticipada
+    texto: >-
+      El 21/12/2026, con una cuota pagada, el cliente cancela todo.
+    tabla:
+      - [Concepto, Importe]
+      - [Capital pendiente, "8 796,18"]
+      - [Intereses hasta ese día más IGV, "353,53"]
+      - [Interés moratorio, "1,28"]
+      - [Total, "9 150,99"]
+      - [Total si continuara hasta la última cuota, "10 684,18"]
+      - [Ahorro del cliente, "1 533,19"]
+
+configuracion:
+  - "Cobranza ▸ Configuración ▸ Tasas máximas del BCRP: registre las del semestre."
+  - "Cobranza ▸ Configuración ▸ Ajustes ▸ Ventas financiadas: notas automáticas, cuenta de ingreso y adjunto del correo."
+  - "Ajustes ▸ Perú: active «Separar la detracción en el asiento de la factura» si financia ventas sujetas a detracción."
+  - "Diario de banco: el método de pago debe tener una cuenta de cobros por conciliar."
+  - "Perú ▸ Clientes ▸ Ventas financiadas ▸ Planes de financiamiento: cree los planes que ofrece."
+
+faq:
+  - pregunta: "¿Por qué los intereses no están en la factura?"
+    respuesta: >-
+      Se ganan con el tiempo y bajan si el cliente paga antes. Cada periodo se documenta con una
+      nota de débito.
+  - pregunta: "¿Los intereses llevan IGV?"
+    respuesta: >-
+      El compensatorio integra la base imponible de la venta (Ley del IGV, art. 14) y sigue su
+      tratamiento. El moratorio no la integra.
+  - pregunta: "¿Puedo dar cuotas sin intereses?"
+    respuesta: >-
+      Sí. Deje el interés compensatorio en 0: el módulo solo reparte los vencimientos y no crea
+      notas de débito.
+  - pregunta: "¿Puede cada cuota tener un importe distinto?"
+    respuesta: >-
+      No. Los importes salen del método elegido. Para cuotas irregulares sin intereses, use un
+      término de pago normal de Odoo con importes fijos y la última línea en porcentaje.
+  - pregunta: "¿Qué pasa si registro el cobro con «Pagar» o desde el extracto?"
+    respuesta: >-
+      El capital baja igual, pero los intereses quedan por documentar. Créelos con **Liquidar
+      intereses**.
+  - pregunta: "¿Puedo cambiar el plan de una factura publicada?"
+    respuesta: >-
+      No. Si aún no tiene notas de intereses, puede restablecerla a borrador.
+  - pregunta: "¿Qué no incluye?"
+    respuesta: >-
+      Seguros y comisiones, el componente de financiación de la NIIF 15 y el diferimiento del
+      ingreso para el Impuesto a la Renta (art. 58).
+
+caso_titulo: "Caso completo: valorización de obra con detracción y cuotas semanales"
+caso_intro: >-
+  Factura de S/ 177 000 con detracción del 4 %, un primer pago del 40 % y siete cuotas semanales
+  que empiezan cuatro semanas después.
+caso:
+  - titulo: Separar los importes
+    texto: >-
+      Antes de crear el plan, identifique qué parte del total se financia.
+    tabla:
+      - [Concepto, Cálculo, Importe]
+      - [Valor de venta, —, "150 000,00"]
+      - [IGV, "18 %", "27 000,00"]
+      - [Total de la factura, —, "177 000,00"]
+      - [Primer pago, "40 % del total", "70 800,00"]
+      - [Detracción, "4 % del total, código 030", "7 080,00"]
+      - [Importe financiado, "177 000 - 70 800 - 7 080", "99 120,00"]
+  - titulo: Crear el plan
+    ruta: Perú ▸ Clientes ▸ Ventas financiadas ▸ Planes de financiamiento
+    texto: >-
+      Siete cuotas, **Vence cada** 1 **Semanas**, 40 % de cuota inicial y la tasa pactada. La
+      detracción no se escribe en el plan: sale del producto.
+    imagen: screenshots/13-ejemplo-plan.png
+  - titulo: Emitir la factura
+    ruta: Factura ▸ Financiamiento
+    texto: >-
+      Elija el plan y cambie **Primera cuota** al 29/12/2026. Las demás se colocan cada siete
+      días. La primera cuota tiene más interés porque cubre 28 días.
+    imagen: screenshots/11-ejemplo.png
+  - titulo: Revisar el asiento
+    ruta: Factura ▸ Apuntes contables
+    texto: >-
+      El primer pago y las siete cuotas quedan en la 1213, y la detracción aparte en la 1212030.
+    imagen: screenshots/12-ejemplo-apuntes.png
+  - titulo: Lo que recibe SUNAT
+    texto: >-
+      El comprobante declara el capital de las cuotas. El primer pago y la detracción no figuran
+      como cuotas del crédito.
+    codigo: |
+      Forma de pago        Credito     99 120,00
+      Cuota001             29/12/2026  12 356,34
+      Cuota002             05/01/2027  14 243,95
+      Cuota003             12/01/2027  14 329,92
+      Cuota004             19/01/2027  14 416,40
+      Cuota005             26/01/2027  14 503,41
+      Cuota006             02/02/2027  14 590,94
+      Cuota007             09/02/2027  14 679,04
+      Detraccion 030, 4 %               7 080,00
+  - titulo: Entregar la hoja resumen
+    ruta: Factura ▸ Imprimir cronograma
+    texto: >-
+      El cliente firma el cronograma con la tasa, la TCEA y el total por pagar.
+    imagen: screenshots/14-ejemplo-hoja.png
+  - titulo: Cobrar
+    ruta: Factura ▸ Cobrar cuota
+    texto: >-
+      El mismo caso, con y sin intereses:
+    tabla:
+      - [Concepto, Sin intereses, "Al 30 % TEA"]
+      - [Primer pago, "70 800,00", "70 800,00"]
+      - [Detracción, "7 080,00", "7 080,00"]
+      - [Cada cuota semanal, "14 160,00", "14 767,59"]
+      - [Intereses, "0,00", "3 604,38"]
+      - [IGV de los intereses, "0,00", "648,79"]
+      - [Total que paga el cliente, "177 000,00", "181 253,17"]
+      - [Notas de débito, Ninguna, Una por cuota cobrada]
+      - [TCEA, "0,00 %", "36,23 %"]
+
+novedades:
+  - version: '20261221.1'
+    fecha: 21/12/2026
+    cambios:
+      - "Primera versión: planes con cuotas mensuales o semanales, cronograma con TCEA, notas de débito de intereses compensatorios, cobro con pago anticipado y hoja resumen en PDF."
+
+relacionados: [al_l10n_pe_collection, al_l10n_pe_detraction, al_l10n_pe_invoice]

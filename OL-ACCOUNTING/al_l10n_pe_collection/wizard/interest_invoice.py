@@ -51,7 +51,8 @@ class L10nPeCollectionInterestWizard(models.TransientModel):
                             'selected': True}))
             wizard.line_ids = commands
 
-    def action_create(self):
+    def _create_notes(self):
+        """Crea las notas de débito en borrador, una por cuota elegida, y las devuelve."""
         self.ensure_one()
         lines = self.line_ids.filtered(lambda l: l.selected and l.amount > 0)
         if not lines:
@@ -78,11 +79,11 @@ class L10nPeCollectionInterestWizard(models.TransientModel):
                 'invoice_line_ids': [Command.create({
                     'name': (_('Intereses moratorios de %(doc)s: %(days)s días al %(rate)s %% TEA, con el tope del BCRP',
                                doc=invoice.name, days=wiz_line.days,
-                               rate=invoice.partner_id._l10n_pe_collection_interest_rate_value(company))
+                               rate=invoice.partner_id._l10n_pe_collection_interest_rate_value(company, line))
                              if wiz_line.capped else
                              _('Intereses moratorios de %(doc)s: %(days)s días al %(rate)s %% TEA',
                                doc=invoice.name, days=wiz_line.days,
-                               rate=invoice.partner_id._l10n_pe_collection_interest_rate_value(company))),
+                               rate=invoice.partner_id._l10n_pe_collection_interest_rate_value(company, line))),
                     'account_id': account.id,
                     'quantity': 1,
                     'price_unit': wiz_line.amount,
@@ -95,6 +96,10 @@ class L10nPeCollectionInterestWizard(models.TransientModel):
             note.message_post(body=_('Nota de débito por intereses moratorios de %s, generada desde Cobranza.',
                                      invoice._get_html_link()))
             notes |= note
+        return notes
+
+    def action_create(self):
+        notes = self._create_notes()
         action = self.env['ir.actions.act_window']._for_xml_id('account.action_move_out_invoice_type')
         action.update(domain=[('id', 'in', notes.ids)], context={'create': False})
         if len(notes) == 1:

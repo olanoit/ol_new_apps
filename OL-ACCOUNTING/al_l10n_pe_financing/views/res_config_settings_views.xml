@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_financing" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.pe.financing</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="al_l10n_pe_collection.res_config_settings_view_form_collection"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='pe_collection_accounting_block']" position="after">
+                <block title="Ventas financiadas" name="pe_financing_block">
+                    <setting id="financing_interest" string="Intereses compensatorios" company_dependent="1"
+                             help="Se documentan con notas de débito electrónicas, con los impuestos de la venta."
+                             documentation="https://docs.altalatam.com/latest/applications/finance/accounting/financed_sales/">
+                        <div class="mt8">
+                            <field name="l10n_pe_fin_auto_interest"/>
+                            <label for="l10n_pe_fin_auto_interest"/>
+                        </div>
+                        <div class="row mt8">
+                            <label for="l10n_pe_fin_interest_account_id" string="Cuenta de ingreso" class="col-lg-5 o_light_label"/>
+                            <field name="l10n_pe_fin_interest_account_id" placeholder="7722 (PCGE)"/>
+                        </div>
+                    </setting>
+                    <setting id="financing_schedule" company_dependent="1"
+                             help="Hoja resumen con la TCEA y el cronograma en PDF.">
+                        <field name="l10n_pe_fin_attach_schedule"/>
+                        <div class="mt8">
+                            <button name="%(action_financing_plans)d" type="action" string="Planes de financiamiento"
+                                    class="btn-link" icon="oi-arrow-right"/>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

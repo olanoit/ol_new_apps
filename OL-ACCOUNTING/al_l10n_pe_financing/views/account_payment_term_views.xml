@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_payment_term_form_financing" model="ir.ui.view">
+        <field name="name">account.payment.term.form.inherit.pe.financing</field>
+        <field name="model">account.payment.term</field>
+        <field name="inherit_id" ref="account.view_payment_term_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='early_discount']/ancestor::group[1]" position="after">
+                <group name="l10n_pe_financing" invisible="fiscal_country_codes and 'PE' not in fiscal_country_codes">
+                    <field name="l10n_pe_is_financing"/>
+                </group>
+                <div class="alert alert-warning" role="alert" invisible="not l10n_pe_fin_warning">
+                    <field name="l10n_pe_fin_warning" nolabel="1"/>
+                </div>
+                <group invisible="not l10n_pe_is_financing">
+                    <group string="Cuotas">
+                        <field name="l10n_pe_fin_installments" required="l10n_pe_is_financing"/>
+                        <field name="l10n_pe_fin_method" required="l10n_pe_is_financing"/>
+                        <label for="l10n_pe_fin_interval"/>
+                        <div class="o_row">
+                            <field name="l10n_pe_fin_interval" class="oe_inline"/>
+                            <field name="l10n_pe_fin_interval_unit" class="oe_inline" required="l10n_pe_is_financing"/>
+                        </div>
+                        <field name="l10n_pe_fin_due_type" required="l10n_pe_is_financing"
+                               invisible="l10n_pe_fin_interval_unit == 'week'"/>
+                        <field name="l10n_pe_fin_due_day" invisible="l10n_pe_fin_due_type != 'specific_day' or l10n_pe_fin_interval_unit == 'week'"/>
+                    </group>
+                    <group string="Intereses y cuota inicial">
+                        <field name="l10n_pe_fin_rate"/>
+                        <field name="l10n_pe_fin_moratory_rate"/>
+                        <field name="l10n_pe_fin_start" required="l10n_pe_is_financing"/>
+                        <field name="l10n_pe_fin_down_percent"/>
+                        <field name="l10n_pe_fin_down_required"/>
+                    </group>
+                </group>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/ancestor::group[1]" position="attributes">
+                <attribute name="invisible">l10n_pe_is_financing</attribute>
+            </xpath>
+            <xpath expr="//field[@name='example_preview']/ancestor::group[1]" position="attributes">
+                <attribute name="invisible">l10n_pe_is_financing</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_payment_term_search_financing" model="ir.ui.view">
+        <field name="name">account.payment.term.search.inherit.pe.financing</field>
+        <field name="model">account.payment.term</field>
+        <field name="inherit_id" ref="account.view_payment_term_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <filter name="l10n_pe_financing" string="Ventas financiadas" domain="[('l10n_pe_is_financing', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_financing_plans" model="ir.actions.act_window">
+        <field name="name">Planes de financiamiento</field>
+        <field name="res_model">account.payment.term</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('l10n_pe_is_financing', '=', True)]</field>
+        <field name="context">{'default_l10n_pe_is_financing': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Cree un plan de financiamiento</p>
+            <p>Defina el número de cuotas, la tasa y la cuota inicial; elija el plan como término de pago de la factura.</p>
+        </field>
+    </record>
+</odoo>

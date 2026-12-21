@@ -165,6 +165,10 @@ faq:
       genera el Excel con los datos que se cargan en la central.
 
 novedades:
+  - version: '20261221.15'
+    fecha: 21/12/2026
+    cambios:
+      - "La tasa moratoria puede pactarse en el documento: las ventas financiadas liquidan la mora con la tasa de su factura."
   - version: '20261205.14'
     fecha: 05/12/2026
     cambios:

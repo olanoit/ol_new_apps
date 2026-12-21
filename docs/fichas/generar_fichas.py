@@ -333,8 +333,8 @@ def render_problem(data):
            paragraphs(ctx.get('nota', ''))), alt=True)
 
 
-def render_steps(data):
-    steps = data.get('pasos') or []
+def render_steps(data, key='pasos', title='Paso a paso', eyebrow='Capturas'):
+    steps = data.get(key) or []
     if not steps:
         return ''
     out = ''
@@ -359,6 +359,12 @@ def render_steps(data):
             if step.get('pie'):
                 image += ('<p style="font-size:13px;color:%s;text-align:center;'
                           'margin:10px 0 0;">%s</p>' % (MUTED, inline(step['pie'])))
+        if step.get('tabla'):
+            image = table(step['tabla'][0], step['tabla'][1:], step['titulo']) + image
+        if step.get('codigo'):
+            image = ('<pre style="background:%s;color:#fff;border-radius:10px;padding:14px 16px;'
+                     'font-size:13px;overflow-x:auto;margin:10px 0;">%s</pre>'
+                     % (INK, esc(step['codigo'].rstrip()))) + image
         tips = ''.join(
             '<li style="margin:0 0 6px;">%s</li>' % inline(t)
             for t in step.get('puntos', []))
@@ -376,9 +382,9 @@ def render_steps(data):
             '</div></div>'
             % (INK, i, INK, esc(step['titulo']), route, INK,
                paragraphs(step.get('texto', '')), tips, image))
-    return section(heading(data.get('pasos_titulo', 'Paso a paso'),
-                           data.get('pasos_intro'), 'Capturas') + out,
-                   anchor='pasos')
+    return section(heading(data.get(key + '_titulo', title),
+                           data.get(key + '_intro'), eyebrow) + out,
+                   anchor=key)
 
 
 def render_features(data):
@@ -593,6 +599,7 @@ def render_index(data):
         ('ejemplos', data.get('ejemplos_titulo', 'Ejemplos prácticos'), data.get('ejemplos')),
         ('configuracion', 'Instalación y configuración', True),
         ('faq', 'Preguntas frecuentes', data.get('faq')),
+        ('caso', data.get('caso_titulo', 'Caso completo'), data.get('caso')),
     ]
     links = ''.join(
         '<a href="#%s" style="display:inline-block;font-size:14px;font-weight:600;'
@@ -829,6 +836,7 @@ def render(module, data):
             + render_setup(data, manifest)
             + render_faq(data)
             + render_releases(data, manifest)
+            + render_steps(data, 'caso', 'Caso completo', 'Ejemplo')
             + render_related(data)
             + render_footer(data, manifest, module))
     return (
@@ -866,7 +874,8 @@ def build(module, check=False):
 
 def _images(data):
     images = [data['portada']] if data.get('portada') else []
-    images += [s['imagen'] for s in data.get('pasos', []) if s.get('imagen')]
+    images += [s['imagen'] for key in ('pasos', 'caso')
+               for s in data.get(key) or [] if s.get('imagen')]
     images += [diagram_path(f) for f in data.get('flujos') or []]
     return images
 

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_financing_interest_wizard_form" model="ir.ui.view">
+        <field name="name">l10n_pe.financing.interest.wizard.form</field>
+        <field name="model">l10n_pe.financing.interest.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="company_id" invisible="1"/>
+                    <field name="date"/>
+                    <field name="partner_ids" widget="many2many_tags" options="{'no_create': True}" placeholder="Todos"/>
+                </group>
+                <p class="text-muted">
+                    Interés compensatorio de las cuotas ya vencidas, sobre el saldo de capital de cada día. Se crea una
+                    nota de débito en borrador por factura (motivo 02 «Aumento en el valor») con los impuestos de la venta.
+                </p>
+                <field name="line_ids">
+                    <list editable="bottom" create="0" delete="0">
+                        <field name="selected"/>
+                        <field name="move_id" force_save="1"/>
+                        <field name="partner_id"/>
+                        <field name="currency_id" column_invisible="1"/>
+                        <field name="balance"/>
+                        <field name="date_from" force_save="1"/>
+                        <field name="date_to" force_save="1"/>
+                        <field name="interest" force_save="1" sum="Total"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_create" type="object" string="Crear notas de débito" class="btn-primary" data-hotkey="q"/>
+                    <button special="cancel" string="Cancelar" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_financing_interest_wizard" model="ir.actions.act_window">
+        <field name="name">Liquidar intereses compensatorios</field>
+        <field name="res_model">l10n_pe.financing.interest.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

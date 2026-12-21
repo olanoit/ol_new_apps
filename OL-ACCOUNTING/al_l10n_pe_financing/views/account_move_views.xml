@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_financing" model="ir.ui.view">
+        <field name="name">account.move.form.pe.financing</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='button_draft']" position="before">
+                <field name="l10n_pe_fin_active" invisible="1"/>
+                <button name="action_l10n_pe_fin_pay" type="object" string="Cobrar cuota"
+                        groups="account.group_account_invoice"
+                        invisible="not l10n_pe_fin_active or state != 'posted' or payment_state in ('paid', 'reversed')"/>
+                <button name="action_l10n_pe_fin_print" type="object" string="Imprimir cronograma"
+                        invisible="not l10n_pe_fin_active or state == 'cancel'"/>
+            </xpath>
+            <xpath expr="//sheet/notebook/page[@name='invoice_tab']" position="after">
+                <page string="Financiamiento" name="l10n_pe_financing" invisible="not l10n_pe_fin_active">
+                    <group>
+                        <group string="Condiciones">
+                            <field name="l10n_pe_fin_start_type" invisible="1"/>
+                            <field name="l10n_pe_fin_contract_date" readonly="state != 'draft'"
+                                   required="l10n_pe_fin_active and l10n_pe_fin_start_type == 'contract_date'"
+                                   invisible="l10n_pe_fin_start_type != 'contract_date'"/>
+                            <field name="l10n_pe_fin_down_percent" readonly="state != 'draft'"/>
+                            <field name="l10n_pe_fin_down_payment" readonly="state != 'draft' or l10n_pe_fin_down_percent" force_save="1"/>
+                            <field name="l10n_pe_fin_installments" readonly="state != 'draft'"/>
+                            <field name="l10n_pe_fin_first_due" readonly="state != 'draft'"/>
+                            <field name="l10n_pe_fin_rate" readonly="state != 'draft'"/>
+                            <field name="l10n_pe_fin_moratory_rate" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Resumen">
+                            <field name="l10n_pe_fin_financed"/>
+                            <field name="l10n_pe_fin_total_interest"/>
+                            <field name="l10n_pe_fin_total_tax"/>
+                            <field name="l10n_pe_fin_total_payable"/>
+                            <field name="l10n_pe_fin_tcea"/>
+                            <field name="l10n_pe_fin_balance" invisible="state != 'posted'"/>
+                            <field name="l10n_pe_fin_billed_to" invisible="state != 'posted' or not l10n_pe_fin_billed_to"/>
+                        </group>
+                    </group>
+                    <field name="l10n_pe_fin_line_ids" readonly="1">
+                        <list decoration-danger="is_overdue" decoration-muted="payment_state == 'paid'" limit="60">
+                            <field name="is_overdue" column_invisible="1"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="number" width="60px"/>
+                            <field name="date_due"/>
+                            <field name="principal" sum="Capital"/>
+                            <field name="interest" sum="Interés"/>
+                            <field name="interest_tax" sum="IGV"/>
+                            <field name="amount" sum="Total"/>
+                            <field name="balance" optional="hide"/>
+                            <field name="residual" sum="Pendiente" column_invisible="parent.state != 'posted'"/>
+                            <field name="current_interest" sum="Por liquidar" optional="hide"
+                                   column_invisible="parent.state != 'posted'"/>
+                            <field name="payment_state" widget="badge" column_invisible="parent.state != 'posted'"
+                                   decoration-success="payment_state == 'paid'"
+                                   decoration-warning="payment_state == 'partial'"/>
+                        </list>
+                    </field>
+                    <p class="text-muted">
+                        La factura lleva solo el capital; los intereses se documentan con notas de débito y se
+                        calculan con el saldo de cada día.
+                    </p>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_account_invoice_filter_financing" model="ir.ui.view">
+        <field name="name">account.move.search.pe.financing</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_account_invoice_filter"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <filter name="l10n_pe_financed" string="Ventas financiadas" domain="[('l10n_pe_fin_active', '=', True)]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_financed_invoices" model="ir.actions.act_window">
+        <field name="name">Facturas financiadas</field>
+        <field name="res_model">account.move</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="account.view_out_invoice_tree"/>
+        <field name="search_view_id" ref="account.view_account_invoice_filter"/>
+        <field name="domain">[('l10n_pe_fin_active', '=', True)]</field>
+        <field name="context">{'default_move_type': 'out_invoice'}</field>
+    </record>
+</odoo>

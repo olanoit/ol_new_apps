@@ -41,6 +41,7 @@
     * [Cierre de caja y arqueo](accounting/cash_closing.md)
     * [Flujo de caja proyectado](accounting/cash_forecast.md)
     * [Cuota fija en soles](accounting/payment_terms_pen.md)
+    * [Ventas financiadas](accounting/financed_sales.md)
     * [Extractos de bancos peruanos](accounting/bank_statements_pe.md)
     * [Cobranza](accounting/collection.md)
     * [Arrendamientos (NIIF 16)](accounting/leases.md)

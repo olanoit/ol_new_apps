@@ -1,0 +1,7 @@
+flowchart TD
+  A[Factura en borrador<br/>con un plan de financiamiento] --> B[Cronograma y TCEA<br/>pestaña Financiamiento]
+  B --> C{¿La tasa supera<br/>el tope del BCRP?}
+  C -- Sí --> D[No se publica<br/>corrija la tasa]
+  C -- No --> E[Publicar]
+  E --> F[Vencimientos solo de capital<br/>cuota inicial, cuotas y detracción]
+  F --> G[Comprobante electrónico<br/>y hoja resumen al cliente]

@@ -305,7 +305,9 @@ class ResPartner(models.Model):
     # Intereses moratorios
     # ------------------------------------------------------------------
 
-    def _l10n_pe_collection_interest_rate_value(self, company=None):
+    def _l10n_pe_collection_interest_rate_value(self, company=None, line=None):
+        """Tasa moratoria (TEA %) del cliente o de la compañía. ``line`` es la cuota que
+        se liquida: otros módulos pactan la tasa por documento (ventas financiadas)."""
         self.ensure_one()
         company = company or self.env.company
         partner = self.commercial_partner_id.with_company(company)
@@ -327,7 +329,7 @@ class ResPartner(models.Model):
         """
         self.ensure_one()
         today = today or fields.Date.context_today(self)
-        rate = self._l10n_pe_collection_interest_rate_value(company)
+        rate = self._l10n_pe_collection_interest_rate_value(company, line)
         start = max(filter(None, [line.date_maturity or line.date, line.l10n_pe_collection_interest_date]))
         days = (today - start).days
         detail = {'amount': 0.0, 'amount_company': 0.0, 'days': 0, 'capped': False, 'uncovered': 0}

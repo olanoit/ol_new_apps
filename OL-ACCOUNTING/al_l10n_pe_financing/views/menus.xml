@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_financing_root" name="Ventas financiadas"
+              parent="al_account_base.al_l10n_pe_menu_customers" sequence="55"/>
+    <menuitem id="menu_financing_invoices" name="Facturas financiadas" parent="menu_financing_root"
+              action="action_financed_invoices" sequence="10"/>
+    <menuitem id="menu_financing_lines" name="Cuotas" parent="menu_financing_root"
+              action="action_financing_lines" sequence="20"/>
+    <menuitem id="menu_financing_interest" name="Liquidar intereses" parent="menu_financing_root"
+              action="action_financing_interest_wizard" sequence="30" groups="account.group_account_invoice"/>
+    <menuitem id="menu_financing_plans" name="Planes de financiamiento" parent="menu_financing_root"
+              action="action_financing_plans" sequence="40"/>
+</odoo>

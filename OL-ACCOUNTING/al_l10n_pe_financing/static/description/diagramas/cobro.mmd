@@ -1,0 +1,10 @@
+flowchart TD
+  A[Vence o se paga una cuota] --> B{¿Quién documenta<br/>el interés?}
+  B -- Cobrar cuota --> C[Interés hasta<br/>la fecha de pago]
+  B -- Liquidar intereses --> D[Interés hasta<br/>el último vencimiento]
+  C --> E[Notas de débito publicadas<br/>compensatorio y moratorio]
+  D --> F[Notas de débito<br/>en borrador]
+  E --> G[Cobro: primero intereses,<br/>después capital]
+  G --> H{¿Sobra importe?}
+  H -- Sí --> I[Adelanta las próximas cuotas<br/>o acorta el plazo]
+  H -- No --> J[Cuota pagada]

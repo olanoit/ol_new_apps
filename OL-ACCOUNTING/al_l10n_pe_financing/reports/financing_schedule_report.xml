@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Hoja resumen y cronograma (Código de Protección y Defensa del Consumidor, arts. 93 y 96). -->
+    <record id="action_report_financing_schedule" model="ir.actions.report">
+        <field name="name">Cronograma de pagos</field>
+        <field name="model">account.move</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">al_l10n_pe_financing.report_financing_schedule</field>
+        <field name="report_file">al_l10n_pe_financing.report_financing_schedule</field>
+        <field name="print_report_name">'Cronograma %s' % (object.name or 'borrador')</field>
+        <field name="paperformat_id" ref="al_report_base.paperformat_pe_a4"/>
+    </record>
+
+    <template id="report_financing_schedule">
+        <t t-call="web.html_container">
+            <t t-foreach="docs.filtered('l10n_pe_fin_active')" t-as="o">
+                <t t-set="term" t-value="o.invoice_payment_term_id"/>
+                <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': o.currency_id}"/>
+                <t t-set="posted" t-value="o.state == 'posted'"/>
+                <t t-set="detraction" t-value="o.amount_total - o.l10n_pe_fin_down_payment - o.l10n_pe_fin_financed"/>
+                <t t-call="al_report_base.report_pe_page">
+                    <t t-set="company" t-value="o.company_id"/>
+                    <t t-set="doc_title" t-value="'Hoja resumen y cronograma'"/>
+                    <t t-set="doc_number" t-value="o.name if o.name and o.name != '/' else 'Borrador'"/>
+                    <t t-set="doc_extra" t-value="o.invoice_date and o.invoice_date.strftime('%d/%m/%Y')"/>
+                    <table class="pe-doc-table mb-3">
+                        <tr>
+                            <td class="pe-doc-label">Cliente</td>
+                            <td class="pe-doc-value"><span t-out="o.partner_id.commercial_partner_id.name"/></td>
+                            <td class="pe-doc-label">RUC / DNI</td>
+                            <td class="pe-doc-value"><span t-out="o.partner_id.commercial_partner_id.vat"/></td>
+                        </tr>
+                        <tr>
+                            <td class="pe-doc-label">Plan</td>
+                            <td class="pe-doc-value"><span t-out="term.name"/></td>
+                            <td class="pe-doc-label">Intereses desde</td>
+                            <td class="pe-doc-value"><span t-out="o._l10n_pe_fin_start_date().strftime('%d/%m/%Y')"/></td>
+                        </tr>
+                    </table>
+                    <table class="pe-doc-table mb-3">
+                        <tr>
+                            <td class="pe-doc-label">Precio al contado</td>
+                            <td class="pe-doc-value text-end"><span t-out="o.amount_total" t-options="money"/></td>
+                            <td class="pe-doc-label">TEA compensatoria (fija)</td>
+                            <td class="pe-doc-value text-end"><span t-out="'%.2f' % o.l10n_pe_fin_rate"/> %</td>
+                        </tr>
+                        <tr>
+                            <td class="pe-doc-label">Cuota inicial</td>
+                            <td class="pe-doc-value text-end"><span t-out="o.l10n_pe_fin_down_payment" t-options="money"/></td>
+                            <td class="pe-doc-label">TEA moratoria</td>
+                            <td class="pe-doc-value text-end">
+                                <span t-out="'%.2f' % o._l10n_pe_fin_effective_moratory_rate()"/> %
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="pe-doc-label">Importe financiado</td>
+                            <td class="pe-doc-value text-end"><span t-out="o.l10n_pe_fin_financed" t-options="money"/></td>
+                            <td class="pe-doc-label"><strong>TCEA</strong></td>
+                            <td class="pe-doc-value text-end"><strong><span t-out="'%.2f' % o.l10n_pe_fin_tcea"/> %</strong></td>
+                        </tr>
+                        <tr>
+                            <td class="pe-doc-label">Total de intereses</td>
+                            <td class="pe-doc-value text-end"><span t-out="o.l10n_pe_fin_total_interest" t-options="money"/></td>
+                            <td class="pe-doc-label">IGV de los intereses</td>
+                            <td class="pe-doc-value text-end"><span t-out="o.l10n_pe_fin_total_tax" t-options="money"/></td>
+                        </tr>
+                        <tr>
+                            <td class="pe-doc-label">Comisiones y gastos</td>
+                            <td class="pe-doc-value text-end"><span t-out="0.0" t-options="money"/></td>
+                            <td class="pe-doc-label"><strong>Total por pagar</strong></td>
+                            <td class="pe-doc-value text-end"><strong><span t-out="o.l10n_pe_fin_total_payable" t-options="money"/></strong></td>
+                        </tr>
+                    </table>
+                    <p t-if="o.currency_id.compare_amounts(detraction, 0) > 0">
+                        La detracción de <span t-out="detraction" t-options="money"/> se deposita en el Banco de la Nación
+                        y no se financia.
+                    </p>
+                    <table class="pe-doc-table pe-doc-lines mb-3">
+                        <thead>
+                            <tr class="pe-doc-thead">
+                                <td class="text-center">N.º</td>
+                                <td class="text-center">Vencimiento</td>
+                                <td class="text-end">Capital</td>
+                                <td class="text-end">Interés</td>
+                                <td class="text-end">IGV</td>
+                                <td class="text-end">Cuota</td>
+                                <td class="text-end">Saldo</td>
+                                <td class="text-end" t-if="posted">Pendiente</td>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="o.l10n_pe_fin_line_ids.sorted('number')" t-as="row">
+                                <td class="text-center"><span t-out="row.number"/></td>
+                                <td class="text-center"><span t-out="row.date_due.strftime('%d/%m/%Y')"/></td>
+                                <td class="text-end"><span t-out="row.principal" t-options="money"/></td>
+                                <td class="text-end"><span t-out="row.interest" t-options="money"/></td>
+                                <td class="text-end"><span t-out="row.interest_tax" t-options="money"/></td>
+                                <td class="text-end"><span t-out="row.amount" t-options="money"/></td>
+                                <td class="text-end"><span t-out="row.balance" t-options="money"/></td>
+                                <td class="text-end" t-if="posted"><span t-out="row.residual" t-options="money"/></td>
+                            </tr>
+                            <tr class="pe-doc-total">
+                                <td colspan="2">Total</td>
+                                <td class="text-end"><span t-out="o.l10n_pe_fin_financed" t-options="money"/></td>
+                                <td class="text-end"><span t-out="o.l10n_pe_fin_total_interest" t-options="money"/></td>
+                                <td class="text-end"><span t-out="o.l10n_pe_fin_total_tax" t-options="money"/></td>
+                                <td class="text-end">
+                                    <span t-out="sum(o.l10n_pe_fin_line_ids.mapped('amount'))" t-options="money"/>
+                                </td>
+                                <td/>
+                                <td class="text-end" t-if="posted"><span t-out="o.l10n_pe_fin_balance" t-options="money"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <ul>
+                        <li>Tasas efectivas anuales, año de 360 días. El interés se calcula sobre el saldo de capital y
+                            se cobra por periodos vencidos; cada cobro se sustenta con una nota de débito electrónica.</li>
+                        <li>El interés moratorio se cobra sobre el capital vencido, además del compensatorio, sin superar
+                            la tasa máxima del BCRP.</li>
+                        <li>El cliente puede adelantar cuotas o pagar anticipadamente el saldo, en todo o en parte, con
+                            la reducción de los intereses compensatorios al día de pago y sin penalidad (Ley N.º 29571,
+                            arts. 86 y 96).</li>
+                    </ul>
+                    <t t-call="al_report_base.report_pe_sign_boxes">
+                        <t t-set="sign_boxes" t-value="[
+                            {'role': 'Proveedor', 'name': o.company_id.name},
+                            {'role': 'Cliente', 'name': o.partner_id.commercial_partner_id.name}]"/>
+                    </t>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
