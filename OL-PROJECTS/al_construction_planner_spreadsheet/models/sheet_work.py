@@ -15,7 +15,7 @@ from .budget_sheet import (
     SERVICE_HEADER, SHEET_LAYOUT, YELLOW, _sheet_date, text_of,
 )
 from .plan_sheet import SheetData
-from .project_project import ROW_KEYS
+from .project_project import OBRA_FORMULAS, ROW_KEYS
 from .sheet_keys import (
     KEYS_SHEET, apply_keys, col_letter, header_rows, key_marks, keys_by_sheet, keys_sheet,
 )
@@ -66,7 +66,8 @@ class ProjectProject(models.Model):
         if (layout or 0) < SHEET_LAYOUT:
             return self._construction_sheet_read_old(sheets)
         marks = key_marks(sheets)
-        values = {'OBRA': self._construction_sheet_obra(sheets)}
+        values = {'OBRA': self._construction_sheet_obra(sheets),
+                  'DAYS_OFF': self._construction_sheet_days_off(sheets)}
         values['INSUMOS'] = [dict(row, date=self._construction_sheet_day(row.get('date')))
                              for row in keyed_rows(sheets, 'INSUMOS') if text_of(row.get('code'))]
         first = marks.get(('APU', 'first:block'), 0)
@@ -96,12 +97,26 @@ class ProjectProject(models.Model):
     def _construction_sheet_obra(self, sheets):
         """OBRA: campo y valor, con las fechas como fecha."""
         result = []
-        for row in sheets.get('OBRA') or []:
-            if len(row) > 1 and text_of(row[0]):
+        rows, _days_off = self.env['construction.budget.book.wizard']._split_days_off(
+            sheets.get('OBRA'))
+        for row in rows:
+            if len(row) > 1 and text_of(row[0]) and text_of(row[0]) not in OBRA_FORMULAS:
                 value = row[1]
                 if norm(row[0]).rstrip(':') in OBRA_DATES:
                     value = self._construction_sheet_day(value) or value
                 result.append([row[0], value])
+        return result
+
+    @api.model
+    def _construction_sheet_days_off(self, sheets):
+        """Los otros días no laborables escritos en OBRA: [[fecha, motivo]]."""
+        _rows, days_off = self.env['construction.budget.book.wizard']._split_days_off(
+            sheets.get('OBRA'))
+        result = []
+        for _number, row in days_off or []:
+            day = self._construction_sheet_day(row[0])
+            if day:
+                result.append([day, text_of(row[1]) if len(row) > 1 else ''])
         return result
 
     @api.model
@@ -310,6 +325,7 @@ class ProjectProject(models.Model):
         de la persona) más CRONOGRAMA, CONTROL, su CONTRATAS y su INICIO."""
         values = self._construction_sheet_values(
             self._construction_sheet_read(sheets, SHEET_LAYOUT))
+        values['site'] = self
         company = self.company_id or self.env.company
         book, tabs = self._construction_sheet_copied_tabs(data)
         lists = self._construction_sheet_list_ranges(book)

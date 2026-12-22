@@ -245,7 +245,9 @@ class ConstructionSpaceStage(models.Model):
     # Días hábiles, cadena y fechas de las tareas (v1.5, M15-17 y M15-18)
     # ------------------------------------------------------------------
     def _company_for_days(self):
-        return self.company_id or self.project_id.company_id or self.env.company
+        """Quien responde los días hábiles: la obra (paquete 20, CR-162), que
+        sin datos propios delega en su compañía."""
+        return self.project_id or self.company_id or self.env.company
 
     def _chain_successors(self):
         """Empuja las etapas siguientes del ambiente que quedan solapadas:
@@ -350,7 +352,7 @@ class ConstructionSpaceStage(models.Model):
             if not stages or not start or not end:
                 continue
             end = max(start, end)
-            company = space.company_id or space.project_id.company_id or self.env.company
+            company = space.project_id or space.company_id or self.env.company
             days = [start + timedelta(days=n) for n in range((end - start).days + 1)]
             working = [d for d in days if company._construction_is_site_day(d)] or days
             count = len(stages)
@@ -492,7 +494,7 @@ class ConstructionSpaceStage(models.Model):
         movidas."""
         if not spaces or not date_start or not pace or pace <= 0:
             return self.browse()
-        company = plan.company_id or plan.project_id.company_id or self.env.company
+        company = plan.project_id or plan.company_id or self.env.company
         stage_days = stage_days or {}
         # En el orden del árbol: agrupadores (torre, etapa) y luego el piso.
         floors = spaces.mapped('construction_floor_task_id').sorted(

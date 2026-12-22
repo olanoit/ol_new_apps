@@ -44,4 +44,9 @@
         <field name="model_id" ref="model_construction_operation_request"/>
         <field name="domain_force">user.construction_sites_domain('project_id', 'review_ids')</field>
     </record>
+    <record id="rule_own_sites_day_off" model="ir.rule">
+        <field name="name">Ve solo sus obras: días no laborables</field>
+        <field name="model_id" ref="model_construction_site_day_off"/>
+        <field name="domain_force">user.construction_sites_domain()</field>
+    </record>
 </odoo>

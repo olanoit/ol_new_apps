@@ -329,8 +329,9 @@ class ProjectTask(models.Model):
         if not pct:
             return 'risk', self.env._('debía iniciar %s', start.strftime('%d/%m'))
         company = self.company_id or self.env.company
-        total = company._construction_count_site_days(start, end) or 1
-        elapsed = company._construction_count_site_days(start, today)
+        site = self.project_id or company
+        total = site._construction_count_site_days(start, end) or 1
+        elapsed = site._construction_count_site_days(start, today)
         expected = min(100.0, 100.0 * elapsed / total)
         if expected - pct > company.construction_stage_risk_margin:
             return 'risk', self.env._('en riesgo · esperado %s %%', round(expected))

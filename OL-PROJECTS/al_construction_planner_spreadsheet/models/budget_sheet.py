@@ -14,9 +14,11 @@ from datetime import date, timedelta
 from odoo import api, fields, models
 
 from odoo.addons.al_construction_planner.models.common import budget_code_levels, norm
+from odoo.addons.al_construction_planner.models.construction_site_calendar import WORK_WEEKS
 
 from .project_project import (
-    BUDGET_HIDDEN_SHEETS, CALC_STYLE, DATE_FORMAT, HEADER_STYLE, LISTS, OBRA_LABELS,
+    BUDGET_HIDDEN_SHEETS, CALC_STYLE, DATE_FORMAT, DAYS_OFF_FIRST, DAYS_OFF_LAST, HEADER_STYLE,
+    LISTS, OBRA_LABELS,
     PRODUCT_LIST_ROWS, ROW_KEYS, SHEET_LAYOUT, TITLE_STYLE, YES_NO, _col, sheet_digits,
 )
 from .sheet_keys import keys_sheet, sheet_ref
@@ -276,7 +278,8 @@ class ProjectProject(models.Model):
             entry['partida'] = text_of(first.get('name'))
             first['own_block'] = bool(entry['item'])
         blocks.sort(key=lambda entry: order.get(entry['item'], len(order)))
-        return {'OBRA': values.get('OBRA') or [], 'insumos': insumos, 'partidas': partidas,
+        return {'OBRA': values.get('OBRA') or [], 'DAYS_OFF': values.get('DAYS_OFF') or [],
+                'insumos': insumos, 'partidas': partidas,
                 'blocks': blocks, 'library': library, 'plan': values.get('PLAN') or [],
                 'contracts': values.get('CONTRATAS') or {}, 'frames': values.get('FRAMES') or {},
                 'schedule': values.get('CRONOGRAMA') or {}}
@@ -326,7 +329,8 @@ class ProjectProject(models.Model):
     def _construction_site_calendar(self, company, start=None, end=None):
         """(máscara de WORKDAY.INTL, días no laborables): el calendario de la
         obra. La máscara marca con 1 los días de la semana sin horario (de
-        lunes a domingo); la lista, los feriados que caen en día de trabajo."""
+        lunes a domingo); la lista, los feriados de la compañía: LISTAS los usa
+        con fórmulas que leen OBRA (paquete 20, CR-162)."""
         weekdays = company._construction_site_weekdays()
         mask = ''.join('0' if day in weekdays else '1' for day in range(7))
         today = fields.Date.context_today(self)
@@ -334,7 +338,7 @@ class ProjectProject(models.Model):
         last = max(end or today, today) + timedelta(days=540)
         holidays, day = [], first
         while day <= last:
-            if day.weekday() in weekdays and company._construction_is_holiday(day):
+            if company._construction_is_holiday(day):
                 holidays.append(day)
             day += timedelta(days=1)
         return mask, holidays
@@ -362,6 +366,7 @@ class ProjectProject(models.Model):
         given = {text_of(row[0]): row[1] for row in values['OBRA'] if len(row) > 1}
         start, end = (_sheet_date(given.get(label))
                       for label in ('Inicio de la obra', 'Fin de la obra'))
+        values['site'] = project or order or company
         lists, lists_sheet = self._construction_lists_sheet(
             company, values, order.partner_id if order else (
                 project.partner_id if project else False), start, end)
@@ -387,7 +392,7 @@ class ProjectProject(models.Model):
                 start, end, default, len(values['partidas']) + len(values['plan']) +
                 len(values['schedule']))
         sheets = [
-            self._construction_obra_sheet(values['OBRA']),
+            self._construction_obra_sheet(values['OBRA'], values.get('DAYS_OFF') or ()),
             self._construction_levels_sheet(tabs, values, lists, role),
             self._construction_armar_sheet(tabs, values, lists, project, company),
             self._construction_insumos_sheet(tabs, values),
@@ -500,12 +505,23 @@ class ProjectProject(models.Model):
             block('partidas', [header for _key, header in PARTIDA_PICK_LIST],
                   self._construction_partida_pick_rows(rows), len(PARTIDA_PICK_LIST) - 1)
         mask, holidays = self._construction_site_calendar(company, start, end)
-        cells['%s2' % _col(col + 1)] = "%s días" % mask
+        week = obra('Días laborables de la obra')
+        cells['%s2' % _col(col + 1)] = '=%s"%s"%s&" días"' % (
+            ''.join('IF(%s="%s","%s",' % (week, label, ''.join(
+                '0' if day in WORK_WEEKS[value] else '1' for day in range(7)))
+                for value, label in self._fields['construction_work_week'].selection),
+            mask, ')' * len(WORK_WEEKS))
         cells['%s1' % _col(col + 1)] = 'Semana (1: no se trabaja)'
         ranges['mask'] = 'LEFT(LISTAS!$%s$2,7)' % _col(col + 1)
-        block('holidays', [HOLIDAY_HEADER], [[fields.Date.to_string(day)] for day in holidays])
+        # Primero los otros días de OBRA; después, los feriados de la compañía,
+        # que no cuentan si la obra los trabaja. Un 0 no es ningún día.
+        dates = [['=IF(ISNUMBER(OBRA!$A${0}),OBRA!$A${0},0)'.format(row)]
+                 for row in range(DAYS_OFF_FIRST, DAYS_OFF_LAST + 1)]
+        dates += [['=IF(%s="Se trabaja",0,DATE(%s,%s,%s))' % (
+            obra('Feriados'), day.year, day.month, day.day)] for day in holidays]
+        block('holidays', [HOLIDAY_HEADER], dates)
         # Cada cálculo de fecha recorre esta lista: solo las filas con sitio.
-        ranges['holidays'] = self._construction_holiday_range(_col(col - 2), len(holidays))
+        ranges['holidays'] = self._construction_holiday_range(_col(col - 2), len(dates))
         return ranges, {
             'id': 'sheet_listas', 'name': 'LISTAS', 'colNumber': col + 3,
             'rowNumber': PRODUCT_LIST_ROWS, 'cells': cells, 'styles': {},
@@ -1168,8 +1184,10 @@ class ProjectProject(models.Model):
             ('Títulos', compiled('=SUM([K.title])'), ''),
             ('Plazo', '=IF(OR({s}="",{e}=""),"OBRA sin plazo",TEXT({s},"dd/mm/yyyy")&" a "&'
                       'TEXT({e},"dd/mm/yyyy")&" · "&NETWORKDAYS.INTL({s},{e},{m},{h})&'
-                      '" días hábiles")'.format(
+                      '" días hábiles"&IF({d}="",""," · contrato: "&{d}&" días calendario, fin "&'
+                      'TEXT({c},"dd/mm/yyyy")))'.format(
                           s=obra('Inicio de la obra'), e=obra('Fin de la obra'),
+                          d=obra('Plazo contractual (días calendario)'), c=obra('Fin contractual'),
                           m=tabs['K'].mask, h=tabs['K'].holidays), '')])
 
     @api.model
@@ -1232,7 +1250,7 @@ class ProjectProject(models.Model):
         tab = tabs['K']
         mask, holidays = tab.mask, tab.holidays = lists['mask'], lists['holidays']
         rows = self._construction_schedule_rows(values, tabs)
-        company = self.env.company
+        site = values.get('site') or self.env.company
         for row, entry in enumerate(rows, start=tab.first):
             for key in ('item', 'name', 'partner', 'pred', 'site_qty', 'days'):
                 tab.put(key, row, text_of(entry.get(key)))
@@ -1244,7 +1262,7 @@ class ProjectProject(models.Model):
                     # Una hoja con PLAN traía inicio y fin escritos.
                     fixed = fields.Date.to_string(start)
                     if end and end >= start and not entry.get('days'):
-                        tab.put('days', row, company._construction_count_site_days(start, end))
+                        tab.put('days', row, site._construction_count_site_days(start, end))
                 tab.put('fixed', row, fixed)
             level = len(budget_code_levels(entry['item']))
             if level > 1:

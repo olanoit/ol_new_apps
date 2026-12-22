@@ -111,6 +111,32 @@ class GanttData(models.AbstractModel):
                 row['amount'] = False
         return payload
 
+    @api.model
+    def _read_calendar(self, project_ids, tasks=None):
+        """Una obra se sombrea con sus días hábiles, los mismos del cálculo
+        (paquete 20, CR-161 y CR-162)."""
+        result = super()._read_calendar(project_ids, tasks)
+        projects = self.env['project.project'].browse(list(project_ids or []))
+        site = projects.filtered('is_construction_site')[:1]
+        if not site:
+            return result
+        calendar, weekdays = site._construction_work_days(), site._construction_site_weekdays()
+        company = site._construction_calendar_company()
+        today = fields.Date.context_today(self)
+        days = [today - timedelta(days=60), today + timedelta(days=365)]
+        days += [calendar.to_day(self._from_iso(task[key])) for task in tasks or []
+                 for key in ('start', 'end') if task.get(key)]
+        reasons, holidays, day = site._construction_days_off(), [], min(days)
+        while day <= max(days) + timedelta(days=60):
+            if day.weekday() in weekdays and not calendar.is_work_day(day):
+                start, end = company._construction_site_day_bounds(day)
+                holidays.append({
+                    'name': reasons.get(day) or self.env._('Día no laborable'),
+                    'start': self._iso(start), 'end': self._iso(end - timedelta(seconds=1))})
+            day += timedelta(days=1)
+        return dict(result, working_days=sorted(weekdays), holidays=holidays,
+                    mixed=len(projects) > 1)
+
     # ------------------------------------------------------------------
     # Enriquecido
     # ------------------------------------------------------------------
@@ -400,8 +426,8 @@ class ConstructionResourcePlan(models.Model):
         lo hace, planificado y ejecutado, por semana de la obra.
 
         * Planificado: el monto de cada línea repartido en partes iguales
-          entre los días hábiles de la etapa del ambiente (calendario y
-          feriados de la compañía, ``_construction_is_site_day``).
+          entre los días hábiles de la etapa del ambiente (calendario de la
+          obra, ``_construction_work_days``).
         * Ejecutado: los avances validados (sin retrabajos) por la semana de
           su fecha de ejecución.
         * Semanas: las de la obra (``_construction_period``), las mismas de
@@ -446,10 +472,11 @@ class ConstructionResourcePlan(models.Model):
             return project._construction_period(day)[0]
 
         site_days = {}
+        site_calendar = project._construction_work_days()
 
         def is_site_day(day):
             if day not in site_days:
-                site_days[day] = company._construction_is_site_day(day)
+                site_days[day] = site_calendar.is_work_day(day)
             return site_days[day]
 
         planned, executed = {}, {}

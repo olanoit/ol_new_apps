@@ -119,6 +119,11 @@
             <field name="model_id" ref="model_construction_measurement_line"/>
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
         </record>
+        <record id="rule_construction_site_day_off_company" model="ir.rule">
+            <field name="name">Día no laborable de la obra: compañías del usuario</field>
+            <field name="model_id" ref="model_construction_site_day_off"/>
+            <field name="domain_force">['|', ('project_id', '=', False), ('project_id.company_id', 'in', company_ids + [False])]</field>
+        </record>
     </data>
     <!-- Paquete 10, CR-84: catálogo de partidas por compañía. -->
     <record id="rule_construction_partida_company" model="ir.rule">

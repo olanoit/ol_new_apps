@@ -43,8 +43,31 @@
                             La obra aún no tiene plan de recursos.
                         </span>
                     </div>
+                    <div class="alert alert-warning d-flex align-items-center gap-2" role="status" invisible="not construction_calendar_warning">
+                        <field name="construction_calendar_warning" nolabel="1" class="d-inline mb-0"/>
+                        <button name="action_construction_off_calendar" type="object" string="Ver cuáles" class="btn-link p-0"/>
+                    </div>
                     <widget name="construction_planning_matrix"/>
                     </div>
+                    <!-- Paquete 20, CR-162: el plazo que firmó el cliente y los
+                         días que trabaja la obra. -->
+                    <group name="construction_calendar">
+                        <group string="Plazo y calendario de la obra">
+                            <field name="construction_contract_days"/>
+                            <field name="construction_contract_end"/>
+                            <field name="construction_work_week" placeholder="Los de la compañía"/>
+                            <field name="construction_holiday_mode" placeholder="No se trabaja"/>
+                            <button name="action_construction_edit_calendar" type="object" string="Cambiar calendario" icon="fa-calendar" class="btn-link ps-0" colspan="2" groups="al_construction_planner.group_planner_plan_planner"/>
+                        </group>
+                        <group string="Otros días no laborables de la obra">
+                            <field name="construction_day_off_ids" nolabel="1" colspan="2">
+                                <list editable="bottom">
+                                    <field name="date"/>
+                                    <field name="reason"/>
+                                </list>
+                            </field>
+                        </group>
+                    </group>
                     <group name="construction_structure">
                         <group string="Estructura de la obra">
                             <field name="construction_level_template_id"

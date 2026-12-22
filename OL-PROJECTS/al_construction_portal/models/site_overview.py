@@ -92,7 +92,7 @@ class ConstructionPortalService(models.AbstractModel):
                 windows[line] = window
         return windows
 
-    def _expected_fraction(self, company, window, day, cache):
+    def _expected_fraction(self, project, window, day, cache):
         """Parte de la línea programada hasta ``day`` por días hábiles de la
         obra (lo mismo que ``_construction_count_site_days``, con al menos un
         día). ``cache`` guarda el acumulado de días hábiles por fecha: cada
@@ -104,10 +104,12 @@ class ConstructionPortalService(models.AbstractModel):
             return 1.0
 
         site_days = cache.setdefault('days', {})
+        # Los días hábiles son los de la obra (paquete 20, CR-162).
+        calendar = cache.setdefault('calendar', project._construction_work_days())
 
         def is_site_day(date):
             if date not in site_days:
-                site_days[date] = 1 if company._construction_is_site_day(date) else 0
+                site_days[date] = 1 if calendar.is_work_day(date) else 0
             return site_days[date]
 
         def cumulative(date):
@@ -167,7 +169,7 @@ class ConstructionPortalService(models.AbstractModel):
             expected = 0.0
             if planned:
                 expected = sum(l.amount_planned * self._expected_fraction(
-                    company, windows[l], today, cache) for l in task_lines if l in windows) / planned
+                    project, windows[l], today, cache) for l in task_lines if l in windows) / planned
             contract = task_lines.filtered(lambda l: l.resource_type == 'contract')
             labor = task_lines.filtered(lambda l: l.resource_type == 'labor')
             partners = contract.partner_id.commercial_partner_id
@@ -226,7 +228,7 @@ class ConstructionPortalService(models.AbstractModel):
         def programmed(day):
             if not total_planned:
                 return 0.0
-            return sum(line.amount_planned * self._expected_fraction(company, window, day, cache)
+            return sum(line.amount_planned * self._expected_fraction(project, window, day, cache)
                        for line, window in windows.items()) / total_planned
 
         # Resumen: los números del tablero del escritorio.

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_site_calendar_wizard_view_form" model="ir.ui.view">
+        <field name="name">construction.site.calendar.wizard.form</field>
+        <field name="model">construction.site.calendar.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <group>
+                        <field name="project_id" options="{'no_open': True}" invisible="not project_id"/>
+                        <field name="contract_days"/>
+                        <field name="work_week" placeholder="Los de la compañía"/>
+                        <field name="holiday_mode" placeholder="No se trabaja"/>
+                    </group>
+                    <group>
+                        <div class="text-muted small" colspan="2">
+                            El plazo contractual se cuenta en días calendario y las tareas, en días
+                            hábiles. Las fechas ya programadas no se mueven solas.
+                        </div>
+                    </group>
+                </group>
+                <separator string="Otros días no laborables de la obra"/>
+                <field name="line_ids" nolabel="1">
+                    <list editable="bottom">
+                        <field name="date"/>
+                        <field name="reason"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_save" type="object" string="Guardar" class="btn-primary" data-hotkey="q"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="construction_off_calendar_wizard_view_form" model="ir.ui.view">
+        <field name="name">construction.off.calendar.wizard.form</field>
+        <field name="model">construction.off.calendar.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <field name="project_id" invisible="1"/>
+                <p>Cambió el calendario de la obra. Estas fechas empiezan o terminan en un día no
+                    laborable; se corrigen arrastrándolas en el cronograma.</p>
+                <separator string="Tareas" invisible="not task_ids"/>
+                <field name="task_ids" nolabel="1" invisible="not task_ids">
+                    <list>
+                        <field name="gantt_number" string="N°"/>
+                        <field name="name"/>
+                        <field name="date_deadline" string="Fin" widget="date"/>
+                    </list>
+                </field>
+                <separator string="Etapas" invisible="not stage_ids"/>
+                <field name="stage_ids" nolabel="1" invisible="not stage_ids">
+                    <list>
+                        <field name="space_task_id"/>
+                        <field name="stage"/>
+                        <field name="date_start"/>
+                        <field name="date_end"/>
+                    </list>
+                </field>
+                <footer>
+                    <button special="cancel" string="Cerrar" class="btn-primary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -70,7 +70,7 @@ class TestSiteOverview(ResidentCommon):
     def test_expected_fraction_matches_site_days(self):
         """El programado por días hábiles da lo mismo que el conteo de días
         hábiles de la obra, con la tabla acumulada compartida."""
-        company = self.company
+        company = self.project
         service = self.env['construction.portal.service']
         cache = {}
         base = self._today() - timedelta(days=60)

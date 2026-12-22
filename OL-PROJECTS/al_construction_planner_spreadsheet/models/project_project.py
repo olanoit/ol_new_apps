@@ -324,7 +324,23 @@ OBRA_LABELS = ['Obra', 'Cliente', 'Moneda', 'Tipo de contrato', 'Formato de impr
                'Margen por defecto %',
                # CR-45: el plazo de la obra, para avisar en PLAN de una fecha
                # fuera de él (el envío no los lee).
-               'Inicio de la obra', 'Fin de la obra']
+               'Inicio de la obra', 'Fin de la obra',
+               # Paquete 20, CR-162: el plazo que firmó el cliente y los días
+               # que trabaja la obra.
+               'Plazo contractual (días calendario)', 'Fin contractual',
+               'Días laborables de la obra', 'Feriados']
+# Lo que calcula la hoja: no se lee ni se rellena.
+OBRA_FORMULAS = {'Fin contractual': '=IF(OR(B14="",B16=""),"",B14+B16-1)'}
+# Bloque «una fecha por fila»: título, encabezados y filas para escribir.
+DAYS_OFF_LABEL = 'Otros días no laborables de la obra'
+DAYS_OFF_ROW = 21
+DAYS_OFF_FIRST, DAYS_OFF_LAST = 23, 52
+OBRA_NOTES = {
+    'Plazo contractual (días calendario)': 'Los días que firmó el cliente, contando el primero',
+    'Fin contractual': 'Inicio de la obra más el plazo, menos un día',
+    'Días laborables de la obra': 'Vacío: los días de la compañía',
+    'Feriados': 'Vacío: no se trabaja',
+}
 assert OBRA_LABELS.index('Margen por defecto %') + 1 == OBRA_MARGIN_ROW
 
 
@@ -734,6 +750,17 @@ class ProjectProject(models.Model):
             order.construction_date_start, order.construction_date_end)
         given.setdefault('Inicio de la obra', fields.Date.to_string(start) or '')
         given.setdefault('Fin de la obra', fields.Date.to_string(end) or '')
+        # Paquete 20, CR-162: el plazo contractual y el calendario que ya tiene
+        # la obra o, sin ella, la cotización.
+        site = project if project and (project._construction_has_calendar()
+                                       or project.construction_contract_days) else order
+        for label, name in (('Plazo contractual (días calendario)', 'construction_contract_days'),
+                            ('Días laborables de la obra', 'construction_work_week'),
+                            ('Feriados', 'construction_holiday_mode')):
+            value = site[name]
+            if value and site._fields[name].type == 'selection':
+                value = dict(site._fields[name].selection)[value]
+            given.setdefault(label, value or '')
         return [[label, given[label]] for label in OBRA_LABELS if given.get(label) not in (
             None, '')]
 
@@ -763,6 +790,9 @@ class ProjectProject(models.Model):
         if order:
             rows['OBRA'] += self._construction_footer_pcts(order)
             rows['OBRA'] = self._construction_budget_obra_defaults(order, project, rows['OBRA'])
+            site = project if project and project._construction_has_calendar() else order
+            rows['DAYS_OFF'] = [[fields.Date.to_string(day), reason] for day, reason in
+                                sorted(site._construction_days_off().items())]
         Template = self.env['construction.execution.template']
         if project:
             recipes = Template.search([('project_id', '=', project.id)])
@@ -1635,34 +1665,63 @@ class ProjectProject(models.Model):
                 for product in products]
 
     @api.model
-    def _construction_obra_sheet(self, rows):
-        """OBRA: campo y valor."""
+    def _construction_obra_sheet(self, rows, days_off=()):
+        """OBRA: campo y valor y, debajo, los días no laborables de la obra."""
         obra_cells, obra_styles = {}, {}
         given = {row[0]: row[1] for row in rows}
         for index, label in enumerate(OBRA_LABELS, start=1):
             obra_cells['A%s' % index] = label
             obra_styles['A%s' % index] = HEADER_STYLE
             obra_styles['B%s' % index] = DATA_STYLE
-            if given.get(label) not in (None, ''):
+            if label in OBRA_FORMULAS:
+                obra_cells['B%s' % index] = OBRA_FORMULAS[label]
+                obra_styles['B%s' % index] = CALC_STYLE
+            elif given.get(label) not in (None, ''):
                 obra_cells['B%s' % index] = cell_text(given[label])
+            if label in OBRA_NOTES:
+                obra_cells['C%s' % index] = OBRA_NOTES[label]
+        obra_cells['A%s' % DAYS_OFF_ROW] = DAYS_OFF_LABEL
+        obra_cells['A%s' % (DAYS_OFF_ROW + 1)] = 'Fecha'
+        obra_cells['B%s' % (DAYS_OFF_ROW + 1)] = 'Motivo'
+        obra_styles['A%s' % DAYS_OFF_ROW] = TITLE_STYLE
+        obra_styles['A%s:B%s' % (DAYS_OFF_ROW + 1, DAYS_OFF_ROW + 1)] = HEADER_STYLE
+        obra_styles['A%s:B%s' % (DAYS_OFF_FIRST, DAYS_OFF_LAST)] = DATA_STYLE
+        for number, (day, reason) in enumerate(
+                list(days_off)[:DAYS_OFF_LAST - DAYS_OFF_FIRST + 1], start=DAYS_OFF_FIRST):
+            obra_cells['A%s' % number] = cell_text(day)
+            if reason:
+                obra_cells['B%s' % number] = cell_text(reason)
         # Paquete 13 de CREVAL, CR-108: Moneda, Tipo de contrato y Formato de
         # impresión se eligen de una lista.
         currencies = self.env['res.currency'].search([('active', '=', True)]).mapped('name')
         obra_rules = []
         for label, options in (('Moneda', currencies),
                                ('Tipo de contrato', LISTS['Tipo de contrato']),
-                               ('Formato de impresión', LISTS['Formato de impresión'])):
+                               ('Formato de impresión', LISTS['Formato de impresión']),
+                               *((self._fields[name].string, [
+                                   label for _value, label in self._fields[name].selection])
+                                 for name in ('construction_work_week',
+                                              'construction_holiday_mode'))):
             row = OBRA_LABELS.index(label) + 1
             obra_rules.append({
                 'id': 'OBRA_%s' % row, 'isBlocking': True, 'ranges': ['B%s' % row],
                 'criterion': {'type': 'isValueInList', 'displayStyle': 'arrow',
                               'values': options}})
-        return {'id': 'sheet_obra', 'name': 'OBRA', 'colNumber': 4, 'rowNumber': 30,
+        return {'id': 'sheet_obra', 'name': 'OBRA', 'colNumber': 4, 'rowNumber': 60,
                        'cells': obra_cells, 'styles': obra_styles,
-                       'cols': {'0': {'size': 220}, '1': {'size': 260}},
+                       'cols': {'0': {'size': 260}, '1': {'size': 260}, '2': {'size': 330}},
                        # Paquete 14, CR-112: las fechas, siempre como fecha.
-                       'formats': {'B%s' % (OBRA_LABELS.index(label) + 1): DATE_FORMAT
-                                   for label in ('Fecha', 'Inicio de la obra', 'Fin de la obra')},
+                       'formats': dict(
+                           {'B%s' % (OBRA_LABELS.index(label) + 1): DATE_FORMAT
+                            for label in ('Fecha', 'Inicio de la obra', 'Fin de la obra',
+                                          'Fin contractual')},
+                           **{'A%s:A%s' % (DAYS_OFF_FIRST, DAYS_OFF_LAST): DATE_FORMAT}),
+                       # CR-162: el fin de la obra, en ámbar si pasa del contrato.
+                       'conditionalFormats': [{
+                           'id': 'OBRA_contract_end', 'ranges': ['B15'],
+                           'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
+                                    'values': ['=AND($B$15<>"",$B$17<>"",$B$15>$B$17)'],
+                                    'style': {'fillColor': '#FCE5CD', 'textColor': '#8A4B08'}}}],
                        'dataValidationRules': obra_rules}
 
     @api.model
@@ -1772,7 +1831,7 @@ class ProjectProject(models.Model):
             'rowNumber': 40, 'cells': {'A%s' % (i + 1): text for i, text in
                                        enumerate(INSTRUCTIONS) if text},
             'styles': {'A1': TITLE_STYLE}, 'cols': {'0': {'size': 900}}})
-        sheets.append(self._construction_obra_sheet(values['OBRA']))
+        sheets.append(self._construction_obra_sheet(values['OBRA'], values.get('DAYS_OFF') or ()))
         letters_by_sheet = {}
         # CR-43: la lista de productos va en LISTAS, después de las unidades.
         product_start = len(LISTS) * 2 + 3

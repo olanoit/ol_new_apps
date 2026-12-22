@@ -19,6 +19,8 @@
                            options="{'end_date_field': 'construction_date_end'}"/>
                     <field name="construction_date_end" invisible="1"/>
                 </div>
+                <field name="construction_contract_days" invisible="not construction_contract_days" readonly="1"/>
+                <field name="construction_contract_end" invisible="not construction_contract_days"/>
             </field>
             <field name="client_order_ref" position="attributes">
                 <attribute name="placeholder">Código de obra, p. ej. ROOFG-04-25</attribute>

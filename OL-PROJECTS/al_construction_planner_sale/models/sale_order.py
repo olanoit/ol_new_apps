@@ -3,8 +3,22 @@ from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 
+class ConstructionSiteDayOff(models.Model):
+    _inherit = 'construction.site.day.off'
+
+    sale_order_id = fields.Many2one(
+        'sale.order', string='Cotización', ondelete='cascade', index=True)
+
+    _order_date_unique = models.Constraint(
+        'UNIQUE(sale_order_id, date)',
+        'Ese día no laborable ya está en la lista de la cotización.')
+
+
 class SaleOrder(models.Model):
-    _inherit = 'sale.order'
+    _name = 'sale.order'
+    # Paquete 20, CR-162: el plazo contractual y el calendario se acuerdan en la
+    # oferta; la obra los toma al nacer de la venta.
+    _inherit = ['sale.order', 'construction.site.calendar.mixin']
 
     construction_site_name = fields.Char(
         string='Nombre de la obra',
@@ -24,6 +38,9 @@ class SaleOrder(models.Model):
         string='Inicio de la obra', copy=False,
         help='Con «Fin de la obra», el plazo que toma la obra al confirmar la venta.')
     construction_date_end = fields.Date(string='Fin de la obra', copy=False)
+    construction_day_off_ids = fields.One2many(
+        'construction.site.day.off', 'sale_order_id',
+        string='Otros días no laborables de la obra', copy=True)
 
     # Paquete 17 de CREVAL, CR-138: en la venta de una obra por partidas el
     # importe de cada línea es su subtotal con dos decimales y el subtotal de
@@ -202,11 +219,34 @@ class SaleOrder(models.Model):
         project_sudo.construction_sale_order_id = self.id
         return True
 
+    def _construction_contract_start(self):
+        return self.construction_date_start
+
+    @api.depends('construction_date_start', 'construction_contract_days')
+    def _compute_construction_contract_end(self):
+        return super()._compute_construction_contract_end()
+
+    def _construction_set_site_calendar(self):
+        """Paquete 20, CR-162: la obra de la venta toma el plazo contractual y
+        el calendario de la cotización. Un dato que la obra ya tiene no se
+        cambia."""
+        self.ensure_one()
+        # sudo: como el plazo, lo pone el sistema al confirmar la venta.
+        project_sudo = self._construction_linked_site().sudo()
+        if not project_sudo or \
+                project_sudo.construction_sale_order_id not in (self, self.browse()):
+            return []
+        mine, current = self._construction_calendar_vals(), \
+            project_sudo._construction_calendar_vals()
+        return project_sudo._construction_set_calendar({
+            name: value for name, value in mine.items() if value and not current[name]})
+
     def _construction_set_site_dates(self):
         """Paquete 14, CR-111: la obra de la venta toma el plazo de la
         cotización. Si la obra ya tiene uno distinto, no se cambia y la orden
         lo avisa."""
         self.ensure_one()
+        self._construction_set_site_calendar()
         start, end = self.construction_date_start, self.construction_date_end
         # sudo: quien confirma o envía puede no escribir en la obra; el plazo
         # lo pone el sistema y el historial conserva a quien lo hizo.

@@ -23,6 +23,7 @@ de trabajo en Hojas de cálculo (6.7) usa las mismas hojas y columnas."""
 import base64
 import io
 from collections import defaultdict
+from datetime import timedelta
 
 from markupsafe import Markup
 
@@ -34,6 +35,7 @@ from odoo.addons.al_construction_planner.models.common import budget_code_levels
 
 from .budget_import_wizard import _number, _text
 from odoo.addons.al_construction_planner.models.common import PLAN_FORCE
+from odoo.addons.al_construction_planner.models.construction_site_calendar import MAX_CONTRACT_DAYS
 
 SHEETS = ('OBRA', 'INSUMOS', 'APU', 'APU_DETALLE', 'PRESUPUESTO', 'LISTAS', 'INSTRUCCIONES')
 # Columnas de cada hoja: clave, encabezados aceptados (el primero es el de la
@@ -139,7 +141,13 @@ OBRA_FIELDS = {
     'margen por defecto %': 'margin_default_pct', 'margen por defecto': 'margin_default_pct',
     # Paquete 14, CR-111: el plazo de la obra.
     'inicio de la obra': 'site_start', 'fin de la obra': 'site_end',
+    # Paquete 20, CR-162: el plazo que firmó el cliente y los días de la obra.
+    'plazo contractual (dias calendario)': 'contract_days',
+    'dias laborables de la obra': 'work_week', 'feriados': 'holiday_mode',
 }
+# Bloque de OBRA con una fecha por fila: su título y los encabezados.
+DAYS_OFF_TITLE = 'otros dias no laborables de la obra'
+DAYS_OFF_HEADERS = ('fecha', 'motivo')
 # Tipo de insumo → comportamiento del recurso («equipment_pct»: herramientas
 # en % de la mano de obra).
 KINDS = {
@@ -353,11 +361,16 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         book = {'obra': {}, 'aliases': [], 'insumos': {}, 'apus': {}, 'partidas': [],
                 'titles': {}}
         # OBRA: pares «Campo | Valor».
-        for row in sheets.get('OBRA', []):
-            if len(row) >= 2 and _text(row[0]):
+        obra_rows, days_off = self._split_days_off(sheets.get('OBRA', []))
+        for row in obra_rows:
+            if row and _text(row[0]):
                 key = OBRA_FIELDS.get(norm(_text(row[0])).rstrip(':'))
-                if key:
+                if key and len(row) >= 2:
                     book['obra'][key] = row[1]
+                elif key in ('contract_days', 'work_week', 'holiday_mode'):
+                    # La fila está y su valor quedó vacío: se borra el dato.
+                    book['obra'][key] = ''
+        book['calendar'] = self._parse_calendar(book['obra'], days_off, errors)
         # LISTAS: la tabla de equivalencias («Escrito como» | «Unidad»).
         rows = sheets.get('LISTAS', [])
         for position, row in enumerate(rows):
@@ -557,6 +570,12 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         elif bool(start) != bool(end):
             warnings.append(self.env._(
                 'OBRA tiene solo una de las dos fechas del plazo: la obra no toma ninguna.'))
+        days = book['calendar'].get('construction_contract_days')
+        if start and end and days:
+            excess = (end - (start + timedelta(days=days - 1))).days
+            if excess > 0:
+                warnings.append(self.env._(
+                    'Fin de la obra posterior al fin contractual en %s días calendario', excess))
         book['contracts'] = self._parse_contracts(sheets.get('CONTRATAS'), errors)
         # CR-30: el nombre de cada nivel de la ruta, de la fila que lo da (el
         # título o las columnas Especialidad y Sub-especialidad de cualquier
@@ -702,10 +721,90 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 body += Markup('<p class="text-warning mb-1">%s</p><ul>%s</ul>') % (
                     self.env._('Avisos (acéptelos para enviar):'),
                     Markup('').join(Markup('<li>%s</li>') % w for w in warnings))
+            body += self._calendar_html(book)
             body += self._changes_html(book)
         self.write({'state': 'preview', 'preview_html': body, 'has_warnings': bool(warnings),
                     'accept_warnings': False})
         return self._reopen()
+
+    @api.model
+    def _split_days_off(self, rows):
+        """Las filas de campo y valor de OBRA y, aparte, las de su bloque de
+        días no laborables (``None`` si la hoja es anterior y no lo trae): una
+        fecha escrita ahí no es la etiqueta de un campo."""
+        for position, row in enumerate(rows or []):
+            if row and norm(_text(row[0])).rstrip(':') == DAYS_OFF_TITLE:
+                return rows[:position], [
+                    (number, line) for number, line in enumerate(
+                        rows[position + 1:], start=position + 2)
+                    if line and norm(_text(line[0])) not in DAYS_OFF_HEADERS]
+        return rows or [], None
+
+    def _parse_calendar(self, obra, days_off, errors):
+        """El plazo contractual y el calendario escritos en OBRA, con los
+        nombres de ``construction.site.calendar.mixin``. Solo trae los datos
+        cuya fila está en la hoja: una anterior al paquete 20 no borra los de la
+        obra."""
+        values = {}
+        if 'contract_days' in obra:
+            days = _number(obra['contract_days'])
+            if _text(obra['contract_days']) and (
+                    days is None or days != int(days) or not 0 <= days <= MAX_CONTRACT_DAYS):
+                errors.append(('OBRA', 0, '', self.env._(
+                    'El plazo contractual «%s» no es un número de días calendario.',
+                    _text(obra['contract_days']))))
+            values['construction_contract_days'] = int(days or 0)
+        fields_by_key = {'work_week': 'construction_work_week',
+                         'holiday_mode': 'construction_holiday_mode'}
+        for key, name in fields_by_key.items():
+            if key not in obra:
+                continue
+            field = self.env['project.project']._fields[name]
+            options = {norm(label): value for value, label in field.selection}
+            text = _text(obra[key])
+            if text and norm(text) not in options:
+                errors.append(('OBRA', 0, '', self.env._(
+                    '«%(value)s» no es un valor de «%(field)s».', value=text,
+                    field=field._description_string(self.env))))
+            values[name] = options.get(norm(text), False)
+        if days_off is not None:
+            values['days_off'] = []
+            for number, row in days_off:
+                if not any(_text(cell) for cell in row[:2]):
+                    continue
+                day = _date(row[0])
+                if not day:
+                    errors.append(('OBRA', number, '', self.env._(
+                        'La fecha «%s» del día no laborable no es válida.', _text(row[0]))))
+                elif day not in dict(values['days_off']):
+                    values['days_off'].append((day, _text(row[1]) if len(row) > 1 else ''))
+        return values
+
+    def _calendar_target(self):
+        """Dónde se guardan el plazo y el calendario: la hoja de planificación,
+        en la obra; la de presupuesto, en la cotización."""
+        return self.project_id if self.target == 'plan' and self.project_id \
+            else self.sale_order_id
+
+    def _calendar_html(self, book):
+        target = self._calendar_target()
+        if not target or not book.get('calendar'):
+            return Markup('')
+        changes, _vals = target._construction_calendar_changes(book['calendar'])
+        if not changes:
+            return Markup('')
+        return Markup('<p class="mb-1">%s</p><ul>%s</ul>') % (
+            self.env._('Calendario y plazo de la obra:'), Markup('').join(
+                Markup('<li>%s: %s → %s</li>') % change for change in changes))
+
+    def _apply_calendar(self, book, target):
+        """Escribe el plazo y el calendario; devuelve los mensajes."""
+        if not target or not book.get('calendar'):
+            return []
+        # sudo: quien planifica puede no administrar proyectos; el historial de
+        # la obra conserva a quien envió la hoja.
+        return ['%s: %s → %s.' % change for change in
+                target.sudo()._construction_set_calendar(book['calendar'])]
 
     def _partida_offer(self, book, partida):
         """(costo unitario, metrado ofertado, precio unitario) de la partida
@@ -1652,6 +1751,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             header.update(construction_date_start=start, construction_date_end=end)
         if header:
             order.write(header)
+        self._apply_calendar(book, order)
         product = self._partida_product()
         existing = order.order_line
         by_item = {line.construction_budget_item: line for line in existing
@@ -1831,6 +1931,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         if start and end and not project.date_start and not project.date:
             # sudo: quien planifica puede no administrar proyectos.
             project.sudo().write({'date_start': start, 'date': end})
+        # Paquete 20, CR-162: con su calendario antes de repartir fechas.
+        calendar_messages = self._apply_calendar(book, project)
         order.action_construction_create_levels()
         Task = self.env['project.task']
         by_line = Task._construction_partida_by_line(project, lines)
@@ -1844,7 +1946,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         Plan = self.env['construction.resource.plan']
         plan = Plan.search([('project_id', '=', project.id), ('state', '=', 'draft')],
                            order='id desc', limit=1)
-        messages = []
+        messages = calendar_messages
         if not plan:
             current = project._construction_current_plan()
             if current:
