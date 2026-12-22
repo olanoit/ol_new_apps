@@ -155,7 +155,8 @@ export class BoardPriority extends Component {
         this.state = useState({ hover: 0 });
     }
     get stars() {
-        return this.props.record.fields.priority.selection.slice(1);
+        return this.props.record.fields.priority.selection.slice(1)
+            .map(([key, label]) => ({ level: Number(key), label }));
     }
     get value() {
         return Number(this.props.record.data.priority || 0);

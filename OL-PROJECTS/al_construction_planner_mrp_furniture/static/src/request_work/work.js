@@ -185,6 +185,9 @@ export class RequestWork extends Component {
     get header() {
         return this.work.header;
     }
+    get priority() {
+        return Number(this.header.priority || 0);
+    }
     back() {
         const crumbs = this.env.config.breadcrumbs || [];
         if (crumbs.length > 1) {
@@ -199,7 +202,7 @@ export class RequestWork extends Component {
             return;
         }
         // Otro clic en la misma estrella la quita, como en el resto de Odoo.
-        const priority = String(value) === this.header.priority ? String(value - 1) : String(value);
+        const priority = value === this.priority ? "0" : String(value);
         this.header.priority = await this.orm.call(
             REQUEST, "action_set_priority", [this.requestId, priority]);
     }

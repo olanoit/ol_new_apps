@@ -42,8 +42,8 @@
                         <h1><b class="o_rw_number" t-esc="header.number"/> <span class="o_rw_site" t-esc="header.title"/></h1>
                         <span class="o_rw_stars" role="group" aria-label="Prioridad">
                             <button t-foreach="[1, 2, 3]" t-as="star" t-key="star" type="button" t-att-disabled="!header.can_priority"
-                                    t-att-aria-label="'Prioridad ' + star" t-att-aria-pressed="Number(header.priority) >= star ? 'true' : 'false'"
-                                    t-attf-class="fa {{Number(header.priority) >= star ? 'fa-star' : 'fa-star-o'}}" t-on-click="() => this.setPriority(star)"/>
+                                    t-att-aria-label="'Prioridad ' + star" t-att-aria-pressed="priority >= star ? 'true' : 'false'"
+                                    t-attf-class="fa {{priority >= star ? 'fa-star' : 'fa-star-o'}}" t-on-click="() => this.setPriority(star)"/>
                         </span>
                         <span t-foreach="header.labels" t-as="label" t-key="label_index" t-attf-class="o_rw_label o_rw_l_{{label.tone}}" t-esc="label.text"/>
                     </div>

@@ -22,12 +22,11 @@
 
     <t t-name="al_construction_planner_mrp_furniture.BoardPriority">
         <div class="o_priority o_cr_priority" role="radiogroup" aria-label="Prioridad" t-on-mouseleave="() => state.hover = 0">
-            <t t-foreach="stars" t-as="star" t-key="star[0]">
-                <t t-set="level" t-value="Number(star[0])"/>
+            <t t-foreach="stars" t-as="star" t-key="star.level">
                 <button type="button" class="o_priority_star fa" role="radio" t-att-disabled="!editable"
-                        t-att-class="level lte (state.hover or value) ? 'fa-star' : 'fa-star-o'" t-att-data-star="level"
-                        t-att-aria-checked="level === value ? 'true' : 'false'" t-att-aria-label="star[1]" t-att-title="star[1]"
-                        t-on-click.prevent.stop="() => this.set(level)" t-on-mouseenter="() => state.hover = level"/>
+                        t-att-class="star.level lte (state.hover or value) ? 'fa-star' : 'fa-star-o'" t-att-data-star="star.level"
+                        t-att-aria-checked="star.level === value ? 'true' : 'false'" t-att-aria-label="star.label" t-att-title="star.label"
+                        t-on-click.prevent.stop="() => this.set(star.level)" t-on-mouseenter="() => state.hover = star.level"/>
             </t>
         </div>
     </t>

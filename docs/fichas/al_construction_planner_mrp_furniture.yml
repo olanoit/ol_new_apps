@@ -30,7 +30,7 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
-- version: '20261222.2'
+- version: '20261222.3'
   fecha: 22/12/2026
   cambios:
     - "Paquete 1.33, M133-07: la comparación con el plan lee solo lo pedido por otros documentos; el tablero con 26 requerimientos pasa de 36 a menos de 3 segundos. Con el real registrado, el desvío en soles vuelve a contar las planchas enteras."
