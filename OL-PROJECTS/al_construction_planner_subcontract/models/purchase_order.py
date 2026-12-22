@@ -41,6 +41,20 @@ class PurchaseOrder(models.Model):
             ('locked', '=', False),
         ], order='id desc', limit=1)
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Paquete 21 de CREVAL, CR-166: la orden de contrata se numera con el
+        código de su obra al crearse, sin gastar la secuencia de Compras; la de
+        materiales sigue con ella."""
+        blank = self.env._('New')
+        contracts = [vals for vals in vals_list if vals.get('construction_is_service_order')
+                     and vals.get('name', 'New') in (False, 'New', blank)]
+        for vals in contracts:
+            vals.pop('name', None)
+        self.env['project.project']._construction_number_vals(
+            contracts, self._name, 'OC', digits=2, project_field='construction_project_id')
+        return super().create(vals_list)
+
     def write(self, vals):
         res = super().write(vals)
         # Confirmar o cancelar cambia el estado de las OC de servicio en las

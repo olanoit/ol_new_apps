@@ -291,6 +291,8 @@ class ConstructionValuation(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        # Paquete 21, CR-166.
+        self.env['project.project']._construction_number_vals(vals_list, self._name, 'VAL')
         for vals in vals_list:
             if vals.get('name', '/') == '/':
                 vals['name'] = self.env['ir.sequence'].next_by_code(

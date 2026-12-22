@@ -299,6 +299,13 @@ class ConstructionMaterialRequest(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        # Paquete 21 de CREVAL, CR-166: el de obra, con el código de su obra; el
+        # interno, sin obra, con la secuencia.
+        # El método es del planificador, que este módulo no necesita.
+        number_vals = getattr(
+            self.env['project.project'], '_construction_number_vals', None)
+        if number_vals:
+            number_vals(vals_list, self._name, 'RQO', blank=_('Nuevo'))
         for vals in vals_list:
             if vals.get('name', _('Nuevo')) == _('Nuevo'):
                 company = self.env['res.company'].browse(

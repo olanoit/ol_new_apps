@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError, ValidationError
+from odoo.tools import SQL
 
 from .common import PURCHASE_DESTINATIONS, WEEKDAYS
 from .construction_resource_plan import DRAFT_STATES, OPEN_STATES
@@ -51,6 +52,12 @@ class ProjectProject(models.Model):
     construction_typology_count = fields.Integer(
         string='Nº de tipologías', compute='_compute_construction_plan_count')
 
+    construction_number_count = fields.Integer(
+        string='Números de documentos dados', copy=False, readonly=True,
+        groups='base.group_system',
+        help='Se escribe al numerar un documento de la obra, para que dos personas a la vez no '
+             'reciban el mismo número.')
+
     def _construction_own_code(self):
         """El código de la obra, o vacío si no tiene (paquete 21 de CREVAL)."""
         self.ensure_one()
@@ -78,21 +85,52 @@ class ProjectProject(models.Model):
             or (self.name or '').split(' ')[0]
         return '%s-%s-' % (code or kind, kind)
 
-    def _construction_document_name(self, model_name, kind, taken=0):
+    def _construction_document_name(self, model_name, kind, taken=0, digits=4,
+                                    project_field='project_id'):
         """Número por obra de un documento: «<código>-<kind>-0001», después
         del mayor número de la obra con ese prefijo (no del conteo, que repite
         números al borrar uno). ``taken``: los números ya dados en la misma
         creación. Lo usan el avance, la valorización, la liquidación y el
-        deductivo."""
+        deductivo. Paquete 21, CR-166: ``digits``, las cifras del correlativo;
+        ``project_field``, el campo de la obra en el documento."""
         self.ensure_one()
+        self._construction_lock_numbers()
         prefix = self._construction_document_prefix(kind)
         # sudo: el número sigue a los documentos de toda la obra, también los
         # que el usuario no ve.
         names = self.env[model_name].sudo().with_context(active_test=False).search(
-            [('project_id', '=', self.id), ('name', '=like', prefix + '%')]).mapped('name')
+            [(project_field, '=', self.id), ('name', '=like', prefix + '%')]).mapped('name')
         last = max((int(name[len(prefix):]) for name in names
                     if name[len(prefix):].isdigit()), default=0)
-        return '%s%04d' % (prefix, last + taken + 1)
+        return '%s%0*d' % (prefix, digits, last + taken + 1)
+
+    def _construction_lock_numbers(self):
+        """El número se calcula de a uno por obra (CR-166, punto 6). Se escribe
+        la fila de la obra, y no solo se bloquea: quien esperaba lee con una
+        foto anterior y, al chocar con la escritura, Odoo repite su operación
+        y ve el número que ya se dio."""
+        self.env.cr.execute(SQL(
+            'UPDATE project_project SET construction_number_count = '
+            'COALESCE(construction_number_count, 0) + 1 WHERE id = %s', self.id))
+        self.invalidate_recordset(['construction_number_count'], flush=False)
+
+    @api.model
+    def _construction_number_vals(self, vals_list, model_name, kind, digits=4,
+                                  project_field='project_id', blank='/'):
+        """Pone el número por obra a los documentos que nacen sin él, si la
+        compañía de la obra lo usa (CR-166). Los demás quedan para la
+        secuencia de su modelo."""
+        taken = {}
+        for vals in vals_list:
+            if (vals.get('name') or blank) != blank or not vals.get(project_field):
+                continue
+            # sudo: solo el código de la obra y el ajuste de su compañía.
+            project_sudo = self.sudo().browse(vals[project_field])
+            if not project_sudo._construction_numbers_documents():
+                continue
+            vals['name'] = project_sudo._construction_document_name(
+                model_name, kind, taken.get(project_sudo.id, 0), digits, project_field)
+            taken[project_sudo.id] = taken.get(project_sudo.id, 0) + 1
 
     @api.model_create_multi
     def create(self, vals_list):

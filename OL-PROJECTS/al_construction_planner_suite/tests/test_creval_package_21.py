@@ -6,7 +6,9 @@ from unittest.mock import patch
 from freezegun import freeze_time
 
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.tests import Form, tagged
+from odoo.tests import Form, HttpCase, tagged
+
+from odoo.addons.al_construction_planner.tests.project_file import build_file
 
 from .test_creval_package_15 import TestCrevalPackage15Manager
 
@@ -217,3 +219,23 @@ class TestCrevalPackage21PlanNumber(Package21Common):
         self.company.construction_document_code = False
         other = self.old_site.copy({'name': 'ANT-09 Otra', 'construction_code': 'ANT-09'})
         self.assertTrue(self._new_plan(other).name.startswith('PLR/'))
+
+
+@tagged('post_install', '-at_install')
+class TestCrevalPackage21Tour(Package21Common, HttpCase):
+
+    def test_abbreviation_from_the_quotation(self):
+        order = self._quotation(False, partner_id=self.bare.id)
+        self.start_tour('/odoo/action-sale.action_quotations_with_onboarding/%s' % order.id,
+                        'al_planner_creval21_code', login=self.seller.login)
+        self.assertEqual(self.bare.construction_abbreviation, 'ZZT')
+
+    def test_schedule_of_project(self):
+        order = self._quotation(False, construction_work_week='mon_fri')
+        order.with_user(self.head).sudo()._construction_store_schedule(
+            self.env['construction.schedule.file']._read_book(build_file()), 'taller.xlsx')
+        order.action_confirm()
+        action = self.env.ref('al_construction_planner.action_construction_schedule').copy({
+            'context': {'construction_schedule_project_id': self._site_of(order).id}})
+        self.start_tour('/odoo/action-%s' % action.id, 'al_planner_creval20_schedule',
+                        login=self.head.login)
