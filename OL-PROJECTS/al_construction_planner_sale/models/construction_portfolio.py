@@ -132,7 +132,16 @@ class ConstructionPlannerHome(models.AbstractModel):
             values = project.sudo()._construction_portfolio_values(month, today)
         if not values:
             return False
-        return self._strip_amounts(values)
+        # CR-177: señales y semáforo del día, con los umbrales de hoy.
+        company = project.company_id or plan.company_id
+        start, end = project._construction_indicator_dates(plan)
+        work_status = company._construction_work_status(values, start, end, plan.state, today)
+        return dict(self._strip_amounts(values), **work_status)
+
+    @api.model
+    def get_home_data(self, month=False, defer=False):
+        return dict(super().get_home_data(month, defer),
+                    thresholds=self.env.company._construction_thresholds())
 
     @api.model
     def _strip_amounts(self, values):
