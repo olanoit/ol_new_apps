@@ -92,7 +92,7 @@ para un piso, un tipo de ambiente o una selección del árbol de recursos. Con
 plan y lo aprueba antes de pedir para corte. La barra de pasos de la vista de
 trabajo muestra el paso **Analizar y aprobar**.
 
-El análisis tiene su propio estado:
+El análisis tiene su propio estado. Sale en la cabecera y en la tarjeta del tablero:
 
 | Estado | Qué significa |
 |---|---|
@@ -206,25 +206,116 @@ los muebles en proporción a lo que el plan les asignaba de ese material, o en
 partes iguales si el plan no lo trae. La ficha del mueble dice «En proporción
 al plan».
 
+### Pedir el material
+
+La vista de trabajo tiene una tabla para **Corte** y otra para **Armado**, con el
+plan, lo que se va a pedir, la diferencia y con qué se cubre.
+
+1. Elija todo el requerimiento o un mueble del árbol de la izquierda.
+2. Escriba tres letras del material, o escanéelo, y la cantidad. Primero salen
+   los materiales con stock en la planta.
+3. Corrija las cantidades en la tabla: se guardan al salir del campo.
+4. Haga clic en el botón principal. Con lo pedido dentro del plan dice
+   **Aprobar y pedir**; si lo excede y la obra pide aprobación, **Enviar a
+   aprobación**.
+
+Lo que falta en la planta se trae de la otra y lo que ninguna tiene se manda a
+comprar, según **Ajustes ‣ Fabricación**. Para cambiarlo en un material, haga
+clic en **Se cubre con**.
+
+Antes de pedir, el menú **Más** permite **Partir requerimiento** o **Fusionar
+con otro** de la misma obra. Las dos acciones retiran la solicitud abierta.
+
+## Del corte a la obra
+
+Cada requerimiento pasa por las etapas en este orden. Una pantalla por etapa;
+la barra de pasos muestra la actual.
+
+| Etapa | Quién | Termina cuando |
+|---|---|---|
+| Por aprobar | Jefe de planta | El material se aprueba |
+| Corte | Producción de la planta de corte | Se declara el corte terminado |
+| Packing de la planta de corte | Almacén de piezas | Se despachan los bultos |
+| Traslado | Almacén de la planta de armado | Se confirma la recepción |
+| Armado | Producción de la planta de armado | Los muebles están armados |
+| Packing de la planta de armado | Producción embala, almacén da conformidad | Los muebles quedan listos para despacho |
+| Despacho a obra | Almacén | La obra recibe en el portal |
+
+Si el corte y el armado son en la misma planta, no hay traslado y queda un solo
+packing.
+
+### Tipos de pieza
+
+Los bultos se arman por tipo de pieza (puerta, base, lateral…). Al cargar el
+despiece, el sistema reconoce el tipo por su nombre; los textos nuevos se
+preguntan una vez y quedan guardados.
+
+- El catálogo está en **Manufactura ‣ Configuración ‣ Tipos de pieza**. Un tipo
+  admite varios nombres en **Otros nombres en el despiece**.
+- **Asignar tipos a lo ya cargado** completa los despieces anteriores.
+
+### Packing de piezas
+
+1. Elija un tipo y escriba las piezas contadas de cada medida, o haga clic en
+   **Todo completo**.
+2. Si falta una pieza, elija el **Mueble que espera**. Puede pedir la reposición
+   en ese momento.
+3. Haga clic en **+ Bulto** para repartir las piezas en más de un bulto e
+   imprima las etiquetas.
+4. Haga clic en **Cerrar packing** y luego en **Despachar piezas**. Marque los
+   bultos que viajan y complete el transporte.
+
+Sin despiece no se compara con la orden: se escriben los bultos y las piezas de
+cada tipo.
+
+### Recepción de piezas
+
+Cada tipo llega **Completo**, con **Falta** o **Dañado**. Con falta o daño,
+escriba cuántas piezas llegaron, la medida y el mueble que espera. A la derecha,
+**Muebles al confirmar** muestra cuántos quedan listos para armar y cuántos
+esperan una pieza. Una falta declarada en el packing no se vuelve a preguntar.
+
+### Piezas pendientes
+
+La pestaña **Piezas pendientes** reúne lo que falta de cada mueble:
+
+- **Pedir reposición** abre el pedido complementario de corte con el material y
+  los muebles ya elegidos;
+- **Recibir pieza** cierra la espera cuando llega la reposición;
+- **Apareció la pieza** la cierra sin reposición.
+
+### Armar con una pieza pendiente
+
+Con **Armar con piezas pendientes** activo, un mueble incompleto se puede
+empezar; **Armado** se habilita cuando el almacén recibe la pieza. Sin el ajuste,
+no se puede empezar.
+
+### Packing y despacho a obra
+
+1. Producción escribe los bultos de cada mueble armado y hace clic en
+   **Embalar**.
+2. El almacén marca los muebles y hace clic en **Dar conformidad**. Quien embaló
+   no puede darla. **Observar** devuelve el mueble con lo que falta corregir.
+3. **Despachar a obra** crea una entrega por departamento, con su guía. El mueble
+   queda **En camino a obra** hasta que la obra lo recibe en el portal.
+
+La conformidad se activa en **Ajustes ‣ Fabricación**. Apagada, el mueble queda
+listo al embalar.
+
 ## Tablero de requerimientos en bloque
 
-En mobiliario, con **Fabricación en bloque** y **Tablero por etapa en
-Planificación de obra** activos en **Ajustes ‣ Fabricación ‣ Órdenes del plan
-de obra**, **Planificación de obra ‣ Abastecimiento ‣ Requerimientos de
-fabricación** abre un tablero con una columna por etapa: Análisis, Corte,
-Despacho de piezas, Armado, En almacén e Instalación. La etapa sale de los
-documentos del requerimiento; nadie la mueve a mano.
+Está en **Manufactura ‣ Requerimientos ‣ Tablero** y en **Planificación de obra ‣
+Abastecimiento ‣ Requerimientos de fabricación**. Tiene una columna por etapa,
+con línea morada en las de producción y ámbar en las de logística. La tarjeta
+cambia de columna sola al cerrarse la etapa: no se arrastra.
 
-Cada tarjeta muestra el plan, el real y el desvío (en soles o en planchas), un
-punto de color, el avance de la etapa y el siguiente paso con su responsable:
+- El requerimiento está en la etapa de su mueble más atrasado. La tarjeta dice
+  cuántos ya pasaron: «11 de 14 muebles recibidos».
+- Las estrellas fijan la prioridad y ordenan la columna.
+- Las columnas de obra abren plegadas en Manufactura.
 
-| Punto | Desvío |
-|---|---|
-| Verde | Cero o menos |
-| Ámbar | Dentro de la tolerancia del plan |
-| Rojo | Sobre la tolerancia |
-
-Sin el grupo **Ve montos**, la tarjeta solo muestra cantidades.
+En **Manufactura ‣ Configuración ‣ Etapas del requerimiento** se cambia el
+nombre, el subtítulo, si la columna abre plegada y si la etapa se usa.
 
 ### Filtros
 

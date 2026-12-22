@@ -95,3 +95,4 @@ resultado. El núcleo y la vertical de construcción no cambian.
 | M133-01 | «Desvío» y «Avance» siguen en la lista | No se pidió retirarlos |
 | M133-09 | Partir y fusionar exigen además que no se haya pedido el armado | Sus órdenes ya están confirmadas |
 | M133-09 | Fusionar solo ofrece requerimientos del mismo plan y de las mismas plantas | Un requerimiento tiene un solo plan y una planta por parte |
+| M133-02 | El buscador ordena por stock en la planta y luego por nombre | Es el orden que decide el servidor para todas las partes |

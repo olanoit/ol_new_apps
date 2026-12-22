@@ -21,7 +21,7 @@
     .o_cr_subtitle { white-space: normal !important; font-size: 12px; color: #5f6673 !important; }
 
     // Paquete 1.33, M133-01: la tarjeta, como la de Proyectos.
-    .o_cr_number { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; color: #111827; padding-right: 22px; }
+    .o_cr_number { display: block; font-size: 15px; font-weight: 700; line-height: 1.25; color: #111827; padding-right: 20px; white-space: nowrap; }
     .o_cr_site {
         display: -webkit-box;
         -webkit-line-clamp: 2;

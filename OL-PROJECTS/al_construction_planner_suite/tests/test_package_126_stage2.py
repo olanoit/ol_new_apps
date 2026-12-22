@@ -667,8 +667,11 @@ class TestScreens126Flow(HttpCase, Package126Flow):
         self._tour('pieces', 'm126_piezas')
         self._tour('arrival', 'm126_almacen_b')
         self._tour('assembly', 'm126_armado')
+        # Sin conformidad: quien embala no puede darla y el recorrido es de una persona.
+        self.company.construction_finished_conformity = False
         self._tour('finished', 'm126_almacen_b')
-        self.assertEqual(self.request.state, 'done')
+        self.assertEqual(set(self.request.unit_ids.filtered('needs_assembly').mapped('state')),
+                         {'stock'})
         self._tour('progress', 'm126_jefatura')
 
     def test_tour_breakdown(self):

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.10 — 22/12/2026
+
+- El número del requerimiento se lee en una línea en el tablero
+
 ## 20261222.9 — 22/12/2026
 
 - Las columnas Plan y Diferencia de la pantalla de trabajo se leen completas
