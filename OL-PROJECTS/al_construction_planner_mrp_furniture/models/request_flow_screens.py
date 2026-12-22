@@ -492,7 +492,7 @@ class ConstructionManufacturingRequest(models.Model):
         self._check_screen()
         units = self.unit_ids.filtered(lambda u: u.id in unit_ids and u.package_count)
         return self.env.ref(
-            'al_construction_planner_mrp_furniture.action_report_package_label').report_action(units)
+            'al_construction_planner_mrp_furniture.action_report_package_label').report_action(units, config=False)
 
     def action_print_contract(self, contract_id):
         self._check_screen()

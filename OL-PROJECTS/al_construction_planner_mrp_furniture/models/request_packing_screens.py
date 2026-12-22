@@ -91,7 +91,7 @@ class ConstructionManufacturingRequest(models.Model):
         # sudo: la pantalla ya comprobó el acceso al requerimiento.
         packs = self.sudo().packing_group_ids.filtered(lambda g: g.id in group_ids).pack_ids
         return self.env.ref('al_construction_planner_mrp_furniture.action_report_piece_pack') \
-            .report_action(packs.sudo(False))
+            .report_action(packs.sudo(False), config=False)
 
     # ------------------------------------------------------------------
     # Llegada de piezas

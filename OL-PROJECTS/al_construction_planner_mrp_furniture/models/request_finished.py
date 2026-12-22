@@ -216,4 +216,4 @@ class ConstructionManufacturingRequest(models.Model):
         self._check_screen()
         units = self.unit_ids.filtered(lambda u: u.id in unit_ids)
         return self.env.ref('al_construction_planner_mrp_furniture.action_report_finished_pack') \
-            .report_action(units)
+            .report_action(units, config=False)

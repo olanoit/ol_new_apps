@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.9 — 22/12/2026
+
+- Las columnas Plan y Diferencia de la pantalla de trabajo se leen completas
+- Las etiquetas de bulto se imprimen sin pedir el diseño de documento
+
 ## 20261222.8 — 22/12/2026
 
 - Las etiquetas de bulto, la hoja de la contrata y la lista de preparación ya no salen duplicadas
