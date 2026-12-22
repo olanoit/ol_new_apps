@@ -179,6 +179,22 @@ registry.category("fields").add("construction_board_priority", {
     fieldDependencies: [{ name: "board_can_priority", type: "boolean" }],
 });
 
+/** Tipo de la etapa con su color, como en el tablero (M134-06). */
+export class StageKind extends Component {
+    static template = "al_construction_planner_mrp_furniture.StageKind";
+    static props = { ...standardFieldProps };
+    get value() {
+        return this.props.record.data[this.props.name];
+    }
+    get label() {
+        const { selection } = this.props.record.fields[this.props.name];
+        return (selection.find(([key]) => key === this.value) || [])[1] || "";
+    }
+}
+registry.category("fields").add("construction_stage_kind", {
+    component: StageKind, supportedTypes: ["selection"],
+});
+
 // ----------------------------------------------------------------------
 // Vistas
 // ----------------------------------------------------------------------
@@ -195,6 +211,12 @@ export class BoardHeader extends KanbanHeader {
 
 export class BoardRenderer extends KanbanRenderer {
     static components = { ...KanbanRenderer.components, KanbanHeader: BoardHeader };
+    /** Paquete 1.34, M134-06: la línea de color dice de qué tipo es la etapa. */
+    getGroupClasses(group, isGroupProcessing) {
+        const kind = boardInfo.columns[group.value]?.kind;
+        const classes = super.getGroupClasses(group, isGroupProcessing);
+        return kind ? `${classes} o_cr_kind_${kind}` : classes;
+    }
 }
 
 export class BoardKanbanController extends KanbanController {

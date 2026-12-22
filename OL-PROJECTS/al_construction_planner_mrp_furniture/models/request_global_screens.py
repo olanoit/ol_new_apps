@@ -15,6 +15,7 @@ from odoo.tools.misc import format_date, formatLang
 from odoo.addons.al_construction_planner.models.common import plural_label
 
 from .global_order_config import MODULE, PLANT_MANAGER_GROUP
+from .request_flow import ASSEMBLED_STATES
 
 REQUESTS_MENU = 'al_construction_planner_mrp.menu_mrp_manufacturing_requests'
 PLANNER_REQUESTS_MENU = 'al_construction_planner_mrp.menu_planner_manufacturing_requests'
@@ -24,14 +25,16 @@ BLOCK_MENUS = tuple(MODULE + '.' + name for name in (
     'menu_mrp_request_assembly', 'menu_stock_request_pieces', 'menu_stock_request_arrival',
     'menu_stock_request_finished', 'menu_mrp_cut_cost', 'menu_mrp_breakdown_column',
     'menu_mrp_breakdown_equivalence', 'menu_mrp_plants', 'menu_mrp_requests',
-    'menu_mrp_requests_mine', 'menu_mrp_requests_board'))
+    'menu_mrp_requests_mine', 'menu_mrp_requests_board', 'menu_mrp_request_finished',
+    'menu_mrp_piece_types', 'menu_mrp_request_stages'))
 BOARD_MENU = MODULE + '.menu_mrp_requests_board'
 
 HOME_TAG = 'al_construction_request_home'
 WORK_TAG = 'al_construction_request_work'
 PREPARE_TAG = 'al_construction_request_prepare'
 #: Paquete 1.28, M128-09: columnas del inicio con los nombres del tablero.
-HOME_COLUMNS = ['analysis', 'order', 'wait', 'cut', 'dispatch', 'assembly']
+HOME_COLUMNS = ['analysis', 'order', 'wait', 'cut', 'cut_packing', 'transfer', 'assembly',
+                'assembly_packing']
 
 
 class ConstructionManufacturingRequest(models.Model):
@@ -171,10 +174,10 @@ class ConstructionManufacturingRequest(models.Model):
             pending = pickings.filtered(lambda p: p.state != 'done')
             return 1 if pending and cut.state not in ('progress', 'to_close') else 2
         states = set(request.unit_ids.mapped('state'))
-        if states and states <= {'stock', 'site'}:
+        if states and states <= {'stock', 'to_site', 'site'}:
             return 5
         if states & {'waiting', 'cut', 'received', 'dispatched'} and not states & {
-                'assembling', 'assembled', 'stock'}:
+                'assembling', 'assembled', 'packed', 'stock', 'to_site'}:
             return 3
         return 4 if states else 3
 
@@ -207,11 +210,11 @@ class ConstructionManufacturingRequest(models.Model):
         columns = {key: [] for key in HOME_COLUMNS}
         for request in self.search(domain, limit=200):
             step = request._step()
-            if step > 4 and opened:
+            if opened and request.board_stage in ('site_dispatch', 'site', 'closed'):
                 continue
             columns[request._home_column(step)].append(request._home_card(step))
         return {
-            'columns': columns, 'mine': mine, 'opened': opened,
+            'columns': columns, 'titles': self._home_columns(), 'mine': mine, 'opened': opened,
             'is_manager': self.env.user.has_group(PLANT_MANAGER_GROUP),
             'use_global': self.env.company.construction_global_order,
             'legacy_action': self._legacy_home_action(),
@@ -236,7 +239,20 @@ class ConstructionManufacturingRequest(models.Model):
             return HOME_COLUMNS[min(step, 2) + 1]
         # Después del corte manda la etapa del tablero, para que el mismo
         # requerimiento tenga el mismo nombre en las dos pantallas.
-        return 'dispatch' if stage == 'pieces' else 'assembly'
+        key = self.sudo().board_stage_id.key
+        return key if key in HOME_COLUMNS[4:] else HOME_COLUMNS[3 if key == 'cut' else -1]
+
+    @api.model
+    def _home_columns(self):
+        """Títulos del inicio: los de «Etapas del requerimiento»."""
+        rows = {row.key: row.name for row in
+                self.env['construction.request.stage']._board_rows(self.env.company)}
+        cut = rows.get('cut', '')
+        labels = {'order': self.env._('%s · por pedir', cut),
+                  'wait': self.env._('%s · esperando material', cut),
+                  'cut': self.env._('%s · cortando', cut)}
+        return [{'key': key, 'label': labels.get(key) or rows[key]} for key in HOME_COLUMNS
+                if key in labels or key in rows]
 
     def _home_card(self, step):
         alerts = []
@@ -253,7 +269,7 @@ class ConstructionManufacturingRequest(models.Model):
             if any(not partner for partner, _spaces in self._assembly_contracts()):
                 alerts.append(self.env._('Falta contrata'))
         units = self.sudo().unit_ids.filtered('needs_assembly')
-        done = len(units.filtered(lambda u: u.state in ('assembled', 'stock')))
+        done = len(units.filtered(lambda u: u.state in ASSEMBLED_STATES))
         count = len(self.space_task_ids)
         if not step and self.company_id.construction_use_breakdown and not self.breakdown_date \
                 and self.real_source != 'manual':
@@ -272,10 +288,12 @@ class ConstructionManufacturingRequest(models.Model):
             1: self.env._('Ver pedido'),
             2: self.env._('Terminar corte') if started else self.env._('Iniciar corte'),
             3: self.env._('Ver piezas'), 4: self.env._('Ver armado')}
+        packing = self.board_stage == 'assembly_packing'
         return {
             'id': self.id, 'number': self.name, 'title': self._title(),
-            'detail': ' · '.join(detail), 'alerts': alerts, 'screen': {2: 'cut', 4: 'assembly'}.get(step, 'work'),
-            'button': labels.get(step, ''),
+            'detail': ' · '.join(detail), 'alerts': alerts,
+            'screen': 'finished' if packing else {2: 'cut', 4: 'assembly'}.get(step, 'work'),
+            'button': self.env._('Ver packing') if packing else labels.get(step, ''),
             'progress': round(100 * done / len(units)) if step == 4 and units else None,
         }
 
@@ -1003,7 +1021,7 @@ class StockPicking(models.Model):
         cut = stage == 'cut'
         return {
             'id': self.id, 'state': self.state, 'title': request._title(), 'stage': stage,
-            'number': request.name, 'request_id': request.id, 'step': request._step(),
+            'number': request.name, 'request_id': request.id, 'stages': request._work_stages(),
             'can_edit': self._can_prepare(),
             'context': self.env._('Preparar material · %(warehouse)s · va a %(place)s',
                                   warehouse=warehouse, place=self.env._('Corte') if cut
@@ -1162,7 +1180,7 @@ class IrUiMenu(models.Model):
             return menus
         if self.env.company.construction_block_board:
             # Paquete 1.27, M127-06: en Planificación de obra, el tablero por etapa.
-            board = IMD._xmlid_to_res_id(MODULE + '.action_construction_request_board',
+            board = IMD._xmlid_to_res_id(MODULE + '.action_construction_request_board_planner',
                                          raise_if_not_found=False)
             menu_id = IMD._xmlid_to_res_id(PLANNER_REQUESTS_MENU, raise_if_not_found=False)
             if board and menu_id in menus:

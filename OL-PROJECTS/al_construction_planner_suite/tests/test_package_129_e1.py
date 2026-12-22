@@ -109,7 +109,8 @@ class TestPackage129Delivery1(Package126Flow):
         screen = as_keeper.get_arrival_screen()
         self.assertEqual(len(screen['guides']), 1)
         self._arrive()
-        self.assertEqual(set(self.request.unit_ids.mapped('state')), {'arrived'})
+        # El de solo corte espera la conformidad (paquete 1.34).
+        self.assertEqual(set(self.request.unit_ids.mapped('state')), {'arrived', 'packed'})
 
     # ------------------------------------------------------------------
     # Encargado de producción con el límite de su almacén

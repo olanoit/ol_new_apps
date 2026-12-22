@@ -63,22 +63,34 @@ class ConstructionManufacturingRequest(models.Model):
         return [{'text': text, 'tone': tone} for text, tone in (plan, approval)]
 
     def _work_stages(self):
-        """[(nombre, estado)] de la barra de la cabecera y su texto."""
-        names = [self.env._('Analizar y aprobar'), self.env._('Pedir para corte'),
-                 self.env._('Entregar material'), self.env._('Cortar'),
-                 self.env._('Despachar piezas'), self.env._('Armar'), self.env._('En almacén')]
-        current = 0 if self._in_analysis() and not self.cut_requested_date else self._step() + 1
-        stages = [{'name': name, 'state': DONE if index < current else
-                   CURRENT if index == current else NEXT} for index, name in enumerate(names)]
-        return stages
+        """[(nombre, estado)] de los pasos: las etapas del tablero (M134-06)."""
+        Stage = self.env['construction.request.stage']
+        # sudo: solo se leen los nombres de las etapas.
+        request_sudo, current = self.sudo(), self.sudo().board_stage_id
+        rows = Stage._board_rows(self.company_id) | current
+        site = request_sudo._board_site_stages()
+        solo = bool(request_sudo.unit_ids) and not any(
+            request_sudo.unit_ids.mapped('needs_assembly'))
+        rows = rows.filtered(lambda r: (
+            r == current or (r.key != 'site' or r.stage_id in site)
+            and r.key != 'closed' and not (solo and r.key == 'assembly'))).sorted()
+        ids = rows.ids
+        now = ids.index(current.id) if current else 0
+        return [{'name': row.name, 'kind': row.kind, 'state': DONE if index < now else
+                 CURRENT if index == now else NEXT} for index, row in enumerate(rows)]
 
     def _work_stage_text(self, stages):
         index = next((i for i, stage in enumerate(stages) if stage['state'] == CURRENT), None)
         if index is None:
             return ''
+        # sudo: el siguiente paso sale de documentos de las dos plantas.
+        step = self.sudo()._board_next_step()[0]
+        now = stages[index]['name']
+        if step and step != now:
+            now = self.env._('%(stage)s: %(step)s', stage=now, step=step[:1].lower() + step[1:])
         following = stages[index + 1]['name'] if index + 1 < len(stages) else ''
-        return self.env._('%(now)s · sigue %(next)s', now=stages[index]['name'],
-                          next=following) if following else stages[index]['name']
+        return self.env._('%(now)s · sigue %(next)s', now=now, next=following) \
+            if following else now
 
     def _can_set_priority(self):
         """La jefatura de proyectos y los encargados de planta."""

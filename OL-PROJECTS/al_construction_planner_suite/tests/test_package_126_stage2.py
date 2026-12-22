@@ -90,6 +90,14 @@ class Package126Flow(TestPackage126Stage1):
             as_assembler.action_assembly_set(unit.id, 'doing')
             as_assembler.action_assembly_set(unit.id, 'done')
 
+    def _finish(self, units=None):
+        """Embalar y dar la conformidad (paquete 1.34, M134-04)."""
+        units = units or self.request.unit_ids.filtered(
+            lambda u: u.state in ('assembled', 'packed'))
+        for unit in units.filtered(lambda u: u.state == 'assembled'):
+            self.request.with_user(self.assembler).action_pack_finished(unit.id, 1)
+        self.request.with_user(self.keeper_asm).action_conform_finished(units.ids)
+
     def _request_assembly(self):
         self.as_manager.action_request_assembly(None, self._contracts())
         picking = self.request._stage_pickings('assembly')
@@ -261,8 +269,8 @@ class TestPackage126Flow(Package126Flow):
         self.assertEqual(closet.state, 'site')
         self.assertEqual(kitchens[1].state, 'received')
         self.assertNotEqual(kitchens[0].out_picking_id, closet.out_picking_id)
-        self.assertEqual(closet.out_picking_id.state, 'done')
-        self.assertEqual(closet.out_picking_id.move_ids.product_id, closet.production_id.product_id)
+        self.assertEqual(closet.site_picking_id.state, 'done')
+        self.assertEqual(closet.site_picking_id.move_ids.product_id, closet.production_id.product_id)
         self.assertEqual(kitchens[0].out_picking_id.location_dest_id.usage, 'transit')
         self.assertEqual(kitchens[0].out_picking_id.move_ids.quantity, 1)
         as_keeper.action_dispatch_pieces([
@@ -280,7 +288,9 @@ class TestPackage126Flow(Package126Flow):
         screen = self.request.with_user(self.keeper_asm).get_arrival_screen()
         self.assertEqual(len(screen['guides']), 1)
         self._arrive()
-        self.assertEqual(set(self.request.unit_ids.mapped('state')), {'arrived'})
+        # Paquete 1.34, M134-04: el de solo corte espera la conformidad.
+        self.assertEqual(closet.state, 'packed')
+        self.assertEqual(set((self.request.unit_ids - closet).mapped('state')), {'arrived'})
         self.assertEqual(self.request._step(), 4)
         self.assertEqual(self.env['stock.quant']._get_available_quantity(
             closet.production_id.product_id, self.wh_asm.lot_stock_id), 1)
@@ -304,8 +314,8 @@ class TestPackage126Flow(Package126Flow):
         # Una cocina primero: la orden de dos se parte.
         as_keeper = self.request.with_user(self.keeper_asm)
         with self.assertRaises(UserError):
-            as_keeper.action_receive_finished([self._unit('Cocina', 'Dpto 302').id])
-        as_keeper.action_receive_finished([unit.id, closet.id])
+            as_keeper.action_conform_finished([self._unit('Cocina', 'Dpto 302').id])
+        self._finish(unit | closet)
         self.assertEqual(unit.state, 'stock')
         self.assertEqual(order.state, 'done')
         other = self._unit('Cocina', 'Dpto 302')
@@ -315,7 +325,7 @@ class TestPackage126Flow(Package126Flow):
             as_assembler.action_assembly_set(unit.id, 'todo')
         as_assembler.action_assembly_set(other.id, 'doing')
         as_assembler.action_assembly_set(other.id, 'done')
-        as_keeper.action_receive_finished([other.id])
+        self._finish(other)
         self.assertEqual(self.request._step(), 5)
         self.assertEqual(other.production_id.state, 'done')
         self.assertEqual(self.request.state, 'done')
@@ -348,8 +358,14 @@ class TestPackage126Flow(Package126Flow):
             lambda a: a.summary == 'Piezas con incidencia')
         self.assertEqual(len(incidents), 2)
         self.assertEqual(incidents.user_id, self.manager)
-        with self.assertRaises(UserError):
-            self.request.with_user(self.assembler).action_assembly_set(kitchen.id, 'doing')
+        # Paquete 1.34, M134-07: se empieza con la pieza pendiente, no se cierra.
+        as_assembler = self.request.with_user(self.assembler)
+        as_assembler.action_assembly_set(kitchen.id, 'doing')
+        with self.assertRaisesRegex(UserError, 'espera una pieza'):
+            as_assembler.action_assembly_set(kitchen.id, 'done')
+        self.company.construction_assemble_pending = False
+        with self.assertRaisesRegex(UserError, 'todavía no se puede armar'):
+            as_assembler.action_assembly_set(other.id, 'doing')
 
     # ------------------------------------------------------------------
     # M126-12
@@ -538,15 +554,15 @@ class TestPackage126Flow(Package126Flow):
         self.as_manager.action_cut_finish(production_id=order.id)
         self.assertEqual(order.state, 'done')
         self.assertTrue(unit.cost_complement)
-        self.assertEqual(unit.state, 'received')
-        as_pieces = self.request.with_user(self.pieces_keeper)
-        as_pieces.action_dispatch_pieces([{'unit_id': unit.id, 'destination': 'assembly'}])
-        self._arrive()
+        # Paquete 1.34, M134-07: la pieza viaja aparte, el mueble no retrocede.
+        self.assertEqual(unit.state, 'damaged')
+        pending = unit.request_id.pending_piece_ids
+        self.request.with_user(self.pieces_keeper).action_dispatch_replacements(pending.ids)
+        self.assertEqual(pending._supply(), 'transit')
+        self.request.with_user(self.keeper_asm).action_receive_pending(pending[:1].id)
         self.assertEqual(unit.state, 'arrived')
         self._assemble_all()
-        as_asm = self.request.with_user(self.keeper_asm)
-        as_asm.action_receive_finished(self.request.unit_ids.filtered(
-            lambda u: u.state == 'assembled').ids)
+        self._finish()
         self.assertEqual(unit.state, 'stock')
         # El paquete repuesto se consumió con su mueble.
         package = order.product_id
@@ -625,8 +641,7 @@ class TestPackage126Flow(Package126Flow):
         self._dispatch(site=False)
         self._arrive()
         self._assemble_all()
-        self.request.with_user(self.keeper_asm).action_receive_finished(
-            self.request.unit_ids.ids)
+        self._finish()
         self.assertEqual(self.request.state, 'done')
 
 

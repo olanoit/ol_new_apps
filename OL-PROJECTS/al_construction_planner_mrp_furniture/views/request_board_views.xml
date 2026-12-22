@@ -5,7 +5,7 @@
         <field name="name">construction.manufacturing.request.board.kanban</field>
         <field name="model">construction.manufacturing.request</field>
         <field name="arch" type="xml">
-            <kanban js_class="construction_request_board_kanban" default_group_by="board_stage"
+            <kanban js_class="construction_request_board_kanban" default_group_by="board_stage_id"
                     default_order="priority desc, date desc, id desc"
                     create="0" group_create="0" group_delete="0" group_edit="0" records_draggable="0"
                     quick_create="0" action="action_open_board_work" type="object"
@@ -23,6 +23,7 @@
                         <field name="board_site" class="o_cr_site"/>
                         <div class="o_cr_line o_cr_content"><i class="fa fa-th-large" title="Contenido"/><span><field name="board_content"/><t t-if="record.board_date_text.raw_value"> · <span t-att-class="record.board_late.raw_value ? 'o_cr_late' : ''"><field name="board_date_text"/></span></t></span></div>
                         <div class="o_cr_line o_cr_plant" t-if="record.board_plant.raw_value"><i class="fa fa-industry" title="Planta"/><field name="board_plant"/></div>
+                        <field name="board_passed" class="o_cr_passed" invisible="not board_passed"/>
                         <div class="o_cr_tags">
                             <field name="board_plan_status" widget="construction_board_status"/>
                             <field name="board_approval" widget="construction_board_status"/>
@@ -51,7 +52,7 @@
                 <field name="name" string="Número" class="fw-bold text-nowrap"/>
                 <field name="priority" widget="construction_board_priority"/>
                 <field name="board_title" string="Obra · piso" class="o_cr_list_title"/>
-                <field name="board_stage"/>
+                <field name="board_stage_id"/>
                 <field name="board_furniture"/>
                 <field name="board_late" column_invisible="1"/>
                 <field name="board_date" options="{'numeric': true}" class="o_cr_list_date" decoration-danger="board_late" decoration-bf="board_late"/>
@@ -95,7 +96,7 @@
                 <separator/>
                 <filter string="Mis obras" name="mine" domain="[('board_mine', '=', True)]"/>
                 <group>
-                    <filter string="Etapa" name="group_stage" context="{'group_by': 'board_stage'}"/>
+                    <filter string="Etapa" name="group_stage" context="{'group_by': 'board_stage_id'}"/>
                     <filter string="Obra" name="group_project" context="{'group_by': 'project_id'}"/>
                 </group>
             </search>
@@ -116,5 +117,38 @@
             <p class="o_view_nocontent_smiling_face">Aún no hay requerimientos en bloque</p>
             <p>Se piden desde el árbol de recursos de la obra, por piso o por tipo de ambiente.</p>
         </field>
+    </record>
+    <!-- Paquete 1.34, M134-06: en Planificación de obra las etapas de obra abren desplegadas. -->
+    <record id="action_construction_request_board_planner" model="ir.actions.act_window">
+        <field name="name">Requerimientos de fabricación</field>
+        <field name="res_model">construction.manufacturing.request</field>
+        <field name="view_mode">kanban,list,form,activity</field>
+        <field name="domain">[('is_global', '=', True)]</field>
+        <field name="context">{'search_default_open': 1, 'construction_board_site': 1}</field>
+        <field name="search_view_id" ref="construction_request_board_view_search"/>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('construction_request_board_view_kanban')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('construction_request_board_view_list')})]"/>
+    </record>
+    <record id="construction_request_stage_view_list" model="ir.ui.view">
+        <field name="name">construction.request.stage.list</field>
+        <field name="model">construction.request.stage</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="0" delete="0" class="o_cr_stage_list">
+                <field name="can_disable" column_invisible="1"/>
+                <field name="name" required="1" decoration-bf="1"/>
+                <field name="kind" widget="construction_stage_kind" readonly="1"/>
+                <field name="subtitle"/>
+                <field name="enabled" readonly="not can_disable"/>
+                <field name="folded"/>
+                <field name="company_id" groups="base.group_multi_company" optional="show"/>
+            </list>
+        </field>
+    </record>
+    <record id="action_construction_request_stage" model="ir.actions.act_window">
+        <field name="name">Etapas del requerimiento</field>
+        <field name="res_model">construction.request.stage</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('key', '!=', 'closed'), ('company_id', '=', allowed_company_ids[0])]</field>
     </record>
 </odoo>

@@ -14,7 +14,9 @@ UNIT_STATES = [
     ('arrived', 'Listo para armar'),
     ('assembling', 'Armando'),
     ('assembled', 'Armado'),
-    ('stock', 'En almacén'),
+    ('packed', 'Por dar conformidad'),
+    ('stock', 'Listo para despacho'),
+    ('to_site', 'En camino a obra'),
     ('site', 'En obra'),
 ]
 COST_RULES = [
@@ -64,6 +66,17 @@ class ConstructionManufacturingRequestUnit(models.Model):
 
     _one_per_task = models.UniqueIndex('(request_id, task_id)',
                                        'El mueble ya está en el requerimiento.')
+
+    def _pieces_complete(self):
+        """Llegaron todas sus piezas: se arma o, en solo corte, sigue al
+        packing de muebles (M134-04, punto 5)."""
+        for unit in self:
+            unit.state = 'arrived' if unit.needs_assembly else unit._state_packed()
+
+    def _state_packed(self):
+        """Embalado: espera la conformidad del almacén, si la compañía la pide."""
+        self.ensure_one()
+        return 'packed' if self.company_id.construction_finished_conformity else 'stock'
 
     @api.depends('task_id')
     def _compute_name(self):

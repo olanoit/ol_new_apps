@@ -119,10 +119,12 @@ class TestPackage128Delivery4(TestPackage127Tree):
         «Despacho de piezas» en el tablero y en «Armado» en el inicio."""
         request, _wizard = self._request(self.floor)
         cases = [('analysis', 0, 'analysis'), ('cut', 0, 'order'), ('cut', 1, 'wait'),
-                 ('cut', 2, 'cut'), ('pieces', 3, 'dispatch'), ('pieces', 4, 'dispatch'),
-                 ('assembly', 4, 'assembly'), ('stock', 5, 'assembly')]
+                 ('cut', 2, 'cut'), ('cut_packing', 3, 'cut_packing'), ('transfer', 4, 'transfer'),
+                 ('assembly', 4, 'assembly'), ('assembly_packing', 5, 'assembly_packing')]
         for stage, step, column in cases:
-            request.sudo().board_stage = stage
+            request.sudo().write({
+                'board_stage': stage, 'board_stage_id': self.env['construction.request.stage'].search([
+                    ('company_id', '=', request.company_id.id), ('key', '=', stage)], limit=1).id})
             self.assertEqual(request._home_column(step), column, (stage, step))
 
     def test_form_shows_the_analysis_state(self):

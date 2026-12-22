@@ -17,24 +17,10 @@ from odoo.tools.misc import format_date
 from odoo.addons.al_construction_planner.models.common import can_see_amounts
 
 from .global_order_config import MODULE
+from .request_stage import STAGE_KEYS
 
-BOARD_STAGES = [
-    ('analysis', 'Análisis'),
-    ('cut', 'Corte'),
-    ('pieces', 'Despacho de piezas'),
-    ('assembly', 'Armado'),
-    ('stock', 'En almacén'),
-    ('install', 'Instalación'),
-    ('closed', 'Cerrado'),
-]
-#: Columnas del tablero; «Cerrado» solo aparece al quitar «Abiertos».
-BOARD_COLUMNS = [key for key, _label in BOARD_STAGES[:-1]]
-#: Nombre corto de la etapa en los chips del Inicio.
-CHIP_LABELS = {
-    'analysis': ('análisis', 'análisis'), 'cut': ('corte', 'corte'),
-    'pieces': ('despacho', 'despacho'), 'assembly': ('armado', 'armado'),
-    'stock': ('almacén', 'almacén'), 'install': ('instalación', 'instalación'),
-}
+#: Las reglas de la etapa; el nombre y el orden, en «Etapas del requerimiento».
+BOARD_STAGES = STAGE_KEYS
 BOARD_STATUS = [
     ('analysis', 'En análisis'),
     ('pending', 'Por aprobar desvío'),
@@ -46,9 +32,16 @@ BOARD_PLAN_STATUS = [
 ]
 BOARD_APPROVAL = [('pending', 'Por aprobar'), ('approved', 'Aprobado')]
 #: Etapas que se trabajan en la planta de corte; las demás, en la de armado.
-CUT_BOARD_STAGES = ('analysis', 'cut', 'pieces')
-#: Estados del mueble en el flujo de piezas, antes de llegar al armado o a obra.
-PIECE_STATES = {'waiting', 'cut', 'received', 'dispatched', 'incomplete', 'damaged'}
+CUT_BOARD_STAGES = ('analysis', 'cut', 'cut_packing')
+#: Etapa de planta de cada estado del mueble, de la más atrasada a la última.
+#: El de solo corte no se arma: al llegar sigue al packing de muebles.
+UNIT_STAGES = {
+    'waiting': 'cut_packing', 'cut': 'cut_packing', 'received': 'cut_packing',
+    'dispatched': 'transfer', 'incomplete': 'assembly', 'damaged': 'assembly',
+    'arrived': 'assembly', 'assembling': 'assembly', 'assembled': 'assembly_packing',
+    'packed': 'assembly_packing', 'stock': 'assembly_packing', 'to_site': 'site_dispatch',
+    'site': 'site'}
+STAGE_ORDER = [key for key, _label in STAGE_KEYS]
 INSTALLED = ('installed', 'delivered')
 BOARD_ACTION = MODULE + '.action_construction_request_board'
 
@@ -65,10 +58,14 @@ class ConstructionManufacturingRequest(models.Model):
     _inherit = 'construction.manufacturing.request'
 
     board_stage = fields.Selection(
-        BOARD_STAGES, string='Etapa', compute='_compute_board_stage', store=True,
-        group_expand='_expand_board_stages', index=True,
+        BOARD_STAGES, string='Regla de la etapa', compute='_compute_board_stage', store=True,
+        index=True,
         help='Sale de los documentos: análisis, orden de corte, despacho y recepción de las '
              'piezas, armado, almacén e instalación en obra.')
+    board_stage_id = fields.Many2one(
+        'construction.request.stage', string='Etapa', compute='_compute_board_stage', store=True,
+        group_expand='_expand_board_stages', index=True, ondelete='set null')
+    board_passed = fields.Char(string='Muebles que ya pasaron', compute='_compute_board_card')
     board_title = fields.Char(string='Obra · piso', compute='_compute_board')
     board_status = fields.Selection(BOARD_STATUS, string='Estado del análisis',
                                     compute='_compute_board')
@@ -115,54 +112,116 @@ class ConstructionManufacturingRequest(models.Model):
     # ------------------------------------------------------------------
     @api.model
     def _expand_board_stages(self, stages, domain):
-        return BOARD_COLUMNS
+        return stages | self.env['construction.request.stage']._board_rows(self.env.company)
 
     @api.depends('state', 'is_global', 'analysis_state', 'global_cut_id.state',
                  'unit_ids.state', 'unit_ids.needs_assembly', 'production_ids.state',
-                 'space_task_ids.construction_unit_state')
+                 'space_task_ids.construction_unit_state',
+                 'space_task_ids.construction_current_stage',
+                 'space_task_ids.construction_current_stage_progress')
     def _compute_board_stage(self):
+        Stage = self.env['construction.request.stage']
         for request in self:
-            request.board_stage = request._board_stage_value()
+            key, site_stage = request._board_stage_value()
+            request.board_stage = key
+            if key in ('cut_packing', 'transfer') and Stage._single_plant(request.company_id):
+                key = 'cut' if key == 'cut_packing' else 'assembly'
+            request.board_stage_id = Stage._row(request.company_id, key, site_stage)
+
+    def _unit_stage(self, unit):
+        """La etapa de planta en que está un mueble."""
+        key = UNIT_STAGES[unit.state]
+        return 'assembly_packing' if key == 'assembly' and not unit.needs_assembly else key
 
     def _board_stage_value(self):
+        """(etapa, etapa del planificador si está en la obra): la del mueble
+        más atrasado."""
         self.ensure_one()
-        request = self.sudo()
+        request, empty = self.sudo(), self.env['construction.stage']
         if request.state == 'cancel':
-            return 'closed'
+            return 'closed', empty
         if not request.is_global:
-            return request._board_stage_by_orders()
+            return request._board_stage_by_orders(), empty
         if request.analysis_state in ('analysis', 'pending'):
-            return 'analysis'
+            return 'analysis', empty
         cut = request.global_cut_id
         if not cut or cut.state != 'done':
-            return 'cut'
-        units = request.unit_ids
-        states = set(units.mapped('state'))
-        if not states or states & PIECE_STATES:
-            return 'pieces'
-        if any(u.needs_assembly and u.state in ('arrived', 'assembling') for u in units):
-            return 'assembly'
-        if states - {'site'}:
-            return 'stock'
-        return 'install' if request._board_to_install() else 'closed'
+            return 'cut', empty
+        if not request.unit_ids:
+            return 'cut_packing', empty
+        key = min((self._unit_stage(unit) for unit in request.unit_ids), key=STAGE_ORDER.index)
+        if key != 'site':
+            return key, empty
+        site_stage = request._board_site_stage()
+        return ('site', site_stage) if site_stage else ('closed', empty)
 
     def _board_stage_by_orders(self):
         """Requerimiento por orden de fabricación: corte, armado o almacén
         según sus órdenes."""
         orders = self.production_ids.filtered(lambda o: o.state != 'cancel')
         if self.state == 'done' or (orders and all(o.state == 'done' for o in orders)):
-            return 'closed' if self.state == 'done' else 'stock'
+            return 'closed' if self.state == 'done' else 'assembly_packing'
         cut = self.cut_production_ids.filtered(lambda o: o.state not in ('done', 'cancel'))
         return 'cut' if cut or not orders else 'assembly'
 
-    def _board_to_install(self):
-        """Muebles en obra sin instalar. Si la obra no registra instalación
-        (ningún mueble del requerimiento lleva estado de avance), se cierra al
-        despachar."""
-        spaces = self.space_task_ids
-        if not any(spaces.mapped('construction_unit_state')):
-            return False
-        return bool(spaces.filtered(lambda s: s.construction_unit_state not in INSTALLED))
+    def _board_site_stages(self):
+        return self.env['construction.request.stage']._site_stages(self.project_id)
+
+    def _board_space_stage(self, space, stages):
+        """Cuántas etapas de obra ya pasó un mueble, según el avance validado
+        en el planificador."""
+        if space.construction_unit_state == 'delivered' \
+                or space.construction_current_stage == 'delivered':
+            return len(stages)
+        codes = stages.mapped('code')
+        passed = codes.index(space.construction_current_stage) \
+            if space.construction_current_stage in codes else 0
+        if space.construction_current_stage in codes \
+                and space.construction_current_stage_progress >= 100:
+            passed += 1
+        # El módulo instalado cierra la primera etapa de obra.
+        return max(passed, 1 if space.construction_unit_state in INSTALLED else 0)
+
+    def _board_site_stage(self):
+        """La etapa de obra más atrasada; vacía si terminó o si la obra no
+        registra su avance: el requerimiento se cierra al recibir."""
+        stages, spaces = self._board_site_stages(), self.space_task_ids
+        codes = stages.mapped('code')
+        if not stages or not any(
+                space.construction_unit_state or space.construction_current_stage in codes
+                for space in spaces):
+            return stages.browse()
+        passed = min((self._board_space_stage(space, stages) for space in spaces), default=0)
+        return stages[passed:passed + 1]
+
+    def _board_passed(self):
+        """«11 de 14 muebles recibidos»: lo que ya pasó la etapa."""
+        stage, units = self.board_stage, self.unit_ids
+        verbs = {
+            'cut_packing': self.env._('despachados'), 'transfer': self.env._('recibidos'),
+            'assembly': self.env._('armados'), 'assembly_packing': self.env._('despachados'),
+            'site_dispatch': self.env._('en obra')}
+        if stage == 'site':
+            stages = self._board_site_stages()
+            current = self.board_stage_id.stage_id
+            index = stages.ids.index(current.id) if current in stages else 0
+            total, verb = len(self.space_task_ids), self.env._('con %s', (
+                self.board_stage_id.name or '').lower())
+            done = len(self.space_task_ids.filtered(
+                lambda s: self._board_space_stage(s, stages) > index))
+        elif stage in verbs:
+            own = units.filtered('needs_assembly') if stage == 'assembly' else units
+            total, verb = len(own), verbs[stage]
+            done = len(own.filtered(lambda u: STAGE_ORDER.index(self._unit_stage(u))
+                                    > STAGE_ORDER.index(stage)
+                                    # Con una incidencia abierta no está recibido.
+                                    and not (stage == 'transfer'
+                                             and u.state in ('incomplete', 'damaged'))))
+        else:
+            return False, 0, 0
+        text = self.env._('%(done)s de %(total)s %(noun)s %(verb)s', done=done, total=total,
+                          noun=self._noun(total), verb=verb)
+        return text, done, total
 
     # ------------------------------------------------------------------
     # Tarjeta
@@ -203,7 +262,7 @@ class ConstructionManufacturingRequest(models.Model):
             'board_date': False, 'board_date_text': False, 'board_late': False,
             'board_plant': False, 'board_head_id': False, 'board_plan_status': False,
             'board_approval': False, 'board_step': False, 'board_over': False,
-            'board_can_priority': False, 'board_mine': self.project_id.id in mine,
+            'board_can_priority': False, 'board_passed': False, 'board_mine': self.project_id.id in mine,
         }
         if not self.is_global or not self.id:
             return values
@@ -216,7 +275,9 @@ class ConstructionManufacturingRequest(models.Model):
         part = 'cut' if request.board_stage in CUT_BOARD_STAGES \
             or not request._assembly_spaces() else 'assembly'
         plan_status = request._plan_status()
+        passed, passed_count, _total = request._board_passed()
         values.update({
+            'board_passed': passed if passed_count else False,
             'board_site': request._site_label(),
             'board_content': ' · '.join(filter(None, [
                 request._floors_label(request.space_task_ids.construction_floor_task_id),
@@ -300,8 +361,6 @@ class ConstructionManufacturingRequest(models.Model):
         """{'board_progress': 0 a 100, 'board_progress_text': texto} de la
         etapa en que está."""
         stage = self.board_stage
-        units = self.unit_ids
-        noun = self._noun
         if stage == 'analysis':
             origin = self._real_origin()[0]
             return {'board_progress_text': {
@@ -318,28 +377,11 @@ class ConstructionManufacturingRequest(models.Model):
                 return {'board_progress_text': self.env._('Material entregado a corte'),
                         'board_progress': 25.0}
             return {'board_progress_text': self.env._('Corte por iniciar'), 'board_progress': 0.0}
-        if stage == 'pieces':
-            done = units.filtered(lambda u: u.state not in PIECE_STATES)
-            return self._board_ratio(self.env._('Recibidos'), len(done), len(units), noun)
-        if stage == 'assembly':
-            own = units.filtered('needs_assembly')
-            done = own.filtered(lambda u: u.state in ('assembled', 'stock', 'site'))
-            return self._board_ratio(self.env._('Armados'), len(done), len(own))
-        if stage == 'stock':
-            done = units.filtered(lambda u: u.state == 'site')
-            return self._board_ratio(self.env._('En obra'), len(done), len(units), noun)
-        if stage == 'install':
-            spaces = self.space_task_ids
-            done = spaces.filtered(lambda s: s.construction_unit_state in INSTALLED)
-            return self._board_ratio(self.env._('Instalados'), len(done), len(spaces), noun)
+        text, done, total = self._board_passed()
+        if text:
+            return {'board_progress_text': text,
+                    'board_progress': 100.0 * done / total if total else 0.0}
         return {'board_progress_text': False, 'board_progress': 100.0}
-
-    def _board_ratio(self, label, done, total, noun=None):
-        text = self.env._('%(label)s %(done)s de %(total)s', label=label, done=done, total=total)
-        if noun:
-            text = '%s %s' % (text, noun(total))
-        return {'board_progress_text': text,
-                'board_progress': 100.0 * done / total if total else 0.0}
 
     def _board_next(self):
         """«Siguiente paso · quién»."""
@@ -364,22 +406,27 @@ class ConstructionManufacturingRequest(models.Model):
             if cut.construction_cut_started:
                 return self.env._('Terminar corte'), plant
             return self.env._('Iniciar corte'), plant
-        if stage == 'pieces':
-            if states & {'cut', 'waiting'}:
-                return self.env._('Recibir piezas'), store
-            if 'received' in states:
-                return self.env._('Despachar piezas'), store
-            if states & {'incomplete', 'damaged'}:
-                return self.env._('Resolver piezas'), plant
+        if stage == 'cut_packing':
+            if self._packing_by() != 'unit' and not self.packing_closed_date \
+                    or states & {'cut', 'waiting'}:
+                return self.env._('Contar y embalar piezas'), store
+            return self.env._('Despachar piezas'), store
+        if stage == 'transfer':
             return self.env._('Recibir en armado'), store
         if stage == 'assembly':
             return self.env._('Armar'), self.env._('armado')
-        if stage == 'stock':
+        if stage == 'assembly_packing':
+            if 'packed' in states:
+                return self.env._('Dar conformidad'), store
             if 'assembled' in states:
-                return self.env._('Recibir muebles terminados'), store
-            return self.env._('Despachar a obra'), store
-        if stage == 'install':
-            return self.env._('Instalar'), self.env._('obra')
+                return self.env._('Embalar'), self.env._('armado')
+            if states & {'incomplete', 'damaged'}:
+                return self.env._('Recibir la pieza pendiente'), store
+            return self.env._('Despachar a obra'), self.env._('armado')
+        if stage == 'site_dispatch':
+            return self.env._('Recibir en obra'), self.env._('obra')
+        if stage == 'site':
+            return self.board_stage_id.name, self.env._('obra')
         return False, False
 
     # ------------------------------------------------------------------
@@ -435,24 +482,11 @@ class ConstructionManufacturingRequest(models.Model):
 
     @api.model
     def get_board_columns(self):
-        """Títulos y subtítulos de las columnas; el nombre de la planta sale
-        del tipo de operación de cada etapa."""
-        labels = dict(BOARD_STAGES)
-        cut_plant = self._board_plant('cut')
-        assembly_plant = self._board_plant('assembly')
-        subtitles = {
-            'analysis': self.env._('material real y aprobación'),
-            'cut': self.env._('planta de corte (%s)', cut_plant) if cut_plant
-            else self.env._('planta de corte'),
-            'pieces': self.env._('a armado u obra'),
-            'assembly': self.env._('planta de armado (%s)', assembly_plant) if assembly_plant
-            else self.env._('planta de armado'),
-            'stock': self.env._('listo para obra'),
-            'install': self.env._('en obra'),
-            'closed': '',
-        }
-        return {'columns': {key: {'title': labels[key], 'subtitle': subtitles[key]}
-                            for key in labels},
+        """Subtítulo y tipo de cada columna, por su etapa."""
+        rows = self.env['construction.request.stage'].sudo().search(
+            [('company_id', 'in', self.env.companies.ids)])
+        return {'columns': {row.id: {'title': row.name, 'subtitle': row.subtitle or '',
+                                     'kind': row.kind} for row in rows},
                 'see_amounts': can_see_amounts(self.env)}
 
     @api.model
@@ -478,9 +512,9 @@ class ConstructionManufacturingRequest(models.Model):
             return False
         counts = {}
         for request in requests:
-            counts[request.board_stage] = counts.get(request.board_stage, 0) + 1
-        chips = ['%s %s' % (counts[key], CHIP_LABELS[key][0]) for key in BOARD_COLUMNS
-                 if counts.get(key)]
+            counts[request.board_stage_id] = counts.get(request.board_stage_id, 0) + 1
+        chips = ['%s %s' % (counts[stage], stage.name)
+                 for stage in self.env['construction.request.stage'].union(*counts).sorted()]
         see_amounts = can_see_amounts(self.env)
         pending = requests.filtered(lambda r: 'pending' in (
             r.analysis_state, r.assembly_deviation_state))

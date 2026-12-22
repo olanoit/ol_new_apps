@@ -30,6 +30,14 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261222.7'
+  fecha: 22/12/2026
+  cambios:
+    - "Etapas del requerimiento configurables: packing, traslado, despacho y etapas de obra en el tablero, los pasos y el inicio (M134-06)"
+    - "Packing de piezas contra el despiece, por tipo de pieza, mueble o departamento, con paquetes y etiquetas (M134-01, M134-02)"
+    - "Recepción por bulto con el mueble que espera cada pieza (M134-03)"
+    - "Armar con una pieza pendiente: se empieza, y se cierra al recibirla (M134-07)"
+    - "Embalar, dar conformidad y despachar a obra por departamento (M134-04, M134-05)"
 - version: '20261222.6'
   fecha: 22/12/2026
   cambios:

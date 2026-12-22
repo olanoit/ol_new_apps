@@ -133,7 +133,7 @@ export class RequestWork extends Component {
             || this.props.state?.request_id;
         const hidden = memory.get("hidden");
         this.state = useState({
-            data: null, tab: action.params?.tab || null, node: "root", filter: false, open: {}, onlyManual: false,
+            data: null, tab: action.params?.tab || null, node: action.params?.node || "root", filter: false, open: {}, onlyManual: false,
             viewBy: memory.get("viewBy") || "apartment",
             measure: memory.get("measure") || "qty",
             hidden: hidden === null ? browser.innerWidth < NARROW : hidden === "1",
@@ -161,6 +161,9 @@ export class RequestWork extends Component {
             if (first) {
                 this.state.open[first.key] = true;
             }
+        }
+        if (this.state.node !== "root" && !this.node) {
+            this.state.node = "root";
         }
         if (this.state.tab === "progress" && !this.state.data.progress) {
             this.state.tab = "cut";

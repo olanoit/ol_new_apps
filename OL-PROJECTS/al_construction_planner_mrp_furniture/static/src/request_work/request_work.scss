@@ -127,7 +127,7 @@ $rw-error: #a3212f;
     // Inicio
     // Paquete 1.28, M128-09: seis columnas sin desplazamiento horizontal desde 1041 px.
     &_board { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 14px 16px; background: #f8f9fa;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding: 14px 16px; background: #f8f9fa;
         h5 { display: flex; justify-content: space-between; font-size: 14.5px; margin: 0 0 10px; } }
     &_card { background: #fff; border: 1px solid $rw-border; border-radius: 10px; padding: 12px; margin-bottom: 10px;
         font-size: 12.5px;
@@ -302,4 +302,12 @@ $rw-error: #a3212f;
         .o_rw_fhead { font-size: .9rem; border-bottom: 1px solid $gray-300; margin-bottom: .15rem; }
         .o_rw_fline { font-size: .85rem; color: $gray-700; }
     }
+}
+
+// Paquete 1.34, M134-01: textos nuevos al cargar el despiece.
+.o_rw_breakdown {
+    .o_rw_typesum { font-size: 13px; }
+    .o_rw_typelist { border: 1px solid #dee2e6; border-radius: 6px; }
+    .o_rw_typerow { display: grid; grid-template-columns: minmax(0, 1fr) 90px 280px 110px; gap: 14px; align-items: center; min-height: 46px; padding: 5px 14px; border-bottom: 1px solid #eef0f2; }
+    .o_rw_typenew { background: #fff8e8; }
 }

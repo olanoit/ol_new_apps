@@ -216,4 +216,24 @@
         <field name="name">Cargar despiece</field><field name="summary">Cargar despiece</field>
         <field name="res_model">construction.manufacturing.request</field><field name="icon">fa-upload</field><field name="delay_count">0</field>
     </record>
+    <record id="mail_activity_piece_ready" model="mail.activity.type">
+        <field name="name">Pieza recibida: cerrar el armado</field><field name="summary">Pieza recibida: cerrar el armado</field>
+        <field name="res_model">construction.manufacturing.request</field><field name="icon">fa-check</field><field name="delay_count">0</field>
+    </record>
+    <record id="mail_activity_arrival_difference" model="mail.activity.type">
+        <field name="name">Diferencia de traslado</field><field name="summary">Diferencia de traslado</field>
+        <field name="res_model">construction.manufacturing.request</field><field name="icon">fa-exclamation-triangle</field><field name="delay_count">0</field>
+    </record>
+    <record id="mail_activity_conform_finished" model="mail.activity.type">
+        <field name="name">Dar conformidad a los muebles</field><field name="summary">Dar conformidad a los muebles</field>
+        <field name="res_model">construction.manufacturing.request</field><field name="icon">fa-check-square-o</field><field name="delay_count">0</field>
+    </record>
+    <record id="mail_activity_finished_observed" model="mail.activity.type">
+        <field name="name">Mueble observado</field><field name="summary">Mueble observado</field>
+        <field name="res_model">construction.manufacturing.request</field><field name="icon">fa-exclamation-triangle</field><field name="delay_count">0</field>
+    </record>
+    <record id="mail_activity_site_shortage" model="mail.activity.type">
+        <field name="name">Falta recibir en obra</field><field name="summary">Falta recibir en obra</field>
+        <field name="res_model">construction.manufacturing.request</field><field name="icon">fa-exclamation-triangle</field><field name="delay_count">0</field>
+    </record>
 </odoo>

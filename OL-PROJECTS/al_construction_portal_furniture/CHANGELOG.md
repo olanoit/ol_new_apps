@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_portal_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.1 — 22/12/2026
+
+- La recepción en obra dice qué roles la registran
+
 ## 20261117.3 — 18/11/2026
 
 - Recepción: el despacho de módulos lleva su título también en la lista de la recepción por producto.

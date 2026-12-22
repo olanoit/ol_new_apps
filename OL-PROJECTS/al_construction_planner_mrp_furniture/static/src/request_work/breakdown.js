@@ -24,6 +24,7 @@ export class BreakdownDialog extends Component {
         this.state = useState({
             step: 0, file: null, rows: [], picks: {}, filter: "all", opened: false, term: "",
             found: [], review: null, busy: false, all: false, shown: {},
+            typing: false, types: null, creating: false,
         });
         this.format = formatQty;
     }
@@ -63,8 +64,47 @@ export class BreakdownDialog extends Component {
         this.state.file = await this.call("breakdown_assign",
             [this.state.file.load_id, key, Number(ev.target.value) || false]);
     }
+    // Paquete 1.34, M134-01: solo si hay textos sin tipo.
+    get pendingTypes() {
+        return this.state.types.rows.filter((row) => !row.type_id).length;
+    }
+    chooseType(row, ev) {
+        if (ev.target.value === "new") {
+            this.state.creating = row.key;
+        } else {
+            row.type_id = Number(ev.target.value) || false;
+        }
+    }
+    createType(row, name) {
+        if (!name.trim() || this.state.creating !== row.key) {
+            return;
+        }
+        this.state.creating = false;
+        return this.guard(async () => {
+            const type = await this.call("breakdown_create_type", [this.state.file.load_id, name]);
+            if (!this.state.types.options.some((o) => o.id === type.id)) {
+                this.state.types.options.push(type);
+            }
+            row.type_id = type.id;
+        });
+    }
+    async saveTypes() {
+        const done = await this.guard(async () => {
+            const choices = Object.fromEntries(this.state.types.rows.map((r) => [r.key, r.type_id]));
+            this.state.file.types = await this.call("breakdown_types", [this.state.file.load_id, choices]);
+            this.state.typing = false;
+            return true;
+        });
+        return done && this.toMatch();
+    }
     // Paso 2
     toMatch() {
+        const { types } = this.state.file;
+        if (types?.pending) {
+            this.state.types = { rows: types.rows.map((r) => ({ ...r })), options: [...types.options] };
+            this.state.typing = true;
+            return;
+        }
         return this.guard(async () => {
             const { rows } = await this.call("breakdown_match", [this.state.file.load_id]);
             this.state.rows = rows;
@@ -169,16 +209,19 @@ export class ComplementDialog extends Component {
         requestId: Number, onDone: Function, close: Function,
         reason: { type: String, optional: true }, unitIds: { type: Array, optional: true },
         materials: { type: Array, optional: true },
+        // Paquete 1.34: la reposición de piezas pendientes.
+        pendingIds: { type: Array, optional: true }, note: { type: String, optional: true },
     };
     setup() {
         this.orm = useService("orm");
         this.state = useState({
             data: null, reason: this.props.reason || "", units: [...(this.props.unitIds || [])],
-            materials: (this.props.materials || []).map((m) => ({ ...m })), note: "", date: "",
+            materials: (this.props.materials || []).map((m) => ({ ...m })), note: this.props.note || "", date: "",
             adding: false, term: "", found: [], busy: false,
         });
         onWillStart(async () => {
-            this.state.data = await this.orm.call(REQUEST, "get_complement_data", [this.props.requestId]);
+            this.state.data = await this.orm.call(REQUEST, "get_complement_data",
+                [this.props.requestId, this.props.pendingIds || false]);
             this.state.date = this.state.data.date;
             if (this.state.reason === "damaged" && !this.props.unitIds) {
                 this.state.units = this.state.data.units.filter((u) => u.bad).map((u) => u.id);
@@ -234,7 +277,7 @@ export class ComplementDialog extends Component {
             await this.orm.call(REQUEST, "action_request_complement", [
                 this.props.requestId, this.state.reason, this.state.units,
                 this.state.materials.map((m) => ({ product_id: m.product_id, qty: m.qty })),
-                this.state.date, this.state.note]);
+                this.state.date, this.state.note, this.props.pendingIds || false]);
         } catch (error) {
             this.state.busy = false;
             throw error;

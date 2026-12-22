@@ -7,6 +7,14 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.7 — 22/12/2026
+
+- Etapas del requerimiento configurables: packing, traslado, despacho y etapas de obra en el tablero, los pasos y el inicio (M134-06)
+- Packing de piezas contra el despiece, por tipo de pieza, mueble o departamento, con paquetes y etiquetas (M134-01, M134-02)
+- Recepción por bulto con el mueble que espera cada pieza (M134-03)
+- Armar con una pieza pendiente: se empieza, y se cierra al recibirla (M134-07)
+- Embalar, dar conformidad y despachar a obra por departamento (M134-04, M134-05)
+
 ## 20261222.6 — 22/12/2026
 
 - Paquete 1.33, M133-07: la comparación con el plan lee solo lo pedido por otros documentos; el tablero con 26 requerimientos pasa de 36 a menos de 3 segundos. Con el real registrado, el desvío en soles vuelve a contar las planchas enteras.
