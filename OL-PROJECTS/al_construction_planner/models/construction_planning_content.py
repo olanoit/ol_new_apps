@@ -104,7 +104,7 @@ class ProjectProject(models.Model):
                     mine['scope'] = (MISSING, self.env._(
                         'Las subpartidas suman %(sum)s de %(qty)s %(uom)s',
                         sum=f'{total:,.2f}', qty=f'{row.get("qty") or 0.0:,.2f}',
-                        uom=row.get('uom') or '').strip(), 'qty')
+                        uom=row.get('uom') or '').strip(), 'sum')
                 return mine
             if not row.get('uom'):
                 mine['scope'] = (MISSING, self.env._('Falta unidad'), 'uom')
@@ -114,7 +114,7 @@ class ProjectProject(models.Model):
                     or row.get('source') in (None, False, 'none', 'system'):
                 mine['time'] = (MISSING, self.env._('Falta fecha'),
                                 'end' if row.get('start') and not row.get('end') else 'start')
-            elif not row.get('confirmed') and row['source'] != 'planner':
+            elif not row.get('confirmed'):
                 mine['time'] = (PENDING, self.env._('Fechas por confirmar'), 'confirmed')
             if (row.get('cost') or 0.0) <= 0:
                 mine['cost'] = (MISSING, self.env._('Falta costo'), 'cost')
@@ -144,7 +144,9 @@ class ProjectProject(models.Model):
                     issues.append({
                         'part': code, 'state': state, 'key': row['key'], 'root': root['key'],
                         'item': row.get('item') or '', 'name': row.get('name') or '',
-                        'group': root.get('group'), 'field': field, 'text': text,
+                        'group': root.get('group'), 'text': text,
+                        'field': 'qty' if field == 'sum' else field,
+                        'kind': 'dates' if field in ('start', 'end') else field,
                         'mode': row.get('mode') or False,
                         'start': row.get('start') or False, 'end': row.get('end') or False})
 
@@ -208,6 +210,34 @@ class ProjectProject(models.Model):
                     if issue['state'] == MISSING and issue['part'] in stop]
         return blocking, [issue for issue in content['issues'] if issue not in blocking]
 
+    def _construction_content_groups(self, issues):
+        """Los avisos juntos: ``[{part, name, text, rows}]``, «3 partidas sin
+        contratista». Cuenta partidas, como las tarjetas."""
+        labels = self._construction_part_labels()
+        texts = {
+            'uom': self.env._('sin unidad'), 'qty': self.env._('sin metrado'),
+            'sum': self.env._('con subpartidas que no suman su metrado'),
+            'dates': self.env._('sin fechas'), 'confirmed': self.env._('con fechas por confirmar'),
+            'cost': self.env._('sin costo'),
+            'materials': self.env._('con materiales sin cantidad o precio'),
+            'mode': self.env._('sin modalidad'), 'partner': self.env._('sin contratista'),
+            'labor': self.env._('sin mano de obra ni cuadrilla')}
+        groups = {}
+        for issue in issues:
+            groups.setdefault((issue['part'], issue['kind']), []).append(issue)
+        result = []
+        for (part, kind), rows in groups.items():
+            count = len({row['root'] for row in rows})
+            result.append({
+                'part': part, 'name': labels[part], 'rows': rows,
+                'text': self.env._('1 partida %s', texts[kind]) if count == 1
+                else self.env._('%(count)s partidas %(what)s', count=count, what=texts[kind])})
+        return result
+
+    def _construction_content_crew(self, task_ids):
+        """Gancho: las partidas que tienen cuadrilla asignada."""
+        return set()
+
     # ------------------------------------------------------------------
     # Las filas, desde el plan
     # ------------------------------------------------------------------
@@ -264,6 +294,7 @@ class ProjectProject(models.Model):
         start_field, end_field = self.env['construction.space.stage']._task_date_fields()
         company = self.company_id or self.env.company
         ids, rows = set(tasks.ids), []
+        crewed = self._construction_content_crew(tasks.ids)
         day = lambda task, name: company._construction_site_date(task[name]) \
             if name and task[name] else False  # noqa: E731
         for task in tasks:
@@ -292,7 +323,8 @@ class ProjectProject(models.Model):
                 'partner': bool(contract) and all(line['partner'] for line in contract),
                 'materials': [(line['qty'], 1.0 if line['free'] else line['price'])
                               for line in lines if line['type'] == 'material'],
-                'labor': any(line['type'] == 'labor' for line in lines), 'outside': False})
+                'labor': task.id in crewed or any(line['type'] == 'labor' for line in lines),
+                'outside': False})
         return rows
 
     def _construction_content(self, plan=None):

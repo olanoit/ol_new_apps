@@ -16,8 +16,12 @@ def migrate(cr, version):
     if not version:
         return
     env = api.Environment(cr, SUPERUSER_ID, {'active_test': False})
-    env['construction.level.template'].search([('apu_any_level', '=', True)]) \
-        .planning_by_content = True
+    # Las bases tienen plantillas creadas a mano, sin identificador ni marca de
+    # APU. Las de construcción no reparten la obra en unidades (departamentos):
+    # la partida cuelga de la especialidad.
+    env['construction.level.template'].search([]).filtered(
+        lambda t: 'space' in t.line_ids.mapped('role') and 'unit' not in t.line_ids.mapped('role')
+    ).planning_by_content = True
     env.flush_all()
     Stage = env['construction.space.stage']
     order = env['construction.stage']._codes()

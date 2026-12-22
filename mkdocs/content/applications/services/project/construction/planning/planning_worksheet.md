@@ -18,6 +18,34 @@ tres márgenes, cada uno con su ingreso, su costo, su margen y su porcentaje:
 
 Un margen negativo se muestra en rojo.
 
+### Tarjetas: qué le falta al plan (construcción)
+
+En una obra de construcción, la pestaña muestra una tarjeta por parte. Cada una dice
+cuántas partidas están completas y cuántas no:
+
+| Parte | Está completa cuando |
+|---|---|
+| Alcance | La partida tiene unidad y metrado. Sus subpartidas suman su metrado |
+| Tiempo | Tiene inicio y fin, confirmados |
+| Costo | Tiene costo, por APU, por contrata o por costo unitario |
+| Materiales | Cada material tiene cantidad y precio. No aplica a la contrata a todo costo ni a un APU sin materiales |
+| Mano de obra | Con contrata, tiene contratista. Con personal propio, su APU tiene mano de obra o la partida tiene cuadrilla |
+
+1. Pulse una tarjeta para ver sus partidas y qué le falta a cada una.
+2. Pulse **Ir a la celda** para completar el dato en la hoja de planificación.
+3. En **Tiempo**, use **Confirmar las fechas** si las de presupuestos son correctas.
+
+Las fechas que propone el sistema al crear el plan cuentan como **Falta fecha**. Las de
+presupuestos quedan **por confirmar**. Las que escribe quien planifica, las que se
+mueven en el Cronograma y las que se cargan de Project cuentan como completas.
+
+Las tarjetas no deciden si la obra opera: eso lo dice la etiqueta **Opera**. Para ver
+las partes aprobadas de cada especialidad, use **Ver por especialidad**.
+
+!!! note "Nota"
+    Las tarjetas salen en las obras cuya plantilla de niveles tiene **Mide la
+    planificación por su contenido**. En mobiliario se conserva la matriz por piso.
+
 ## Hoja de trabajo de presupuesto y plan (construcción)
 
 Con **Documentos** y **Hoja de cálculo** (Odoo Enterprise) se instala solo
@@ -74,7 +102,16 @@ listas, y entra en los subtotales.
    última.
 4. Si cambia una cuadrilla o un rendimiento, corríjalo en **ARMAR APU**.
 5. Revise **CONTROL**, que compara lo vendido con lo planificado.
-6. Use **Validar** y **Enviar al planificador: plan**. Llegan las fechas de
+6. Use **Validar** y **Enviar al planificador: plan**.
+    - Si falta Alcance o Tiempo, la ventana **Falta completar el plan** lista cada
+      partida con **Ir a la celda**, y el plan no se envía.
+    - Lo demás sale como aviso y el plan se envía con **Enviar plan con avisos**.
+
+    Las partes que detienen el envío se eligen en **Ajustes ‣ Planificación de obra ‣
+    Partes que detienen el envío del plan**. La solicitud de aprobación aplica la misma
+    regla.
+
+    Llegan las fechas de
    partidas, títulos y subpartidas, y la predecesora queda en la tarea como
    **Bloqueada por**.
 
@@ -83,7 +120,7 @@ venta**: muestra cada diferencia antes de escribir y no marca lo que usted cambi
 
 ### Menú Planificación de obra
 
-- **Validar**: los errores en ERRORES con su hoja, fila y columna.
+- **Validar**: los errores y lo que falta por parte, en ERRORES, con **Ir** a su celda.
 - **Traer de Odoo** y **Traer la venta**: comparan la hoja con Odoo y escriben lo que
   marque en la vista previa.
 - **Actualizar insumos**: el costo vigente del maestro.

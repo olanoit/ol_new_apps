@@ -7,13 +7,8 @@ from odoo import models
 class ProjectProject(models.Model):
     _inherit = 'project.project'
 
-    def _construction_content_rows(self, plan):
-        rows = super()._construction_content_rows(plan)
-        waiting = [row['key'] for row in rows if row['mode'] == 'own' and not row['labor']]
-        if waiting:
-            # sudo: solo se comprueba que haya turnos, no de quién son.
-            crewed = {task.id for task, in self.env['planning.slot'].sudo()._read_group(
-                [('construction_task_id', 'in', waiting)], ['construction_task_id'])}
-            for row in rows:
-                row['labor'] = row['labor'] or row['key'] in crewed
-        return rows
+    def _construction_content_crew(self, task_ids):
+        # sudo: solo se comprueba que haya turnos, no de quién son.
+        return super()._construction_content_crew(task_ids) | {
+            task.id for task, in self.env['planning.slot'].sudo()._read_group(
+                [('construction_task_id', 'in', task_ids)], ['construction_task_id'])}

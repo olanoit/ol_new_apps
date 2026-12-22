@@ -10,3 +10,4 @@ from . import sale_partida_catalog
 from . import sale_schedule_wizard
 from . import budget_book_contractors
 from . import budget_book_outside
+from . import budget_book_content

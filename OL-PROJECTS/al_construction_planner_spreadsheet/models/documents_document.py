@@ -344,6 +344,9 @@ class DocumentsDocument(models.Model):
             construction_validate_only=True)
         _book, errors, warnings = wizard._parse()
         wizard.unlink()
+        return self._construction_book_issues(errors, warnings)
+
+    def _construction_book_issues(self, errors, warnings):
         headers = {(name, key): aliases[0] for name, columns in COLUMNS.items()
                    for key, aliases, _required in columns}
         issues = [(sheet, row, headers.get((sheet, column), column), message, 'error')

@@ -468,7 +468,13 @@ export function writeErrors(model, result) {
  */
 export const afterValidateHooks = [];
 
-export async function validate(env, { quiet = false } = {}) {
+/**
+ * Paquete 24, CR-185: la ventana del envío del plan. La pone plan_send.js, que
+ * usa funciones de este archivo.
+ */
+export const planWindow = { open: null };
+
+export async function validate(env, { quiet = false, inWindow = false } = {}) {
     const result = await env.constructionCall(
         "action_construction_validate",
         collectForSend(env)
@@ -476,6 +482,10 @@ export async function validate(env, { quiet = false } = {}) {
     const sheetId = writeErrors(env.model, result);
     for (const hook of afterValidateHooks) {
         hook(env, result, { quiet });
+    }
+    if (inWindow && result.content) {
+        // Lo que falta se ve en la ventana del envío.
+        return result;
     }
     if (result.errors) {
         activateSheet(env.model, sheetId);
@@ -858,8 +868,10 @@ const roleItems = [
     // «Traer la venta» (con vista previa y huella) vive en plan_bring.js.
     [isBudgetPlan, "construction_budget_plan_validate", _t("Validar"), 30, (env) => validate(env)],
     [isBudgetPlan, "construction_budget_plan_send", _t("Enviar al planificador: plan"), 40, async (env) => {
-        const result = await validate(env, { quiet: true });
-        if (!result.errors) {
+        const result = await validate(env, { quiet: true, inWindow: true });
+        if (result.content && planWindow.open) {
+            planWindow.open(env, result.content, () => send(env, "plan"));
+        } else if (!result.errors) {
             await send(env, "plan");
         }
     }],

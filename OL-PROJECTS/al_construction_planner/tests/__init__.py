@@ -11,3 +11,4 @@ from . import test_server_guards
 from . import test_partida_catalog
 from . import test_catalog_migration
 from . import test_schedule_screen
+from . import test_planning_screen
