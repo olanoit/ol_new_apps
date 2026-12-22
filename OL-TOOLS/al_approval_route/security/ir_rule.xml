@@ -11,5 +11,16 @@
             <field name="model_id" ref="model_construction_approval_route_approver"/>
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
         </record>
+        <!-- Quien aprueba un tramo ve los demás: quién aprobó y quién sigue.
+             Odoo le muestra solo su propia línea. -->
+        <record id="rule_approval_approver_same_request" model="ir.rule">
+            <field name="name">Aprobadores: los tramos de lo que me toca</field>
+            <field name="model_id" ref="approvals.model_approval_approver"/>
+            <field name="groups" eval="[Command.link(ref('base.group_user'))]"/>
+            <field name="perm_write" eval="0"/>
+            <field name="perm_create" eval="0"/>
+            <field name="perm_unlink" eval="0"/>
+            <field name="domain_force">[('request_id.construction_res_model', '!=', False), ('request_id.approver_ids.user_id', '=', user.id)]</field>
+        </record>
     </data>
 </odoo>

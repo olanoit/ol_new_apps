@@ -99,6 +99,11 @@ class TestCrevalPackage23Approvals(RouteHelpers, Package23Common):
         self._approve(request, self.coordinator_a)
         self.assertEqual(self._turn(request), self.boss_a)
         self.assertTrue(Review.with_user(self.boss_a).search(mine))
+        # El gerente ve también el tramo que ya aprobó el coordinador.
+        self.env.invalidate_all()
+        seen = approval.with_user(self.boss_a)
+        self.assertEqual(seen.approver_ids.user_id, self.coordinator_a | self.boss_a)
+        self.assertEqual(seen.construction_step_shown, '2 de 2')
         approval.with_user(self.boss_a).action_approve()
         request.invalidate_recordset()
         self.assertEqual(request.state, 'approved')

@@ -29,6 +29,10 @@
                 <field name="construction_amount_shown" string="Monto" invisible="not construction_res_model"/>
                 <field name="construction_refuse_reason" invisible="not construction_refuse_reason"/>
             </xpath>
+            <!-- Un documento sin líneas no deja una pestaña vacía. -->
+            <xpath expr="//page[@name='products']" position="attributes">
+                <attribute name="invisible">has_product == 'no' or (construction_res_model and not product_line_ids)</attribute>
+            </xpath>
             <xpath expr="//field[@name='approver_ids']/list/field[@name='user_id']" position="before">
                 <field name="construction_step" string="Tramo"
                        column_invisible="not parent.construction_res_model"/>
