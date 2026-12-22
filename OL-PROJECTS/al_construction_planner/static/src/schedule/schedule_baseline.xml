@@ -22,7 +22,9 @@
             <label class="form-label" for="o_cp_baseline_name">Nombre de la línea base</label>
             <input id="o_cp_baseline_name" type="text" class="form-control" t-ref="name" t-model="state.name"
                    t-on-keydown="(ev) => ev.key === 'Enter' and this.save()"/>
-            <p class="text-muted small mt-2 mb-0">Guarda las fechas de todas las filas de este cronograma. No cambia la referencia.</p>
+            <p class="text-muted small mt-2 mb-0">Guarda las fechas de todas las filas de este cronograma.
+                <t t-if="props.isFirst">Será la referencia, porque todavía no hay otra.</t>
+                <t t-else="">No cambia la referencia.</t></p>
             <t t-set-slot="footer">
                 <button type="button" class="btn btn-primary o_cp_baseline_save" t-att-disabled="!state.name.trim() or state.saving"
                         t-on-click="() => this.save()">Guardar</button>

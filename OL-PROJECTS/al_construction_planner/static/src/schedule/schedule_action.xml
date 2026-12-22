@@ -175,8 +175,8 @@
         <t t-set="cell" t-value="editing.cell"/>
         <input t-if="!cell.reason" class="o_cp_cell_input" t-ref="cellInput" t-key="cell.id + cell.field"
                t-att-data-cell="cell.id + '-' + cell.field"
-               t-att-type="cell.field === 'start' or cell.field === 'end' ? 'date' : 'text'"
-               t-att-inputmode="cell.field === 'days' ? 'numeric' : null" autocomplete="off"
+               type="text"
+               t-att-inputmode="cell.field !== 'preds' ? 'numeric' : null" autocomplete="off"
                t-att-class="{'o_cp_cell_number': cell.field === 'days', 'o_cp_cell_wrong': cell.error or cell.conflict}"
                t-att-style="cellStyle" t-att-value="cell.value" t-att-readonly="cell.saving"
                t-att-aria-label="{days: 'Días', start: 'Inicio', end: 'Fin', preds: 'Predecesoras'}[cell.field]"
