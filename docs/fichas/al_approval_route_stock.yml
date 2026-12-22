@@ -1,0 +1,27 @@
+titulo: 'Rutas de aprobación: inventario'
+subtitulo: La baja o merma y el ajuste de inventario se aprueban en la aplicación Aprobaciones antes
+  de mover existencias.
+categoria: Herramientas
+etiquetas:
+- Inventario
+- Aprobaciones
+- Tramos por monto
+destacados:
+- icono: ☰
+  titulo: Una solicitud por ajuste
+  texto: Reúne las líneas contadas con su diferencia y su valor; aprobada, se aplican todas.
+- icono: ✓
+  titulo: Baja sin movimiento previo
+  texto: No mueve existencias ni genera asiento hasta aprobarse.
+- icono: ↩
+  titulo: Vuelve a conteo
+  texto: Si las existencias cambiaron desde la solicitud, se avisa y se cuenta de nuevo.
+configuracion:
+- "En **Ajustes ▸ Inventario**, abra **Rutas de aprobación** y agregue los tramos de cada documento."
+- El motor de la compañía debe ser **Aplicación Aprobaciones**.
+requisitos_nota: Requiere Aprobaciones (Enterprise) e Inventario con contabilidad.
+novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 23 de CREVAL, CR-183: baja o merma y ajuste de inventario con ruta de aprobación."

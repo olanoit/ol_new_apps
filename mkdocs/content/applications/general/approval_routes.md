@@ -1,5 +1,5 @@
 ---
-modulos: [al_approval_route, al_approval_route_purchase]
+modulos: [al_approval_route, al_approval_route_purchase, al_approval_route_stock]
 ---
 
 # Rutas de aprobación
@@ -12,6 +12,8 @@ curso; rechazado vuelve a borrador con el motivo.
 | Documento | Módulo |
 |---|---|
 | Orden de compra | Rutas de aprobación: compras (`al_approval_route_purchase`) |
+| Baja o merma y ajuste de inventario | Rutas de aprobación: inventario (`al_approval_route_stock`) |
+| Programación de pagos | [Tesorería](../finance/treasury.md#programacion-de-pagos) (`al_l10n_pe_treasury_approval_route`) |
 | Orden de venta | [Aprobación de órdenes de venta](../sales/sales/sale_approval.md) |
 | Documentos de obra | [Aprobaciones del planificador](../services/project/construction/planning/approvals.md) |
 
@@ -77,3 +79,33 @@ esta ruta.
 
 Una orden de 1,000 pide solo el primer tramo. Una de 40,000 pide los dos, en
 orden; si el segundo tiene **Reemplaza los tramos anteriores**, solo el segundo.
+
+## Inventario
+
+Cada documento se detiene solo si la compañía tiene su ruta. Las recepciones, los
+despachos, la fabricación y el punto de venta no intervienen.
+
+### Baja o merma
+
+1. En *Inventario ‣ Operaciones ‣ Desechar*, o desde una transferencia, haga clic en
+   **Validar**. La baja queda **Por aprobar**: no mueve existencias ni genera asiento.
+2. Al aprobarse el último tramo, la baja se valida sola.
+3. Rechazada, vuelve a borrador con el motivo. **Retirar** la devuelve a borrador
+   para corregirla.
+
+El monto es la cantidad por el costo del producto.
+
+### Ajuste de inventario
+
+1. En *Inventario ‣ Operaciones ‣ Inventario físico*, cuente y haga clic en **Aplicar**
+   o **Aplicar todo**. Se crea una sola solicitud con las líneas marcadas, su
+   diferencia y su valor; si el conteo no tiene diferencias, se aplica sin solicitud.
+2. Al aprobarse, se aplican todas las líneas.
+3. Rechazada o retirada, lo contado vuelve a **Inventario físico**.
+
+El monto suma sobrantes y faltantes sin compensarlos. Mientras espera, esos productos no
+se vuelven a contar en esa ubicación. Si las existencias cambiaron desde la solicitud, no
+se aplica nada: se avisa, y las líneas que cambiaron se cuentan de nuevo. También pasan por
+la ruta **Actualizar cantidad**, la cantidad a mano del producto y el lector de códigos.
+
+*Inventario ‣ Operaciones ‣ Ajustes por aprobar* los reúne.
