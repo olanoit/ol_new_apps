@@ -18,7 +18,8 @@ class ProjectTask(models.Model):
         """Nodo que solo agrupa: tiene nivel de plantilla, no lleva APU y
         ninguno de sus padres lo lleva."""
         self.ensure_one()
-        if not self.construction_level_line_id or self.construction_has_apu:
+        if not self.construction_level_line_id or self.construction_has_apu \
+                or self._construction_is_own_partida():
             return False
         node, seen = self.parent_id, set()
         while node and node.id not in seen:
@@ -28,12 +29,46 @@ class ProjectTask(models.Model):
             node = node.parent_id
         return True
 
+    def _construction_is_own_partida(self):
+        """¿Es la partida de su línea de venta? Dividida en subpartidas ya no
+        lleva el APU (paquete 24 de CREVAL, CR-186), y sigue siendo ella."""
+        item = self.sale_line_id.construction_budget_item
+        return bool(item) and item == self.construction_item
+
     def _construction_clear_level_sale_line(self):
         """CR-101: el nodo de nivel de una obra cargada antes del paquete 12
         suelta la línea de venta que heredó del proyecto."""
         for task in self.filtered('sale_line_id'):
             if task._construction_is_level_node():
                 task.sale_line_id = False
+
+    @api.depends('sale_line_id.product_uom_id')
+    def _compute_construction_driver_uom_id(self):
+        super()._compute_construction_driver_uom_id()
+        for task in self.filtered(lambda t: not t.construction_driver_uom_id):
+            # Dividida en subpartidas, la partida se mide en la unidad en que
+            # se vendió (paquete 24, CR-187): su avance es el de las suyas.
+            if task._construction_is_own_partida():
+                task.construction_driver_uom_id = task.sale_line_id.product_uom_id
+
+    def _construction_control_items(self):
+        """Ítems de la hoja a los que va el costo de la tarea en CONTROL: el
+        suyo, el de las subpartidas de las que cuelga y el de su partida, de la
+        venta o fuera de ella (paquete 24 de CREVAL, CR-187)."""
+        self.ensure_one()
+        items, node, seen = [], self, set()
+        while node and node.id not in seen:
+            seen.add(node.id)
+            if node.construction_level == 'space' or node.construction_out_of_sale:
+                item = node.sale_line_id.construction_budget_item or node.construction_item
+                return set(items + [item]) - {False, ''}
+            items.append(node.construction_item)
+            node = node.parent_id
+        # Un árbol sin nivel de partida: la línea de venta más cercana.
+        node = self
+        while node and not node.sale_line_id:
+            node = node.parent_id
+        return {node.sale_line_id.construction_budget_item} - {False, ''}
 
     @api.depends('construction_has_apu', 'construction_level_line_id')
     def _compute_sale_line(self):
@@ -56,7 +91,8 @@ class ProjectTask(models.Model):
         by_line = {}
         for line in lines:
             pool = tasks.filtered(lambda t: t.sale_line_id == line)
-            pool = pool.filtered('construction_has_apu') or pool
+            pool = pool.filtered(lambda t: t._construction_is_own_partida()) \
+                or pool.filtered('construction_has_apu') or pool
             top = pool.filtered(lambda t: t.parent_id not in pool)
             if top:
                 by_line[line] = top[0]

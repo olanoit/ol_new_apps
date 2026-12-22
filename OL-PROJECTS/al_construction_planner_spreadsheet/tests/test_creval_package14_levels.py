@@ -164,7 +164,9 @@ class TestCrevalPackage14Levels(LevelSheetCommon):
         self.assertEqual(document.construction_sheet_layout, SHEET_LAYOUT)
         data = json.loads(document.spreadsheet_data)
         self.assertEqual([sheet['name'] for sheet in data['sheets'] if sheet.get(
-            'isVisible', True)], list(budget_sheet.SALE_ORDER))
+            'isVisible', True)], [
+                # Paquete 20: el cronograma de Project es una pestaña opcional.
+                name for name in budget_sheet.SALE_ORDER if name != 'CRONOGRAMA DE PROJECT'])
         tabs = self._tabs(document)
         # Criterio 1: la biblioteca de la compañía, para elegir.
         self.assertIn('BIB14', tabs['APU']['cells'].values())

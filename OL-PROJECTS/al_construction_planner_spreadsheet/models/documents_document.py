@@ -21,8 +21,8 @@ from odoo.addons.al_construction_planner_sale.wizards.budget_book_wizard import 
 from .project_project import (
     CALCULATED_KEYS, LISTS, PARTIDA_LIST, PLAN_COLUMNS, PRODUCT_LIST, ROW_KEYS,
     TEMPLATE_LABELS,
-    calculated, cell_text, data_keys, presupuesto_columns, presupuesto_headers, presupuesto_row,
-    sheet_digits,
+    LEVELS_LAYOUT, calculated, cell_text, data_keys, presupuesto_columns, presupuesto_headers,
+    presupuesto_row, sheet_digits,
 )
 from .budget_sheet import PARTIDA_PICK_LIST, RESOURCE_LIST, SERVICE_HEADER, SHEET_LAYOUT
 from .sheet_keys import KEYS_SHEET, apply_keys
@@ -185,7 +185,7 @@ class DocumentsDocument(models.Model):
         CR-112 y CR-113)?"""
         self.ensure_one()
         return self.construction_sheet_kind == 'budget' and \
-            (self.construction_sheet_layout or 0) >= SHEET_LAYOUT
+            (self.construction_sheet_layout or 0) >= LEVELS_LAYOUT
 
     def _construction_sheets_to_book(self, sheets):
         """Las pestañas como las lee el asistente del libro."""
@@ -586,7 +586,7 @@ class DocumentsDocument(models.Model):
         CONTROL de mobiliario (M113-09). El plan es el último en preparación
         (el que dejó el envío) o, si no hay, el vigente; el costo de cada
         partida es la suma del monto planificado de sus líneas y las de sus
-        sub-niveles.
+        sub-niveles; el de cada subpartida, el suyo (paquete 24, CR-187).
 
         :return: ``{'plan': nombre del plan, 'items': {ítem: costo}}``
         """
@@ -602,11 +602,7 @@ class DocumentsDocument(models.Model):
             project._construction_current_plan() if project else Plan)
         items = {}
         for line in plan.line_ids:
-            task = line.task_id
-            while task and not task.sale_line_id:
-                task = task.parent_id
-            item = task.sale_line_id.construction_budget_item if task else False
-            if item:
+            for item in line.task_id._construction_control_items():
                 items[item] = items.get(item, 0.0) + line.amount_planned
         self.construction_control_date = fields.Datetime.now()
         # M125-05: la hoja es de la obra; el plan va con su nombre corto.
@@ -658,10 +654,14 @@ class DocumentsDocument(models.Model):
                 partner=order.partner_id.commercial_partner_id.name or '')
         self.write(values)
         self._delete_collaborative_data()
-        record = order if role == 'sale' or not project else project
-        record.message_post(body=self.env._(
-            'Hoja «%s» actualizada a la plantilla vigente (versión anterior guardada).',
-            self.name))
+        body = self.env._(
+            'Hoja «%s» actualizada a la plantilla vigente (versión anterior guardada).', self.name)
+        if role == 'sale' or not project:
+            order.message_post(body=body)
+        else:
+            # sudo: quien planifica puede no tener escritura en la obra; solo
+            # se deja el aviso en su historial.
+            project.sudo().message_post(body=body, author_id=self.env.user.partner_id.id)
         return self.action_open_spreadsheet()
 
     def action_construction_new_version(self):

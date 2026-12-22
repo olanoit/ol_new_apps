@@ -11,11 +11,12 @@ from odoo import api, models
 from odoo.addons.al_construction_planner.models.common import budget_code_levels, norm
 
 from .budget_sheet import (
-    CONTRATAS, CRONOGRAMA, FULL, GREY, HIDDEN, HOLIDAY_HEADER, PLAN_ORDER, PRESUPUESTO, RESOURCE_LIST,
+    CONTRATAS, CRONOGRAMA, FULL, GREY, HIDDEN, HOLIDAY_HEADER, OUT_OF_SALE, PLAN_ORDER, PRESUPUESTO,
+    RESOURCE_LIST,
     SERVICE_HEADER, SHEET_LAYOUT, YELLOW, _sheet_date, text_of,
 )
 from .plan_sheet import SheetData
-from .project_project import OBRA_FORMULAS, ROW_KEYS
+from .project_project import LEVELS_LAYOUT, OBRA_FORMULAS, ROW_KEYS
 from .sheet_keys import (
     KEYS_SHEET, apply_keys, col_letter, header_rows, key_marks, keys_by_sheet, keys_sheet,
 )
@@ -27,6 +28,9 @@ OBRA_DATES = ('fecha', 'inicio de la obra', 'fin de la obra')
 RETIRED = ('INSTRUCCIONES', 'PLAN', 'LEEME', 'CONTROL')
 BOOK_PLAN = ('Ítem', 'Partida', 'Modalidad final', 'Contratista', 'Inicio', 'Fin',
              'Metrado de obra', 'Predecesora')
+# Paquete 24: lo que además lleva una hoja con la columna «Confirmada».
+BOOK_PLAN_DATA = ('Confirmada', 'Origen de las fechas', 'Und', 'Costo unitario', 'Código del APU',
+                  'Fuera de la venta')
 
 
 def same_value(one, other):
@@ -63,7 +67,7 @@ class ProjectProject(models.Model):
     @api.model
     def _construction_sheet_read(self, sheets, layout):
         """Las filas de una hoja, como las pide el generador."""
-        if (layout or 0) < SHEET_LAYOUT:
+        if (layout or 0) < LEVELS_LAYOUT:
             return self._construction_sheet_read_old(sheets)
         marks = key_marks(sheets)
         values = {'OBRA': self._construction_sheet_obra(sheets),
@@ -171,17 +175,21 @@ class ProjectProject(models.Model):
             book[name] = [row if position < start or kept[position] in wanted else []
                           for position, row in enumerate(book.get(name) or [])]
         start = header_rows(sheets).get('PRESUPUESTO', 1) + 1
-        apus = set(values('PRESUPUESTO', 'apu')[start:]) - {''}
+        # También los APU de las partidas fuera de la venta (paquete 24, CR-188).
+        apus = (set(values('PRESUPUESTO', 'apu')[start:])
+                | {text_of(row.get('apu')) for row in keyed_rows(sheets, 'CRONOGRAMA')}) - {''}
         keep('APU', 'code', apus)
         keep('APU_DETALLE', 'apu', apus)
         keep('INSUMOS', 'code', set(values('APU_DETALLE', 'code')) - {''})
         if sheets.get('CRONOGRAMA'):
             rows = {row['_row']: row for row in keyed_rows(sheets, 'CRONOGRAMA')}
-            plan = [list(BOOK_PLAN)]
+            marked = 'confirmed' in (columns.get('CRONOGRAMA') or {}).values()
+            plan = [list(BOOK_PLAN + (BOOK_PLAN_DATA if marked else ()))]
             for number in range(2, max(rows or [1]) + 1):
                 row = rows.get(number)
                 if not row or not text_of(row.get('item')):
-                    plan.append([])
+                    # Con descripción y sin código, el envío lo dice (CR-186).
+                    plan.append(['', text_of(row.get('name'))] if row and marked else [])
                     continue
                 title = text_of(row.get('title')) == '1'
                 # De un título baja el marco que puso presupuestos; las fechas
@@ -194,6 +202,13 @@ class ProjectProject(models.Model):
                              *[value if isinstance(value, (int, float)) and value > 0 else
                                self._construction_sheet_day(value) for value in dates],
                              '' if title else row.get('site_qty', ''), text_of(row.get('pred'))])
+                if marked and not title:
+                    outside = text_of(row.get('origin')) == OUT_OF_SALE
+                    plan[-1] += [
+                        'Sí' if self._construction_dates_confirmed(row) else '',
+                        text_of(row.get('date_source')), text_of(row.get('uom')),
+                        row.get('unit_cost', '') if outside else '',
+                        text_of(row.get('apu')) if outside else '', 'Sí' if outside else '']
             book.pop('CRONOGRAMA')
             book['PLAN'] = plan
         return book
@@ -212,7 +227,8 @@ class ProjectProject(models.Model):
     def _construction_sheet_loose_blocks(self, sheets):
         """Bloques de ARMAR APU que no son de ninguna partida."""
         marks = key_marks(sheets)
-        used = {text_of(row.get('apu')) for row in keyed_rows(sheets, 'PRESUPUESTO')}
+        used = {text_of(row.get('apu')) for name in ('PRESUPUESTO', 'CRONOGRAMA')
+                for row in keyed_rows(sheets, name)}
         return [(text_of(row.get('name')), row['_row'] - marks[('APU', 'first:block')] + 3)
                 for row in keyed_rows(sheets, 'APU')
                 if row['_row'] >= marks.get(('APU', 'first:block'), 10 ** 9)

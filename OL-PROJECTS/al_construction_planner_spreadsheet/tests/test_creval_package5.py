@@ -4,7 +4,7 @@ planificación de obra (CR-38), «Pasar a la cotización» y contrato de obra en
 borrador al confirmar (CR-44), grupo «Presupuestador» y entradas (CR-47).
 Datos ficticios."""
 from odoo.exceptions import AccessError, UserError
-from odoo.addons.al_construction_planner_spreadsheet.models.project_project import _col
+from odoo.addons.al_construction_planner_spreadsheet.models.project_project import SHEET_LAYOUT, _col
 from odoo.addons.al_construction_planner_spreadsheet.models.sheet_migration import (
     col_index as _col_index,
 )
@@ -265,7 +265,7 @@ class TestCrevalPackage5(TestBudgetBook):
             'construction_sheet_layout': 0})
         old.construction_budget_upgrade(sheets)
         self.assertEqual(old.construction_budget_role, 'sale')
-        self.assertEqual(old.construction_sheet_layout, 6)
+        self.assertEqual(old.construction_sheet_layout, SHEET_LAYOUT)
         self.assertTrue(old.name.startswith('Presupuesto de venta · %s' % self.order.name))
         self.assertEqual(self.env['documents.document'].search_count(
             [('construction_source_id', '=', old.id)]), 1, 'versión anterior guardada')

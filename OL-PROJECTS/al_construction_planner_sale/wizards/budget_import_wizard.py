@@ -383,8 +383,14 @@ class SaleOrder(models.Model):
                         and not parent.construction_analytic_account_id:
                     unknown.add((value, levels[depth].analytic_plan_id.name))
             apu_node = node(False, line.name.splitlines()[0], levels[len(path)], parent)
-            apu_node.write(dict(self._construction_partida_values(line, project, own_recipes),
-                                construction_has_apu=True))
+            values = dict(self._construction_partida_values(line, project, own_recipes),
+                          construction_has_apu=True)
+            if Task.search_count([('id', 'child_of', apu_node.id), ('id', '!=', apu_node.id),
+                                  ('construction_has_apu', '=', True)], limit=1):
+                # Dividida en subpartidas, el APU es de ellas (paquete 24, CR-186).
+                values.pop('construction_execution_template_id', None)
+                values['construction_has_apu'] = False
+            apu_node.write(values)
             created |= apu_node
         self.message_post(body=self.env._(
             '%(count)s nodos con APU creados o actualizados en los niveles de %(project)s.',
