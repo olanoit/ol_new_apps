@@ -3,7 +3,7 @@
 import { expect, test } from "@odoo/hoot";
 import { delay } from "@odoo/hoot-mock";
 import { click, edit, press, queryFirst, queryRect, queryText, waitFor } from "@odoo/hoot-dom";
-import { readPredecessors } from "@al_construction_planner/schedule/schedule_cells";
+import { readDay, readPredecessors } from "@al_construction_planner/schedule/schedule_cells";
 import { defineScheduleModels, openSchedule, row, settle } from "./schedule_helpers";
 
 defineScheduleModels();
@@ -195,4 +195,42 @@ test("CR-179, 11: los días de una etapa", async () => {
     await waitFor(".o_notification");
     expect(asked).toEqual([[[1], "days", "6", { start: "2026-12-17", end: "2026-12-21" }, true]]);
     expect(".o_notification").toHaveText(/Aviso a Logística: RQ\/00001/);
+});
+
+test("CR-179: la fecha se escribe día/mes/año, con o sin año", () => {
+    for (const [text, day] of [
+        ["24/07/2026", "2026-07-24"], ["24/7/26", "2026-07-24"], ["24-7", "2026-07-24"], ["2407", "2026-07-24"],
+        ["24072026", "2026-07-24"], ["2026-07-24", "2026-07-24"], ["31/02/2026", null], ["mañana", null], ["", null],
+    ]) {
+        expect(readDay(text, "2026-07-20")).toBe(day);
+    }
+});
+
+test("CR-179, 3: la fecha escrita se guarda con Enter y también desde el calendario", async () => {
+    const mock = server({});
+    const { screen } = await openSchedule("taller", mock);
+    screen.revealRow("1040");
+    await settle();
+    await click(cell("Tarea 40", "start"));
+    await settle();
+    expect(input).toHaveValue("10/08/2026");
+    expect(input).toBeFocused();
+    expect(".o_datetime_picker").toHaveCount(1);
+    await edit("ayer");
+    await press("Enter");
+    await settle();
+    expect(".o_cp_cell_error").toHaveText("No se entiende «ayer». Ejemplo: 24/07/2026.");
+    expect(mock.asked).toHaveLength(0);
+    await edit("12/8");
+    await press("Enter");
+    await delay(250);
+    expect(mock.asked[0]).toMatchObject({ number: 40, field: "start", value: "2026-08-12" });
+    await press("Escape");
+    await settle();
+    await click(cell("Tarea 40", "end"));
+    await settle();
+    await click(".o_datetime_picker .o_date_item_cell:not(.o_out_of_range):contains(/^19$/)");
+    await delay(250);
+    expect(mock.asked[1]).toMatchObject({ number: 40, field: "end", value: "2026-08-19" });
+    expect(".o_datetime_picker").toHaveCount(0);
 });

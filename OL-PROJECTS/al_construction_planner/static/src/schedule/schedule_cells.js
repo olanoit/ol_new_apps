@@ -10,7 +10,9 @@
  * `action_gantt_edit_cell`); aquí solo se traduce lo escrito para la ayuda.
  */
 import { onPatched, useExternalListener, useRef, useState } from "@odoo/owl";
+import { DateTimePickerPopover } from "@web/core/datetime/datetime_picker_popover";
 import { _t } from "@web/core/l10n/translation";
+import { usePopover } from "@web/core/popover/popover_hook";
 import { escapeText } from "@al_project_gantt_base/js/gantt_setup";
 
 const STAGE = "construction.space.stage";
@@ -36,6 +38,31 @@ const isoDay = (date) => date
     ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
     : "";
 
+const { DateTime } = luxon;
+
+const isDate = (field) => field === "start" || field === "end";
+const showDay = (iso) => (iso ? iso.split("-").reverse().join("/") : "");
+
+/** «24/7/26», «24/07/2026» o «2407» -> «2026-07-24»; `null` si no se entiende.
+ * Sin año, el de la fecha que tenía la celda. */
+export function readDay(text, original) {
+    const parts = text.trim().split(/[/.\-\s]+/);
+    if (parts[0].length === 4 && parts.length === 3) {
+        parts.reverse();
+    } else if (parts.length === 1 && /^\d{4}(\d{2}|\d{4})?$/.test(parts[0])) {
+        const [digits] = parts;
+        parts.splice(0, 1, digits.slice(0, 2), digits.slice(2, 4), ...(digits.length > 4 ? [digits.slice(4)] : []));
+    }
+    if (![2, 3].includes(parts.length) || parts.some((part) => !/^\d+$/.test(part))) {
+        return null;
+    }
+    const [day, month] = parts.map(Number);
+    const year = parts[2] ? Number(parts[2]) + (parts[2].length <= 2 ? 2000 : 0)
+        : Number((original || isoDay(new Date())).slice(0, 4));
+    const date = DateTime.fromObject({ year, month, day });
+    return date.isValid && year > 1999 ? date.toISODate() : null;
+}
+
 export const ScheduleCells = (Base) => class extends Base {
     setup() {
         super.setup();
@@ -44,26 +71,31 @@ export const ScheduleCells = (Base) => class extends Base {
         this.editing = useState({ cell: null });
         this.cellInput = useRef("cellInput");
         this.cellFocus = null;
+        // El calendario de Odoo y no el del navegador: aquel se queda con el
+        // teclado (Enter devolvía la fecha anterior) y escribe la fecha en el
+        // idioma del navegador.
+        this.cellCalendar = usePopover(DateTimePickerPopover, {
+            position: "right-start",
+            setActiveElement: false,
+            closeOnClickAway: (target) => target !== this.cellInput.el,
+        });
         onPatched(() => {
             const input = this.cellInput.el;
             if (input && this.cellFocus) {
                 const { picker } = this.cellFocus;
                 this.cellFocus = null;
                 input.focus();
-                if (input.type === "date") {
-                    if (picker) {
-                        try {
-                            input.showPicker();
-                        } catch {
-                            // El navegador no abre el calendario sin un clic.
-                        }
-                    }
-                } else {
-                    input.select();
+                input.select();
+                if (picker) {
+                    this.openCalendar();
                 }
             }
         });
         useExternalListener(window, "mousedown", (ev) => {
+            if (this.cellCalendar.isOpen && ev.target.closest?.(".o_datetime_picker")) {
+                // La celda conserva el foco: perderlo la guardaría.
+                ev.preventDefault();
+            }
             if (this.editing.cell?.reason && !ev.target.closest(".o_cp_cell_help")) {
                 this.closeCell();
             }
@@ -147,10 +179,34 @@ export const ScheduleCells = (Base) => class extends Base {
         if (field === "preds") {
             return task.cp_preds || "";
         }
+        return showDay(this.cellDay(task, field));
+    }
+
+    cellDay(task, field) {
         if (this.schedule.rows === "stages") {
-            return (field === "start" ? task.cp_start : task.cp_end) || "";
+            return ((field === "start" ? task.cp_start : task.cp_end) || "").slice(0, 10);
         }
         return isoDay(field === "start" ? task.start_date : task.end_date);
+    }
+
+    openCalendar() {
+        const { cell } = this.editing;
+        if (!cell || cell.reason || !isDate(cell.field) || !this.cellInput.el) {
+            return;
+        }
+        const day = readDay(cell.value, cell.day);
+        this.cellCalendar.open(this.cellInput.el, {
+            pickerProps: {
+                type: "date",
+                value: day ? DateTime.fromISO(day) : false,
+                onSelect: (value) => {
+                    if (this.editing.cell === cell && value) {
+                        cell.value = showDay(value.toISODate());
+                        this.saveCell();
+                    }
+                },
+            },
+        });
     }
 
     openCell(id, field, picker = false) {
@@ -158,8 +214,9 @@ export const ScheduleCells = (Base) => class extends Base {
         const reason = this.cellLock(task);
         const before = this.editing.cell;
         const value = this.cellValue(task, field);
+        this.cellCalendar.close();
         this.editing.cell = {
-            id, field, reason, value, original: value, error: "", conflict: "", saving: false,
+            id, field, reason, value, original: value, day: isDate(field) ? this.cellDay(task, field) : "", error: "", conflict: "", saving: false,
             seen: { start: task.cp_start, end: task.cp_end, ...(this.schedule.rows === "tasks" ? { preds: task.cp_preds || "" } : {}) },
             box: null,
         };
@@ -177,6 +234,7 @@ export const ScheduleCells = (Base) => class extends Base {
 
     closeCell() {
         const cell = this.editing.cell;
+        this.cellCalendar.close();
         this.editing.cell = null;
         this.refreshRow(cell);
     }
@@ -199,9 +257,7 @@ export const ScheduleCells = (Base) => class extends Base {
 
     get cellStyle() {
         const { left, top, width, height } = this.editing.cell.box || { left: -9999, top: 0, width: 80, height: 28 };
-        // Una fecha necesita lugar para el botón del calendario.
-        const wide = ["start", "end"].includes(this.editing.cell.field) ? Math.max(width, 116) : width;
-        return `left:${left}px;top:${top}px;width:${wide}px;height:${height}px`;
+        return `left:${left}px;top:${top}px;width:${width}px;height:${height}px`;
     }
 
     /** Debajo de la celda; encima si no cabe. */
@@ -264,6 +320,7 @@ export const ScheduleCells = (Base) => class extends Base {
     onCellInput(ev) {
         this.editing.cell.value = ev.target.value;
         this.editing.cell.error = "";
+        this.cellCalendar.close();
     }
 
     onCellKeydown(ev) {
@@ -349,6 +406,21 @@ export const ScheduleCells = (Base) => class extends Base {
             goOn();
             return;
         }
+        let value = cell.value;
+        if (isDate(cell.field)) {
+            value = readDay(value, cell.day);
+            if (!value) {
+                cell.error = _t("No se entiende «%s». Ejemplo: 24/07/2026.", cell.value);
+                this.cellCalendar.close();
+                this.cellInput.el?.focus();
+                return;
+            }
+            if (value === cell.day) {
+                goOn();
+                return;
+            }
+        }
+        this.cellCalendar.close();
         cell.saving = true;
         this.state.saving = true;
         let result;
@@ -356,10 +428,10 @@ export const ScheduleCells = (Base) => class extends Base {
             const stages = this.schedule.rows === "stages";
             const id = Number(String(cell.id).replace(/^s/, ""));
             result = stages
-                ? await this.orm.call(STAGE, "action_gantt_edit_cell", [[id], cell.field, cell.value, cell.seen],
+                ? await this.orm.call(STAGE, "action_gantt_edit_cell", [[id], cell.field, value, cell.seen],
                     { chain: this.state.rescheduleChain })
                 : await this.orm.call("project.project", "edit_gantt_cell",
-                    [id, cell.field, cell.value, cell.seen, this.state.rescheduleChain]);
+                    [id, cell.field, value, cell.seen, this.state.rescheduleChain]);
         } catch (error) {
             result = { error: error?.data?.message || error?.message || _t("No se pudo guardar el cambio.") };
         } finally {

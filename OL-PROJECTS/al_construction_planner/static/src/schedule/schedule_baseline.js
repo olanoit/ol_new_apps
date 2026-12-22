@@ -53,7 +53,7 @@ const shortDay = (text) => (text ? text.split("-").reverse().join("/") : "");
 export class SaveBaselineDialog extends Component {
     static template = "al_construction_planner.SaveBaselineDialog";
     static components = { Dialog };
-    static props = { name: String, onSave: Function, close: Function };
+    static props = { name: String, isFirst: Boolean, onSave: Function, close: Function };
 
     setup() {
         this.state = useState({ name: this.props.name, saving: false });
@@ -260,6 +260,7 @@ export const ScheduleBaseline = (Base) => class extends Base {
         const day = `${pad(today.getDate())}/${pad(today.getMonth() + 1)}/${today.getFullYear()}`;
         this.dialog.add(SaveBaselineDialog, {
             name: _t("Planificación del %s", day),
+            isFirst: !this.schedule.baseline.reference_id,
             onSave: async (name) => {
                 const saved = await this.orm.call(
                     "project.project", "action_construction_save_baseline",

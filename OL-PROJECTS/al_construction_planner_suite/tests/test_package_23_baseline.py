@@ -24,6 +24,9 @@ class BaselineCommon(ScheduleSitesCommon):
         super().setUpClass()
         cls.env['tier.definition'].search(
             [('model', '=', 'construction.baseline.change')]).active = True
+        # Las reglas del plan dependen de la base; aquí se aprueba sin ruta.
+        cls.env['tier.definition'].search(
+            [('model', '=', 'construction.resource.plan')]).active = False
         # Sin plan de recursos ni montos: solo planifica.
         cls.manager = new_test_user(
             cls.env, 'p23_gerente', name='Gerente ZZ', groups=f'{GROUP}operations_manager')
