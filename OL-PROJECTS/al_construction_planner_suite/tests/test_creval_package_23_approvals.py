@@ -371,6 +371,20 @@ class TestCrevalPackage23Approvals(RouteHelpers, Package23Common):
             'model_id': self.env['ir.model']._get_id(model), 'definition_type': 'domain',
             'definition_domain': '[]', 'company_id': self.company.id, **vals})
 
+    def test_wizard_completes_the_table(self):
+        """Una regla con condición no ocupa el lugar del gerente."""
+        self.company.construction_approval_engine = 'tier'
+        group = self.env['res.groups'].create({
+            'name': 'Gerencia (test)', 'user_ids': [Command.set(self.boss_a.ids)]})
+        self.company.construction_default_operations_manager_id = self.boss_a
+        self._rule('construction.material.request', 10, review_type='group',
+                   reviewer_group_id=group.id, definition_domain="[('is_extra', '=', True)]")
+        lines = self.env['construction.approvals.switch.wizard'].create({}).line_ids.filtered(
+            lambda l: l.document_type == 'material_request').sorted('sequence')
+        self.assertEqual(lines.mapped('document_role'), [
+            'coordinator', 'operations_manager', 'operations_manager'])
+        self.assertEqual([bool(line.apply_domain) for line in lines], [False, True, False])
+
     def test_switch_wizard(self):
         """Criterio 12 y punto 16."""
         self.company.construction_approval_engine = 'tier'

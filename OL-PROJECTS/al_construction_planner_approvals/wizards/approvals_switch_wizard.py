@@ -40,6 +40,13 @@ INITIAL_STEPS = {
     'valuation': SITE_STEPS + ('account.group_account_manager',),
     'valuation_target': ('al_construction_planner.group_planner_project_head',),
 }
+# Condiciones que solo dicen qué documento es o que el aprobador existe: la
+# regla corre en todos. Con otra condición, el tramo es adicional.
+PLAIN_CONDITIONS = {
+    'request_type', 'requested_by', 'company_id', 'project_manager_id', 'has_difference',
+    'construction_coordinator_id', 'construction_department_manager_id',
+    'construction_without_rule', 'construction_is_service_order',
+}
 
 
 class TierDefinition(models.Model):
@@ -158,7 +165,9 @@ class ConstructionApprovalsSwitchWizard(models.TransientModel):
             approver = self._construction_rule_approver(definition, company, documents)
             for document in documents:
                 rank = steps.setdefault(document, [])
-                rank.append(approver.get('document_role') or 'other')
+                always = all(leaf[0] in PLAIN_CONDITIONS for leaf in domain or []
+                             if isinstance(leaf, (list, tuple)) and len(leaf) == 3)
+                rank.append((approver.get('document_role') or 'other') if always else 'extra')
                 proposals.append({
                     'definition_id': definition.id, 'name': definition.name,
                     'document_type': document, 'sequence': 10 * len(rank),
@@ -170,9 +179,11 @@ class ConstructionApprovalsSwitchWizard(models.TransientModel):
                 continue
             initial = self._construction_initial_steps(document, company)
             if document in steps:
-                # Con regla, solo se suma el coordinador que hoy no aprueba.
-                missing = [step for step in initial
-                           if step == 'coordinator' and step not in steps[document]]
+                # Con regla, se suma el responsable de la tabla que hoy no
+                # aprueba siempre; el gerente, si nadie más ocupa ese paso.
+                missing = [step for step in initial if step not in steps[document]
+                           and (step == 'coordinator' or step == 'operations_manager'
+                                and 'other' not in steps[document])]
             else:
                 missing = [] if document in routed and document not in INITIAL_STEPS else initial
             for index, step in enumerate(missing):
@@ -181,7 +192,8 @@ class ConstructionApprovalsSwitchWizard(models.TransientModel):
                     proposals.append({
                         'name': '%s: %s' % (labels[document], vals.pop('label')),
                         'document_type': document, 'include': True,
-                        'sequence': 5 if document in steps else 10 * (index + 1), **vals})
+                        'sequence': (5 if step == 'coordinator' else 90)
+                        if document in steps else 10 * (index + 1), **vals})
         order = list(labels)
         return sorted(proposals, key=lambda p: (order.index(p['document_type']), p['sequence']))
 
