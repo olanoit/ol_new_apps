@@ -236,7 +236,7 @@ class GanttReschedule(models.AbstractModel):
             task.project_id._gantt_work_calendar() is not None for task in tasks)
         if not with_days and not moved:
             return
-        if chain:
+        if chain and (moved or titles):
             text = _("Encadenar movió %(tasks)s %(task_word)s y %(titles)s %(title_word)s.",
                      tasks=moved, task_word=_("tarea") if moved == 1 else _("tareas"),
                      titles=titles, title_word=_("título") if titles == 1 else _("títulos"))
