@@ -312,17 +312,23 @@ export function enableBaselineBars(gantt) {
     const original = gantt.templates.task_text;
     gantt.templates.task_text = (start, end, task) => {
         const text = original ? original(start, end, task) : escapeText(task.text);
-        if (!task.al_baseline_start || !task.al_baseline_end || !start) {
-            return text;
-        }
-        const barLeft = gantt.posFromDate(start);
-        const left = gantt.posFromDate(task.al_baseline_start) - barLeft;
-        const width = Math.max(
-            gantt.posFromDate(task.al_baseline_end) - gantt.posFromDate(task.al_baseline_start),
-            2
-        );
-        return `${text}<div class="algantt-baseline-bar" style="left:${left}px;width:${width}px"></div>`;
+        const bar = baselineBarHtml(gantt, start, task);
+        return bar ? barTextHtml(text) + bar : text;
     };
+}
+
+/** El texto de una barra que desborda para mostrar su línea base. */
+export const barTextHtml = (text) => `<span class="algantt-bar-text">${text}</span>`;
+
+/** La barra de la línea base de una tarea, relativa a su barra de hoy. */
+export function baselineBarHtml(gantt, start, task) {
+    if (!task.al_baseline_start || !task.al_baseline_end || !start) {
+        return "";
+    }
+    const from = gantt.posFromDate(task.al_baseline_start);
+    const left = from - gantt.posFromDate(start);
+    const width = Math.max(gantt.posFromDate(task.al_baseline_end) - from, 2);
+    return `<div class="algantt-baseline-bar" style="left:${left}px;width:${width}px"></div>`;
 }
 
 /** Carga los datos ya adaptados y posiciona el scroll en el inicio del plan. */

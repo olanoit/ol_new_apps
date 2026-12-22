@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Cambio de línea base (paquete 23 de CREVAL, CR-180): el coordinador de
+         la obra y después su gerente de operaciones, sin respaldo. La
+         validación por niveles revisa primero la secuencia más alta. -->
+    <record id="tier_baseline_change_coordinator" model="tier.definition">
+        <field name="name">Coordinador de obra</field>
+        <field name="model_id" ref="model_construction_baseline_change"/>
+        <field name="review_type">field</field>
+        <field name="reviewer_field_id" ref="field_construction_baseline_change__project_manager_id"/>
+        <field name="definition_domain">[]</field>
+        <field name="sequence">20</field>
+        <field name="approve_sequence" eval="True"/>
+        <field name="has_comment" eval="True"/>
+    </record>
+    <record id="tier_baseline_change_operations" model="tier.definition">
+        <field name="name">Gerente de operaciones</field>
+        <field name="model_id" ref="model_construction_baseline_change"/>
+        <field name="review_type">field</field>
+        <field name="reviewer_field_id" ref="field_construction_baseline_change__construction_operations_manager_id"/>
+        <field name="definition_domain">[]</field>
+        <field name="sequence">10</field>
+        <field name="approve_sequence" eval="True"/>
+        <field name="has_comment" eval="True"/>
+    </record>
+</odoo>

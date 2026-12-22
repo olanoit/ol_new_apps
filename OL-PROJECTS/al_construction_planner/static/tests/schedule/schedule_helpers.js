@@ -40,7 +40,7 @@ const BUTTONS = [
  * pedido (menos la barra de Odoo) y espera a que se dibuje.
  */
 export async function openSchedule(site, {
-    today = "2026-12-14", amounts = true, view = {}, size = [1280, 720], calls = [], answers = {}, changes = {},
+    today = "2026-12-14", amounts = true, view = {}, size = [1280, 720], calls = [], answers = {}, changes = {}, context: extra = {},
 } = {}) {
     mockDate(`${today} 12:00:00`, -5);
     patchWithCleanup(user, { hasGroup: async () => true });
@@ -64,6 +64,8 @@ export async function openSchedule(site, {
         get_gantt_data: ({ args }) => {
             const data = taller ? tallerPayload(changes) : cargaPayload(args[1]);
             data.construction.show_amounts = amounts;
+            data.construction.baseline = { id: false, reference_id: false, can_save: true, change: false };
+            changes.edit?.(data, args[1]);
             return data;
         },
         get_schedule_load: () => cargaLoad(today),
@@ -92,7 +94,7 @@ export async function openSchedule(site, {
     const loaded = new Promise((resolve) => styles.addEventListener("load", resolve));
     holder.appendChild(styles);
     await loaded;
-    const context = taller ? { construction_schedule_project_id: 2 } : { construction_plan_id: 1 };
+    const context = taller ? { construction_schedule_project_id: 2, ...extra } : { construction_plan_id: 1, ...extra };
     const screen = await mountWithCleanup(ConstructionScheduleAction, {
         env, target: holder, props: { action: { context }, actionId: 1, className: "o_action" },
     });

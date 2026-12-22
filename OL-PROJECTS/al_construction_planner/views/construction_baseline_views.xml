@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 23 de CREVAL, CR-180: cambio de la línea base de referencia. -->
+    <record id="construction_baseline_change_view_list" model="ir.ui.view">
+        <field name="name">construction.baseline.change.list</field>
+        <field name="model">construction.baseline.change</field>
+        <field name="arch" type="xml">
+            <list create="0" decoration-muted="state in ('refused', 'cancel')">
+                <field name="name"/>
+                <field name="project_id"/>
+                <field name="schedule"/>
+                <field name="baseline_from_name"/>
+                <field name="baseline_to_name"/>
+                <field name="finish_from" optional="hide"/>
+                <field name="finish_to"/>
+                <field name="deviation_days"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+                <field name="state" widget="badge" decoration-warning="state == 'to_approve'" decoration-success="state == 'approved'" decoration-danger="state == 'refused'"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="construction_baseline_change_view_form" model="ir.ui.view">
+        <field name="name">construction.baseline.change.form</field>
+        <field name="model">construction.baseline.change</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" string="Cambio de línea base">
+                <header>
+                    <button name="action_compare" type="object" string="Comparar en el Cronograma" groups="al_project_gantt_base.group_gantt_user"/>
+                    <button name="action_cancel" type="object" string="Cancelar cambio" invisible="not can_cancel"/>
+                    <field name="can_cancel" invisible="1"/>
+                    <field name="state" widget="statusbar" statusbar_visible="to_approve,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <span class="o_form_label">Cambio de línea base</span>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="project_id"/>
+                            <field name="schedule"/>
+                            <field name="reference_html" string="Referencia"/>
+                            <field name="finish_html"/>
+                            <field name="reason"/>
+                        </group>
+                        <group>
+                            <field name="steps_html" invisible="not steps_html"/>
+                            <field name="refuse_reason" invisible="not refuse_reason"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
+                            <field name="approved_by_id" widget="many2one_avatar_user" invisible="not approved_by_id"/>
+                            <field name="date_approved" invisible="not date_approved"/>
+                            <field name="construction_resident_id" widget="many2one_avatar_user"/>
+                            <field name="project_manager_id" widget="many2one_avatar_user"/>
+                            <field name="construction_operations_manager_id" widget="many2one_avatar_user"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="construction_baseline_change_view_search" model="ir.ui.view">
+        <field name="name">construction.baseline.change.search</field>
+        <field name="model">construction.baseline.change</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="project_id"/>
+                <filter name="to_approve" string="En aprobación" domain="[('state', '=', 'to_approve')]"/>
+                <filter name="approved" string="Aprobados" domain="[('state', '=', 'approved')]"/>
+                <group>
+                    <filter name="group_project" string="Obra" context="{'group_by': 'project_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_construction_baseline_change" model="ir.actions.act_window">
+        <field name="name">Cambios de línea base</field>
+        <field name="res_model">construction.baseline.change</field>
+        <field name="view_mode">list,form</field>
+        <field name="path">cambios-linea-base</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Todavía no hay cambios de línea base</p>
+            <p>Se proponen en el Cronograma de la obra, en «Línea base ▾».</p>
+        </field>
+    </record>
+</odoo>

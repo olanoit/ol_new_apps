@@ -31,6 +31,7 @@
         <menuitem id="menu_planner_schedule_root" name="Cronograma" sequence="30" groups="group_planner_user,al_project_gantt_base.group_gantt_user">
             <menuitem id="menu_planner_schedule" name="Cronograma de la obra" action="action_construction_schedule" sequence="10" groups="group_planner_user"/>
             <menuitem id="menu_planner_space_stages" name="Etapas del cronograma" action="action_construction_space_stage" sequence="20" groups="group_planner_plan_viewer"/>
+            <menuitem id="menu_planner_baseline_changes" name="Cambios de línea base" action="action_construction_baseline_change" sequence="25" groups="group_planner_plan_viewer"/>
             <menuitem id="menu_planner_gantt" name="Gantt de proyectos" action="al_project_gantt_backend.action_gantt_backend" sequence="30" groups="al_project_gantt_base.group_gantt_user"/>
         </menuitem>
     </menuitem>

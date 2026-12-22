@@ -334,6 +334,28 @@
         overflow: hidden;
     }
 
+    // Línea base (paquete 23, CR-180): 4 px debajo de la barra de hoy.
+    .gantt_task_line .gantt_task_content:has(> .algantt-baseline-bar) {
+        overflow: visible;
+    }
+
+    .algantt-bar-text {
+        display: block;
+        overflow: hidden;
+    }
+
+    .algantt-baseline-bar {
+        top: 17px;
+        height: 4px;
+        border-radius: 0;
+        background-color: #8d99a6;
+    }
+
+    // El borde punteado corre el contenido 3 px.
+    .o_cp_stage_unassigned .algantt-baseline-bar {
+        margin: -3px 0 0 -3px;
+    }
+
     // Etapa sin contrata ni cuadrilla: barra clara.
     .gantt_task_line.o_cp_stage_unassigned {
         opacity: 0.45;

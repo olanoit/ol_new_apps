@@ -355,6 +355,9 @@
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,to_approve,approved,in_progress,closed"/>
                 </header>
+                <div class="alert alert-warning mb-0 o_cp_baseline_note" role="status" invisible="not construction_baseline_note">
+                    <field name="construction_baseline_note" nolabel="1" readonly="1"/>
+                </div>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_open_tree" type="object"

@@ -67,6 +67,7 @@ class GanttExport(models.AbstractModel):
             'rows': rows,
             'periods': periods,
             'scale': scale,
+            'baseline_unit': (payload['meta'].get('baseline') or {}).get('unit'),
             'payload': payload,
             'title': self._export_title(payload),
             # En la hora del usuario: es lo que lee en la cabecera del documento.
@@ -297,7 +298,9 @@ class GanttExport(models.AbstractModel):
         headers = [
             (_("EDT"), 8), (_("Tarea"), 46), (_("Proyecto"), 24), (_("Inicio"), 12),
             (_("Fin"), 12), (_("Días"), 7), (_("Personas asignadas"), 26), (_("Etapa"), 16),
-            (_("Avance"), 9), (_("Horas"), 8), (_("Holgura (h)"), 11), (_("Desvío (d)"), 11),
+            (_("Avance"), 9), (_("Horas"), 8), (_("Holgura (h)"), 11),
+            (_("Desvío (días hábiles)"), 18) if matrix.get('baseline_unit') == 'work_days'
+            else (_("Desvío (d)"), 11),
         ]
         for column, (label, width) in enumerate(headers):
             sheet.write(3, column, label, formats['header'])

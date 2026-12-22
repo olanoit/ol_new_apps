@@ -36,6 +36,7 @@ import {
     applyZoom, escapeText, scrollableGridLayout, ZOOM_LEVELS,
 } from "@al_project_gantt_base/js/gantt_setup";
 import { countWorkDays, markToday, shadeDaysOff } from "@al_project_gantt_base/js/gantt_tools";
+import { baselineBarDates, baselineFields, ScheduleBaseline } from "./schedule_baseline";
 import { ScheduleCells } from "./schedule_cells";
 import {
     stageNodeState,
@@ -127,6 +128,8 @@ export function buildStageRows(ganttData, payload) {
     const stages = payload.construction_stages || [];
     const info = new Map(tasks.map((task) => [task.id, task.construction || {}]));
     const parentOf = new Map(tasks.map((task) => [task.id, task.parent_id]));
+    const byId = new Map(tasks.map((task) => [task.id, task]));
+    const baseline = (item) => ({ ...baselineFields(item), ...baselineBarDates(item) });
     const covered = new Set();
     for (const stage of stages) {
         let node = stage.space_task_id;
@@ -145,6 +148,7 @@ export function buildStageRows(ganttData, payload) {
         const newRow = {
             ...row,
             ...infoFields(info.get(row.id)),
+            ...baseline(byId.get(row.id)),
             id: `t${row.id}`,
             parent: taskId(row.parent),
             readonly: true,
@@ -161,6 +165,7 @@ export function buildStageRows(ganttData, payload) {
     // Etapas padre: barras resumen bajo el ambiente (o bajo otra etapa padre).
     for (const group of payload.construction_stage_groups || []) {
         rows.push({
+            ...baseline(group),
             id: group.key,
             text: group.name,
             parent: group.parent_key || `t${group.space_task_id}`,
@@ -182,6 +187,7 @@ export function buildStageRows(ganttData, payload) {
     for (const stage of stages) {
         const resource = stage.partner_name || stage.role_name || "";
         rows.push({
+            ...baseline(stage),
             id: `s${stage.id}`,
             text: stage.name,
             parent: stage.group_key || `t${stage.space_task_id}`,
@@ -330,7 +336,7 @@ export function filterRows(ganttData, view) {
     };
 }
 
-export class ConstructionScheduleAction extends ScheduleCells(GanttAction) {
+class ScheduleAction extends ScheduleCells(GanttAction) {
     setup() {
         super.setup();
         const context = this.props.action?.context || {};
@@ -428,7 +434,11 @@ export class ConstructionScheduleAction extends ScheduleCells(GanttAction) {
                     return;
                 }
                 this.notification.add(
-                    _t("Cronograma cargado: %(tasks)s tareas y %(links)s dependencias.", infos),
+                    [
+                        _t("Cronograma cargado: %(tasks)s tareas y %(links)s dependencias.", infos),
+                        infos.baseline_change &&
+                            _t("Se envió el cambio de línea base %s.", infos.baseline_change),
+                    ].filter(Boolean).join(" "),
                     { type: "success" }
                 );
                 this.schedule.rows = "tasks";
@@ -498,7 +508,7 @@ export class ConstructionScheduleAction extends ScheduleCells(GanttAction) {
         const tasks = new Map((payload.tasks || []).map((task) => [task.id, task]));
         for (const row of ganttData.data) {
             const task = tasks.get(row.id);
-            Object.assign(row, infoFields(task?.construction), task && {
+            Object.assign(row, infoFields(task?.construction), baselineFields(task), task && {
                 cp_preds: task.preds || "", cp_lock: task.cell_lock, cp_required: task.required_start,
                 cp_start: task.start_is_inferred ? undefined : task.start, cp_end: task.end,
             });
@@ -740,8 +750,9 @@ export class ConstructionScheduleAction extends ScheduleCells(GanttAction) {
         return names.map((name) => name && (own[name] || base[name])).filter(Boolean);
     }
 
+    /** «Fin base» y «Desvío» (ver schedule_baseline.js). */
     get baselineColumns() {
-        return ["al_baseline_variance"];
+        return [];
     }
 
     /** Ancho de la grilla: el de sus columnas o el que dejó el usuario, sin
@@ -1457,5 +1468,8 @@ export class ConstructionScheduleAction extends ScheduleCells(GanttAction) {
         this.schedule.loadMode = mode;
     }
 }
+
+/** La línea base se apoya en todo lo anterior (ver schedule_baseline.js). */
+export class ConstructionScheduleAction extends ScheduleBaseline(ScheduleAction) {}
 
 registry.category("actions").add("al_construction_planner.schedule", ConstructionScheduleAction);

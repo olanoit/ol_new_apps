@@ -355,3 +355,59 @@ export function cargaLoad(today) {
         total, plan_to_date, plan_this_week, executed_total, pct, thresholds: { green: 95, amber: 70 },
     };
 }
+
+/** Líneas base (CR-180): la automática de la carga y otra guardada a mano. */
+const CARGA = { id: 7, name: "Carga del 22/12/2026", day: "22/12/2026", task_count: 98, is_reference: true, automatic: true, can_propose: true };
+const MANUAL = { id: 8, name: "Planificación del 20/12/2026", day: "20/12/2026", task_count: 98, is_reference: false, automatic: false, can_propose: true };
+
+/** ZZ-TALLER con la tarea 20 en 4 días, como responde el servidor. */
+export function tallerBaseline(baselines = [CARGA, MANUAL]) {
+    return {
+        tasks: {
+            20: { days: 4, end: "2026-07-24T22:00:00Z" },
+            24: { start: "2026-08-17T13:00:00Z", end: "2026-08-18T22:00:00Z" },
+            98: { start: "2026-08-18T13:00:00Z", end: "2026-08-18T13:00:00Z" },
+        },
+        edit(data, options) {
+            const info = data.construction.baseline;
+            const saved = this.view?.baselines?.["2:tasks"];
+            const chosen = options.construction_baseline_id || (saved === undefined ? CARGA.id : saved);
+            data.baselines = baselines;
+            info.reference_id = CARGA.id;
+            const found = baselines.find((item) => item.id === chosen);
+            if (!found) {
+                return;
+            }
+            Object.assign(info, { id: found.id, name: found.name, finish: "14/08/2026", deviation: 2, deviation_text: "+2 días hábiles" });
+            const base = { 20: ["2026-07-20", "2026-07-21", 2], 24: ["2026-08-13", "2026-08-14", 2], 1: ["2026-07-13", "2026-08-14", 2], 4: ["2026-07-13", "2026-08-13", 0], 15: ["2026-07-14", "2026-07-16", 0], 5: ["2026-07-13", "2026-07-14", -1] };
+            for (const task of data.tasks) {
+                const [start, end, days] = base[task.number] || [task.start.slice(0, 10), task.end.slice(0, 10), 0];
+                Object.assign(task, { base_start: start, base_end: end, baseline_variance_days: days, baseline_start: `${start}T13:00:00Z`, baseline_end: `${end}T22:00:00Z` });
+                if (task.number === 10) {
+                    Object.assign(task, { base_start: "", base_end: "", baseline_variance_days: null, baseline_new: true, baseline_start: null, baseline_end: null });
+                }
+            }
+        },
+    };
+}
+
+export function cargaBaseline() {
+    return {
+        edit(data) {
+            const plan = { id: 9, name: "PL-v1 · aprobado 10/12/2026", day: "10/12/2026", task_count: 2, is_reference: true, automatic: true, can_propose: true };
+            data.baselines = [plan];
+            Object.assign(data.construction.baseline, { id: 9, reference_id: 9, name: plan.name, finish: "25/01/2027", deviation: 5, deviation_text: "+5 días hábiles" });
+            const late = { base_start: "2026-12-17", base_end: "2027-01-25", baseline_variance_days: 5 };
+            data.tasks.forEach((task) => Object.assign(task, late));
+            for (const item of [...data.construction_stages, ...data.construction_stage_groups]) {
+                const first = item.stage === "assembly" || item.stage === "furniture_production";
+                Object.assign(item, first
+                    ? { base_start: "2026-12-17", base_end: "2026-12-21", baseline_variance_days: 0 }
+                    : { base_start: "2027-01-21", base_end: "2027-01-25", baseline_variance_days: 5 });
+                if (item.stage === "installation") {
+                    Object.assign(item, { start: "2027-01-27", end: "2027-01-30" });
+                }
+            }
+        },
+    };
+}

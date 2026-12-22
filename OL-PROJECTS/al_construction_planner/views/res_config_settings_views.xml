@@ -58,6 +58,13 @@
                             <field name="construction_document_code"/>
                         </setting>
                     </block>
+                    <!-- Paquete 23 de CREVAL, CR-180 y CR-181. -->
+                    <block title="Línea base y avisos" name="construction_planner_baseline">
+                        <setting id="construction_auto_baseline" company_dependent="1"
+                                 help="Queda como referencia de su cronograma: contra ella se mide el desvío, en días hábiles de la obra.">
+                            <field name="construction_auto_baseline"/>
+                        </setting>
+                    </block>
                     <!-- Funciones (v1.7, M17-06): cada puente se instala al activarlo. -->
                     <block title="Entradas a la ejecución" name="construction_planner_execution_entries"
                            help="Las dos entradas llaman a los mismos asistentes; cada empresa deja activa la que le sirva, o las dos. Apagar una no borra datos.">
