@@ -32,6 +32,8 @@ instaladas.
 | `al_construction_planner_approvals_cash_fund` | Caja chica y entrega a rendir de una obra |
 | `al_construction_planner_approvals_expense` | Gasto de una obra |
 | `al_construction_planner_hr` | Función en obra según el puesto (versión 2) |
+| `al_approval_route_stock` | Baja o merma y ajuste de inventario (versión 2) |
+| `al_l10n_pe_treasury_approval_route` | Programación de pagos de Tesorería (versión 2) |
 | `al_construction_planner_approvals_account_hr` | Tareo |
 | `al_construction_planner_approvals_account_stock` | Reporte de consumo |
 
@@ -87,6 +89,11 @@ instaladas.
 - **CR-183, coordinador ausente en la regla:** una regla que hoy se salta cuando la obra no
   tiene coordinador pasa a exigirlo.
 - **CR-183, compra de postventa:** su ruta va solo a «Orden de compra».
+- **CR-183, inventario y pagos:** la ruta rige con el motor «Aplicación Aprobaciones». El ajuste
+  suma sobrantes y faltantes sin compensarlos; un conteo sin diferencias no pide aprobación.
+  La «planilla de pagos» es la «Programación de pagos» de Tesorería, y su ruta reemplaza las
+  firmas por importe.
+- **CR-183, bajas del sistema:** las que hace un proceso interno no se detienen.
 - **CR-175, ancho:** la columna «Obra» mide 280 px y crece con la pantalla.
 - **CR-175, sin «Ve montos»:** los márgenes en porcentaje salen «—» cuando no se pueden
   calcular sin mostrar el monto.
