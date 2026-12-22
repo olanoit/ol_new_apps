@@ -91,7 +91,7 @@ class TestPackage129Delivery2(Package126Flow):
         rows = delivery._construction_detail_rows()
         self.assertEqual(len(rows), 3)
         data = delivery.get_prepare_data()
-        self.assertIn(self.request.name, data['context'])
+        self.assertEqual(self.request.name, data['number'])
         self.assertIn('3 muebles', data['serves'])
         self.assertEqual(sum(len(group['spaces']) for group in data['furniture']), 3)
 

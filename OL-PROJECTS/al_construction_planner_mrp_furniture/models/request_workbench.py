@@ -284,13 +284,18 @@ class ConstructionManufacturingRequest(models.Model):
         nivel."""
         request = self.sudo()
         shares = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0]))
+        plan = defaultdict(float)
         for space, by_product in request._plan_qty(stage).items():
             for product, qty in by_product.items():
                 shares[space.id][product.id][0] += qty
+                plan[product] += qty
         if stage == 'cut':
             for product, by_space in request._cut_split().items():
+                # El redondeo a planchas enteras del total no es de ningún mueble.
+                total = sum(by_space.values())
+                scale = request._exact_qty(product, total, plan[product]) / total if total else 1.0
                 for space, qty in by_space.items():
-                    shares[space.id][product.id][1] += qty
+                    shares[space.id][product.id][1] += qty * scale
         else:
             for product, rows in request._assembly_split().items():
                 for _order, space, qty in rows:
@@ -808,5 +813,6 @@ class ConstructionManufacturingRequest(models.Model):
     def action_request_assembly(self, date=None, contracts=None, comment=None):
         self.ensure_one()
         if self.is_global and self.analysis_state in ('analysis', 'pending'):
+            self._check_stage_operator('assembly')
             raise UserError(self.env._('Primero se aprueba el requerimiento.'))
         return super().action_request_assembly(date, contracts, comment)

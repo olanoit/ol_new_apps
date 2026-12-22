@@ -141,7 +141,7 @@ class TestPackage129Delivery1(Package126Flow):
         cut_delivery = self._delivery()
         for user in (self.keeper, self.manager):
             data = cut_delivery.with_user(user).get_prepare_data()
-            self.assertIn('pedido de producción', data['context'])
+            self.assertIn('va a Corte', data['context'])
         delivery = cut_delivery.with_user(self.keeper)
         for row in delivery.get_prepare_data()['rows']:
             delivery.action_prepare_move(row['id'], True)

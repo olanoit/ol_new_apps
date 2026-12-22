@@ -115,7 +115,7 @@
                             <button type="button" class="o_rw_link ms-1" t-on-click="toggleManual" t-esc="state.onlyManual ? 'Ver todos los muebles' : state.data.manual_warning.link"/></div>
                         <RwAddMaterial t-if="editable" t-key="stageKey" requestId="requestId" stage="stageKey" target="isRoot ? 'todo el requerimiento' : node.full" onAdd.bind="addMaterial"/>
                         <div t-if="!isRoot" class="o_rw_info o_rw_level"><b t-esc="node.full"/> <span>Ves la parte de este nivel. El pedido se hace por todo el requerimiento.</span>
-                            <button type="button" class="o_rw_link" t-on-click="() => this.selectNode('root')">Ver todo</button></div>
+                            <button type="button" class="o_rw_link ms-1" t-on-click="() => this.selectNode('root')">Ver todo</button></div>
                         <div t-if="state.undo and state.undo.stage === stageKey" class="o_rw_undo"><t t-esc="state.undo.text"/> <button type="button" class="o_rw_link" t-on-click="undo">Deshacer</button></div>
                         <div class="o_rw_scroll">
                             <div t-att-class="{'o_rw_table': true, 'o_rw_partial': !isRoot}" role="table">
