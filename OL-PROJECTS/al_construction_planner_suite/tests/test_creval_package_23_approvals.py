@@ -82,11 +82,15 @@ class TestCrevalPackage23Approvals(RouteHelpers, Package23Common):
     def test_ladder_by_site(self):
         """Criterios 1, 2 y 14."""
         self._route('material_request', 'coordinator', 'operations_manager')
+        self.board.standard_price = 12.5
         request = self._sent()
         self.assertEqual(request.state, 'to_approve')
         self.assertEqual(self._turn(request), self.coordinator_a)
         approval = request.construction_approval_id
         self.assertEqual(approval.construction_project_id, self.site_a)
+        # Sin exceso, el monto de la solicitud es el valor del pedido.
+        self.assertGreater(request.sudo().amount_estimated, 0)
+        self.assertEqual(approval.construction_amount, request.sudo().amount_estimated)
         self.assertNotIn(self.boss_b, approval.approver_ids.user_id)
         Review = self.env['approval.request']
         mine = [('construction_my_turn', '=', True), ('id', '=', approval.id)]

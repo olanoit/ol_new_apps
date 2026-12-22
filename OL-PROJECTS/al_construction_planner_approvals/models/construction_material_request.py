@@ -142,9 +142,10 @@ class ConstructionMaterialRequest(models.Model):
         no_plan = not plan and self._construction_no_plan_review()
         if not plan and not no_plan:
             # Sin cambios frente al plan solo corre lo que es para «Todo el
-            # documento» (CR-183).
+            # documento» (CR-183). El monto es el valor estimado; sudo: el
+            # costo no lo ve quien pide.
             return {'values': {'all': {'percent': 0.0, 'amount': 0.0}}, 'lines': lines,
-                    'amount': total, 'reason': ''}
+                    'amount': self.sudo().amount_estimated, 'reason': ''}
         # El residente no ve el plan: el saldo y los precios se leen sin sus
         # permisos, solo para armar la solicitud.
         plan_sudo = plan.sudo()
@@ -212,7 +213,11 @@ class ConstructionMaterialRequest(models.Model):
         if no_plan and lines:
             reason = '\n'.join(filter(None, [
                 self.env._('Material fuera del plan (obra sin plan).'), reason]))
-        return {'values': values, 'lines': lines, 'amount': total, 'reason': reason,
+        # Sin exceso, quien aprueba ve cuánto vale el pedido. Es solo para la
+        # solicitud: los tramos se eligen con «values». sudo: el costo no lo
+        # ve quien pide.
+        amount = total if lines else self.sudo().amount_estimated
+        return {'values': values, 'lines': lines, 'amount': amount, 'reason': reason,
                 'extra_vals': {'construction_no_plan': True} if no_plan else {}}
 
     def _construction_no_plan_review(self):
