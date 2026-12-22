@@ -16,6 +16,13 @@ class TestCrevalPackage24Send(SedeCommon):
         super().setUpClass()
         cls.project.construction_level_template_id.planning_by_content = True
         cls.env.company.construction_send_parts = 'scope,time'
+        cls.site_resident = cls._resident()
+        # El material que la obra agrega ya está en el maestro: el residente no
+        # crea productos.
+        cls.env['product.product'].create({
+            'name': 'Cemento y arena (test)', 'default_code': 'ZM-CEM', 'is_storable': True,
+            'uom_id': cls.env['uom.uom'].search([('name', '=', 'm²')], limit=1).id,
+            'standard_price': 12.0})
 
     def _schedule(self, budget=(), without=(), **extra):
         """COMPLETE con unas fechas de presupuestos y otras sin contratista,
@@ -33,7 +40,7 @@ class TestCrevalPackage24Send(SedeCommon):
         return schedule
 
     def _validate(self, schedule, user=None):
-        document = self._sede_plan().with_user(user or self._resident())
+        document = self._sede_plan().with_user(user or self.site_resident)
         return document.action_construction_validate(self._sede_sheets(schedule=schedule))
 
     def test_stopped(self):
@@ -62,7 +69,7 @@ class TestCrevalPackage24Send(SedeCommon):
         """Criterios 2, 3 y 8: los avisos, y las tarjetas con la misma cuenta
         después del envío."""
         self._sell()
-        resident = self._resident()
+        resident = self.site_resident
         budget = ('01.03.01', '02.01.01', '03.01.01', '04.01.01')
         schedule = self._schedule(budget, ('02.01.01', '03.01.01', '04.01.01'))
         content = self._validate(schedule)['content']
@@ -82,7 +89,7 @@ class TestCrevalPackage24Send(SedeCommon):
     def test_amounts(self):
         """Criterio 8: el costo solo con «Ve montos»."""
         self._sell()
-        resident = self._resident()
+        resident = self.site_resident
         group = self.env.ref('al_construction_planner.group_planner_amounts')
         resident.group_ids -= group
         content = self._validate(self._schedule(), resident)['content']
@@ -112,7 +119,7 @@ class TestCrevalPackage24Send(SedeCommon):
         schedule = self._schedule()
         sheets = self._sede_sheets(schedule=schedule)
         sheets['CRONOGRAMA'].append(list(sheets['CRONOGRAMA'][3]))
-        result = self._sede_plan().with_user(self._resident()).action_construction_validate(sheets)
+        result = self._sede_plan().with_user(self.site_resident).action_construction_validate(sheets)
         self.assertEqual((result['content'], result['errors']), (False, 1))
         result = self._document('sale').action_construction_validate(self._sede_sheets())
         self.assertFalse(result['content'])
