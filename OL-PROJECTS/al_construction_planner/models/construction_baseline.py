@@ -369,7 +369,7 @@ class ProjectProject(models.Model):
         self.ensure_one()
         return self.has_access('read') and (
             self.env.su or self.env.user.has_group(PLANNER_GROUP)
-            or self.sudo().construction_resident_id == self.env.user)
+            or self.sudo().construction_executor_id == self.env.user)
 
     def _construction_check_save_baseline(self):
         for site in self:

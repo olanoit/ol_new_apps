@@ -456,7 +456,7 @@ class ConstructionManufacturingRequest(models.Model):
     def _analysis_heads(self):
         """El coordinador de obra; si no tiene, quien pidió."""
         self.ensure_one()
-        return self.sudo().project_id.user_id or self.user_id
+        return self.sudo().project_id.construction_coordination_id or self.user_id
 
     def _analysis_versus_html(self, rows):
         items = Markup('').join(Markup('<li>%s: %s, plan %s</li>') % (

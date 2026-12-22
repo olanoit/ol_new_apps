@@ -49,8 +49,18 @@
                             <field name="construction_distinct_resident"/>
                         </setting>
                         <setting id="construction_require_resident" company_dependent="1"
-                                 help="Sin residente, la obra no pide materiales, no compra, no registra avances ni pide aprobaciones. Enciéndalo después de completar las obras vigentes.">
+                                 help="Ejecuta el residente o, si así trabaja la obra, el coordinador. Sin quien ejecute, la obra no pide materiales, no compra, no registra avances ni pide aprobaciones. Enciéndalo después de completar las obras vigentes.">
                             <field name="construction_require_resident"/>
+                        </setting>
+                        <setting id="construction_site_people" string="Función en obra"
+                                 help="Quién puede ser gerente, coordinador o residente y de quién depende. Las listas de la obra muestran solo a esas personas desde que alguien tiene la función.">
+                            <div class="mt-2">
+                                <button name="%(action_construction_site_people)d" type="action" string="Personal de obra" icon="oi-arrow-right" class="btn-link"/>
+                            </div>
+                            <div>
+                                <button name="action_construction_propose_positions" type="object" string="Proponer función y dependencia" icon="oi-arrow-right" class="btn-link"
+                                        confirm="Se llenan la función y «A cargo de» de los usuarios que no los tienen. Lo escrito no cambia. Desde ese momento, las listas de la obra muestran solo a quien tiene la función. ¿Continuar?"/>
+                            </div>
                         </setting>
                         <!-- Paquete 21 de CREVAL, CR-165 y CR-166. -->
                         <setting id="construction_document_code" company_dependent="1"
@@ -218,6 +228,11 @@
                                 <field name="construction_operation_approvers" class="d-inline fw-bold text-body me-2"/>
                                 <button name="action_construction_operation_route" type="object" string="Cambiar la ruta de aprobación" class="btn-link p-0" groups="al_construction_planner.group_planner_manager"/>
                             </div>
+                        </setting>
+                        <!-- Paquete 24 de CREVAL, CR-185 -->
+                        <setting company_dependent="1" id="construction_send_parts" string="Partes que detienen el envío del plan"
+                                 help="Lo que debe estar completo en todas las partidas para enviar el plan. Lo demás sale como aviso. Vale para las obras cuya plantilla de niveles mide la planificación por su contenido.">
+                            <field name="construction_send_parts" widget="construction_send_parts"/>
                         </setting>
                         <setting company_dependent="1" id="construction_week_days" string="Semana de liquidación"
                                  help="Valores por defecto de las obras nuevas; cada obra puede cambiarlos. Si el día de liquidación o de pago es feriado del calendario de la compañía, se corre al día hábil anterior.">

@@ -1,5 +1,5 @@
 ---
-modulos: [al_construction_planner, al_construction_planner_sale]
+modulos: [al_construction_planner, al_construction_planner_hr, al_construction_planner_sale]
 ---
 
 # Ruta del ingreso
@@ -79,11 +79,11 @@ Mientras falte alguno, la obra muestra un aviso que nombra lo que falta:
 | Falta | Qué no se puede hacer |
 |---|---|
 | Coordinador o gerente de operaciones | Pedir aprobaciones y procesar requerimientos |
-| Residente, con **Exigir residente para operar la obra** encendido | Además, pedir materiales, emitir órdenes y registrar avances |
+| Quien ejecuta, con **Exigir quien ejecute para operar la obra** encendido | Además, pedir materiales, emitir órdenes y registrar avances |
 
 Cargar el cronograma y armar el plan siempre se puede.
 
-!!! warning "Antes de exigir el residente"
+!!! warning "Antes de exigir a quien ejecuta"
     Complete primero las obras vigentes: el filtro **Sin responsables completos** de la
     lista de obras las reúne. Para asignar varias a la vez, márquelas y use
     **Acciones ‣ Asignar responsables**.
@@ -96,6 +96,44 @@ Cargar el cronograma y armar el plan siempre se puede.
   nueva. Así se cubre también una ausencia. Lo ya aprobado no cambia.
 - **Analista de presupuesto**, en la cotización, dice quién la elabora. Es opcional y no
   interviene en las aprobaciones.
+
+#### Forma de trabajo
+
+La gerencia de operaciones la elige en la ficha de la obra. El dato se ve cuando
+no es **Completa** o cuando falta un responsable.
+
+| Forma | Quién ejecuta | Quién aprueba primero |
+|---|---|---|
+| Completa | El residente | El coordinador, y después el gerente |
+| Sin coordinador | El residente | El gerente |
+| El coordinador ejecuta | El coordinador | El gerente |
+
+El puesto que no aplica queda vacío y no cuenta como faltante. Los documentos,
+los avisos y las aprobaciones siguen la forma elegida. Si cambia, lo pendiente
+de aprobar pasa a quien corresponde.
+
+Para las obras existentes, use el filtro **Forma de trabajo por revisar**,
+márquelas y elija **Acciones ▸ Aplicar la forma de trabajo propuesta**.
+
+#### Función en obra y dependencia
+
+Cada usuario tiene, en la pestaña **Planificación de obra** de su ficha, su
+**Función en obra** y **A cargo de**.
+
+1. Abra **Planificación de obra ▸ Configuración ▸ Ajustes** y haga clic en
+   **Proponer función y dependencia**.
+2. Revise la lista **Personal de obra** y corrija lo que haga falta.
+
+Desde que alguien tiene la función, la lista muestra solo a esas personas: los
+coordinadores a cargo del gerente de la obra y los residentes a cargo de su
+coordinador. La gerencia puede marcar **Ver a los de otros equipos** para
+prestar a una persona. Quien no tiene la función no se puede elegir, tampoco por
+importación.
+
+Con Empleados instalado, la tabla **Función según el puesto** da la propuesta.
+
+!!! note "Nota"
+    La función **Gerente de operaciones** da el permiso del mismo nombre.
 
 ## Configuración
 

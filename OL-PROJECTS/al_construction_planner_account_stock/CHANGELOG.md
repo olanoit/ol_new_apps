@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_stock.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.2 — 22/12/2026
+
+- El coordinador y el residente del documento siguen la forma de trabajo de la obra.
+
 ## 20261222.1 — 22/12/2026
 
 - Paquete 23 de CREVAL: el consumo muestra a los responsables de la obra; la regla dice «Coordinador de obra» (CR-182).

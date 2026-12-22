@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tarjetas de los tipos con rutas, juntas en el tablero (M132-07). -->
+    <function model="approval.category" name="_approval_route_sync_sequences"/>
+</odoo>

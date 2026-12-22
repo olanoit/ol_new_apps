@@ -16,7 +16,7 @@ class ConstructionMaterialRequest(models.Model):
 
     construction_site_resident_id = fields.Many2one(
         'res.users', string='Residente de obra (regla)',
-        related='project_id.construction_resident_id', store=True, index='btree_not_null',
+        related='project_id.construction_executor_id', store=True, index='btree_not_null',
         help='El residente de la obra (revisor por campo de las reglas de aprobación).')
     construction_site_reviewer_id = fields.Many2one(
         'res.users', string='Residente o coordinador de obra',

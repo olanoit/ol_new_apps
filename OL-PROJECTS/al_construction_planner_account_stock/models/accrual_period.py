@@ -19,9 +19,10 @@ class ConstructionAccrualPeriod(models.Model):
         for project in self._accrual_sites():
             report = Consumption._accrual_get_or_create(self, project)
             # Actividad al coordinador por los reportes por aprobar.
-            if todo and project.user_id and report.state in ('draft', 'to_approve'):
+            coordinator = project.construction_coordination_id
+            if todo and coordinator and report.state in ('draft', 'to_approve'):
                 report.sudo().activity_schedule(
-                    activity_type_id=todo.id, user_id=project.user_id.id,
+                    activity_type_id=todo.id, user_id=coordinator.id,
                     date_deadline=self.cutoff_date,
                     summary=self.env._('Consumo del mes por aprobar'))
 

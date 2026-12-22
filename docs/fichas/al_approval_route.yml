@@ -28,6 +28,11 @@ configuracion:
 requisitos_nota: Requiere Aprobaciones (Enterprise). Licencia LGPL-3 porque su código viene del
   planificador de obra.
 novedades:
+- version: '20261222.3'
+  fecha: 22/12/2026
+  cambios:
+    - "«Si cumple, los demás no corren»: un equipo puede tener su propia ruta."
+    - "La solicitud dice qué tramos no corren y por qué."
 - version: '20261222.2'
   fecha: 22/12/2026
   cambios:

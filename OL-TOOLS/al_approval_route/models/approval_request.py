@@ -31,6 +31,7 @@ class ApprovalRequest(models.Model):
     # tiene su regla.
     approval_minimum = fields.Integer(
         related=None, compute='_compute_approval_minimum', readonly=True)
+    construction_skipped_steps = fields.Char(string='Tramos que no corren', readonly=True)
     construction_step_count = fields.Integer(
         string='Tramos', compute='_compute_construction_step', compute_sudo=True)
     construction_current_step = fields.Integer(

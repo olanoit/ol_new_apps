@@ -94,3 +94,68 @@ $o-cp-teal-bg: #D8F1F2;
         align-items: center; justify-content: center; background: $o-cp-none-bg;
     }
 }
+
+// Paquete 24 de CREVAL, CR-184 y CR-185: tarjetas con lo que falta.
+$o-cp-ok-text: #1E6B3A;
+$o-cp-pending-text: #8A5200;
+$o-cp-missing-text: #A82A35;
+
+.o_cp_strip_cell.o_cp_part_stop { background: $o-cp-stop; color: #fff; }
+
+.o_cp_plan_state {
+    font-weight: 700; padding: 3px 12px; border-radius: 14px; background: $o-cp-none-bg;
+    &.o_cp_plan_draft, &.o_cp_plan_to_approve { background: #FDE7C3; color: $o-cp-pending-text; }
+    &.o_cp_plan_approved { background: $o-cp-approved-bg; color: $o-cp-ok-text; }
+}
+
+.o_cp_cards_grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+
+.o_cp_card {
+    display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 11px 14px 13px;
+    background: $o-view-background-color; border: 1px solid $border-color; border-radius: 7px;
+    // La elegida pasa a 2 px sin mover las demás.
+    box-shadow: 0 0 0 0 transparent;
+    color: $body-color;
+    &:hover { border-color: $o-cp-teal; }
+    &.o_cp_card_on { border-color: $o-cp-teal; box-shadow: 0 0 0 1px $o-cp-teal; }
+    .o_cp_card_name { font-weight: 600; }
+    .o_cp_card_text { font-size: 1.25rem; font-weight: 700; line-height: 1.3; }
+    .o_cp_card_count { font-size: 0.85rem; }
+    &.o_cp_card_ok .o_cp_card_text { color: $o-cp-ok-text; }
+    &.o_cp_card_pending .o_cp_card_text { color: $o-cp-pending-text; }
+    &.o_cp_card_missing .o_cp_card_text { color: $o-cp-missing-text; }
+    .o_cp_card_bar {
+        display: flex; height: 5px; margin-top: 6px; border-radius: 3px; overflow: hidden;
+        background: $o-cp-none-bg;
+        > span { height: 100%; }
+        .o_cp_bar_ok { background: #3E9A5C; }
+        .o_cp_bar_pending { background: #E0982F; }
+        .o_cp_bar_missing { background: #CC4452; }
+    }
+}
+
+.o_cp_cards_list {
+    margin-top: 12px; padding: 12px 14px; border: 1px solid $border-color; border-radius: 7px;
+    // Diez filas a la vista; el resto se desplaza.
+    .o_cp_list_scroll { max-height: 390px; overflow-y: auto; }
+    thead th { position: sticky; top: 0; z-index: 1; background: $o-view-background-color; }
+}
+
+.o_cp_issue {
+    display: inline-block; padding: 2px 10px; border-radius: 12px; font-weight: 600; font-size: 0.85rem;
+    &.o_cp_issue_missing { background: #F8D7DA; color: #8B1F2A; }
+    &.o_cp_issue_pending { background: #FDE7C3; color: $o-cp-pending-text; }
+}
+
+.o_cp_outside { background: #F6F3FC; border: 1px solid #C9BFE6; border-radius: 7px; padding: 12px 14px; --table-bg: transparent; }
+.o_cp_outside_title { color: #4A3B7C; }
+.o_cp_steps {
+    border: 1px solid $border-color; border-radius: 7px; padding: 12px 14px;
+    .o_cp_step_approved { color: $o-cp-ok-text; }
+    .o_cp_step_pending { color: $o-cp-pending-text; }
+    .o_cp_step_rejected { color: $o-cp-missing-text; }
+}
+
+@include media-breakpoint-down(md) {
+    .o_cp_cards_grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

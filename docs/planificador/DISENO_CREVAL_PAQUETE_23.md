@@ -1,6 +1,7 @@
 # Paquete 23 de CREVAL: responsables, Aprobaciones, Obras y Cronograma
 
-Requerimiento: «Planificación paquete 23» (22-dic-2026), CR-175 a CR-183. La rama
+Requerimiento: «Planificación paquete 23», versión 2 (22-dic-2026), CR-175 a CR-183. La
+versión 2 cambia CR-182 y CR-183. La rama
 `19.0-paquete-23` nace de la del paquete 21, que contiene el 20.
 
 ## Entregas
@@ -9,6 +10,8 @@ Requerimiento: «Planificación paquete 23» (22-dic-2026), CR-175 a CR-183. La 
 |---|---|---|
 | CR-182 | La obra tiene residente (`construction_resident_id`), coordinador (`user_id`) y gerente de operaciones (`construction_operations_manager_id`). Los documentos los guardan en solo lectura, la venta no los pide y la obra nace con el gerente por defecto. Cambiar un responsable traslada lo pendiente | `al_construction_planner/models/construction_responsibles.py`; `construction.responsibles.mixin` en los documentos |
 | CR-183 | La ruta admite «Responsable del documento», «Aplica a» y respaldo. Todos los documentos de la obra tienen ruta. Asistente «Pasar a Aprobaciones», con regreso | `al_approval_route`; `al_construction_planner_approvals` y sus puentes |
+| CR-182, versión 2 | Forma de trabajo de la obra (`construction_work_form`). De ella salen `construction_executor_id` (quien ejecuta) y `construction_coordination_id` (quien coordina), que usan documentos, avisos y aprobaciones. Función en obra y «A cargo de» en el usuario; las listas y el servidor las respetan | `models/construction_site_function.py` y `construction_responsibles.py`; `al_construction_planner_hr` propone desde el puesto |
+| CR-183, versión 2 | El tramo del coordinador no corre en la obra sin coordinador y se cumple con el envío si él ejecuta. «Si cumple, los demás no corren» para un equipo con ruta propia | `al_approval_route`; `al_construction_planner_approvals/models/construction_approval_roles.py` |
 | CR-175 | Cartera en una tabla: «Total cartera» fija, una fila por obra, periodo por bloque y menú «⋯» | `al_construction_planner/static/src/home` |
 | CR-176 | Pendientes en una franja, con los tipos sin casos agrupados | `home/pending_strip.js` |
 | CR-177 | Señales y colores calculados en el servidor, iguales en la cartera y en la ficha | `al_construction_planner_sale/models/construction_portfolio.py` |
@@ -28,6 +31,9 @@ instaladas.
 | `al_construction_planner_approvals_purchase` | Orden de contrata, requerimiento de compra masiva |
 | `al_construction_planner_approvals_cash_fund` | Caja chica y entrega a rendir de una obra |
 | `al_construction_planner_approvals_expense` | Gasto de una obra |
+| `al_construction_planner_hr` | Función en obra según el puesto (versión 2) |
+| `al_approval_route_stock` | Baja o merma y ajuste de inventario (versión 2) |
+| `al_l10n_pe_treasury_approval_route` | Programación de pagos de Tesorería (versión 2) |
 | `al_construction_planner_approvals_account_hr` | Tareo |
 | `al_construction_planner_approvals_account_stock` | Reporte de consumo |
 
@@ -61,6 +67,13 @@ instaladas.
 
 ## Diferencias frente al requerimiento
 
+- **CR-182, listas por función:** rigen desde que alguien de la compañía tiene la función.
+  Antes, la lista queda como estaba; así una base sin el dato no se detiene.
+- **CR-182, gerente por puesto:** la función «Gerente de operaciones» da un permiso. La ficha
+  del empleado no la asigna sola; la da «Proponer función y dependencia».
+- **CR-182, «A cargo de» en dos niveles:** en una obra sin coordinador, la lista de residentes
+  incluye a los de los coordinadores del gerente.
+
 - **CR-182, gerente obligatorio:** la falta de gerente detiene las aprobaciones solo si la
   compañía tiene «Gerente de operaciones por defecto». Sin ese dato, una base que no usa
   la función quedaría detenida al actualizar.
@@ -76,6 +89,11 @@ instaladas.
 - **CR-183, coordinador ausente en la regla:** una regla que hoy se salta cuando la obra no
   tiene coordinador pasa a exigirlo.
 - **CR-183, compra de postventa:** su ruta va solo a «Orden de compra».
+- **CR-183, inventario y pagos:** la ruta rige con el motor «Aplicación Aprobaciones». El ajuste
+  suma sobrantes y faltantes sin compensarlos; un conteo sin diferencias no pide aprobación.
+  La «planilla de pagos» es la «Programación de pagos» de Tesorería, y su ruta reemplaza las
+  firmas por importe.
+- **CR-183, bajas del sistema:** las que hace un proceso interno no se detienen.
 - **CR-175, ancho:** la columna «Obra» mide 280 px y crece con la pantalla.
 - **CR-175, sin «Ve montos»:** los márgenes en porcentaje salen «—» cuando no se pueden
   calcular sin mostrar el monto.
@@ -114,6 +132,7 @@ Estas pruebas ya fallaban en la rama del paquete 21 y no se tocaron:
 | Archivo | Cubre |
 |---|---|
 | `al_construction_planner_suite/tests/test_creval_package_23.py` y `al_construction_portal/tests/test_package_23_resident.py` | CR-182 |
+| `al_construction_planner_suite/tests/test_creval_package_23_forms.py` y `al_construction_planner_hr/tests` | Versión 2 de CR-182 y CR-183 |
 | `al_construction_planner_suite/tests/test_creval_package_23_approvals.py` | CR-183 y apertura de la obra por la gerencia |
 | `al_construction_planner_approvals_account_hr/tests/test_route.py` y `_account_stock/tests/test_route.py` | Tareo y consumo |
 | `al_construction_planner_sale/tests/test_package_23_portfolio.py` y `static/tests/home_portfolio.test.js` | CR-175 a CR-177 |
@@ -125,4 +144,7 @@ Estas pruebas ya fallaban en la rama del paquete 21 y no se tocaron:
 Con el servicio web detenido. Si el servidor arranca con el código nuevo sobre la base sin
 actualizar, sus reintentos chocan con la actualización y la cortan. Después se corre
 «Pasar a Aprobaciones», se revisan los tramos y se completan los responsables antes de
-encender «Exigir residente para operar».
+encender «Exigir quien ejecute para operar».
+
+Para la versión 2: «Proponer función y dependencia», revisar «Personal de obra», y en Obras
+el filtro «Forma de trabajo por revisar» con «Aplicar la forma de trabajo propuesta».

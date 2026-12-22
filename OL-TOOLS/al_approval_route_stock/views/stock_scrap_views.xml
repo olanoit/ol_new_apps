@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="stock_scrap_view_form" model="ir.ui.view">
+        <field name="name">stock.scrap.form.approval.route</field>
+        <field name="model">stock.scrap</field>
+        <field name="inherit_id" ref="stock.stock_scrap_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_validate']" position="before">
+                <field name="construction_approval_can_review" invisible="1"/>
+                <button name="action_construction_approve" type="object" string="Aprobar"
+                        class="oe_highlight" data-hotkey="a"
+                        invisible="state != 'to_approve' or not construction_approval_can_review"/>
+                <button name="action_construction_refuse" type="object" string="Rechazar"
+                        invisible="state != 'to_approve' or not construction_approval_can_review"/>
+                <button name="action_withdraw_approval" type="object" string="Retirar"
+                        invisible="state != 'to_approve'"
+                        confirm="La solicitud se cancela y la baja vuelve a borrador. ¿Continuar?"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <field name="construction_approval_count" invisible="1"/>
+                <button name="action_view_construction_approvals" type="object" class="oe_stat_button"
+                        icon="fa-check-square-o" invisible="not construction_approval_count">
+                    <div class="o_field_statinfo">
+                        <span class="o_stat_text">Aprobación</span>
+                        <span class="o_stat_value"><field name="construction_approval_step_label"/></span>
+                    </div>
+                </button>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="after">
+                <div class="alert alert-info mb-2" role="status" invisible="not construction_approval_todo">
+                    <field name="construction_approval_todo" class="oe_inline" nolabel="1"/>
+                </div>
+            </xpath>
+            <!-- Lo que se envió a aprobar no cambia. -->
+            <xpath expr="//field[@name='product_id']" position="attributes">
+                <attribute name="readonly">state != 'draft'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='scrap_qty']" position="attributes">
+                <attribute name="readonly">state != 'draft' or tracking == 'serial'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='product_uom_id']" position="attributes">
+                <attribute name="readonly">state != 'draft' or tracking == 'serial'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='lot_id']" position="attributes">
+                <attribute name="readonly">state != 'draft'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='should_replenish']" position="attributes">
+                <attribute name="readonly">state != 'draft'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='package_id']" position="attributes">
+                <attribute name="readonly">state != 'draft'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='owner_id']" position="attributes">
+                <attribute name="readonly">state != 'draft'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='location_id']" position="attributes">
+                <attribute name="readonly">state != 'draft'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='scrap_location_id']" position="attributes">
+                <attribute name="readonly">state != 'draft'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='date_done']" position="attributes">
+                <attribute name="invisible">state != 'done'</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="stock_scrap_view_list" model="ir.ui.view">
+        <field name="name">stock.scrap.list.approval.route</field>
+        <field name="model">stock.scrap</field>
+        <field name="inherit_id" ref="stock.stock_scrap_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='state']" position="attributes">
+                <attribute name="decoration-warning">state == 'to_approve'</attribute>
+            </xpath>
+            <xpath expr="//field[@name='scrap_qty']" position="attributes">
+                <attribute name="readonly">state != 'draft'</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="stock_scrap_view_search" model="ir.ui.view">
+        <field name="name">stock.scrap.search.approval.route</field>
+        <field name="model">stock.scrap</field>
+        <field name="inherit_id" ref="stock.stock_scrap_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='create_date']" position="after">
+                <filter name="to_approve" string="Por aprobar" domain="[('state', '=', 'to_approve')]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

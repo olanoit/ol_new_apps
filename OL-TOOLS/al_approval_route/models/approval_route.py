@@ -58,6 +58,11 @@ class ConstructionApprovalRoute(models.Model):
         string='Reemplaza los tramos anteriores',
         help='Si este es el tramo más alto que aplica, la solicitud pide solo este tramo, sin '
              'los menores.')
+    # Paquete 23 de CREVAL, versión 2, CR-183, punto 15.
+    exclusive = fields.Boolean(
+        string='Si cumple, los demás no corren',
+        help='Para un equipo con su propia ruta, por ejemplo administración: si el documento '
+             'cumple «Aplica a», corren solo los tramos con esta marca que también cumplan.')
     category_id = fields.Many2one(
         'approval.category', string='Tipo de aprobación', required=True, check_company=True,
         domain="[('route_managed', '=', True)]",
@@ -133,6 +138,14 @@ class ConstructionApprovalRoute(models.Model):
         solo «Todo el documento»."""
         return {}
 
+    @api.constrains('exclusive', 'apply_domain')
+    def _check_exclusive(self):
+        for route in self:
+            if route.exclusive and (route.apply_domain or '[]').strip() == '[]':
+                raise ValidationError(self.env._(
+                    'El tramo «%s» no deja correr a los demás: diga en «Aplica a» en qué '
+                    'documentos.', route.name))
+
     @api.constrains('approver_ids')
     def _check_approvers(self):
         for route in self:
@@ -168,9 +181,10 @@ class ConstructionApprovalRoute(models.Model):
             ('company_id', '=', company.id), ('document_type', '=', document_type),
             ('change_type', 'in', list(values))])
         ladder = self.browse()
+        routes = routes.filtered(lambda r: r._approval_applies_to(record))
+        # Los de un equipo con ruta propia se miran antes que los generales.
+        routes = routes.filtered('exclusive') or routes
         for route in routes:
-            if not route._approval_applies_to(record):
-                continue
             value = values[route.change_type][route.basis]
             if route.threshold <= 0 or value > route.threshold:
                 ladder |= route

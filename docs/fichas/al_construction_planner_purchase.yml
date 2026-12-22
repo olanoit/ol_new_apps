@@ -31,6 +31,10 @@ requisitos_nota: Requiere los requerimientos de compra (OCA `purchase_request`) 
   de obra (`al_construction_material_request`). Licencia LGPL-3 porque el planificador depende
   de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261222.3'
+  fecha: 22/12/2026
+  cambios:
+    - "El coordinador y el residente del documento siguen la forma de trabajo de la obra."
 - version: '20261222.2'
   fecha: 22/12/2026
   cambios:

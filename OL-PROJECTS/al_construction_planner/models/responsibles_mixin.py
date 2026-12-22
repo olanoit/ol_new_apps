@@ -5,17 +5,19 @@ from odoo import api, fields, models
 
 
 class ConstructionResponsiblesMixin(models.AbstractModel):
-    """Documento de una obra: los tres responsables, tomados de su obra."""
+    """Documento de una obra: los tres responsables, tomados de su obra.
+    Con la forma de trabajo de la obra, el residente es quien la ejecuta y el
+    coordinador, quien coordina."""
     _name = 'construction.responsibles.mixin'
     _description = 'Documento con los responsables de su obra'
 
     project_id = fields.Many2one('project.project')
     construction_resident_id = fields.Many2one(
-        related='project_id.construction_resident_id', string='Residente de obra',
+        related='project_id.construction_executor_id', string='Residente de obra',
         store=True, index='btree_not_null')
     # Conserva el nombre técnico: lo usan las reglas de aprobación.
     project_manager_id = fields.Many2one(
-        related='project_id.user_id', string='Coordinador de obra', store=True, index=True)
+        related='project_id.construction_coordination_id', string='Coordinador de obra', store=True, index=True)
     construction_operations_manager_id = fields.Many2one(
         related='project_id.construction_operations_manager_id',
         string='Gerente de operaciones', store=True, index='btree_not_null')
@@ -35,10 +37,10 @@ class ConstructionSiteDocumentMixin(models.AbstractModel):
         string='Obra o varias', store=True, compute='_compute_construction_site_id',
         compute_sudo=True)
     construction_resident_id = fields.Many2one(
-        related='construction_site_id.construction_resident_id', string='Residente de obra',
+        related='construction_site_id.construction_executor_id', string='Residente de obra',
         store=True, index='btree_not_null')
     construction_coordinator_id = fields.Many2one(
-        related='construction_site_id.user_id', string='Coordinador de obra',
+        related='construction_site_id.construction_coordination_id', string='Coordinador de obra',
         store=True, index='btree_not_null')
     construction_operations_manager_id = fields.Many2one(
         related='construction_site_id.construction_operations_manager_id',

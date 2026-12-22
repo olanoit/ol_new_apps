@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_construction_hr" model="ir.ui.view">
+        <field name="name">res.config.settings.form.construction.hr</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="al_construction_planner.res_config_settings_view_form_construction_planner"/>
+        <field name="arch" type="xml">
+            <setting id="construction_site_people" position="after">
+                <setting id="construction_job_functions" string="Función según el puesto" company_dependent="1"
+                         help="De aquí sale la propuesta para el usuario de cada empleado. «A cargo de» se propone con el gerente de su ficha.">
+                    <field name="construction_job_function_ids" nolabel="1">
+                        <list editable="bottom">
+                            <field name="job_id" options="{'no_create': True}"/>
+                            <field name="function_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        </list>
+                    </field>
+                </setting>
+            </setting>
+        </field>
+    </record>
+</odoo>

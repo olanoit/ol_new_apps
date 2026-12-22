@@ -6,13 +6,19 @@
         <field name="arch" type="xml">
             <form string="Asignar responsables">
                 <p class="text-muted">Lo que quede vacío no cambia. Lo pendiente de aprobar pasa a la persona nueva.</p>
+                <field name="can_assign_manager" invisible="1"/>
+                <field name="resident_domain" invisible="1"/>
+                <field name="coordinator_domain" invisible="1"/>
+                <field name="manager_domain" invisible="1"/>
                 <group>
                     <field name="project_ids" widget="many2many_tags" options="{'no_create': True}"/>
                 </group>
                 <group>
-                    <field name="resident_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
-                    <field name="coordinator_id" widget="many2one_avatar_user" options="{'no_create': True}" groups="al_construction_planner.group_planner_assign_manager"/>
-                    <field name="operations_manager_id" widget="many2one_avatar_user" options="{'no_create': True}" groups="al_construction_planner.group_planner_assign_manager"/>
+                    <field name="work_form" placeholder="No cambia" invisible="not can_assign_manager"/>
+                    <field name="operations_manager_id" widget="many2one_avatar_user" options="{'no_create': True}" domain="manager_domain" invisible="not can_assign_manager"/>
+                    <field name="coordinator_id" widget="many2one_avatar_user" options="{'no_create': True}" domain="coordinator_domain" invisible="not can_assign_manager or work_form == 'no_coordinator'"/>
+                    <field name="resident_id" widget="many2one_avatar_user" options="{'no_create': True}" domain="resident_domain" invisible="work_form == 'coordinator_executes'"/>
+                    <field name="everyone" invisible="not can_assign_manager"/>
                 </group>
                 <footer>
                     <button name="action_apply" type="object" string="Asignar" class="btn-primary" data-hotkey="q"/>

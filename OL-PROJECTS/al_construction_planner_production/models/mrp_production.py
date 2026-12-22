@@ -192,7 +192,8 @@ class MrpProduction(models.Model):
                 continue
             if not production._construction_assembly_plan_lines():
                 continue
-            partners = production.sudo().construction_plan_id.project_id.user_id.partner_id
+            partners = production.sudo().construction_plan_id.project_id \
+                .construction_coordination_id.partner_id
             if logistics_sudo:
                 partners |= logistics_sudo.all_user_ids.filtered(
                     lambda u: u.active and not u.share

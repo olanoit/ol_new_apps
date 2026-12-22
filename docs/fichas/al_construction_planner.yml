@@ -1220,6 +1220,12 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261222.12'
+  fecha: 22/12/2026
+  cambios:
+    - "Forma de trabajo de la obra: completa, sin coordinador o el coordinador ejecuta. De ella salen quién ejecuta y quién coordina en los documentos y avisos."
+    - "Función en obra y «A cargo de» en el usuario: las listas de responsables muestran solo a quien corresponde y el servidor lo valida."
+    - "«Personal de obra», «Proponer función y dependencia» y «Aplicar la forma de trabajo propuesta»."
 - version: '20261222.11'
   fecha: 22/12/2026
   cambios:

@@ -115,7 +115,7 @@ class ConstructionPortalExtra(ConstructionPortal):
             })
         extra_sudo.message_post(body=_(
             'Material extra pedido desde el portal por %s.', request.env.user.name))
-        reviewer = project.user_id or request.env.ref(
+        reviewer = project._construction_supervisor() or request.env.ref(
             'al_construction_planner.group_planner_exec_approver').sudo().user_ids[:1]
         if reviewer:
             extra_sudo.activity_schedule(

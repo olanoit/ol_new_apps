@@ -29,6 +29,10 @@ configuracion:
 requisitos_nota: Requiere Aprobaciones (Enterprise) y el puente de compras (`al_construction_planner_purchase`).
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261222.4'
+  fecha: 22/12/2026
+  cambios:
+    - "En una obra sin coordinador, su tramo no corre. Si el coordinador ejecuta, su tramo se cumple con el envío y aprueba el gerente."
 - version: '20261222.3'
   fecha: 22/12/2026
   cambios:

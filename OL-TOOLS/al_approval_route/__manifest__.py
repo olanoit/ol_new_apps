@@ -26,7 +26,7 @@ Este módulo no agrega documentos: cada puente declara el suyo con el mixin
     'website': 'https://www.altabpo.com',
     'category': 'OL-TOOLS/Apps',
     'icon': '/al_approval_route/static/description/icon.png',
-    'version': '20261222.2',
+    'version': '20261222.3',
     # LGPL-3: el código viene del planificador de obra (LGPL-3).
     'license': 'LGPL-3',
     'depends': ['approvals', 'mail'],

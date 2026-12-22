@@ -63,9 +63,9 @@ class ResCompany(models.Model):
         string='Residente y coordinador distintos', default=True,
         help='La obra no guarda a la misma persona como residente y coordinador.')
     construction_require_resident = fields.Boolean(
-        string='Exigir residente para operar la obra',
-        help='Sin residente, la obra no pide materiales, no compra, no registra avances ni pide '
-             'aprobaciones. Enciéndalo después de completar las obras vigentes.')
+        string='Exigir quien ejecute para operar la obra',
+        help='Quien ejecuta es el residente o, si así trabaja la obra, el coordinador. Sin él, la '
+             'obra no pide materiales, no compra, no registra avances ni pide aprobaciones. Enciéndalo después de completar las obras vigentes.')
     # Paquete 21 de CREVAL, CR-165 y CR-166.
     construction_document_code = fields.Boolean(
         string='Documentos con el código de la obra',

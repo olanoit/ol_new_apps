@@ -49,3 +49,28 @@ class ConstructionResourcePlan(models.Model):
     def action_cancel(self):
         self.filtered(lambda p: p.state == 'to_approve')._construction_cancel_open_approvals()
         return super().action_cancel()
+
+    def _construction_content_steps(self):
+        """Paquete 24 de CREVAL, CR-185: los tramos de su solicitud."""
+        # sudo: quien ve el plan quizá no lee la solicitud.
+        request_sudo = self.sudo().construction_approval_ids[:1]
+        if not request_sudo or not self._construction_uses_approvals():
+            return super()._construction_content_steps()
+        active = request_sudo._construction_active_step()
+        step_map = request_sudo._construction_step_map()
+        result = []
+        for index, (step, data) in enumerate(
+                zip(sorted(step_map), request_sudo._construction_step_results()), start=1):
+            approvers = step_map[step]['approvers']
+            refused = approvers.filtered(lambda a: a.status == 'refused')[:1]
+            if data['user']:
+                state, label, user = 'approved', self.env._('Aprobado'), data['user']
+            elif refused:
+                state, label, user = 'rejected', self.env._('Rechazado'), refused.user_id
+            elif step == active and request_sudo.request_status == 'pending':
+                state, label, user = 'pending', self.env._('Por revisar'), approvers.user_id
+            else:
+                state, label, user = 'waiting', self.env._('En espera'), approvers.user_id
+            result.append({'name': '%s, %s' % (index, data['route'].name or ''),
+                           'user': ', '.join(user.mapped('name')), 'state': state, 'label': label})
+        return result

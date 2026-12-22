@@ -108,6 +108,34 @@ class ApprovalRouteMixin(models.AbstractModel):
         self.ensure_one()
         return set()
 
+    def _construction_role_skipped(self, role):
+        """Gancho: por qué el tramo de esa función no corre en este documento
+        («No aplica: …»), o falso si corre."""
+        self.ensure_one()
+        return False
+
+    def _construction_fulfilled_note(self, owner, roles):
+        """Lo que dice el tramo que se cumplió con el envío de ``owner``."""
+        self.ensure_one()
+        labels = dict(self.env['construction.approval.route.approver']._selection_document_role())
+        if len(roles) == 1 and self._construction_role_user(roles[0]) == owner:
+            return self.env._('Cumplido: lo pidió el mismo %s', labels[roles[0]].lower())
+        return self.env._('Cumplido con el envío de %s', owner.name)
+
+    def _construction_split_ladder(self, ladder, done_roles):
+        """Los tramos que corren y {motivo: tramos} de los que no: todos sus
+        aprobadores son de una función que el documento no tiene."""
+        self.ensure_one()
+        skipped = {}
+        for route in ladder:
+            notes = [approver.document_role and approver.document_role not in done_roles
+                     and self._construction_role_skipped(approver.document_role)
+                     for approver in route.approver_ids]
+            if notes and all(notes):
+                skipped.setdefault(notes[0], ladder.browse())
+                skipped[notes[0]] |= route
+        return ladder - ladder.browse().concat(*skipped.values()), skipped
+
     def _construction_escalation_role(self, user):
         """Gancho: quién aprueba si el único tramo lo cumple quien envía."""
         self.ensure_one()
@@ -240,6 +268,10 @@ class ApprovalRouteMixin(models.AbstractModel):
         done_roles = self._construction_requester_roles(owner)
         tokens_by_user, backups_by_user, fulfilled = {}, {}, []
         open_steps = set()
+        category = ladder[0].category_id
+        last_route = ladder[-1]
+        followers = ladder._construction_follower_partners(self)
+        ladder, skipped = self._construction_split_ladder(ladder, done_roles)
         for step, route in enumerate(ladder, start=1):
             slot_of = {a: '%s-%s' % (route.id, a.id) for a in route.approver_ids}
             mine = route.approver_ids.filtered(lambda a: a.document_role in done_roles)
@@ -261,8 +293,8 @@ class ApprovalRouteMixin(models.AbstractModel):
                             continue
                         target.setdefault(user, []).append(
                             (step, route, '%s:%s:%s' % (step, route.approval_rule, slot)))
-        if fulfilled and not open_steps:
-            # Era el único tramo: aprueba quien sigue en la obra.
+        if (fulfilled or skipped) and not open_steps:
+            # No queda otro tramo: aprueba quien sigue en la obra.
             role = self._construction_escalation_role(owner)
             user = self._construction_role_user(role) if role else False
             if role and not user:
@@ -272,7 +304,7 @@ class ApprovalRouteMixin(models.AbstractModel):
                              ._selection_document_role())[role],
                     doc=self.display_name, owner=owner.name))
             if user and user != owner:
-                step, route = len(ladder) + 1, ladder[-1]
+                step, route = len(ladder) + 1, last_route
                 tokens_by_user.setdefault(user, []).append(
                     (step, route, '%s:any:%s-%s' % (step, route.id, role)))
         approver_values = [{
@@ -296,12 +328,8 @@ class ApprovalRouteMixin(models.AbstractModel):
         } for index, (user, tokens) in enumerate(backups_by_user.items())]
         note = False
         if fulfilled:
-            roles = dict(self.env['construction.approval.route.approver']._selection_document_role())
-            own = [roles[a.document_role].lower() for _s, _r, a, _slot in fulfilled]
-            note = self.env._('Cumplido: lo pidió el mismo %s', ' y '.join(dict.fromkeys(own))) \
-                if len(set(own)) == 1 and self._construction_role_user(
-                    fulfilled[0][2].document_role) == owner \
-                else self.env._('Cumplido con el envío de %s', owner.name)
+            note = self._construction_fulfilled_note(owner, list(dict.fromkeys(
+                approver.document_role for _step, _route, approver, _slot in fulfilled)))
             approver_values.append({
                 'user_id': owner.id,
                 'sequence': fulfilled[0][0] * 1000 - 1,
@@ -315,9 +343,14 @@ class ApprovalRouteMixin(models.AbstractModel):
                 'construction_date_approved': fields.Datetime.now(),
             })
         request = self._construction_open_approval(
-            ladder[0].category_id, approver_values, info,
-            self._construction_approval_summary(ladder),
-            ladder._construction_follower_partners(self))
+            category, approver_values, info,
+            self._construction_approval_summary(ladder or last_route), followers)
+        if skipped:
+            # sudo: enviado, quien pidió puede no escribir ya el documento.
+            text = '; '.join('%s: %s' % (', '.join(routes.mapped('name')), reason)
+                             for reason, routes in skipped.items())
+            request.sudo().construction_skipped_steps = text
+            self.sudo().message_post(body=text)
         if fulfilled:
             # sudo: enviado, quien pidió puede no escribir ya el documento.
             self.sudo().message_post(body='%s (%s).' % (note, ', '.join(

@@ -1,0 +1,27 @@
+titulo: Programación de pagos con rutas de aprobación
+subtitulo: La programación de pagos de Tesorería se aprueba en la aplicación Aprobaciones, con tramos
+  por monto.
+categoria: Localización peruana
+etiquetas:
+- Tesorería
+- Aprobaciones
+- Tramos por monto
+destacados:
+- icono: ✓
+  titulo: Una sola aprobación
+  texto: La solicitud reemplaza las firmas por importe y los grupos de Tesorería.
+- icono: ☰
+  titulo: Tramos por monto
+  texto: Cada tramo dice desde qué total aplica y quién aprueba.
+- icono: ↩
+  titulo: Motivo en el historial
+  texto: La programación rechazada vuelve a borrador con el motivo.
+configuracion:
+- "En **Ajustes ▸ Tesorería**, abra **Rutas de aprobación** y agregue los tramos de la programación de pagos."
+- El motor de la compañía debe ser **Aplicación Aprobaciones**.
+requisitos_nota: Requiere Aprobaciones (Enterprise) y Tesorería (AL).
+novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 23 de CREVAL, CR-183: la programación de pagos se aprueba con rutas."

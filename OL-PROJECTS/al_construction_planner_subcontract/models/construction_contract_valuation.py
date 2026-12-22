@@ -1170,7 +1170,7 @@ class ConstructionContractSettlement(models.Model):
         """El día de corte: «Preparar valorizado» al responsable de la obra."""
         activity_type = self.env.ref('mail.mail_activity_data_todo', raise_if_not_found=False)
         for settlement in self:
-            user = settlement.project_id.user_id
+            user = settlement.project_id.construction_coordination_id
             if user and not user.share:
                 settlement.activity_schedule(
                     activity_type_id=activity_type.id if activity_type else False,
