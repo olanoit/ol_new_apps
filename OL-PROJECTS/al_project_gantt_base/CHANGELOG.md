@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_project_gantt_base.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.2 — 22/12/2026
+
+- Paquete 20 de CREVAL, CR-159: cada dependencia tiene tipo (FC, CC, FF, CF) y desfase; la tarea muestra su N° y sus días hábiles.
+- CR-161: «Encadenar» respeta el tipo, el desfase y los días hábiles, y guarda toda la cadena o nada. «Ruta crítica» mide la holgura con las mismas reglas.
+
 ## 20261129.21 — 29/11/2026
 
 - La preferencia «proyectos del Gantt» de cada usuario (su última selección) pasa del módulo de backend a este, para que el sitio web también la use. No cambia nada para quien ya la tenía guardada.

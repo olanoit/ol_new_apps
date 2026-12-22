@@ -230,6 +230,10 @@ faq:
       oficial y elija contra cuál comparar.
 
 novedades:
+  - version: '20261222.2'
+    fecha: 22/12/2026
+    cambios:
+      - "Paquete 20 de CREVAL, CR-161: mensaje de «Encadenar» con «Deshacer»; las tareas movidas quedan en ámbar y las flechas llevan un color por tipo."
   - version: '20261129.24'
     fecha: 29/11/2026
     cambios:

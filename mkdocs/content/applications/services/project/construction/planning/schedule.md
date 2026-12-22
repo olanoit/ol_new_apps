@@ -82,6 +82,46 @@ desplaza 7 días la necesidad de sus líneas (los tornillos, por ejemplo).
 !!! warning "Importante"
     Arrastrar etapas exige permiso de escritura en las tareas del proyecto.
 
+## Cronograma de Project
+
+Si el planificador trabaja en Microsoft Project, la obra puede usar ese mismo
+cronograma: sus tareas, duraciones y predecesoras.
+
+### Plazo y calendario de la obra
+
+En la obra, el grupo **Plazo y calendario de la obra** guarda el **plazo
+contractual** en días calendario, la **semana laboral** y los **días no
+laborables**. Lo vacío se toma de la compañía. También se escriben en la
+cotización o en la pestaña OBRA de la hoja, y la obra los recibe al confirmarse
+la venta.
+
+### Cargar el archivo
+
+1. En Project, exporte a Excel con las tablas de tareas, recursos y asignación.
+2. En **Cronograma de la obra**, haga clic en **Cargar cronograma de Project** y
+   elija el archivo.
+3. Revise el resumen: tareas, títulos, hitos, dependencias y diferencias de fecha.
+   Un error se corrige en Project; el archivo no se carga a medias.
+4. Haga clic en **Cargar**. Al volver a cargar, las tareas se actualizan por su N°.
+
+El archivo también se puede cargar en la cotización. Se ve en la pestaña
+**CRONOGRAMA DE PROJECT** de la hoja de presupuesto y la obra nace con él.
+
+### Mover una tarea
+
+1. Abra el modo **Tareas**. **Ver** muestra el cronograma de Project, las partidas
+   o todas.
+2. Con **Encadenar** encendido, arrastre la barra o su extremo derecho. Las tareas
+   que dependen de ella se corren según su tipo y su desfase, en días hábiles.
+3. Lea el mensaje: cuántas tareas se movieron y el nuevo fin programado. Las
+   movidas quedan en ámbar hasta la acción siguiente.
+4. **Deshacer** devuelve todas a sus fechas, si nadie las cambió después.
+
+Las predecesoras se leen como en Project: `20FC-1` es fin a comienzo de la tarea
+20 con un día menos; `5CC`, comienzo a comienzo de la 5. El encabezado compara el
+**fin contractual** con el **fin programado** y dice en cuántos días calendario lo
+supera.
+
 !!! info "Ver también"
     - [Diagrama de Gantt](../../gantt.md)
     - [Contratas y liquidación semanal](contractors.md)

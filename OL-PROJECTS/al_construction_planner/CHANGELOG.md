@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.2 — 22/12/2026
+
+- Paquete 20 de CREVAL, CR-160: «Cargar cronograma de Project» lee el Excel y crea o actualiza las tareas por su N°.
+- CR-162: plazo contractual, semana laboral y días no laborables propios de la obra.
+- CR-161: el modo «Tareas» muestra el cronograma de Project con N°, días y predecesoras, y compara el fin programado con el contractual.
+
 ## 20261214.4 — 14/12/2026
 
 - Paquete 15 de CREVAL, CR-126: toda obra tiene gerente de proyecto. Ajuste «Gerente de proyecto por defecto», aviso y filtro de las obras sin gerente, y el grupo que puede reasignarlo.

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.2 — 22/12/2026
+
+- Paquete 20 de CREVAL, CR-162 y CR-163: la cotización guarda el plazo, el calendario y el cronograma de Project; la obra nace con ellos.
+
 ## 20261218.1 — 18/12/2026
 
 - La valorización llama «Contrato de obra» al contrato del que toma las condiciones, para no repetir la etiqueta «Contrato» del de hitos.

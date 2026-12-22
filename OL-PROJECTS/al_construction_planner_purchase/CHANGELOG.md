@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_purchase.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.1 — 22/12/2026
+
+- Paquete 20 de CREVAL, CR-160: una tarea del cronograma con requerimientos no se elimina al cargar otro archivo.
+
 ## 20261214.4 — 14/12/2026
 
 - Paquete 15 de CREVAL, CR-127: el requerimiento de obra en borrador toma el plan que se aprueba después y su historial lo avisa.

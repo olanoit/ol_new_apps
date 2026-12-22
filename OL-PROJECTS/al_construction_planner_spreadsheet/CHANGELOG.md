@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.2 — 22/12/2026
+
+- Paquete 20 de CREVAL, CR-162 y CR-163: plazo y calendario en OBRA, y pestaña «CRONOGRAMA DE PROJECT».
+
 ## 20261214.6 — 14/12/2026
 
 - CRONOGRAMA: la lista de contratistas muestra todos los proveedores de la compañía; antes se cortaba en 300.

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_project_gantt_backend.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.2 — 22/12/2026
+
+- Paquete 20 de CREVAL, CR-161: mensaje de «Encadenar» con «Deshacer»; las tareas movidas quedan en ámbar y las flechas llevan un color por tipo.
+
 ## 20261129.24 — 29/11/2026
 
 - La preferencia de proyectos del usuario pasa al módulo base (la comparte con el sitio web); el Gantt se usa igual.

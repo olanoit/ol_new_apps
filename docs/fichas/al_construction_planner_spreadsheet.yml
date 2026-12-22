@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261222.2'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 20 de CREVAL, CR-162 y CR-163: plazo y calendario en OBRA, y pestaña «CRONOGRAMA DE PROJECT»."
 - version: '20261214.6'
   fecha: 14/12/2026
   cambios:

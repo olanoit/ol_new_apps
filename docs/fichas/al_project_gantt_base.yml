@@ -182,6 +182,11 @@ faq:
       bloqueada en el diagrama y el servidor rechaza cualquier cambio sobre ella.
 
 novedades:
+  - version: '20261222.2'
+    fecha: 22/12/2026
+    cambios:
+      - "Paquete 20 de CREVAL, CR-159: cada dependencia tiene tipo (FC, CC, FF, CF) y desfase; la tarea muestra su N° y sus días hábiles."
+      - "CR-161: «Encadenar» respeta el tipo, el desfase y los días hábiles, y guarda toda la cadena o nada. «Ruta crítica» mide la holgura con las mismas reglas."
   - version: '20261129.21'
     fecha: 29/11/2026
     cambios:
