@@ -14,7 +14,7 @@ from odoo.addons.al_construction_planner_spreadsheet.models.project_project impo
     LEVELS_LAYOUT, SHEET_LAYOUT,
 )
 
-from .sede_common import COMPLETE, FULL, LABOR, OWN, TOTAL, SedeCommon
+from .sede_common import COMPLETE, FULL, LABOR, OWN, SEDE, TOTAL, SedeCommon
 
 PHOTO = b64encode(b'GIF89a\x01\x00\x01\x00\x00\xff\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x00;')
 
@@ -343,6 +343,110 @@ class TestCrevalPackage24(SedeCommon):
         self.assertFalse(document.construction_confirm_items)
         self.assertFalse(self.project._construction_content_sheet_changed())
 
+    # ------------------------------------------------------------------
+    # CR-188
+    # ------------------------------------------------------------------
+    OUTSIDE = {'name': 'Contrapiso nivelado', 'mode': OWN, 'site_qty': 500, 'uom': 'm²',
+               'start': '2027-02-15', 'end': '2027-02-26'}
+
+    def _amounts(self, plan, item):
+        task = self._tasks()[item]
+        return task, plan.line_ids.filtered(lambda l: l.task_id == task)
+
+    def test_cr188_from_the_catalog(self):
+        """Criterio 3, con un residente sin derechos de administrador."""
+        self._sell()
+        partida = self._catalog()
+        amount = self.order.amount_untaxed
+        schedule = dict(COMPLETE, **{'01.02.02': dict(self.OUTSIDE, apu='ZA9', unit_cost=22)})
+        resident = self._resident()
+        _wizard, plan = self._send(schedule, resident)
+        task, lines = self._amounts(plan, '01.02.02')
+        self.assertTrue(task.construction_out_of_sale)
+        self.assertFalse(task.sale_line_id)
+        self.assertEqual(task.construction_partida_id, partida)
+        self.assertEqual(task.construction_uom_id, partida.uom_id)
+        self.assertEqual(sorted(lines.mapped('resource_type')), ['labor', 'material'])
+        self.assertAlmostEqual(sum(lines.mapped('amount_planned')), 11000, 2)
+        self.assertAlmostEqual(sum(plan.line_ids.mapped('amount_planned')), TOTAL + 11000, 2)
+        self.assertEqual(self._site_day(task, 'planned_date_begin'), date(2027, 2, 15))
+        self.assertEqual(task.parent_id, self._tasks()['01.02.01'].parent_id)
+        # Otra vez no la duplica ni cambia su costo.
+        _wizard, plan = self._send(schedule, resident)
+        self.assertEqual(self._amounts(plan, '01.02.02')[0], task)
+        self.assertAlmostEqual(sum(plan.line_ids.mapped('amount_planned')), TOTAL + 11000, 2)
+        self.assertEqual(self.order.amount_untaxed, amount)
+        # La hoja que se crea después la trae con su unidad y su APU.
+        row = self.project._construction_schedule_from_plan(self.order)['01.02.02']
+        self.assertEqual((row['origin'], row['apu'], row['uom']), (
+            'Fuera de la venta', 'ZA9', partida.uom_id.name))
+        # Quitarla de la hoja la quita del plan.
+        _wizard, plan = self._send(COMPLETE, resident)
+        self.assertNotIn('01.02.02', self._tasks())
+        self.assertAlmostEqual(sum(plan.line_ids.mapped('amount_planned')), TOTAL, 2)
+
+    def test_cr188_is_not_valued(self):
+        """Criterio 6: la valorización al cliente solo trae lo vendido."""
+        self._sell()
+        row = dict(self.OUTSIDE, name='Limpieza final (test)', unit_cost=22)
+        _wizard, plan = self._send(dict(COMPLETE, **{'01.02.02': row}), self._resident())
+        plan.sudo().write({'state': 'approved'})
+        delivery = self.env['construction.weekly.delivery'].create({
+            'project_id': self.project.id, 'period_start': '2027-02-18'})
+        delivery._refresh_lines()
+        rows = self.env['construction.valuation']._get_line_values(
+            self.project, delivery, date(2027, 2, 28))
+        items = self.env['sale.order.line'].browse(
+            [row['sale_line_id'] for row in rows]).mapped('construction_budget_item')
+        self.assertEqual(sorted(items), sorted(COMPLETE))
+
+    def test_cr188_by_hand(self):
+        """Punto 2: sin catálogo, su costo unitario es una línea del plan; con
+        contratista, una contrata suya. Dividida, reparte ese costo."""
+        self._sell()
+        resident = self._resident()
+        row = dict(self.OUTSIDE, name='Limpieza final (test)', unit_cost=22)
+        _wizard, plan = self._send(dict(COMPLETE, **{'01.02.02': row}), resident)
+        _task, lines = self._amounts(plan, '01.02.02')
+        self.assertEqual([(line.resource_type, line.amount_planned) for line in lines],
+                         [('service', 11000.0)])
+        # El residente no crea actividades: entra con su costo, sin contratista,
+        # y se avisa. Quien lleva el maestro la crea.
+        row.update(mode=FULL, partner='CONTRATISTA ZZ-2')
+        schedule = dict(COMPLETE, **{'01.02.02': row})
+        wizard, plan = self._send(schedule, resident)
+        self.assertEqual(self._amounts(plan, '01.02.02')[1].resource_type, 'service')
+        self.assertIn('entró como servicio', wizard.preview_html)
+        _wizard, plan = self._send(schedule, self.env.user)
+        _task, lines = self._amounts(plan, '01.02.02')
+        self.assertEqual([(line.resource_type, line.partner_id, line.amount_planned)
+                          for line in lines], [('contract', self.contractors[1], 11000.0)])
+        part = dict(row, origin='Fuera de la venta', mother='01.02.02')
+        _wizard, plan = self._send(dict(COMPLETE, **{
+            '01.02.02': row, '01.02.02.01': dict(part, name='Tramo 1', site_qty=300),
+            '01.02.02.02': dict(part, name='Tramo 2', site_qty=200)}), resident)
+        self.assertFalse(self._amounts(plan, '01.02.02')[1])
+        self.assertEqual([sum(self._amounts(plan, item)[1].mapped('amount_planned'))
+                          for item in ('01.02.02.01', '01.02.02.02')], [6600.0, 4400.0])
+        self.assertFalse(self._tasks()['01.02.02.01'].sale_line_id)
+
+    def test_cr188_title_without_sold_rows(self):
+        """Criterio 7: llega al plan debajo de su título; sin costo, sin líneas."""
+        self._sell()
+        tree = SEDE + [('05', 'Obras exteriores', '', '', '', '', '', ''),
+                       ('05.01', 'Veredas', '', '', '', '', '', '')]
+        schedule = dict(COMPLETE, **{'05.01.01': dict(self.OUTSIDE, name='Vereda (test)')})
+        _wizard, plan = self._send(schedule, self._resident(), tree=tree)
+        task, lines = self._amounts(plan, '05.01.01')
+        self.assertFalse(lines)
+        self.assertIn('Veredas', task.parent_id.name)
+        self.assertIn('Obras exteriores', task.parent_id.parent_id.name)
+        self.assertEqual(task.construction_qty, 500)
+        self.assertEqual(task.construction_level_line_id,
+                         self._tasks()['01.03.01'].construction_level_line_id)
+        self._send(schedule, tree=tree)
+        self.assertEqual(self._tasks()['05.01.01'], task)
+
 
 @tagged('post_install', '-at_install')
 class TestCrevalPackage24Screen(SedeCommon, HttpCase):
@@ -371,3 +475,10 @@ class TestCrevalPackage24Screen(SedeCommon, HttpCase):
         self._sell()
         self._browser_plan('Hoja ZZ-SEDE fechas')
         self._check_sheet('confirm_dates')
+
+    @no_retry
+    def test_cr188_outside(self):
+        self._sell()
+        self._catalog()
+        self._browser_plan('Hoja ZZ-SEDE fuera')
+        self._check_sheet('outside')

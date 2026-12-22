@@ -11,7 +11,8 @@ from odoo import api, models
 from odoo.addons.al_construction_planner.models.common import budget_code_levels, norm
 
 from .budget_sheet import (
-    CONTRATAS, CRONOGRAMA, FULL, GREY, HIDDEN, HOLIDAY_HEADER, OUT_OF_SALE, PLAN_ORDER, PRESUPUESTO,
+    CONTRATAS, CRONOGRAMA, FULL, GREY, HIDDEN, HOLIDAY_HEADER, OUT_OF_SALE,
+    PARTIDA_PICK_LIST, PLAN_ORDER, PRESUPUESTO,
     RESOURCE_LIST,
     SERVICE_HEADER, SHEET_LAYOUT, YELLOW, _sheet_date, text_of,
 )
@@ -178,6 +179,17 @@ class ProjectProject(models.Model):
         # También los APU de las partidas fuera de la venta (paquete 24, CR-188).
         apus = (set(values('PRESUPUESTO', 'apu')[start:])
                 | {text_of(row.get('apu')) for row in keyed_rows(sheets, 'CRONOGRAMA')}) - {''}
+        # Un bloque de ARMAR APU toma el nombre y la unidad de PRESUPUESTO; el de
+        # una partida fuera de la venta, de su fila de CRONOGRAMA.
+        code, name, uom = (column('APU', key) for key in ('code', 'name', 'uom'))
+        outside = {text_of(row.get('apu')): row for row in keyed_rows(sheets, 'CRONOGRAMA')
+                   if text_of(row.get('origin')) == OUT_OF_SALE and text_of(row.get('apu'))}
+        for line in book.get('APU') or [] if outside else []:
+            row = outside.get(text_of(line[code])) if len(line) > code else None
+            if row:
+                line[uom] = text_of(line[uom]) or text_of(row.get('uom'))
+                if text_of(line[name]).startswith(text_of(row['item']) + ' · '):
+                    line[name] = text_of(row.get('name'))
         keep('APU', 'code', apus)
         keep('APU_DETALLE', 'apu', apus)
         keep('INSUMOS', 'code', set(values('APU_DETALLE', 'code')) - {''})
@@ -330,7 +342,9 @@ class ProjectProject(models.Model):
         def rng(header):
             letter = col_letter(headers[header])
             return 'LISTAS!$%s$2:$%s$%s' % (letter, letter, rows)
-        return {'resources': rng(RESOURCE_LIST[0][1]), 'services': rng(SERVICE_HEADER),
+        ranges = {'partidas': rng(PARTIDA_PICK_LIST[-1][1])} \
+            if PARTIDA_PICK_LIST[-1][1] in headers else {}
+        return {**ranges, 'resources': rng(RESOURCE_LIST[0][1]), 'services': rng(SERVICE_HEADER),
                 'holidays': self._construction_holiday_range(letter, days),
                 'mask': 'LEFT(LISTAS!$%s$2,7)' % col_letter(
                     headers['Semana (1: no se trabaja)'])}
@@ -356,6 +370,8 @@ class ProjectProject(models.Model):
             len(values['partidas']) + len(values['schedule']))
         tabs['C'] = Tab('CONTRATAS', 'sheet_contratas', CONTRATAS, 1,
                         tabs['P'].last - tabs['P'].first + 1)
+        builder._construction_outside_quantities(tabs, book.sheet(ARMAR_SHEET)['cells'],
+                                                 book.sheet('APU')['cells'])
         for sheet in (builder._construction_schedule_sheet(tabs, values, lists),
                       builder._construction_schedule_control_sheet(tabs, company),
                       builder._construction_contracts_sheet(tabs, values, lists, 'plan'),
@@ -368,6 +384,10 @@ class ProjectProject(models.Model):
         references, lists_data = self._construction_references_sheet(self, company)
         self._construction_sheet_replace(book, references)
         data.setdefault('lists', {})['3'] = lists_data['3']
+        for rule in book.sheet(ARMAR_SHEET).get('dataValidationRules') or []:
+            if rule['id'] == 'ARMAR_title':
+                # Un bloque también para lo que está fuera de la venta (CR-188).
+                rule['criterion']['values'] = [tabs['K'].ref('picks')]
         for rule in book.sheet('PRESUPUESTO').get('conditionalFormats') or []:
             style = rule.get('rule', {}).get('style') or {}
             if style.get('fillColor') == YELLOW['fillColor']:

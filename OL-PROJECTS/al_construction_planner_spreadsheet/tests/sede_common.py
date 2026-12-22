@@ -216,11 +216,11 @@ class SedeCommon(LevelSheetCommon):
             document.construction_plan_setup = False
         return document
 
-    def _send(self, schedule, user=None, accept=True):
+    def _send(self, schedule, user=None, accept=True, tree=SEDE):
         """Envía el plan: (asistente, plan)."""
         document = self._sede_plan().with_user(user or self.planner)
         result = document.action_construction_send_to_planner(
-            self._sede_sheets(schedule=schedule), 'plan')
+            self._sede_sheets(schedule=schedule, tree=tree), 'plan')
         wizard = document.env['construction.budget.book.wizard'].browse(result['res_id'])
         if not accept:
             return wizard, None
@@ -249,6 +249,33 @@ class SedeCommon(LevelSheetCommon):
                 row['start'], row['end'] = given[row['item']]
         values['OBRA'] = [[label, OBRA.get(label, value)] for label, value in values['OBRA']]
         return Project._construction_budget_sheet_data(self.order, self.project, 'sale', values)
+
+    def _catalog(self):
+        """«Contrapiso nivelado» en el catálogo, con su análisis de precios
+        unitarios en la biblioteca: 22.00 por m²."""
+        env = self.env
+        env.ref('base.group_user').sudo()._apply_group(
+            env.ref('al_construction_planner.group_planner_feature_partida_catalog'))
+        uom = env['construction.budget.book.wizard']._uom('m²')
+        company = env.company
+        cement = env['product.product'].create({
+            'name': 'Cemento y arena (test)', 'default_code': 'ZM-CEM', 'type': 'consu',
+            'standard_price': 12.0, 'uom_id': uom.id})
+        activity = env['construction.labor.activity'].search([('code', '=', 'ZL-ALB')], limit=1)
+        recipe = env['construction.execution.template'].create({
+            'name': 'Contrapiso nivelado', 'code': 'ZA9', 'company_id': company.id,
+            'uom_id': uom.id, 'execution_mode': 'own', 'line_ids': [
+                Command.create({'resource_type': 'material', 'product_id': cement.id, 'qty': 1,
+                                'product_uom_id': uom.id, 'price_unit': 12.0}),
+                Command.create({'resource_type': 'labor', 'activity_id': activity.id,
+                                'product_id': activity.product_id.id, 'qty': 0.5,
+                                'product_uom_id': uom.id, 'price_unit': 20.0})]})
+        plan = env['account.analytic.plan'].create({'name': 'Especialidad ZZ (test)'})
+        specialty = env['account.analytic.account'].create({
+            'name': 'Pisos ZZ (test)', 'plan_id': plan.id, 'construction_prefix': 'PZZ'})
+        return env['construction.partida'].create({
+            'name': 'Contrapiso nivelado', 'uom_id': uom.id, 'recipe_id': recipe.id,
+            'company_id': company.id, 'specialty_account_id': specialty.id})
 
     def _browser_plan(self, name, dates=True):
         """La hoja de planificación, por armar en el navegador, y su nombre."""

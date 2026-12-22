@@ -1143,7 +1143,9 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         """{ítem de la partida: [(ítem de la subpartida, fila de PLAN)]}: las
         filas de PLAN que no están en PRESUPUESTO y cuelgan de una partida
         («02.01.01» de «02.01») o de otra subpartida (paquete 14, CR-113)."""
-        inside = {p['item'] for p in book['partidas'] if p['item']}
+        # También las de una partida fuera de la venta (paquete 24, CR-188).
+        inside = {p['item'] for p in book['partidas'] if p['item']} | {
+            item for item, _row in self._plan_out_of_sale(book)}
         result = defaultdict(list)
         # De arriba abajo: una subpartida se conoce antes que las suyas.
         for item, row in sorted((book.get('plan') or {}).items(),
@@ -1155,71 +1157,6 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 inside.add(item)
                 result[parent].append((item, row))
         return result
-
-    def _plan_out_of_sale(self, book):
-        """[(ítem, fila de PLAN)] de las partidas que la obra agrega fuera de
-        la venta (paquete 10, CR-84, punto 11.5): no están en PRESUPUESTO, no
-        cuelgan de una partida vendida y no son el código de un título."""
-        sold = {p['item'] for p in book['partidas'] if p['item']}
-        titles = set(book.get('titles') or {})
-        for item in sold:
-            parts = item.split('.')
-            titles.update('.'.join(parts[:depth]) for depth in range(1, len(parts)))
-        result = []
-        inside = {item for children in self._plan_subpartidas(book).values()
-                  for item, _row in children}
-        for item, row in (book.get('plan') or {}).items():
-            if item in sold or item in titles or item in inside or '.' not in item:
-                continue
-            result.append((item, row))
-        return sorted(result)
-
-    def _apply_out_of_sale(self, book, project, by_line):
-        """Crea o actualiza la tarea de cada partida fuera de la venta, junto
-        a sus hermanas vendidas (mismo título y nivel), con la marca, su
-        metrado y la partida del catálogo que se reconoce por su nombre.
-        Devuelve (tareas, avisos)."""
-        Task = self.env['project.task'].with_context(construction_plan_force=PLAN_FORCE)
-        Partida = self.env['construction.partida']
-        catalog = Partida._construction_catalog_active()
-        siblings = {task.construction_item or line.construction_budget_item: task
-                    for line, task in by_line.items()}
-        tasks, warnings = Task.browse(), []
-        for item, row in self._plan_out_of_sale(book):
-            parent_code = item.rsplit('.', 1)[0]
-            sibling = next((task for code, task in sorted(siblings.items())
-                            if code and code.rsplit('.', 1)[0] == parent_code), None)
-            if not sibling:
-                warnings.append(self.env._(
-                    'Fuera de la venta: %s no tiene una partida vendida con el mismo título; no '
-                    'se agregó.', item))
-                continue
-            name = row.get('name') or item
-            values = {'name': ' '.join([item, name]) if not name.startswith(item) else name,
-                      'construction_qty': row.get('qty_site') or 0.0,
-                      'construction_out_of_sale': True}
-            if catalog:
-                partida, match = Partida._construction_match(
-                    name, partner=project.partner_id, company=project.company_id)
-                if match in ('exact', 'alias') and partida.state == 'approved':
-                    values['construction_partida_id'] = partida.id
-                else:
-                    warnings.append(self.env._(
-                        'Fuera de la venta: %(item)s «%(name)s» no se reconoce en el catálogo; '
-                        'elíjala con la lista de partidas.', item=item, name=name))
-            task = Task.search([('project_id', '=', project.id),
-                                ('construction_item', '=', item)], limit=1)
-            if task:
-                task.write(values)
-            else:
-                task = Task.create(dict(
-                    values, project_id=project.id, parent_id=sibling.parent_id.id,
-                    construction_level_line_id=sibling.construction_level_line_id.id,
-                    construction_item=item, user_ids=False))
-            if row.get('mode'):
-                task.construction_execution_mode = row['mode']
-            tasks |= task
-        return tasks, warnings
 
     def _check_plan_sold_rows(self, book):
         """Paquete 10, CR-84, punto 11.1: en la hoja de planificación, las
@@ -1372,7 +1309,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         gone = Task.search([
             ('project_id', '=', self.project_id.id), ('construction_item', '!=', False),
             ('construction_item', 'not in', list(written))]).filtered(
-            lambda t: t.construction_out_of_sale or (
+            lambda t: t.construction_out_of_sale or t.parent_id.construction_out_of_sale or (
                 t.sale_line_id and not t._construction_is_own_partida()
                 and any(t.construction_item.startswith(item + '.') for item in written)))
         kept = []
@@ -2124,6 +2061,11 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     lambda l, t=task: l.task_id == t and l.source_ref == 'CONTRATAS'
                 )._construction_recipe_generated().with_context(
                     construction_plan_force=PLAN_FORCE).unlink()
+        # Paquete 10, CR-84, punto 11.5: partidas fuera de la venta.
+        outside, outside_tasks, outside_dates, outside_warnings = self._apply_out_of_sale(
+            book, plan, by_line, recipes)
+        tasks |= outside_tasks
+        task_dates.update(outside_dates)
         if tasks:
             # «Reemplazar lo generado» (CR-23): borra lo de la receta y sus
             # copias de la versión anterior; conserva lo manual.
@@ -2144,11 +2086,6 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             tasks=len(tasks)))
         if subpartida_count:
             messages.append(self.env._('%s subpartidas de la obra.', subpartida_count))
-        # Paquete 10, CR-84, punto 11.5: partidas fuera de la venta.
-        outside, outside_warnings = self._apply_out_of_sale(book, project, by_line)
-        self._apply_sheet_dates(book, plan, {
-            task: (row['start'], row['end']) for task in outside
-            for row in [book['plan'][task.construction_item]] if row['start'] or row['end']})
         if outside:
             messages.append(self.env._('%s partidas fuera de la venta.', len(outside)))
         messages.extend(outside_warnings)

@@ -35,6 +35,16 @@ class ProjectTask(models.Model):
         item = self.sale_line_id.construction_budget_item
         return bool(item) and item == self.construction_item
 
+    def _construction_is_outside(self):
+        """¿Está fuera de la venta, ella o la partida de la que cuelga?"""
+        node, seen = self, set()
+        while node and node.id not in seen:
+            if node.construction_out_of_sale:
+                return True
+            seen.add(node.id)
+            node = node.parent_id
+        return False
+
     def _construction_clear_level_sale_line(self):
         """CR-101: el nodo de nivel de una obra cargada antes del paquete 12
         suelta la línea de venta que heredó del proyecto."""
@@ -72,8 +82,10 @@ class ProjectTask(models.Model):
 
     @api.depends('construction_has_apu', 'construction_level_line_id')
     def _compute_sale_line(self):
-        level_nodes = self.filtered(
-            lambda t: not t.sale_line_id and t._construction_is_level_node())
+        # Una partida fuera de la venta y las suyas no toman la línea de la
+        # obra: entrarían a la valorización (paquete 24, CR-188).
+        level_nodes = self.filtered(lambda t: not t.sale_line_id and (
+            t._construction_is_level_node() or t._construction_is_outside()))
         super(ProjectTask, self - level_nodes)._compute_sale_line()
         level_nodes.sale_line_id = False
 

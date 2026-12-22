@@ -22,7 +22,7 @@ import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
 import { KEYS_SHEET, normText } from "@al_construction_planner_spreadsheet/send_to_planner";
 
-const { coreViewsPluginRegistry, featurePluginRegistry } = registries;
+const { coreViewsPluginRegistry, featurePluginRegistry, iconsOnCellRegistry } = registries;
 
 export const ARMAR = "ARMAR APU";
 const REFERENCE = /!\$?([A-Z]+)\$?(\d+)\)$/;
@@ -260,6 +260,12 @@ export class RowWriter {
 }
 
 export class ConstructionRowsPlugin extends UIPlugin {
+    static getters = ["isConstructionOutside"];
+
+    isConstructionOutside(sheetId, row) {
+        return this.isOutside(sheetId, row);
+    }
+
     beforeHandle(cmd) {
         // Un comando del núcleo (borrar, pegar formato) escribe celdas por
         // dentro, cuando aún no se puede escribir: se atiende al terminar.
@@ -344,6 +350,7 @@ export class ConstructionRowsPlugin extends UIPlugin {
         if (name === ARMAR && col === columns.title && (typed || writer.isBlue(sheetId, marks, row))) {
             if (typed) {
                 writer.toBlue(sheetId, marks, row);
+                this.outsideBlock(writer, content);
             } else if (!content) {
                 writer.toRow(sheetId, marks, row);
             }
@@ -362,6 +369,8 @@ export class ConstructionRowsPlugin extends UIPlugin {
             writer.indent(sheetId, marks, row, content);
         } else if (name === "PRESUPUESTO" && col === columns.name && typed) {
             this.partidaPicked(writer, sheetId, marks, row, content);
+        } else if (name === "CRONOGRAMA" && col === columns.name && typed && this.isOutside(sheetId, row)) {
+            this.outsidePicked(writer, sheetId, marks, row, content);
         }
         if (name === "CRONOGRAMA" && columns.confirmed !== undefined) {
             content = this.scheduleWritten(writer, sheetId, marks, row, col, content);
@@ -398,8 +407,56 @@ export class ConstructionRowsPlugin extends UIPlugin {
         } else if ([columns.uom, columns.unit_cost].includes(col) && content && !content.startsWith("=") &&
             (value("origin") !== "Fuera de la venta" || value("mother"))) {
             return "";
+        } else if (col === columns.unit_cost && !content.startsWith("=") && this.isOutside(sheetId, row)) {
+            // Un costo escrito reemplaza al del APU; al borrarlo, vuelve.
+            if (content) {
+                writer.write(sheetId, columns.uom, row, String(value("uom") || ""));
+            }
+            writer.write(sheetId, columns.apu, row,
+                content ? "" : writer.formula(sheetId, marks, "row", columns.apu, row) || "");
         }
         return content;
+    }
+
+    /** ¿Es la fila de una partida fuera de la venta (CR-188)? */
+    isOutside(sheetId, row) {
+        this.marks = this.marks || sheetMarks(this.getters);
+        const columns = this.marks.CRONOGRAMA?.columns;
+        if (columns?.confirmed === undefined || sheetId !== this.getters.getSheetIdByName("CRONOGRAMA")) {
+            return false;
+        }
+        const value = (key) => this.getters.getEvaluatedCell({ sheetId, col: columns[key], row }).value;
+        return value("origin") === "Fuera de la venta" && !value("mother") && value("title") !== 1;
+    }
+
+    /** Elegida del catálogo, trae su nombre, su unidad y su APU, y de él su costo. */
+    outsidePicked(writer, sheetId, marks, row, content) {
+        const picked = this.partida(writer, content);
+        if (!picked) {
+            return;
+        }
+        const { columns } = marks;
+        const code = picked.apu_pick.split(" · ").pop();
+        const known = code && writer.find("APU", "code", code) >= 0;
+        const formula = (key) => writer.formula(sheetId, marks, "row", columns[key], row) || "";
+        writer.write(sheetId, columns.name, row, picked.client_description);
+        writer.write(sheetId, columns.uom, row, picked.uom);
+        writer.write(sheetId, columns.apu, row, known ? code : formula("apu"));
+        writer.write(sheetId, columns.unit_cost, row, formula("unit_cost"));
+    }
+
+    /** Con su bloque en ARMAR APU, el costo de la partida sale de él. */
+    outsideBlock(writer, title) {
+        const sheetId = this.getters.getSheetIdByName("CRONOGRAMA");
+        const marks = writer.marks.CRONOGRAMA;
+        const row = marks?.columns.confirmed === undefined
+            ? -1 : writer.find("CRONOGRAMA", "item", title.split(" · ")[0].trim());
+        if (row >= 0 && this.isOutside(sheetId, row)) {
+            for (const key of ["apu", "unit_cost"]) {
+                const col = marks.columns[key];
+                writer.write(sheetId, col, row, writer.formula(sheetId, marks, "row", col, row) || "");
+            }
+        }
     }
 
     /** El dato va a la fila de su insumo o partida; aquí queda la fórmula. */
@@ -424,17 +481,24 @@ export class ConstructionRowsPlugin extends UIPlugin {
         }
     }
 
-    partidaPicked(writer, sheetId, marks, row, content) {
+    /** La partida del catálogo que dice ``content``: {clave: valor}, o null. */
+    partida(writer, content) {
         this.lists = this.lists || {};
         const width = PARTIDA_KEYS.length + 1;
         this.lists.partidas = this.lists.partidas || writer.list(PARTIDA_HEADER, width, width - 1);
         const values = this.lists.partidas[normText(content)];
-        if (!values) {
+        return values
+            ? Object.fromEntries(["partida_catalog", ...PARTIDA_KEYS].map((key, index) => [key, values[index]]))
+            : null;
+    }
+
+    partidaPicked(writer, sheetId, marks, row, content) {
+        const picked = this.partida(writer, content);
+        if (!picked) {
             return;
         }
         const { columns } = marks;
-        const picked = Object.fromEntries(PARTIDA_KEYS.map((key, index) => [key, values[index + 1]]));
-        writer.write(sheetId, columns.partida_catalog, row, values[0]);
+        writer.write(sheetId, columns.partida_catalog, row, picked.partida_catalog);
         for (const key of ["uom", "specialty_catalog", "subspecialty_catalog"]) {
             writer.write(sheetId, columns[key], row, picked[key]);
         }
@@ -494,12 +558,22 @@ patch(coreViewsPluginRegistry.get("data_validation_ui").prototype, {
         const result = super.getValidationResultForCell(position);
         if (
             !result.isValid && this.getters.getSheetIdByName("INSUMOS DEL PROYECTO") &&
-            (result.rule.id === "PRESUPUESTO_partida" || this.getters.getCell(position)?.isFormula)
+            (["PRESUPUESTO_partida", "CRONOGRAMA_partida"].includes(result.rule.id) || this.getters.getCell(position)?.isFormula)
         ) {
             return { isValid: true };
         }
         return result;
     },
+});
+
+/** La flecha de la lista solo se ve donde se elige: en lo que está fuera de la venta. */
+const listIcon = iconsOnCellRegistry.get("data_validation_list_icon");
+iconsOnCellRegistry.replace("data_validation_list_icon", (getters, position) => {
+    const icon = listIcon(getters, position);
+    return icon && ["CRONOGRAMA_partida", "CRONOGRAMA_uom"].includes(getters.getValidationRuleForCell(position)?.id) &&
+        !getters.isConstructionOutside(position.sheetId, position.row)
+        ? undefined
+        : icon;
 });
 
 /**

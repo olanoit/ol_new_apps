@@ -175,6 +175,8 @@ CRONOGRAMA_HIDDEN = [
     ('date_source', 'Origen de las fechas', 'hidden_data', 0),
     ('apu', 'Código del APU (calc.)', 'hidden_data', 0), ('qty', 'Metrado (calc.)', 'hidden', 0),
     ('sub_qty', 'Suma de sus subpartidas', 'hidden', 0),
+    ('picks', 'Partidas para ARMAR APU', 'hidden', 0),
+    ('apu_used', 'APU que usa', 'hidden', 0), ('gaps', 'Materiales sin dato', 'hidden', 0),
     ('frame_start', 'Marco: inicio', 'hidden', 0), ('frame_end', 'Marco: fin', 'hidden', 0),
     ('limit_start', 'Título: inicio', 'hidden', 0), ('limit_end', 'Título: fin', 'hidden', 0),
     ('pred_end', 'Fin de la predecesora', 'hidden', 0), ('own_start', 'Inicio propio', 'hidden', 0),
@@ -196,6 +198,8 @@ CONTROL = [
     ('sub_qty', 'Suma de sus subpartidas', 'hidden', 0), ('origin', 'Origen', 'hidden', 0),
     ('rounded', 'Metrado por costo unitario', 'hidden', 0), ('share', 'Costo que le toca', 'hidden', 0),
     ('leaf', 'Costo sin subpartidas', 'hidden', 0), ('sold_cost', 'Costo vendido (calc.)', 'hidden', 0),
+    # CR-188: los tres totales, dos filas debajo de la última.
+    ('pos', 'Fila con ítem', 'hidden', 0), ('total', 'Fila de total', 'hidden', 0),
 ]
 # Listas de LISTAS desde la plantilla 6, después de las equivalencias.
 RESOURCE_LIST = [('pick', 'Recurso (tipo · nombre · und · código)'), ('kind', 'Tipo'),
@@ -433,6 +437,7 @@ class ProjectProject(models.Model):
                 tabs['P'].last))
         marks = []
         if role == 'plan':
+            self._construction_outside_quantities(tabs, tabs['A'].cells, tabs['U'].cells)
             sheets += [self._construction_schedule_sheet(tabs, values, lists),
                        self._construction_schedule_control_sheet(tabs, company),
                        self._construction_schedule_start_sheet(tabs)]
@@ -836,7 +841,8 @@ class ProjectProject(models.Model):
             tab.rule('partida', ['title'], '[pick]<>""', {'textColor': '#7A7A7A'}),
         ]
         stages = len(self.env['construction.stage']._offered_stages(project))
-        rules = [in_range('ARMAR_title', tab.zone('title'), tabs['P'].ref('pick')),
+        rules = [in_range('ARMAR_title', tab.zone('title'), tabs['K'].ref('picks')
+                          if 'K' in tabs else tabs['P'].ref('pick')),
                  in_range('ARMAR_pick', tab.zone('pick'), lists['resources']),
                  in_range('ARMAR_client_supply', tab.zone('client_supply'), YES_NO)]
         if stages:
@@ -1315,6 +1321,8 @@ class ProjectProject(models.Model):
             ('[uom]=""', '"Falta unidad"'),
             ('[qty]<=0', '"Falta metrado"'),
             ('OR([start]="",[end]="")', '"Falta fecha"'),
+            ('%s<=0' % number('[unit_cost]'), '"Falta costo"'),
+            ('[gaps]>0', '"Falta cantidad o precio en "&[gaps]&" material(es)"'),
             ('[mode]=""', '"Falta modalidad"'),
             ('AND([mode]<>"%s",[partner]="")' % OWN, '"Falta contratista"'),
             ('[confirmed]<>TRUE', '"Fechas por confirmar"'),
@@ -1342,6 +1350,16 @@ class ProjectProject(models.Model):
                     if end and end >= start and not entry.get('days'):
                         tab.put('days', row, site._construction_count_site_days(start, end))
                 tab.put('fixed', row, fixed)
+                if text_of(entry.get('origin')) == OUT_OF_SALE and not text_of(
+                        entry.get('mother')):
+                    known = not text_of(entry.get('apu')) or any(
+                        text_of(apu.get('code')) == text_of(entry['apu'])
+                        for apu in values['blocks'] + values['library'])
+                    tab.put('uom', row, text_of(entry.get('uom')))
+                    if text_of(entry.get('apu')) and known:
+                        tab.put('apu', row, text_of(entry['apu']))
+                    elif text_of(entry.get('unit_cost')) not in ('', '0', '0.0'):
+                        tab.put('unit_cost', row, text_of(entry['unit_cost']))
                 if self._construction_dates_confirmed(entry):
                     tab.put('confirmed', row, 'TRUE')
                     tab.put('date_source', row, text_of(entry.get('date_source')) or FROM_PLANNER)
@@ -1374,6 +1392,11 @@ class ProjectProject(models.Model):
                    '""),""),"")' % OUT_OF_SALE,
             'qty': '=IF(OR([item]="",[title]=1),0,IF([site_qty]="",%s,%s))' % (
                 number('[sold_qty]'), number('[site_qty]')),
+            'apu_used': '=IF(OR([item]="",[title]=1,[kids]=1),"",IF([origin]="%s",IFERROR(XLOOKUP('
+                        '[root],[$item],[$apu])&"",""),IFERROR(XLOOKUP([root],[P.item],[P.apu])&'
+                        '"","")))' % OUT_OF_SALE,
+            'gaps': '=IF(OR([apu_used]="",[mode]="%s"),0,COUNTIFS([D.apu],[apu_used],[D.kind],'
+                    '"Material",[D.partial],0))' % FULL,
             'sub_qty': '=IF(OR([kids]=0,[title]=1),0,SUMIF([$mother],[item]&"",[$qty]))',
             'frame_start': '=IF([title]=1,IFERROR(%s,""),"")' % day(sold('start')),
             'frame_end': '=IF([title]=1,IFERROR(%s,""),"")' % day(sold('end')),
@@ -1416,6 +1439,12 @@ class ProjectProject(models.Model):
         }
         for key, text in formulas.items():
             tab.fill(key, text.replace('{m}', mask).replace('{h}', holidays), tabs)
+        # Lo que puede tener un bloque en ARMAR APU: lo vendido y, después, lo
+        # que está fuera de la venta.
+        tab.cells['%s%s' % (tab.letters['picks'], tab.first)] = tab.formula(
+            '=IFERROR(VSTACK(FILTER([P.pick],[P.pick]<>""),IFERROR(FILTER([$item]&" · "&[$name],'
+            '([$origin]="%s")*([$mother]="")*([$title]=0)=1),"")),"")' % OUT_OF_SALE,
+            tab.first, tabs)
         weeks = [key for key in tab.letters if key.startswith('week')]
         begin = tab.formula('IF(%s<>"",%s,IF(COUNT([$own_start])=0,"",MIN([$own_start])))' % (s, s),
                             1)
@@ -1476,12 +1505,44 @@ class ProjectProject(models.Model):
              for code, color in BARS.items()] + legend_rules
         return tab.data(
             panes={'xSplit': 3, 'ySplit': 1}, conditionalFormats=conditional,
-            dataValidationRules=[
+            dataValidationRules=([in_range(
+                'CRONOGRAMA_partida', tab.zone('name'), lists['partidas'])]
+                if 'partidas' in lists else []) + [
+                in_range('CRONOGRAMA_uom', tab.zone('uom'), self._construction_uom_names()),
                 in_range('CRONOGRAMA_mode', tab.zone('mode'), LISTS['Modalidad'], True),
                 {'id': 'CRONOGRAMA_confirmed', 'isBlocking': False, 'ranges': tab.zone('confirmed'),
                  'criterion': {'type': 'isBoolean', 'values': []}},
                 in_range('CRONOGRAMA_partner', tab.zone('partner'), 'REFERENCIAS!$J$3:$J$%s' % (
                     self._construction_supplier_rows() + 2))])
+
+    @api.model
+    def _construction_outside_quantities(self, tabs, *cells):
+        """El metrado de las partidas fuera de la venta también suma en los APU
+        de ARMAR APU y de la biblioteca, y de ahí en INSUMOS DEL PROYECTO."""
+        for prefix, sheet in zip('AU', cells):
+            for ref, text in sheet.items():
+                letter = ref.rstrip('0123456789')
+                key = 'sold' if letter == tabs[prefix].letters['sold'] else \
+                    'items' if letter == tabs[prefix].letters['items'] else None
+                if not key or not isinstance(text, str):
+                    continue
+                code = '$%s%s' % (tabs[prefix].letters['apu' if prefix == 'A' else 'code'],
+                                  ref[len(letter):])
+                if key == 'sold' and text.startswith('=SUMIFS('):
+                    more = '+SUMIFS([K.qty],[K.apu],{c},[K.mode],"<>{f}")'
+                elif key == 'items' and text.startswith('=IFERROR(TEXTJOIN('):
+                    more = '&IFERROR(" "&TEXTJOIN(", ",TRUE,FILTER([K.item],([K.apu]={c})*' \
+                           '([K.mode]<>"{f}")=1)),"")'
+                else:
+                    continue
+                sheet[ref] = text + tabs['K'].formula(
+                    more.replace('{c}', code).replace('{f}', FULL), 1, tabs)
+
+    @api.model
+    def _construction_uom_names(self):
+        """Las unidades que se eligen en una partida fuera de la venta."""
+        return list(dict.fromkeys(
+            self.env['uom.uom'].search([], order='sequence, id').mapped('name')))
 
     @api.model
     def _construction_schedule_control_sheet(self, tabs, company):
@@ -1493,7 +1554,7 @@ class ProjectProject(models.Model):
         threshold = (company.construction_budget_control_pct or 5.0) / 100.0
         row = tab.first
         for key, text in {
-            'item': '=IF([K.item]="","",[K.item])', 'name': '=IF([K.name]="","",[K.name])',
+            'item': '=IF([K.item]="","",[K.item])',
             'title': '=[K.title]', 'mother': '=[K.mother]',
             'qty': '=[K.qty]', 'uom': '=[K.uom]', 'kids': '=[K.kids]', 'unit': '=[K.unit_cost]',
             'sub_qty': '=[K.sub_qty]', 'origin': '=[K.origin]',
@@ -1502,9 +1563,22 @@ class ProjectProject(models.Model):
         sold = lambda key: number('XLOOKUP([item],[P.item],[P.%s])' % key)  # noqa: E731
         threshold_label = '%s2' % col_letter(len(CONTROL))
         threshold_ref = '$%s$2' % col_letter(len(CONTROL) + 1)
+        last_label, last_ref = '%s1' % col_letter(len(CONTROL)), '$%s$1' % col_letter(
+            len(CONTROL) + 1)
+        outside = 'SUMIF([$origin],"%s",[$leaf])' % OUT_OF_SALE
+        totals = lambda sale, extra, both, other: (  # noqa: E731
+            'IF([total]=1,%s,IF([total]=2,%s,IF([total]=3,%s,%s)))' % (sale, extra, both, other))
         for key, text in {
+            'pos': '=IF([item]="",0,ROW([item]))',
+            'total': '=IF({l}=0,0,IF(AND(ROW([item])>{l}+1,ROW([item])<{l}+5),ROW([item])-{l}-1,'
+                     '0))'.replace('{l}', last_ref),
+            # No sigue a CRONOGRAMA con una sola fórmula: aquí van los rótulos.
+            'name': '=' + totals('"De la venta"', '"%s"' % OUT_OF_SALE, '"Total de la obra"',
+                                 'IF([item]="","",INDEX([K.name],ROW([item])-%s)&"")' % (
+                                     tab.first - 1)),
             'sold_cost': '=IF(OR([item]="",[title]=1,[mother]<>""),0,%s)' % sold('cost_real'),
-            'sold': '=IF(OR([item]="",[title]=1,[mother]<>""),"",[sold_cost])',
+            'sold': '=' + totals('SUM([$sold_cost])', '0', 'SUM([$sold_cost])',
+                                 'IF(OR([item]="",[title]=1,[mother]<>""),"",[sold_cost])'),
             'rounded': '=IF(OR([item]="",[title]=1),0,ROUND([qty]*%s,2))' % number('[unit]'),
             # La última subpartida toma la diferencia de redondeo cuando los
             # metrados suman el de su partida.
@@ -1513,16 +1587,18 @@ class ProjectProject(models.Model):
                      '-XLOOKUP([mother],[^item],[^qty]),1))<=0.005),ROUND(XLOOKUP([mother],[^item],'
                      '[^share])-SUMIF([^mother],[mother]&"",[^rounded]),2),[rounded]))',
             'leaf': '=IF(OR([item]="",[title]=1,[kids]=1),0,[share])',
-            'planned': '=IF(OR([item]="",[title]=1),"",IF([kids]=1,SUMIF([$item],[item]&".*",'
-                       '[$leaf]),[share]))',
-            'diff': '=IF(OR([item]="",[sold]=""),"",[planned]-[sold])',
+            'planned': '=' + totals(
+                'SUM([$leaf])-' + outside, outside, 'SUM([$leaf])',
+                'IF(OR([item]="",[title]=1),"",IF([kids]=1,SUMIF([$item],[item]&".*",[$leaf]),'
+                '[share]))'),
+            'diff': '=IF([sold]="","",[planned]-[sold])',
             'pct': '=IF(OR([item]="",%s=0),"",[diff]/[sold])' % number('[sold]'),
             'state': '=IF([item]="","",IF([title]=1,"Título",IF(AND([kids]=1,'
                      'ABS([sub_qty]-[qty])>0.005),"Las subpartidas suman "&TEXT([sub_qty],'
                      '"#,##0.00")&" de "&TEXT([qty],"#,##0.00")&" "&[uom],IF([mother]<>"",'
-                     '"Subpartida",IF(ABS({p})<0.005,"Igual",IF({p}<={u},"Más de lo vendido",'
-                     '"Supera el umbral"))))))'.replace('{u}', threshold_ref).replace(
-                         '{p}', number('[pct]')),
+                     '"Subpartida",IF([origin]="{o}","{o}",IF(ABS({p})<0.005,"Igual",'
+                     'IF({p}<={u},"Más de lo vendido","Supera el umbral")))))))'.replace('{u}', threshold_ref).replace(
+                         '{p}', number('[pct]')).replace('{o}', OUT_OF_SALE),
             'odoo_diff': '=IF(OR([item]="",[odoo]=""),"",[planned]-[odoo])',
             'issue': '=IF(OR([state]="Supera el umbral",LEFT([state],15)="Las subpartidas"),'
                      '[item]&": "&[state],"")',
@@ -1530,15 +1606,22 @@ class ProjectProject(models.Model):
             tab.fill(key, text, tabs)
         tab.cells.update({'A1': 'Vendido frente a planificado',
                           '%s1' % tab.letters['odoo']: 'Plan de Odoo',
+                          last_label: 'Última fila',
+                          last_ref.replace('$', ''): '=MAX(%s)' % tab.rng('pos'),
                           threshold_label: 'Umbral', threshold_ref.replace('$', ''): str(threshold)})
         tab.styles.update({'A1': TITLE_STYLE, '%s1' % tab.letters['odoo']: TITLE_STYLE,
                            threshold_label: HEADER_STYLE})
         tab.format(MONEY, 'sold', 'planned', 'diff', 'odoo', 'odoo_diff')
         tab.format('0.0%', 'pct')
         tab.formats[threshold_ref.replace('$', '')] = '0%'
+        shown = [key for key, _h, kind, _w in tab.columns if kind != 'hidden']
         return tab.data(panes={'xSplit': 2, 'ySplit': 2}, conditionalFormats=[
-            tab.rule('title', [key for key, _h, kind, _w in tab.columns if kind != 'hidden'],
-                     '[title]=1', LEVEL2),
+            tab.rule('works', shown, '[total]=3', LEVEL1),
+            tab.rule('sale', shown, '[total]=1', {'bold': True}),
+            tab.rule('level1', shown, 'AND([title]=1,ISERROR(FIND(".",[item])))', LEVEL1),
+            tab.rule('title', shown, '[title]=1', LEVEL2),
+            tab.rule('outside', shown, 'OR([total]=2,AND([item]<>"",[origin]="%s"))' % OUT_OF_SALE,
+                     OUTSIDE),
             tab.rule('over', ['state'], 'OR([state]="Supera el umbral",LEFT([state],15)='
                                         '"Las subpartidas")', {'fillColor': '#F6E1E4'})])
 

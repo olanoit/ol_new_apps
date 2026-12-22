@@ -77,7 +77,10 @@ export function book(model) {
         ? new Date(Date.UTC(1899, 11, 30) + value * 86400000).toISOString().slice(0, 10) : value;
     return {
         getters, rowOf, columns, at,
-        get: (item, key, name = "CRONOGRAMA") => getters.getEvaluatedCell(at(name, item, key)).value,
+        marks: (name) => sheetMarks(getters)[name],
+        get: (item, key, name = "CRONOGRAMA", by = "item") => getters.getEvaluatedCell({
+            sheetId: getters.getSheetIdByName(name), col: columns(name)[key], row: rowOf(name, item, by),
+        }).value,
         shown: (item, key, name = "CRONOGRAMA") => getters.getEvaluatedCell(at(name, item, key)).formattedValue,
         raw: (item, key, name = "CRONOGRAMA") => getters.getCell(at(name, item, key))?.content || "",
         dates: (item) => ["start", "end"].map((key) =>

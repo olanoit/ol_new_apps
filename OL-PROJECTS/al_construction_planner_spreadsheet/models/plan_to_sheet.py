@@ -11,7 +11,7 @@ from odoo.addons.al_construction_planner.models.construction_site_calendar impor
 from odoo.addons.al_project_gantt_base.tools.schedule_engine import WorkDays
 
 from .budget_sheet import (
-    CRONOGRAMA, FROM_BUDGET, FROM_PLANNER, _sheet_date, text_of,
+    CRONOGRAMA, FROM_BUDGET, FROM_PLANNER, OUT_OF_SALE, _sheet_date, text_of,
 )
 from .project_project import LISTS
 from .sheet_work import same_value
@@ -109,6 +109,16 @@ class ProjectProject(models.Model):
             if not sold:
                 row['name'] = name[len(item):].strip() if name.startswith(item) else name
             result[item] = row
+            if task.construction_out_of_sale:
+                recipe = task.construction_execution_template_id or next(
+                    (child.construction_execution_template_id for child in items
+                     if child.parent_id == task), task.construction_execution_template_id)
+                lines = plan.line_ids.filtered(lambda l, t=task: l.task_id == t)
+                row.update(
+                    origin=OUT_OF_SALE, apu=recipe.code or '',
+                    uom=task._construction_content_uom().name or '',
+                    unit_cost=task.construction_unit_cost or (
+                        sum(lines.mapped('amount_planned')) / row['qty'] if row['qty'] else ''))
             if task in parents:
                 # Lo demás lo dicen sus subpartidas.
                 continue
@@ -135,7 +145,8 @@ class ProjectProject(models.Model):
         for item, planned in sorted(self._construction_schedule_from_plan(order).items()):
             row = schedule.get(item)
             if not row:
-                record = {key: text_of(planned.get(key)) for key in PLAN_KEYS + ('date_source',)
+                record = {key: text_of(planned.get(key)) for key in PLAN_KEYS + (
+                    'date_source', *(('uom', 'apu') if planned.get('apu') else ('uom', 'unit_cost')))
                           if text_of(planned.get(key))}
                 record['item'] = item
                 if planned.get('confirmed'):
