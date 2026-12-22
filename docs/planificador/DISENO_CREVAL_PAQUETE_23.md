@@ -64,6 +64,8 @@ instaladas.
 - **CR-182, gerente obligatorio:** la falta de gerente detiene las aprobaciones solo si la
   compañía tiene «Gerente de operaciones por defecto». Sin ese dato, una base que no usa
   la función quedaría detenida al actualizar.
+- **CR-178, barra de acciones:** para quien tiene todos los permisos ocupa dos líneas a
+  1280 px de ancho; solo aparece con filas marcadas.
 - **CR-182, «Exigir residente»:** nace apagado, como pide el documento.
 - **CR-183, rutas iniciales:** las crea el asistente, no la instalación. Instalarlas solas
   pediría aprobación donde hoy no se pide.
@@ -117,3 +119,10 @@ Estas pruebas ya fallaban en la rama del paquete 21 y no se tocaron:
 | `al_construction_planner_sale/tests/test_package_23_portfolio.py` y `static/tests/home_portfolio.test.js` | CR-175 a CR-177 |
 | `al_construction_planner_suite/tests/test_package_23_schedule.py`, `_cells.py`, `_baseline.py` y `_deviation.py` | CR-178 a CR-181 |
 | `al_construction_planner/static/tests/schedule` (`TestScheduleScreen`) | Pantalla del Cronograma |
+
+## Paso a otra base
+
+Con el servicio web detenido. Si el servidor arranca con el código nuevo sobre la base sin
+actualizar, sus reintentos chocan con la actualización y la cortan. Después se corre
+«Pasar a Aprobaciones», se revisan los tramos y se completan los responsables antes de
+encender «Exigir residente para operar».
