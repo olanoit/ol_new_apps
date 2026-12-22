@@ -37,6 +37,10 @@ class ApprovalRequest(models.Model):
         string='Tramo actual', compute='_compute_construction_step', compute_sudo=True)
     construction_todo = fields.Char(
         string='Por aprobar', compute='_compute_construction_step', compute_sudo=True)
+    construction_step_shown = fields.Char(
+        string='Tramo', compute='_compute_construction_step', compute_sudo=True)
+    construction_document_label = fields.Char(
+        string='Tipo', compute='_compute_construction_document_label', compute_sudo=True)
     construction_refuse_reason = fields.Text(string='Motivo del rechazo', readonly=True)
     # Último estado que se llevó al documento (para no repetirlo).
     construction_notified_status = fields.Char(readonly=True, copy=False)
@@ -44,6 +48,21 @@ class ApprovalRequest(models.Model):
         string='Me toca aprobar', compute='_compute_construction_my_turn', compute_sudo=True,
         search='_search_construction_my_turn',
         help='Tengo una aprobación pendiente en el tramo vigente.')
+
+    @api.depends_context('lang')
+    @api.depends('construction_res_model', 'construction_res_id', 'category_id')
+    def _compute_construction_document_label(self):
+        """El documento de la tabla de rutas; sin documento, el tipo de
+        Aprobaciones."""
+        labels = dict(self.env['construction.approval.route']._fields[
+            'document_type']._description_selection(self.env))
+        for request in self:
+            document = self.env[request.construction_res_model].browse(
+                request.construction_res_id).exists() \
+                if request.construction_res_model in self.env else False
+            request.construction_document_label = labels.get(
+                document._construction_document_type()) if document \
+                else request.category_id.name
 
     @api.depends_context('uid')
     @api.depends('construction_amount')
@@ -249,6 +268,9 @@ class ApprovalRequest(models.Model):
                     'Tramo %(step)s de %(count)s: %(users)s', step=request.construction_current_step,
                     count=len(steps), users=', '.join(users.mapped('name')))
             request.construction_todo = todo
+            request.construction_step_shown = self.env._(
+                '%(step)s de %(count)s', step=request.construction_current_step,
+                count=len(steps)) if todo else False
 
     def _construction_sync_steps(self):
         """Pone «Por aprobar» a quien tiene el tramo activo, «En espera» a

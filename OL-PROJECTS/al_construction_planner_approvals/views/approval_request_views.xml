@@ -75,7 +75,7 @@
         <field name="model">approval.request</field>
         <field name="inherit_id" ref="al_approval_route.approval_request_view_list_review"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='construction_origin_name']" position="after">
+            <xpath expr="//field[@name='construction_document_label']" position="after">
                 <field name="construction_project_id"/>
             </xpath>
             <xpath expr="//field[@name='construction_todo']" position="after">
