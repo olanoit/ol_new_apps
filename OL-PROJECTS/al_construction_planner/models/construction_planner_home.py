@@ -94,6 +94,8 @@ class ConstructionPlannerHome(models.AbstractModel):
             'is_favorite': project.is_favorite,
             'mine': project.id in mine,
             'partner': project.partner_id.display_name or '',
+            # Paquete 23, CR-175: ayuda del nombre de la obra.
+            'responsibles': project._construction_responsibles_text(),
             'date_start': fields.Date.to_string(start) if start else False,
             'date_end': fields.Date.to_string(end) if end else False,
             'dates': '%s → %s' % (format_date(self.env, start, date_format='dd/MM/yy'),
@@ -239,6 +241,44 @@ class ConstructionPlannerHome(models.AbstractModel):
         }
 
     @api.model
+    def _attends_pending(self, today):
+        """¿Los grupos del usuario atienden algún pendiente? (paquete 23,
+        CR-176). Sin contarlos: la franja reserva su lugar solo entonces."""
+        user = self.env.user
+        return any(user.has_group(GROUP + definition[1])
+                   for definition in self._pending_definitions(today))
+
+    @api.model
+    def _pending_role_label(self, group):
+        """Quién atiende un pendiente, con los nombres que se eligen en la
+        ficha del usuario («Plan: planificador»). Un grupo que no se elige ahí
+        se nombra por los que lo componen (paquete 23, CR-176)."""
+        # sudo: solo los nombres de los grupos.
+        group_sudo = self.env.ref(GROUP + group, raise_if_not_found=False)
+        group_sudo = group_sudo and group_sudo.sudo()
+        if not group_sudo:
+            return ''
+        groups_sudo = group_sudo
+        if not group_sudo.privilege_id:
+            chosen_sudo = group_sudo.implied_ids.filtered('privilege_id')
+            groups_sudo = chosen_sudo.filtered(
+                lambda g: not any(g in other.all_implied_ids for other in chosen_sudo - g)
+            ) or group_sudo
+
+        def label(name):
+            return name.rpartition(': ')[2]
+        names = []
+        for item_sudo in groups_sudo:
+            name = label(item_sudo.name)
+            if item_sudo.privilege_id:
+                section = label(item_sudo.privilege_id.name)
+                name = '%s: %s' % (section[:1].upper() + section[1:], name[:1].lower() + name[1:])
+            else:
+                name = name[:1].upper() + name[1:]
+            names.append(name)
+        return ' + '.join(names)
+
+    @api.model
     def _get_pending(self, today):
         user = self.env.user
         cache = {}
@@ -255,7 +295,7 @@ class ConstructionPlannerHome(models.AbstractModel):
                 continue
             count, action = entry
             if group not in roles:
-                roles[group] = self.env.ref(GROUP + group, raise_if_not_found=False).name or ''
+                roles[group] = self._pending_role_label(group)
             area = areas.get(key, 'other')
             result.append({'key': key, 'label': label, 'where': where, 'count': count,
                            'action': action, 'area': area,
@@ -340,8 +380,12 @@ class ConstructionPlannerHome(models.AbstractModel):
             'pending': False if defer else self._get_pending(today),
             'deferred': bool(defer),
             'can_plan': self.env.user.has_group(GROUP + 'planner'),
-            # El cronograma valorizado es del puente de ventas.
-            'has_schedule_report': 'construction.schedule.report' in self.env,
+            'has_pending': self._attends_pending(today),
+            # CR-175: pantallas del menú «⋯» de la obra, según el acceso. El
+            # cronograma valorizado es del puente de ventas.
+            'has_schedule': self.env['construction.space.stage'].has_access('read'),
+            'has_schedule_report': 'construction.schedule.report' in self.env
+            and self.env['construction.schedule.report'].has_access('read'),
             'show_amounts': can_see_amounts(self.env),
         }
 

@@ -1,39 +1,307 @@
-// Inicio de la aplicación (P-01) y cartera de obras (paquete 7, CR-59/65).
+// Inicio de la aplicación (P-01) y cartera de obras (paquete 7, CR-59/65;
+// paquete 23, CR-175 a CR-177). La página se desplaza entera: el encabezado de
+// la tabla y «Total cartera» quedan fijos arriba y la columna «Obra», a la
+// izquierda.
+$o-cp-home-blocks: (
+    today: #2f6fb3,
+    progress: #1e7b34,
+    month: #714b67,
+    close: #b26a00,
+    index: #5f6570,
+);
+$o-cp-home-areas: (
+    site: #2e8b57,
+    planning: #714b67,
+    purchase: #2f6fb3,
+    contracts: #b26a00,
+    revenue: #1e7b34,
+    other: #5f6570,
+);
+
 .o_cp_home {
     background-color: $o-view-background-color;
+    // Lo que se ve de ancho, sin la barra de desplazamiento (lo mide home.js):
+    // la barra y los pendientes no crecen con la tabla.
+    --o-cp-home-width: 100%;
 
+    .o_cp_home_page {
+        width: max-content;
+        min-width: 100%;
+        padding-bottom: 1rem;
+        > * {
+            position: sticky;
+            left: 0;
+            width: var(--o-cp-home-width);
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+        > .o_cp_home_portfolio {
+            position: static;
+            width: calc(var(--o-cp-home-width) - 2rem);
+            margin: 0 1rem;
+            padding: 0;
+        }
+        > table:not(.o_cp_home_portfolio) {
+            width: calc(var(--o-cp-home-width) - 2rem);
+            margin-left: 1rem;
+            margin-right: 1rem;
+        }
+        > .o_cp_home_bar {
+            padding-top: 0.5rem;
+            padding-bottom: 0.5rem;
+            margin-bottom: 0 !important;
+            // Sus menús, sobre el encabezado fijo de la tabla.
+            z-index: 6;
+        }
+    }
     .o_cp_home_work,
     .o_cp_home_item {
         cursor: pointer;
     }
-    .o_cp_home_works th {
+    .o_cp_home_works:not(.o_cp_home_portfolio) th {
         white-space: nowrap;
     }
+    .o_cp_home_unit {
+        font-size: 0.8rem;
+        padding-top: 0.5rem;
+        padding-bottom: 0.25rem;
+    }
+    .o_cp_home_footer {
+        font-size: 0.8rem;
+        padding-top: 0.5rem;
+    }
+
+    // ----------------------------------------------------------------
+    // Tabla de la cartera
+    // ----------------------------------------------------------------
     .o_cp_home_portfolio {
+        table-layout: fixed;
+        // Sin colapsar: los bordes acompañan a las celdas fijas.
+        border-collapse: separate;
+        border-spacing: 0;
+        min-width: 1216px;
         font-size: 0.82rem;
+        line-height: 1.3;
         font-variant-numeric: tabular-nums;
-        td, th { border-color: $o-gray-200; }
-        .o_cp_home_row_budget td:not(.o_cp_home_work_cell) { color: $o-gray-500; border-bottom: 0; }
-        .o_cp_home_row_executed td { border-bottom-width: 1px; }
-        .o_cp_home_work_cell { min-width: 15rem; }
-        .o_cp_home_bh { font-size: 0.72rem; text-transform: uppercase; border-bottom: 3px solid $o-gray-300; }
-        .o_cp_home_bh_today { border-bottom-color: #2f6fb3; }
-        .o_cp_home_bh_progress { border-bottom-color: #2e8b57; }
-        .o_cp_home_bh_month { border-bottom-color: #8a5cc2; }
-        .o_cp_home_bh_close { border-bottom-color: #c27c0e; }
-        .o_cp_home_bh_index { border-bottom-color: $o-gray-600; }
-        .o_cp_home_c_today { background-color: rgba(#2f6fb3, 0.04); }
-        .o_cp_home_c_progress { background-color: rgba(#2e8b57, 0.04); }
-        .o_cp_home_c_month { background-color: rgba(#8a5cc2, 0.04); }
-        .o_cp_home_c_close { background-color: rgba(#c27c0e, 0.04); }
+
+        &.o_cp_home_no_amounts {
+            min-width: 700px;
+            max-width: 860px;
+        }
+
+        .o_cp_col_work { width: 275px; }
+        .o_cp_col_sale { width: 58px; }
+        .o_cp_col_cost { width: 58px; }
+        .o_cp_col_margin { width: 66px; }
+        .o_cp_col_margin_pct { width: 62px; }
+        .o_cp_col_physical { width: 60px; }
+        .o_cp_col_valued { width: 80px; }
+        .o_cp_col_to_value { width: 96px; }
+        .o_cp_col_month_valuation { width: 94px; }
+        .o_cp_col_month_cost { width: 58px; }
+        .o_cp_col_month_margin { width: 76px; }
+        .o_cp_col_close_sale { width: 70px; }
+        .o_cp_col_close_margin_pct { width: 68px; }
+        .o_cp_col_cpi { width: 47px; }
+        .o_cp_col_spi { width: 48px; }
+
+        th, td {
+            padding: 0.35rem 6px;
+            text-align: right;
+            vertical-align: top;
+            font-weight: normal;
+            background-color: $o-view-background-color;
+            border-bottom: 1px solid $o-gray-200;
+        }
+        thead {
+            position: sticky;
+            top: 0;
+            z-index: 4;
+        }
+        .o_cp_home_work_cell {
+            position: sticky;
+            left: 0;
+            z-index: 2;
+            text-align: left;
+        }
+        .o_cp_home_sep,
+        .o_cp_home_bh {
+            border-left: 2px solid $o-gray-300;
+        }
+
+        // Encabezado
+        .o_cp_home_blockrow th {
+            padding: 0.3rem 4px;
+            text-align: center;
+            vertical-align: middle;
+            border-bottom: 0;
+        }
+        .o_cp_home_bt {
+            font-weight: 700;
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+        .o_cp_home_period {
+            font-size: 0.74rem;
+            color: $o-gray-700;
+        }
+        .o_cp_home_month {
+            padding: 0 0.5rem;
+            color: inherit;
+            background-color: $o-view-background-color;
+            border: 1px solid $o-gray-400;
+            border-radius: 0.25rem;
+        }
+        @each $block, $color in $o-cp-home-blocks {
+            .o_cp_home_bh_#{$block} {
+                border-top: 3px solid $color;
+                background-color: mix($color, $o-view-background-color, 10%);
+            }
+        }
+        .o_cp_home_labels th {
+            vertical-align: bottom;
+            font-size: 0.76rem;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+        .o_cp_home_total {
+            th, td { background-color: $o-gray-100; }
+        }
+        .o_cp_home_total_name { font-weight: 700; }
+
+        // Cifras
+        .o_cp_home_executed { font-weight: 700; }
+        .o_cp_home_budget { color: $o-gray-600; font-size: 0.76rem; }
+
+        // Celda de la obra
+        .o_cp_home_name {
+            display: flex;
+            align-items: baseline;
+            gap: 0.35rem;
+            .o_cp_dot { flex: 0 0 auto; width: 0.6rem; height: 0.6rem; }
+            .o_cp_home_star { font-size: inherit; line-height: 1; }
+            .o_cp_home_work { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+        }
+        .o_cp_home_meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.25rem;
+            color: $o-gray-600;
+            font-size: 0.76rem;
+        }
+        .o_cp_home_dates { min-width: 0; }
+        .o_cp_home_more {
+            flex: 0 0 auto;
+            padding: 0 0.4rem;
+            line-height: 1;
+            font-weight: 700;
+            color: $o-gray-700;
+        }
+        .o_cp_home_signals {
+            font-size: 0.76rem;
+            .badge { font-size: 0.72rem; }
+        }
+        .o_cp_home_signal { font-weight: 600; }
+        .o_cp_signal_no_progress { font-weight: normal; }
+
+        .o_cp_home_row_band td { text-align: left; }
+        // La fila de la obra y sus franjas se leen juntas.
+        .o_cp_home_row:has(+ .o_cp_home_row_band) > * { border-bottom-color: transparent; }
     }
-    .o_cp_home_area {
-        border-left: 4px solid $o-gray-300;
-        margin-bottom: 0.25rem;
+
+    // Ayuda de cada columna: con el cursor o al enfocarla con el teclado.
+    .o_cp_home_help {
+        position: relative;
+        margin-left: 0.1rem;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: $o-gray-600;
+        font-size: 0.72rem;
+        line-height: 1;
+        cursor: help;
     }
-    .o_cp_home_area_site { border-left-color: #2e8b57; }
-    .o_cp_home_area_planning { border-left-color: #8a5cc2; }
-    .o_cp_home_area_purchase { border-left-color: #2f6fb3; }
-    .o_cp_home_area_contracts { border-left-color: #c27c0e; }
-    .o_cp_home_area_revenue { border-left-color: #1e7b34; }
+    .o_cp_home_help_text {
+        display: none;
+        position: absolute;
+        top: calc(100% + 0.35rem);
+        right: -0.5rem;
+        width: 17rem;
+        padding: 0.4rem 0.6rem;
+        border-radius: 0.25rem;
+        background-color: $o-gray-900;
+        color: $o-white;
+        font-size: 0.76rem;
+        font-weight: normal;
+        line-height: 1.35;
+        text-align: left;
+        white-space: normal;
+        z-index: 5;
+    }
+    .o_cp_home_help:hover .o_cp_home_help_text,
+    .o_cp_home_help:focus .o_cp_home_help_text { display: block; }
+    // La fila de títulos, sobre la de «Total cartera» mientras hay una ayuda.
+    .o_cp_home_labels th:has(.o_cp_home_help:hover),
+    .o_cp_home_labels th:has(.o_cp_home_help:focus) { position: relative; z-index: 5; }
+
+    // ----------------------------------------------------------------
+    // Pendientes de hoy (CR-176)
+    // ----------------------------------------------------------------
+    .o_cp_home_pending {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        align-content: flex-start;
+        gap: 0.4rem 0.6rem;
+        min-height: 2.75rem;
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+        background-color: $o-gray-100;
+        border-top: 1px solid $o-gray-200;
+        border-bottom: 1px solid $o-gray-200;
+        font-size: 0.85rem;
+        .btn { font-size: inherit; }
+    }
+    .o_cp_pending_head {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        white-space: nowrap;
+    }
+    .o_cp_home_pending_total {
+        background-color: #714b67;
+        color: #fff;
+        font-size: 0.8rem;
+    }
+    .o_cp_home_item {
+        display: inline-flex;
+        align-items: center;
+        max-width: 100%;
+        padding: 0.15rem 0.6rem;
+        white-space: pre;
+        color: $body-color;
+        background-color: $o-view-background-color;
+        border: 1px solid $o-gray-400;
+        border-radius: 0.25rem;
+        &:hover { background-color: $o-gray-200; }
+    }
+    .o_cp_home_item_label { overflow: hidden; text-overflow: ellipsis; }
+    .o_cp_home_area_mark {
+        flex: 0 0 auto;
+        width: 0.55rem;
+        height: 0.55rem;
+        margin-right: 0.4rem;
+        background-color: $o-gray-500;
+    }
+    @each $area, $color in $o-cp-home-areas {
+        .o_cp_home_area_#{$area} .o_cp_home_area_mark { background-color: $color; }
+    }
+}
+
+// Los menús se dibujan fuera de la pantalla.
+.o_cp_home_months {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
 }

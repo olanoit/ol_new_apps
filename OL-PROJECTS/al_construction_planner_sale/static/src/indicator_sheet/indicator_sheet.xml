@@ -22,6 +22,9 @@
                     <h4 class="m-0" t-esc="data.name"/>
                     <span class="text-muted" t-esc="data.partner"/>
                     <span class="badge text-bg-light" t-esc="stageLabel"/>
+                    <span class="small o_cp_is_signals">
+                        <t t-foreach="data.signals" t-as="signal" t-key="signal.key"><t t-if="signal_index"> · </t><span t-attf-class="fw-bold o_cp_signal_{{signal.key}} {{tone(signal.tone)}}" t-att-title="signal.help" t-esc="signal.label"/></t>
+                    </span>
                     <span class="small text-muted">
                         <t t-esc="data.schedule.start?.label"/> → <t t-esc="data.schedule.end?.label"/>
                     </span>
@@ -39,7 +42,7 @@
                 <!-- 2. Presupuestado contra ejecutado -->
                 <h6 class="o_cp_is_section">Presupuestado contra ejecutado <small class="text-muted">· miles de <t t-esc="data.currency_symbol"/>, sin IGV</small></h6>
                 <ConstructionIndicatorBlocks budget="data.budget" executed="data.executed"
-                                             lights="data.lights" monthTitle="data.month_label"
+                                             thresholds="data.thresholds" monthTitle="monthTitle"
                                              extraClose="extraClose"/>
 
                 <div class="row g-2 mt-1">
@@ -54,18 +57,18 @@
                             <div><div class="small text-muted">Por gastar hasta el cierre</div><b t-esc="k(data.tracking.to_spend)"/></div>
                             <div title="Valor ganado ÷ costo ejecutado">
                                 <div class="small text-muted">Índice de costo (CPI)</div>
-                                <b t-attf-class="o_cp_is_cpi o_cp_light_{{data.lights.cpi}}" t-esc="idx(data.cpi)"/>
+                                <b t-attf-class="o_cp_is_cpi {{tone(data.lights.cpi)}}" t-esc="idx(data.cpi)"/>
                             </div>
                             <div title="Valor ganado ÷ costo programado a hoy">
                                 <div class="small text-muted">Índice de plazo (SPI)</div>
-                                <b t-attf-class="o_cp_is_spi o_cp_light_{{data.lights.spi}}" t-esc="idx(data.spi)"/>
+                                <b t-attf-class="o_cp_is_spi {{tone(data.lights.spi)}}" t-esc="idx(data.spi)"/>
                             </div>
                         </div>
                     </div>
                     <!-- 4. Plazo -->
                     <div class="col-lg-6">
                         <h6 class="o_cp_is_section">Plazo
-                            <small t-if="data.schedule.days_late &gt; 0" class="o_cp_light_red o_cp_is_late">· <t t-esc="data.schedule.days_late"/> días de atraso</small>
+                            <small t-if="termSignal" t-attf-class="{{tone(termSignal.tone)}} o_cp_is_late" t-att-title="termSignal.help">· <t t-esc="termSignal.label"/></small>
                             <small t-elif="data.schedule.estimated_end" class="o_cp_light_green o_cp_is_late">· a tiempo</small>
                         </h6>
                         <div class="o_cp_is_timeline">
