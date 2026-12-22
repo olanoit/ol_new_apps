@@ -28,7 +28,8 @@
                 </field>
                 <footer>
                     <button name="action_save" type="object" string="Guardar" class="btn-primary" data-hotkey="q"/>
-                    <button special="cancel" string="Cancelar" class="btn-secondary" data-hotkey="x"/>
+                    <button name="action_back" type="object" string="Volver" class="btn-secondary" invisible="not context.get('construction_schedule_wizard_id')"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary" data-hotkey="x" invisible="context.get('construction_schedule_wizard_id')"/>
                 </footer>
             </form>
         </field>

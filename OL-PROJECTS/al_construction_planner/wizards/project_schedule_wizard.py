@@ -1,0 +1,156 @@
+# -*- coding: utf-8 -*-
+"""«Cargar cronograma de Project» (paquete 20, CR-160): lee el Excel, muestra lo
+que trae, compara sus fechas con el calendario de la obra y crea las tareas."""
+from datetime import date
+
+from odoo import api, fields, models
+from odoo.exceptions import AccessError, UserError
+
+from .site_calendar_wizard import PLANNER_GROUP
+
+
+class ConstructionProjectScheduleWizard(models.TransientModel):
+    _name = 'construction.project.schedule.wizard'
+    _description = 'Cargar cronograma de Project'
+
+    project_id = fields.Many2one('project.project', string='Obra', readonly=True)
+    file = fields.Binary(string='Archivo de Project (.xlsx)')
+    filename = fields.Char()
+    data = fields.Json(compute='_compute_data', store=True)
+    can_load = fields.Boolean(compute='_compute_data', store=True)
+    report_html = fields.Html(compute='_compute_report_html', sanitize=False)
+    previous_note = fields.Text(compute='_compute_previous')
+    blocked_note = fields.Text(compute='_compute_previous')
+    replace = fields.Boolean(string='Reemplazar el cronograma cargado')
+
+    def _construction_target(self):
+        """De quién es el calendario: la obra (o, con Ventas, la cotización)."""
+        self.ensure_one()
+        return self.project_id
+
+    @api.depends('file')
+    def _compute_data(self):
+        Reader = self.env['construction.schedule.file']
+        for wizard in self:
+            wizard.data, wizard.can_load = False, False
+            # Con bin_size el campo trae el tamaño, no el archivo.
+            content = wizard.with_context(bin_size=False).file
+            if not content:
+                continue
+            try:
+                wizard.data = Reader._read_book(content)
+            except UserError as error:
+                wizard.data = {'rows': [], 'root': False, 'skipped_rows': 0, 'skipped_links': 0,
+                               'errors': [{'row': 0, 'message': str(error)}]}
+            wizard.can_load = not wizard.data['errors']
+
+    @api.depends('data', 'filename', 'project_id.construction_work_week',
+                 'project_id.construction_holiday_mode', 'project_id.construction_day_off_ids',
+                 'project_id.construction_contract_days')
+    def _compute_report_html(self):
+        for wizard in self:
+            wizard.report_html = wizard._render_report() if wizard.data else False
+
+    def _render_report(self):
+        self.ensure_one()
+        Reader = self.env['construction.schedule.file']
+        data = self.data
+        values = {'data': data, 'errors': data['errors'], 'filename': self.filename,
+                  'day': lambda text: date.fromisoformat(text).strftime('%d/%m/%Y')}
+        target = self._construction_target()
+        if not data['errors']:
+            summary = Reader._summary(data)
+            start, end = (date.fromisoformat(summary[key]) for key in ('start', 'end'))
+            values.update(
+                summary=summary, check=Reader._check(data, target._construction_work_days()),
+                calendar=target._construction_calendar_summary(start, end),
+                excess=target._construction_contract_excess(end))
+        # sudo: la plantilla del resumen; los datos ya se leyeron con sus permisos.
+        return self.env['ir.qweb'].sudo()._render(
+            'al_construction_planner.project_schedule_report', values)
+
+    @api.depends('project_id', 'data')
+    def _compute_previous(self):
+        for wizard in self:
+            wizard.previous_note = wizard.blocked_note = False
+            load = wizard.project_id._construction_schedule_load() if wizard.project_id else False
+            if not load:
+                continue
+            note = self.env._(
+                'La obra ya tiene un cronograma de Project cargado el %s. Cargarlo de nuevo '
+                'reemplaza sus tareas y dependencias.', load._loaded_day())
+            changed = len(load._changed_tasks())
+            if changed:
+                note += ' ' + self.env._(
+                    '%s tareas cambiaron de fecha en Odoo desde esa carga; esos cambios se '
+                    'pierden.', changed)
+            wizard.previous_note = note
+            try:
+                load._check_replaceable()
+            except UserError as error:
+                wizard.blocked_note = str(error)
+
+    # ------------------------------------------------------------------
+    # Botones
+    # ------------------------------------------------------------------
+    @api.model
+    def _construction_check_planner(self):
+        if not self.env.user.has_group(PLANNER_GROUP):
+            raise AccessError(self.env._('El cronograma de Project lo carga el planificador.'))
+
+    @api.model
+    def _construction_open(self, vals):
+        wizard = self.create(vals)
+        return wizard._reopen()
+
+    def _reopen(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': self.env._('Cargar cronograma de Project'),
+            'res_model': self._name, 'res_id': self.id, 'view_mode': 'form',
+            'views': [(False, 'form')], 'target': 'new',
+        }
+
+    def action_change_file(self):
+        self.write({'file': False, 'filename': False, 'replace': False})
+        return self._reopen()
+
+    def action_calendar(self):
+        self.ensure_one()
+        target = self._construction_target()
+        return self.env['construction.site.calendar.wizard']._construction_open(
+            self._construction_calendar_target_vals(), target,
+            construction_schedule_wizard_id=self.id)
+
+    def _construction_calendar_target_vals(self):
+        self.ensure_one()
+        return {'project_id': self.project_id.id}
+
+    def action_load(self):
+        self.ensure_one()
+        self._construction_check_planner()
+        if not self.can_load:
+            raise UserError(self.env._('Elija un archivo de Project sin errores.'))
+        if self.previous_note and not self.replace:
+            raise UserError(self.env._('Confirme que reemplaza el cronograma cargado.'))
+        load = self.env['construction.schedule.load']._load(
+            self.project_id, self.data, self.filename,
+            self.with_context(bin_size=False).file)
+        return {'type': 'ir.actions.act_window_close', 'infos': {
+            'construction_loaded': True, 'tasks': len(load.task_ids),
+            'links': sum(len(row['links']) for row in self.data['rows'])}}
+
+
+class ConstructionSiteCalendarWizard(models.TransientModel):
+    _inherit = 'construction.site.calendar.wizard'
+
+    def _construction_after_save(self, changes):
+        """Abierto desde la carga del cronograma: vuelve a ella, con el archivo
+        ya leído."""
+        wizard = self.env['construction.project.schedule.wizard'].browse(
+            self.env.context.get('construction_schedule_wizard_id')).exists()
+        return wizard._reopen() if wizard else super()._construction_after_save(changes)
+
+    def action_back(self):
+        return self._construction_after_save([])

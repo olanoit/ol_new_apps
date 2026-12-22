@@ -49,4 +49,9 @@
         <field name="model_id" ref="model_construction_site_day_off"/>
         <field name="domain_force">user.construction_sites_domain()</field>
     </record>
+    <record id="rule_own_sites_schedule_load" model="ir.rule">
+        <field name="name">Ve solo sus obras: cargas del cronograma de Project</field>
+        <field name="model_id" ref="model_construction_schedule_load"/>
+        <field name="domain_force">user.construction_sites_domain()</field>
+    </record>
 </odoo>

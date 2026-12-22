@@ -1,0 +1,44 @@
+// «Cargar cronograma de Project» (paquete 20, CR-160): dos columnas en 980 px.
+.modal-dialog:has(.o_cp_ps_form) {
+    @include media-breakpoint-up(lg) {
+        max-width: 980px;
+    }
+}
+
+.o_cp_ps_columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+
+    @media (max-width: 900px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.o_cp_ps_col h6 {
+    margin: 12px 0 4px;
+    font-weight: 600;
+}
+
+.o_cp_ps_bar {
+    display: flex;
+    height: 10px;
+    overflow: hidden;
+    border-radius: 5px;
+    background-color: $gray-200;
+}
+
+.o_cp_ps_bar_ok { background-color: $success; }
+.o_cp_ps_bar_later { background-color: $gray-500; }
+.o_cp_ps_bar_review { background-color: $warning; }
+
+.o_cp_ps_groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 6px 0;
+}
+
+.o_cp_ps_ok { color: $success; }
+.o_cp_ps_later { color: $text-muted; }
+.o_cp_ps_review { color: darken($warning, 22%); }

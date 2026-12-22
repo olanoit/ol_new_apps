@@ -411,7 +411,30 @@ class ProjectProject(models.Model):
         return self._construction_plan_or_raise().action_open_tree()
 
     def action_construction_open_schedule(self):
-        return self._construction_plan_or_raise().action_open_schedule()
+        self.ensure_one()
+        return self._construction_schedule_action()
+
+    def _construction_schedule_action(self):
+        """«Cronograma de la obra» con su plan o, sin plan de recursos, con las
+        tareas de la obra (paquete 20, CR-160)."""
+        self.ensure_one()
+        plan = self._construction_current_plan()
+        action = plan.action_open_schedule() if plan else \
+            self.env['construction.resource.plan'].action_open_schedule_for(self)
+        action['context'] = dict(action.get('context') or {},
+                                 construction_schedule_project_id=self.id)
+        if self._construction_schedule_load():
+            # Con un cronograma de Project, se abre donde se ve.
+            action['context']['construction_rows'] = 'tasks'
+        return action
+
+    def action_construction_load_schedule(self):
+        """«Cargar cronograma de Project»."""
+        self.ensure_one()
+        self.check_access('read')
+        Wizard = self.env['construction.project.schedule.wizard']
+        Wizard._construction_check_planner()
+        return Wizard._construction_open({'project_id': self.id})
 
     @api.depends('construction_profile_id', 'company_id.construction_profile_id')
     def _compute_construction_resource_type_codes(self):

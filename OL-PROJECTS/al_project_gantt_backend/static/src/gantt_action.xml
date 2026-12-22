@@ -67,6 +67,8 @@
                                 t-on-click="() => this.onAddTask()">
                             <i class="fa fa-plus me-1"/>Tarea
                         </button>
+                        <!-- Punto de extensión: otras formas de crear tareas. -->
+                        <t t-if="createToolbarTemplate" t-call="{{ createToolbarTemplate }}"/>
 
                         <button type="button" class="btn btn-sm"
                                 t-att-class="state.criticalPath ? 'btn-danger' : 'btn-outline-secondary'"

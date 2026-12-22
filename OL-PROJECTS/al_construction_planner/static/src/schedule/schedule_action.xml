@@ -40,6 +40,7 @@
             <div class="btn-group btn-group-sm" role="group">
                 <button type="button" class="btn btn-outline-secondary o_cp_rows_stages"
                         t-att-class="schedule.rows === 'stages' ? 'active' : ''"
+                        t-att-disabled="!schedule.planId"
                         title="Pisos, departamentos y ambientes con sus etapas"
                         t-on-click="() => this.onRowsChange('stages')">Etapas</button>
                 <button type="button" class="btn btn-outline-secondary o_cp_rows_tasks"
@@ -115,6 +116,15 @@
                 </button>
             </div>
         </div>
+    </t>
+
+    <!-- Paquete 20, CR-160: carga del Excel de Project. -->
+    <t t-name="al_construction_planner.ScheduleLoadButton">
+        <button t-if="schedule.canLoadProject and siteId" type="button"
+                class="btn btn-sm btn-outline-primary o_cp_load_project"
+                t-on-click="() => this.loadProjectSchedule()">
+            <i class="fa fa-upload me-1"/>Cargar cronograma de Project
+        </button>
     </t>
 
     <t t-name="al_construction_planner.SchedulePanel">

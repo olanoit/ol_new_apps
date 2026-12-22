@@ -156,7 +156,10 @@ class ConstructionMaterialRequest(models.Model):
     # agregadas a mano quedaban sin tarea.
     construction_gantt_task_id = fields.Many2one(
         'project.task', string='Tarea del Gantt', copy=False, check_company=True,
-        domain="[('project_id', '=', project_id), ('construction_level', '=', False)]",
+        # Paquete 20, CR-160: ni las tareas del cronograma de Project (sirven
+        # para programar, no para pedir).
+        domain="[('project_id', '=', project_id), ('construction_level', '=', False), "
+               "('gantt_number', '=', 0), ('construction_schedule_load_id', '=', False)]",
         help='Solo para material de una tarea que no está en el plan (una movilización, un '
              'trabajo adicional). "Traer materiales del plan" no la usa.')
     construction_production_location_id = fields.Many2one(
@@ -818,3 +821,15 @@ class ProjectTask(models.Model):
                     'parent_id.name', 'construction_floor_task_id.name',
                     'construction_apartment_task_id.name', 'construction_space_task_id.name')])
         return domain
+
+
+class ProjectTask(models.Model):
+    _inherit = 'project.task'
+
+    def _construction_schedule_in_use(self):
+        """Los requerimientos que nombran la tarea también la retienen."""
+        # sudo: solo se mira si hay documentos.
+        used = self.env['construction.material.request'].sudo()._read_group(
+            [('construction_gantt_task_id', 'in', self.ids)], ['construction_gantt_task_id'])
+        return (super()._construction_schedule_in_use()
+                | self.browse([task.id for (task,) in used])).sorted('gantt_number')

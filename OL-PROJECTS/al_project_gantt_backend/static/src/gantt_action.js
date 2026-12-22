@@ -459,6 +459,11 @@ export class GanttAction extends Component {
         return Boolean(this.selection) || this.extraToolbarButtons.length > 0;
     }
 
+    /** Botones propios después de «+ Tarea». */
+    get createToolbarTemplate() {
+        return null;
+    }
+
     get toolbarTemplate() {
         return null;
     }

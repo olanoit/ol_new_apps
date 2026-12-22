@@ -298,6 +298,7 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
         'wizards/plan_reschedule_wizard_views.xml',
         'wizards/plan_progress_wizard_views.xml',
         'wizards/site_calendar_wizard_views.xml',
+        'wizards/project_schedule_wizard_views.xml',
         'wizards/plan_supply_wizard_views.xml',
         'views/construction_labor_views.xml',
         'views/construction_level_template_views.xml',
@@ -339,6 +340,7 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
             'al_construction_planner/static/src/project_panel/*',
             'al_construction_planner/static/src/plan_actions/*',
             'al_construction_planner/static/src/planning_parts/*',
+            'al_construction_planner/static/src/project_schedule/*',
             ('remove', 'al_construction_planner/static/src/**/*.dark.scss'),
         ],
         # Modo oscuro: se compila con las variables oscuras de Odoo.

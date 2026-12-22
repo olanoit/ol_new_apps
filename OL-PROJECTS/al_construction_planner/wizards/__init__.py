@@ -11,3 +11,4 @@ from . import recipe_import_wizard
 from . import construction_partida_wizard
 from . import construction_catalog_migration
 from . import site_calendar_wizard
+from . import project_schedule_wizard

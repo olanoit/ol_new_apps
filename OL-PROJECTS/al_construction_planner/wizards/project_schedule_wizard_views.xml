@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="project_schedule_report" name="Resumen del cronograma de Project">
+        <div class="o_cp_ps">
+            <div t-if="errors" class="o_cp_ps_errors">
+                <p class="text-danger fw-bold mb-2">
+                    El archivo tiene <t t-out="len(errors)"/> <t t-out="'error' if len(errors) == 1 else 'errores'"/>. Corríjalos en Project y vuelva a exportarlo.
+                </p>
+                <table class="table table-sm">
+                    <thead><tr><th class="text-end">Fila</th><th>Error</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="errors" t-as="error">
+                            <td class="text-end" t-out="error['row'] or ''"/>
+                            <td t-out="error['message']"/>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div t-else="" class="o_cp_ps_columns">
+                <div class="o_cp_ps_col">
+                    <h6>Lo que trae el archivo</h6>
+                    <table class="table table-sm o_cp_ps_counts">
+                        <tbody>
+                            <tr><td>Filas</td><td class="text-end" t-out="summary['rows']"/></tr>
+                            <tr><td>Resumen del proyecto (fila 1)</td><td class="text-end" t-out="summary['root']"/></tr>
+                            <tr><td>Títulos</td><td class="text-end" t-out="summary['titles']"/></tr>
+                            <tr><td>Actividades</td><td class="text-end" t-out="summary['activities']"/></tr>
+                            <tr><td>Hitos de 0 días</td><td class="text-end" t-out="summary['milestones']"/></tr>
+                            <tr><td>Filas con predecesoras</td><td class="text-end" t-out="summary['with_preds']"/></tr>
+                            <tr><td>Vínculos</td><td class="text-end" t-out="summary['links']"/></tr>
+                            <tr><td>Inicio y fin</td><td class="text-end"><t t-out="day(summary['start'])"/> al <t t-out="day(summary['end'])"/></td></tr>
+                        </tbody>
+                    </table>
+                    <p t-if="summary['skipped_rows']" class="small text-muted">
+                        No se cargan <t t-out="summary['skipped_rows']"/> filas inactivas ni <t t-out="summary['skipped_links']"/> vínculos que las nombran.
+                    </p>
+                    <h6>Predecesoras por tipo</h6>
+                    <table class="table table-sm o_cp_ps_types">
+                        <thead><tr><th>Tipo</th><th>Así viene en el archivo</th><th class="text-end">Vínculos</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="summary['types']" t-as="kind">
+                                <td t-out="kind['label']"/>
+                                <td><code t-out="kind['example']"/></td>
+                                <td class="text-end" t-out="kind['count']"/>
+                            </tr>
+                            <tr t-if="summary['absent']" class="text-muted">
+                                <td colspan="2"><t t-out="', '.join(summary['absent'])"/></td>
+                                <td class="text-end">0</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="o_cp_ps_col">
+                    <h6>Calendario de la obra</h6>
+                    <table class="table table-sm o_cp_ps_calendar">
+                        <tbody>
+                            <tr><td>Días laborables</td><td><t t-out="calendar['week']"/><span t-if="not calendar['own_week']" class="text-muted"> (los de la compañía)</span></td></tr>
+                            <tr><td>Feriados</td><td>
+                                <t t-if="calendar['works_holidays']">Se trabaja</t>
+                                <t t-elif="calendar['holidays']" t-out="', '.join(day(d)[:5] for d in calendar['holidays'])"/>
+                                <t t-else="">Ninguno en el plazo</t>
+                            </td></tr>
+                            <tr><td>Días no laborables de la obra</td><td>
+                                <t t-if="calendar['days_off']" t-out="', '.join(day(d['date'])[:5] + (' (' + d['reason'] + ')' if d['reason'] else '') for d in calendar['days_off'])"/>
+                                <t t-else="">Ninguno</t>
+                            </td></tr>
+                            <tr><td>Plazo contractual</td><td>
+                                <t t-if="calendar['contract_days']"><t t-out="calendar['contract_days']"/> días calendario<t t-if="calendar['contract_end']">, fin <t t-out="day(calendar['contract_end'])"/></t></t>
+                                <t t-else="">Sin definir</t>
+                            </td></tr>
+                        </tbody>
+                    </table>
+                    <p t-if="excess" class="o_cp_ps_review small">Fin de la obra posterior al fin contractual en <t t-out="excess"/> días calendario</p>
+                    <p class="small text-muted">El Excel no trae el calendario de Project: las fechas se comprueban con este.</p>
+                    <h6>Comprobación de fechas</h6>
+                    <t t-set="total" t-value="check['ok'] + check['later'] + len(check['review']) or 1"/>
+                    <div class="o_cp_ps_bar">
+                        <span class="o_cp_ps_bar_ok" t-attf-style="width:#{round(100.0 * check['ok'] / total, 2)}%"/>
+                        <span class="o_cp_ps_bar_later" t-attf-style="width:#{round(100.0 * check['later'] / total, 2)}%"/>
+                        <span class="o_cp_ps_bar_review" t-attf-style="width:#{round(100.0 * len(check['review']) / total, 2)}%"/>
+                    </div>
+                    <div class="o_cp_ps_groups">
+                        <span class="o_cp_ps_ok">Coinciden <b t-out="check['ok']"/></span>
+                        <span class="o_cp_ps_later">Empiezan después <b t-out="check['later']"/></span>
+                        <span class="o_cp_ps_review">Por revisar <b t-out="len(check['review'])"/></span>
+                    </div>
+                    <p t-if="check['later']" class="small text-muted mb-1">Las que empiezan después tienen una espera o una fecha fijada en Project: se respeta.</p>
+                    <t t-if="check['review']">
+                        <p class="mb-1">El calendario de la obra no coincide con el de Project.</p>
+                        <table class="table table-sm mb-1"><tbody>
+                            <tr t-foreach="check['review'][:5]" t-as="item">
+                                <td class="text-end" t-out="item['number']"/><td t-out="item['name']"/><td class="text-nowrap" t-out="item['text']"/>
+                            </tr>
+                        </tbody></table>
+                        <details t-if="len(check['review']) &gt; 5">
+                            <summary>Ver todas</summary>
+                            <table class="table table-sm mb-1"><tbody>
+                                <tr t-foreach="check['review'][5:]" t-as="item">
+                                    <td class="text-end" t-out="item['number']"/><td t-out="item['name']"/><td class="text-nowrap" t-out="item['text']"/>
+                                </tr>
+                            </tbody></table>
+                        </details>
+                        <p class="small text-muted">Puede cargarlo igual: se guardan las fechas de Project.</p>
+                    </t>
+                    <h6>Dónde quedan</h6>
+                    <p class="mb-0"><b t-out="summary['root_name']"/></p>
+                    <p class="small text-muted">Sin costo ni líneas de plan.</p>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <record id="construction_project_schedule_wizard_view_form" model="ir.ui.view">
+        <field name="name">construction.project.schedule.wizard.form</field>
+        <field name="model">construction.project.schedule.wizard</field>
+        <field name="arch" type="xml">
+            <form class="o_cp_ps_form">
+                <field name="project_id" invisible="1"/>
+                <field name="can_load" invisible="1"/>
+                <div class="d-flex align-items-center gap-2 o_cp_ps_file">
+                    <i class="fa fa-file-excel-o text-success" title="Excel"/>
+                    <field name="file" filename="filename" options="{'accepted_file_extensions': '.xlsx'}" class="mb-0"/>
+                    <field name="filename" invisible="1"/>
+                    <span class="text-muted small">se lee la pestaña «Tabla_Tareas»</span>
+                    <button name="action_change_file" type="object" string="Cambiar archivo" class="btn-link ms-auto" invisible="not file"/>
+                </div>
+                <div name="notes">
+                    <div class="alert alert-danger mt-2 mb-0" role="alert" invisible="not blocked_note"><field name="blocked_note" nolabel="1"/></div>
+                    <div class="alert alert-warning mt-2 mb-0" role="alert" invisible="not previous_note or blocked_note">
+                        <field name="previous_note" nolabel="1"/>
+                        <div invisible="not can_load"><field name="replace" class="d-inline-block me-1"/><label for="replace"/></div>
+                    </div>
+                </div>
+                <field name="report_html" nolabel="1" readonly="1" invisible="not file"/>
+                <button name="action_calendar" type="object" string="Cambiar calendario" icon="fa-calendar" class="btn-link ps-0" invisible="not can_load"/>
+                <footer>
+                    <button name="action_load" type="object" string="Cargar a la obra" class="btn-primary" invisible="not project_id or not can_load or blocked_note or (previous_note and not replace)" data-hotkey="q"/>
+                    <button name="action_load" type="object" string="Cargar a la obra" class="btn-primary" disabled="1" invisible="not project_id or (can_load and not blocked_note and (not previous_note or replace))"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

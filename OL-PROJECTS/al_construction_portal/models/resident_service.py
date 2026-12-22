@@ -560,4 +560,6 @@ class ConstructionPortalService(models.AbstractModel):
         return Task.search([
             ('project_id', '=', project.id), ('planned_date_begin', '>=', tz_start),
             ('planned_date_begin', '<', tz_end),
+            # Paquete 20, CR-160: sin las del cronograma de Project.
+            ('gantt_number', '=', 0), ('construction_schedule_load_id', '=', False),
             ('child_ids', '=', False)], limit=20)

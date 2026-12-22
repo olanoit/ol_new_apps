@@ -577,6 +577,18 @@ class ConstructionResourcePlan(models.Model):
                         'gantt_project_ids': self.project_id.ids},
         }
 
+    @api.model
+    def action_open_schedule_for(self, project):
+        """El cronograma de una obra sin plan de recursos: solo sus tareas
+        (paquete 20, CR-160)."""
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'al_construction_planner.schedule',
+            'name': self.env._('Cronograma · %s', project.display_name),
+            'context': {'construction_schedule_project_id': project.id,
+                        'gantt_project_ids': project.ids},
+        }
+
     # ------------------------------------------------------------------
     # Avisos a Logística
     # ------------------------------------------------------------------

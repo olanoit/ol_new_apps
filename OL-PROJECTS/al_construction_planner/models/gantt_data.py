@@ -103,6 +103,7 @@ class GanttData(models.AbstractModel):
         # muestra fechas, contratas y avance, sin el monto planificado.
         show_amounts = can_see_amounts(self.env)
         payload['construction']['show_amounts'] = show_amounts
+        payload['construction']['contract_notice'] = self._construction_contract_notice(payload)
         if not show_amounts:
             for item in payload['tasks']:
                 if item.get('construction'):
@@ -140,6 +141,21 @@ class GanttData(models.AbstractModel):
     # ------------------------------------------------------------------
     # Enriquecido
     # ------------------------------------------------------------------
+    @api.model
+    def _construction_contract_notice(self, payload):
+        """El aviso de la hoja (paquete 20, CR-162), con las mismas palabras:
+        el cronograma termina después del fin contractual."""
+        project = self.env['project.project'].browse([p['id'] for p in payload['projects']])[:1]
+        if not project or not project.construction_contract_end:
+            return ''
+        company = project._construction_calendar_company()
+        days = [company._construction_site_date(self._from_iso(task['end']))
+                for task in payload['tasks'] if task.get('end')]
+        days += [fields.Date.to_date(stage['end']) for stage in payload['construction_stages']]
+        excess = project._construction_contract_excess(max(days)) if days else 0
+        return self.env._('Fin de la obra posterior al fin contractual en %s días calendario',
+                          excess) if excess else ''
+
     @api.model
     def _construction_plan(self, payload, schedule):
         Plan = self.env['construction.resource.plan']

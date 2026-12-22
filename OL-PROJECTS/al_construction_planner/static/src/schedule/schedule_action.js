@@ -26,6 +26,7 @@
  */
 import { status, useExternalListener, useRef, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
+import { user } from "@web/core/user";
 import { useAutofocus } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
 import { formatFloat } from "@web/core/utils/numbers";
@@ -311,7 +312,11 @@ export class ConstructionScheduleAction extends GanttAction {
             planGroups: [],
             plansLoaded: false,
             planId: context.construction_plan_id || null,
-            rows: "stages",
+            // Paquete 20, CR-160: una obra sin plan abre con sus tareas.
+            siteId: context.construction_schedule_project_id || null,
+            canLoadProject: false,
+            contractNotice: "",
+            rows: context.construction_rows || (context.construction_schedule_project_id && !context.construction_plan_id ? "tasks" : "stages"),
             stages: [],
             stageTree: [],
             stageLabels: {},
@@ -352,6 +357,9 @@ export class ConstructionScheduleAction extends GanttAction {
         const [result, buttons] = await Promise.all([
             this.orm.call(PLAN, "get_schedule_plans", [this.schedule.planId || false]),
             this.orm.call(PLAN, "get_tree_actions", []),
+            user.hasGroup("al_construction_planner.group_planner_plan_planner").then((allowed) => {
+                this.schedule.canLoadProject = allowed;
+            }),
         ]);
         // CR-21: agrupados por obra, con versión y estado.
         this.schedule.planGroups = result.groups;
@@ -359,19 +367,51 @@ export class ConstructionScheduleAction extends GanttAction {
         this.schedule.plans = result.groups.flatMap((group) => group.plans);
         this.schedule.buttons = buttons;
         this.schedule.plansLoaded = true;
-        this.selectPlan(this.schedule.plans.find((plan) => plan.id === result.plan_id));
+        const withoutPlan = this.schedule.siteId && !this.schedule.planId;
+        this.selectPlan(
+            withoutPlan ? null : this.schedule.plans.find((plan) => plan.id === result.plan_id)
+        );
+    }
+
+    /** La obra que se ve: la del plan elegido o la que se abrió sin plan. */
+    get siteId() {
+        return this.currentPlan ? this.currentPlan.project_id[0] : this.schedule.siteId;
+    }
+
+    /** «Cargar cronograma de Project»: al volver, se ve lo cargado. */
+    async loadProjectSchedule() {
+        const action = await this.orm.call("project.project", "action_construction_load_schedule", [
+            [this.siteId],
+        ]);
+        await this.action.doAction(action, {
+            onClose: async (infos) => {
+                if (!infos?.construction_loaded || status(this) === "destroyed") {
+                    return;
+                }
+                this.notification.add(
+                    _t("Cronograma cargado: %(tasks)s tareas y %(links)s dependencias.", infos),
+                    { type: "success" }
+                );
+                this.schedule.rows = "tasks";
+                await this.reload();
+            },
+        });
     }
 
     selectPlan(plan) {
         this.schedule.planId = plan ? plan.id : null;
         if (plan) {
+            this.schedule.siteId = plan.project_id[0];
             this.orm.call(PLAN, "remember_schedule_plan", [plan.id]);
             this.orm.call(PLAN, "get_tree_terms", [[plan.id]]).then((terms) => {
                 this.schedule.terms = terms;
             });
         }
         // Una obra por cronograma; sin plan, ningún proyecto.
-        this.state.selectedIds = plan ? [plan.project_id[0]] : [-1];
+        this.state.selectedIds = this.siteId ? [this.siteId] : [-1];
+        if (!plan && this.siteId) {
+            this.schedule.rows = "tasks";
+        }
         this.state.pinnedToProject = true;
         this.selection?.clear();
         this.schedule.summary = null;
@@ -402,6 +442,7 @@ export class ConstructionScheduleAction extends GanttAction {
         this.schedule.stageLabels = this.construction.stage_labels || {};
         this.schedule.stageTree = this.construction.stage_tree || [];
         this.schedule.spaceStates = this.construction.space_states || [];
+        this.schedule.contractNotice = this.construction.contract_notice || "";
         if (this.construction.rows === "stages") {
             return buildStageRows(ganttData, payload);
         }
@@ -441,6 +482,11 @@ export class ConstructionScheduleAction extends GanttAction {
 
     get toolbarTemplate() {
         return "al_construction_planner.ScheduleToolbar";
+    }
+
+    /** Después de «+ Tarea». */
+    get createToolbarTemplate() {
+        return "al_construction_planner.ScheduleLoadButton";
     }
 
     get sidePanelTemplate() {
@@ -912,7 +958,8 @@ export class ConstructionScheduleAction extends GanttAction {
     }
 
     get currentPlanTitle() {
-        return this.currentPlan?.title || this.currentPlan?.label || "";
+        return this.currentPlan?.title || this.currentPlan?.label ||
+            (this.schedule.siteId ? _t("Sin plan de recursos") : "");
     }
 
     get planSearchPlaceholder() {
