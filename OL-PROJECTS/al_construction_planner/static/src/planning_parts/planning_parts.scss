@@ -138,11 +138,11 @@ $o-cp-missing-text: #A82A35;
     margin-top: 12px; padding: 12px 14px; border: 1px solid $border-color; border-radius: 7px;
     // Diez filas a la vista; el resto se desplaza.
     .o_cp_list_scroll { max-height: 390px; overflow-y: auto; }
-    thead th { position: sticky; top: 0; z-index: 1; background: $o-view-background-color; }
+    thead th { white-space: nowrap; position: sticky; top: 0; z-index: 1; background: $o-view-background-color; }
 }
 
 .o_cp_issue {
-    display: inline-block; padding: 2px 10px; border-radius: 12px; font-weight: 600; font-size: 0.85rem;
+    display: inline-block; white-space: nowrap; padding: 2px 10px; border-radius: 12px; font-weight: 600; font-size: 0.85rem;
     &.o_cp_issue_missing { background: #F8D7DA; color: #8B1F2A; }
     &.o_cp_issue_pending { background: #FDE7C3; color: $o-cp-pending-text; }
 }

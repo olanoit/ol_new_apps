@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261223.4'
+  fecha: 23/12/2026
+  cambios:
+    - "En la lista de las tarjetas, lo que falta se lee en una línea."
 - version: '20261223.3'
   fecha: 23/12/2026
   cambios:

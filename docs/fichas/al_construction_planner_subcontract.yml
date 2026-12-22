@@ -25,6 +25,10 @@ configuracion:
 requisitos_nota: Requiere Compras y Portal. Licencia LGPL-3 porque el planificador depende
   de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261223.1'
+  fecha: 23/12/2026
+  cambios:
+    - "Una línea del plan con orden de contrata emitida conserva su contratista al enviar la hoja."
 - version: '20261222.3'
   fecha: 22/12/2026
   cambios:

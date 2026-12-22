@@ -7,6 +7,14 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261223.5 — 23/12/2026
+
+- Descargar la hoja, llenarla en Excel y cargarla con vista previa.
+- CRONOGRAMA inserta y elimina filas con su código, y agrega partidas fuera de la venta.
+- «Confirmada» marca las fechas de presupuestos ya revisadas.
+- Ventanas del envío del plan: lo que lo detiene y lo que solo avisa, con «Ir a la celda».
+- «Validar» no toma la leyenda de CRONOGRAMA como una fila sin código, e INICIO cuenta las partidas como las tarjetas.
+
 ## 20261222.3 — 22/12/2026
 
 - Paquete 21 de CREVAL, CR-164: el dato «Obra» de la hoja de presupuesto toma el código automático de la venta.

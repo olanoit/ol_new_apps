@@ -31,6 +31,13 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261223.3'
+  fecha: 23/12/2026
+  cambios:
+    - "Partidas fuera de la venta en el plan, con su unidad y su costo, desde el catálogo o escritas a mano."
+    - "Las subpartidas reparten el metrado y el costo de su partida en cada nivel."
+    - "Las fechas y el contratista llegan al plan con su origen y su confirmación."
+    - "El envío del plan mide las partidas con la regla de las tarjetas."
 - version: '20261222.7'
   fecha: 22/12/2026
   cambios:

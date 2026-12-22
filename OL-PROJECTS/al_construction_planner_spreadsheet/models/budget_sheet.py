@@ -1224,7 +1224,9 @@ class ProjectProject(models.Model):
                  validated)),
         ]
         return self._construction_route_sheet('Hoja de planificación de obra', steps, [
-            ('Partidas', '=%s' % rows, ''), ('Por corregir', '=%s+%s' % (dates, who), ''),
+            # La misma cuenta que las tarjetas y el envío: sin subpartidas.
+            ('Partidas', '=%s-%s' % (rows, count('K.mother')), ''),
+            ('Por corregir', '=%s+%s' % (dates, who), ''),
             ('Costo vendido', compiled('=SUM([T.sold_cost])'), MONEY),
             ('Costo planificado', compiled('=SUM([T.leaf])'), MONEY),
             ('Títulos', compiled('=SUM([K.title])'), ''),

@@ -40,6 +40,16 @@ Requerimiento: «Planificación paquete 24» (22-dic-2026), CR-184 a CR-190. La 
 
 ## Diferencias frente al requerimiento
 
+Tarjetas y envío (CR-184 y CR-185):
+
+- Después de la ventana del envío sigue abriéndose la revisión del libro, con lo que cambia
+  por partida: son dos ventanas seguidas.
+- Enviar el plan de una obra cuya cotización no está confirmada la confirma, como antes. Si
+  la compañía pide aprobar la cotización, el envío espera esa aprobación.
+- Una partida fuera de la venta escrita a mano, con costo unitario y sin APU, avisa que no
+  tiene mano de obra ni cuadrilla.
+- INICIO cambia en las hojas nuevas y en las que se actualizan a la plantilla vigente.
+
 Hojas (CR-186 a CR-189):
 
 - El paquete 22 no está en el repositorio: lo que pedía de CR-170 y CR-171 se resolvió

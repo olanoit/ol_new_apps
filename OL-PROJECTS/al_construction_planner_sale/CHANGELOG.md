@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261223.3 — 23/12/2026
+
+- Partidas fuera de la venta en el plan, con su unidad y su costo, desde el catálogo o escritas a mano.
+- Las subpartidas reparten el metrado y el costo de su partida en cada nivel.
+- Las fechas y el contratista llegan al plan con su origen y su confirmación.
+- El envío del plan mide las partidas con la regla de las tarjetas.
+
 ## 20261222.7 — 22/12/2026
 
 - La gerencia abre la obra sin permiso sobre las valorizaciones; Obras conserva la pestaña y los filtros al volver.

@@ -73,4 +73,15 @@ test("partidas out of the sale", async () => {
     // En una fila de la venta la unidad y el costo no se escriben.
     set("01.02.01", { unit_cost: "1" });
     same(get("01.02.01", "unit_cost"), 56.6, "Lo vendido no cambia");
+    // INICIO cuenta partidas como las tarjetas y el envío: sin subpartidas.
+    const partidas = () => {
+        const sheetId = getters.getSheetIdByName("INICIO");
+        const cell = (col, line) => getters.getEvaluatedCell({ sheetId, col, row: line }).value;
+        const line = [...Array(40).keys()].find((number) => cell(0, number) === "Partidas");
+        return cell(1, line);
+    };
+    same(partidas(), 8, "Seis vendidas y dos de la obra");
+    select("01.01.01");
+    await pick(env, "construction_schedule_inside");
+    same([get("01.01.01.01", "origin"), partidas()], ["Obra", 8], "Una subpartida no suma");
 });

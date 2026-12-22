@@ -7,6 +7,17 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261223.4 — 23/12/2026
+
+- En la lista de las tarjetas, lo que falta se lee en una línea.
+
+## 20261223.3 — 23/12/2026
+
+- Tarjetas de planificación con lo que falta en cada parte, su lista, filtro por especialidad, «Ir a la celda» y «Confirmar las fechas» (construcción).
+- Una regla de «completo» para las tarjetas, «Validar», el envío y la solicitud de aprobación, con el ajuste «Partes que detienen el envío del plan».
+- El plan muestra las tarjetas, las partidas fuera de la venta y los tramos de su aprobación.
+- Cada partida guarda de dónde salen sus fechas y si están confirmadas.
+
 ## 20261222.12 — 22/12/2026
 
 - Forma de trabajo de la obra: completa, sin coordinador o el coordinador ejecuta. De ella salen quién ejecuta y quién coordina en los documentos y avisos.

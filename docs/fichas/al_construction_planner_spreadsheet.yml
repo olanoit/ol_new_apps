@@ -38,6 +38,14 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261223.5'
+  fecha: 23/12/2026
+  cambios:
+    - "Descargar la hoja, llenarla en Excel y cargarla con vista previa."
+    - "CRONOGRAMA inserta y elimina filas con su código, y agrega partidas fuera de la venta."
+    - "«Confirmada» marca las fechas de presupuestos ya revisadas."
+    - "Ventanas del envío del plan: lo que lo detiene y lo que solo avisa, con «Ir a la celda»."
+    - "«Validar» no toma la leyenda de CRONOGRAMA como una fila sin código, e INICIO cuenta las partidas como las tarjetas."
 - version: '20261222.3'
   fecha: 22/12/2026
   cambios:

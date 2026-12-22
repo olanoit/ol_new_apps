@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_crew.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261223.1 — 23/12/2026
+
+- Una partida de personal propio con cuadrilla asignada tiene completa su mano de obra.
+
 ## 20261214.1 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-118: el asistente de cuadrillas ofrece solo las etapas del perfil de la obra.
