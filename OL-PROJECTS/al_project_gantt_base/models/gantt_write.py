@@ -18,7 +18,7 @@ Formato del *changeset*::
         "delete": [13, 14]
       },
       "links": {
-        "create": [{"source": 1, "target": 2}],
+        "create": [{"source": 1, "target": 2, "type": "SS"}],
         "delete": [{"source": 1, "target": 2}]
       },
       "reschedule_chain": true
@@ -31,6 +31,8 @@ from markupsafe import escape
 
 from odoo import _, api, models
 from odoo.exceptions import AccessError, UserError
+
+from ..tools.schedule_engine import LINK_TYPES
 
 _logger = logging.getLogger(__name__)
 
@@ -285,9 +287,15 @@ class GanttWrite(models.AbstractModel):
             self._check_writable(target, 'write')
             if source in target.depend_on_ids:
                 continue
-            # La detección de ciclos la hace la restricción nativa de project.
-            target.write({'depend_on_ids': [(4, source.id)]})
-            result['links_created'].append({'source': source.id, 'target': target.id, 'type': 'FS'})
+            kind = link.get('type') or 'FS'
+            if kind not in LINK_TYPES:
+                raise UserError(_("Tipo de dependencia no válido: %s", kind))
+            # El tipo es el que se dibujó, con desfase 0. La detección de
+            # ciclos la hace la restricción nativa de project.
+            self.env['al.gantt.link'].create({
+                'predecessor_id': source.id, 'successor_id': target.id, 'link_type': kind})
+            result['links_created'].append(
+                {'source': source.id, 'target': target.id, 'type': kind, 'lag': 0})
 
         for link in links_changes.get('delete') or []:
             source_id, target_id = int(link['source']), int(link['target'])

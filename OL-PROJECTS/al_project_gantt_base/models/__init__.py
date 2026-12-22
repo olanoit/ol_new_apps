@@ -8,5 +8,7 @@ from . import gantt_baseline
 from . import gantt_calendar
 from . import gantt_export
 from . import gantt_report
+from . import gantt_link
 from . import project_project
+from . import project_task
 from . import res_users

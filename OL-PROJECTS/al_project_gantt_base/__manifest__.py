@@ -18,6 +18,9 @@ la suite (``al_project_gantt_backend`` y ``al_project_gantt_website``).
   instancia tiene fechas de planificación (``planned_date_begin``, que aporta
   ``project_enterprise``) o solo ``date_deadline``, y permite sobreescribir la
   detección con el parámetro de sistema ``al_gantt.field_map`` (JSON).
+* **Dependencias con tipo y desfase** (``al.gantt.link``): fin a comienzo,
+  comienzo a comienzo, fin a fin y comienzo a fin, con días de espera o de
+  traslape, en sincronía con «Bloqueada por» de Odoo.
 * **Colores por estado configurables** (``al.gantt.state.color``), por compañía
   o globales — nada de colores incrustados en el código.
 * **Seguridad centralizada**: grupos «Usuario/Administrador de Gantt», ACL y
@@ -39,7 +42,7 @@ y PDF.
     'category': 'OL-PROJECTS/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_project_gantt_base/static/description/icon.png',
-    'version': '20261129.21',
+    'version': '20261222.1',
     'license': 'OPL-1',
     'depends': [
         'project',
@@ -54,11 +57,18 @@ y PDF.
         'report/gantt_report.xml',
         'report/gantt_report_templates.xml',
         'views/gantt_state_color_views.xml',
+        'views/project_task_views.xml',
     ],
     'external_dependencies': {
         # Exportación a Excel (viene con los requisitos de Odoo).
         'python': ['xlsxwriter'],
     },
+    'assets': {
+        'web.assets_backend': [
+            'al_project_gantt_base/static/src/fields/signed_integer_field.js',
+        ],
+    },
+    'post_init_hook': '_post_init_hook',
     'installable': True,
     'application': False,
 }

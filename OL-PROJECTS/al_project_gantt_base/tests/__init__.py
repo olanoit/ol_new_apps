@@ -9,3 +9,4 @@ from . import test_baseline
 from . import test_export
 from . import test_review_fixes
 from . import test_default_projects
+from . import test_links

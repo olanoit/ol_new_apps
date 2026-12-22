@@ -42,7 +42,8 @@ ASSIGNABLE_USER_LIMIT = 500
 #:    las que ya tienen tareas (`filters.users`, que alimenta el filtro).
 #: 6: `available_projects` — todos los proyectos visibles, aunque la consulta
 #:    se acote a unos pocos (la barra de proyectos se pinta con esta lista).
-CONTRACT_VERSION = 6
+#: 7: cada enlace trae su tipo real y `lag`; las tareas, `number` y `days`.
+CONTRACT_VERSION = 7
 
 
 class GanttData(models.AbstractModel):
@@ -409,6 +410,7 @@ class GanttData(models.AbstractModel):
             'user_ids', 'allocated_hours', 'depend_on_ids', 'milestone_id',
             'sequence', 'priority', 'tag_ids', 'partner_id',
             'activity_state', 'activity_summary', 'activity_type_icon',
+            'gantt_number', 'gantt_fixed_days', 'gantt_work_days',
         ]
         for key in ('date_start', 'date_end', 'progress'):
             if field_map[key] and field_map[key] not in field_names:
@@ -518,6 +520,9 @@ class GanttData(models.AbstractModel):
                 'activity_summary': record.get('activity_summary') or '',
                 'activity_icon': record.get('activity_type_icon') or '',
                 'depend_on_ids': record.get('depend_on_ids', []),
+                # N° de la fila en MS Project (0: no vino de Project) y días.
+                'number': record.get('gantt_number') or 0,
+                'days': record.get('gantt_work_days') or 0,
                 'editable': record['id'] in editable_ids,
             })
 
@@ -573,20 +578,29 @@ class GanttData(models.AbstractModel):
     # ------------------------------------------------------------------
     @api.model
     def _read_links(self, tasks, task_ids):
-        """Dependencias derivadas de ``depend_on_ids`` (fin-comienzo).
+        """Dependencias de ``depend_on_ids`` con el tipo y el desfase de
+        ``al.gantt.link``.
 
-        Solo se emiten enlaces cuyos dos extremos están en el conjunto leído;
-        el M2M nativo no guarda tipo ni retraso, así que todas son FS.
+        Solo se emiten enlaces cuyos dos extremos están en el conjunto leído.
         """
+        # sudo: el usuario ya leyó las dos tareas de cada par; aquí solo se
+        # agrega su tipo y su desfase.
+        kinds = {
+            (link.predecessor_id.id, link.successor_id.id): (link.link_type, link.lag)
+            for link in self.env['al.gantt.link'].sudo().search(
+                [('successor_id', 'in', list(task_ids))])
+        }
         links = []
         for task in tasks:
             for source_id in task.pop('depend_on_ids', []):
                 if source_id in task_ids:
+                    kind, lag = kinds.get((source_id, task['id']), ('FS', 0))
                     links.append({
                         'id': f"{source_id}-{task['id']}",
                         'source': source_id,
                         'target': task['id'],
-                        'type': 'FS',
+                        'type': kind,
+                        'lag': lag,
                     })
         return links
 

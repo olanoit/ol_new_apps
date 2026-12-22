@@ -72,3 +72,23 @@ class ProjectProject(models.Model):
         user_sudo = self.env.user.sudo()
         user_sudo.al_gantt_project_ids = [(6, 0, projects.ids)]
         return projects.ids
+
+    # ------------------------------------------------------------------
+    # Días hábiles y dependencias (paquete 20)
+    # ------------------------------------------------------------------
+    def _gantt_work_calendar(self):
+        """Días hábiles con que se calculan las fechas de este proyecto
+        (``tools.schedule_engine.WorkDays``). Punto de extensión: sin
+        calendario (``None``) el Gantt trabaja en tiempo natural."""
+        self.ensure_one()
+        return None
+
+    def _inverse_allow_task_dependencies(self):
+        super()._inverse_allow_task_dependencies()
+        # Odoo pone «En espera» toda tarea con una predecesora abierta: las que
+        # pueden empezar por su tipo o su traslape vuelven a «En curso».
+        waiting = self.env['project.task'].search([
+            ('project_id', 'in', self.filtered('allow_task_dependencies').ids),
+            ('state', '=', '04_waiting_normal')])
+        waiting.filtered(lambda task: not task.is_blocked_by_dependences()).state = \
+            '01_in_progress'

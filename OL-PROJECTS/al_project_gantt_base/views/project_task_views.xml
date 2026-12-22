@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_task_form_gantt_links" model="ir.ui.view">
+        <field name="name">project.task.form.gantt.links</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='allocated_hours']" position="after">
+                <field name="gantt_number" invisible="not gantt_number"/>
+                <field name="gantt_work_days" invisible="not project_id"/>
+            </xpath>
+            <!-- La lista nativa no admite el tipo ni el desfase: se muestran las
+                 filas de la dependencia y el campo nativo queda oculto, al día. -->
+            <xpath expr="//page[@name='task_dependencies']/field[@name='depend_on_ids']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//page[@name='task_dependencies']/field[@name='depend_on_ids']" position="after">
+                <field name="gantt_link_ids" nolabel="1"
+                       context="{'default_successor_id': id}">
+                    <list editable="bottom" decoration-muted="predecessor_state in ['1_done', '1_canceled']">
+                        <field name="predecessor_id"
+                               domain="[('project_id', '!=', False), ('id', '!=', parent.id)]"
+                               context="{'default_project_id': parent.project_id, 'search_default_project_id': parent.project_id}"/>
+                        <field name="link_type"/>
+                        <field name="lag" widget="signed_integer" width="150px"/>
+                        <field name="predecessor_start" string="Inicio" widget="date"/>
+                        <field name="predecessor_end" string="Fin" widget="date"/>
+                        <field name="predecessor_state" optional="hide"/>
+                    </list>
+                    <form>
+                        <group>
+                            <field name="predecessor_id"/>
+                            <field name="link_type"/>
+                            <field name="lag"/>
+                        </group>
+                    </form>
+                </field>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_task_search_gantt_number" model="ir.ui.view">
+        <field name="name">project.task.search.gantt.number</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_search_form_base"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <separator/>
+                <filter string="Del cronograma de Project" name="gantt_number"
+                        domain="[('gantt_number', '&gt;', 0)]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

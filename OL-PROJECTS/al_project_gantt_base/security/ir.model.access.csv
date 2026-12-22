@@ -5,3 +5,5 @@ access_gantt_baseline_user,al.gantt.baseline usuario,model_al_gantt_baseline,al_
 access_gantt_baseline_manager,al.gantt.baseline administrador,model_al_gantt_baseline,al_project_gantt_base.group_gantt_manager,1,1,1,1
 access_gantt_baseline_line_user,al.gantt.baseline.line usuario,model_al_gantt_baseline_line,al_project_gantt_base.group_gantt_user,0,0,0,0
 access_gantt_baseline_line_manager,al.gantt.baseline.line administrador,model_al_gantt_baseline_line,al_project_gantt_base.group_gantt_manager,1,0,1,1
+access_al_gantt_link_internal,al.gantt.link interno,model_al_gantt_link,base.group_user,1,0,0,0
+access_al_gantt_link_project_user,al.gantt.link usuario de proyecto,model_al_gantt_link,project.group_project_user,1,1,1,1

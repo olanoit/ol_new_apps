@@ -20,7 +20,7 @@
  *   subtareas cuyo padre quedó fuera de la vista (filtro o límite): en el
  *   diagrama cuelgan de la raíz y eso se guardaba como `parent_id: false`.
  */
-import { fromUserDate, toUserDate } from "@al_project_gantt_base/js/gantt_adapter";
+import { fromUserDate, linkTypeFromRow, toUserDate } from "@al_project_gantt_base/js/gantt_adapter";
 import { lightboxValues } from "@al_project_gantt_base/js/gantt_lightbox";
 
 /** Prefijo de las filas que no son tareas reales (proyectos, hitos). */
@@ -265,7 +265,16 @@ export class GanttEditor {
                     return true;
                 }
                 this._enqueue({
-                    links: { create: [{ source: Number(link.source), target: Number(link.target) }] },
+                    links: {
+                        create: [
+                            {
+                                source: Number(link.source),
+                                target: Number(link.target),
+                                // De qué extremo sale y a cuál llega.
+                                type: linkTypeFromRow(link.type),
+                            },
+                        ],
+                    },
                 });
                 return true;
             })

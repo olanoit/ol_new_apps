@@ -147,6 +147,8 @@ export function taskToRow(task, options = {}) {
         al_project_id: task.project_id,
         al_progress_derived: task.progress_is_derived,
         // Extras «pro»: solo vienen si se pidieron al servidor.
+        al_number: task.number || 0,
+        al_days: task.days ?? null,
         al_critical: Boolean(task.critical),
         al_slack_hours: task.slack_hours ?? null,
         al_baseline_start: task.baseline_start ? toUserDate(task.baseline_start, timeZone) : null,
@@ -198,14 +200,23 @@ export function milestoneToRow(milestone, options = {}) {
     };
 }
 
-/** Dependencia neutral -> enlace de dhtmlxGantt (0 = fin-comienzo). */
+/** Tipos de dependencia en la librería (0 = fin a comienzo). */
+const LINK_TYPES = { FS: "0", SS: "1", FF: "2", SF: "3" };
+
+/** Tipo de la librería -> tipo del contrato. */
+export function linkTypeFromRow(type) {
+    return Object.keys(LINK_TYPES).find((key) => LINK_TYPES[key] === String(type)) || "FS";
+}
+
+/** Dependencia neutral -> enlace de dhtmlxGantt. */
 export function linkToRow(link) {
-    const types = { FS: "0", SS: "1", FF: "2", SF: "3" };
     return {
         id: link.id,
         source: link.source,
         target: link.target,
-        type: types[link.type] || "0",
+        type: LINK_TYPES[link.type] || "0",
+        al_type: link.type || "FS",
+        al_lag: link.lag || 0,
     };
 }
 
