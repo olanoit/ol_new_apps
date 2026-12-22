@@ -7,3 +7,4 @@ from . import budget_book_wizard
 from . import recipe_scope
 from . import valuation_invoice_wizard
 from . import sale_partida_catalog
+from . import sale_schedule_wizard

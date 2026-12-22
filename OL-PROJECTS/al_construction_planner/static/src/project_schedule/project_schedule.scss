@@ -42,3 +42,10 @@
 .o_cp_ps_ok { color: $success; }
 .o_cp_ps_later { color: $text-muted; }
 .o_cp_ps_review { color: darken($warning, 22%); }
+
+.o_cp_contract_notice {
+    color: #8a4b08;
+    background-color: #fce5cd;
+    border-radius: 4px;
+    padding: 2px 8px;
+}

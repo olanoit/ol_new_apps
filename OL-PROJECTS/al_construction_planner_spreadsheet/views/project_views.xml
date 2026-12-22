@@ -86,6 +86,11 @@
                 <button name="action_construction_open_budget_sheet" type="object"
                         string="Hoja de presupuesto" invisible="state == 'cancel'"
                         groups="al_construction_planner_spreadsheet.group_construction_budgeter,al_construction_planner.group_planner_plan_planner"/>
+                <!-- Paquete 20, CR-163. -->
+                <field name="construction_schedule_loadable" invisible="1"/>
+                <button name="action_construction_load_schedule" type="object"
+                        string="Cargar cronograma de Project" invisible="not construction_schedule_loadable"
+                        groups="al_construction_planner_spreadsheet.group_construction_budgeter,al_construction_planner.group_planner_plan_planner"/>
             </xpath>
         </field>
     </record>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_project_schedule_wizard_view_form_sale" model="ir.ui.view">
+        <field name="name">construction.project.schedule.wizard.form.sale</field>
+        <field name="model">construction.project.schedule.wizard</field>
+        <field name="inherit_id" ref="al_construction_planner.construction_project_schedule_wizard_view_form"/>
+        <field name="arch" type="xml">
+            <field name="project_id" position="after">
+                <field name="sale_order_id" invisible="1"/>
+                <field name="has_quotation" invisible="1"/>
+            </field>
+            <div name="notes" position="before">
+                <button name="action_use_quotation" type="object" string="Usar el de la cotización"
+                        icon="fa-file-text-o" class="btn-link ps-0"
+                        invisible="not has_quotation or can_load"/>
+            </div>
+            <div name="notes" position="inside">
+                <div class="alert alert-warning mt-2 mb-0" role="alert" invisible="not order_note"><field name="order_note" nolabel="1"/></div>
+            </div>
+            <footer position="inside">
+                <button name="action_load" type="object" string="Cargar a la hoja de presupuesto" class="btn-primary order-first" invisible="not sale_order_id or not can_load" data-hotkey="q"/>
+                <button name="action_load" type="object" string="Cargar a la hoja de presupuesto" class="btn-primary order-first" disabled="1" invisible="not sale_order_id or can_load"/>
+            </footer>
+        </field>
+    </record>
+</odoo>

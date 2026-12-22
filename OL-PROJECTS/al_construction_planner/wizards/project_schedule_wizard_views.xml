@@ -104,7 +104,7 @@
                     </t>
                     <h6>Dónde quedan</h6>
                     <p class="mb-0"><b t-out="summary['root_name']"/></p>
-                    <p class="small text-muted">Sin costo ni líneas de plan.</p>
+                    <p class="small text-muted" t-out="where"/>
                 </div>
             </div>
         </div>
@@ -122,7 +122,7 @@
                     <field name="file" filename="filename" options="{'accepted_file_extensions': '.xlsx'}" class="mb-0"/>
                     <field name="filename" invisible="1"/>
                     <span class="text-muted small">se lee la pestaña «Tabla_Tareas»</span>
-                    <button name="action_change_file" type="object" string="Cambiar archivo" class="btn-link ms-auto" invisible="not file"/>
+                    <button name="action_change_file" type="object" string="Cambiar archivo" class="btn-link ms-auto" invisible="not file and not can_load"/>
                 </div>
                 <div name="notes">
                     <div class="alert alert-danger mt-2 mb-0" role="alert" invisible="not blocked_note"><field name="blocked_note" nolabel="1"/></div>
@@ -131,7 +131,7 @@
                         <div invisible="not can_load"><field name="replace" class="d-inline-block me-1"/><label for="replace"/></div>
                     </div>
                 </div>
-                <field name="report_html" nolabel="1" readonly="1" invisible="not file"/>
+                <field name="report_html" nolabel="1" readonly="1" invisible="not file and not can_load"/>
                 <button name="action_calendar" type="object" string="Cambiar calendario" icon="fa-calendar" class="btn-link ps-0" invisible="not can_load"/>
                 <footer>
                     <button name="action_load" type="object" string="Cargar a la obra" class="btn-primary" invisible="not project_id or not can_load or blocked_note or (previous_note and not replace)" data-hotkey="q"/>

@@ -28,3 +28,4 @@ from . import construction_contract_sale_price
 from . import sale_order_footer
 from . import planning_parts
 from . import construction_contract_account
+from . import sale_project_schedule

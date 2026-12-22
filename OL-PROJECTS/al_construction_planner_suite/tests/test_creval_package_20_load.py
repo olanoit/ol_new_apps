@@ -6,7 +6,7 @@ from odoo.exceptions import AccessError, UserError
 from odoo.tests import tagged
 from odoo.tools.safe_eval import safe_eval
 
-from .project_file import build_file, taller_rows
+from odoo.addons.al_construction_planner.tests.project_file import build_file, taller_rows
 from .test_creval_package_20_calendar import SiteCalendarCommon
 
 

@@ -115,6 +115,10 @@
                     <i class="fa fa-bar-chart"/>
                 </button>
             </div>
+            <!-- Paquete 20, CR-162 y CR-163: el fin contractual y el inicio de la obra. -->
+            <span t-if="schedule.contractNotice" class="o_cp_contract_notice small" role="status">
+                <i class="fa fa-exclamation-triangle me-1"/><t t-esc="schedule.contractNotice"/>
+            </span>
         </div>
     </t>
 

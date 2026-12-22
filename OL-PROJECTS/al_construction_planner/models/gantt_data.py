@@ -146,8 +146,27 @@ class GanttData(models.AbstractModel):
         """El aviso de la hoja (paquete 20, CR-162), con las mismas palabras:
         el cronograma termina después del fin contractual."""
         project = self.env['project.project'].browse([p['id'] for p in payload['projects']])[:1]
-        if not project or not project.construction_contract_end:
+        notices = [self._construction_start_notice(project)] if project else []
+        if project.construction_contract_end:
+            notices.append(self._construction_end_notice(project, payload))
+        return ' · '.join(notice for notice in notices if notice)
+
+    @api.model
+    def _construction_start_notice(self, project):
+        """El cronograma de Project empieza otro día que la obra (CR-163)."""
+        root = project._construction_schedule_load().root_task_id
+        start_field, _end_field = root._gantt_date_fields()
+        if not project.date_start or not root or not start_field or not root[start_field]:
             return ''
+        start = project._construction_work_days().to_day(root[start_field])
+        if start == project.date_start:
+            return ''
+        return self.env._(
+            'El cronograma empieza el %(schedule)s y la obra el %(site)s.',
+            schedule=start.strftime('%d/%m/%Y'), site=project.date_start.strftime('%d/%m/%Y'))
+
+    @api.model
+    def _construction_end_notice(self, project, payload):
         company = project._construction_calendar_company()
         days = [company._construction_site_date(self._from_iso(task['end']))
                 for task in payload['tasks'] if task.get('end')]

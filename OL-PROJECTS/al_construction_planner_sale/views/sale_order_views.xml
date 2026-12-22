@@ -21,6 +21,8 @@
                 </div>
                 <field name="construction_contract_days" invisible="not construction_contract_days" readonly="1"/>
                 <field name="construction_contract_end" invisible="not construction_contract_days"/>
+                <!-- Paquete 20, CR-163. -->
+                <field name="construction_schedule_text" invisible="not construction_schedule_text"/>
             </field>
             <field name="client_order_ref" position="attributes">
                 <attribute name="placeholder">Código de obra, p. ej. ROOFG-04-25</attribute>

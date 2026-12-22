@@ -56,6 +56,7 @@ class ConstructionProjectScheduleWizard(models.TransientModel):
         Reader = self.env['construction.schedule.file']
         data = self.data
         values = {'data': data, 'errors': data['errors'], 'filename': self.filename,
+                  'where': self._construction_where(),
                   'day': lambda text: date.fromisoformat(text).strftime('%d/%m/%Y')}
         target = self._construction_target()
         if not data['errors']:
@@ -68,6 +69,10 @@ class ConstructionProjectScheduleWizard(models.TransientModel):
         # sudo: la plantilla del resumen; los datos ya se leyeron con sus permisos.
         return self.env['ir.qweb'].sudo()._render(
             'al_construction_planner.project_schedule_report', values)
+
+    def _construction_where(self):
+        """Nota de «Dónde quedan»."""
+        return self.env._('Sin costo ni líneas de plan.')
 
     @api.depends('project_id', 'data')
     def _compute_previous(self):
@@ -93,9 +98,11 @@ class ConstructionProjectScheduleWizard(models.TransientModel):
     # ------------------------------------------------------------------
     # Botones
     # ------------------------------------------------------------------
-    @api.model
+    def _construction_load_groups(self):
+        return PLANNER_GROUP
+
     def _construction_check_planner(self):
-        if not self.env.user.has_group(PLANNER_GROUP):
+        if not self.env.user.has_groups(self._construction_load_groups()):
             raise AccessError(self.env._('El cronograma de Project lo carga el planificador.'))
 
     @api.model

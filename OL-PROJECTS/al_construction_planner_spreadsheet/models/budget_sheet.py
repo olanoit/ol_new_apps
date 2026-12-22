@@ -189,7 +189,7 @@ PARTIDA_PICK_LIST = [('partida_catalog', 'Partida (nombre · und · código)'),
 SERVICE_HEADER = 'Contrata (servicio · código)'
 HOLIDAY_HEADER = 'Días no laborables de la obra'
 SALE_ORDER = ('INICIO', 'OBRA', 'PRESUPUESTO', 'ARMAR APU', 'INSUMOS DEL PROYECTO', 'CONTRATAS',
-              'PIE DE PRESUPUESTO', 'ERRORES')
+              'PIE DE PRESUPUESTO', 'CRONOGRAMA DE PROJECT', 'ERRORES')
 PLAN_ORDER = ('INICIO', 'OBRA', 'CRONOGRAMA', 'CONTRATAS', 'ARMAR APU', 'INSUMOS DEL PROYECTO',
               'CONTROL', 'ERRORES', 'PRESUPUESTO', 'PIE DE PRESUPUESTO')
 HIDDEN = BUDGET_HIDDEN_SHEETS + ('INSUMOS', 'APU', 'APU_DETALLE')
@@ -407,16 +407,22 @@ class ProjectProject(models.Model):
             construction_presupuesto_letters=tabs['P'].letters,
             construction_presupuesto_first=tabs['P'].first)._construction_budget_footer_sheet(
                 tabs['P'].last))
+        marks = []
         if role == 'plan':
             sheets += [self._construction_schedule_sheet(tabs, values, lists),
                        self._construction_schedule_control_sheet(tabs, company),
                        self._construction_schedule_start_sheet(tabs)]
         else:
             sheets.append(self._construction_sale_start_sheet(tabs))
+            # Paquete 20, CR-163: la cotización ya tiene su cronograma.
+            if order and order.construction_schedule_data:
+                sheets.append(order._construction_schedule_sheet())
+                marks.append(('CRONOGRAMA DE PROJECT', 'load:stamp',
+                              str(order._construction_schedule_stamp())))
         references, odoo_lists = self._construction_references_sheet(project, company)
         sheets.append(references)
         sheets.append(keys_sheet({}, header_style=HEADER_STYLE,
-                                 marks=self._construction_layout_marks(tabs)))
+                                 marks=self._construction_layout_marks(tabs) + marks))
         return self._construction_finish_sheets(
             sheets, PLAN_ORDER if role == 'plan' else SALE_ORDER,
             # El pie es de la venta: en la planificación solo lo leen las fórmulas.
@@ -1055,7 +1061,9 @@ class ProjectProject(models.Model):
             cells['A6'] = warning
         for index, (name, what, sheet, sheet_id, state, missing) in enumerate(steps):
             row = first + index
-            before = 'COUNTIF($D$%s:$D$%s,"<>Listo")=0' % (first, row - 1) if index else 'TRUE'
+            # Un paso opcional no detiene a los siguientes.
+            before = 'COUNTIF($D${0}:$D${1},"Falta")+COUNTIF($D${0}:$D${1},"Pendiente")=0'.format(
+                first, row - 1) if index else 'TRUE'
             cells.update({
                 'A%s' % row: '%s · %s' % (index + 1, name), 'B%s' % row: what,
                 'C%s' % row: '[%s](o-spreadsheet://%s)' % (sheet, sheet_id),
@@ -1064,6 +1072,8 @@ class ProjectProject(models.Model):
                              '"",IF({b}," · ","")&IFERROR({m},"")))'.format(
                                  r=row, b=before, m=missing),
             })
+            if name.endswith('· Opcional'):
+                cells['E%s' % row] = '=%s' % missing
         row = last + 2
         cells['A%s' % row] = 'Indicadores'
         styles = {ref: HEADER_STYLE for ref in ('A3', 'A4', 'A5', 'A8', 'B8', 'C8', 'D8', 'E8')}
@@ -1115,6 +1125,7 @@ class ProjectProject(models.Model):
         unpriced, loose = count('I.issue'), count('C.issue')
         step = lambda ready: 'IF(%s=0,"Pendiente",IF(%s,"Listo","Falta"))' % (  # noqa: E731
             partidas, ready)
+        schedule_state = 'IF(IFERROR(\'CRONOGRAMA DE PROJECT\'!$A$1&"","")="","Opcional","Listo")'
         steps = [
             ('OBRA', 'Moneda, contrato, porcentajes y plazo', 'OBRA', 'sheet_obra',
              'IF(%s="","Listo","Falta")' % gaps, gaps),
@@ -1130,6 +1141,11 @@ class ProjectProject(models.Model):
             ('PIE DE PRESUPUESTO', 'Gastos generales, utilidad y total', 'PIE DE PRESUPUESTO',
              'sheet_pie', "IF(AND({before},'PIE DE PRESUPUESTO'!$B$11>0),\"Listo\",\"Pendiente\")",
              '""'),
+            # Paquete 20, CR-163.
+            ('CRONOGRAMA DE PROJECT · Opcional', 'El cronograma de la oferta, desde la cotización',
+             'CRONOGRAMA DE PROJECT', 'sheet_cronograma_project', schedule_state,
+             'IFERROR("Cargado el "&TEXTBEFORE(TEXTAFTER(\'CRONOGRAMA DE PROJECT\'!$A$1,'
+             '" · cargado el ",-1)," · ",-1),"Sin cronograma de Project")'),
             ('Validar', '«Validar» y «Pasar a la cotización»', 'ERRORES', 'sheet_errores',
              'IF({before},IF(%s,"Listo","Falta"),"Pendiente")' % validated,
              'IF(ERRORES!$A$1="","Menú Planificación de obra › Validar",ERRORES!$A$1)'),
