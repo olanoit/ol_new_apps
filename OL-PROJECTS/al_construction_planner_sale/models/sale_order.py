@@ -22,8 +22,8 @@ class SaleOrder(models.Model):
 
     construction_site_name = fields.Char(
         string='Nombre de la obra',
-        help='Con la referencia del cliente como código de obra, la obra que crea esta venta '
-             'se llama «<código> <nombre de la obra>» (p. ej. «ROOFG-04-25 ROOF GARDEN»).')
+        help='La obra que crea esta venta se llama «<código> <nombre de la obra>» '
+             '(p. ej. «ROOFG-04-25 ROOF GARDEN»).')
     # Paquete 15, CR-126: la obra nace con su gerente de proyecto.
     construction_site_manager_id = fields.Many2one(
         'res.users', string='Gerente de proyecto de la obra', copy=False,
@@ -90,7 +90,7 @@ class SaleOrder(models.Model):
         if order_sudo.project_id.is_construction_site:
             return order_sudo.project_id
         return self.env['project.project'].sudo().search(
-            [('construction_sale_order_id', '=', self.id), ('is_construction_site', '=', True)],
+            [('construction_sale_order_id', 'in', self.ids), ('is_construction_site', '=', True)],
             limit=1)
 
     def _construction_creates_site(self):
@@ -125,13 +125,24 @@ class SaleOrder(models.Model):
     def _construction_check_site_code(self):
         """Paquete 11 de CREVAL, CR-100: la venta que crea obra necesita el
         código (Referencia del cliente), el nombre de la obra y un código que
-        no use otra obra activa de la compañía. Un solo aviso con todo."""
+        no use otra obra activa de la compañía. Un solo aviso con todo.
+        Paquete 21, CR-164: con el código automático no se pide la referencia
+        sino la abreviatura del cliente, y las obras archivadas también cuentan."""
         for order in self:
             if not order._construction_creates_site():
                 continue
             problems = []
-            code = (order.client_order_ref or '').strip()
-            if not code:
+            code = order._construction_code_for_site()
+            automatic = order.company_id.construction_code_auto
+            if automatic:
+                if order._construction_uses_abbreviation() and \
+                        order.sudo().construction_abbreviation_missing:
+                    # sudo: solo el nombre del cliente, para el aviso.
+                    client_sudo = order.partner_id.commercial_partner_id.sudo()
+                    problems.append(self.env._(
+                        'Complete la Abreviatura del cliente %s.',
+                        (client_sudo.name or '').rstrip('.')))
+            elif not code:
                 problems.append(self.env._('Complete la Referencia del cliente (código de obra).'))
             if not (order.construction_site_name or '').strip():
                 problems.append(self.env._('Complete el Nombre de la obra.'))
@@ -139,7 +150,7 @@ class SaleOrder(models.Model):
             if code and 'construction_code' in Project_sudo._fields:
                 # sudo: la unicidad se mira en todas las obras de la compañía,
                 # aunque el vendedor no las vea.
-                sites = Project_sudo.search([
+                sites = Project_sudo.with_context(active_test=not automatic).search([
                     ('is_construction_site', '=', True), ('company_id', 'in',
                                                           (order.company_id.id, False)),
                     ('construction_code', '=ilike', code)])
@@ -181,6 +192,7 @@ class SaleOrder(models.Model):
         obra."""
         self._construction_check_site_code()
         self._construction_check_site_manager()
+        self._construction_fix_site_code()
         # Paquete 17, CR-138: la venta confirmada conserva el total por línea.
         self.filtered(lambda o: o.state in ('draft', 'sent') and not o.construction_line_rounding
                       and o._construction_is_budget_quote()).write(

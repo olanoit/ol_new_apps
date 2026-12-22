@@ -8,6 +8,21 @@
             <field name="partner_id" position="after">
                 <field name="construction_site_name" placeholder="p. ej. ROOF GARDEN"/>
                 <field name="construction_creates_site" invisible="1"/>
+                <!-- Paquete 21, CR-164. -->
+                <field name="construction_site_code_shown" invisible="1"/>
+                <field name="construction_abbreviation_missing" invisible="1"/>
+                <field name="construction_ref_placeholder" invisible="1"/>
+                <label for="construction_client_abbreviation"
+                       invisible="not construction_site_code_shown or not construction_creates_site or not construction_abbreviation_missing"/>
+                <div invisible="not construction_site_code_shown or not construction_creates_site or not construction_abbreviation_missing">
+                    <field name="construction_client_abbreviation" placeholder="p. ej. BCP"/>
+                    <div class="text-muted small">Se guarda en el contacto y sirve para sus próximas obras.</div>
+                </div>
+                <label for="construction_site_code" invisible="not construction_site_code_shown"/>
+                <div invisible="not construction_site_code_shown">
+                    <field name="construction_site_code" class="fw-bold"/>
+                    <div class="text-muted small" invisible="not construction_creates_site">Se fija al confirmar la venta.</div>
+                </div>
                 <field name="construction_site_manager_id" widget="many2one_avatar_user"
                        options="{'no_create': True, 'no_open': True}"
                        invisible="not construction_creates_site"
@@ -25,7 +40,7 @@
                 <field name="construction_schedule_text" invisible="not construction_schedule_text"/>
             </field>
             <field name="client_order_ref" position="attributes">
-                <attribute name="placeholder">Código de obra, p. ej. ROOFG-04-25</attribute>
+                <attribute name="options">{'placeholder_field': 'construction_ref_placeholder'}</attribute>
             </field>
         </field>
     </record>

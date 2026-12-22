@@ -5,6 +5,24 @@
         <field name="model">res.config.settings</field>
         <field name="inherit_id" ref="al_construction_planner.res_config_settings_view_form_construction_planner"/>
         <field name="arch" type="xml">
+            <!-- Paquete 21 de CREVAL, CR-164. -->
+            <setting id="construction_default_manager" position="after">
+                <setting id="construction_code_auto" company_dependent="1"
+                         help="La obra que nace de una venta recibe su código al confirmarla, sin escribirlo.">
+                    <field name="construction_code_auto"/>
+                    <div class="content-group mt-2" invisible="not construction_code_auto">
+                        <div class="row">
+                            <label class="col-lg-3" for="construction_code_format" string="Formato"/>
+                            <field name="construction_code_format" class="col-lg-9" required="construction_code_auto"/>
+                        </div>
+                        <div class="text-muted small">Variables: {venta} número de la orden, {aa} o {aaaa} año de la confirmación y {cliente} abreviatura del cliente.</div>
+                        <div class="row">
+                            <label class="col-lg-3" for="construction_code_example"/>
+                            <field name="construction_code_example" class="col-lg-9 fw-bold"/>
+                        </div>
+                    </div>
+                </setting>
+            </setting>
             <block name="construction_planner_contracts" position="after">
                     <!-- Paquete 7 de CREVAL, CR-61 y CR-62. -->
                     <block title="Indicadores de obra" name="construction_planner_indicators">

@@ -730,7 +730,8 @@ class ProjectProject(models.Model):
         company = order.company_id
         given = {label: value for label, value in obra_rows}
         if not given.get('Obra'):
-            given['Obra'] = order.client_order_ref or order.construction_site_name or order.name
+            given['Obra'] = order._construction_code_for_site() or order.construction_site_name \
+                or order.name
         defaults = {
             'Gastos generales %': company.construction_budget_overhead_pct,
             'Imprevistos %': company.construction_budget_contingency_pct,

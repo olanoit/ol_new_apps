@@ -196,18 +196,23 @@ class SaleOrderLine(models.Model):
             values.update(is_construction_site=True,
                           construction_sale_order_id=self.order_id.id,
                           user_id=self.order_id.construction_site_manager_id.id)
-            code = (self.order_id.client_order_ref or '').strip()
+            order = self.order_id
+            if not order.construction_site_code_fixed:
+                # Paquete 21, CR-164: también si la línea que crea la obra se
+                # agrega a la venta ya confirmada.
+                order._construction_fix_site_code()
+            code = order._construction_new_site_code()
             if code:
                 values['construction_code'] = code
         return values
 
     def _timesheet_create_project(self):
-        """Con la referencia del cliente como código de obra, la obra se llama
+        """Con un código de obra, la obra se llama
         «<código> <nombre de la obra>» (Odoo le agrega el producto o la
         plantilla al nombre)."""
         project = super()._timesheet_create_project()
         order = self.order_id
-        code = (order.client_order_ref or '').strip()
+        code = order._construction_new_site_code()
         if self.product_id.construction_creates_site and code:
             site_name = (order.construction_site_name or '').strip() or code
             project.name = '%s %s' % (code, site_name)

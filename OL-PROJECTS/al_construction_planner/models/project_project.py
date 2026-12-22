@@ -51,6 +51,12 @@ class ProjectProject(models.Model):
     construction_typology_count = fields.Integer(
         string='Nº de tipologías', compute='_compute_construction_plan_count')
 
+    def _construction_own_code(self):
+        """El código de la obra, o vacío si no tiene (paquete 21 de CREVAL)."""
+        self.ensure_one()
+        return (self['construction_code'] or '').strip() \
+            if 'construction_code' in self._fields else ''
+
     def _construction_document_prefix(self, kind):
         """«<código de la obra>-<kind>-»: el código de la obra o, sin él, el
         primer término de su nombre (paquete 18 de CREVAL, CR-144)."""

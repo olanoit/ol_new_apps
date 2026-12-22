@@ -3,6 +3,7 @@ from . import res_company
 from . import res_config_settings
 from . import product
 from . import sale_order
+from . import site_code
 from . import sale_order_line
 from . import project_income
 from . import construction_contract
