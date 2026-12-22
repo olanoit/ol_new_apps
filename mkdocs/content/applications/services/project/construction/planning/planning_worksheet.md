@@ -123,11 +123,36 @@ venta**: muestra cada diferencia antes de escribir y no marca lo que usted cambi
 - **Validar**: los errores y lo que falta por parte, en ERRORES, con **Ir** a su celda.
 - **Traer de Odoo** y **Traer la venta**: comparan la hoja con Odoo y escriben lo que
   marque en la vista previa.
+- **Descargar para trabajar en Excel** y **Cargar Excel a la hoja**: ver la sección
+  siguiente.
 - **Actualizar insumos**: el costo vigente del maestro.
 - **Nueva versión**: una copia numerada en la misma carpeta. Cada envío guarda la suya.
 - **Actualizar a la plantilla vigente**: pasa una hoja anterior a esta plantilla, con
   sus datos y sus pestañas propias, y trae la biblioteca al día. Las fórmulas propias
   escritas en las pestañas de la plantilla quedan como valor.
+
+### Llenar la hoja en Excel
+
+1. En la hoja de planificación o de presupuesto, use **Planificación de obra ‣
+   Descargar para trabajar en Excel**.
+2. Escriba en las celdas amarillas. Lo gris viene de la venta o lo calcula la hoja.
+    - Para una subpartida, inserte una fila y escriba su ítem, por ejemplo 01.01.01.01.
+    - Si no conoce el ítem, escriba el nivel y la descripción: la carga asigna el
+      código siguiente.
+3. Guarde el archivo en .xlsx y use **Cargar Excel a la hoja…**.
+4. Revise la vista previa. Muestra las filas nuevas, las que cambian y lo que no se
+   aplica, con su motivo. Desmarque lo que no quiera cargar.
+5. Pulse **Cargar filas a la hoja**. Antes se guarda la versión anterior, y un solo
+   **Deshacer** revierte la carga.
+
+Las fechas cargadas quedan confirmadas. La carga no envía el plan.
+
+Si un dato cambió en el archivo y también en Odoo, la fila llega sin marcar, con los
+dos valores y quién lo cambió. Una fila que falta en el archivo se conserva en la hoja.
+
+!!! note "Nota"
+    Solo se carga el archivo que se descargó de la misma hoja, hasta 600 filas y 5 MB.
+    Con la cotización confirmada, la hoja de presupuesto no admite cargas.
 
 ## Hoja de trabajo del maestro (mobiliario)
 

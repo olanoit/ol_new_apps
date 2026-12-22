@@ -11,3 +11,5 @@ from . import test_creval_package20
 from . import test_creval_package20_schedule
 from . import test_creval_package24
 from . import test_creval_package24_send
+from . import test_excel_cells
+from . import test_creval_package24_excel

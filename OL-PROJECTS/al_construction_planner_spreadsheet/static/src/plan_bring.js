@@ -183,7 +183,7 @@ topbarMenuRegistry.addChild("construction_budget_plan_control", ["construction_p
 topbarMenuRegistry.addChild("construction_budget_plan_bring", ["construction_planner"], {
     name: _t("Traer la venta…"),
     sequence: 10,
-    separator: true,
+    // La raya del grupo va después de «Descargar para trabajar en Excel» (CR-190).
     isVisible: isBudgetPlan,
     execute: (env) => bringPlanSale(env),
 });
