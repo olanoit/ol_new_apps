@@ -159,3 +159,19 @@ $o-cp-missing-text: #A82A35;
 @include media-breakpoint-down(md) {
     .o_cp_cards_grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+// CR-185: las ventanas del envío del plan, desde la hoja.
+.modal-dialog:has(.o_cp_send_plan) { max-width: 880px; }
+.o_cp_send_plan {
+    .o_cp_send_box { border: 1px solid; border-radius: 7px; padding: 12px 14px; }
+    .o_cp_send_head { font-weight: 700; margin-bottom: 6px; }
+    .o_cp_send_stop { background: #FDF3F4; border-color: #EDB9BF; .o_cp_send_head { color: $o-cp-missing-text; } }
+    .o_cp_send_warn { background: #FFFAF0; border-color: #EBCB93; .o_cp_send_head { color: $o-cp-pending-text; } }
+    .o_cp_outside { border-color: #C9BFE6; }
+    .o_cp_send_row {
+        display: grid; gap: 12px; padding: 7px 10px; border-bottom: 1px solid rgba(0, 0, 0, .1);
+        &.o_cp_send_row3 { grid-template-columns: 120px minmax(0, 1fr) auto; }
+        &.o_cp_send_row4 { grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1.2fr) auto; }
+    }
+    .o_cp_send_detail { max-height: 220px; overflow-y: auto; padding-left: 14px; }
+}
