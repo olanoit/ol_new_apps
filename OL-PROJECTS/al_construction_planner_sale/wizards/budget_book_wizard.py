@@ -1992,7 +1992,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         template = project.construction_level_template_id
         subpartidas = self._plan_subpartidas(book)
         subpartida_count = 0
-        services = {}
+        services, uncontracted = {}, []
         if book.get('has_confirmed'):
             blocked += self._drop_removed_rows(book, plan)
         for line, task in by_line.items():
@@ -2047,6 +2047,9 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     for child in child_tasks:
                         self._apply_contract_line(plan, child, activity, contract['cost']
                                                   or partida['cost_no_apu'] or 0.0)
+                elif partida and not all([self._apply_sold_unit_cost(plan, child, task, partida)
+                                          for child in child_tasks]):
+                    uncontracted.append(line.construction_budget_item)
                 subpartida_count += len(child_tasks)
                 continue
             if recipe:
@@ -2061,6 +2064,13 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     lambda l, t=task: l.task_id == t and l.source_ref == 'CONTRATAS'
                 )._construction_recipe_generated().with_context(
                     construction_plan_force=PLAN_FORCE).unlink()
+                if partida and not self._apply_sold_unit_cost(plan, task, task, partida):
+                    uncontracted.append(line.construction_budget_item)
+        if uncontracted:
+            messages.append(self.env._(
+                'Sin servicio en CONTRATAS, entraron al plan como servicio, con su costo y sin '
+                'contratista: %s. Elija su contrata en esa pestaña y envíe otra vez.',
+                ', '.join(uncontracted)))
         # Paquete 10, CR-84, punto 11.5: partidas fuera de la venta.
         outside, outside_tasks, outside_dates, outside_warnings = self._apply_out_of_sale(
             book, plan, by_line, recipes)

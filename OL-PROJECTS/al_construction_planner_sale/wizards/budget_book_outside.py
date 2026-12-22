@@ -152,7 +152,23 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                         name=leaf.display_name, project=project.id, item=item))
         return found, generate, dates, warnings
 
-    def _apply_unit_cost_line(self, plan, task, partida, cost, uom):
+    def _apply_sold_unit_cost(self, plan, task, partida_task, partida):
+        """Una partida vendida con costo unitario, sin APU ni contrata elegida: la
+        regla de «completo» da su costo por puesto, así que el plan lo lleva.
+        No toca la que ya tiene recursos puestos a mano.
+
+        :return: falso si va por contrata y quedó como servicio."""
+        cost = partida.get('cost_no_apu') or 0.0
+        if not cost or not self._content_applies():
+            return True
+        lines = plan.line_ids.filtered(lambda l: l.task_id == task)
+        if lines - lines._construction_recipe_generated():
+            return True
+        # La contrata se elige en CONTRATAS: aquí no nace una actividad.
+        self._apply_unit_cost_line(plan, task, partida_task, cost, partida['uom'], contract=False)
+        return task.construction_execution_mode not in ('labor_contract', 'full_contract')
+
+    def _apply_unit_cost_line(self, plan, task, partida, cost, uom, contract=None):
         """Sin APU, el costo de la partida es una sola línea del plan: una
         contrata si la ejecuta un contratista, o un servicio.
 
@@ -163,7 +179,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         if not cost:
             return True
         product = self._partida_product()
-        contract = task.construction_execution_mode in ('labor_contract', 'full_contract')
+        if contract is None:
+            contract = task.construction_execution_mode in ('labor_contract', 'full_contract')
         activity = Activity = self.env['construction.labor.activity']
         if contract:
             code = 'FV%s-%s' % (self.project_id.id, partida.construction_item)

@@ -3,7 +3,7 @@
 «completo». Obra ZZ-SEDE, con un residente sin derechos de administrador."""
 from odoo.tests import HttpCase, no_retry, tagged
 
-from .sede_common import COMPLETE, OWN, SedeCommon
+from .sede_common import COMPLETE, OWN, TOTAL, SedeCommon
 
 OUTSIDE = '01.02.02'
 
@@ -85,6 +85,34 @@ class TestCrevalPackage24Send(SedeCommon):
         self.assertEqual((cards['scope'], cards['time'], cards['labor']),
                          ('Completo', '4 por confirmar', 'Faltan 3'))
         self.assertEqual((cards['cost'], cards['materials']), ('Completo', 'Completo'))
+
+    def test_contract_without_service(self):
+        """Una contrata a todo costo sin servicio elegido llega al plan con su
+        costo: el plan suma lo que dijo la ventana. Al elegirlo, es contrata."""
+        self._sell()
+        sheets = self._sede_sheets(schedule=COMPLETE)
+        picked = [list(row) for row in sheets['CONTRATAS']]
+        items = ('02.01.01', '03.01.01', '04.01.01')
+        sheets['CONTRATAS'] = [row for row in sheets['CONTRATAS'] if row[0] not in items]
+
+        def send():
+            document = self._sede_plan().with_user(self.site_resident)
+            result = document.action_construction_send_to_planner(sheets, 'plan')
+            wizard = document.env['construction.budget.book.wizard'].browse(result['res_id'])
+            wizard.accept_warnings = True
+            wizard.action_import()
+            return wizard, self.env['construction.resource.plan'].search(
+                [('project_id', '=', self.project.id)], order='id desc', limit=1)
+        for _again in range(2):
+            wizard, plan = send()
+            self.assertAlmostEqual(sum(plan.line_ids.mapped('amount_planned')), TOTAL, 2)
+            self.assertIn(', '.join(items), wizard.preview_html)
+        self.assertEqual({part['code']: part['text'] for part in self.project
+                          .get_construction_planning_matrix()['content']['cards']}['cost'], 'Completo')
+        sheets['CONTRATAS'] = picked
+        _wizard, plan = send()
+        self.assertAlmostEqual(sum(plan.line_ids.mapped('amount_planned')), TOTAL, 2)
+        self.assertFalse(plan.line_ids.filtered(lambda l: l.resource_type == 'service'))
 
     def test_outside_divided(self):
         """Las subpartidas de una partida fuera de la venta también se miden, y

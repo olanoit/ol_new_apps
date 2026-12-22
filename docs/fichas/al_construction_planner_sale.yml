@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261223.4'
+  fecha: 23/12/2026
+  cambios:
+    - "Una partida vendida con costo unitario y sin contrata elegida entra al plan con su costo, y el envío lo avisa."
 - version: '20261223.3'
   fecha: 23/12/2026
   cambios:
