@@ -31,3 +31,4 @@ from . import planning_parts
 from . import planning_content
 from . import construction_contract_account
 from . import sale_project_schedule
+from . import res_partner

@@ -380,6 +380,8 @@ class ProjectProject(models.Model):
         if values is None:
             values = self.with_context(construction_with_library=True)._construction_budget_rows(
                 order, project, sold=role == 'sale')
+            if role == 'plan' and project:
+                values['CRONOGRAMA'] = project._construction_schedule_from_plan(order)
         values = self._construction_sheet_values(values)
         company = (project.company_id if project else False) or \
             (order.company_id if order else False) or self.env.company
@@ -1243,6 +1245,7 @@ class ProjectProject(models.Model):
         orden; después, donde corresponde, las subpartidas y las partidas
         fuera de la venta que ya tenía la hoja."""
         planned = {item: dict(row) for item, row in values['schedule'].items()}
+        calendar = self._construction_sheet_work_days(values)
         for row in values['plan']:
             item = text_of(row[0]) if row else ''
             if item and item not in planned:
@@ -1266,6 +1269,10 @@ class ProjectProject(models.Model):
             if not row['is_title']:
                 row['mode'] = row.get('mode') or text_of(partida.get('mode')) or text_of(
                     (apus.get(partida.get('apu')) or {}).get('mode'))
+                if not any(text_of(row.get(key)) for key in ('fixed', 'days', 'pred', 'start')) \
+                        and not any(code.startswith(item + '.') for code in planned):
+                    # Paquete 24, CR-189: las de presupuestos, por confirmar.
+                    row.update(self._construction_budget_dates(partida, calendar))
             result.append(row)
             order.append(item)
         for item, row in planned.items():
@@ -1473,7 +1480,7 @@ class ProjectProject(models.Model):
                 in_range('CRONOGRAMA_mode', tab.zone('mode'), LISTS['Modalidad'], True),
                 {'id': 'CRONOGRAMA_confirmed', 'isBlocking': False, 'ranges': tab.zone('confirmed'),
                  'criterion': {'type': 'isBoolean', 'values': []}},
-                in_range('CRONOGRAMA_partner', tab.zone('partner'), 'REFERENCIAS!$H$3:$H$%s' % (
+                in_range('CRONOGRAMA_partner', tab.zone('partner'), 'REFERENCIAS!$J$3:$J$%s' % (
                     self._construction_supplier_rows() + 2))])
 
     @api.model

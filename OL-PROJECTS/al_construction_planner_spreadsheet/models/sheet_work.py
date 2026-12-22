@@ -342,6 +342,8 @@ class ProjectProject(models.Model):
         values = self._construction_sheet_values(
             self._construction_sheet_read(sheets, SHEET_LAYOUT))
         values['site'] = self
+        values['schedule'] = self._construction_schedule_from_plan(
+            self.construction_sale_order_id)
         company = self.company_id or self.env.company
         book, tabs = self._construction_sheet_copied_tabs(data)
         lists = self._construction_sheet_list_ranges(book)
@@ -350,7 +352,8 @@ class ProjectProject(models.Model):
                       for label in ('Inicio de la obra', 'Fin de la obra'))
         builder = self.with_company(company)
         tabs['K'] = builder._construction_schedule_tab(
-            start, end, tabs['P'].last - tabs['P'].first + 1, len(values['partidas']))
+            start, end, tabs['P'].last - tabs['P'].first + 1,
+            len(values['partidas']) + len(values['schedule']))
         tabs['C'] = Tab('CONTRATAS', 'sheet_contratas', CONTRATAS, 1,
                         tabs['P'].last - tabs['P'].first + 1)
         for sheet in (builder._construction_schedule_sheet(tabs, values, lists),
@@ -361,6 +364,10 @@ class ProjectProject(models.Model):
         # La hoja copiada trae la validación de la venta, y PRESUPUESTO es
         # aquí solo de consulta: lo que era amarillo va en gris.
         self._construction_sheet_replace(book, self._construction_errors_sheet())
+        # Las listas de Odoo de hoy: la de contratistas distingue homónimos.
+        references, lists_data = self._construction_references_sheet(self, company)
+        self._construction_sheet_replace(book, references)
+        data.setdefault('lists', {})['3'] = lists_data['3']
         for rule in book.sheet('PRESUPUESTO').get('conditionalFormats') or []:
             style = rule.get('rule', {}).get('style') or {}
             if style.get('fillColor') == YELLOW['fillColor']:
@@ -505,6 +512,8 @@ class ProjectProject(models.Model):
             for item in tabs[-1]['items']:
                 if item['kind'] == 'new' and text_of(partidas[item['id']].get('mode')):
                     item['rows'] = [dict(item['record'], mode=partidas[item['id']]['mode'])]
+            # Paquete 24, CR-189: en qué se diferencia el plan, sin marcar.
+            tabs[-1]['items'] += project._construction_plan_differences(order, schedule)
         tabs += self._construction_sheet_compare_apus(odoo, mine, sheets, trace, partidas)
         return tabs
 

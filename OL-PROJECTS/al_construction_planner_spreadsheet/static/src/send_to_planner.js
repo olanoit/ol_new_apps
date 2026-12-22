@@ -856,14 +856,14 @@ const roleItems = [
             : bringFromOdoo(env)],
     [isBudgetSale, "construction_budget_sale_version", _t("Nueva versión"), 60, (env) => newVersion(env)],
     // «Traer la venta» (con vista previa y huella) vive en plan_bring.js.
-    [isBudgetPlan, "construction_budget_plan_validate", _t("Validar"), 20, (env) => validate(env)],
-    [isBudgetPlan, "construction_budget_plan_send", _t("Enviar al planificador: plan"), 30, async (env) => {
+    [isBudgetPlan, "construction_budget_plan_validate", _t("Validar"), 30, (env) => validate(env)],
+    [isBudgetPlan, "construction_budget_plan_send", _t("Enviar al planificador: plan"), 40, async (env) => {
         const result = await validate(env, { quiet: true });
         if (!result.errors) {
             await send(env, "plan");
         }
     }],
-    [isBudgetPlan, "construction_budget_plan_version", _t("Nueva versión"), 60, (env) => newVersion(env)],
+    [isBudgetPlan, "construction_budget_plan_version", _t("Nueva versión"), 60, (env) => newVersion(env), true],
     // CR-112 y CR-113: la plantilla de hoy en una hoja ya creada, o la biblioteca
     // de la compañía al día en una hoja de la plantilla 6.
     [(env) => isBudgetSale(env) || isBudgetPlan(env), "construction_budget_role_upgrade",
@@ -875,8 +875,8 @@ const roleItems = [
                 () => upgradeBudget(env)
             )],
 ];
-for (const [isVisible, id, name, sequence, execute] of roleItems) {
-    topbarMenuRegistry.addChild(id, ["construction_planner"], { name, sequence, isVisible, execute });
+for (const [isVisible, id, name, sequence, execute, separator = false] of roleItems) {
+    topbarMenuRegistry.addChild(id, ["construction_planner"], { name, sequence, isVisible, execute, separator });
 }
 for (const [id, item] of furnitureItems) {
     topbarMenuRegistry.addChild(id, ["construction_planner"], { ...item, isVisible: isFurniture });
