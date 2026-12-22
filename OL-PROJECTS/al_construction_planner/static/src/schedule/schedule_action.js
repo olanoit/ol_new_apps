@@ -648,7 +648,7 @@ export class ConstructionScheduleAction extends GanttAction {
         // y las fechas cortadas: cada columna lleva su ancho de lectura y la
         // rejilla se desplaza a lo ancho, con su propia barra; el borde entre
         // la rejilla y el diagrama se arrastra.
-        const widths = { text: 260, start_date: 90, end_date: 90 };
+        const widths = { text: 260, start_date: 106, end_date: 106 };
         for (const column of gantt.config.columns) {
             if (widths[column.name]) {
                 column.width = widths[column.name];
@@ -732,11 +732,6 @@ export class ConstructionScheduleAction extends GanttAction {
             name: "cp_preds", label: _t("Predecesoras"), align: "left", width: 110, resize: true,
             template: (task) => escapeText(task.cp_preds || ""),
         });
-        for (const column of columns) {
-            if (column.name === "start_date" || column.name === "end_date") {
-                column.width = 92;
-            }
-        }
     }
 
     get viewOptions() {

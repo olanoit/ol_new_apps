@@ -127,7 +127,7 @@
                 <span class="o_cp_term_item" t-if="schedule.term.contract_end">Fin contractual <t t-esc="schedule.term.contract_end"/> · <t t-esc="schedule.term.contract_days"/> días calendario</span>
                 <span class="o_cp_term_item o_cp_term_finish" t-if="schedule.term.finish"
                       t-att-class="schedule.term.contract_end ? (schedule.term.excess ? 'o_cp_term_late' : 'o_cp_term_ok') : ''">Fin programado <t t-esc="schedule.term.finish"/></span>
-                <span class="o_cp_term_item o_cp_term_late" t-if="schedule.term.excess">Supera el plazo contractual en <t t-esc="schedule.term.excess"/> días calendario</span>
+                <span class="o_cp_term_item o_cp_term_late" t-if="schedule.term.excess">Supera el plazo contractual en <t t-esc="schedule.term.excess"/> <t t-if="schedule.term.excess === 1">día</t><t t-else="">días</t> calendario</span>
             </div>
             <!-- Paquete 20, CR-163: el cronograma y la obra empiezan otro día. -->
             <span t-if="schedule.contractNotice" class="o_cp_contract_notice small" role="status">
