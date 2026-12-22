@@ -115,7 +115,7 @@ class GanttData(models.AbstractModel):
         calendar = site._construction_work_days()
         base = baseline._construction_rows()
         if (baseline.construction_schedule or 'tasks') == 'tasks':
-            current = site._construction_schedule_rows('tasks')
+            current = site._construction_current_rows('tasks')
             matched = match_rows(base, current)
             ends = {row['id']: row['end'] for row in current}
             # Los niveles de la obra no son del cronograma de Project.
@@ -131,7 +131,7 @@ class GanttData(models.AbstractModel):
                 elif task.get('end') and (task['id'] in ends or task['id'] not in levels):
                     task['baseline_new'] = True
             return
-        current = site._construction_schedule_rows('stages')
+        current = site._construction_current_rows('stages')
         matched = match_rows(base, current)
         for stage in stages:
             row = matched.get(stage['id'])

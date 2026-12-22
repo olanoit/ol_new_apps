@@ -91,7 +91,7 @@ class GanttBaseline(models.Model):
             baseline.task_count += count
 
     def _construction_rows(self):
-        """Las filas guardadas, como las de ``_construction_schedule_rows``."""
+        """Las filas guardadas, como las de ``_construction_current_rows``."""
         self.ensure_one()
         if self.construction_schedule == 'stages':
             return [{
@@ -186,7 +186,7 @@ class ProjectProject(models.Model):
         return [('project_id', '=', self.id)] + (
             [('construction_schedule_load_id', '=', load.id)] if load else [])
 
-    def _construction_schedule_rows(self, schedule):
+    def _construction_current_rows(self, schedule):
         """Todas las filas con fecha de un cronograma de la obra, con el N°, el
         nombre y los títulos a los que pertenecen."""
         self.ensure_one()
@@ -294,7 +294,7 @@ class ProjectProject(models.Model):
             y la primera de un cronograma sin ella.
         """
         self.ensure_one()
-        rows = self._construction_schedule_rows(schedule)
+        rows = self._construction_current_rows(schedule)
         if not rows:
             return self.env['al.gantt.baseline'].sudo()
         # sudo: las líneas base solo se crean por este camino (ver el inicio).
