@@ -129,6 +129,7 @@
 
     <!-- Debajo del diagrama: leyenda, paneles y barra inferior. -->
     <t t-name="al_construction_planner.ScheduleBottom">
+        <t t-if="editing.cell" t-call="al_construction_planner.ScheduleCellEditor"/>
         <div class="o_cp_legend d-flex flex-wrap border-top" t-if="schedule.rows === 'tasks'">
             <t t-if="schedule.hasProjectSchedule">
                 <span><i class="o_cp_key o_cp_key_task"/>Tarea de Project</span>
@@ -163,8 +164,38 @@
             <button type="button" class="btn btn-sm btn-outline-secondary o_cp_open_io"
                     t-att-disabled="!schedule.planId"
                     t-on-click="() => this.openIoMatrix()">Insumo-producto</button>
+            <span class="o_cp_cells_hint text-muted" t-if="canEditCells"><span class="o_cp_cell">Subrayado</span>: se edita con un clic · Gris: calculado</span>
             <span class="o_cp_bottom_hint text-muted" t-if="!schedule.planId">La obra no tiene plan de recursos: sin recursos ni carga semanal</span>
             <span class="o_cp_bottom_summary ms-auto" t-if="schedule.load and showAmounts and !panelVisible and !loadVisible">Plan S/ <b t-esc="fmt0(schedule.load.total)"/> · Plan a hoy S/ <b t-esc="fmt0(schedule.load.plan_to_date)"/> · Ejecutado S/ <b t-esc="fmt0(schedule.load.executed_total)"/></span>
+        </div>
+    </t>
+
+    <!-- Celda de la grilla en edición y su ayuda (paquete 23, CR-179). -->
+    <t t-name="al_construction_planner.ScheduleCellEditor">
+        <t t-set="cell" t-value="editing.cell"/>
+        <input t-if="!cell.reason" class="o_cp_cell_input" t-ref="cellInput" t-key="cell.id + cell.field"
+               t-att-data-cell="cell.id + '-' + cell.field"
+               t-att-type="cell.field === 'start' or cell.field === 'end' ? 'date' : 'text'"
+               t-att-inputmode="cell.field === 'days' ? 'numeric' : null" autocomplete="off"
+               t-att-class="{'o_cp_cell_number': cell.field === 'days', 'o_cp_cell_wrong': cell.error or cell.conflict}"
+               t-att-style="cellStyle" t-att-value="cell.value" t-att-readonly="cell.saving"
+               t-att-aria-label="{days: 'Días', start: 'Inicio', end: 'Fin', preds: 'Predecesoras'}[cell.field]"
+               aria-describedby="o_cp_cell_help" t-att-aria-invalid="cell.error ? 'true' : 'false'"
+               t-on-input="onCellInput" t-on-keydown="onCellKeydown" t-on-blur="onCellBlur"/>
+        <div id="o_cp_cell_help" class="o_cp_cell_help" role="status" t-att-style="cellHelpStyle"
+             t-on-mousedown.prevent="() => {}">
+            <div t-if="cell.reason" t-esc="cell.reason"/>
+            <t t-else="">
+                <div t-if="cell.error" class="o_cp_cell_error" t-esc="cell.error"/>
+                <div t-elif="cell.conflict" class="o_cp_cell_error"><t t-esc="cell.conflict"/>
+                    <button type="button" class="btn btn-sm btn-link p-0 ms-1 o_cp_cell_update"
+                            t-on-click="() => this.updateCell()">Actualizar</button>
+                </div>
+                <t t-elif="cell.field === 'preds'">
+                    <div t-foreach="cellTranslation" t-as="item" t-key="item.key"><b t-esc="item.code"/> <t t-esc="item.text"/></div>
+                </t>
+                <div class="text-muted" t-esc="cellHint"/>
+            </t>
         </div>
     </t>
 

@@ -236,6 +236,30 @@ class GanttData(models.AbstractModel):
             task['project_schedule'] = task['id'] in loaded
             if task['id'] in levels or (task['id'] in loaded and task['id'] in titles):
                 task['editable'] = False
+        # Edición en la grilla (paquete 23, CR-179): por qué no se edita una
+        # fila y qué tareas empiezan antes de lo que piden sus predecesoras.
+        locks, late = self._cell_locks(records), self._cell_required_starts(records)
+        preds = self._cell_preds_texts(records)
+        for task in payload['tasks']:
+            task['preds'] = preds.get(task['id'], '')
+            task['cell_lock'] = locks.get(task['id'], '')
+            task['required_start'] = fields.Date.to_string(late[task['id']]) \
+                if task['id'] in late else ''
+
+    @api.model
+    def _cell_locks(self, tasks):
+        locks = super()._cell_locks(tasks)
+        for task in tasks.filtered('construction_level'):
+            locks[task.id] = self.env._('Las fechas de un nivel de la obra salen de sus etapas.')
+        return locks
+
+    @api.model
+    def _cell_schedule_domain(self, task):
+        """El mismo N° puede estar en cargas distintas de la obra."""
+        load = task.construction_schedule_load_id or \
+            task.project_id._construction_schedule_load()
+        domain = super()._cell_schedule_domain(task)
+        return domain + [('construction_schedule_load_id', '=', load.id)] if load else domain
 
     # ------------------------------------------------------------------
     # «Encadenar» (paquete 20, CR-161)
@@ -274,6 +298,11 @@ class GanttData(models.AbstractModel):
     @api.model
     def apply_changes(self, changeset=None):
         return self._construction_result_term(super().apply_changes(changeset))
+
+    @api.model
+    def edit_cell(self, task_id, field, value, seen=None, chain=True):
+        result = super().edit_cell(task_id, field, value, seen, chain)
+        return self._construction_result_term(result) if result.get('ok') else result
 
     @api.model
     def undo_changes(self, changes):

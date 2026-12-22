@@ -36,6 +36,7 @@ import {
     applyZoom, escapeText, scrollableGridLayout, ZOOM_LEVELS,
 } from "@al_project_gantt_base/js/gantt_setup";
 import { countWorkDays, markToday, shadeDaysOff } from "@al_project_gantt_base/js/gantt_tools";
+import { ScheduleCells } from "./schedule_cells";
 import {
     stageNodeState,
     toggleStageNode,
@@ -196,6 +197,8 @@ export function buildStageRows(ganttData, payload) {
             cp_stage: true,
             cp_stage_id: stage.id,
             al_days: stage.days,
+            cp_start: stage.start,
+            cp_end: stage.end,
             cp_stage_key: stage.stage,
             cp_space_task_id: stage.space_task_id,
             cp_amount: stage.amount,
@@ -308,18 +311,6 @@ export function scheduleHtml(task) {
     return "";
 }
 
-/** Siglas de MS Project en español. */
-const LINK_LABELS = { FS: "FC", SS: "CC", FF: "FF", SF: "CF" };
-
-/** Una predecesora como la escribe Project: «8», «20FC-1», «5CC». */
-export function predecessorText(number, type, lag) {
-    const label = LINK_LABELS[type] || "FC";
-    if (label === "FC" && !lag) {
-        return String(number);
-    }
-    return `${number}${label}${lag ? (lag > 0 ? `+${lag}` : lag) : ""}`;
-}
-
 /** Filas del selector «Ver»: el cronograma de Project, las partidas o todas. */
 export function filterRows(ganttData, view) {
     // Las de Project, en el orden de su N°.
@@ -339,7 +330,7 @@ export function filterRows(ganttData, view) {
     };
 }
 
-export class ConstructionScheduleAction extends GanttAction {
+export class ConstructionScheduleAction extends ScheduleCells(GanttAction) {
     setup() {
         super.setup();
         const context = this.props.action?.context || {};
@@ -504,21 +495,13 @@ export class ConstructionScheduleAction extends GanttAction {
         if (this.construction.rows === "stages") {
             return buildStageRows(ganttData, payload);
         }
-        const info = new Map((payload.tasks || []).map((task) => [task.id, task.construction]));
+        const tasks = new Map((payload.tasks || []).map((task) => [task.id, task]));
         for (const row of ganttData.data) {
-            Object.assign(row, infoFields(info.get(row.id)));
-        }
-        const numbers = new Map(ganttData.data.map((row) => [row.id, row.al_number]));
-        const preds = new Map();
-        for (const link of payload.links || []) {
-            const source = numbers.get(link.source);
-            if (source) {
-                const text = predecessorText(source, link.type, link.lag);
-                preds.set(link.target, [...(preds.get(link.target) || []), text]);
-            }
-        }
-        for (const row of ganttData.data) {
-            row.cp_preds = (preds.get(row.id) || []).join(";");
+            const task = tasks.get(row.id);
+            Object.assign(row, infoFields(task?.construction), task && {
+                cp_preds: task.preds || "", cp_lock: task.cell_lock, cp_required: task.required_start,
+                cp_start: task.start_is_inferred ? undefined : task.start, cp_end: task.end,
+            });
         }
         return filterRows(ganttData, this.schedule.view);
     }
@@ -724,11 +707,6 @@ export class ConstructionScheduleAction extends GanttAction {
         return task.al_days ?? countWorkDays(this.gantt, task.start_date, addDays(task.end_date, -1));
     }
 
-    /** Lo que calcula el sistema va en gris (la edición, en CR-179). */
-    cellHtml(task, field, text) {
-        return `<span class="o_cp_calculated">${escapeText(text)}</span>`;
-    }
-
     /** Columnas visibles, en su orden, con su ancho de lectura. */
     gridColumns() {
         const gantt = this.gantt;
@@ -743,7 +721,7 @@ export class ConstructionScheduleAction extends GanttAction {
         const fields = { start_date: "start", end_date: "end" };
         for (const [name, field] of Object.entries(fields)) {
             Object.assign(base[name], {
-                align: "left", width: 80, min_width: 60,
+                align: "left", width: 84, min_width: 60,
                 template: (task) => this.cellHtml(task, field, name === "end_date" ? endText(task)
                     : task.start_date ? shortDate(task.start_date) : ""),
             });
@@ -910,6 +888,7 @@ export class ConstructionScheduleAction extends GanttAction {
     }
 
     onGanttReady(gantt) {
+        super.onGanttReady(gantt);
         const shade = () => {
             if (this.state.zoom !== "day") {
                 shadeDaysOff(gantt);
@@ -955,17 +934,7 @@ export class ConstructionScheduleAction extends GanttAction {
                 [[rowNumber(id)], start, end],
                 { chain: this.state.rescheduleChain }
             );
-            const notified = result.notified || [];
-            this.notification.add(
-                notified.length
-                    ? _t(
-                          "Etapa movida: %s línea(s) con nueva fecha de necesidad. Aviso a Logística: %s.",
-                          result.lines,
-                          notified.join(", ")
-                      )
-                    : _t("Etapa movida: %s línea(s) con nueva fecha de necesidad.", result.lines),
-                { type: notified.length ? "warning" : "success" }
-            );
+            this.notifyStage(result);
             this.state.lastSavedAt = new Date().toLocaleTimeString();
         } catch (error) {
             this.notification.add(
@@ -976,6 +945,20 @@ export class ConstructionScheduleAction extends GanttAction {
             this.state.saving = false;
         }
         await this.reload();
+    }
+
+    notifyStage(result) {
+        const notified = result.notified || [];
+        const text = notified.length
+            ? _t(
+                  "Etapa movida: %s línea(s) con nueva fecha de necesidad. Aviso a Logística: %s.",
+                  result.lines,
+                  notified.join(", ")
+              )
+            : _t("Etapa movida: %s línea(s) con nueva fecha de necesidad.", result.lines);
+        this.notification.add([result.notice, text].filter(Boolean).join(" "), {
+            type: notified.length ? "warning" : "success",
+        });
     }
 
     openRow(id) {

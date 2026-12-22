@@ -301,12 +301,25 @@ export function cargaPayload(options = {}) {
     });
 }
 
-export function tallerPayload() {
+const SHORT = { FS: "FC", SS: "CC", FF: "FF", SF: "CF" };
+const titles = new Set(TASKS.map(([, parent]) => parent));
+
+/** Como `_cell_preds_texts`: «12FC-3;5CC». */
+function predsOf(number, changes) {
+    return changes?.[number] ?? LINKS.filter((link) => link[1] === number).map(([source, , type, lag]) =>
+        `${source}${type === "FS" && !lag ? "" : SHORT[type]}${lag > 0 ? `+${lag}` : lag || ""}`).join(";");
+}
+
+/** @param {Object} [changes] `{preds: {número: texto}, tasks: {número: valores}}` ya guardados */
+export function tallerPayload(changes = {}) {
     return payload({ id: 2, name: "ZZ-TALLER", date_start: "2026-07-13", date_end: "2026-08-14" }, {
         tasks: TASKS.map(([number, parent, start, end, days, editable]) => ({
             ...TASK, id: 1000 + number, number, name: number === 1 ? "Taller de prueba" : `Tarea ${String(number).padStart(2, "0")}`,
             parent_id: parent ? 1000 + parent : null, project_id: 2, start: `${start}:00Z`, end: `${end}:00Z`,
             days, is_milestone: start === end, editable: Boolean(editable), project_schedule: true,
+            preds: predsOf(number, changes.preds), required_start: "",
+            cell_lock: titles.has(number) ? "Las fechas de un título salen de sus tareas." : "",
+            ...changes.tasks?.[number],
         })),
         links: LINKS.map(([source, target, type, lag]) => ({
             id: `${1000 + source}-${1000 + target}`, source: 1000 + source, target: 1000 + target, type, lag,

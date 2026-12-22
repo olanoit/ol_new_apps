@@ -40,7 +40,7 @@ const BUTTONS = [
  * pedido (menos la barra de Odoo) y espera a que se dibuje.
  */
 export async function openSchedule(site, {
-    today = "2026-12-14", amounts = true, view = {}, size = [1280, 720], calls = [], answers = {},
+    today = "2026-12-14", amounts = true, view = {}, size = [1280, 720], calls = [], answers = {}, changes = {},
 } = {}) {
     mockDate(`${today} 12:00:00`, -5);
     patchWithCleanup(user, { hasGroup: async () => true });
@@ -62,7 +62,7 @@ export async function openSchedule(site, {
             return saved;
         },
         get_gantt_data: ({ args }) => {
-            const data = taller ? tallerPayload() : cargaPayload(args[1]);
+            const data = taller ? tallerPayload(changes) : cargaPayload(args[1]);
             data.construction.show_amounts = amounts;
             return data;
         },

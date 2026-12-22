@@ -131,6 +131,64 @@
         color: $o-gray-600;
     }
 
+    // Edición en la grilla (paquete 23, CR-179).
+    .o_cp_cell {
+        cursor: pointer;
+        border-bottom: 1px dotted $o-gray-600;
+
+        &:hover {
+            border-bottom-color: $o-action;
+            color: $o-action;
+        }
+    }
+
+    .o_cp_cells_hint .o_cp_cell {
+        cursor: default;
+        color: inherit;
+    }
+
+    .gantt_row.o_cp_row_editing,
+    .gantt_row.o_cp_row_editing:hover {
+        background-color: mix(#ffd54f, $o-view-background-color, 28%);
+    }
+
+    .o_cp_cell_input {
+        position: fixed;
+        z-index: 1040;
+        padding: 0 3px;
+        border: 2px solid $o-action;
+        border-radius: 0;
+        outline: 0;
+        font-size: 0.8rem;
+        color: $o-main-text-color;
+        background-color: $o-view-background-color;
+
+        &.o_cp_cell_number {
+            text-align: right;
+        }
+
+        &.o_cp_cell_wrong {
+            border-color: $danger;
+        }
+    }
+
+    .o_cp_cell_help {
+        position: fixed;
+        z-index: 1041;
+        padding: 5px 9px;
+        border: 1px solid $o-gray-400;
+        border-radius: 4px;
+        font-size: 0.78rem;
+        line-height: 1.4;
+        background-color: $o-view-background-color;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+    }
+
+    .o_cp_cell_error {
+        color: $danger;
+        font-weight: 600;
+    }
+
     .gantt_row.gantt_project .o_cp_calculated {
         font-weight: normal;
     }

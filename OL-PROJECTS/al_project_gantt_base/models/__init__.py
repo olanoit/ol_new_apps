@@ -4,6 +4,7 @@ from . import gantt_state_color
 from . import gantt_data
 from . import gantt_write
 from . import gantt_reschedule
+from . import gantt_cells
 from . import gantt_critical_path
 from . import gantt_baseline
 from . import gantt_calendar

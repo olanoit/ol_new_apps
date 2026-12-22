@@ -69,12 +69,32 @@ export function countWorkDays(gantt, start, end) {
     return total;
 }
 
+/** Capa propia detrás de las barras: el fondo del diagrama solo mide lo que se
+ * ve, y sus franjas se cortarían al desplazarse. */
+function backLayer(gantt) {
+    const background = gantt.$task_bg;
+    if (!background?.parentNode) {
+        return null;
+    }
+    let layer = background.parentNode.querySelector(":scope > .algantt-back-layer");
+    if (!layer) {
+        layer = document.createElement("div");
+        layer.className = "algantt-back-layer";
+        background.after(layer);
+    }
+    return layer;
+}
+
+function rowsHeight(gantt) {
+    return `${Math.max(gantt.getVisibleTaskCount() * gantt.config.row_height, gantt.$task_data?.offsetHeight || 0)}px`;
+}
+
 /**
  * Franjas de los días no laborables detrás de las barras, para las escalas en
  * que una celda junta varios días. Se rehacen con cada dibujo.
  */
 export function shadeDaysOff(gantt) {
-    const layer = gantt.$task_bg;
+    const layer = backLayer(gantt);
     if (!layer) {
         return;
     }
@@ -91,6 +111,7 @@ export function shadeDaysOff(gantt) {
         node.className = "algantt-day-off";
         node.style.left = `${left}px`;
         node.style.width = `${gantt.posFromDate(until) - left}px`;
+        node.style.height = rowsHeight(gantt);
         layer.appendChild(node);
         from = null;
     };
@@ -110,7 +131,7 @@ export function shadeDaysOff(gantt) {
 
 /** Línea vertical del día de hoy, sin el plugin `marker`. */
 export function markToday(gantt) {
-    const layer = gantt.$task_bg;
+    const layer = backLayer(gantt);
     layer?.querySelectorAll(":scope > .algantt-today").forEach((node) => node.remove());
     const { min_date: min, max_date: max } = gantt.getState();
     const today = new Date();
@@ -122,6 +143,7 @@ export function markToday(gantt) {
     node.className = "algantt-today";
     node.title = _t("Hoy");
     node.style.left = `${gantt.posFromDate(today)}px`;
+    node.style.height = rowsHeight(gantt);
     layer.appendChild(node);
 }
 

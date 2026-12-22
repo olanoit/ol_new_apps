@@ -82,7 +82,14 @@
 }
 
 // Las mismas franjas en las escalas de semana o mes (`shadeDaysOff`).
-.gantt_task_bg > .algantt-day-off {
+.algantt-back-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+}
+
+.algantt-back-layer > .algantt-day-off {
     position: absolute;
     top: 0;
     bottom: 0;
@@ -90,7 +97,7 @@
     pointer-events: none;
 }
 
-.gantt_task_bg > .algantt-today {
+.algantt-back-layer > .algantt-today {
     position: absolute;
     top: 0;
     bottom: 0;

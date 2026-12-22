@@ -47,6 +47,11 @@ class ProjectProject(models.Model):
         ``al.gantt.data.undo_changes``."""
         return self.env['al.gantt.data'].undo_changes(changes)
 
+    @api.model
+    def edit_gantt_cell(self, task_id, field, value, seen=None, chain=True):
+        """Edición en la grilla. Ver ``al.gantt.data.edit_cell``."""
+        return self.env['al.gantt.data'].edit_cell(task_id, field, value, seen, chain)
+
     # ------------------------------------------------------------------
     # Proyectos con que abre el Gantt (común a backend y sitio web)
     # ------------------------------------------------------------------
