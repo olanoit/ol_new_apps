@@ -1,8 +1,8 @@
 /** @odoo-module **/
 
 import { expect, test } from "@odoo/hoot";
-import { click, edit, queryFirst } from "@odoo/hoot-dom";
-import { animationFrame } from "@odoo/hoot-mock";
+import { click, edit, press, queryFirst } from "@odoo/hoot-dom";
+import { animationFrame, delay } from "@odoo/hoot-mock";
 import { contains, openFormView, start, startServer } from "@mail/../tests/mail_test_helpers";
 import { defineModels, fields, models, mountView, onRpc } from "@web/../tests/web_test_helpers";
 import { defineScheduleModels, openSchedule, row, settle } from "./schedule_helpers";
@@ -49,8 +49,9 @@ test("CR-181: la etapa movida dice el desvío y a quién se avisó", async () =>
     } });
     await click(row("2.1 Instalación").querySelector('[data-cp-cell="end"]'));
     await settle();
-    await edit("30/01/2027", { confirm: "enter" });
-    await settle();
+    await edit("01/02/2027");
+    await press("Enter");
+    await delay(250);
     expect(".o_notification").toHaveText(/\+5 días hábiles\. Se avisó al coordinador y al gerente\./);
 });
 
