@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.14 — 22/12/2026
+
+- El buscador de material no pierde letras al teclear rápido o usar un lector de códigos
+
 ## 20261222.13 — 22/12/2026
 
 - Una etapa de obra agregada al perfil aparece de inmediato como columna del tablero

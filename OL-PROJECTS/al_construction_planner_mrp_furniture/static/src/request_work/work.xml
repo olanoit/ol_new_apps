@@ -3,7 +3,7 @@
     <t t-name="al_construction_planner_mrp_furniture.RwAddMaterial">
         <div class="o_rw_addbar">
             <span class="o_rw_search">
-                <input type="text" class="o_rw_search_input" t-ref="search" t-att-value="state.term" placeholder="Agregar material: escribe 3 letras o escanea"
+                <input type="text" class="o_rw_search_input" t-ref="search" placeholder="Agregar material: escribe 3 letras o escanea"
                        aria-label="Agregar material" autocomplete="off" role="combobox" t-att-aria-expanded="state.found ? 'true' : 'false'"
                        t-on-input="onSearch" t-on-keydown="onSearchKey" t-on-blur="onBlur"/>
                 <div t-if="state.found and state.found.text" class="o_rw_sug" tabindex="-1">
@@ -26,7 +26,7 @@
                     </t>
                 </div>
             </span>
-            <input type="text" inputmode="decimal" class="o_rw_addqty" t-ref="qty" t-att-value="state.qty" placeholder="Cantidad" aria-label="Cantidad"
+            <input type="text" inputmode="decimal" class="o_rw_addqty" t-ref="qty" placeholder="Cantidad" aria-label="Cantidad"
                    t-on-input="(ev) => state.qty = ev.target.value" t-on-keydown="onQtyKey"/>
             <span class="o_rw_target"><t t-if="state.product" t-esc="state.product.unit + ' '"/>para <b t-esc="props.target"/></span>
             <button type="button" class="o_rw_addbtn" t-on-click="add">Agregar</button>
