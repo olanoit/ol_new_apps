@@ -174,8 +174,8 @@ export async function updatePlanControl(env) {
 }
 
 topbarMenuRegistry.addChild("construction_budget_plan_control", ["construction_planner"], {
-    name: _t("Actualizar CONTROL con el plan de Odoo"),
-    sequence: 15,
+    name: _t("Actualizar CONTROL con el plan"),
+    sequence: 20,
     isVisible: isBudgetPlan,
     execute: (env) => updatePlanControl(env),
 });
@@ -183,6 +183,7 @@ topbarMenuRegistry.addChild("construction_budget_plan_control", ["construction_p
 topbarMenuRegistry.addChild("construction_budget_plan_bring", ["construction_planner"], {
     name: _t("Traer la venta…"),
     sequence: 10,
+    separator: true,
     isVisible: isBudgetPlan,
     execute: (env) => bringPlanSale(env),
 });

@@ -129,6 +129,14 @@ class ConstructionResourcePlanLine(models.Model):
             lambda a: a.kind == 'service_order' and a.state != 'cancel'
             and a.purchase_line_id.order_id.state != 'cancel')
 
+    def _construction_held_partner(self):
+        # También la orden de la línea que esta reemplaza en otra versión.
+        return super()._construction_held_partner() \
+            or self._construction_active_contract_partner() \
+            or (self.previous_line_id and
+                self.previous_line_id._construction_active_contract_partner()) \
+            or self.env['res.partner']
+
     def _construction_active_contract_partner(self):
         """Contrata de la última orden vigente de la línea (o ninguna)."""
         self.ensure_one()

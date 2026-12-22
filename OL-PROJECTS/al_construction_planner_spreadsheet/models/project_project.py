@@ -1763,7 +1763,7 @@ class ProjectProject(models.Model):
              300, [['company_id', 'in', [company.id, False]]], 'code'),
             ('2', 'Unidades y equivalencias', 'construction.uom.alias', ['name', 'uom_id'], 4,
              200, [], 'name'),
-            ('3', 'Contratistas', 'res.partner', ['name', 'vat'], 7,
+            ('3', 'Contratistas', 'res.partner', ['name', 'vat', 'construction_sheet_name'], 7,
              self._construction_supplier_rows(), [['supplier_rank', '>', 0]], 'name'),
             ('4', 'Productos', 'product.product',
              ['default_code', 'display_name', 'uom_id', 'standard_price'], 10, 2000,

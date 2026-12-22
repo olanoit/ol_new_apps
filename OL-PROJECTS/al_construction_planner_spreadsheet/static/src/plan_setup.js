@@ -45,6 +45,9 @@ patch(SpreadsheetAction.prototype, {
                     : ["PRESUPUESTO", "PLAN", "APU"]
             ),
         ]);
+        if (this.params?.construction_cell) {
+            action.params = { ...action.params, construction_cell: this.params.construction_cell };
+        }
         await this.actionService.doAction(action, { stackPosition: "replaceCurrentAction" });
     },
 });

@@ -6,7 +6,7 @@ import base64
 import json
 from datetime import date
 
-from odoo import Command, fields
+from odoo import Command
 from odoo.tests import new_test_user
 
 from odoo.addons.al_construction_planner_spreadsheet.models import budget_sheet
@@ -92,14 +92,15 @@ class SedeCommon(LevelSheetCommon):
         company = env.company
         cls.project.write({'name': 'ZZ-SEDE'})
         cls.customer.name = 'CLIENTE ZZ (test)'
+        # A mediodía: el mismo día en la hora de la compañía y en la universal.
         # Los feriados de los criterios, en lugar de los que tenga la base.
         env['resource.calendar.leaves'].search([
             ('resource_id', '=', False), ('company_id', 'in', (company.id, False)),
             ('date_from', '<', '2027-05-01'), ('date_to', '>', '2026-12-01')]).unlink()
         env['resource.calendar.leaves'].create([{
             'name': 'Feriado %s (test)' % day, 'company_id': company.id, 'calendar_id': False,
-            'resource_id': False, 'date_from': '%s 05:00:00' % day,
-            'date_to': '%s 04:59:59' % fields.Date.add(day, days=1)} for day in HOLIDAYS])
+            'resource_id': False, 'date_from': '%s 12:00:00' % day,
+            'date_to': '%s 20:00:00' % day} for day in HOLIDAYS])
         cls.project.construction_work_week = 'mon_sat'
         cls.contractors = env['res.partner'].create([
             {'name': 'CONTRATISTA ZZ-1', 'supplier_rank': 1, 'vat': '20000000001'},

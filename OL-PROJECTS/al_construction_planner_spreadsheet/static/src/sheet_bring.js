@@ -60,7 +60,7 @@ function applyObra(writer, tab, sheetId) {
 /** Filas por clave: las que cambian en su sitio, las que sobran se quitan y las nuevas van en orden. */
 function applyRows(model, writer, tab, sheetId, ordered) {
     let marks = writer.marks[tab.name];
-    const rows = tab.items.filter((item) => item.row !== null).map((item) => ({ id: item.id, row: item.row }));
+    const rows = tab.items.filter((item) => item.row !== null).map((item) => ({ id: item.code || item.id, row: item.row }));
     for (const item of tab.items.filter((entry) => entry.marked && entry.kind === "change")) {
         writeRecord(writer, sheetId, marks.columns, item.row, item.rows[0]);
     }
@@ -78,8 +78,9 @@ function applyRows(model, writer, tab, sheetId, ordered) {
     const kept = rows.filter((entry) => !entry.gone).sort((a, b) => a.row - b.row);
     for (const item of tab.items.filter((entry) => entry.marked && entry.kind === "new")) {
         // Sin orden (INSUMOS), después del último.
+        const code = item.code || item.id;
         const before = ordered
-            ? kept.filter((entry) => compareItems(entry.id, item.id) < 0).pop()
+            ? kept.filter((entry) => compareItems(entry.id, code) < 0).pop()
             : { row: last++ };
         const row = before ? before.row + 1 : marks.header + 1;
         if (ordered && kept.some((entry) => entry.row >= row)) {
@@ -101,9 +102,9 @@ function applyRows(model, writer, tab, sheetId, ordered) {
         }
         writeRecord(writer, sheetId, marks.columns, row, item.rows[0]);
         if (ordered) {
-            writer.indent(sheetId, marks, row, item.id);
+            writer.indent(sheetId, marks, row, code);
         }
-        kept.splice(kept.indexOf(before) + 1, 0, { id: item.id, row });
+        kept.splice(kept.indexOf(before) + 1, 0, { id: code, row });
     }
 }
 
@@ -151,7 +152,10 @@ export function applySheetBring(model, tabs, lists) {
         withoutHelp(model, () => {
             for (const tab of tabs) {
                 for (const item of tab.items) {
-                    traced[`${tab.name}|${item.id}`] = item.record;
+                    // Lo que viene del plan no es lo que se trajo de la venta.
+                    if (!item.code) {
+                        traced[`${tab.name}|${item.id}`] = item.record;
+                    }
                     if (item.marked && item.kind !== "same") {
                         counts[item.kind]++;
                     }

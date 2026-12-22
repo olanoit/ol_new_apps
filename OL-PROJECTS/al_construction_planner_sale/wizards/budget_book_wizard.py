@@ -621,6 +621,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         warnings += self._check_plan_sold_rows(book)
         warnings += self._check_plan_title_dates(book)
         warnings += self._check_predecessors(book)
+        warnings += self._check_contractors(book)
         unnumbered = [p for p in book['partidas'] if not p['item']]
         if unnumbered:
             warnings.append(self.env._('%s partidas sin número de ítem.', len(unnumbered)))
@@ -2046,6 +2047,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 messages.append(self.env._('Versión nueva del plan: %s.', plan.display_name))
             else:
                 plan = Plan.create({'project_id': project.id})
+        # Paquete 24, CR-189: regenerar la contrata pierde su contratista.
+        contractors = self._contractors_before(plan)
         blocked = []
         task_dates = {}
         tasks = Task
@@ -2131,7 +2134,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         # Las fechas de la pestaña PLAN, después de generar (el plan propone
         # las suyas).
         framed = self._apply_title_frames(book, by_line)
-        applied = self._construction_apply_plan_dates(plan, task_dates)
+        applied = self._apply_sheet_dates(book, plan, task_dates)
         if framed:
             self.env['construction.space.stage']._rollup_task_dates(framed)
         if applied:
@@ -2143,12 +2146,13 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             messages.append(self.env._('%s subpartidas de la obra.', subpartida_count))
         # Paquete 10, CR-84, punto 11.5: partidas fuera de la venta.
         outside, outside_warnings = self._apply_out_of_sale(book, project, by_line)
-        self._construction_apply_plan_dates(plan, {
+        self._apply_sheet_dates(book, plan, {
             task: (row['start'], row['end']) for task in outside
             for row in [book['plan'][task.construction_item]] if row['start'] or row['end']})
         if outside:
             messages.append(self.env._('%s partidas fuera de la venta.', len(outside)))
         messages.extend(outside_warnings)
+        self._apply_contractors(book, plan, contractors)
         # Paquete 14, CR-113: la predecesora de cada fila.
         by_item = self._plan_title_nodes(by_line)
         by_item.update({line.construction_budget_item: task for line, task in by_line.items()

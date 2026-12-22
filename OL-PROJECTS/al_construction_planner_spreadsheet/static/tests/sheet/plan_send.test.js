@@ -10,7 +10,7 @@ import { PlanSendDialog } from "@al_construction_planner_spreadsheet/plan_send";
 
 defineSpreadsheetModels();
 
-const row = (part, item, name, text, field) => ({ part, item, name, text, field });
+const row = (part, item, name, text, key) => ({ part, item, name, text, cell: { item, key, apu: false } });
 const WARNINGS = [
     { part: "labor", name: "Mano de obra", text: "3 partidas sin contratista",
       rows: ["02.01.01", "03.01.01", "04.01.01"].map((item) => row("labor", item, "Partida", "Falta contratista", "partner")) },
@@ -27,7 +27,7 @@ async function open(extra) {
     getService("dialog").add(PlanSendDialog, {
         content: content(extra),
         send: async () => expect.step("send"),
-        goTo: (entry) => expect.step(`${entry.item}/${entry.field}`),
+        goTo: (entry) => expect.step(`${entry.cell.item}/${entry.cell.key}`),
     });
     await animationFrame();
 }

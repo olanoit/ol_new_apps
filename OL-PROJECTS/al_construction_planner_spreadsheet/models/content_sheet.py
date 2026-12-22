@@ -52,8 +52,9 @@ class DocumentsDocument(models.Model):
             self.env, value, currency_obj=wizard.currency_id)
         outside = [row for row in rows if row['outside']]
         clean = lambda entries: [{  # noqa: E731
-            key: entry[key] for key in ('part', 'item', 'name', 'text', 'field')}
-            for entry in entries]
+            **{key: entry[key] for key in ('part', 'item', 'name', 'text')},
+            'cell': {'item': entry['item'], 'key': FIELD_KEYS.get(entry['field'], 'name'),
+                     'apu': entry['field'] in ('materials', 'labor')}} for entry in entries]
         found.update({
             'blocking': [dict(entry, part_name=labels[entry['part']])
                          for entry in clean(blocking)],

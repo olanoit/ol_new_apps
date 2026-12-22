@@ -468,7 +468,13 @@ export function writeErrors(model, result) {
  */
 export const afterValidateHooks = [];
 
-export async function validate(env, { quiet = false } = {}) {
+/**
+ * Paquete 24, CR-185: la ventana del envío del plan. La pone plan_send.js, que
+ * usa funciones de este archivo.
+ */
+export const planWindow = { open: null };
+
+export async function validate(env, { quiet = false, inWindow = false } = {}) {
     const result = await env.constructionCall(
         "action_construction_validate",
         collectForSend(env)
@@ -476,6 +482,10 @@ export async function validate(env, { quiet = false } = {}) {
     const sheetId = writeErrors(env.model, result);
     for (const hook of afterValidateHooks) {
         hook(env, result, { quiet });
+    }
+    if (inWindow && result.content) {
+        // Lo que falta se ve en la ventana del envío.
+        return result;
     }
     if (result.errors) {
         activateSheet(env.model, sheetId);
@@ -856,14 +866,16 @@ const roleItems = [
             : bringFromOdoo(env)],
     [isBudgetSale, "construction_budget_sale_version", _t("Nueva versión"), 60, (env) => newVersion(env)],
     // «Traer la venta» (con vista previa y huella) vive en plan_bring.js.
-    [isBudgetPlan, "construction_budget_plan_validate", _t("Validar"), 20, (env) => validate(env)],
-    [isBudgetPlan, "construction_budget_plan_send", _t("Enviar al planificador: plan"), 30, async (env) => {
-        const result = await validate(env, { quiet: true });
-        if (!result.errors) {
+    [isBudgetPlan, "construction_budget_plan_validate", _t("Validar"), 30, (env) => validate(env)],
+    [isBudgetPlan, "construction_budget_plan_send", _t("Enviar al planificador: plan"), 40, async (env) => {
+        const result = await validate(env, { quiet: true, inWindow: true });
+        if (result.content && planWindow.open) {
+            planWindow.open(env, result.content, () => send(env, "plan"));
+        } else if (!result.errors) {
             await send(env, "plan");
         }
     }],
-    [isBudgetPlan, "construction_budget_plan_version", _t("Nueva versión"), 60, (env) => newVersion(env)],
+    [isBudgetPlan, "construction_budget_plan_version", _t("Nueva versión"), 60, (env) => newVersion(env), true],
     // CR-112 y CR-113: la plantilla de hoy en una hoja ya creada, o la biblioteca
     // de la compañía al día en una hoja de la plantilla 6.
     [(env) => isBudgetSale(env) || isBudgetPlan(env), "construction_budget_role_upgrade",
@@ -875,8 +887,8 @@ const roleItems = [
                 () => upgradeBudget(env)
             )],
 ];
-for (const [isVisible, id, name, sequence, execute] of roleItems) {
-    topbarMenuRegistry.addChild(id, ["construction_planner"], { name, sequence, isVisible, execute });
+for (const [isVisible, id, name, sequence, execute, separator = false] of roleItems) {
+    topbarMenuRegistry.addChild(id, ["construction_planner"], { name, sequence, isVisible, execute, separator });
 }
 for (const [id, item] of furnitureItems) {
     topbarMenuRegistry.addChild(id, ["construction_planner"], { ...item, isVisible: isFurniture });

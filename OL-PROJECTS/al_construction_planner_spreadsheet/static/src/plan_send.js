@@ -6,6 +6,8 @@
 import { Component, useState, xml } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { Dialog } from "@web/core/dialog/dialog";
+import { goToCell } from "@al_construction_planner_spreadsheet/confirm_dates";
+import { planWindow } from "@al_construction_planner_spreadsheet/send_to_planner";
 
 export class PlanSendDialog extends Component {
     static components = { Dialog };
@@ -96,3 +98,8 @@ export class PlanSendDialog extends Component {
         await this.props.send();
     }
 }
+
+planWindow.open = (env, content, send) =>
+    env.constructionDialog(PlanSendDialog, {
+        content, send, goTo: (row) => goToCell(env.model, row.cell),
+    });

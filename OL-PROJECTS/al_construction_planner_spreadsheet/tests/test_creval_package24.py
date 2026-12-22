@@ -4,6 +4,7 @@ de partidas, lo que se agrega fuera de la venta, las fechas y contratistas entre
 la hoja y el plan, y la carga desde Excel."""
 import json
 from base64 import b64encode
+from datetime import date
 
 from odoo import Command
 from odoo.tests import HttpCase, no_retry, tagged
@@ -179,6 +180,169 @@ class TestCrevalPackage24(SedeCommon):
         self.assertEqual((plan.state, sum(plan.line_ids.mapped('amount_planned')),
                           len(plan.line_ids)), before)
 
+    # ------------------------------------------------------------------
+    # CR-189
+    # ------------------------------------------------------------------
+    def _contractors(self, plan):
+        return {(line.task_id.construction_item
+                 or line.task_id.sale_line_id.construction_budget_item): line.partner_id
+                for line in plan.line_ids if line.resource_type == 'contract'}
+
+    def _site_day(self, task, name):
+        return self.env.company._construction_site_date(task[name]) if task[name] else False
+
+    def test_cr189_contractor_and_dates_to_the_plan(self):
+        """Criterios 4 y 5, con un residente sin derechos de administrador; un
+        reenvío sin el contratista escrito conserva el del plan."""
+        self._sell()
+        schedule = {item: dict(row) for item, row in COMPLETE.items()}
+        schedule['01.03.01'].update(confirmed='', date_source='Presupuesto')
+        resident = self._resident()
+        _wizard, plan = self._send(schedule, resident)
+        one, two = self.contractors
+        wanted = {'01.01.01': one, '01.02.01': two, '02.01.01': one, '03.01.01': one,
+                  '04.01.01': one}
+        self.assertEqual(self._contractors(plan), wanted)
+        tasks = self._tasks()
+        self.assertEqual(
+            (tasks['01.02.01'].construction_date_source,
+             tasks['01.02.01'].construction_dates_confirmed), ('planner', True))
+        self.assertEqual(
+            (tasks['01.03.01'].construction_date_source,
+             tasks['01.03.01'].construction_dates_confirmed), ('budget', False))
+        stages = self.env['construction.space.stage'].search(
+            [('space_task_id', '=', tasks['01.02.01'].id)])
+        self.assertIn(two, stages.partner_id)
+        # Confirmadas en las tarjetas, siguen confirmadas aunque la hoja abierta
+        # aún no tenga la casilla.
+        tasks['01.03.01']._construction_mark_dates('budget', confirmed=True)
+        _wizard, plan = self._send(schedule, resident)
+        self.assertEqual(self._contractors(plan), wanted)
+        self.assertTrue(tasks['01.03.01'].construction_dates_confirmed)
+        for row in schedule.values():
+            row.pop('partner', None)
+        _wizard, plan = self._send(schedule, resident)
+        self.assertEqual(self._contractors(plan), wanted)
+
+    def test_cr189_namesakes(self):
+        """Criterio 8, y los avisos del nombre repetido o desconocido."""
+        self._sell()
+        twins = self.env['res.partner'].create([
+            {'name': 'CONTRATISTA ZZ-GEMELO', 'supplier_rank': 1, 'vat': vat}
+            for vat in ('20000000011', '20000000012')])
+        labels = twins.mapped('construction_sheet_name')
+        self.assertEqual(labels, ['CONTRATISTA ZZ-GEMELO · 20000000011',
+                                  'CONTRATISTA ZZ-GEMELO · 20000000012'])
+        self.assertEqual(self.contractors[0].construction_sheet_name, 'CONTRATISTA ZZ-1')
+        schedule = {item: dict(row) for item, row in COMPLETE.items()}
+        schedule['01.01.01']['partner'], schedule['01.02.01']['partner'] = labels
+        _wizard, plan = self._send(schedule)
+        found = self._contractors(plan)
+        self.assertEqual(found['01.01.01'] | found['01.02.01'], twins)
+        self.assertNotEqual(found['01.01.01'], found['01.02.01'])
+        schedule['01.01.01']['partner'] = 'CONTRATISTA ZZ-GEMELO'
+        schedule['01.02.01']['partner'] = 'NADIE (test)'
+        wizard, _plan = self._send(schedule, accept=False)
+        self.assertIn('Hay varios proveedores con el nombre', wizard.preview_html)
+        self.assertIn('«NADIE (test)» no está entre los proveedores', wizard.preview_html)
+
+    def test_cr189_new_sheet_from_the_plan(self):
+        """Criterio 6: la hoja que se crea con un plan trae lo decidido, con sus
+        tramos."""
+        self._sell()
+        schedule = self._split('01.01.01', 350, 250)
+        schedule['01.02.01']['pred'] = '01.01.01'
+        schedule['01.03.01'].update(confirmed='', date_source='Presupuesto')
+        self._send(schedule, self._resident())
+        rows = self.project.with_user(self.planner)._construction_schedule_from_plan(self.order)
+        keys = ('mode', 'partner', 'fixed', 'days', 'pred', 'confirmed', 'site_qty')
+
+        def row(item):
+            return tuple(rows[item].get(key) or '' for key in keys)
+        # Dividida, lo suyo lo dicen los tramos; la modalidad sale de la venta.
+        self.assertEqual(row('01.01.01'), ('', '', '', '', '', '', ''))
+        self.assertEqual(row('01.01.01.01'), (
+            LABOR, 'CONTRATISTA ZZ-1', '2026-12-07', '31', '', True, 350.0))
+        self.assertEqual(rows['01.01.01.02']['name'], 'Tramo 2')
+        self.assertEqual(row('01.02.01')[1:6], ('CONTRATISTA ZZ-2', '', '35', '01.01.01', True))
+        self.assertEqual(row('01.03.01'), (OWN, '', '2027-02-01', '23', '', '', ''))
+        self.assertEqual(rows['01.03.01']['date_source'], 'Presupuesto')
+        # La hoja nueva las lleva.
+        self._document('plan').unlink()
+        data = self.project._construction_budget_sheet_data(self.order, self.project, 'plan')
+        tab = next(sheet for sheet in data['sheets'] if sheet['name'] == 'CRONOGRAMA')
+        written = set(tab['cells'].values())
+        self.assertLessEqual({'01.01.01.02', 'CONTRATISTA ZZ-1', 'CONTRATISTA ZZ-2'}, written)
+
+    def test_cr189_differences_unmarked(self):
+        """Punto 8: «Traer la venta…» dice en qué difiere el plan, sin marcar."""
+        self._sell()
+        self._send(self._split('01.01.01', 350, 250))
+        schedule = {item: dict(row) for item, row in COMPLETE.items()}
+        schedule['01.02.01'].update(partner='CONTRATISTA ZZ-1', fixed='2027-01-11', days=35)
+        for item, row in schedule.items():
+            if item != '01.02.01':
+                row.update(fixed=row['start'], days=self.project._construction_count_site_days(
+                    date.fromisoformat(row['start']), date.fromisoformat(row['end'])))
+        data = self._sede_plan().with_user(self.planner).construction_sheet_bring(
+            self._sede_sheets(schedule=schedule))
+        tab = next(tab for tab in data['tabs'] if tab['name'] == 'CRONOGRAMA')
+        items = {item['code']: item for item in tab['items'] if item.get('code')}
+        self.assertEqual({code: item['kind'] for code, item in items.items()}, {
+            '01.01.01.01': 'new', '01.01.01.02': 'new', '01.02.01': 'change'})
+        self.assertFalse(any(item['marked'] for item in items.values()))
+        self.assertEqual(items['01.02.01']['differs'], ['partner', 'fixed'])
+
+    def test_cr189_the_order_keeps_its_contractor(self):
+        """Criterio 7: con orden emitida la línea no cambia, y se avisa."""
+        if 'construction.plan.contract.wizard' not in self.env:
+            self.skipTest('Sin el puente de contratas')
+        self._sell()
+        _wizard, plan = self._send(COMPLETE)
+        line = plan.line_ids.filtered(lambda l: l.resource_type == 'contract'
+                                      and l.task_id == self._tasks()['01.02.01'])
+        two = self.contractors[1]
+        order = self.env['purchase.order'].create({
+            'partner_id': two.id, 'construction_is_service_order': True,
+            'construction_project_id': self.project.id,
+            'order_line': [Command.create({
+                'product_id': line.product_id.id, 'name': 'Contrata ZZ', 'product_qty': 500,
+                'price_unit': 25})]})
+        self.env['construction.resource.plan.allocation'].create({
+            'plan_line_id': line.id, 'kind': 'service_order', 'qty_allocated': 500,
+            'purchase_line_id': order.order_line.id})
+        self.assertEqual(line._construction_held_partner(), two)
+        schedule = {item: dict(row) for item, row in COMPLETE.items()}
+        schedule['01.02.01']['partner'] = 'CONTRATISTA ZZ-1'
+        schedule['01.01.01']['partner'] = 'CONTRATISTA ZZ-2'
+        wizard, plan = self._send(schedule)
+        self.assertIn('01.02.01 ya tiene orden con CONTRATISTA ZZ-2; se conserva.',
+                      wizard.preview_html or '' if wizard.state != 'done' else ' '.join(
+                          wizard._parse()[2]))
+        self.assertEqual(self._contractors(plan)['01.02.01'], two)
+        self.assertEqual(self._contractors(plan)['01.01.01'], two)
+
+    def test_cr189_cards_open_and_confirm(self):
+        """Los datos de las tarjetas de la obra (CR-184 y CR-185): la celda que
+        falta y las casillas que se confirmaron fuera de la hoja."""
+        self._sell()
+        self.project.construction_level_template_id.planning_by_content = True
+        schedule = {item: dict(row) for item, row in COMPLETE.items()}
+        schedule['01.03.01'].update(confirmed='', date_source='Presupuesto')
+        self._send(schedule)
+        task = self._tasks()['01.03.01']
+        project = self.project.with_user(self._resident())
+        action = project.action_construction_content_open(task.id, 'time', 'start')
+        self.assertEqual(action['params']['construction_cell'],
+                         {'item': '01.03.01', 'key': 'fixed', 'apu': False})
+        document = self._document('plan')
+        self.project._construction_confirm_dates(task)
+        self.assertTrue(task.construction_dates_confirmed)
+        self.assertEqual(document.construction_confirm_items, '01.03.01')
+        document.with_user(self.planner).construction_confirmed_in_sheet()
+        self.assertFalse(document.construction_confirm_items)
+        self.assertFalse(self.project._construction_content_sheet_changed())
+
 
 @tagged('post_install', '-at_install')
 class TestCrevalPackage24Screen(SedeCommon, HttpCase):
@@ -201,3 +365,9 @@ class TestCrevalPackage24Screen(SedeCommon, HttpCase):
         self._sell()
         self._browser_plan('Hoja ZZ-SEDE tramos')
         self._check_sheet('subpartidas')
+
+    @no_retry
+    def test_cr189_dates(self):
+        self._sell()
+        self._browser_plan('Hoja ZZ-SEDE fechas')
+        self._check_sheet('confirm_dates')
