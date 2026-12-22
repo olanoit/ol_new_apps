@@ -12,7 +12,10 @@ Requerimiento: «Planificación paquete 23» (22-dic-2026), CR-175 a CR-183. La 
 | CR-175 | Cartera en una tabla: «Total cartera» fija, una fila por obra, periodo por bloque y menú «⋯» | `al_construction_planner/static/src/home` |
 | CR-176 | Pendientes en una franja, con los tipos sin casos agrupados | `home/pending_strip.js` |
 | CR-177 | Señales y colores calculados en el servidor, iguales en la cartera y en la ficha | `al_construction_planner_sale/models/construction_portfolio.py` |
-<!-- CRONOGRAMA -->
+| CR-178 | Dos líneas de herramientas con menús, acciones solo con filas marcadas, paneles debajo y «Plan a hoy» en días hábiles. Los menús son un punto de extensión del Gantt de la suite | `al_project_gantt_backend/static/src/gantt_menus.xml`; `al_construction_planner/static/src/schedule` y `models/gantt_data.py` |
+| CR-179 | Días, inicio, fin y predecesoras se editan en la celda, con la notación de Project. El servidor calcula y «Deshacer» devuelve también las dependencias | `al_project_gantt_base/models/gantt_cells.py` y `tools/pred_notation.py`; `schedule/schedule_cells.js` |
+| CR-180 | Línea base automática al aprobar el plan y al cargar de Project, una referencia por cronograma, desvío en días hábiles y documento «Cambio de línea base» con dos tramos | `al_construction_planner/models/construction_baseline.py`, `construction_baseline_data.py` y `construction_baseline_change.py` |
+| CR-181 | Aviso al coordinador y al gerente cuando el fin programado pasa el de la referencia | `al_construction_planner/models/construction_deviation.py` |
 
 ## Módulos nuevos
 
@@ -45,7 +48,14 @@ instaladas.
   nombra.
 - La ficha de la obra se lee con permisos del sistema y oculta los montos aparte: la
   gerencia no necesita permiso sobre las valorizaciones para abrirla.
-<!-- DECISIONES_CRONOGRAMA -->
+- La edición de la grilla usa el mismo cálculo del arrastre (`_reschedule`). El editor es
+  una capa sobre la celda, porque la grilla se redibuja con cada cambio.
+- El desvío se anota al escribir la fecha de la tarea o de la etapa y se compara una sola
+  vez, al terminar la operación. Así vale para todos los caminos de cambio.
+- La captura automática guarda todas las filas con permisos del sistema; la lectura cruza
+  la línea base solo con las filas que ve cada usuario.
+- Entre dos cargas de Project, las tareas se emparejan por nombre y títulos y, si hay
+  repetidas, por N°.
 
 ## Diferencias frente al requerimiento
 
@@ -69,7 +79,20 @@ instaladas.
 - **CR-177, criterio 6:** un costo presupuestado de 0.0 en el mes no lleva color.
 - **CR-177, «Plan aprobado, sin avance»:** sale solo con el plan en estado «Aprobado», no
   en «En ejecución».
-<!-- DIFERENCIAS_CRONOGRAMA -->
+- **CR-179, fechas:** se escriben como día/mes/año, con el calendario de Odoo al lado. El
+  del navegador impedía guardar con Enter.
+- **CR-179, mensaje adicional:** «La tarea N° n está dos veces.».
+- **CR-180, ancho:** «Fin base» mide 84 px y no 76, porque la fecha se cortaba.
+- **CR-180, primera línea base manual:** si el cronograma no tiene referencia, la que se
+  guarda a mano queda como referencia. La ventana lo dice antes de guardar.
+- **CR-180, segunda carga:** la pregunta «Conservarla» o «Reemplazarla» sale también en la
+  primera carga si la obra ya tiene una referencia guardada a mano.
+- **CR-180, menú:** se agregó «Cambios de línea base» para ver los documentos.
+- **CR-181, texto:** la actividad dice «Cambios del dd/mm/aaaa»; «Cambios de hoy» sería
+  falso al día siguiente.
+- **CR-181, correo:** sale una vez al día, a las 18:00 de Lima.
+- **CR-181, autor:** quien hace el cambio no recibe un aviso nuevo; si ya tenía uno
+  abierto, se actualiza.
 
 ## Fallas anteriores al paquete
 
@@ -90,4 +113,5 @@ Estas pruebas ya fallaban en la rama del paquete 21 y no se tocaron:
 | `al_construction_planner_suite/tests/test_creval_package_23_approvals.py` | CR-183 y apertura de la obra por la gerencia |
 | `al_construction_planner_approvals_account_hr/tests/test_route.py` y `_account_stock/tests/test_route.py` | Tareo y consumo |
 | `al_construction_planner_sale/tests/test_package_23_portfolio.py` y `static/tests/home_portfolio.test.js` | CR-175 a CR-177 |
-<!-- PRUEBAS_CRONOGRAMA -->
+| `al_construction_planner_suite/tests/test_package_23_schedule.py`, `_cells.py`, `_baseline.py` y `_deviation.py` | CR-178 a CR-181 |
+| `al_construction_planner/static/tests/schedule` (`TestScheduleScreen`) | Pantalla del Cronograma |

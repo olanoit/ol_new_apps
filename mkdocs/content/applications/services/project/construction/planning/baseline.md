@@ -85,6 +85,39 @@ ventilación sin etapa ni costo. Su resumen muestra la diferencia de −819.06 y
 la fila **Sin etapa**, y **Solicitar aprobación** se bloquea listando la
 rejilla.
 
+## Línea base del cronograma
+
+La obra guarda sola las fechas contra las que se mide el atraso:
+
+| Momento | Qué guarda |
+|---|---|
+| Se aprueba un plan de recursos | Las etapas de la obra |
+| Se carga por primera vez el cronograma de Project | Sus tareas |
+
+Cada una queda como **referencia** de su cronograma. Las anteriores se conservan
+en el menú **Línea base** del [Cronograma](schedule.md).
+
+### Cambiar la referencia
+
+1. En el Cronograma, abra **Línea base ‣ Guardar la planificación de hoy**.
+2. Elija **Línea base ‣ Proponer como referencia** y escriba el motivo.
+3. El coordinador da el visto bueno y el gerente de operaciones de la obra
+   aprueba. Hasta entonces rige la referencia anterior.
+
+Al volver a cargar el cronograma de Project, el asistente pregunta si se conserva
+la línea base o se reemplaza. Reemplazarla sigue la misma aprobación.
+
+### Aviso de desvío
+
+Cuando el fin programado pasa el de la referencia, el coordinador y el gerente de
+operaciones de la obra reciben una actividad con el fin anterior y el nuevo, los
+días hábiles de desvío y los cambios que lo causaron. Se actualiza con cada cambio
+y se cierra sola si el fin vuelve a su fecha.
+
+En **Ajustes ‣ Planificación de obra ‣ Línea base y avisos** se apaga la línea base
+automática o el aviso, se fija desde cuántos días avisa y se activa el correo
+diario.
+
 ## Cancelar y cerrar
 
 - Un plan que no se aprobó se puede **Cancelar**; **Volver a borrador** lo

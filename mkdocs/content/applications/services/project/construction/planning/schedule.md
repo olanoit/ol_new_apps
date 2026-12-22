@@ -23,9 +23,23 @@ carga semanal de cada contrata.
 3. Las barras sin contrata ni cuadrilla se ven claras.
 4. Cada etapa padre es una **barra resumen** bajo el ambiente, con sus sub
    etapas como barras hijas encadenadas en el orden del perfil.
-5. La **carga semanal**, debajo del diagrama, suma por contrata y etapa los
-   montos de contratas y personal propio, repartidos entre los días hábiles de
-   cada etapa.
+5. La **carga semanal** se abre en la barra inferior. Suma por contrata y etapa
+   los montos de contratas y personal propio, repartidos entre los días hábiles
+   de cada etapa. **Plan a hoy** suma solo los días hábiles hasta hoy.
+
+El selector lista los planes y las obras sin plan que tienen un cronograma de
+Project. Una obra sin plan se abre en **Tareas**.
+
+## Herramientas
+
+| Botón | Contenido |
+|---|---|
+| **Filtros** | Etapas, plazo, personas, estado y fechas. Muestra cuántos hay puestos |
+| **Mostrar** | Columnas de cada modo, código EDT, contraer y **Restablecer la vista** |
+| **Línea base** | Con cuál comparar, guardar la de hoy y proponer otra referencia |
+| **Exportar** | Excel y PDF |
+
+Las columnas y los paneles abiertos se recuerdan por usuario.
 
 Ejemplo, piso 05 desde el lunes 12/10/2026:
 
@@ -56,9 +70,11 @@ Los S/ 941.17 de instalación caen en la carga de la semana del 26/10.
    etapas. El panel muestra los recursos de la selección agrupados por tipo de
    recurso, con el subtotal de cada tipo; **Por etapa** los subagrupa por
    etapa y sub etapa.
-3. Use los botones de la barra: **Asignar contrata**, **Asignar cuadrilla**,
-   **Compra masiva**, **Requerimiento de obra** o **Cambiar fechas**.
-   **Insumo-producto** abre la [matriz insumo-producto](resource_tree.md#matriz-insumo-producto)
+3. Use los botones de la barra, que aparece con filas marcadas: **Asignar
+   contrata**, **Asignar cuadrilla**, **Compra masiva**, **Requerimiento de
+   materiales** o **Desplazar fechas**. La casilla del encabezado marca toda la
+   obra con los filtros puestos.
+   **Insumo-producto**, en la barra inferior, abre la [matriz insumo-producto](resource_tree.md#matriz-insumo-producto)
    de la selección (o de la obra, sin selección).
 
 ![Selección del piso en el cronograma con el panel de recursos](schedule/schedule-selection.png)
@@ -121,6 +137,30 @@ Las predecesoras se leen como en Project: `20FC-1` es fin a comienzo de la tarea
 20 con un día menos; `5CC`, comienzo a comienzo de la 5. El encabezado compara el
 **fin contractual** con el **fin programado** y dice en cuántos días calendario lo
 supera.
+
+### Escribir días, fechas y predecesoras
+
+Las celdas subrayadas se editan con un clic; las grises son calculadas. **Enter**
+guarda y baja, **Tab** pasa a la celda siguiente y **Esc** cancela.
+
+| Celda | Resultado |
+|---|---|
+| **Días** | Conserva el inicio y calcula el fin |
+| **Inicio** | Mueve la tarea y conserva sus días |
+| **Fin** | Conserva el inicio y calcula los días |
+| **Predecesoras** | Reemplaza la lista: `20FC+12; 23CC` |
+
+- La fecha se escribe día/mes/año o se elige en el calendario. Si no es
+  laborable, pasa al día hábil siguiente.
+- Un error se muestra debajo de la celda sin borrar lo escrito.
+- Con **Encadenar** apagado, la tarea conserva sus fechas y la celda alerta desde
+  cuándo debería empezar.
+
+## Línea base y desvío
+
+**Fin base** y **Desvío** comparan el cronograma con su
+[línea base](baseline.md#línea-base-del-cronograma), en días hábiles: rojo si se
+atrasa y verde si se adelanta. La barra gris es la fecha original.
 
 !!! info "Ver también"
     - [Diagrama de Gantt](../../gantt.md)
