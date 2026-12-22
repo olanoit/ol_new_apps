@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_material_request.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.3 — 22/12/2026
+
+- Al cambiar la opción «sin regla» o actualizar, la condición que el cliente puso en la regla se conserva.
+
 ## 20261222.2 — 22/12/2026
 
 - Paquete 23 de CREVAL: el requerimiento muestra al residente, al coordinador y al gerente de operaciones de su obra, con filtros.

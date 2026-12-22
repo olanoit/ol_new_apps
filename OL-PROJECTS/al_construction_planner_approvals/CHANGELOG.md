@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_approvals.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.3 — 22/12/2026
+
+- «Pasar a Aprobaciones» no crea ruta para «sin otra regla» si las demás ya cubren todos los casos, y la limita si solo cubren una parte.
+
 ## 20261222.2 — 22/12/2026
 
 - Ruta para «Cambio de línea base».

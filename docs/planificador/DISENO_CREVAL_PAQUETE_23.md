@@ -46,6 +46,8 @@ instaladas.
 - El asistente quita de «Aplica a» lo que la ruta ya resuelve: la compañía, «sin otra
   regla» y que exista el responsable. Si falta el responsable, el envío se detiene y lo
   nombra.
+- Una regla «sin otra regla» no necesita ruta si las demás cubren todos los casos, por
+  ejemplo repartidas por solicitante. Si cubren una parte, su ruta excluye esos casos.
 - La ficha de la obra se lee con permisos del sistema y oculta los montos aparte: la
   gerencia no necesita permiso sobre las valorizaciones para abrirla.
 - La edición de la grilla usa el mismo cálculo del arrastre (`_reschedule`). El editor es

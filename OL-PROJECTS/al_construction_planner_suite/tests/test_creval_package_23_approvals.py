@@ -411,6 +411,55 @@ class TestCrevalPackage23Approvals(RouteHelpers, Package23Common):
             'coordinator', 'operations_manager', 'operations_manager'])
         self.assertEqual([bool(line.apply_domain) for line in lines], [False, True, False])
 
+    def _fallback(self):
+        """La regla «sin otra regla» de la compañía, como la deja Ajustes."""
+        self.company.construction_approval_engine = 'tier'
+        self.company.construction_site_request_without_rule = False
+        self.company.construction_site_request_without_rule = 'manager'
+        return self.env['tier.definition'].search([
+            ('construction_site_fallback', '=', True), ('company_id', '=', self.company.id)])
+
+    def _request_lines(self):
+        wizard = self.env['construction.approvals.switch.wizard'].create({})
+        return wizard, wizard.line_ids.filtered(
+            lambda l: l.document_type == 'material_request').sorted('sequence')
+
+    def test_wizard_split_by_requester(self):
+        """Reglas repartidas por solicitante: cada requerimiento tiene un solo
+        visto bueno y «sin otra regla» no agrega otro."""
+        fallback = self._fallback()
+        field = self.env['ir.model.fields']._get
+        some = self.resident_a.ids
+        group = self.env['res.groups'].create({'name': 'Administración (test)'})
+        first = self._rule(
+            'construction.material.request', 32, review_type='field',
+            definition_domain=repr([('requested_by', 'not in', some), ('request_type', '=', 'site')]),
+            reviewer_field_id=field('construction.material.request', 'project_manager_id').id)
+        second = self._rule(
+            'construction.material.request', 28, review_type='group', reviewer_group_id=group.id,
+            definition_domain=repr([('requested_by', 'in', some)]))
+        wizard, lines = self._request_lines()
+        self.assertEqual(lines.filtered('include').definition_id, first | second)
+        self.assertEqual(len(lines.filtered('include')), 2)
+        self.assertTrue(lines.filtered(lambda l: l.definition_id == fallback).redundant)
+        self.assertFalse(wizard.missing_documents)
+        # Con un caso sin cubrir, la ruta corre solo en ese caso.
+        first.active = False
+        _wizard, lines = self._request_lines()
+        line = lines.filtered(lambda l: l.definition_id == fallback)
+        self.assertTrue(line.include)
+        self.assertIn(repr(('requested_by', 'in', some)), line.apply_domain)
+        self.assertIn("'!'", line.apply_domain)
+
+    def test_fallback_rule_keeps_its_condition(self):
+        """Cambiar la opción no borra la condición que ajustó el cliente."""
+        fallback = self._fallback()
+        own = [('requested_by', 'not in', self.resident_a.ids), ('request_type', '=', 'site'),
+               ('construction_without_rule', '=', True), ('project_manager_id', '!=', False)]
+        fallback.definition_domain = repr(own)
+        self.company.construction_site_request_without_rule = 'manager'
+        self.assertEqual(fallback.definition_domain, repr(own))
+
     def test_wizard_route_domain(self):
         """«Aplica a» queda sin lo que la ruta ya resuelve."""
         clean = self.env['construction.approvals.switch.wizard']._construction_route_domain

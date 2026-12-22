@@ -134,6 +134,11 @@ class ResCompany(models.Model):
                 'approve_sequence': True,
                 'active': True,
             }
+            if rule and rule.definition_domain and rule.reviewer_field_id:
+                # La condición que ajustó el cliente se conserva; solo cambia
+                # el campo del revisor.
+                vals['definition_domain'] = rule.definition_domain.replace(
+                    repr(rule.reviewer_field_id.name), repr(field_name))
             if rule:
                 rule.write(vals)
             else:
@@ -168,6 +173,9 @@ class ResCompany(models.Model):
                 'approve_sequence': True,
                 'active': True,
             }
+            if rule.definition_domain:
+                # Igual que en la de obra: se conserva la condición ajustada.
+                vals.pop('definition_domain')
             if rule:
                 rule.write(vals)
             else:

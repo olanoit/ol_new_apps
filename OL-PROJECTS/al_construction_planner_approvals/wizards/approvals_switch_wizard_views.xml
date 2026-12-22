@@ -7,7 +7,8 @@
             <form string="Pasar a Aprobaciones">
                 <field name="company_id" invisible="1"/>
                 <p>A la izquierda, la regla de hoy; a la derecha, la ruta que la reemplaza. Corrija lo
-                   que haga falta. Al terminar, las reglas se archivan y se puede volver.</p>
+                   que haga falta. Al terminar, las reglas se archivan y se puede volver.
+                   Una regla «sin otra regla» sale en gris si las demás ya cubren todos los casos.</p>
                 <div class="d-flex gap-4 mb-2">
                     <span><field name="rule_count" class="oe_inline fw-bold"/> reglas activas</span>
                     <span class="text-warning" invisible="not missing_count">
@@ -21,7 +22,8 @@
                         <field name="unreadable" column_invisible="1"/>
                         <field name="document_model" column_invisible="1"/>
                         <field name="definition_id" width="150px" options="{'no_open': True}" readonly="1" force_save="1"/>
-                        <field name="include" widget="boolean_toggle" width="55px"/>
+                        <field name="include" widget="boolean_toggle" width="55px" readonly="redundant"/>
+                        <field name="redundant" optional="hide"/>
                         <field name="document_type" width="165px"/>
                         <field name="sequence" width="60px"/>
                         <field name="name" optional="hide"/>

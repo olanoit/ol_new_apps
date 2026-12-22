@@ -5,6 +5,7 @@ que aún no tiene, crea las rutas, archiva las reglas y cambia el motor. Se
 puede volver: las reglas archivadas se reactivan."""
 from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
+from odoo.fields import Domain
 from odoo.tools.safe_eval import safe_eval
 
 # Último campo del camino a la obra: función en la ruta.
@@ -47,6 +48,9 @@ PLAIN_CONDITIONS = {
     'construction_coordinator_id', 'construction_department_manager_id',
     'construction_without_rule', 'construction_is_service_order',
 }
+# Condiciones de un tramo adicional por exceso o material extra: no reemplazan
+# a la aprobación del documento.
+EXTRA_CONDITIONS = {'construction_exceed_state', 'construction_exceed_policy', 'is_extra'}
 # Los campos del responsable en los documentos: que exista lo exige la ruta.
 ROLE_FIELDS = {'project_manager_id', 'construction_coordinator_id', 'user_id'}
 
@@ -78,7 +82,8 @@ class ConstructionApprovalsSwitchWizard(models.TransientModel):
     def _compute_counts(self):
         for wizard in self:
             rules = wizard.line_ids.filtered('definition_id')
-            covered = rules.filtered(lambda l: l.include and not l.missing).definition_id
+            covered = rules.filtered(
+                lambda l: l.redundant or l.include and not l.missing).definition_id
             wizard.rule_count = len(rules.definition_id)
             wizard.missing_count = len(wizard.line_ids.filtered(lambda l: l.include and l.missing))
             wizard.missing_documents = ', '.join(
@@ -160,13 +165,25 @@ class ConstructionApprovalsSwitchWizard(models.TransientModel):
         # sudo: quien configura la obra puede no administrar Aprobaciones.
         routed = set(Route.sudo().search([('company_id', '=', company.id)]).mapped(
             'document_type'))
-        proposals, steps = [], {}
-        for definition in self._construction_rules(company):
-            domain = self._construction_rule_domain(definition)
+        proposals, steps, split = [], {}, set()
+        rules = self._construction_rules(company)
+        domains = {rule: self._construction_rule_domain(rule) for rule in rules}
+        for definition in rules:
+            domain = domains[definition]
             documents = self._construction_rule_documents(definition, domain)
             approver = self._construction_rule_approver(definition, company, documents)
             for document in documents:
                 rank = steps.setdefault(document, [])
+                covered, others = self._construction_other_rules(definition, document, domains)
+                if covered:
+                    # «Sin otra regla» nunca se cumple: no necesita ruta.
+                    if covered == 'split':
+                        split.add(document)
+                    proposals.append({
+                        'definition_id': definition.id, 'name': definition.name,
+                        'document_type': document, 'sequence': 100,
+                        'include': False, 'redundant': True, **approver})
+                    continue
                 always = all(leaf[0] in PLAIN_CONDITIONS for leaf in domain or []
                              if isinstance(leaf, (list, tuple)) and len(leaf) == 3)
                 rank.append((approver.get('document_role') or 'other') if always else 'extra')
@@ -174,11 +191,14 @@ class ConstructionApprovalsSwitchWizard(models.TransientModel):
                     'definition_id': definition.id, 'name': definition.name,
                     'document_type': document, 'sequence': 10 * len(rank),
                     'apply_domain': self._construction_route_domain(
-                        domain, approver, company),
+                        domain, approver, company, others),
                     'unreadable': domain is None, 'include': True, **approver})
         labels = dict(Route._fields['document_type']._description_selection(self.env))
         for document in labels:
             if document not in available:
+                continue
+            if document in split:
+                # Las reglas ya reparten todos los casos según quien solicita.
                 continue
             initial = self._construction_initial_steps(document, company)
             if document in steps:
@@ -206,7 +226,39 @@ class ConstructionApprovalsSwitchWizard(models.TransientModel):
         return INITIAL_STEPS.get(document, ())
 
     @api.model
-    def _construction_route_domain(self, domain, approver, company):
+    def _construction_other_rules(self, definition, document, domains):
+        """Para una regla «sin otra regla», lo que cubren las demás del mismo
+        documento.
+
+        :return: ``(cubierto, condiciones)``. ``cubierto`` es 'always' si otra
+            regla corre siempre, 'split' si entre todas cubren todos los casos
+            y False si queda alguno; ``condiciones`` son las de las demás, que
+            la ruta excluye.
+        """
+        own = [tuple(leaf) for leaf in domains[definition] or [] if not isinstance(leaf, str)]
+        if ('construction_without_rule', '=', True) not in own:
+            return False, []
+        others, rest = [], Domain.TRUE
+        for rule, domain in domains.items():
+            if rule == definition or domain is None or rule.model_id != definition.model_id \
+                    or document not in self._construction_rule_documents(rule, domain) \
+                    or any(leaf in ('|', '!') for leaf in domain):
+                continue
+            leaves = [tuple(leaf) for leaf in domain if not isinstance(leaf, str)]
+            if any(leaf[0] in EXTRA_CONDITIONS for leaf in leaves):
+                continue
+            leaves = [leaf for leaf in leaves if leaf not in own and leaf[0] != 'company_id'
+                      and not (leaf[0] in ROLE_FIELDS and leaf[1] == '!=')]
+            if not leaves:
+                return 'always', []
+            others.append(leaves)
+            rest &= ~Domain(leaves)
+        if others and rest.optimize(self.env[definition.model_id.model]).is_false():
+            return 'split', []
+        return False, others
+
+    @api.model
+    def _construction_route_domain(self, domain, approver, company, others=()):
         """«Aplica a» de la ruta: el dominio de la regla sin lo que la ruta ya
         resuelve. Son la compañía, «sin otra regla» (las reglas se archivan)
         y que haya responsable: si falta, el envío se detiene y lo dice."""
@@ -226,6 +278,8 @@ class ConstructionApprovalsSwitchWizard(models.TransientModel):
                     and approver.get('approver_type') == 'document':
                 continue
             leaves.append(tuple(leaf))
+        for other in others:
+            leaves += ['!'] + ['&'] * (len(other) - 1) + list(other)
         return repr(leaves) if leaves else False
 
     @api.model
@@ -348,6 +402,9 @@ class ConstructionApprovalsSwitchWizardLine(models.TransientModel):
     user_id = fields.Many2one('res.users', string='Usuario', domain=[('share', '=', False)])
     group_id = fields.Many2one('res.groups', string='Grupo')
     unreadable = fields.Boolean(readonly=True)
+    redundant = fields.Boolean(
+        string='Cubierta por otras reglas', readonly=True,
+        help='La regla solo corre si ninguna otra aplica, y las demás cubren todos los casos.')
     missing = fields.Char(string='Falta', compute='_compute_missing')
 
     @api.model
@@ -366,10 +423,10 @@ class ConstructionApprovalsSwitchWizardLine(models.TransientModel):
             line.document_model = names.get(line.document_type, False)
 
     @api.depends('approver_type', 'document_role', 'user_id', 'group_id', 'unreadable',
-                 'apply_domain')
+                 'apply_domain', 'redundant')
     def _compute_missing(self):
         for line in self:
             approver = {'user': line.user_id, 'group': line.group_id,
                         'document': line.document_role}[line.approver_type or 'document']
-            line.missing = self.env._('Aprobador') if not approver \
+            line.missing = False if line.redundant else self.env._('Aprobador') if not approver \
                 else self.env._('Aplica a') if line.unreadable and not line.apply_domain else False

@@ -29,6 +29,10 @@ configuracion:
 requisitos_nota: Requiere Aprobaciones (Enterprise) y el puente de compras (`al_construction_planner_purchase`).
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261222.3'
+  fecha: 22/12/2026
+  cambios:
+    - "«Pasar a Aprobaciones» no crea ruta para «sin otra regla» si las demás ya cubren todos los casos, y la limita si solo cubren una parte."
 - version: '20261222.2'
   fecha: 22/12/2026
   cambios:

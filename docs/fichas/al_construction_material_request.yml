@@ -429,6 +429,10 @@ faq:
       revisor, además, los que tiene por revisar. Logística ve todos.
 
 novedades:
+  - version: '20261222.3'
+    fecha: 22/12/2026
+    cambios:
+      - "Al cambiar la opción «sin regla» o actualizar, la condición que el cliente puso en la regla se conserva."
   - version: '20261222.2'
     fecha: 22/12/2026
     cambios:
