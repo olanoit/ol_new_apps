@@ -69,9 +69,9 @@ class ResCompany(models.Model):
             raise_if_not_found=False))
 
     # Requerimiento de obra al que no le aplica ninguna regla de aprobación
-    # (CREVAL, 7.4): se aprueba al enviarlo o pasa al jefe de la obra.
+    # (CREVAL, 7.4): se aprueba al enviarlo o pasa al coordinador de obra.
     construction_site_request_without_rule = fields.Selection(
-        [('manager', 'Pasar al jefe de la obra'), ('approve', 'Aprobar al enviar')],
+        [('manager', 'Pasar al coordinador de obra'), ('approve', 'Aprobar al enviar')],
         string='Requerimiento de obra sin regla de aprobación', default='manager',
         required=True)
 
@@ -101,7 +101,7 @@ class ResCompany(models.Model):
     def _construction_site_fallback_name(self):
         """Nombre de la regla «sin regla» de la compañía."""
         self.ensure_one()
-        return _('Requerimiento de obra sin otra regla: jefe de la obra')
+        return _('Requerimiento de obra sin otra regla: coordinador de obra')
 
     def _construction_sync_site_fallback_rule(self):
         """Regla «requerimiento de obra sin otra regla → revisor de la

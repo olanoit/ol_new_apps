@@ -85,6 +85,84 @@ class ResCompany(models.Model):
             return 'green'
         return 'amber' if value >= amber else 'red'
 
+    def _construction_thresholds(self):
+        """Umbrales con que la cartera y la ficha dan color a cada cifra
+        (paquete 23, CR-177)."""
+        self.ensure_one()
+        return {
+            'index_green': self.construction_index_green,
+            'index_amber': self.construction_index_amber,
+            'margin_green': self.construction_margin_green,
+            'margin_amber': self.construction_margin_amber,
+        }
+
+    def _construction_work_status(self, values, start, end, plan_state, today):
+        """Señales y semáforo de una obra (paquete 23, CR-177), iguales en la
+        cartera y en la ficha. Se calculan al leer, sobre los indicadores ya
+        calculados o guardados, así un umbral nuevo rige al momento.
+
+        :param values: lo que devuelve ``_construction_indicators`` o lo
+            guardado en la obra, con los montos.
+        :param plan_state: estado del plan de la cartera.
+        :return: ``{'light', 'lights', 'signals', 'overdue_days',
+            'thresholds'}``; cada señal es ``{key, label, tone, help}``.
+        """
+        self.ensure_one()
+        executed, budget = values['executed'], values['budget']
+        margin = executed['close_margin_pct']
+        lights = {
+            'cpi': self._construction_light(values['cpi'], 'index'),
+            'spi': self._construction_light(values['spi'], 'index'),
+            'margin': self._construction_light(
+                margin * 100 if margin is not False else False, 'margin'),
+        }
+        progress = executed['physical'] or 0.0
+        planned_cost = budget['cost'] or 0.0
+        ended = bool(end and end < today)
+        overdue_days = (today - end).days if ended and progress < 1.0 else 0
+        no_cost = ended and not planned_cost
+        signals = []
+        if overdue_days:
+            signals.append({
+                'key': 'overdue', 'tone': 'red',
+                'label': self.env._('Vencida hace %s d', overdue_days),
+                'help': self.env._('El fin de contrato fue el %s y la obra no está terminada.',
+                                   format_date(self.env, end, date_format='dd/MM/yyyy'))})
+        elif values['days_late'] > 0:
+            estimated = fields.Date.to_date(values['date_estimated_end']) \
+                or end + timedelta(days=values['days_late'])
+            signals.append({
+                'key': 'late', 'tone': 'red',
+                'label': self.env._('Fin estimado +%s d', values['days_late']),
+                'help': self.env._(
+                    'Proyección: inicio + duración ÷ SPI. Fin de contrato %(end)s, fin estimado '
+                    '%(estimated)s.', end=format_date(self.env, end, date_format='dd/MM/yyyy'),
+                    estimated=format_date(self.env, estimated, date_format='dd/MM/yyyy'))})
+        if no_cost:
+            signals.append({
+                'key': 'no_cost', 'tone': 'amber', 'label': self.env._('Sin costo programado'),
+                'help': self.env._('El contrato ya terminó y el plan no tiene costo programado '
+                                   'a hoy.')})
+        if plan_state == 'approved' and not progress:
+            signals.append({
+                'key': 'no_progress', 'tone': 'muted',
+                'label': self.env._('Plan aprobado, sin avance'),
+                'help': self.env._('El plan está aprobado y todavía no se registra avance.')})
+        order = {'red': 0, 'amber': 1, 'green': 2}
+        light = min((value for value in lights.values() if value), key=order.get, default=False)
+        if overdue_days or no_cost:
+            light = 'red' if light == 'red' else 'amber'
+        elif not progress and not planned_cost:
+            # Nada que medir todavía.
+            light = False
+        return {
+            'light': light,
+            'lights': lights,
+            'signals': signals[:2],
+            'overdue_days': overdue_days,
+            'thresholds': self._construction_thresholds(),
+        }
+
 
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
@@ -314,7 +392,11 @@ class ConstructionProjectIndicators(models.AbstractModel):
         if not data:
             return self._construction_strip({
                 'project_id': project.id, 'name': project.display_name, 'empty': True})
-        currency = (project.company_id or self.env.company).currency_id
+        company = project.company_id or self.env.company
+        currency = company.currency_id
+        # CR-177: las mismas señales y colores que la fila de la cartera.
+        work_status = company._construction_work_status(
+            data, data['date_start'], data['date_end'], data['plan'].state, today)
         sheet = {
             'project_id': project.id,
             'name': project.display_name,
@@ -330,8 +412,6 @@ class ConstructionProjectIndicators(models.AbstractModel):
             'executed': data['executed'],
             'cpi': data['cpi'],
             'spi': data['spi'],
-            'lights': data['lights'],
-            'light': data['light'],
             'target_approved': data['target_approved'],
             'close': {'bac': data['bac'], 'eac': data['eac']},
             'tracking': self._construction_tracking(project_sudo, data, today),
@@ -342,7 +422,8 @@ class ConstructionProjectIndicators(models.AbstractModel):
             'changes': self._construction_change_rows(project_sudo),
             'show_amounts': can_see_amounts(self.env),
         }
-        return self._construction_strip(sheet)
+        # Días y umbrales no son montos: se agregan después de quitarlos.
+        return dict(self._construction_strip(sheet), **work_status)
 
     # ------------------------------------------------------------------
     # Bloques de la ficha

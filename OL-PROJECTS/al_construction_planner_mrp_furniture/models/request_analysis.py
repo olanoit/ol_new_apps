@@ -454,7 +454,7 @@ class ConstructionManufacturingRequest(models.Model):
         return False
 
     def _analysis_heads(self):
-        """El jefe de proyectos de la obra; si no tiene, quien pidió."""
+        """El coordinador de obra; si no tiene, quien pidió."""
         self.ensure_one()
         return self.sudo().project_id.user_id or self.user_id
 

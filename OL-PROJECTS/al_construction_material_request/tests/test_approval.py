@@ -81,12 +81,12 @@ class TestApproval(ConstructionRequestCommon):
         self.assertFalse(request.review_ids)
         self.assertEqual(request.state, 'approved')
 
-    def test_site_without_manager_skips_level_one(self):
-        # Odoo pone al usuario actual como jefe al crear el proyecto
-        self.site_b.user_id = False
-        request = self._new_request(project=self.site_b, user=self.other_requester)
-        request.action_request_approval()
-        self.assertEqual(request.state, 'approved')
+    def test_site_without_coordinator_stops(self):
+        """Paquete 23 de CREVAL (CR-182): la obra no puede quedar sin
+        coordinador; antes se saltaba el nivel y el requerimiento quedaba
+        aprobado sin que nadie lo revisara."""
+        with self.assertRaisesRegex(UserError, 'coordinador de obra'):
+            self.site_b.user_id = False
 
     def test_edits_under_approval(self):
         request = self._submitted()

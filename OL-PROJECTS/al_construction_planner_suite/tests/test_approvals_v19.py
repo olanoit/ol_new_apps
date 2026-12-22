@@ -96,7 +96,7 @@ class TestApprovalsRequest(ApprovalRoutesMixin, TestRequestScope):
 
     def test_without_changes_goes_to_warehouse(self):
         # Sin cambios y con la compañía que aprueba al enviar (7.4); con
-        # «Pasar al jefe de la obra», el valor por defecto desde M116-03, lo
+        # «Pasar al coordinador de obra», el valor por defecto desde M116-03, lo
         # prueba test_package_116_stage2.
         self.company.construction_site_request_without_rule = 'approve'
         request = self._submit(self._fetched())

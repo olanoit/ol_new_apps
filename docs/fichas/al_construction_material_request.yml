@@ -429,6 +429,10 @@ faq:
       revisor, además, los que tiene por revisar. Logística ve todos.
 
 novedades:
+  - version: '20261222.2'
+    fecha: 22/12/2026
+    cambios:
+      - "Paquete 23 de CREVAL: el requerimiento muestra al residente, al coordinador y al gerente de operaciones de su obra, con filtros."
   - version: '20261222.1'
     fecha: 22/12/2026
     cambios:

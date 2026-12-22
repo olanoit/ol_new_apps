@@ -122,7 +122,7 @@
 
     <!-- Reglas de aprobación. Umbral S/ 10 000 INVENTADO: a confirmar con CREVAL. -->
     <record id="demo_tier_project_manager" model="tier.definition">
-        <field name="name">Nivel 1: jefe de proyecto de la obra</field>
+        <field name="name">Nivel 1: coordinador de obra</field>
         <field name="model_id" ref="model_construction_material_request"/>
         <field name="review_type">field</field>
         <field name="reviewer_field_id" ref="field_construction_material_request__project_manager_id"/>

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.8 — 22/12/2026
+
+- Paquete 23 de CREVAL: la obra tiene residente, coordinador de obra y gerente de operaciones, con sus valores por defecto por compañía, asistente de reasignación y registro del cambio (CR-182).
+
 ## 20261222.7 — 22/12/2026
 
 - CR-161: el cronograma de Project va en el orden de su N°, con los colores de la leyenda y las fechas completas en la rejilla; la barra se suelta en el día.

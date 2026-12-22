@@ -38,7 +38,7 @@ class ConstructionAccrualConsumption(models.Model):
     _name = 'construction.accrual.consumption'
     _description = 'Reporte de consumo de obra'
     _inherit = ['mail.thread', 'mail.activity.mixin', 'tier.validation',
-                'construction.accrual.dashboard.mixin']
+                'construction.accrual.dashboard.mixin', 'construction.responsibles.mixin']
     _order = 'period_id desc, project_id'
     _check_company_auto = True
 
@@ -59,7 +59,8 @@ class ConstructionAccrualConsumption(models.Model):
     currency_id = fields.Many2one(related='company_id.currency_id')
     cutoff_date = fields.Date(related='period_id.cutoff_date', string='Fecha de corte')
     construction_coordinator_id = fields.Many2one(
-        'res.users', string='Coordinador de la obra', related='project_id.user_id', store=True)
+        'res.users', string='Coordinador de obra (regla)', related='project_id.user_id',
+        store=True)
     state = fields.Selection(STATES, string='Estado', default='draft', required=True,
                              readonly=True, tracking=True, copy=False)
     location_id = fields.Many2one('stock.location', string='Ubicación de la obra', readonly=True)
@@ -528,6 +529,10 @@ class ConstructionAccrualConsumption(models.Model):
                 raise UserError(self.env._('El reporte %s no está en aprobación.', record.name))
             elif not record.can_review:
                 raise AccessError(self.env._('No le toca devolver el reporte %s.', record.name))
+        return self._accrual_do_return(reason)
+
+    def _accrual_do_return(self, reason):
+        """Regresa el reporte al residente, comprobado quién lo devuelve."""
         for record in self.sudo():
             record.restart_validation()
             # CR-92, punto 1.2: el cambio sin aprobar se anula y el material
@@ -695,7 +700,7 @@ class ConstructionAccrualConsumption(models.Model):
         for record in self:
             if not (record.can_review or record.project_id.user_id == self.env.user
                     or self.env['construction.accrual.scope']._accrual_is_admin()):
-                raise AccessError(self.env._('Pide el conteo el coordinador de la obra.'))
+                raise AccessError(self.env._('Pide el conteo el coordinador de obra.'))
             quants = self.env['stock.quant'].sudo().search([
                 ('location_id', 'child_of', record.location_id.id), ('quantity', '>', 0)])
             quants.write({'inventory_date': record.cutoff_date,

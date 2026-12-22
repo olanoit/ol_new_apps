@@ -712,7 +712,7 @@ class ConstructionContractSettlement(models.Model):
 
     def action_validate(self):
         # sudo: el total sale del adelanto y de la orden, que quien valida (el
-        # jefe de proyecto que designa la regla) no lee.
+        # coordinador de obra que designa la regla) no lee.
         self.filtered('uses_terms').sudo()._terms_recompute()
         self.write({'validated_by_id': self.env.user.id,
                     'date_validated': fields.Datetime.now()})

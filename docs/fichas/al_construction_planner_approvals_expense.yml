@@ -1,0 +1,28 @@
+titulo: 'Planificación de obra: aprobaciones del gasto'
+subtitulo: El gasto de una obra lo aprueban los responsables de la obra en Aprobaciones.
+categoria: Construcción · Proyectos
+etiquetas:
+- Gasto de obra
+- Aprobaciones
+destacados:
+- icono: ⌂
+  titulo: Gasto de una obra
+  texto: "El gasto admite una «Obra» y muestra a sus responsables."
+- icono: ☰
+  titulo: Ruta propia
+  texto: "El documento «Gasto de obra» reemplaza a la aprobación del gasto."
+- icono: ⇄
+  titulo: Sin obra, igual
+  texto: "El gasto sin obra se aprueba como siempre."
+configuracion:
+- "Se instala solo con Gastos y las aprobaciones de fondos de obra."
+- "Agregue en las rutas los tramos de **Gasto de obra**."
+requisitos_nota: Requiere `al_construction_planner_approvals_cash_fund`. Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
+novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Puente nuevo (paquete 23 de CREVAL, CR-183): el gasto de una obra sigue su ruta."
+relacionados:
+- al_construction_planner_approvals
+- al_construction_planner_approvals_cash_fund

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_attendance.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.1 — 22/12/2026
+
+- Paquete 23 de CREVAL: los textos dicen «Coordinador de obra».
+
 ## 20261111.14 — 16/11/2026
 
 - Quiosco: cinco documentos o PIN errados seguidos lo pausan 10 minutos; la sede muestra hasta cuándo, y cambiar la clave del quiosco levanta la pausa.

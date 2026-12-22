@@ -179,7 +179,7 @@ class TestCrevalPackage21PlanNumber(Package21Common):
     def test_numbers(self):
         """Criterios 1, 2, 4 y 5, con un planificador sin derechos de administrador."""
         order = self._quotation(False)
-        order.construction_site_manager_id = self.head
+        self.company.construction_default_manager_id = self.head
         order.action_confirm()
         site = self._site_of(order)
         code = site.construction_code

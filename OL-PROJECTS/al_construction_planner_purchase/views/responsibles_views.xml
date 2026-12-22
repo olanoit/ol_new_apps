@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 23, CR-182: los responsables de la obra en cada documento. -->
+    <record id="construction_material_request_responsibles_list" model="ir.ui.view">
+        <field name="name">construction.material.request.list.responsibles</field>
+        <field name="model">construction.material.request</field>
+        <field name="inherit_id" ref="al_construction_material_request.construction_material_request_view_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[@name='project_id'][1]" position="after">
+                <field name="construction_resident_id" widget="many2one_avatar_user" optional="hide" readonly="1"/>
+                <field name="project_manager_id" widget="many2one_avatar_user" optional="hide" readonly="1"/>
+                <field name="construction_operations_manager_id" widget="many2one_avatar_user" optional="hide" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="construction_material_request_responsibles_search" model="ir.ui.view">
+        <field name="name">construction.material.request.search.responsibles</field>
+        <field name="model">construction.material.request</field>
+        <field name="inherit_id" ref="al_construction_material_request.construction_material_request_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="/search" position="inside">
+                <field name="construction_resident_id"/>
+                <field name="project_manager_id"/>
+                <field name="construction_operations_manager_id"/>
+                <group>
+                    <filter string="Residente de obra" name="group_construction_resident_id" context="{'group_by': 'construction_resident_id'}"/>
+                    <filter string="Coordinador de obra" name="group_project_manager_id" context="{'group_by': 'project_manager_id'}"/>
+                    <filter string="Gerente de operaciones" name="group_construction_operations_manager_id" context="{'group_by': 'construction_operations_manager_id'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="construction_material_request_responsibles_form" model="ir.ui.view">
+        <field name="name">construction.material.request.form.responsibles</field>
+        <field name="model">construction.material.request</field>
+        <field name="inherit_id" ref="al_construction_material_request.construction_material_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='project_manager_id']" position="before">
+                <field name="construction_resident_id" widget="many2one_avatar_user" readonly="1" invisible="request_type == 'internal'"/>
+            </xpath>
+            <xpath expr="//field[@name='project_manager_id']" position="after">
+                <field name="construction_operations_manager_id" widget="many2one_avatar_user" readonly="1" invisible="request_type == 'internal'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_request_responsibles_form" model="ir.ui.view">
+        <field name="name">purchase.request.form.responsibles</field>
+        <field name="model">purchase.request</field>
+        <field name="inherit_id" ref="purchase_request.view_purchase_request_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='assigned_to']" position="after">
+                <field name="construction_resident_id" widget="many2one_avatar_user" readonly="1" invisible="not construction_site_id"/>
+                <field name="construction_coordinator_id" widget="many2one_avatar_user" readonly="1" invisible="not construction_site_id"/>
+                <field name="construction_site_id" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_request_responsibles_list" model="ir.ui.view">
+        <field name="name">purchase.request.list.responsibles</field>
+        <field name="model">purchase.request</field>
+        <field name="inherit_id" ref="purchase_request.view_purchase_request_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[last()]" position="after">
+                <field name="construction_resident_id" widget="many2one_avatar_user" optional="hide" readonly="1"/>
+                <field name="construction_coordinator_id" widget="many2one_avatar_user" optional="hide" readonly="1"/>
+                <field name="construction_operations_manager_id" widget="many2one_avatar_user" optional="hide" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_request_responsibles_search" model="ir.ui.view">
+        <field name="name">purchase.request.search.responsibles</field>
+        <field name="model">purchase.request</field>
+        <field name="inherit_id" ref="purchase_request.view_purchase_request_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="/search" position="inside">
+                <field name="construction_site_id"/>
+                <field name="construction_resident_id"/>
+                <field name="construction_coordinator_id"/>
+                <field name="construction_operations_manager_id"/>
+                <group>
+                    <filter string="Obra" name="group_construction_site" context="{'group_by': 'construction_site_id'}"/>
+                    <filter string="Residente de obra" name="group_construction_resident_id" context="{'group_by': 'construction_resident_id'}"/>
+                    <filter string="Coordinador de obra" name="group_construction_coordinator_id" context="{'group_by': 'construction_coordinator_id'}"/>
+                    <filter string="Gerente de operaciones" name="group_construction_operations_manager_id" context="{'group_by': 'construction_operations_manager_id'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="stock_picking_responsibles_form" model="ir.ui.view">
+        <field name="name">stock.picking.form.responsibles</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="construction_site_id" invisible="1"/>
+                <field name="construction_resident_id" widget="many2one_avatar_user" readonly="1" invisible="not construction_site_id"/>
+                <field name="construction_coordinator_id" widget="many2one_avatar_user" readonly="1" invisible="not construction_site_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="stock_picking_responsibles_list" model="ir.ui.view">
+        <field name="name">stock.picking.list.responsibles</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[@name='origin']" position="after">
+                <field name="construction_resident_id" widget="many2one_avatar_user" optional="hide" readonly="1"/>
+                <field name="construction_coordinator_id" widget="many2one_avatar_user" optional="hide" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="stock_picking_responsibles_search" model="ir.ui.view">
+        <field name="name">stock.picking.search.responsibles</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_internal_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="/search" position="inside">
+                <field name="construction_site_id"/>
+                <field name="construction_resident_id"/>
+                <field name="construction_coordinator_id"/>
+                <group>
+                    <filter string="Obra" name="group_construction_site" context="{'group_by': 'construction_site_id'}"/>
+                    <filter string="Residente de obra" name="group_construction_resident_id" context="{'group_by': 'construction_resident_id'}"/>
+                    <filter string="Coordinador de obra" name="group_construction_coordinator_id" context="{'group_by': 'construction_coordinator_id'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

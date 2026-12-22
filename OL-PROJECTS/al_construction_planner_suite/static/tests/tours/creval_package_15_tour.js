@@ -7,11 +7,11 @@ const MODAL = ".modal:not(.o_inactive_modal)";
 const OPTION = ".o-autocomplete--dropdown-item";
 const line = (text) => `${MODAL} .o_field_widget[name=item_ids] .o_data_row:contains(${text})`;
 
-/** CR-126: el vendedor ve el gerente propuesto y confirma sin escribir. */
+/** CR-126: el vendedor queda como analista y confirma sin escribir. */
 tours.add("al_planner_creval15_quotation", {
     steps: () => [
         {
-            trigger: ".o_field_widget[name=construction_site_manager_id] input:value(Gerente G)",
+            trigger: ".o_field_widget[name=construction_budget_analyst_id] input:value(Vendedor)",
         },
         { trigger: ".o_statusbar_buttons button[name=action_confirm]:visible", run: "click" },
         { trigger: ".o_statusbar_status .o_arrow_button_current[data-value=sale]" },
@@ -27,7 +27,7 @@ tours.add("al_planner_creval15_stopped", {
         { trigger: ".o_field_widget[name=line_ids] .o_data_row:contains(Placa)" },
         { trigger: "button[name=action_request_approval]", run: "click" },
         {
-            trigger: `${MODAL}:contains(La obra P15-OLD no tiene gerente de proyecto. Asígnelo en la obra para continuar.)`,
+            trigger: `${MODAL}:contains(A la obra P15-OLD le falta: Coordinador de obra. Asígnelo en la obra para continuar.)`,
         },
         { trigger: `${MODAL} .modal-footer button`, run: "click" },
         { trigger: ".o_statusbar_status .o_arrow_button_current[data-value=draft]" },

@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261222.8'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 23 de CREVAL: la obra tiene residente, coordinador de obra y gerente de operaciones, con sus valores por defecto por compañía, asistente de reasignación y registro del cambio (CR-182)."
 - version: '20261222.7'
   fecha: 22/12/2026
   cambios:

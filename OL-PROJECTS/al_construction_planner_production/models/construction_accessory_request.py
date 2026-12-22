@@ -6,7 +6,7 @@ fabricación, sobre lo proyectado de sus módulos en la sub etapa Armado. Sin
 cambios, lo pedido entra directo a los componentes de la orden y sale del
 almacén con la preparación de componentes. Un cambio de material (otro
 producto o uno que no está en el plan) o de cantidad (más que el saldo) va a
-Oficina Técnica por Aprobaciones, con el jefe de proyectos como seguidor."""
+Oficina Técnica por Aprobaciones, con el coordinador de obra como seguidor."""
 from markupsafe import Markup
 
 from odoo import api, fields, models

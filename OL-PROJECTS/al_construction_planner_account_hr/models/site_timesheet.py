@@ -7,7 +7,7 @@ revisa quien estuvo en la obra antes de que llegue a la planilla:
 
 1. el maestro de obra corrige con motivo y envía (portal);
 2. el residente aprueba o devuelve (portal);
-3. el coordinador de la obra y RR. HH. aprueban con la validación por niveles
+3. el coordinador de obra y RR. HH. aprueban con la validación por niveles
    de la compañía (ERP); una devolución lo regresa al residente con su
    motivo;
 4. RR. HH. lo aplica al tareaje del periodo.
@@ -41,7 +41,7 @@ class ConstructionSiteTimesheet(models.Model):
     _name = 'construction.site.timesheet'
     _description = 'Tareo de obra'
     _inherit = ['mail.thread', 'mail.activity.mixin', 'tier.validation',
-                'construction.accrual.dashboard.mixin']
+                'construction.accrual.dashboard.mixin', 'construction.responsibles.mixin']
     _order = 'date_from desc, project_id'
     _check_company_auto = True
 
@@ -59,7 +59,8 @@ class ConstructionSiteTimesheet(models.Model):
     company_id = fields.Many2one('res.company', string='Compañía', required=True, index=True,
                                  readonly=True)
     construction_coordinator_id = fields.Many2one(
-        'res.users', string='Coordinador de la obra', related='project_id.user_id', store=True)
+        'res.users', string='Coordinador de obra (regla)', related='project_id.user_id',
+        store=True)
     date_from = fields.Date(string='Desde', required=True, readonly=True)
     date_to = fields.Date(string='Hasta', required=True, readonly=True)
     date_deadline = fields.Date(

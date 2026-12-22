@@ -19,6 +19,20 @@ class ConstructionMaterialRequest(models.Model):
 
     _construction_approval_document_type = 'material_request'
 
+    @classmethod
+    def _approval_route_document_types(cls):
+        return ('material_request', 'internal_request')
+
+    def _construction_document_type(self):
+        self.ensure_one()
+        return 'internal_request' if self.request_type == 'internal' \
+            else super()._construction_document_type()
+
+    def _construction_role_user(self, role):
+        if role == 'department_manager':
+            return self.construction_department_manager_id
+        return super()._construction_role_user(role)
+
     def _compute_need_validation(self):
         # Con Aprobaciones no se piden revisiones por niveles.
         approvals = self._construction_uses_approvals()
@@ -42,7 +56,14 @@ class ConstructionMaterialRequest(models.Model):
         return super()._construction_approval_name(category)
 
     def _construction_submit_approval(self):
-        internal = self.filtered(lambda r: r.request_type == 'internal')
+        # Paquete 23 de CREVAL, CR-183: el interno con ruta la sigue; sin ella,
+        # conserva su aprobación por el jefe o el grupo de la compañía.
+        # sudo: quien pide no administra las rutas.
+        Route_sudo = self.env['construction.approval.route'].sudo()
+        internal = self.filtered(lambda r: r.request_type == 'internal'
+                                 and not Route_sudo._construction_ladder(
+                                     r.company_id, 'internal_request',
+                                     r._construction_approval_info()['values'], r))
         submitted = super(ConstructionMaterialRequest, self - internal)._construction_submit_approval()
         for request in internal:
             users = request._construction_internal_approvers()
@@ -66,14 +87,14 @@ class ConstructionMaterialRequest(models.Model):
                 category, approver_values, request._construction_approval_info(), summary)
             submitted |= request
         # Regla 7.4 con Aprobaciones (paquete 1.16, M116-03): lo que no tiene
-        # tramo pasa al jefe de la obra, igual que con la validación por niveles.
+        # tramo pasa al coordinador de obra, igual que con la validación por niveles.
         for request in self - internal - submitted:
             manager = request._construction_site_manager_review()
             if not manager:
                 continue
             category = self.env['approval.category']._construction_category(request.company_id)
             summary = self.env._(
-                '%(doc)s · obra %(project)s · sin regla de aprobación: jefe de la obra %(user)s.',
+                '%(doc)s · obra %(project)s · sin regla de aprobación: coordinador de obra %(user)s.',
                 doc=request.display_name, project=request.project_id.display_name,
                 user=manager.name)
             request._construction_open_approval(category, [{
@@ -120,7 +141,10 @@ class ConstructionMaterialRequest(models.Model):
         # plan», cada línea es material fuera del plan y sigue su tramo.
         no_plan = not plan and self._construction_no_plan_review()
         if not plan and not no_plan:
-            return {'values': values, 'lines': lines, 'amount': total, 'reason': ''}
+            # Sin cambios frente al plan solo corre lo que es para «Todo el
+            # documento» (CR-183).
+            return {'values': {'all': {'percent': 0.0, 'amount': 0.0}}, 'lines': lines,
+                    'amount': total, 'reason': ''}
         # El residente no ve el plan: el saldo y los precios se leen sin sus
         # permisos, solo para armar la solicitud.
         plan_sudo = plan.sudo()
@@ -182,8 +206,10 @@ class ConstructionMaterialRequest(models.Model):
                 'percent': max(v['percent'] for v in values.values()),
                 'amount': sum(v['amount'] for v in values.values()),
             }
+        else:
+            values['all'] = {'percent': 0.0, 'amount': 0.0}
         reason = self.construction_exceed_reason or ''
-        if no_plan and values:
+        if no_plan and lines:
             reason = '\n'.join(filter(None, [
                 self.env._('Material fuera del plan (obra sin plan).'), reason]))
         return {'values': values, 'lines': lines, 'amount': total, 'reason': reason,
@@ -198,10 +224,10 @@ class ConstructionMaterialRequest(models.Model):
 
     def _construction_site_manager_review(self):
         """Regla 7.4 con la aplicación Aprobaciones: sin cambios que aprobar,
-        el requerimiento de obra pasa al jefe de la obra si la compañía lo pide
+        el requerimiento de obra pasa al coordinador de obra si la compañía lo pide
         (con la validación por niveles lo hace la regla de respaldo)."""
         self.ensure_one()
-        # El revisor sale de la opción de la compañía: el jefe de la obra o,
+        # El revisor sale de la opción de la compañía: el coordinador de obra o,
         # con el portal de obra, el residente (paquete 6, CR-50).
         reviewer = self._construction_site_fallback_reviewer()
         return reviewer if reviewer and reviewer != self.env.user else self.env['res.users']

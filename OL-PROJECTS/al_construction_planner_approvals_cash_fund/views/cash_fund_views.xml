@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="cash_fund_view_form" model="ir.ui.view">
+        <field name="name">l10n_pe.cash.fund.form.construction</field>
+        <field name="model">l10n_pe.cash.fund</field>
+        <field name="inherit_id" ref="al_l10n_pe_cash_fund.cash_fund_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_approve']" position="before">
+                <field name="construction_route_managed" invisible="1"/>
+                <field name="construction_approval_id" invisible="1"/>
+                <button name="action_construction_request_approval" type="object"
+                        string="Solicitar aprobación" class="btn-primary"
+                        invisible="state != 'draft' or not construction_route_managed or construction_approval_id"/>
+            </xpath>
+            <xpath expr="//header/button[@name='action_approve']" position="attributes">
+                <attribute name="invisible">state != 'draft' or construction_route_managed</attribute>
+            </xpath>
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="construction_project_id" options="{'no_create': True}"
+                       readonly="state != 'draft' or construction_approval_id"/>
+                <field name="construction_resident_id" invisible="not construction_project_id"/>
+                <field name="construction_coordinator_id" invisible="not construction_project_id"/>
+                <field name="construction_operations_manager_id" invisible="not construction_project_id"/>
+            </xpath>
+            <!-- Los pagos, los asientos y la rendición son de Contabilidad. -->
+            <xpath expr="//header/button[@name='action_new_settlement']" position="attributes">
+                <attribute name="groups">account.group_account_invoice,account.group_account_readonly</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_view_payments']" position="attributes">
+                <attribute name="groups">account.group_account_invoice,account.group_account_readonly</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_view_settlements']" position="attributes">
+                <attribute name="groups">account.group_account_invoice,account.group_account_readonly</attribute>
+            </xpath>
+            <xpath expr="//group/field[@name='journal_id']" position="attributes">
+                <attribute name="groups">account.group_account_invoice,account.group_account_readonly</attribute>
+            </xpath>
+            <xpath expr="//group/field[@name='account_id']" position="attributes">
+                <attribute name="groups">account.group_account_invoice,account.group_account_readonly</attribute>
+            </xpath>
+            <xpath expr="//page[@name='settlements']" position="attributes">
+                <attribute name="groups">account.group_account_invoice,account.group_account_readonly</attribute>
+            </xpath>
+            <xpath expr="//page[@name='payments']" position="attributes">
+                <attribute name="groups">account.group_account_invoice,account.group_account_readonly</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="cash_fund_view_list" model="ir.ui.view">
+        <field name="name">l10n_pe.cash.fund.list.construction</field>
+        <field name="model">l10n_pe.cash.fund</field>
+        <field name="inherit_id" ref="al_l10n_pe_cash_fund.cash_fund_view_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="construction_project_id" optional="show"/>
+                <field name="construction_coordinator_id" optional="hide" widget="many2one_avatar_user"/>
+                <field name="construction_operations_manager_id" optional="hide" widget="many2one_avatar_user"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="cash_fund_view_search" model="ir.ui.view">
+        <field name="name">l10n_pe.cash.fund.search.construction</field>
+        <field name="model">l10n_pe.cash.fund</field>
+        <field name="inherit_id" ref="al_l10n_pe_cash_fund.cash_fund_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="construction_project_id"/>
+                <field name="construction_coordinator_id"/>
+                <field name="construction_operations_manager_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Fondos de obra para quien está en la obra y no ve Contabilidad. -->
+    <record id="action_construction_cash_fund" model="ir.actions.act_window">
+        <field name="name">Caja chica y entregas de obra</field>
+        <field name="res_model">l10n_pe.cash.fund</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('construction_project_id', '!=', False)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Pida un fondo para una obra</p>
+            <p>Lo aprueban los responsables de la obra y Contabilidad entrega el dinero.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_planner_cash_fund" name="Caja chica y entregas"
+              parent="al_construction_planner.menu_planner_supply"
+              action="action_construction_cash_fund" sequence="60"/>
+</odoo>

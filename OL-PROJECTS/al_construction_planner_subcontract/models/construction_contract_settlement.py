@@ -37,7 +37,8 @@ PAID_STATES = ('paid',)
 class ConstructionContractSettlement(models.Model):
     _name = 'construction.contract.settlement'
     _description = 'Liquidación semanal de contrata'
-    _inherit = ['mail.thread', 'mail.activity.mixin', 'tier.validation']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'tier.validation',
+                'construction.responsibles.mixin']
     _order = 'period_start desc, project_id, partner_id'
     _check_company_auto = True
     # Aprobación por niveles (jefatura de proyectos) sobre la liquidación
@@ -55,9 +56,6 @@ class ConstructionContractSettlement(models.Model):
     project_id = fields.Many2one(
         'project.project', string='Obra', required=True, index=True, check_company=True,
         domain=[('is_construction_site', '=', True)], tracking=True)
-    # Paquete 14 de CREVAL, CR-119: revisor por campo de las reglas.
-    project_manager_id = fields.Many2one(
-        related='project_id.user_id', string='Jefe de proyecto', store=True, index=True)
     company_id = fields.Many2one(
         'res.company', string='Compañía', required=True, index=True, store=True,
         compute='_compute_company_id', precompute=True, readonly=True)

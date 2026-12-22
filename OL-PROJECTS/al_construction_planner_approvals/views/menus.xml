@@ -4,4 +4,19 @@
               parent="al_construction_planner.menu_planner_config_other"
               action="action_construction_approval_route" sequence="5"
               groups="al_construction_planner.group_planner_manager"/>
+
+    <!-- «Por aprobar» lleva a la bandeja del motor de la compañía (CR-183,
+         punto 1). Si al usuario le queda algo de la validación por niveles,
+         la abre primero: eso termina con el motor con que se envió. -->
+    <record id="action_construction_inbox" model="ir.actions.server">
+        <field name="name">Por aprobar</field>
+        <field name="model_id" ref="approvals.model_approval_request"/>
+        <field name="group_ids" eval="[Command.link(ref('base.group_user'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = model._construction_inbox_action()</field>
+    </record>
+
+    <record id="al_construction_planner.menu_planner_to_approve" model="ir.ui.menu">
+        <field name="action" ref="action_construction_inbox"/>
+    </record>
 </odoo>

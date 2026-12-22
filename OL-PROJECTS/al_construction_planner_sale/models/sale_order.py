@@ -24,13 +24,12 @@ class SaleOrder(models.Model):
         string='Nombre de la obra',
         help='La obra que crea esta venta se llama «<código> <nombre de la obra>» '
              '(p. ej. «ROOFG-04-25 ROOF GARDEN»).')
-    # Paquete 15, CR-126: la obra nace con su gerente de proyecto.
-    construction_site_manager_id = fields.Many2one(
-        'res.users', string='Gerente de proyecto de la obra', copy=False,
-        domain=[('share', '=', False)], compute='_compute_construction_site_manager_id',
-        store=True, readonly=False,
-        help='La obra que crea esta venta nace con este gerente de proyecto: sus documentos le '
-             'piden el primer nivel de aprobación.')
+    # Paquete 23, CR-182: la cotización no pide responsables de la obra; dice
+    # quién la elaboró. No interviene en aprobaciones.
+    construction_budget_analyst_id = fields.Many2one(
+        'res.users', string='Analista de presupuesto', copy=False,
+        domain=[('share', '=', False)], compute='_compute_construction_budget_analyst_id',
+        store=True, readonly=False, help='Quien elabora la cotización de la obra. Opcional.')
     construction_creates_site = fields.Boolean(
         string='Crea una obra', compute='_compute_construction_creates_site')
     # Paquete 14, CR-111: el plazo que el presupuestador escribe en OBRA.
@@ -106,21 +105,14 @@ class SaleOrder(models.Model):
         for order in self:
             order.construction_creates_site = order._construction_creates_site()
 
-    @api.depends('company_id', 'order_line.product_id')
-    def _compute_construction_site_manager_id(self):
+    @api.depends('order_line.product_id')
+    def _compute_construction_budget_analyst_id(self):
         for order in self:
-            if not order.construction_site_manager_id and order.state in ('draft', 'sent') \
+            user = order.create_uid or self.env.user
+            if not order.construction_budget_analyst_id and order.state in ('draft', 'sent') \
+                    and not user.share \
                     and order.order_line.product_id.filtered('construction_creates_site'):
-                order.construction_site_manager_id = \
-                    order.company_id.construction_default_manager_id
-
-    def _construction_check_site_manager(self):
-        """Paquete 15, CR-126: la venta que crea obra dice quién la dirige."""
-        for order in self:
-            if order._construction_creates_site() and not order.construction_site_manager_id:
-                raise UserError(self.env._(
-                    'Indique el gerente de proyecto de la obra antes de confirmar la '
-                    'cotización.'))
+                order.construction_budget_analyst_id = user
 
     def _construction_check_site_code(self):
         """Paquete 11 de CREVAL, CR-100: la venta que crea obra necesita el
@@ -170,7 +162,6 @@ class SaleOrder(models.Model):
         """CR-100, punto 2: también al «Solicitar aprobación»
         (al_sale_approval), antes de crear la solicitud."""
         self._construction_check_site_code()
-        self._construction_check_site_manager()
         parent = getattr(super(), '_sale_approval_check_request', None)
         if parent:
             parent()
@@ -191,7 +182,6 @@ class SaleOrder(models.Model):
         crea otro. Paquete 11, CR-100: antes, el código y el nombre de la
         obra."""
         self._construction_check_site_code()
-        self._construction_check_site_manager()
         self._construction_fix_site_code()
         # Paquete 17, CR-138: la venta confirmada conserva el total por línea.
         self.filtered(lambda o: o.state in ('draft', 'sent') and not o.construction_line_rounding

@@ -7,7 +7,7 @@ CR-50).
   OCA acepta un usuario de portal). Qué regla queda con el residente y cuál
   con la jefatura se configura en cada empresa.
 * La opción «Requerimiento de obra sin regla de aprobación» agrega «Pasar al
-  residente de la obra»: sin residente marcado, pasa al jefe de la obra."""
+  residente de la obra»: sin residente marcado, pasa al coordinador de obra."""
 from odoo import api, fields, models
 
 
@@ -15,14 +15,13 @@ class ConstructionMaterialRequest(models.Model):
     _inherit = 'construction.material.request'
 
     construction_site_resident_id = fields.Many2one(
-        'res.users', string='Residente de la obra',
-        related='project_id.construction_portal_resident_id', store=True, index='btree_not_null',
-        help='El residente aprobador por defecto de la obra en el portal (revisor por campo de '
-             'las reglas de aprobación).')
+        'res.users', string='Residente de obra (regla)',
+        related='project_id.construction_resident_id', store=True, index='btree_not_null',
+        help='El residente de la obra (revisor por campo de las reglas de aprobación).')
     construction_site_reviewer_id = fields.Many2one(
-        'res.users', string='Residente o jefe de la obra',
+        'res.users', string='Residente o coordinador de obra',
         compute='_compute_construction_site_reviewer_id', store=True,
-        help='El residente de la obra; sin residente, el jefe de la obra.')
+        help='El residente de la obra; sin residente, el coordinador de obra.')
 
     def action_request_approval(self):
         res = super().action_request_approval()

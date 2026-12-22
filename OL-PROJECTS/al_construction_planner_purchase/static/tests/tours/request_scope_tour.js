@@ -17,7 +17,7 @@ registry.category("web_tour.tours").add("al_construction_request_scope_124", {
         { trigger: ".o_list_button_add", run: "click" },
         { trigger: ".o_field_widget[name=project_id] input", run: "edit Obra MOMEN" },
         { trigger: `${OPTION}:contains(Obra MOMEN)`, run: "click" },
-        // M124-04: almacén, jefe de proyecto e indicaciones en la cabecera; sin pestañas.
+        // M124-04: almacén, coordinador de obra e indicaciones en la cabecera; sin pestañas.
         { trigger: ".o_form_sheet:not(:has(.o_notebook))" },
         { trigger: ".o_form_sheet .o_field_widget[name=project_manager_id]" },
         { trigger: ".o_form_sheet .o_field_widget[name=note]" },

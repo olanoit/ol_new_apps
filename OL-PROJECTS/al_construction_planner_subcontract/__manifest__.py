@@ -17,7 +17,7 @@ Asignar contrata con su OC de servicio, avance por driver, liquidación semanal 
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_subcontract/static/description/icon.png',
-    'version': '20261222.1',
+    'version': '20261222.2',
     # LGPL-3 como el planificador del que depende (base_tier_validation es AGPL).
     'license': 'LGPL-3',
     'depends': ['al_construction_planner', 'purchase', 'portal', 'al_report_base'],
@@ -49,6 +49,7 @@ Asignar contrata con su OC de servicio, avance por driver, liquidación semanal 
         'views/contract_intervention_views.xml',
         'views/menus.xml',
         'views/construction_board_views.xml',
+        'views/responsibles_views.xml',
     ],
     'assets': {
         # Portal de obra: ubicación del celular al registrar el avance.

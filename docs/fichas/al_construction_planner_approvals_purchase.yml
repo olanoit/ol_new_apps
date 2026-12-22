@@ -1,0 +1,29 @@
+titulo: 'Planificación de obra: aprobaciones de compras'
+subtitulo: La orden de contrata sigue su ruta y la orden de un requerimiento aprobado toma esa aprobación.
+categoria: Construcción · Proyectos
+etiquetas:
+- Orden de contrata
+- Compras
+- Aprobaciones
+destacados:
+- icono: ☰
+  titulo: Orden de contrata
+  texto: "Tiene su propio documento en la tabla de rutas, con los responsables de su obra."
+- icono: ✓
+  titulo: Una sola aprobación
+  texto: "La orden de materiales de un requerimiento aprobado puede tomar esa aprobación."
+- icono: ⚙
+  titulo: Por compañía
+  texto: "La opción se enciende en Ajustes; apagada, la orden pide su ruta como siempre."
+configuracion:
+- "Se instala solo con **Rutas de aprobación: compras** y las aprobaciones de contratas."
+- "En **Ajustes ▸ Planificación de obra ▸ Aprobaciones**, decida si la orden toma la aprobación de su requerimiento."
+requisitos_nota: Requiere `al_approval_route_purchase`. Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
+novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Puente nuevo (paquete 23 de CREVAL, CR-183): la orden de contrata tiene su ruta y la orden de materiales puede tomar la aprobación de su requerimiento."
+relacionados:
+- al_construction_planner_approvals
+- al_approval_route_purchase

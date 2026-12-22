@@ -9,7 +9,7 @@
                     <div class="o_cp_ind_block_title" t-esc="blockLabel(block)"/>
                     <div class="d-flex flex-wrap gap-2">
                         <t t-foreach="block.items" t-as="item" t-key="item.key">
-                            <div t-attf-class="o_cp_ind_card o_cp_ind_{{item.key}}" t-att-title="item.help">
+                            <div t-attf-class="o_cp_ind_card o_cp_ind_{{item.key}}" t-att-title="help(item)">
                                 <div class="o_cp_ind_card_label" t-esc="item.label"/>
                                 <div t-attf-class="o_cp_ind_card_value {{cssClass(item)}}"
                                      t-esc="format(item, props.executed[item.key])"/>

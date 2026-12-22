@@ -374,14 +374,19 @@ class ConstructionTaskProgress(models.Model):
             lambda p: p._construction_exceed_policy() == 'approval')._notify_exceed_heads()
 
     def _notify_exceed_heads(self):
-        """Actividad para la jefatura de proyectos: un avance excede el plan."""
+        """Actividad para el coordinador y el gerente de la obra (CR-182, punto
+        18): un avance excede el plan. Sin ellos, la jefatura de proyectos."""
         group = self.env.ref('al_construction_planner.group_planner_exec_approver',
                              raise_if_not_found=False)
         activity_type = self.env.ref('mail.mail_activity_data_todo', raise_if_not_found=False)
         for progress in self:
-            # sudo: quien reporta (capataz, contrata) no lee los usuarios del grupo.
-            users = group.sudo().all_user_ids.filtered(
-                lambda u: not u.share and progress.company_id in u.company_ids) if group else []
+            # sudo: quien reporta (capataz, contrata) no lee la obra ni los
+            # usuarios del grupo.
+            site_sudo = progress.sudo().plan_line_id.project_id or progress.sudo().task_id.project_id
+            users = site_sudo.user_id | site_sudo.construction_operations_manager_id
+            if not users and group:
+                users = group.sudo().all_user_ids.filtered(
+                    lambda u: not u.share and progress.company_id in u.company_ids)
             # Una actividad por aprobador, como Aprobaciones: el primero del
             # grupo podía ser el administrador.
             for user in users:
@@ -403,6 +408,11 @@ class ConstructionTaskProgress(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         taken = {}
+        # CR-182, punto 12: sin residente la obra no registra avances.
+        # sudo: quien reporta puede no leer la partida; solo se busca su obra.
+        self.env['project.task'].sudo().browse(
+            {vals['task_id'] for vals in vals_list if vals.get('task_id')}
+        ).project_id._construction_check_resident()
         for vals in vals_list:
             if vals.get('name', '/') == '/':
                 # Paquete 18 de CREVAL, CR-144: «<código de la obra>-AVN-0001».

@@ -109,7 +109,7 @@ class ProjectProject(models.Model):
         la ubicación padre, la reutiliza."""
         for project in self.filtered(
                 lambda p: p.is_construction_site and not p.construction_location_id):
-            # El jefe de proyecto no suele tener permisos de inventario: la
+            # El coordinador de obra no suele tener permisos de inventario: la
             # configuración y la ubicación de obra se crean como superusuario.
             company_sudo = (project.company_id or self.env.company).sudo()
             company_sudo._al_construction_ensure_setup()

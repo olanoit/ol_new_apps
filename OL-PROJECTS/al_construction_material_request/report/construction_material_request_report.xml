@@ -58,7 +58,7 @@
                     <td class="pe-doc-value"><span t-field="o.date_request"/></td>
                 </tr>
                 <tr>
-                    <td class="pe-doc-label">Jefe de proyecto</td>
+                    <td class="pe-doc-label">Coordinador de obra</td>
                     <td class="pe-doc-value" t-out="o.project_manager_id.name or '—'"/>
                     <td class="pe-doc-label">Fecha requerida</td>
                     <td class="pe-doc-value"><strong t-if="o.date_required" t-field="o.date_required"/><t t-else="">—</t></td>

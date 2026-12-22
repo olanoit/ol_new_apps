@@ -24,7 +24,7 @@ HOLD_REFERENCE_MODELS = [
 class ConstructionGuaranteeFund(models.Model):
     _name = 'construction.guarantee.fund'
     _description = 'Fondo de garantía de contrata'
-    _inherit = ['construction.tier.document.mixin']
+    _inherit = ['construction.tier.document.mixin', 'construction.responsibles.mixin']
     _order = 'date_maturity, id'
     _check_company_auto = True
     _state_field = 'return_state'
@@ -40,9 +40,6 @@ class ConstructionGuaranteeFund(models.Model):
                                  store=True, index=True)
     project_id = fields.Many2one(related='purchase_order_id.construction_project_id',
                                  string='Obra', store=True, index=True)
-    # Paquete 14 de CREVAL, CR-119: revisor por campo de las reglas.
-    project_manager_id = fields.Many2one(
-        related='project_id.user_id', string='Jefe de proyecto', store=True, index=True)
     # CR-121: la devolución con reglas por niveles.
     return_state = fields.Selection([
         ('open', 'Por aprobar'), ('approved', 'Aprobada')], string='Aprobación de la devolución',

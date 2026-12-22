@@ -13,7 +13,7 @@ from odoo.addons.al_approval_route.models.approval_route_mixin import (
 
 class ConstructionApprovalMixin(models.AbstractModel):
     _name = 'construction.approval.mixin'
-    _inherit = ['approval.route.mixin']
+    _inherit = ['construction.approval.roles.mixin']
     _description = 'Documento de obra aprobado en Aprobaciones'
 
     def _construction_project(self):
@@ -29,7 +29,6 @@ class ConstructionApprovalMixin(models.AbstractModel):
 
     def _construction_request_vals(self, info):
         return {
-            'construction_project_id': self._construction_project().id,
             'construction_origin_pct': info.get(
                 'percent', info['values'].get('all', {}).get('percent', 0.0)),
             'construction_origin_pct_set': True,

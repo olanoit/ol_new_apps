@@ -13,9 +13,12 @@ import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
 import {
     ConstructionIndicatorBlocks,
+    formatAdvanced,
     formatIndex,
     formatPct,
     formatThousands,
+    monthName,
+    toneClass,
 } from "@al_construction_planner/core/indicator_blocks";
 
 const MODEL = "construction.project.indicators";
@@ -65,6 +68,28 @@ export class ConstructionIndicatorSheet extends Component {
 
     idx(value) {
         return formatIndex(value);
+    }
+
+    /** CR-177: el mismo color que en la fila de la cartera. */
+    tone(light) {
+        return toneClass(light);
+    }
+
+    get monthTitle() {
+        return this.data.month ? monthName(this.data.month) : "";
+    }
+
+    /** Señal del plazo de la obra: vencida o fin estimado. */
+    get termSignal() {
+        return (this.data.signals || []).find((signal) => ["overdue", "late"].includes(signal.key));
+    }
+
+    /** Brecha del gráfico: por valorizar o, si se valorizó de más, adelantado. */
+    gapLabel(chart) {
+        const [value, format, unit] = this.data.show_amounts
+            ? [chart.to_value, formatThousands, 100]
+            : [chart.to_value_pct, formatPct, 0.001];
+        return Math.round(value / unit) < 0 ? formatAdvanced(value, format) : _t("por valorizar %s", format(value));
     }
 
     get stageLabel() {
@@ -130,9 +155,7 @@ export class ConstructionIndicatorSheet extends Component {
             todayX: x(chart.today),
             gapTop: y(Math.max(physicalToday, valuedToday)),
             gapBottom: y(Math.min(physicalToday, valuedToday)),
-            gapLabel: this.data.show_amounts
-                ? _t("por valorizar %s", this.k(chart.to_value))
-                : _t("por valorizar %s", this.pct(chart.to_value_pct)),
+            gapLabel: this.gapLabel(chart),
             ticks: [0, 0.25, 0.5, 0.75, 1].map((v) => ({ y: y(v), label: `${v * 100} %` })),
             xTicks: this.xTicks(chart.start, chart.end, x),
         };

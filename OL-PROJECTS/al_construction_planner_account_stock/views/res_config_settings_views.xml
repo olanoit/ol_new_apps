@@ -10,7 +10,7 @@
             <setting id="construction_accrual_journal" position="after">
                 <setting id="construction_accrual_consumption_tiers"
                          string="Aprobación del consumo de obra"
-                         help="Dos niveles: coordinador de la obra y gerencia de operaciones. El cambio de material que nace del consumo se aprueba con ellos, sin aprobación propia.">
+                         help="Dos niveles: coordinador de obra y gerencia de operaciones. El cambio de material que nace del consumo se aprueba con ellos, sin aprobación propia.">
                     <div class="text-muted">
                         Para una sola etapa, en la validación por niveles:
                         <ul class="mb-1">

@@ -205,7 +205,7 @@ class TestPortalExtra(ExtraCommon, HttpCase, PlannerCommon):
         ).partner_id = cls.contractor
         cls.plan.action_request_approval()
         cls.project.user_id = new_test_user(
-            cls.env, 'extra_jefe_obra', name='Jefe de la obra (test)',
+            cls.env, 'extra_jefe_obra', name='Coordinador de obra (test)',
             groups='al_construction_planner.group_planner_manager')
         cls.portal_user = new_test_user(
             cls.env, 'capataz_extra', groups='base.group_portal', name='Capataz extra (test)',

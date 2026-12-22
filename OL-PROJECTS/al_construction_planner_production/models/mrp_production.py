@@ -180,7 +180,7 @@ class MrpProduction(models.Model):
             production_sudo._construction_refresh_versus()
 
     def _construction_notify_missing_accessories(self):
-        """Confirmada sin accesorios pedidos: avisa al jefe de proyectos y a
+        """Confirmada sin accesorios pedidos: avisa al coordinador de obra y a
         Logística."""
         # sudo: quien confirma (comprador, jefe de producción) no puede leer las
         # compañías de los demás usuarios; solo se toman sus contactos.

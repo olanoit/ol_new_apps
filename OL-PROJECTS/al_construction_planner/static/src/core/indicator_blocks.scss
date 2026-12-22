@@ -42,8 +42,9 @@ $o-cp-ind-close: #c27c0e;
     font-variant-numeric: tabular-nums;
 }
 .o_cp_light_green { color: #1e7b34; }
-.o_cp_light_amber { color: #b26a00; }
+.o_cp_light_amber { color: #a35f00; }
 .o_cp_light_red { color: #c0392b; }
+.o_cp_light_muted { color: $o-gray-600; }
 .o_cp_dot {
     display: inline-block;
     width: 0.65rem;

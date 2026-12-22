@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_production.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.1 — 22/12/2026
+
+- Paquete 23 de CREVAL: los textos dicen «Coordinador de obra».
+
 ## 20261214.1 — 14/12/2026
 
 - El requerimiento de accesorios con cambios se puede enviar a aprobación sin permisos de administrador.

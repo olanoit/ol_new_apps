@@ -98,7 +98,9 @@
                         <group>
                             <field name="partner_id" readonly="id" options="{'no_create': True}"/>
                             <field name="project_id" readonly="id" options="{'no_create': True}"/>
-                            <field name="project_manager_id" widget="many2one_avatar_user"/>
+                            <field name="construction_resident_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="project_manager_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="construction_operations_manager_id" widget="many2one_avatar_user" readonly="1"/>
                             <field name="purchase_order_id" readonly="1"/>
                             <field name="plan_id" invisible="not plan_id"/>
                             <field name="invoice_id" invisible="not invoice_id"/>

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo noupdate="1">
     <!-- Validación por niveles del reporte de consumo (paquete 9, CR-76): el
-         coordinador de la obra y después la gerencia (jefatura de proyectos),
+         coordinador de obra y después la gerencia (jefatura de proyectos),
          que aprueba varios reportes a la vez desde la lista. La validación
          por niveles revisa primero la secuencia más alta. Para una sola
          etapa, la compañía archiva una de las dos reglas. -->
     <record id="tier_consumption_coordinator" model="tier.definition">
-        <field name="name">Consumo de obra: coordinador de la obra</field>
+        <field name="name">Consumo de obra: coordinador de obra</field>
         <field name="model_id" ref="model_construction_accrual_consumption"/>
         <field name="review_type">field</field>
         <field name="reviewer_field_id" ref="field_construction_accrual_consumption__construction_coordinator_id"/>

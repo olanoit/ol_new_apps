@@ -1,0 +1,28 @@
+titulo: 'Planificación de obra: aprobaciones del tareo'
+subtitulo: El tareo de obra se aprueba en la aplicación Aprobaciones.
+categoria: Construcción · Proyectos
+etiquetas:
+- Tareo de obra
+- Aprobaciones
+destacados:
+- icono: ☰
+  titulo: Ruta propia
+  texto: "El documento «Tareo de obra» tiene sus tramos: el coordinador de la obra y después RR. HH."
+- icono: ↩
+  titulo: Vuelve al residente
+  texto: "Rechazado, el tareo regresa al residente con el motivo."
+- icono: ⇄
+  titulo: Dos motores
+  texto: "Con la validación por niveles todo sigue igual."
+configuracion:
+- "Se instala solo con las aprobaciones del planificador y el tareo de obra."
+- "Agregue en las rutas los tramos de **Tareo de obra**."
+requisitos_nota: Requiere `al_construction_planner_account_hr`. Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
+novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Puente nuevo (paquete 23 de CREVAL, CR-183): el tareo de obra se aprueba con la tabla de rutas."
+relacionados:
+- al_construction_planner_approvals
+- al_construction_planner_account_hr

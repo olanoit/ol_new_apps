@@ -52,7 +52,9 @@
                     <group>
                         <group>
                             <field name="project_id"/>
-                            <field name="construction_coordinator_id"/>
+                            <field name="construction_resident_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="project_manager_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="construction_operations_manager_id" widget="many2one_avatar_user" readonly="1"/>
                             <field name="date_from"/>
                             <field name="date_to"/>
                             <field name="date_deadline"/>

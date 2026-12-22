@@ -65,7 +65,7 @@
                             <field name="construction_internal_fallback_group_id" options="{'no_create': True}"/>
                         </setting>
                         <setting company_dependent="1" id="construction_site_without_rule" string="Requerimiento de obra sin regla"
-                                 help="Si al requerimiento de obra no le aplica ninguna regla de aprobación: pasa al jefe de la obra (el residente) o se aprueba al enviarlo.">
+                                 help="Si al requerimiento de obra no le aplica ninguna regla de aprobación: pasa al coordinador de obra (el residente) o se aprueba al enviarlo.">
                             <field name="construction_site_request_without_rule" widget="radio"/>
                         </setting>
                     </block>
@@ -103,7 +103,7 @@
                     </block>
                     <block title="Aprobación" name="construction_approval">
                         <setting id="construction_tiers" string="Reglas de aprobación"
-                                 help="Quién aprueba cada requerimiento: jefe de proyecto, gerencia por monto, etc. Sin reglas que apliquen, se aprueba al solicitarlo.">
+                                 help="Quién aprueba cada requerimiento: coordinador de obra, gerencia por monto, etc. Sin reglas que apliquen, se aprueba al solicitarlo.">
                             <button name="%(al_construction_material_request.action_construction_tier_definition)d"
                                     type="action" string="Reglas de aprobación" icon="oi-arrow-right"
                                     class="btn-link"/>

@@ -78,8 +78,8 @@ for key, name in (('a', 'Colegio A'), ('b', 'Posta médica B')):
     sites[key].message_subscribe(partner_ids=residente.partner_id.ids)
 
 model = env['ir.model']._get('construction.material.request')
-get_or_create('tier.definition', [('name', '=', 'Nivel 1: jefe de proyecto de la obra')], {
-    'name': 'Nivel 1: jefe de proyecto de la obra', 'model_id': model.id,
+get_or_create('tier.definition', [('name', '=', 'Nivel 1: coordinador de obra')], {
+    'name': 'Nivel 1: coordinador de obra', 'model_id': model.id,
     'review_type': 'field',
     'reviewer_field_id': env['ir.model.fields']._get(
         'construction.material.request', 'project_manager_id').id,

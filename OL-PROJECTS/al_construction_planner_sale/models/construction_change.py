@@ -57,7 +57,7 @@ def _price_rule_for_state(state):
 class ConstructionChangeOrder(models.Model):
     _name = 'construction.change.order'
     _description = 'Cambio de obra (adicional o deductivo)'
-    _inherit = ['construction.tier.document.mixin']
+    _inherit = ['construction.tier.document.mixin', 'construction.responsibles.mixin']
     _order = 'date desc, id desc'
     _check_company_auto = True
     _state_from = ['draft']
@@ -68,9 +68,6 @@ class ConstructionChangeOrder(models.Model):
     project_id = fields.Many2one(
         'project.project', string='Obra', required=True, index=True, check_company=True,
         domain="[('is_construction_site', '=', True)]", tracking=True)
-    # Paquete 14 de CREVAL, CR-119: revisor por campo de las reglas.
-    project_manager_id = fields.Many2one(
-        related='project_id.user_id', string='Jefe de proyecto', store=True, index=True)
     company_id = fields.Many2one(
         'res.company', string='Compañía', compute='_compute_company_id', store=True, index=True,
         precompute=True)

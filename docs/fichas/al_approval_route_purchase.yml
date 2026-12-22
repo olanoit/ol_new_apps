@@ -21,6 +21,10 @@ configuracion:
 - El motor de la compañía debe ser **Aplicación Aprobaciones**.
 requisitos_nota: Requiere Aprobaciones (Enterprise) y Compras.
 novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 23 de CREVAL: la escalera de la orden de compra evalúa la condición «Aplica a» de cada tramo."
 - version: '20261212.2'
   fecha: 12/12/2026
   cambios:

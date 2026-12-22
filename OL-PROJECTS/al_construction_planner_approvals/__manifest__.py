@@ -30,7 +30,7 @@ al_approval_route; este agrega los documentos de obra.
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_approvals/static/description/icon.png',
-    'version': '20261212.4',
+    'version': '20261222.1',
     # LGPL-3 como el planificador del que depende (base_tier_validation es AGPL).
     'license': 'LGPL-3',
     'depends': ['al_construction_planner_purchase', 'al_approval_route'],
@@ -44,6 +44,7 @@ al_approval_route; este agrega los documentos de obra.
         'views/plan_views.xml',
         'views/material_request_views.xml',
         'views/measurement_views.xml',
+        'wizards/approvals_switch_wizard_views.xml',
         'views/res_config_settings_views.xml',
         'views/menus.xml',
     ],

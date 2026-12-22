@@ -59,7 +59,7 @@ class ConstructionContractSettlement(models.Model):
         # sudo: quien valida no administra la tabla de rutas.
         return self.env['construction.approval.route'].sudo()._construction_ladder(
             self.company_id, self._construction_approval_document_type,
-            {'repeat': self._construction_repeat_value()})
+            {'repeat': self._construction_repeat_value()}, self)
 
     def _construction_repeat_value(self):
         self.ensure_one()

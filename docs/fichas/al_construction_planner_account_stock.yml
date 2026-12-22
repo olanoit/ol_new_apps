@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
   `al_construction_portal` y `al_l10n_pe_stock_consumption`. Licencia LGPL-3.
 novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 23 de CREVAL: el consumo muestra a los responsables de la obra; la regla dice «Coordinador de obra» (CR-182)."
 - version: '20261214.2'
   fecha: 14/12/2026
   cambios:

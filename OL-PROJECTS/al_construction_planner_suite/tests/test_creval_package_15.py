@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Paquete 15 de CREVAL · requerimiento de obra, compras y jefe de proyecto.
+"""Paquete 15 de CREVAL · requerimiento de obra, compras y coordinador de obra.
 
-- CR-126: gerente de proyecto en toda obra.
+- CR-126: coordinador de obra en toda obra.
 - CR-127: el borrador del requerimiento sigue al plan vigente.
 - CR-128: cantidad pedida y proveedor por línea en el asistente de compras.
 - CR-129: texto del aviso «Exceso sobre el plan»."""
@@ -26,7 +26,8 @@ class TestCrevalPackage15Manager(CrevalPurchaseCommon):
         cls.seller = new_test_user(env, 'p15_v', name='Vendedor (test)',
                                    groups='sales_team.group_sale_salesman_all_leads')
         cls.head = new_test_user(env, 'p15_j', name='Jefatura (test)',
-                                 groups=PLANNER + 'group_planner_project_head,'
+                                 groups=PLANNER + 'group_planner_project_head,' + PLANNER
+                                        + 'group_planner_operations_manager,'
                                         'project.group_project_manager')
         cls.outsider = new_test_user(env, 'p15_f', name='Fuera del grupo (test)',
                                      groups='project.group_project_manager')
@@ -46,33 +47,22 @@ class TestCrevalPackage15Manager(CrevalPurchaseCommon):
         return self.env['project.project'].sudo().search(
             [('construction_sale_order_id', '=', order.id)])
 
-    def test_site_is_born_with_the_quotation_manager(self):
-        # Criterios 1 y 9: el vendedor confirma sin escribir nada.
+    def test_site_is_born_with_the_company_defaults(self):
+        # Paquete 23, CR-182: la cotización no pide responsables de la obra.
         order = self._quotation('P15-01')
         self.assertTrue(order.construction_creates_site)
-        self.assertEqual(order.construction_site_manager_id, self.boss)
+        self.assertEqual(order.construction_budget_analyst_id, self.seller)
         order.action_confirm()
         self.assertEqual(self._site_of(order).user_id, self.boss)
-        # Criterio 2: con otro gerente, y sus requerimientos son suyos.
+        self.company.construction_default_manager_id = False
         order = self._quotation('P15-02')
-        order.construction_site_manager_id = self.chief
         order.action_confirm()
         site = self._site_of(order)
-        self.assertEqual(site.user_id, self.chief)
+        self.assertFalse(site.user_id)
+        site.with_user(self.head).user_id = self.chief
         request = self.env['construction.material.request'].create({
             'project_id': site.id, 'date_required': self.today})
         self.assertEqual(request.project_manager_id, self.chief)
-
-    def test_confirm_without_manager(self):
-        # Criterio 3.
-        order = self._quotation('P15-03')
-        order.construction_site_manager_id = False
-        count = self.env['project.project'].search_count([])
-        with self.assertRaisesRegex(UserError, 'Indique el gerente de proyecto de la obra antes '
-                                               'de confirmar la cotización'):
-            order.action_confirm()
-        self.assertEqual(order.state, 'draft')
-        self.assertEqual(self.env['project.project'].search_count([]), count)
 
     def test_linked_order_confirms_without_the_field(self):
         # Criterio 4.
@@ -98,11 +88,11 @@ class TestCrevalPackage15Manager(CrevalPurchaseCommon):
         design = Project.create({'name': 'Pasa a obra (test)', 'user_id': False})
         design.is_construction_site = True
         self.assertEqual(design.user_id, self.boss)
-        # Con el parámetro vacío, el alta lo pide.
+        # Con el parámetro vacío, nace por asignar (paquete 23).
         self.company.construction_default_manager_id = False
-        with self.assertRaisesRegex(UserError, 'Indique el gerente de proyecto'):
-            Project.create({'name': 'Sin gerente (test)', 'is_construction_site': True,
-                            'user_id': False})
+        self.assertFalse(Project.create({
+            'name': 'Sin coordinador (test)', 'is_construction_site': True,
+            'user_id': False}).user_id)
 
     def _orphan(self):
         """Obra anterior sin gerente: el dato viene de antes de la regla."""
@@ -124,7 +114,7 @@ class TestCrevalPackage15Manager(CrevalPurchaseCommon):
         ready.sudo().write({'state': 'approved'})
         self._orphan()
         self.site.construction_code = 'P15-OLD'
-        message = 'La obra P15-OLD no tiene gerente de proyecto. Asígnelo en la obra para continuar'
+        message = 'A la obra P15-OLD le falta: Coordinador de obra. Asígnelo en la obra para continuar'
         self.assertIn(self.site, self.env['project.project'].search([
             ('is_construction_site', '=', True), ('user_id', '=', False),
             ('is_template', '=', False)]))

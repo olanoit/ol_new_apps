@@ -155,6 +155,86 @@ class ApprovalRequest(models.Model):
             lambda a: a.status == 'pending')
         return approvers.filtered(lambda a: a.user_id == user) if user else approvers
 
+    # ------------------------------------------------------------------
+    # Respaldo (paquete 23 de CREVAL, CR-183)
+    # ------------------------------------------------------------------
+    def _construction_active_backups(self, user):
+        """El aprobador de ``user`` si puede aprobar el tramo activo como
+        respaldo."""
+        self.ensure_one()
+        active = self._construction_active_step()
+        if active is None or self.request_status != 'pending':
+            return self.env['approval.approver']
+        return self.approver_ids.filtered(lambda a: a.user_id == user and any(
+            step == active for step, _rule, _slot in a._construction_slot_list(backup=True)))
+
+    def _construction_use_backup(self, user):
+        """``user`` atiende el tramo activo por respaldo: su línea toma el
+        lugar del titular y queda anotado."""
+        self.ensure_one()
+        # sudo: quien aprueba no administra Aprobaciones; se comprobó que es
+        # respaldo del tramo activo.
+        approver_sudo = self._construction_active_backups(user).sudo()
+        if not approver_sudo or self._construction_active_approvers(user):
+            return
+        active = self._construction_active_step()
+        tokens = [t for t in approver_sudo.construction_backup_slots.split(',')
+                  if t.split(':')[0] == str(active)]
+        rest = [t for t in approver_sudo.construction_backup_slots.split(',') if t not in tokens]
+        slots = [t for t in (approver_sudo.construction_slots or '').split(',') if t]
+        approver_sudo.with_context(construction_sync_steps=True).write({
+            'construction_slots': ','.join(slots + tokens),
+            'construction_backup_slots': ','.join(rest),
+            'construction_note': self.env._('Aprobado por respaldo'),
+            'status': 'pending'})
+        origin = self.sudo()._construction_origin()
+        if origin:
+            origin.message_post(body=self.env._(
+                '%(user)s atiende la aprobación por respaldo.', user=user.name))
+
+    def _construction_reassign_roles(self, origin):
+        """Mueve los lugares de los responsables del documento a quien ocupa
+        hoy la función."""
+        RouteApprover = self.env['construction.approval.route.approver']
+        for request in self:
+            step_map = request._construction_step_map()
+            done = {step for step in step_map if request._construction_step_done(step, step_map)}
+            moved = {}
+            for approver in request.approver_ids.filtered(lambda a: a.status != 'approved'):
+                keep = []
+                for token in filter(None, (approver.construction_slots or '').split(',')):
+                    step, _rule, slot = token.split(':')
+                    line = slot.split('-')[-1]
+                    role = line if not line.isdigit() else \
+                        RouteApprover.browse(int(line)).exists().document_role
+                    user = role and origin._construction_role_user(role)
+                    if int(step) in done or not user or user == approver.user_id:
+                        keep.append(token)
+                    else:
+                        moved.setdefault(user, []).append(token)
+                if len(keep) != len(list(filter(None, (approver.construction_slots or '').split(',')))):
+                    approver.construction_slots = ','.join(keep)
+            if not moved:
+                continue
+            for user, tokens in moved.items():
+                own = request.approver_ids.filtered(lambda a: a.user_id == user)[:1]
+                slots = [t for t in (own.construction_slots or '').split(',') if t]
+                if own:
+                    own.construction_slots = ','.join(dict.fromkeys(slots + tokens))
+                else:
+                    first = min(int(t.split(':')[0]) for t in tokens)
+                    request.write({'approver_ids': [fields.Command.create({
+                        'user_id': user.id, 'sequence': first * 1000, 'construction_step': first,
+                        'construction_slots': ','.join(tokens), 'status': 'waiting'})]})
+            request.approver_ids.filtered(
+                lambda a: a.status != 'approved' and not a.construction_slots
+                and not a.construction_backup_slots).unlink()
+            request.invalidate_recordset(['approver_ids'])
+            request._construction_after_change()
+            names = ', '.join(user.name for user in moved)
+            request.message_post(body=self.env._('Cambió el responsable: aprueba %s.', names))
+            origin.message_post(body=self.env._('Cambió el responsable: aprueba %s.', names))
+
     @api.depends('approver_ids.status', 'approver_ids.construction_slots')
     def _compute_construction_step(self):
         for request in self:
@@ -182,7 +262,10 @@ class ApprovalRequest(models.Model):
                 active = request._construction_active_step()
                 for approver in approvers.filtered(lambda a: a.status != 'approved'):
                     steps = {step for step, _rule, _slot in approver._construction_slot_list()}
-                    if active in steps:
+                    if not steps:
+                        # Solo respaldo: no se le pide nada.
+                        status = 'cancel' if active is None else 'waiting'
+                    elif active in steps:
                         status = 'pending'
                     elif active is None or max(steps) < active:
                         status = 'cancel'
@@ -210,14 +293,15 @@ class ApprovalRequest(models.Model):
                     have |= approver.user_id
 
     @api.depends_context('uid')
-    @api.depends('approver_ids.status')
+    @api.depends('approver_ids.status', 'approver_ids.construction_backup_slots')
     def _compute_user_status(self):
         # Un usuario puede estar en más de un tramo: cuenta el del tramo activo.
         managed = self.filtered('construction_res_model')
         super(ApprovalRequest, self - managed)._compute_user_status()
         for request in managed:
             mine = request.approver_ids.filtered(lambda a: a.user_id == self.env.user)
-            request.user_status = mine[:1].status
+            request.user_status = 'pending' \
+                if request._construction_active_backups(self.env.user) else mine[:1].status
 
     @api.depends('approver_ids.status', 'approver_ids.required')
     def _compute_request_status(self):
@@ -255,7 +339,8 @@ class ApprovalRequest(models.Model):
     # ------------------------------------------------------------------
     def action_confirm(self):
         for request in self.filtered('construction_res_model'):
-            first = request._construction_steps()[0]
+            # El primero sin cumplir: quien pide pudo haber cumplido los suyos.
+            first = request._construction_active_step()
             # El primer tramo recibe las actividades; los demás esperan.
             request.approver_ids.filtered(
                 lambda a: a.status == 'new' and first not in {
@@ -265,6 +350,8 @@ class ApprovalRequest(models.Model):
 
     def action_approve(self, approver=None):
         managed = self.filtered('construction_res_model')
+        for request in managed:
+            request._construction_use_backup(self.env.user)
         if managed and not isinstance(approver, models.BaseModel):
             approver = self.env['approval.approver']
             for request in managed:
@@ -282,6 +369,8 @@ class ApprovalRequest(models.Model):
 
     def action_refuse(self, approver=None):
         self._construction_check_late_change()
+        for request in self.filtered('construction_res_model'):
+            request._construction_use_backup(self.env.user)
         res = super().action_refuse(approver=approver)
         self._construction_after_change()
         return res
@@ -319,8 +408,9 @@ class ApprovalRequest(models.Model):
         en las que el usuario tiene el tramo activo y avisa las demás."""
         managed = self.filtered('construction_res_model')
         mine = managed.filtered(
-            lambda r: r.request_status == 'pending' and r._construction_active_approvers(
-                self.env.user))
+            lambda r: r.request_status == 'pending' and (
+                r._construction_active_approvers(self.env.user)
+                or r._construction_active_backups(self.env.user)))
         others = self - mine
         # Una por una: action_approve de Aprobaciones (y de approvals_purchase)
         # espera una sola solicitud.
@@ -421,6 +511,9 @@ class ApprovalApprover(models.Model):
     # «tramo:regla:ruta-aprobador» por cada lugar de la ruta que cubre este
     # usuario (puede estar en varios tramos).
     construction_slots = fields.Char(readonly=True)
+    # Los lugares que puede atender si falta el titular (CR-183, punto 6).
+    construction_backup_slots = fields.Char(readonly=True)
+    construction_note = fields.Char(string='Constancia', readonly=True)
     construction_date_approved = fields.Datetime(
         string='Aprobado el', readonly=True, copy=False)
 
@@ -437,9 +530,10 @@ class ApprovalApprover(models.Model):
                         if vals['status'] == 'approved' else False)
         return super().write(vals)
 
-    def _construction_slot_list(self):
+    def _construction_slot_list(self, backup=False):
         result = []
-        for token in (self.construction_slots or '').split(','):
+        slots = self.construction_backup_slots if backup else self.construction_slots
+        for token in (slots or '').split(','):
             if token:
                 step, rule, slot = token.split(':')
                 result.append((int(step), rule, slot))

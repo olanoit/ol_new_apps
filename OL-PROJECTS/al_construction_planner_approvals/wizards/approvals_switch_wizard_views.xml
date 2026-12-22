@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="approvals_switch_wizard_view_form" model="ir.ui.view">
+        <field name="name">construction.approvals.switch.wizard.form</field>
+        <field name="model">construction.approvals.switch.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Pasar a Aprobaciones">
+                <field name="company_id" invisible="1"/>
+                <p>A la izquierda, la regla de hoy; a la derecha, la ruta que la reemplaza. Corrija lo
+                   que haga falta. Al terminar, las reglas se archivan y se puede volver.</p>
+                <div class="d-flex gap-4 mb-2">
+                    <span><field name="rule_count" class="oe_inline fw-bold"/> reglas activas</span>
+                    <span class="text-warning" invisible="not missing_count">
+                        <field name="missing_count" class="oe_inline fw-bold"/> por completar</span>
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="not missing_documents">
+                    Sin ruta: <field name="missing_documents" class="oe_inline"/>
+                </div>
+                <field name="line_ids" nolabel="1">
+                    <list editable="bottom" decoration-warning="include and missing" decoration-muted="not include" limit="200">
+                        <field name="unreadable" column_invisible="1"/>
+                        <field name="document_model" column_invisible="1"/>
+                        <field name="definition_id" options="{'no_open': True}" readonly="1" force_save="1"/>
+                        <field name="include" widget="boolean_toggle"/>
+                        <field name="document_type"/>
+                        <field name="sequence"/>
+                        <field name="name"/>
+                        <field name="approver_type"/>
+                        <field name="document_role" invisible="approver_type != 'document'"/>
+                        <field name="user_id" invisible="approver_type != 'user'" options="{'no_create': True}"/>
+                        <field name="group_id" invisible="approver_type != 'group'" options="{'no_create': True}"/>
+                        <field name="apply_domain" optional="show"/>
+                        <field name="threshold" optional="hide"/>
+                        <field name="missing"/>
+                    </list>
+                </field>
+                <field name="replace_routes"/>
+                <label for="replace_routes"/>
+                <footer>
+                    <button name="action_apply" type="object" string="Crear rutas y pasar a Aprobaciones"
+                            class="btn-primary"/>
+                    <button string="Cancelar" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_approvals_switch_wizard" model="ir.actions.act_window">
+        <field name="name">Pasar a Aprobaciones</field>
+        <field name="res_model">construction.approvals.switch.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'dialog_size': 'extra-large'}</field>
+    </record>
+</odoo>

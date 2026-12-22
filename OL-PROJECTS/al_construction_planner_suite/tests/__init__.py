@@ -137,3 +137,5 @@ from . import test_package_23_schedule
 from . import test_package_23_cells
 from . import test_package_133_e1
 from . import test_package_134
+from . import test_creval_package_23
+from . import test_creval_package_23_approvals

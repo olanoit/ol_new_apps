@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_approvals_subcontract.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.1 — 22/12/2026
+
+- Paquete 23 de CREVAL: el deductivo, la intervención y el fondo de garantía se aprueban con la tabla de rutas.
+
 ## 20261214.2 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-119: con la tabla de rutas, validar la valorización sigue siendo del supervisor.

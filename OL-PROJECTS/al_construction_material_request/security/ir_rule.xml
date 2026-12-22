@@ -138,7 +138,7 @@
         </record>
 
         <!-- Paquete 14 de CREVAL, CR-124: también revisa quien solo pide (el
-             jefe de proyecto, el respaldo de la regla). -->
+             coordinador de obra, el respaldo de la regla). -->
         <record id="rule_construction_request_reviewer_requester" model="ir.rule">
             <field name="name">Requerimiento de obra: por revisar (solicitante)</field>
             <field name="model_id" ref="model_construction_material_request"/>

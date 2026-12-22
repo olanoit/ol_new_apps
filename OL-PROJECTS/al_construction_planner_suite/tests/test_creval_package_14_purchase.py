@@ -314,8 +314,9 @@ class TestCrevalPackage14Purchase(CrevalPurchaseCommon):
         from odoo.tools.safe_eval import safe_eval
         record = request.with_user(user)
         arch = etree.fromstring(record.get_view(view_type='form')['arch'])
-        values = {name: record[name] for name in (
-            'state', 'al_has_to_order', 'al_can_quote', 'al_can_work', 'id')}
+        values = {name: record[name] for name in record._fields
+                  if any(name in (button.get('invisible') or '')
+                         for button in arch.xpath('//header/button'))}
         return [button.get('string') for button in arch.xpath('//header/button')
                 if not safe_eval(button.get('invisible') or 'False', values)]
 

@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_cash_fund_planner,l10n_pe.cash.fund obra,al_l10n_pe_cash_fund.model_l10n_pe_cash_fund,al_construction_planner.group_planner_user,1,1,1,0
+access_cash_settlement_planner,l10n_pe.cash.settlement obra,al_l10n_pe_cash_fund.model_l10n_pe_cash_settlement,al_construction_planner.group_planner_user,1,0,0,0
+access_cash_fund_requester,l10n_pe.cash.fund residente,al_l10n_pe_cash_fund.model_l10n_pe_cash_fund,al_construction_material_request.group_construction_requester,1,1,1,0
+access_cash_settlement_requester,l10n_pe.cash.settlement residente,al_l10n_pe_cash_fund.model_l10n_pe_cash_settlement,al_construction_material_request.group_construction_requester,1,0,0,0

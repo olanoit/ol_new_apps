@@ -6,24 +6,31 @@
  *
  * El servidor (`construction.planner.home.get_home_data`) trae cada obra con
  * su etapa, favorita, fechas y, si está el puente de ventas, sus indicadores
- * (los mismos de la ficha). Pestañas, filtros, orden y totales se resuelven
- * aquí; el orden elegido se recuerda por usuario en el navegador. Sin
+ * (los mismos de la ficha) con sus señales y semáforo (paquete 23, CR-177).
+ * Paquete 23, CR-175: una tabla con la fila fija «Total cartera» y una fila por
+ * obra; en cada celda, lo ejecutado arriba y lo presupuestado debajo.
+ * Pestañas, filtros, orden y totales se resuelven aquí; el orden elegido se recuerda por usuario en el navegador. Sin
  * indicadores (sin el puente de ventas) queda la tabla de planes de P-01.
  */
-import { Component, onWillStart, status, useState } from "@odoo/owl";
+import { Component, onMounted, onWillStart, onWillUnmount, status, useRef, useState } from "@odoo/owl";
 import { browser } from "@web/core/browser/browser";
 import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
+import { Dropdown } from "@web/core/dropdown/dropdown";
+import { DropdownItem } from "@web/core/dropdown/dropdown_item";
 import { formatFloat } from "@web/core/utils/numbers";
 import {
-    ConstructionIndicatorBlocks,
     INDICATOR_BLOCKS,
     formatIndex,
     formatIndicator,
     indicatorClass,
+    indicatorHelp,
+    monthName,
+    toneClass,
 } from "@al_construction_planner/core/indicator_blocks";
+import { ConstructionPendingStrip } from "@al_construction_planner/home/pending_strip";
 import { PlanningStrip } from "@al_construction_planner/planning_parts/planning_parts";
 
 const HOME = "construction.planner.home";
@@ -34,16 +41,36 @@ const STATE_BADGES = {
     in_progress: "text-bg-success",
     closed: "text-bg-dark",
 };
+/** Color de la etapa de la obra en su fila. */
+const STAGE_BADGES = {
+    planning: "text-bg-secondary",
+    execution: "text-bg-success",
+    postsale: "text-bg-dark",
+};
 const TABS = [
     { key: "planning", label: _t("En planificación") },
     { key: "execution", label: _t("En ejecución") },
     { key: "postsale", label: _t("Postventa") },
     { key: "all", label: _t("Todas") },
 ];
-const LIGHT_ORDER = { red: 0, amber: 1, green: 2 };
+const INDEXES = [
+    { key: "cpi", label: "CPI", help: _t("Índice de desempeño del costo: valor ganado ÷ costo ejecutado") },
+    { key: "spi", label: "SPI", help: _t("Índice de desempeño del plazo: valor ganado ÷ costo programado a hoy") },
+];
+/** Una obra vencida va antes que cualquier fin estimado («Más atrasadas»). */
+const OVERDUE_FIRST = 1e6;
+
+function lateness(work) {
+    if (!work.indicators) {
+        return -1e9;
+    }
+    const { overdue_days: overdue, days_late: late } = work.indicators;
+    return overdue ? OVERDUE_FIRST + overdue : late || 0;
+}
+
 /** Opciones de «⇅ Ordenar»: clave → (obra) → valor; `desc` de mayor a menor. */
 const SORTS = [
-    { key: "late", label: _t("Más atrasadas"), desc: true, value: (w) => w.indicators?.days_late ?? -1e9 },
+    { key: "late", label: _t("Más atrasadas"), desc: true, value: lateness },
     { key: "invoiced", label: _t("Mayor facturación"), desc: true, value: (w) => w.indicators?.invoiced || 0 },
     { key: "sale", label: _t("Mayor venta"), desc: true, value: (w) => w.indicators?.budget?.close_sale || 0 },
     { key: "to_value", label: _t("Mayor por valorizar"), desc: true, value: (w) => w.indicators?.executed?.to_value || 0 },
@@ -59,7 +86,7 @@ function sum(works, getter) {
 
 export class ConstructionPlannerHome extends Component {
     static template = "al_construction_planner.Home";
-    static components = { ConstructionIndicatorBlocks, PlanningStrip };
+    static components = { ConstructionPendingStrip, Dropdown, DropdownItem, PlanningStrip };
     static props = ["*"];
 
     setup() {
@@ -67,7 +94,7 @@ export class ConstructionPlannerHome extends Component {
         this.action = useService("action");
         this.tabs = TABS;
         this.sorts = SORTS;
-        this.blocks = INDICATOR_BLOCKS;
+        this.indexes = INDEXES;
         this.sortKey = `al_construction_planner.home_sort.${user.userId}`;
         let sort = "name";
         try {
@@ -84,20 +111,38 @@ export class ConstructionPlannerHome extends Component {
             red: false,
             sort,
             month: false,
-            openAreas: {},
+            menuYear: new Date().getFullYear(),
             pendingLoading: false,
         });
+        this.root = useRef("root");
+        const observer = new ResizeObserver(() => {
+            const el = this.root.el;
+            el?.style.setProperty("--o-cp-home-width", `${el.clientWidth}px`);
+        });
+        onMounted(() => observer.observe(this.root.el));
+        onWillUnmount(() => observer.disconnect());
         onWillStart(() => this.load());
     }
 
     async load() {
         this.state.loading = true;
         try {
-            this.state.data = await this.orm.call(HOME, "get_home_data", [], {
+            const data = await this.orm.call(HOME, "get_home_data", [], {
                 month: this.state.month || false,
                 defer: true,
             });
-            this.state.month = this.state.data.month;
+            // Lo que llega aparte (pendientes y franjas) se queda a la vista
+            // mientras se actualiza: así la tabla no se mueve.
+            const previous = this.state.data;
+            if (previous) {
+                data.pending = data.pending || previous.pending;
+                const bands = new Map(previous.works.map((work) => [work.project_id, work.bands]));
+                for (const work of data.works) {
+                    work.bands = work.bands?.length ? work.bands : bands.get(work.project_id) || [];
+                }
+            }
+            this.state.data = data;
+            this.state.month = data.month;
         } finally {
             this.state.loading = false;
         }
@@ -229,29 +274,84 @@ export class ConstructionPlannerHome extends Component {
         }
     }
 
-    async onMonthChange(ev) {
-        const value = ev.target.value; // aaaa-mm
-        if (!value) {
-            return;
-        }
-        this.state.month = `${value}-01`;
-        await this.load();
+    // ------------------------------------------------------------------
+    // Encabezado de la tabla (CR-175)
+    // ------------------------------------------------------------------
+    /** Bloques con sus columnas; sin «Ve montos», solo porcentajes. */
+    get blocks() {
+        return INDICATOR_BLOCKS.map((block) => ({
+            ...block,
+            items: block.items.filter((item) => item.pct || this.showAmounts),
+        })).filter((block) => block.items.length);
     }
 
-    get monthInput() {
-        return (this.state.month || "").slice(0, 7);
+    get columnCount() {
+        return 1 + sum(this.blocks, (block) => block.items.length) + INDEXES.length;
+    }
+
+    /** Hoy como dd/mm/aaaa. */
+    get todayText() {
+        return (this.state.data?.today || "").split("-").reverse().join("/");
+    }
+
+    blockPeriod(block) {
+        return {
+            today: _t("Acumulado de la obra al %s", this.todayText),
+            progress: _t("Acumulado de la obra al %s", this.todayText),
+            month: _t("Solo lo de ese mes"),
+            close: _t("Obra completa"),
+        }[block.key];
     }
 
     get monthTitle() {
-        if (!this.state.month) {
-            return "";
-        }
-        const date = new Date(`${this.state.month}T00:00:00`);
-        const label = date.toLocaleDateString(user.lang?.replace("_", "-") || undefined, {
-            month: "long",
-            year: "numeric",
+        return this.state.month ? monthName(this.state.month) : "";
+    }
+
+    /** Meses del año elegido en el menú del bloque «Mes». */
+    get menuMonths() {
+        return Array.from({ length: 12 }, (_, index) => {
+            const value = `${this.state.menuYear}-${String(index + 1).padStart(2, "0")}-01`;
+            return { value, label: monthName(value).split(" ")[0] };
         });
-        return _t("%s · venta proyectada de la empresa", label);
+    }
+
+    openMonthMenu() {
+        this.state.menuYear = Number((this.state.month || "").slice(0, 4)) || new Date().getFullYear();
+    }
+
+    moveMenuYear(step) {
+        this.state.menuYear += step;
+    }
+
+    async setMonth(month) {
+        if (month !== this.state.month) {
+            this.state.month = month;
+            await this.load();
+        }
+    }
+
+    get unitText() {
+        const reading = _t(
+            "En cada celda, arriba lo ejecutado y debajo, en gris, lo presupuestado para el mismo periodo."
+        );
+        return this.showAmounts
+            ? _t("Miles de %(currency)s, sin IGV. %(reading)s", {
+                  currency: this.works[0]?.currency_symbol || "",
+                  reading,
+              })
+            : reading;
+    }
+
+    /** «4 obras en ejecución»: las que suma el total. */
+    get totalCount() {
+        const count = this.filteredWorks.filter((work) => work.indicators).length;
+        const works = count === 1 ? _t("1 obra") : _t("%s obras", count);
+        const stage = {
+            planning: _t("en planificación"),
+            execution: _t("en ejecución"),
+            postsale: _t("en postventa"),
+        }[this.state.tab];
+        return stage ? `${works} ${stage}` : works;
     }
 
     /** Total de la cartera: lo que respetan pestaña y filtros. */
@@ -298,23 +398,54 @@ export class ConstructionPlannerHome extends Component {
                 values.close_margin_pct = false;
             }
         }
-        return { budget, executed };
+        return { budget, executed, thresholds: this.state.data?.thresholds };
     }
 
     // ------------------------------------------------------------------
     // Fila de la obra
     // ------------------------------------------------------------------
-    cell(work, row, item) {
-        return formatIndicator(item, work.indicators?.[row]?.[item.key]);
+    /** Celdas de una fila (la obra o el total): {executed, budget, tone, help}. */
+    cell(values, item) {
+        const executed = values?.executed?.[item.key];
+        const budget = values?.budget?.[item.key];
+        return {
+            executed: formatIndicator(item, executed),
+            budget: item.single ? "" : formatIndicator(item, budget),
+            tone: indicatorClass(item, budget, executed, values?.thresholds),
+            help: indicatorHelp(item, executed),
+            budgetHelp: indicatorHelp(item, budget),
+        };
     }
 
-    cellClass(work, item) {
-        const ind = work.indicators || {};
-        return indicatorClass(item, ind.budget?.[item.key], ind.executed?.[item.key], ind.lights || {});
+    index(work, key) {
+        return formatIndex(work.indicators?.[key]);
     }
 
-    idx(value) {
-        return formatIndex(value);
+    indexClass(work, key) {
+        return toneClass(work.indicators?.lights?.[key]);
+    }
+
+    signalClass(signal) {
+        return `o_cp_signal_${signal.key} ${toneClass(signal.tone)}`;
+    }
+
+    lightLabel(light) {
+        return {
+            red: _t("Semáforo: rojo"),
+            amber: _t("Semáforo: ámbar"),
+            green: _t("Semáforo: verde"),
+        }[light] || _t("Semáforo: sin medir");
+    }
+
+    /** Pantallas del menú «⋯» de la obra, según el acceso del usuario. */
+    workMenu(work) {
+        const { has_schedule: schedule, has_schedule_report: report } = this.state.data;
+        return [
+            { key: "sheet", label: _t("Ficha de la obra"), show: Boolean(work.indicators), open: () => this.openWork(work) },
+            { key: "schedule", label: _t("Cronograma de la obra"), show: schedule, open: () => this.openSiteSchedule(work) },
+            { key: "report", label: _t("Cronograma valorizado"), show: report, open: () => this.openSchedule(work) },
+            { key: "plan", label: _t("Plan de recursos"), show: true, open: () => this.openPlan(work) },
+        ].filter((option) => option.show);
     }
 
     lightClass(light) {
@@ -353,11 +484,18 @@ export class ConstructionPlannerHome extends Component {
         await this.action.doAction(action);
     }
 
+    async openSiteSchedule(work) {
+        const action = await this.orm.call("project.project", "action_construction_open_schedule", [
+            [work.project_id],
+        ]);
+        await this.action.doAction(action);
+    }
+
     async openSchedule(work) {
         await this.action.doAction({
             type: "ir.actions.client",
             tag: "al_construction_planner.schedule_report",
-            name: "Cronograma valorizado",
+            name: _t("Cronograma valorizado"),
             context: { construction_project_id: work.project_id },
         });
     }
@@ -368,34 +506,19 @@ export class ConstructionPlannerHome extends Component {
     }
 
     // ------------------------------------------------------------------
-    // Pendientes por área (CR-65)
+    // Pendientes de hoy (CR-65 y paquete 23, CR-176)
     // ------------------------------------------------------------------
     get pending() {
         return this.state.data?.pending || [];
     }
 
-    get pendingTotal() {
-        return sum(this.pending, (item) => item.count);
-    }
-
-    get pendingAreas() {
-        const areas = this.state.data?.areas || [];
-        return areas
-            .map(([key, label]) => {
-                const items = this.pending.filter((item) => (item.area || "other") === key);
-                return {
-                    key,
-                    label,
-                    items: items.filter((item) => item.count),
-                    zero: items.filter((item) => !item.count),
-                    total: sum(items, (item) => item.count),
-                };
-            })
-            .filter((area) => area.items.length || area.zero.length);
-    }
-
-    toggleArea(key) {
-        this.state.openAreas[key] = !this.state.openAreas[key];
+    /** La franja se reserva solo a quien atiende algún pendiente. */
+    get showPending() {
+        const data = this.state.data;
+        if (!data) {
+            return false;
+        }
+        return this.pending.length > 0 || Boolean(this.state.pendingLoading && data.has_pending);
     }
 
     async openPending(item) {
@@ -423,6 +546,14 @@ export class ConstructionPlannerHome extends Component {
             return "—";
         }
         return `${formatFloat(value * 100, { digits: [16, 1] })} %`;
+    }
+
+    stageLabel(stage) {
+        return TABS.find((tab) => tab.key === stage)?.label || "";
+    }
+
+    stageBadge(stage) {
+        return STAGE_BADGES[stage] || "text-bg-light";
     }
 
     badge(state) {

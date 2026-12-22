@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.2 — 22/12/2026
+
+- Paquete 23 de CREVAL: pruebas del paquete 23 de CREVAL.
+
 ## 20261222.1 — 22/12/2026
 
 - Paquete 1.33: pruebas de la vista de trabajo, el faltante, partir y fusionar, los avisos y el tablero, con usuarios sin permisos de administrador.

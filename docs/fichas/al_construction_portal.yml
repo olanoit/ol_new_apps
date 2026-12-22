@@ -73,6 +73,10 @@ pasos:
     imagen: screenshots/06-valorizacion.png
 
 novedades:
+  - version: '20261222.3'
+    fecha: 22/12/2026
+    cambios:
+      - "Paquete 23 de CREVAL: el residente del portal es el residente de la obra (CR-182)."
   - version: '20261222.2'
     fecha: 22/12/2026
     cambios:

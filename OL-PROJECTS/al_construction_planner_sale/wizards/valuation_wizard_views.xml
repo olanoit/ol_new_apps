@@ -77,7 +77,7 @@
                         <field name="valuation_id"/>
                         <field name="confirm_date"/>
                         <field name="confirm_name" placeholder="Nombre de quien confirma"/>
-                        <field name="confirm_role" placeholder="Residente, gerente de proyecto…"/>
+                        <field name="confirm_role" placeholder="Residente, coordinador de obra…"/>
                     </group>
                     <group string="Documento">
                         <field name="attachment_ids" widget="many2many_binary" nolabel="1" colspan="2"/>
