@@ -6,10 +6,11 @@
         <field name="model">res.partner</field>
         <field name="inherit_id" ref="base.view_partner_form"/>
         <field name="arch" type="xml">
-            <field name="vat" position="after">
+            <!-- No junto a `vat`: con la localización va dentro de un contenedor sin etiquetas. -->
+            <xpath expr="//group//field[@name='website']" position="before">
                 <field name="construction_abbreviation" placeholder="p. ej. BCP"
                        invisible="parent_id and not is_company"/>
-            </field>
+            </xpath>
         </field>
     </record>
 </odoo>
