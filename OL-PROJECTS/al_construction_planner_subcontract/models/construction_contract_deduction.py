@@ -35,7 +35,7 @@ class ConstructionContractDeductionType(models.Model):
 class ConstructionContractDeduction(models.Model):
     _name = 'construction.contract.deduction'
     _description = 'Deductivo de contrata'
-    _inherit = ['construction.tier.document.mixin']
+    _inherit = ['construction.tier.document.mixin', 'construction.responsibles.mixin']
     _order = 'date desc, id desc'
     _check_company_auto = True
     _state_from = ['pending']
@@ -50,9 +50,6 @@ class ConstructionContractDeduction(models.Model):
     project_id = fields.Many2one(
         related='purchase_order_id.construction_project_id', string='Obra', store=True,
         index=True)
-    # Paquete 14 de CREVAL, CR-119: revisor por campo de las reglas.
-    project_manager_id = fields.Many2one(
-        related='project_id.user_id', string='Jefe de proyecto', store=True, index=True)
     partner_id = fields.Many2one(
         related='purchase_order_id.partner_id', string='Contratista', store=True, index=True)
     company_id = fields.Many2one(

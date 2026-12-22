@@ -7,7 +7,7 @@ operaciones). Sus documentos llevan los tres, guardados, para usarlos como
 aprobadores, filtros y permisos."""
 from markupsafe import Markup
 
-from odoo import api, fields, models
+from odoo import SUPERUSER_ID, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 from odoo.fields import Domain
 
@@ -77,7 +77,9 @@ class ProjectProject(models.Model):
         return self.filtered(lambda p: p.is_construction_site and not p.is_template)
 
     @api.depends('construction_resident_id', 'user_id', 'construction_operations_manager_id',
-                 'is_construction_site', 'is_template')
+                 'is_construction_site', 'is_template',
+                 'company_id.construction_require_resident',
+                 'company_id.construction_default_operations_manager_id')
     def _compute_construction_missing_responsibles(self):
         names = {
             'user_id': self.env._('coordinador'),
@@ -134,6 +136,9 @@ class ProjectProject(models.Model):
     # ------------------------------------------------------------------
     @api.constrains('construction_resident_id', 'user_id')
     def _check_construction_distinct_resident(self):
+        if self.env.su and self.env.context.get('construction_keep_repeated'):
+            # Al actualizar, la obra que ya la repetía sigue operando.
+            return
         for site in self._construction_is_operated():
             company = site.company_id or self.env.company
             if company.construction_distinct_resident and site.user_id \
@@ -190,6 +195,11 @@ class ProjectProject(models.Model):
         defaults = self._construction_default_responsibles(company)
         for name, default in defaults.items():
             value = vals.get(name)
+            if name == 'user_id' and name not in vals and not default \
+                    and self.env.uid == SUPERUSER_ID:
+                # Lo que crea el sistema por código sin decirlo queda como en
+                # Odoo; una persona nunca queda de coordinador por crearla.
+                continue
             if not value or not allowed and name == 'user_id' and value == self.env.uid:
                 vals[name] = default
             elif not allowed and value != default:

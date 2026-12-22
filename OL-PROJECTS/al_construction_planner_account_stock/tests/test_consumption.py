@@ -190,7 +190,7 @@ class TestConsumption(ConsumptionCommon):
         self.assertNotIn('amount', cards)
         reports.invalidate_recordset(['approval_label'])
         self.assertEqual(set(reports.mapped('approval_label')),
-                         {'Por aprobar: coordinador de la obra'})
+                         {'Por aprobar: coordinador de obra'})
         # Paquete 14, CR-124: cada uno con su actividad en su turno.
         def activities(user):
             self.env.flush_all()

@@ -70,7 +70,7 @@ class TestFeedback(PlannerCommon):
         self.assertTrue(company._construction_is_holiday(day))
 
     def test_site_created_from_sale(self):
-        # Paquete 15, CR-126: toda obra lleva gerente de proyecto.
+        # Paquete 15, CR-126: toda obra lleva coordinador de obra.
         self.env.company.construction_default_manager_id = self.env.ref('base.user_admin')
         service = self.env['product.product'].create({
             'name': 'Muebles de cocina (test)', 'type': 'service',
@@ -86,7 +86,7 @@ class TestFeedback(PlannerCommon):
         self.assertEqual(project.construction_sale_order_id, order)
 
     def test_site_marked_later_takes_its_sale(self):
-        # Paquete 15, CR-126: toda obra lleva gerente de proyecto.
+        # Paquete 15, CR-126: toda obra lleva coordinador de obra.
         self.env.company.construction_default_manager_id = self.env.ref('base.user_admin')
         service = self.env['product.product'].create({
             'name': 'Servicio sin obra (test)', 'type': 'service',

@@ -23,7 +23,9 @@
                             <field name="task_id" readonly="state != 'draft' or line_ids"
                                    options="{'no_create': True}"/>
                             <field name="project_id"/>
-                            <field name="project_manager_id" widget="many2one_avatar_user"/>
+                            <field name="construction_resident_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="project_manager_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="construction_operations_manager_id" widget="many2one_avatar_user" readonly="1"/>
                             <field name="floor_task_id"/>
                             <field name="apartment_task_id"/>
                             <field name="typology_id"/>

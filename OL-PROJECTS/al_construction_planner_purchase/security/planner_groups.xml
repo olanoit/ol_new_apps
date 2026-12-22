@@ -16,4 +16,12 @@
     <record id="al_construction_planner.group_planner_amounts" model="res.groups">
         <field name="implied_ids" eval="[Command.link(ref('al_construction_material_request.group_construction_amounts'))]"/>
     </record>
+    <!-- Paquete 23, CR-182: la gerencia de operaciones de los requerimientos y
+         la de la obra son la misma función. -->
+    <record id="al_construction_material_request.group_construction_operations_manager" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('al_construction_planner.group_planner_operations_manager'))]"/>
+    </record>
+    <record id="al_construction_planner.group_planner_operations_manager" model="res.groups">
+        <field name="implied_ids" eval="[Command.link(ref('al_construction_material_request.group_construction_approver'))]"/>
+    </record>
 </odoo>

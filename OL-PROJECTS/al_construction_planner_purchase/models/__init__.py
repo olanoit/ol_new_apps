@@ -19,3 +19,4 @@ from . import construction_board
 from . import construction_currency
 from . import construction_tool_bag
 from . import plan_header
+from . import construction_responsibles

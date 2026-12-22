@@ -47,6 +47,7 @@ Calendario e ingresos, contratos de obra con hitos, entrega semanal, valorizaci√
         'views/budget_import_views.xml',
         'wizards/budget_book_wizard_views.xml',
         'wizards/sale_schedule_wizard_views.xml',
+        'views/responsibles_views.xml',
     ],
     'assets': {
         'web.assets_backend': [

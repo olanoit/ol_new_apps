@@ -41,7 +41,7 @@ class TestReport(ConstructionRequestCommon):
         request.with_user(self.logistics).action_process()
         html = self._render(request)
         self.assertIn('A despachar', html)
-        self.assertIn('Nivel 1: jefe de proyecto (test)', html)
+        self.assertIn('Nivel 1: coordinador de obra (test)', html)
         self.assertIn('Aprobado', html)
         self.assertIn(self.approver.name, html)
         self.assertIn(request.purchase_request_ids.name, html)

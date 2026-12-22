@@ -52,7 +52,9 @@
                         <group>
                             <field name="purchase_order_id" options="{'no_create': True}"
                                    readonly="state != 'pending'"/>
-                            <field name="project_manager_id" widget="many2one_avatar_user"/>
+                            <field name="construction_resident_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="project_manager_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="construction_operations_manager_id" widget="many2one_avatar_user" readonly="1"/>
                             <field name="partner_id"/>
                             <field name="type_id" options="{'no_create': True}" readonly="state != 'pending'"/>
                             <field name="task_id" options="{'no_create': True}" readonly="state != 'pending'"/>
@@ -169,7 +171,9 @@
                         <group>
                             <field name="partner_id"/>
                             <field name="project_id"/>
-                            <field name="project_manager_id" widget="many2one_avatar_user"/>
+                            <field name="construction_resident_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="project_manager_id" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="construction_operations_manager_id" widget="many2one_avatar_user" readonly="1"/>
                             <field name="purchase_order_id" readonly="1"/>
                             <field name="settlement_id" readonly="1"/>
                             <field name="move_id" readonly="1"/>

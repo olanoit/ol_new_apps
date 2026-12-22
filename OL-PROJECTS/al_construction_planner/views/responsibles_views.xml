@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 23, CR-182: los responsables de la obra en cada documento. -->
+    <record id="construction_resource_plan_responsibles_list" model="ir.ui.view">
+        <field name="name">construction.resource.plan.list.responsibles</field>
+        <field name="model">construction.resource.plan</field>
+        <field name="inherit_id" ref="construction_resource_plan_view_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[@name='project_id'][1]" position="after">
+                <field name="construction_resident_id" widget="many2one_avatar_user" optional="hide" readonly="1"/>
+                <field name="project_manager_id" widget="many2one_avatar_user" optional="hide" readonly="1"/>
+                <field name="construction_operations_manager_id" widget="many2one_avatar_user" optional="hide" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="construction_resource_plan_responsibles_search" model="ir.ui.view">
+        <field name="name">construction.resource.plan.search.responsibles</field>
+        <field name="model">construction.resource.plan</field>
+        <field name="inherit_id" ref="construction_resource_plan_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="/search" position="inside">
+                <field name="construction_resident_id"/>
+                <field name="project_manager_id"/>
+                <field name="construction_operations_manager_id"/>
+                <group>
+                    <filter string="Residente de obra" name="group_construction_resident_id" context="{'group_by': 'construction_resident_id'}"/>
+                    <filter string="Coordinador de obra" name="group_project_manager_id" context="{'group_by': 'project_manager_id'}"/>
+                    <filter string="Gerente de operaciones" name="group_construction_operations_manager_id" context="{'group_by': 'construction_operations_manager_id'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="construction_measurement_responsibles_list" model="ir.ui.view">
+        <field name="name">construction.measurement.list.responsibles</field>
+        <field name="model">construction.measurement</field>
+        <field name="inherit_id" ref="construction_measurement_view_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[@name='project_id'][1]" position="after">
+                <field name="construction_resident_id" widget="many2one_avatar_user" optional="hide" readonly="1"/>
+                <field name="project_manager_id" widget="many2one_avatar_user" optional="hide" readonly="1"/>
+                <field name="construction_operations_manager_id" widget="many2one_avatar_user" optional="hide" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="construction_measurement_responsibles_search" model="ir.ui.view">
+        <field name="name">construction.measurement.search.responsibles</field>
+        <field name="model">construction.measurement</field>
+        <field name="inherit_id" ref="construction_measurement_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="/search" position="inside">
+                <field name="construction_resident_id"/>
+                <field name="project_manager_id"/>
+                <field name="construction_operations_manager_id"/>
+                <group>
+                    <filter string="Residente de obra" name="group_construction_resident_id" context="{'group_by': 'construction_resident_id'}"/>
+                    <filter string="Coordinador de obra" name="group_project_manager_id" context="{'group_by': 'project_manager_id'}"/>
+                    <filter string="Gerente de operaciones" name="group_construction_operations_manager_id" context="{'group_by': 'construction_operations_manager_id'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

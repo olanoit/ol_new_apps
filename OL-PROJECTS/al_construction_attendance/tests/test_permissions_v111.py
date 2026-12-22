@@ -76,7 +76,7 @@ class TestPermissionsV111(PlannerCommon):
         project.read(['name'])
         # Marcar una obra sin Nómina crea su sede sin error.
         self.env.company.construction_site_auto_create = True
-        manager = new_test_user(self.env, 'v111_proyectos', name='Jefe de proyectos (test)',
+        manager = new_test_user(self.env, 'v111_proyectos', name='Coordinador de obras (test)',
                                 groups='project.group_project_manager')
         new = self.env['project.project'].with_user(manager).create(
             {'name': 'Obra nueva (test v111)'})

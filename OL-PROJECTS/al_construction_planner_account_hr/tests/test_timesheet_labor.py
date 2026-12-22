@@ -109,7 +109,7 @@ class TestTimesheetLabor(AccrualCommon):
         # La lista dice quién aprueba ahora y la tarjeta «Por aprobar: yo»
         # cuenta solo lo del que mira.
         timesheet.invalidate_recordset(['approval_label'])
-        self.assertEqual(timesheet.approval_label, 'Por aprobar: coordinador de la obra')
+        self.assertEqual(timesheet.approval_label, 'Por aprobar: coordinador de obra')
         Timesheet = self.env['construction.site.timesheet']
         domain = [('id', '=', timesheet.id)]
         cards = {c['key']: c for c in Timesheet.with_user(self.coordinator)
@@ -265,8 +265,10 @@ class TestTimesheetLabor(AccrualCommon):
     # en que se corre.
     @freeze_time('2026-11-30')
     def test_cr75_coordination_distribution_and_publish(self):
-        other_a, _pa = self._make_site('ZZ-02 (test)', [('Pintura', 50000.0, 100.0)])
-        other_b, _pb = self._make_site('ZZ-03 (test)', [('Contrapiso', 20000.0, 100.0)])
+        other_a, _pa = self._make_site('ZZ-02 (test)', [('Pintura', 50000.0, 100.0)],
+                                       user=self.coordinator)
+        other_b, _pb = self._make_site('ZZ-03 (test)', [('Contrapiso', 20000.0, 100.0)],
+                                       user=self.coordinator)
         job = self.env['hr.job'].create({'name': 'Coordinación ZZ (test)',
                                          'company_id': self.company.id})
         self.env['construction.accrual.job.treatment'].create({'job_id': job.id,
@@ -339,9 +341,9 @@ class TestTimesheetLabor(AccrualCommon):
         timesheet.with_user(self.foreman).action_send()
         timesheet.with_user(self.resident).action_resident_approve()
         timesheet.invalidate_recordset(['approval_label', 'approval_turn'])
-        self.assertEqual(timesheet.approval_label, 'Por aprobar: coordinador de la obra')
+        self.assertEqual(timesheet.approval_label, 'Por aprobar: coordinador de obra')
         self.assertEqual(timesheet.approval_turn,
-                         'Por aprobar: coordinador de la obra · %s' % self.coordinator.name)
+                         'Por aprobar: coordinador de obra · %s' % self.coordinator.name)
         html = timesheet.with_user(self.coordinator).person_html
         persons = {line.employee_id for line in timesheet.line_ids}
         self.assertEqual(str(html).count('<tr><th'), len(persons) + 1)  # + encabezado

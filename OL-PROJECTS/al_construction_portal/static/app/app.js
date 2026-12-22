@@ -1581,7 +1581,7 @@
         progress: ["Avance", "queda por validar por el residente"],
         daily_report: ["Parte diario", "le llega al residente"],
         crew_day: ["Tareo", "se carga como costo de personal propio"],
-        material_request: ["Requerimiento", "va a la aprobación del coordinador de la obra"],
+        material_request: ["Requerimiento", "va a la aprobación del coordinador de obra"],
         reception: ["Recepción", "lo que faltó queda pendiente de entrega"],
         return: ["Devolución", "el almacén la recibe"],
         resident_progress: ["Validación", "Odoo la vuelve a comprobar al recibirla"],
@@ -1835,7 +1835,7 @@
                             .join("")}</div>`;
                     })
                     .join("")}
-                <div class="card steps"><b>Qué pasa al enviarlo</b><ol><li>Lo aprueba el coordinador de la obra</li><li>Logística despacha del almacén o compra</li><li>Usted confirma la recepción en obra</li></ol></div>
+                <div class="card steps"><b>Qué pasa al enviarlo</b><ol><li>Lo aprueba el coordinador de obra</li><li>Logística despacha del almacén o compra</li><li>Usted confirma la recepción en obra</li></ol></div>
                 <div class="card form"><label>Nota para logística<textarea rows="2" data-bind="request.note" placeholder="Opcional">${esc(d.note)}</textarea></label></div>
                 <button class="primary" data-action="save-request" ${state.cart.length ? "" : "disabled"}>Enviar a aprobación</button>
             </main>`;

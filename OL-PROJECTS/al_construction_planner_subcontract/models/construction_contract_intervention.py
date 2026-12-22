@@ -37,7 +37,7 @@ CONTRACT_STATUS = [
 class ConstructionContractIntervention(models.Model):
     _name = 'construction.contract.intervention'
     _description = 'Intervención de contrata'
-    _inherit = ['construction.tier.document.mixin']
+    _inherit = ['construction.tier.document.mixin', 'construction.responsibles.mixin']
     _order = 'date desc, id desc'
     _check_company_auto = True
     _state_from = ['to_approve']
@@ -52,9 +52,6 @@ class ConstructionContractIntervention(models.Model):
                                  store=True, index=True)
     project_id = fields.Many2one(related='purchase_order_id.construction_project_id',
                                  string='Obra', store=True, index=True)
-    # Paquete 14 de CREVAL, CR-119: revisor por campo de las reglas.
-    project_manager_id = fields.Many2one(
-        related='project_id.user_id', string='Jefe de proyecto', store=True, index=True)
     # CR-121: con reglas por niveles, la intervención se registra y surte su
     # efecto con el último nivel; sin reglas, al confirmar el asistente.
     state = fields.Selection([

@@ -88,7 +88,7 @@ class TestSkeleton(ConstructionRequestCommon):
         self.assertEqual(visible, mine)
         with self.assertRaises(AccessError):
             other.with_user(self.requester).read(['name'])
-        # el jefe de la obra A la ve aunque no la haya pedido
+        # el coordinador de obra A la ve aunque no la haya pedido
         self.assertTrue(mine.with_user(self.approver).read(['name']))
         # logística ve todas
         self.assertEqual(

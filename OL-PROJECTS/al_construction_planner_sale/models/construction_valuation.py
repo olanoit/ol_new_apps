@@ -54,7 +54,7 @@ DEFAULT_INVOICE_TEXT = ('Valorización N° {numero} suministro e instalación de
 class ConstructionValuation(models.Model):
     _name = 'construction.valuation'
     _description = 'Valorización de obra'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'construction.responsibles.mixin']
     _order = 'cutoff_date desc, id desc'
     _check_company_auto = True
 

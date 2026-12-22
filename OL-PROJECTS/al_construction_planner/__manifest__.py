@@ -330,6 +330,7 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
         'wizards/construction_partida_wizard_views.xml',
         'wizards/construction_catalog_migration_views.xml',
         'views/construction_partida_views.xml',
+        'views/responsibles_views.xml',
     ],
     'assets': {
         'web.assets_backend': [

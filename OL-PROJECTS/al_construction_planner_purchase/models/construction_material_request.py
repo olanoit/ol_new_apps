@@ -157,8 +157,8 @@ class ConstructionMaterialRequest(models.Model):
         return res
 
     def _construction_check_site_manager(self):
-        """Paquete 15, CR-126: el requerimiento de obra se detiene si su obra
-        no tiene gerente de proyecto; el interno no sale de la obra."""
+        """CR-126 y CR-182: el requerimiento de obra se detiene si a su obra
+        le falta un responsable; el interno no sale de la obra."""
         self.filtered(lambda r: r.request_type != 'internal').project_id \
             ._construction_check_manager()
 

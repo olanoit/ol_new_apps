@@ -195,7 +195,7 @@ class SaleOrderLine(models.Model):
         if self.product_id.construction_creates_site:
             values.update(is_construction_site=True,
                           construction_sale_order_id=self.order_id.id,
-                          user_id=self.order_id.construction_site_manager_id.id)
+                          user_id=self.order_id.company_id.construction_default_manager_id.id)
             order = self.order_id
             if not order.construction_site_code_fixed:
                 # Paquete 21, CR-164: también si la línea que crea la obra se

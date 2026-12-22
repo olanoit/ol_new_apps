@@ -7,3 +7,4 @@ from . import test_site_overview
 from . import test_portal_notice
 from . import test_package_121_reception
 from . import test_package_122
+from . import test_package_23_resident

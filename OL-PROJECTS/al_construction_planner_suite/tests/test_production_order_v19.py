@@ -27,7 +27,7 @@ class TestProductionOrder(PlannerCommon):
             cls.env, 'ot_acc_test', name='Oficina técnica (test)',
             groups='al_construction_planner_approvals.group_planner_technical_office')
         cls.manager = new_test_user(
-            cls.env, 'jp_acc_test', name='Jefe de proyectos (test)',
+            cls.env, 'jp_acc_test', name='Coordinador de obras (test)',
             groups='al_construction_planner.group_planner_planner')
         cls.operator = new_test_user(
             cls.env, 'operario_acc_test', name='Operario (test)', groups='mrp.group_mrp_user')

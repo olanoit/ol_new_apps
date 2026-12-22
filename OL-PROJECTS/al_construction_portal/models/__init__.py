@@ -13,3 +13,4 @@ from . import site_overview
 from . import portal_notice
 from . import ir_ui_menu
 from . import res_users
+from . import construction_responsibles

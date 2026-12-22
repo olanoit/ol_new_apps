@@ -25,7 +25,7 @@ class ConstructionRequestCommon(TransactionCase):
             cls.env, 'rqo_otro', groups=f'{grp}requester', name='Otro residente (test)')
         cls.approver = new_test_user(
             cls.env, 'rqo_jefe', groups=f'{grp}approver,project.group_project_user',
-            name='Jefe de proyecto (test)')
+            name='Coordinador de obra (test)')
         cls.logistics = new_test_user(
             cls.env, 'rqo_logistica', groups=f'{grp}logistics', name='Logística (test)')
         cls.operations = new_test_user(
@@ -39,7 +39,7 @@ class ConstructionRequestCommon(TransactionCase):
         TierDefinition.search([('model', '=', 'construction.material.request')]).active = False
         model = cls.env['ir.model']._get('construction.material.request')
         cls.tier_manager = TierDefinition.create({
-            'name': 'Nivel 1: jefe de proyecto (test)',
+            'name': 'Nivel 1: coordinador de obra (test)',
             'model_id': model.id,
             'review_type': 'field',
             'reviewer_field_id': cls.env['ir.model.fields']._get(

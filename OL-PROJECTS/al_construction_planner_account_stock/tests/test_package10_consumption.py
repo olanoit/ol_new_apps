@@ -147,7 +147,7 @@ class TestPackage10Consumption(ConsumptionCommon):
         report, _carpet = self._replacement()
         report.invalidate_recordset(['approval_turn'])
         self.assertEqual(report.approval_turn,
-                         'Por aprobar: coordinador de la obra · %s' % self.coordinator.name)
+                         'Por aprobar: coordinador de obra · %s' % self.coordinator.name)
         without = report.line_ids.filtered(lambda l: not l.has_movement)
         self.assertTrue(all(l.has_movement for l in report.line_move_ids))
         self.assertEqual(len(report.line_move_ids) + len(without), len(report.line_ids))

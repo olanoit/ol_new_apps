@@ -87,7 +87,7 @@ class ConstructionMaterialRequest(models.Model):
         'res.users', string='Jefe del departamento',
         compute='_compute_construction_department_manager_id')
     project_manager_id = fields.Many2one(
-        related='project_id.user_id', string='Jefe de proyecto', store=True)
+        related='project_id.user_id', string='Coordinador de obra', store=True)
     construction_without_rule = fields.Boolean(
         string='Sin regla de aprobación', compute='_compute_construction_without_rule')
     task_id = fields.Many2one(

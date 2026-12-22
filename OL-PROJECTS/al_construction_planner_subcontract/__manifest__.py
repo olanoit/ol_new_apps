@@ -49,6 +49,7 @@ Asignar contrata con su OC de servicio, avance por driver, liquidación semanal 
         'views/contract_intervention_views.xml',
         'views/menus.xml',
         'views/construction_board_views.xml',
+        'views/responsibles_views.xml',
     ],
     'assets': {
         # Portal de obra: ubicación del celular al registrar el avance.

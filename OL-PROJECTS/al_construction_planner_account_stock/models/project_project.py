@@ -111,8 +111,12 @@ class ConstructionChangeOrder(models.Model):
             change.sudo().message_post(body=self.env._(
                 'Aprobado sin conformidad del cliente por %(user)s: %(lines)s',
                 user=self.env.user.name, lines=note))
-            if todo and group:
-                for user in group.sudo().all_user_ids.filtered(lambda u: not u.share)[:5]:
+            # CR-182, punto 18: el gerente de la obra; sin él, la jefatura.
+            users = change.sudo().project_id.construction_operations_manager_id
+            if not users and group:
+                users = group.sudo().all_user_ids.filtered(lambda u: not u.share)[:5]
+            if todo:
+                for user in users:
                     change.sudo().activity_schedule(
                         activity_type_id=todo.id, user_id=user.id,
                         summary=self.env._('Reemplazo sin conformidad del cliente'),

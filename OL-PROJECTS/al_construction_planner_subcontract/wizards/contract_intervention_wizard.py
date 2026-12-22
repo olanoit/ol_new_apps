@@ -263,7 +263,7 @@ class ConstructionContractInterventionWizard(models.TransientModel):
         })
         if intervention_sudo._construction_tier_waiting():
             # CR-121: con reglas, espera sus niveles; la orden no cambia.
-            intervention_sudo.request_validation()
+            intervention_sudo._construction_start_approval()
             return self._construction_open(intervention_sudo)
         if not self.env.user.has_groups(EXEC_APPROVER_GROUPS):
             raise UserError(self.env._('Interviene una contrata quien aprueba la ejecución.'))

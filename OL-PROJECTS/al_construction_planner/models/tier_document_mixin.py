@@ -64,6 +64,10 @@ class ConstructionTierDocumentMixin(models.AbstractModel):
                 '%s tiene reglas de aprobación: use «Solicitar aprobación».',
                 record.display_name))
 
+    def _construction_start_approval(self):
+        """Envía a aprobar un documento que nace esperándola."""
+        self.request_validation()
+
     def action_construction_request_approval(self):
         if 'project_id' in self._fields:
             self.project_id._construction_check_manager()

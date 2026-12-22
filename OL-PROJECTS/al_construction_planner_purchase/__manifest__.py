@@ -38,6 +38,7 @@ Compra masiva, requerimiento de obra, abastecimiento de la obra, precios de comp
         'views/menus.xml',
         'views/material_request_scope_views.xml',
         'views/construction_board_views.xml',
+        'views/responsibles_views.xml',
     ],
     'assets': {
         'web.assets_backend': [
