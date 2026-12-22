@@ -14,4 +14,15 @@ class ProjectTask(models.Model):
                 ('space_task_ids', 'in', self.ids), ('is_global', '=', True),
                 ('breakdown_date', '=', False)])
             requests_sudo._check_measured_spaces()
+        if 'construction_unit_state' in vals:
+            # Paquete 1.34, M134-06: el módulo recibido, instalado o entregado
+            # mueve la etapa de obra del requerimiento de su mueble.
+            spaces = self.mapped('construction_space_task_id')
+            if spaces:
+                # sudo: la obra que registra el avance no lee los requerimientos.
+                Request_sudo = self.env['construction.manufacturing.request'].sudo()
+                requests_sudo = Request_sudo.search([
+                    ('space_task_ids', 'in', spaces.ids), ('is_global', '=', True)])
+                for name in ('board_stage', 'board_stage_id'):
+                    self.env.add_to_compute(Request_sudo._fields[name], requests_sudo)
         return res

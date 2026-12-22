@@ -51,6 +51,7 @@ mueble más atrasado.
 | M134-05 | Un mueble con incidencia abierta no cuenta como recibido | Todavía falta resolverla |
 | M134-06 | El desvío pendiente es el del análisis | Es el que detiene el requerimiento |
 | M134-06 | La primera etapa de obra se cierra con el mueble instalado | Es el dato que registra la obra |
+| M134-06 | Una obra «registra su avance» si el mueble tiene etapas de obra programadas o módulos con estado. La etapa de ejecución no programada se salta; la de control se espera | Al recibir se cerraba también lo programado |
 | M134-06 | La columna «Entrega» aparece al crear esa etapa, de tipo Control, y agregarla al perfil | No se crea sola: el catálogo es del cliente |
 | M134-06 | Con una sola planta queda el packing de muebles; el de piezas se une a Corte | El de muebles es el que alimenta el despacho |
 | M134-07 | Con el ajuste apagado se bloquea empezar; lo ya empezado sigue | No se deshace el trabajo en curso |

@@ -72,6 +72,8 @@ class TestPackage127Board(Package127Board):
         self.as_manager.action_analysis_approve()
         self._cut()
         spaces = self.request.space_task_ids
+        # Sin etapas programadas la obra no registra su avance.
+        spaces.construction_stage_ids.unlink()
         self._units(state='site')
         self.assertEqual(self.request.board_stage, 'closed',
                          'la obra no registra instalación: se cierra al despachar')

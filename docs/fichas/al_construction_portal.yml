@@ -73,6 +73,10 @@ pasos:
     imagen: screenshots/06-valorizacion.png
 
 novedades:
+  - version: '20261222.2'
+    fecha: 22/12/2026
+    cambios:
+      - "El mensaje de envío concuerda con lo registrado («Recepción enviada»)."
   - version: '20261222.1'
     fecha: 22/12/2026
     cambios:

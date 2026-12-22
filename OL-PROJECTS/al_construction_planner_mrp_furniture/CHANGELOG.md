@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.16 — 22/12/2026
+
+- Al recibir todo en obra, el requerimiento pasa a Instalación si la obra tiene etapas programadas; antes se cerraba.
+- La etapa de obra avanza con los módulos instalados y entregados.
+
 ## 20261222.15 — 22/12/2026
 
 - El botón principal abre la pantalla de la etapa en que está el requerimiento: packing, recepción, armado o despacho
