@@ -414,7 +414,9 @@ class ScheduleAction extends ScheduleCells(GanttAction) {
         this.schedule.plansLoaded = true;
         const withoutPlan = this.schedule.siteId && !this.schedule.planId;
         this.selectPlan(
-            withoutPlan ? null : this.schedule.plans.find((plan) => plan.id === result.plan_id)
+            withoutPlan
+                ? null
+                : this.schedule.plans.find((plan) => plan.id === result.plan_id) || this.schedule.plans[0]
         );
     }
 
@@ -448,9 +450,11 @@ class ScheduleAction extends ScheduleCells(GanttAction) {
     }
 
     selectPlan(plan) {
-        this.schedule.planId = plan ? plan.id : null;
+        this.schedule.planId = plan?.id || null;
         if (plan) {
-            this.schedule.siteId = plan.project_id[0];
+            [this.schedule.siteId, this.schedule.siteName] = plan.project_id;
+        }
+        if (this.schedule.planId) {
             this.orm.call(PLAN, "remember_schedule_plan", [plan.id]);
             this.orm.call(PLAN, "get_tree_terms", [[plan.id]]).then((terms) => {
                 this.schedule.terms = terms;
@@ -458,7 +462,7 @@ class ScheduleAction extends ScheduleCells(GanttAction) {
         }
         // Una obra por cronograma; sin plan, ningún proyecto.
         this.state.selectedIds = this.siteId ? [this.siteId] : [-1];
-        if (!plan && this.siteId) {
+        if (!this.schedule.planId && this.siteId) {
             this.schedule.rows = "tasks";
         }
         this.state.pinnedToProject = true;
@@ -488,7 +492,8 @@ class ScheduleAction extends ScheduleCells(GanttAction) {
 
     transformGanttData(ganttData, payload) {
         this.construction = payload.construction || {};
-        this.schedule.siteName = (payload.projects || []).find((site) => site.id === this.siteId)?.name || "";
+        const site = (payload.projects || []).find((project) => project.id === this.siteId);
+        this.schedule.siteName = site?.name || this.schedule.siteName;
         this.schedule.stageLabels = this.construction.stage_labels || {};
         this.schedule.stageTree = this.construction.stage_tree || [];
         this.schedule.spaceStates = this.construction.space_states || [];
@@ -1283,9 +1288,14 @@ class ScheduleAction extends ScheduleCells(GanttAction) {
         }
     }
 
+    /** El plan que se ve; de una obra sin plan (`id` falso), la obra. */
+    isPicked(plan) {
+        return (plan.id || null) === this.schedule.planId && plan.project_id[0] === this.siteId;
+    }
+
     async pickPlan(plan) {
         this.schedule.pickerOpen = false;
-        if (plan.id === this.schedule.planId) {
+        if (this.isPicked(plan)) {
             return;
         }
         this.selectPlan(plan);

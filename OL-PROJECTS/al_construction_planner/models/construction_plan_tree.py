@@ -865,7 +865,10 @@ class ConstructionResourcePlan(models.Model):
         """Planes del selector del Cronograma (CREVAL, CR-21), agrupados por
         obra: primero la del plan que se abre. Se abre ``plan_id`` (botón de
         la obra); si no, el último que usó el usuario; si no, el último
-        aprobado o en ejecución que él tocó; si no, el primero."""
+        aprobado o en ejecución que él tocó; si no, el primero.
+
+        Las obras sin plan con un cronograma cargado de Project van con una
+        opción sin plan (paquete 23 de CREVAL, CR-178): se abren en «Tareas»."""
         plans = self.search([('state', 'not in', ('cancel', 'replaced'))], order='id desc')
         # El plan pedido se abre aunque esté reemplazado o cancelado (su
         # historia); sin él, se abría el último plan del usuario, de otra obra.
@@ -882,6 +885,11 @@ class ConstructionResourcePlan(models.Model):
         current = current or plans[:1]
         states = dict(self._fields['state']._description_selection(self.env))
         by_project = plans.grouped('project_id')
+        # Las reglas de acceso dejan solo las obras que el usuario ve.
+        loaded = self.env['construction.schedule.load'].search([]).project_id
+        for site in self.env['project.project'].search([
+                ('id', 'in', (loaded - plans.project_id).ids)]):
+            by_project[site] = self.browse()
         projects = sorted(by_project, key=lambda p: (p != current.project_id, p.display_name))
         return {
             'plan_id': current.id,
@@ -898,7 +906,15 @@ class ConstructionResourcePlan(models.Model):
                     'title': '%s · %s · %s' % (
                         project.display_name, plan._construction_short_name(),
                         states[plan.state]),
-                } for plan in by_project[project]],
+                } for plan in by_project[project]] or [{
+                    'id': False,
+                    'display_name': self.env._('Sin plan de recursos'),
+                    'project_id': [project.id, project.display_name],
+                    'state': False,
+                    'label': self.env._('Sin plan de recursos'),
+                    'title': '%s · %s' % (
+                        project.display_name, self.env._('Sin plan de recursos')),
+                }],
             } for project in projects],
             'project_label': self._fields['project_id'].get_description(self.env)['string'],
         }

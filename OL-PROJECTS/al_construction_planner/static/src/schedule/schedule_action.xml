@@ -33,9 +33,9 @@
                     <div class="o_cp_plan_list">
                         <t t-foreach="filteredPlanGroups" t-as="group" t-key="group_index">
                             <div class="dropdown-header px-2 o_cp_plan_project" t-esc="group.project"/>
-                            <button t-foreach="group.plans" t-as="plan" t-key="plan.id" type="button"
-                                    role="option" t-att-aria-selected="plan.id === schedule.planId ? 'true' : 'false'"
-                                    t-att-class="{'dropdown-item o_cp_plan_option': true, 'active': plan.id === schedule.planId}"
+                            <button t-foreach="group.plans" t-as="plan" t-key="plan.id or 'site'" type="button"
+                                    role="option" t-att-aria-selected="isPicked(plan) ? 'true' : 'false'"
+                                    t-att-class="{'dropdown-item o_cp_plan_option': true, 'active': isPicked(plan)}"
                                     t-att-title="plan.title" t-on-click="() => this.pickPlan(plan)" t-esc="plan.label"/>
                         </t>
                         <div t-if="!filteredPlanGroups.length" class="text-muted small px-2 py-1">Sin resultados</div>

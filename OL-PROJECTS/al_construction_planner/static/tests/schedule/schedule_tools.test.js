@@ -1,7 +1,7 @@
 /** @odoo-module **/
 
 import { expect, test } from "@odoo/hoot";
-import { click, press, queryAll, queryAllTexts, queryFirst, queryRect, queryText, waitFor } from "@odoo/hoot-dom";
+import { click, edit, press, queryAll, queryAllTexts, queryFirst, queryRect, queryText, waitFor } from "@odoo/hoot-dom";
 import { defineScheduleModels, openSchedule, row, settle, visible } from "./schedule_helpers";
 
 defineScheduleModels();
@@ -157,4 +157,36 @@ test("CR-178, 11: búsqueda, EDT, líneas base y exportar", async () => {
     await click(menu("baseline"));
     expect(".algantt-baseline-none").toBeVisible();
     expect(".algantt-baseline-save").toHaveText("Guardar la planificación de hoy…");
+});
+
+test("CR-178: el selector lista la obra sin plan y la abre en «Tareas»", async () => {
+    const calls = [];
+    const plan = { id: 1, label: "PLR/2026/00001 · v1 · Aprobado", title: "ZZ-CARGA · PLR/2026/00001 · v1 · Aprobado", project_id: [1, "ZZ-CARGA"] };
+    const site = { id: false, label: "Sin plan de recursos", title: "ZZ-TALLER · Sin plan de recursos", project_id: [2, "ZZ-TALLER"] };
+    const { screen } = await openSchedule("carga", { answers: {
+        get_schedule_plans: () => ({ plan_id: 1, project_label: "Obra", groups: [
+            { project: "ZZ-CARGA", plans: [plan] }, { project: "ZZ-TALLER", plans: [site] }] }),
+        remember_schedule_plan: ({ args }) => calls.push(args[0]),
+    } });
+    await click("#o_cp_schedule_plan");
+    await settle();
+    expect(queryAllTexts(".o_cp_plan_option.active")).toEqual(["PLR/2026/00001 · v1 · Aprobado"]);
+    await click(".o_cp_plan_search");
+    await edit("taller");
+    await settle();
+    expect(queryAllTexts(".o_cp_plan_project")).toEqual(["ZZ-TALLER"]);
+    await click(".o_cp_plan_option");
+    await settle();
+    expect("#o_cp_schedule_plan").toHaveText("ZZ-TALLER · Sin plan de recursos");
+    expect(".o_cp_rows_tasks").toHaveClass("active");
+    expect(".o_cp_rows_stages").not.toBeEnabled();
+    expect([screen.siteId, screen.schedule.planId, screen.state.selectedIds]).toEqual([2, null, [2]]);
+    // Vuelve al plan; la obra sin plan no se recuerda como plan.
+    await click("#o_cp_schedule_plan");
+    await settle();
+    expect(queryAllTexts(".o_cp_plan_option.active")).toEqual(["Sin plan de recursos"]);
+    await click(".o_cp_plan_option:first");
+    await settle();
+    expect(screen.schedule.planId).toBe(1);
+    expect(calls).toEqual([1, 1]);
 });

@@ -111,3 +111,35 @@ class TestScheduleLoad23(ScheduleSitesCommon):
             Project.with_user(self.resident).get_gantt_view('construction_schedule'), {})
         Project.set_gantt_view('construction_schedule', None)
         self.assertEqual(Project.get_gantt_view('construction_schedule'), {})
+
+    def test_picker_lists_sites_without_plan(self):
+        """La obra sin plan con cronograma de Project se elige en el selector."""
+        taller = build_taller(self.env, self.resident, user_id=self.coordinator.id)
+        _carga, plan = build_carga(self.env)
+        empty = self.env['project.project'].create({
+            'name': 'ZZ-VACÍA', 'is_construction_site': True})
+        Plan = self.env['construction.resource.plan']
+
+        def options(user, plan_id=False):
+            result = Plan.with_user(user).get_schedule_plans(plan_id)
+            return result, {
+                option['project_id'][0]: option
+                for group in result['groups'] for option in group['plans']}
+
+        result, sites = options(self.resident, plan.id)
+        self.assertEqual(result['plan_id'], plan.id)
+        self.assertEqual(sites[taller.id], {
+            'id': False, 'project_id': [taller.id, 'ZZ-TALLER'], 'state': False,
+            'display_name': 'Sin plan de recursos', 'label': 'Sin plan de recursos',
+            'title': 'ZZ-TALLER · Sin plan de recursos'})
+        self.assertNotIn(empty.id, sites, 'Sin plan ni cronograma no hay qué ver.')
+        self.assertEqual(sites[plan.project_id.id]['id'], plan.id)
+        # Con un plan, la obra sale por su plan.
+        own = Plan.create({'project_id': taller.id})
+        self.assertEqual(options(self.resident)[1][taller.id]['id'], own.id)
+        own.unlink()
+        # «Ve solo sus obras»: el coordinador de la obra, sí; otro, no.
+        restricted = [(4, self.env.ref(f'{GROUP}own_sites').id)]
+        (self.coordinator | self.no_amounts).group_ids = restricted
+        self.assertIn(taller.id, options(self.coordinator)[1])
+        self.assertNotIn(taller.id, options(self.no_amounts)[1])
