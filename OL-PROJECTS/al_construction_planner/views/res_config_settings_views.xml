@@ -64,6 +64,22 @@
                                  help="Queda como referencia de su cronograma: contra ella se mide el desvío, en días hábiles de la obra.">
                             <field name="construction_auto_baseline"/>
                         </setting>
+                        <setting id="construction_deviation_alert" company_dependent="1"
+                                 help="Reciben el aviso el Coordinador de obra y el Gerente de operaciones de cada obra.">
+                            <field name="construction_deviation_alert"/>
+                            <div class="content-group ms-3 mt-2" invisible="not construction_deviation_alert">
+                                <div class="d-flex align-items-baseline gap-1">
+                                    <label for="construction_deviation_days" string="Desde" class="o_light_label"/>
+                                    <field name="construction_deviation_days" class="text-center" style="width: 3rem;" required="construction_deviation_alert"/>
+                                    <span invisible="construction_deviation_days != 1">día hábil de desvío</span>
+                                    <span invisible="construction_deviation_days == 1">días hábiles de desvío</span>
+                                </div>
+                                <div class="d-flex align-items-baseline gap-1 mt-2">
+                                    <field name="construction_deviation_mail" class="w-auto"/>
+                                    <label for="construction_deviation_mail"/>
+                                </div>
+                            </div>
+                        </setting>
                     </block>
                     <!-- Funciones (v1.7, M17-06): cada puente se instala al activarlo. -->
                     <block title="Entradas a la ejecución" name="construction_planner_execution_entries"

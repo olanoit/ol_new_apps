@@ -78,7 +78,8 @@ class TestProjectScheduleChain(SiteCalendarCommon):
             ('31/07', '18/08'), ('17/08', '18/08'), ('18/08', '18/08')])
         self.assertEqual(
             result['chain']['text'],
-            'Encadenar movió 20 tareas y 8 títulos. Fin programado: 14/08/2026 → 18/08/2026.')
+            'Encadenar movió 20 tareas y 8 títulos. Fin programado: 14/08/2026 → 18/08/2026. '
+            'Desvío contra la línea base: +2 días hábiles.')
         self.assertEqual((result['construction_term']['finish'],
                           result['construction_term']['excess']), ('18/08/2026', 2))
         self.assertEqual(len(self.site.message_ids), notes + 1, 'Un solo mensaje.')

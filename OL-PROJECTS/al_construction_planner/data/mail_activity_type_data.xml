@@ -7,4 +7,11 @@
         <field name="res_model">project.project</field>
         <field name="delay_count">2</field>
     </record>
+    <!-- Paquete 23, CR-181: la reciben el coordinador y el gerente de la obra. -->
+    <record id="mail_activity_construction_deviation" model="mail.activity.type">
+        <field name="name">Desvío del cronograma</field>
+        <field name="icon">fa-calendar-times-o</field>
+        <field name="res_model">project.project</field>
+        <field name="delay_count">0</field>
+    </record>
 </odoo>

@@ -46,7 +46,8 @@ class TestTaskCells(TestProjectScheduleChain):
                     if task['id'] == self.by_number[number].id)
 
     TWENTY = ('Encadenar movió 20 tareas y 8 títulos. '
-              'Fin programado: 14/08/2026 → 18/08/2026.')
+              'Fin programado: 14/08/2026 → 18/08/2026. '
+              'Desvío contra la línea base: +2 días hábiles.')
 
     def test_days(self):
         """Criterio 1."""

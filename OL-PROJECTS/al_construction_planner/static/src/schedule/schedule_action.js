@@ -972,8 +972,8 @@ class ScheduleAction extends ScheduleCells(GanttAction) {
                   notified.join(", ")
               )
             : _t("Etapa movida: %s línea(s) con nueva fecha de necesidad.", result.lines);
-        this.notification.add([result.notice, text].filter(Boolean).join(" "), {
-            type: notified.length ? "warning" : "success",
+        this.notification.add([result.notice, text, result.deviation].filter(Boolean).join(" "), {
+            type: notified.length || result.deviation ? "warning" : "success",
         });
     }
 
