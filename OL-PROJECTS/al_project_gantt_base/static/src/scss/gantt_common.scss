@@ -312,7 +312,7 @@ $algantt-links: (0: #6c757d, 1: #2e7d32, 2: #6a1b9a, 3: #ad5a00);
             background-color: $color;
         }
         .gantt_link_arrow {
-            border-color: $color;
+            --dhx-gantt-link-background: #{$color};
         }
     }
     .algantt-key-#{$type} {

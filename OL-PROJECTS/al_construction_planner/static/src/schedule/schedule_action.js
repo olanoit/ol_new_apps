@@ -317,10 +317,15 @@ export function predecessorText(number, type, lag) {
 
 /** Filas del selector «Ver»: el cronograma de Project, las partidas o todas. */
 export function filterRows(ganttData, view) {
+    // Las de Project, en el orden de su N°.
+    const byNumber = ganttData.data
+        .filter((row) => row.al_project_schedule)
+        .sort((a, b) => a.al_number - b.al_number);
+    const levels = ganttData.data.filter((row) => !row.al_project_schedule);
     if (view === "all") {
-        return ganttData;
+        return { ...ganttData, data: [...levels, ...byNumber] };
     }
-    const data = ganttData.data.filter((row) => row.al_project_schedule === (view === "project"));
+    const data = view === "project" ? byNumber : levels;
     const ids = new Set(data.map((row) => String(row.id)));
     return {
         ...ganttData,
@@ -632,6 +637,9 @@ export class ConstructionScheduleAction extends GanttAction {
                 (column) => !["add", "al_users", "al_activity"].includes(column.name)
             );
         }
+        // La barra se suelta en el día, no en el inicio de la semana o del mes
+        // de la escala; el servidor la lleva a días hábiles completos.
+        gantt.config.round_dnd_dates = !this.showProjectColumns;
         if (this.showProjectColumns) {
             this.projectColumns(gantt);
         }
@@ -724,6 +732,11 @@ export class ConstructionScheduleAction extends GanttAction {
             name: "cp_preds", label: _t("Predecesoras"), align: "left", width: 110, resize: true,
             template: (task) => escapeText(task.cp_preds || ""),
         });
+        for (const column of columns) {
+            if (column.name === "start_date" || column.name === "end_date") {
+                column.width = 92;
+            }
+        }
     }
 
     get viewOptions() {

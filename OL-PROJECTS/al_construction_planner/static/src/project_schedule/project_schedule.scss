@@ -80,8 +80,21 @@
 .o_cp_key_off { background-color: #d9d9d9; }
 .o_cp_key_link { height: 2px; vertical-align: middle; }
 
+// Los colores de la leyenda, sobre el del estado de la tarea.
 .o_algantt_action {
-    .gantt_task_line.o_cp_project_title:not(.algantt-critical, .algantt-moved) {
+    .gantt_task_line.o_cp_project_task:not(.algantt-critical, .algantt-moved) {
+        background-color: #3d85c6 !important;
+        border-color: #3d85c6 !important;
+    }
+    .gantt_task_line.gantt_milestone.o_cp_project_task:not(.algantt-critical, .algantt-moved) {
+        background-color: #6f42c1 !important;
+    }
+    .gantt_task_line.o_cp_project_task.algantt-critical:not(.algantt-moved) {
+        background-color: #c62828 !important;
+        border-color: #c62828 !important;
+    }
+    .gantt_task_line.o_cp_project_title {
         background-color: #44546a !important;
+        box-shadow: none;
     }
 }
