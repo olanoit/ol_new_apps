@@ -581,7 +581,9 @@ class ConstructionProjectIndicators(models.AbstractModel):
         states = dict(self.env['construction.valuation']._fields['state']
                       ._description_selection(self.env))
         rows = []
-        for valuation in self.env['construction.valuation'].search(
+        # La obra llega con sudo (ver «get_indicator_sheet»): la ficha se abre
+        # sin permiso propio sobre las valorizaciones ni los cambios.
+        for valuation in project.env['construction.valuation'].search(
                 [('project_id', '=', project.id), ('state', '!=', 'cancel')],
                 order='cutoff_date'):
             target = project.construction_valuation_target_ids.filtered(
@@ -649,7 +651,7 @@ class ConstructionProjectIndicators(models.AbstractModel):
 
     @api.model
     def _construction_change_rows(self, project):
-        Change = self.env['construction.change.order']
+        Change = project.env['construction.change.order']
         kinds = dict(Change._fields['kind']._description_selection(self.env))
         billing = dict(Change._fields['billing']._description_selection(self.env))
         states = dict(Change._fields['state']._description_selection(self.env))

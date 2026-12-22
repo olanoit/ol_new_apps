@@ -125,6 +125,11 @@ class TestCrevalPackage23Approvals(RouteHelpers, Package23Common):
         site = self.site_a.with_user(boss)
         self.assertEqual(site.construction_valuation_count, 0)
         self.assertTrue(site._construction_stat_buttons())
+        self.site = self.site_a
+        self._plan()
+        sheet = self.env['construction.project.indicators'].with_user(boss).get_indicator_sheet(
+            site.id)
+        self.assertEqual((sheet['valuations'], sheet['changes']), ([], []))
 
     def test_requester_is_the_coordinator(self):
         """Criterio 3."""
