@@ -83,6 +83,36 @@ class ApprovalRouteMixin(models.AbstractModel):
             ('request_id.construction_res_model', '=', self._name)])
         return [('id', 'in', approvers_sudo.request_id.mapped('construction_res_id'))]
 
+    @classmethod
+    def _approval_route_document_types(cls):
+        """Los valores de la tabla de rutas que usa el modelo."""
+        return (cls._construction_approval_document_type,) \
+            if cls._construction_approval_document_type else ()
+
+    def _construction_document_type(self):
+        """El valor de este documento en la tabla de rutas."""
+        self.ensure_one()
+        return self._construction_approval_document_type
+
+    # ------------------------------------------------------------------
+    # Responsables del documento (paquete 23 de CREVAL, CR-183)
+    # ------------------------------------------------------------------
+    def _construction_role_user(self, role):
+        """Gancho: la persona que ocupa la función ``role`` en el documento."""
+        self.ensure_one()
+        return self.env['res.users']
+
+    def _construction_requester_roles(self, user):
+        """Gancho: las funciones cuyo tramo cumple ``user`` al enviar el
+        documento, porque ocupa esa función o una superior."""
+        self.ensure_one()
+        return set()
+
+    def _construction_escalation_role(self, user):
+        """Gancho: quién aprueba si el único tramo lo cumple quien envía."""
+        self.ensure_one()
+        return False
+
     @api.depends_context('uid')
     def _compute_construction_approval(self):
         Request = self.env['approval.request']
@@ -112,7 +142,8 @@ class ApprovalRouteMixin(models.AbstractModel):
                 ).get(last.request_status, False)
             record.construction_approval_status = last.request_status
             record.construction_approval_can_review = bool(
-                current and current._construction_active_approvers(self.env.user))
+                current and (current._construction_active_approvers(self.env.user)
+                             or current._construction_active_backups(self.env.user)))
 
     def _construction_invalidate_approval(self):
         self.invalidate_recordset([
@@ -181,7 +212,7 @@ class ApprovalRouteMixin(models.AbstractModel):
             # La tabla de rutas la administra la jefatura: quien envía solo
             # la consulta para armar su solicitud.
             ladder = Route.sudo()._construction_ladder(
-                record.company_id, self._construction_approval_document_type, info['values'])
+                record.company_id, record._construction_document_type(), info['values'], record)
             missing = set(info['values']) - set(ladder.mapped('change_type')) - {'all'}
             if not ladder.filtered(lambda r: r.change_type == 'all') and missing:
                 labels = dict(Route._fields['change_type']._description_selection(self.env))
@@ -206,28 +237,116 @@ class ApprovalRouteMixin(models.AbstractModel):
     def _construction_create_approval(self, ladder, info):
         self.ensure_one()
         owner = self.env.user
-        tokens_by_user = {}
+        done_roles = self._construction_requester_roles(owner)
+        tokens_by_user, backups_by_user, fulfilled = {}, {}, []
+        open_steps = set()
         for step, route in enumerate(ladder, start=1):
-            users_by_slot = route._construction_users(exclude=owner)
-            if not users_by_slot:
+            slot_of = {a: '%s-%s' % (route.id, a.id) for a in route.approver_ids}
+            mine = route.approver_ids.filtered(lambda a: a.document_role in done_roles)
+            for approver in mine:
+                # El tramo que le tocaría a quien pide se da por cumplido.
+                fulfilled.append((step, route, approver, slot_of[approver]))
+            if mine and (route.approval_rule == 'any' or mine == route.approver_ids):
+                continue
+            open_steps.add(step)
+            users_by_slot = route._construction_users(exclude=owner, record=self)
+            backups_by_slot = route._construction_users(exclude=owner, record=self, backup=True)
+            if not users_by_slot and not backups_by_slot:
+                self._construction_raise_no_approver(route)
+            for users_map, target in ((users_by_slot, tokens_by_user),
+                                      (backups_by_slot, backups_by_user)):
+                for slot, users in users_map.items():
+                    for user in users:
+                        if target is backups_by_user and user in users_by_slot.get(slot, user.browse()):
+                            continue
+                        target.setdefault(user, []).append(
+                            (step, route, '%s:%s:%s' % (step, route.approval_rule, slot)))
+        if fulfilled and not open_steps:
+            # Era el único tramo: aprueba quien sigue en la obra.
+            role = self._construction_escalation_role(owner)
+            user = self._construction_role_user(role) if role else False
+            if role and not user:
                 raise UserError(self.env._(
-                    'El tramo «%s» no tiene aprobadores (aparte de quien envía).', route.name))
-            for slot, users in users_by_slot.items():
-                for user in users:
-                    tokens_by_user.setdefault(user, []).append(
-                        (step, route, '%s:%s:%s' % (step, route.approval_rule, slot)))
+                    'Falta %(who)s en %(doc)s: %(owner)s no puede aprobar lo que pidió.',
+                    who=dict(self.env['construction.approval.route.approver']
+                             ._selection_document_role())[role],
+                    doc=self.display_name, owner=owner.name))
+            if user and user != owner:
+                step, route = len(ladder) + 1, ladder[-1]
+                tokens_by_user.setdefault(user, []).append(
+                    (step, route, '%s:any:%s-%s' % (step, route.id, role)))
         approver_values = [{
             'user_id': user.id,
             'sequence': tokens[0][0] * 1000 + index,
             'construction_step': tokens[0][0],
             'construction_route_id': tokens[0][1].id,
             'construction_slots': ','.join(token for _step, _route, token in tokens),
+            'construction_backup_slots': ','.join(
+                token for _step, _route, token in backups_by_user.pop(user, [])),
             'status': 'new',
         } for index, (user, tokens) in enumerate(tokens_by_user.items())]
-        return self._construction_open_approval(
+        approver_values += [{
+            'user_id': user.id,
+            'sequence': tokens[0][0] * 1000 + 500 + index,
+            'construction_step': tokens[0][0],
+            'construction_route_id': tokens[0][1].id,
+            'construction_backup_slots': ','.join(token for _step, _route, token in tokens),
+            'construction_note': self.env._('Respaldo'),
+            'status': 'waiting',
+        } for index, (user, tokens) in enumerate(backups_by_user.items())]
+        note = False
+        if fulfilled:
+            roles = dict(self.env['construction.approval.route.approver']._selection_document_role())
+            own = [roles[a.document_role].lower() for _s, _r, a, _slot in fulfilled]
+            note = self.env._('Cumplido: lo pidió el mismo %s', ' y '.join(dict.fromkeys(own))) \
+                if len(set(own)) == 1 and self._construction_role_user(
+                    fulfilled[0][2].document_role) == owner \
+                else self.env._('Cumplido con el envío de %s', owner.name)
+            approver_values.append({
+                'user_id': owner.id,
+                'sequence': fulfilled[0][0] * 1000 - 1,
+                'construction_step': fulfilled[0][0],
+                'construction_route_id': fulfilled[0][1].id,
+                'construction_slots': ','.join(
+                    '%s:%s:%s' % (step, route.approval_rule, slot)
+                    for step, route, _approver, slot in fulfilled),
+                'construction_note': note,
+                'status': 'approved',
+                'construction_date_approved': fields.Datetime.now(),
+            })
+        request = self._construction_open_approval(
             ladder[0].category_id, approver_values, info,
             self._construction_approval_summary(ladder),
             ladder._construction_follower_partners(self))
+        if fulfilled:
+            # sudo: enviado, quien pidió puede no escribir ya el documento.
+            self.sudo().message_post(body='%s (%s).' % (note, ', '.join(
+                dict.fromkeys(route.name for _s, route, _a, _slot in fulfilled))))
+            # Lo que quien pide ya cumplió puede dejar el documento aprobado.
+            request._construction_after_change()
+        return request
+
+    def _construction_raise_no_approver(self, route):
+        self.ensure_one()
+        roles = dict(self.env['construction.approval.route.approver']._selection_document_role())
+        missing = [roles[a.document_role] for a in route.approver_ids if a.document_role]
+        if missing:
+            raise UserError(self.env._(
+                'Falta %(who)s en %(doc)s: el tramo «%(route)s» no tiene quién lo apruebe.',
+                who=', '.join(missing), doc=self.display_name, route=route.name))
+        raise UserError(self.env._(
+            'El tramo «%s» no tiene aprobadores (aparte de quien envía).', route.name))
+
+    # ------------------------------------------------------------------
+    # Cambio de un responsable (CR-183, punto 9)
+    # ------------------------------------------------------------------
+    def _construction_reassign_approvals(self):
+        """Lo pendiente de los responsables del documento pasa a quien ocupa
+        hoy la función; lo ya aprobado no cambia."""
+        # sudo: la solicitud es de otras personas y la mueve el sistema.
+        for record in self.sudo():
+            record.construction_approval_ids.filtered(
+                lambda r: r.request_status == 'pending')._construction_reassign_roles(record)
 
     def _construction_approval_summary(self, ladder):
         self.ensure_one()
@@ -271,14 +390,17 @@ class ApprovalRouteMixin(models.AbstractModel):
         })
         request_sudo.write({'approver_ids': [fields.Command.clear()] + [
             fields.Command.create(vals) for vals in approver_values]})
-        request_sudo.action_confirm()
-        request_sudo.construction_notified_status = request_sudo.request_status
+        request_sudo.with_context(construction_sync_steps=True).action_confirm()
+        request_sudo.with_context(construction_sync_steps=True)._construction_sync_steps()
+        # Una solicitud que nace aprobada avisa a su documento después.
+        request_sudo.construction_notified_status = 'pending'
         # Los campos de la solicitud no tienen dependencias: se recalculan.
         self.invalidate_recordset()
         if followers:
             request_sudo.message_subscribe(partner_ids=followers.ids)
-            self.message_subscribe(partner_ids=followers.ids)
-        self.message_post(body=Markup('%s <a href="#" data-oe-model="approval.request" '
+            self.sudo().message_subscribe(partner_ids=followers.ids)
+        # sudo: enviado, quien pidió puede no escribir ya el documento.
+        self.sudo().message_post(body=Markup('%s <a href="#" data-oe-model="approval.request" '
                                       'data-oe-id="%s">%s</a> · %s') % (
             self.env._('Enviado a Aprobaciones:'), request_sudo.id, request_sudo.name,
             request_sudo.construction_todo or ''))

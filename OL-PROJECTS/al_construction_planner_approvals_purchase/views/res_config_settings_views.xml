@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.form.construction.approvals.purchase</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="al_construction_planner_approvals.res_config_settings_view_form_construction_approvals"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='construction_planner_approvals']" position="inside">
+                <setting company_dependent="1" id="construction_request_covers_order"
+                         invisible="construction_approval_engine != 'approvals'"
+                         help="La orden de materiales que nace de un requerimiento aprobado se confirma sin otra solicitud.">
+                    <field name="construction_request_covers_order"/>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>

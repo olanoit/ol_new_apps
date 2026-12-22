@@ -12,6 +12,7 @@ Un puente declara su documento con ``selection_add`` en ``document_type`` y,
 si admite algo más que «Todo el documento», en ``_approval_change_types``."""
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
+from odoo.tools.safe_eval import safe_eval
 
 BASES = [
     ('percent', 'Porcentaje'),
@@ -40,6 +41,11 @@ class ConstructionApprovalRoute(models.Model):
     change_type = fields.Selection(
         selection=[('all', 'Todo el documento')], string='Tipo de cambio', required=True,
         default='all', help='Todo el documento: aplica a cualquier envío.')
+    # Paquete 23 de CREVAL, CR-183: a qué documentos aplica el tramo.
+    apply_domain = fields.Char(
+        string='Aplica a', help='Filtro sobre el documento: el tramo corre solo en los que '
+                                'cumplen. Vacío: en todos.')
+    document_model = fields.Char(compute='_compute_document_model')
     basis = fields.Selection(
         BASES, string='Base', required=True, default='percent',
         help='Sobre qué se mide «Desde»: el porcentaje que calcula el documento o su monto en '
@@ -81,6 +87,44 @@ class ConstructionApprovalRoute(models.Model):
             else:
                 route.category_id = route.category_id
 
+    @api.depends('document_type')
+    def _compute_document_model(self):
+        models_by_type = self._approval_document_models()
+        for route in self:
+            route.document_model = models_by_type.get(route.document_type, False)
+
+    @api.model
+    def _approval_document_models(self):
+        """{documento: modelo}, de lo que declara cada modelo con rutas."""
+        result = {}
+        for name, model in self.env.registry.items():
+            if not model._abstract:
+                for document in getattr(model, '_approval_route_document_types', lambda: ())():
+                    result.setdefault(document, name)
+        return result
+
+    def _approval_applies_to(self, record):
+        self.ensure_one()
+        domain = (self.apply_domain or '').strip()
+        if not domain or domain == '[]' or not record:
+            return True
+        # sudo: el filtro lo escribe quien administra las rutas; quien envía
+        # puede no leer los campos por los que se filtra.
+        return bool(record.sudo().filtered_domain(
+            safe_eval(domain, {'uid': self.env.uid, 'user': self.env.user})))
+
+    @api.constrains('apply_domain', 'document_type')
+    def _check_apply_domain(self):
+        for route in self.filtered(lambda r: (r.apply_domain or '[]').strip() != '[]'):
+            model = self._approval_document_models().get(route.document_type)
+            try:
+                domain = safe_eval(route.apply_domain, {'uid': self.env.uid, 'user': self.env.user})
+                self.env[model].sudo().search(domain, limit=1)
+            except Exception as error:
+                raise ValidationError(self.env._(
+                    '«Aplica a» del tramo «%(route)s» no es un filtro válido: %(error)s',
+                    route=route.name, error=error)) from error
+
     @api.model
     def _approval_change_types(self):
         """{documento: tipos de cambio que admite}. Lo que no está admite
@@ -113,15 +157,18 @@ class ConstructionApprovalRoute(models.Model):
             self.change_type = 'all'
 
     @api.model
-    def _construction_ladder(self, company, document_type, values):
+    def _construction_ladder(self, company, document_type, values, record=None):
         """Tramos que recorre un envío, en orden: ``values`` es {tipo de
         cambio: {'percent': %, 'amount': monto}} con los cambios del
-        documento («all» para el documento completo)."""
+        documento («all» para el documento completo). Con ``record``, solo los
+        tramos que le aplican."""
         routes = self.search([
             ('company_id', '=', company.id), ('document_type', '=', document_type),
             ('change_type', 'in', list(values))])
         ladder = self.browse()
         for route in routes:
+            if not route._approval_applies_to(record):
+                continue
             value = values[route.change_type][route.basis]
             if route.threshold <= 0 or value > route.threshold:
                 ladder |= route
@@ -134,16 +181,19 @@ class ConstructionApprovalRoute(models.Model):
                 ladder -= steps[:-1]
         return ladder
 
-    def _construction_users(self, exclude=None):
-        """{clave del aprobador: usuarios} del tramo. Un grupo vale por sus
-        usuarios internos activos de la compañía, sin quien solicita."""
+    def _construction_users(self, exclude=None, record=None, backup=False):
+        """{clave del aprobador: usuarios} del tramo, o de su respaldo con
+        ``backup``. Un grupo vale por sus usuarios internos activos de la
+        compañía, sin quien solicita; el responsable del documento, por la
+        persona que ocupa esa función."""
         self.ensure_one()
         exclude = exclude or self.env['res.users']
         result = {}
         for approver in self.approver_ids:
-            users = approver.user_id or approver.group_id.all_user_ids
-            users = users.filtered(
-                lambda u: u.active and not u.share and self.company_id in u.company_ids) - exclude
+            # sudo: quien envía puede ser del portal y no leer usuarios.
+            users_sudo = approver._approval_users(record, backup=backup).sudo()
+            users = users_sudo.filtered(
+                lambda u: u.active and self.company_id in u.company_ids).sudo(False) - exclude
             if users:
                 result['%s-%s' % (self.id, approver.id)] = users
         return result
@@ -168,16 +218,80 @@ class ConstructionApprovalRouteApprover(models.Model):
         index=True)
     company_id = fields.Many2one(related='route_id.company_id', store=True)
     sequence = fields.Integer(string='Secuencia', default=10)
+    approver_type = fields.Selection([
+        ('user', 'Usuario'),
+        ('group', 'Grupo'),
+        ('document', 'Responsable del documento'),
+    ], string='Tipo', required=True, default='user',
+        help='Responsable del documento: quien ocupa esa función en el documento que se envía, '
+             'por ejemplo el coordinador de su obra.')
     user_id = fields.Many2one(
         'res.users', string='Usuario', domain=[('share', '=', False)])
     group_id = fields.Many2one(
         'res.groups', string='Grupo', help='Cualquiera de sus usuarios puede aprobar por el grupo.')
+    # Las funciones las agrega cada puente.
+    document_role = fields.Selection(selection=[], string='Responsable')
+    # Respaldo (CR-183, punto 6): puede aprobar si el titular falta.
+    backup_role = fields.Selection(
+        selection='_selection_document_role', string='Responsable de respaldo')
+    backup_user_id = fields.Many2one(
+        'res.users', string='Usuario de respaldo', domain=[('share', '=', False)])
+    backup_group_id = fields.Many2one(
+        'res.groups', string='Grupo de respaldo',
+        help='Puede aprobar si el titular falta. No recibe actividad y el historial dice '
+             '«Aprobado por respaldo».')
 
-    _user_or_group = models.Constraint(
-        'CHECK((user_id IS NULL) != (group_id IS NULL))',
-        'Cada aprobador es un usuario o un grupo, no los dos.')
+    _one_approver = models.Constraint(
+        'CHECK(num_nonnulls(user_id, group_id, document_role) = 1)',
+        'Cada aprobador es un usuario, un grupo o un responsable del documento, solo uno.')
+    _one_backup = models.Constraint(
+        'CHECK(num_nonnulls(backup_user_id, backup_group_id, backup_role) <= 1)',
+        'El respaldo es un usuario, un grupo o un responsable del documento, solo uno.')
 
-    @api.depends('user_id', 'group_id')
+    @api.model
+    def _selection_document_role(self):
+        return self._fields['document_role']._description_selection(self.env)
+
+    @api.model
+    def _approval_infer_type(self, vals):
+        if not vals.get('approver_type'):
+            for name, value in (('group_id', 'group'), ('document_role', 'document'),
+                                ('user_id', 'user')):
+                if vals.get(name):
+                    return dict(vals, approver_type=value)
+        return vals
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        return super().create([self._approval_infer_type(vals) for vals in vals_list])
+
+    def write(self, vals):
+        return super().write(self._approval_infer_type(vals))
+
+    @api.onchange('approver_type')
+    def _onchange_approver_type(self):
+        for name, value in (('user_id', 'user'), ('group_id', 'group'),
+                            ('document_role', 'document')):
+            if self.approver_type != value:
+                self[name] = False
+
+    def _approval_users(self, record=None, backup=False):
+        """Las personas que aprueban por esta línea en ``record``."""
+        self.ensure_one()
+        prefix = 'backup_' if backup else ''
+        user = self['backup_user_id' if backup else 'user_id']
+        group = self[prefix + 'group_id']
+        role = self['backup_role' if backup else 'document_role']
+        if role:
+            # Puede ser del portal: el residente de la obra.
+            return record._construction_role_user(role) if record else self.env['res.users']
+        # sudo: quien envía no lee los grupos ni, en el portal, los usuarios.
+        users_sudo = user.sudo() or group.sudo().all_user_ids
+        return users_sudo.filtered(lambda u: not u.share).sudo(False)
+
+    @api.depends('user_id', 'group_id', 'document_role')
     def _compute_display_name(self):
+        roles = dict(self._selection_document_role())
         for approver in self:
-            approver.display_name = approver.user_id.name or approver.group_id.display_name
+            approver.display_name = approver.user_id.name or approver.group_id.display_name \
+                or roles.get(approver.document_role) or False

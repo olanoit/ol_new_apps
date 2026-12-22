@@ -35,6 +35,8 @@
             </xpath>
             <xpath expr="//field[@name='approver_ids']/list/field[@name='required']" position="after">
                 <field name="construction_route_id" column_invisible="not parent.construction_res_model"/>
+                <field name="construction_date_approved" column_invisible="not parent.construction_res_model"/>
+                <field name="construction_note" column_invisible="not parent.construction_res_model"/>
             </xpath>
         </field>
     </record>
@@ -101,9 +103,9 @@
                 <field name="construction_amount_shown" string="Monto"
                        invisible="not construction_res_model"/>
                 <field name="construction_todo"/>
-                <field name="request_owner_id" widget="many2one_avatar_user" optional="hide"/>
+                <field name="request_owner_id" string="Solicita" widget="many2one_avatar_user" optional="show"/>
                 <field name="category_id" optional="hide"/>
-                <field name="date_confirmed" optional="hide"/>
+                <field name="date_confirmed" string="Espera desde" widget="remaining_days" optional="show"/>
                 <field name="request_status" widget="badge" decoration-info="request_status == 'new'"
                        decoration-warning="request_status == 'pending'"
                        decoration-success="request_status == 'approved'"

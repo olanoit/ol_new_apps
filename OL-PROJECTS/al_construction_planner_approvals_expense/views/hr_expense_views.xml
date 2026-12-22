@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="hr_expense_view_form" model="ir.ui.view">
+        <field name="name">hr.expense.form.construction</field>
+        <field name="model">hr.expense</field>
+        <field name="inherit_id" ref="hr_expense.hr_expense_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_approve'][1]" position="before">
+                <field name="construction_approval_id" invisible="1"/>
+            </xpath>
+            <xpath expr="//field[@name='employee_id']" position="after">
+                <field name="construction_project_id" options="{'no_create': True}"
+                       readonly="state != 'draft'"/>
+                <field name="construction_resident_id" invisible="not construction_project_id"/>
+                <field name="construction_coordinator_id" invisible="not construction_project_id"/>
+                <field name="construction_operations_manager_id" invisible="not construction_project_id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

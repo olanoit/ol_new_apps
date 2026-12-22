@@ -44,6 +44,7 @@ al_approval_route; este agrega los documentos de obra.
         'views/plan_views.xml',
         'views/material_request_views.xml',
         'views/measurement_views.xml',
+        'wizards/approvals_switch_wizard_views.xml',
         'views/res_config_settings_views.xml',
         'views/menus.xml',
     ],

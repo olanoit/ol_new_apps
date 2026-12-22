@@ -3,7 +3,7 @@
 
 La tabla es del módulo genérico ``al_approval_route`` (paquete 1.32, M132-02);
 aquí queda lo que es de obra: sus documentos, los cambios de material y de
-cantidad, y el jefe de proyectos como seguidor."""
+cantidad, y el coordinador de obra como seguidor."""
 from odoo import api, fields, models
 
 CHANGE_TYPES = [
@@ -24,9 +24,13 @@ class ConstructionApprovalRoute(models.Model):
             ('operation', 'Operación de la obra'),
             # Paquete 1.32, M132-06.
             ('measurement', 'Metrado'),
+            # Paquete 23 de CREVAL, CR-183.
+            ('internal_request', 'Requerimiento interno'),
+            ('purchase_request', 'Requerimiento de compra masiva'),
         ],
         ondelete={'plan': 'cascade', 'material_request': 'cascade', 'operation': 'cascade',
-                  'measurement': 'cascade'})
+                  'measurement': 'cascade', 'internal_request': 'cascade',
+                  'purchase_request': 'cascade'})
     change_type = fields.Selection(
         selection_add=[item for item in CHANGE_TYPES if item[0] != 'all'],
         ondelete={'material': 'cascade', 'quantity': 'cascade'},
@@ -34,7 +38,7 @@ class ConstructionApprovalRoute(models.Model):
              'material: un material que no está en el plan o lo reemplaza. Cambio de cantidad: '
              'más de lo que queda en el plan.')
     notify_project_manager = fields.Boolean(
-        string='Jefe de proyectos como seguidor', default=True,
+        string='Coordinador de obra como seguidor', default=True,
         help='El responsable de la obra sigue la solicitud y el documento.')
 
     @api.model
@@ -46,6 +50,8 @@ class ConstructionApprovalRoute(models.Model):
             'material_request': ('all', 'material', 'quantity'),
             'operation': ('all',),
             'measurement': ('all',),
+            'internal_request': ('all',),
+            'purchase_request': ('all',),
         }
 
     @api.model

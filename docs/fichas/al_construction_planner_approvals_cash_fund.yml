@@ -1,0 +1,29 @@
+titulo: 'Planificación de obra: aprobaciones de fondos'
+subtitulo: La caja chica y la entrega a rendir de una obra las aprueban el coordinador, el gerente o ambos.
+categoria: Construcción · Proyectos
+etiquetas:
+- Entrega a rendir
+- Caja chica
+- Aprobaciones
+destacados:
+- icono: ⌂
+  titulo: Fondo de una obra
+  texto: "El fondo admite una «Obra» y muestra a sus tres responsables."
+- icono: ☰
+  titulo: Tres formas
+  texto: "Aprueba solo el gerente, solo el coordinador, o el coordinador y luego el gerente."
+- icono: ⛔
+  titulo: Sin aprobar no se entrega
+  texto: "El dinero sale cuando termina la ruta. El fondo sin obra sigue como siempre."
+configuracion:
+- "Se instala solo con las aprobaciones del planificador y los fondos."
+- "En **Ajustes ▸ Planificación de obra ▸ Aprobaciones**, elija quién aprueba los fondos de obra."
+requisitos_nota: Requiere `al_l10n_pe_cash_fund`. Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
+novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Puente nuevo (paquete 23 de CREVAL, CR-183): el fondo de una obra sigue su ruta con el coordinador, el gerente o ambos."
+relacionados:
+- al_construction_planner_approvals
+- al_l10n_pe_cash_fund

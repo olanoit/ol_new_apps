@@ -14,6 +14,13 @@
                             <button name="%(action_construction_approval_route)d" type="action"
                                     string="Rutas de aprobación" icon="oi-arrow-right" class="btn-link"
                                     invisible="construction_approval_engine != 'approvals'"/>
+                            <button name="%(action_approvals_switch_wizard)d" type="action"
+                                    string="Pasar a Aprobaciones" icon="oi-arrow-right" class="btn-link"
+                                    invisible="construction_approval_engine == 'approvals'"/>
+                            <button name="action_construction_back_to_tiers" type="object"
+                                    string="Volver a la validación por niveles" icon="oi-arrow-left" class="btn-link"
+                                    confirm="Los documentos nuevos se aprobarán con las reglas de antes. Lo que está en Aprobaciones termina ahí."
+                                    invisible="construction_approval_engine != 'approvals'"/>
                         </div>
                     </setting>
                     <setting company_dependent="1" id="construction_internal_approval_category"

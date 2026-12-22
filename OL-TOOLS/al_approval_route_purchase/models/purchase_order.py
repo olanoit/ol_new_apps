@@ -32,8 +32,8 @@ class PurchaseOrder(models.Model):
         self.ensure_one()
         # sudo: quien compra no administra la tabla de rutas, solo la consulta.
         return self.env['construction.approval.route'].sudo()._construction_ladder(
-            self.company_id, self._construction_approval_document_type,
-            self._construction_approval_values())
+            self.company_id, self._construction_document_type(),
+            self._construction_approval_values(), self)
 
     def _approval_allowed(self):
         self.ensure_one()

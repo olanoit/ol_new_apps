@@ -32,7 +32,9 @@ class ConstructionApprovalRefuseWizard(models.TransientModel):
     def action_refuse(self):
         self.ensure_one()
         requests = self.approval_ids
-        mine = requests.filtered(lambda r: r._construction_active_approvers(self.env.user))
+        mine = requests.filtered(
+            lambda r: r._construction_active_approvers(self.env.user)
+            or r._construction_active_backups(self.env.user))
         others = requests - mine
         if not mine:
             raise UserError(self.env._(

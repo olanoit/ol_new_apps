@@ -11,6 +11,7 @@
                 <field name="threshold"/>
                 <field name="name"/>
                 <field name="approver_ids" widget="many2many_tags"/>
+                <field name="apply_domain" optional="hide"/>
                 <field name="approval_rule"/>
                 <field name="category_id"/>
                 <field name="replaces_previous" optional="hide"/>
@@ -36,6 +37,8 @@
                         <group string="Cuándo aplica">
                             <field name="document_type"/>
                             <field name="change_type"/>
+                            <field name="document_model" invisible="1"/>
+                            <field name="apply_domain" widget="domain" options="{'model': 'document_model', 'in_dialog': True}" invisible="not document_model"/>
                             <field name="basis"/>
                             <field name="threshold"/>
                             <field name="replaces_previous"/>
@@ -52,8 +55,13 @@
                             <field name="approver_ids">
                                 <list editable="bottom">
                                     <field name="sequence" widget="handle"/>
-                                    <field name="user_id" widget="many2one_avatar_user"/>
-                                    <field name="group_id"/>
+                                    <field name="approver_type"/>
+                                    <field name="document_role" string="Responsable" invisible="approver_type != 'document'" required="approver_type == 'document'"/>
+                                    <field name="user_id" widget="many2one_avatar_user" invisible="approver_type != 'user'" required="approver_type == 'user'"/>
+                                    <field name="group_id" invisible="approver_type != 'group'" required="approver_type == 'group'"/>
+                                    <field name="backup_role" string="Respaldo: responsable" optional="show"/>
+                                    <field name="backup_user_id" string="Respaldo: usuario" widget="many2one_avatar_user" optional="show"/>
+                                    <field name="backup_group_id" string="Respaldo: grupo" optional="show"/>
                                 </list>
                             </field>
                         </page>

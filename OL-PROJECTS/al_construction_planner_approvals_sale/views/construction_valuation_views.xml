@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_valuation_view_form_approvals" model="ir.ui.view">
+        <field name="name">construction.valuation.form.approvals</field>
+        <field name="model">construction.valuation</field>
+        <field name="inherit_id" ref="al_construction_planner_sale.construction_valuation_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_send'][1]" position="before">
+                <field name="construction_send_waiting" invisible="1"/>
+                <field name="construction_send_can_request" invisible="1"/>
+                <button name="action_construction_request_approval" type="object"
+                        string="Solicitar aprobación" class="btn-primary"
+                        invisible="not construction_send_can_request"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

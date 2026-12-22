@@ -115,7 +115,7 @@ class SaleOrder(models.Model):
         # sudo: el vendedor no administra la tabla de rutas, solo la consulta.
         return self.env['construction.approval.route'].sudo()._construction_ladder(
             self.company_id, 'sale_order',
-            {'all': {'percent': 0.0, 'amount': self._sale_approval_amount()}})
+            {'all': {'percent': 0.0, 'amount': self._sale_approval_amount()}}, self)
 
     def _sale_approval_under_routes(self):
         """Hay rutas de venta en la compañía, pero el monto no llega a ninguna."""

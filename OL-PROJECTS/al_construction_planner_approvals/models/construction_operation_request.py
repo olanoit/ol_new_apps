@@ -66,7 +66,7 @@ class ConstructionOperationRequest(models.Model):
             ('company_id', '=', company.id), ('document_type', '=', 'operation')])
         names = []
         for approver in routes_sudo.approver_ids:
-            names.append(approver.user_id.name or approver.group_id.name)
+            names.append(approver.user_id.name or approver.group_id.name or approver.display_name)
         return ', '.join(dict.fromkeys(filter(None, names)))
 
     @api.model

@@ -1,0 +1,28 @@
+titulo: 'Planificación de obra: aprobaciones del consumo'
+subtitulo: El reporte de consumo de la obra se aprueba en la aplicación Aprobaciones.
+categoria: Construcción · Proyectos
+etiquetas:
+- Consumo de obra
+- Aprobaciones
+destacados:
+- icono: ☰
+  titulo: Ruta propia
+  texto: "El documento «Reporte de consumo» tiene sus tramos: el coordinador y el gerente de la obra."
+- icono: ↩
+  titulo: Vuelve al residente
+  texto: "Rechazado, el reporte regresa a borrador con el motivo."
+- icono: ⇄
+  titulo: Dos motores
+  texto: "Con la validación por niveles todo sigue igual."
+configuracion:
+- "Se instala solo con las aprobaciones del planificador y el consumo de obra."
+- "Agregue en las rutas los tramos de **Reporte de consumo**."
+requisitos_nota: Requiere `al_construction_planner_account_stock`. Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
+novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Puente nuevo (paquete 23 de CREVAL, CR-183): el reporte de consumo se aprueba con la tabla de rutas."
+relacionados:
+- al_construction_planner_approvals
+- al_construction_planner_account_stock
