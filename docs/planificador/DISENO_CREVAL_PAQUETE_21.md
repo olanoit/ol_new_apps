@@ -27,11 +27,6 @@ va encima del paquete 20.
 
 ## Diferencias frente al requerimiento
 
-- **Hoja de mobiliario (CR-164, punto 8), sin hacer.** El módulo
-  `al_construction_planner_spreadsheet_furniture` quedó fuera de esta entrega, que
-  no toca los módulos de mobiliario. Falta cambiar `client_order_ref` por
-  `_construction_code_for_site()` en los dos lugares de `models/sale_order.py`.
-  Con el interruptor apagado no cambia nada.
 - CR-164: si el formato no usa `{cliente}`, no se pide la abreviatura.
 - CR-164: una línea que crea obra, agregada a una venta ya confirmada, fija el
   código en ese momento.

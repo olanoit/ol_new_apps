@@ -49,6 +49,15 @@ class TestPackage123Sale(SaleSheetCommon, TransactionCase):
         preview = self.order.construction_sale_pass_preview(_summary())
         self.assertTrue(any('código de obra' in text for text in preview['warnings']))
 
+    def test_automatic_site_code(self):
+        """Paquete 21 de CREVAL, CR-164, punto 8: la hoja lee el código de la venta."""
+        self.order.company_id.construction_code_auto = True
+        self.order.client_order_ref = 'OS-4567'
+        self.assertNotEqual(
+            self.order._construction_sale_obra_values()['Código de obra'], 'OS-4567')
+        self.assertEqual(self.order._construction_sale_obra_values()['Código de obra'],
+                         self.order._construction_code_for_site())
+
     def test_phase_follows_confirmation(self):
         """M123-09, punto 5: INICIO › Fase de la hoja dice «Venta confirmada»."""
         self.document.construction_sale_phase = 'awarded'

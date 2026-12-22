@@ -96,8 +96,9 @@ class SaleOrder(models.Model):
             'Cliente': company_partner.name or '',
             'Solicitante': partner.name if partner != company_partner else '',
             'Ubicación': location,
-            # M123-09, punto 3: el código de obra es la Referencia del cliente.
-            'Código de obra': (self.client_order_ref or '').strip(),
+            # M123-09, punto 3: el código de obra es la Referencia del cliente o,
+            # con el código automático, el de la venta (paquete 21 de CREVAL).
+            'Código de obra': self._construction_code_for_site(),
         }
 
     def _construction_sale_sheet_overrides(self):
@@ -361,8 +362,11 @@ class SaleOrder(models.Model):
                 'El impuesto del producto de venta es %(tax)s %% y la hoja usa %(igv)s %%.',
                 tax=sum(taxes.mapped('amount')), igv=rate))
         # M123-09, punto 3: sin código, la obra nacería sin él al confirmar.
-        if not (self.client_order_ref or '').strip():
+        if not self._construction_code_for_site():
             warnings.append(self.env._(
+                'Falta el código de obra: complete la Abreviatura del cliente de la '
+                'cotización antes de confirmarla.') if self.company_id.construction_code_auto
+                else self.env._(
                 'Falta el código de obra: escríbalo en la Referencia del cliente de la '
                 'cotización antes de confirmarla.'))
         target = self.currency_id.round(summary.get('order_subtotal') or 0.0)
