@@ -73,10 +73,10 @@ pasos:
     imagen: screenshots/06-valorizacion.png
 
 novedades:
-- version: '20261222.5'
-  fecha: 22/12/2026
-  cambios:
-    - "El coordinador y el residente del documento siguen la forma de trabajo de la obra."
+  - version: '20261222.5'
+    fecha: 22/12/2026
+    cambios:
+      - "El coordinador y el residente del documento siguen la forma de trabajo de la obra."
   - version: '20261222.4'
     fecha: 22/12/2026
     cambios:

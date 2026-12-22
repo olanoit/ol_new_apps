@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_portal.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.5 — 22/12/2026
+
+- El coordinador y el residente del documento siguen la forma de trabajo de la obra.
+
 ## 20261222.4 — 22/12/2026
 
 - La migración de los responsables de la obra funciona aunque sus módulos dependientes aún no estén cargados.

@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_approval_route.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.3 — 22/12/2026
+
+- «Si cumple, los demás no corren»: un equipo puede tener su propia ruta.
+- La solicitud dice qué tramos no corren y por qué.
+
 ## 20261222.2 — 22/12/2026
 
 - «Por revisar» muestra documento, tipo, obra, tramo y espera; quien aprueba ve todos los tramos.
