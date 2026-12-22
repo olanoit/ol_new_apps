@@ -275,7 +275,7 @@ export class RequestWork extends Component {
         return this.loadPieces();
     }
     nodeState(item) {
-        return this.state.data.progress?.states[item.task_id];
+        return this.state.data.progress?.states?.[item.task_id];
     }
 
     // ------------------------------------------------------------------

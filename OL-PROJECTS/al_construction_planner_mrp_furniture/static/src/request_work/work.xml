@@ -82,7 +82,7 @@
                         <t t-foreach="groups" t-as="group" t-key="group.key">
                             <div t-att-class="{'o_rw_navrow o_rw_navgroup': true, 'o_rw_on': state.node === group.key}" t-att-data-key="group.key">
                                 <button type="button" class="o_rw_caret" t-att-aria-label="(state.open[group.key] ? 'Contraer ' : 'Desplegar ') + group.name" t-att-aria-expanded="state.open[group.key] ? 'true' : 'false'"
-                                        t-on-click="() => state.open[group.key] = !state.open[group.key]" t-esc="state.open[group.key] ? '▼' : '▶'"/>
+                                        t-on-click="() => state.open[group.key] = !state.open[group.key]" t-esc="state.open[group.key] ? '▼' : '▶︎'"/>
                                 <button type="button" class="o_rw_navname" t-on-click="() => this.selectNode(group.key)"><b t-esc="group.name"/><span t-esc="group.items.length"/></button>
                             </div>
                             <t t-if="state.open[group.key]">

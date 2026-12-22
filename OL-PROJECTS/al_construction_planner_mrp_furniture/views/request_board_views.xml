@@ -54,7 +54,7 @@
                 <field name="board_stage"/>
                 <field name="board_furniture"/>
                 <field name="board_late" column_invisible="1"/>
-                <field name="board_date" class="o_cr_list_date" decoration-danger="board_late" decoration-bf="board_late"/>
+                <field name="board_date" options="{'numeric': true}" class="o_cr_list_date" decoration-danger="board_late" decoration-bf="board_late"/>
                 <field name="board_plan" string="Plan" widget="construction_board_figures" options="{'part': 'plan'}"/>
                 <field name="board_real" string="Real" widget="construction_board_figures" options="{'part': 'real'}"/>
                 <field name="board_pct" string="Desvío" widget="construction_board_figures" options="{'part': 'diff'}"/>

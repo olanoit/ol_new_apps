@@ -41,6 +41,7 @@
 }
 
 .o_cr_priority {
+    .o_priority_star + .o_priority_star { padding: 0; }
     display: inline-flex; gap: 3px;
     button { border: 0; background: none; padding: 0; width: 17px; font-size: 16px; line-height: 1; color: #f3b61f; font-family: FontAwesome; }
     button:disabled { cursor: default; }

@@ -460,7 +460,7 @@ class ConstructionManufacturingRequest(models.Model):
         recipients = (recipients - self.env.user).filtered('active')
         if not recipients:
             return
-        url = '%s/odoo/action-%s?request_id=%s' % (self.get_base_url(), WORK_TAG, target.id)
+        url = '%s/odoo/%s?request_id=%s' % (self.get_base_url(), WORK_TAG, target.id)
         body = Markup('').join(Markup('%s<br/>') % line for line in lines) + Markup(
             '<p style="margin:8px 0"><a href="%s" style="display:inline-block;padding:5px 12px;'
             'border:1px solid #714B67;border-radius:4px;color:#714B67;text-decoration:none">%s'
