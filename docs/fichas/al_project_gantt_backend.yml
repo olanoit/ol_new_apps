@@ -230,6 +230,10 @@ faq:
       oficial y elija contra cuál comparar.
 
 novedades:
+  - version: '20261222.3'
+    fecha: 22/12/2026
+    cambios:
+      - "Los menús «Filtros», «Mostrar», «Línea base» y «Exportar» son un punto de extensión; el Gantt de proyectos conserva su barra."
   - version: '20261222.2'
     fecha: 22/12/2026
     cambios:

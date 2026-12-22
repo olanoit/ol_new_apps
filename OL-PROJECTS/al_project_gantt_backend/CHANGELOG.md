@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_project_gantt_backend.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.3 — 22/12/2026
+
+- Los menús «Filtros», «Mostrar», «Línea base» y «Exportar» son un punto de extensión; el Gantt de proyectos conserva su barra.
+
 ## 20261222.2 — 22/12/2026
 
 - Paquete 20 de CREVAL, CR-161: mensaje de «Encadenar» con «Deshacer»; las tareas movidas quedan en ámbar y las flechas llevan un color por tipo.

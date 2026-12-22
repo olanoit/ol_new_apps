@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.10 — 22/12/2026
+
+- Cronograma con dos líneas de herramientas y menús; las acciones aparecen con filas marcadas y los recursos y la carga semanal se abren debajo del diagrama (CR-178).
+- Días, fechas y predecesoras se editan en la grilla con la notación de Project (CR-179).
+- Línea base automática al aprobar el plan y al cargar de Project; «Fin base» y «Desvío» en días hábiles, y documento «Cambio de línea base» con dos tramos (CR-180).
+- Aviso al coordinador y al gerente de operaciones cuando el fin programado pasa el de la línea base (CR-181).
+
 ## 20261222.8 — 22/12/2026
 
 - Paquete 23 de CREVAL: la obra tiene residente, coordinador de obra y gerente de operaciones, con sus valores por defecto por compañía, asistente de reasignación y registro del cambio (CR-182).

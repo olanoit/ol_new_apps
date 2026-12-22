@@ -73,6 +73,10 @@ pasos:
     imagen: screenshots/06-valorizacion.png
 
 novedades:
+  - version: '20261222.4'
+    fecha: 22/12/2026
+    cambios:
+      - "La migración de los responsables de la obra funciona aunque sus módulos dependientes aún no estén cargados."
   - version: '20261222.3'
     fecha: 22/12/2026
     cambios:

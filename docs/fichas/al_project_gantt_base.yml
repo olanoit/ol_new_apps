@@ -182,6 +182,10 @@ faq:
       bloqueada en el diagrama y el servidor rechaza cualquier cambio sobre ella.
 
 novedades:
+  - version: '20261222.5'
+    fecha: 22/12/2026
+    cambios:
+      - "Edición de días, fechas y predecesoras por celda; «Deshacer» devuelve también las dependencias."
   - version: '20261222.3'
     fecha: 22/12/2026
     cambios:

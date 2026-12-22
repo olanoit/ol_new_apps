@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261222.7'
+  fecha: 22/12/2026
+  cambios:
+    - "La gerencia abre la obra sin permiso sobre las valorizaciones; Obras conserva la pestaña y los filtros al volver."
 - version: '20261222.6'
   fecha: 22/12/2026
   cambios:

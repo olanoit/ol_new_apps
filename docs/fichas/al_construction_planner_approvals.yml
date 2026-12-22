@@ -29,6 +29,11 @@ configuracion:
 requisitos_nota: Requiere Aprobaciones (Enterprise) y el puente de compras (`al_construction_planner_purchase`).
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261222.2'
+  fecha: 22/12/2026
+  cambios:
+    - "Ruta para «Cambio de línea base»."
+    - "El asistente quita de «Aplica a» lo que la ruta ya resuelve, y la solicitud del requerimiento sin exceso muestra su valor estimado."
 - version: '20261222.1'
   fecha: 22/12/2026
   cambios:

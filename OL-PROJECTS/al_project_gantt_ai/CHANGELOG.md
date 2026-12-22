@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_project_gantt_ai.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.1 — 22/12/2026
+
+- El botón de la IA sigue a los nuevos menús del Gantt.
+
 ## 20261129.10 — 29/11/2026
 
 - Dictado por voz: un micrófono en el asistente permite dictar la pregunta en lugar de escribirla; el texto aparece en el cuadro y se revisa antes de enviar.

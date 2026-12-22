@@ -178,6 +178,10 @@ faq:
       máximos de respuesta**. No hay cuota por usuario.
 
 novedades:
+  - version: '20261222.1'
+    fecha: 22/12/2026
+    cambios:
+      - "El botón de la IA sigue a los nuevos menús del Gantt."
   - version: '20261129.10'
     fecha: 29/11/2026
     cambios:

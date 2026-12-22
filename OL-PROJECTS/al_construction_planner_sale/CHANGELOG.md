@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.7 — 22/12/2026
+
+- La gerencia abre la obra sin permiso sobre las valorizaciones; Obras conserva la pestaña y los filtros al volver.
+
 ## 20261222.6 — 22/12/2026
 
 - Paquete 23 de CREVAL: Obras: la cartera va en una tabla con el total fijo, los pendientes en una franja y las señales de la obra se calculan al leer (CR-175, CR-176 y CR-177).

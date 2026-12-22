@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_portal.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.4 — 22/12/2026
+
+- La migración de los responsables de la obra funciona aunque sus módulos dependientes aún no estén cargados.
+
 ## 20261222.3 — 22/12/2026
 
 - Paquete 23 de CREVAL: el residente del portal es el residente de la obra (CR-182).
