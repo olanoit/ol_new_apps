@@ -48,6 +48,8 @@ Tarjetas y envío (CR-184 y CR-185):
   la compañía pide aprobar la cotización, el envío espera esa aprobación.
 - Una partida fuera de la venta escrita a mano, con costo unitario y sin APU, avisa que no
   tiene mano de obra ni cuadrilla.
+- «Ir a la celda» necesita una hoja de la plantilla 7. En una anterior abre la hoja y pide
+  actualizarla.
 - INICIO cambia en las hojas nuevas y en las que se actualizan a la plantilla vigente.
 
 Hojas (CR-186 a CR-189):

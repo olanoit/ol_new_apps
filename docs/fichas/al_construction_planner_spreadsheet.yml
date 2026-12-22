@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261223.6'
+  fecha: 23/12/2026
+  cambios:
+    - "«Ir a la celda» avisa si la hoja usa una plantilla anterior o si la partida no está en ella."
 - version: '20261223.5'
   fecha: 23/12/2026
   cambios:

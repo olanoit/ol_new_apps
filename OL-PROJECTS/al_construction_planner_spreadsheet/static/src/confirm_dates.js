@@ -115,8 +115,14 @@ patch(SpreadsheetAction.prototype, {
                 confirmDates(this.model, ({ item }) => items.includes(item));
                 await this.orm.call("documents.document", "construction_confirmed_in_sheet", [[this.resId]]);
             }
-            if (this.params?.construction_cell) {
-                goToCell(this.model, this.params.construction_cell);
+            const cell = this.params?.construction_cell;
+            if (cell && !goToCell(this.model, cell)) {
+                // Una hoja anterior no tiene con qué ubicar la celda: se dice.
+                this.env.services.notification.add(
+                    (this.data?.construction_sheet_layout || 0) < 7
+                        ? _t("Esta hoja usa una plantilla anterior. Para ir a la celda, use «Planificación de obra › Actualizar a la plantilla vigente…».")
+                        : _t("La partida %s no está en la hoja. Use «Traer la venta…».", cell.item || ""),
+                    { type: "warning", sticky: true });
             }
         });
     },
