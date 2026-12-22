@@ -266,7 +266,7 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
     'category': 'OL-PROJECTS/Apps',
     # Ícono propio de la app, con el estilo de Odoo 19 (icon.svg 50×50).
     'icon': '/al_construction_planner/static/description/icon.png',
-    'version': '20261222.11',
+    'version': '20261222.12',
     # LGPL-3 y no OPL-1: depende de base_tier_validation (AGPL-3), como
     # al_construction_material_request.
     'license': 'LGPL-3',
@@ -286,6 +286,7 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
         'security/ir.model.access.csv',
         'security/ir_rule.xml',
         'security/own_sites_rules.xml',
+        'data/construction_site_function_data.xml',
         'data/ir_sequence_data.xml',
         'data/construction_partida_data.xml',
         'data/construction_level_template_data.xml',
@@ -316,6 +317,7 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
         'views/construction_operation_request_views.xml',
         'views/construction_baseline_views.xml',
         'views/project_views.xml',
+        'views/res_users_views.xml',
         'views/res_config_settings_views.xml',
         'views/construction_plan_tree_views.xml',
         'views/construction_schedule_views.xml',

@@ -247,7 +247,7 @@ class ConstructionAccrualHome(models.AbstractModel):
             row = {
                 'project_id': project.id,
                 'name': project.display_name,
-                'coordinator': project.user_id.name or '',
+                'coordinator': project.construction_coordination_id.name or '',
                 'physical': snapshot.progress if snapshot else executed.get('physical'),
                 'planned': budget.get('physical'),
                 'cost': executed.get('cost'),

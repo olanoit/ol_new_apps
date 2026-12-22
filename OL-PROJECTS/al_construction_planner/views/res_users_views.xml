@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 23, CR-182: función en obra y de quién depende. -->
+    <record id="view_users_form_construction" model="ir.ui.view">
+        <field name="name">res.users.form.construction</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="base.view_users_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='preferences']" position="before">
+                <page string="Planificación de obra" name="construction_planner">
+                    <group>
+                        <group>
+                            <field name="construction_function_ids" widget="many2many_tags" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="construction_boss_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
+                        </group>
+                        <div class="text-muted">
+                            Las listas de responsables de una obra muestran a quien tiene la función y
+                            depende de la persona elegida. Quien no tiene ficha de empleado lleva
+                            estos datos escritos aquí.
+                        </div>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="res_users_view_list_construction" model="ir.ui.view">
+        <field name="name">res.users.list.construction</field>
+        <field name="model">res.users</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Personal de obra" multi_edit="1" create="0" delete="0">
+                <field name="name" readonly="1"/>
+                <field name="login" readonly="1" optional="show"/>
+                <field name="share" string="Portal" readonly="1" optional="show"/>
+                <field name="construction_function_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                <field name="construction_boss_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="res_users_view_search_construction" model="ir.ui.view">
+        <field name="name">res.users.search.construction</field>
+        <field name="model">res.users</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('login', 'ilike', self)]"/>
+                <field name="construction_boss_id"/>
+                <filter string="Con función en obra" name="with_function" domain="[('construction_function_ids', '!=', False)]"/>
+                <filter string="Con función y sin «A cargo de»" name="without_boss" domain="[('construction_function_ids.role', 'in', ('coordinator', 'resident')), ('construction_boss_id', '=', False)]"/>
+                <filter string="Sin función" name="without_function" domain="[('construction_function_ids', '=', False)]"/>
+                <group>
+                    <filter string="A cargo de" name="group_boss" context="{'group_by': 'construction_boss_id'}"/>
+                    <filter string="Función en obra" name="group_function" context="{'group_by': 'construction_function_ids'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_construction_site_people" model="ir.actions.act_window">
+        <field name="name">Personal de obra</field>
+        <field name="res_model">res.users</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[Command.clear(), Command.create({'view_mode': 'list', 'view_id': ref('res_users_view_list_construction')}), Command.create({'view_mode': 'form', 'view_id': ref('base.view_users_form')})]"/>
+        <field name="search_view_id" ref="res_users_view_search_construction"/>
+        <field name="context">{'search_default_with_function': 1}</field>
+    </record>
+</odoo>

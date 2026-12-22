@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_construction_job_function_user,construction.job.function user,model_construction_job_function,al_construction_planner.group_planner_user,1,0,0,0
+access_construction_job_function_manager,construction.job.function manager,model_construction_job_function,al_construction_planner.group_planner_manager,1,1,1,1

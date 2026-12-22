@@ -11,11 +11,15 @@ from odoo.tools.safe_eval import safe_eval
 # Último campo del camino a la obra: función en la ruta.
 FIELD_ROLES = {
     'construction_resident_id': 'resident',
+    'construction_executor_id': 'resident',
+    'construction_coordination_id': 'coordinator',
     'user_id': 'coordinator',
     'construction_operations_manager_id': 'operations_manager',
 }
 DIRECT_ROLES = {
     'construction_resident_id': 'resident',
+    'construction_executor_id': 'resident',
+    'construction_coordination_id': 'coordinator',
     'project_manager_id': 'coordinator',
     'construction_coordinator_id': 'coordinator',
     'construction_operations_manager_id': 'operations_manager',

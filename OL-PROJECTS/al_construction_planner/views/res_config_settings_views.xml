@@ -49,8 +49,18 @@
                             <field name="construction_distinct_resident"/>
                         </setting>
                         <setting id="construction_require_resident" company_dependent="1"
-                                 help="Sin residente, la obra no pide materiales, no compra, no registra avances ni pide aprobaciones. Enciéndalo después de completar las obras vigentes.">
+                                 help="Ejecuta el residente o, si así trabaja la obra, el coordinador. Sin quien ejecute, la obra no pide materiales, no compra, no registra avances ni pide aprobaciones. Enciéndalo después de completar las obras vigentes.">
                             <field name="construction_require_resident"/>
+                        </setting>
+                        <setting id="construction_site_people" string="Función en obra"
+                                 help="Quién puede ser gerente, coordinador o residente y de quién depende. Las listas de la obra muestran solo a esas personas desde que alguien tiene la función.">
+                            <div class="mt-2">
+                                <button name="%(action_construction_site_people)d" type="action" string="Personal de obra" icon="oi-arrow-right" class="btn-link"/>
+                            </div>
+                            <div>
+                                <button name="action_construction_propose_positions" type="object" string="Proponer función y dependencia" icon="oi-arrow-right" class="btn-link"
+                                        confirm="Se llenan la función y «A cargo de» de los usuarios que no los tienen. Lo escrito no cambia. Desde ese momento, las listas de la obra muestran solo a quien tiene la función. ¿Continuar?"/>
+                            </div>
                         </setting>
                         <!-- Paquete 21 de CREVAL, CR-165 y CR-166. -->
                         <setting id="construction_document_code" company_dependent="1"

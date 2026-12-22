@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.12 — 22/12/2026
+
+- Forma de trabajo de la obra: completa, sin coordinador o el coordinador ejecuta. De ella salen quién ejecuta y quién coordina en los documentos y avisos.
+- Función en obra y «A cargo de» en el usuario: las listas de responsables muestran solo a quien corresponde y el servidor lo valida.
+- «Personal de obra», «Proponer función y dependencia» y «Aplicar la forma de trabajo propuesta».
+
 ## 20261222.11 — 22/12/2026
 
 - En la segunda carga de Project, la pregunta de la línea base queda encima de las opciones.

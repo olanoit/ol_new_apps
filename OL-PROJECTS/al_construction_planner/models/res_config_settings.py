@@ -115,6 +115,21 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.construction_distinct_resident', readonly=False)
     construction_require_resident = fields.Boolean(
         related='company_id.construction_require_resident', readonly=False)
+    def action_construction_propose_positions(self):
+        """Función y «A cargo de» de quien no los tiene, y la lista para
+        revisarlos."""
+        users = self.env['res.users']._construction_propose_positions(self.env.company)
+        action = self.env['ir.actions.act_window']._for_xml_id(
+            'al_construction_planner.action_construction_site_people')
+        return {
+            'type': 'ir.actions.client', 'tag': 'display_notification',
+            'params': {
+                'type': 'success',
+                'message': self.env._(
+                    'Se completaron los datos de %s persona(s). Revíselos en la lista.', len(users)),
+                'next': action},
+        }
+
     construction_document_code = fields.Boolean(
         related='company_id.construction_document_code', readonly=False)
     construction_level_template_id = fields.Many2one(

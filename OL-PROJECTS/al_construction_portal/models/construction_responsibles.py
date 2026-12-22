@@ -69,7 +69,8 @@ class ProjectProjectPortalSync(models.Model):
             return
         for site in self.exists():
             resident = site.construction_portal_resident_id
-            if site.construction_resident_id == resident:
+            # En una obra que ejecuta su coordinador, él es el del portal.
+            if site.construction_executor_id == resident:
                 continue
             vals = {'construction_resident_id': resident.id}
             site._construction_check_responsible_change(vals)

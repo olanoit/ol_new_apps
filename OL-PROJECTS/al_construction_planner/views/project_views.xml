@@ -26,12 +26,26 @@
                 </div>
             </xpath>
             <xpath expr="//group//field[@name='user_id']" position="before">
+                <field name="construction_coordinator_domain" invisible="1"/>
+                <field name="construction_resident_domain" invisible="1"/>
+                <field name="construction_manager_domain" invisible="1"/>
+                <field name="construction_work_form"
+                       invisible="not is_construction_site or (construction_work_form == 'full' and not construction_missing_responsibles)"
+                       readonly="not active or (id and not is_template and not construction_can_assign_manager)"/>
                 <field name="construction_resident_id" widget="many2one_avatar_user"
                        options="{'no_create': True}" placeholder="Por asignar"
-                       invisible="not is_construction_site"
+                       domain="construction_resident_domain"
+                       invisible="not is_construction_site or construction_work_form == 'coordinator_executes'"
                        readonly="not active or (id and not is_template and not construction_can_assign_resident)"/>
+                <label for="construction_resident_placeholder" string="Residente de obra" invisible="not is_construction_site or construction_work_form != 'coordinator_executes'"/>
+                <field name="construction_resident_placeholder" nolabel="1" class="fst-italic" invisible="not is_construction_site or construction_work_form != 'coordinator_executes'"/>
                 <div invisible="not is_construction_site"/>
-                <div class="text-muted small mb-2" invisible="not is_construction_site">Planifica y ejecuta</div>
+                <div class="text-muted small mb-2 d-flex flex-wrap gap-2" invisible="not is_construction_site">
+                    <span invisible="construction_work_form == 'coordinator_executes'">Planifica y ejecuta</span>
+                    <span class="d-inline-flex align-items-center gap-1" invisible="not active or is_template or not construction_can_assign_manager or construction_work_form == 'coordinator_executes'">
+                        <field name="construction_all_residents" class="mb-0"/><label for="construction_all_residents" class="fw-normal mb-0"/>
+                    </span>
+                </div>
                 <label for="user_id" string="Gerente de proyecto" invisible="is_construction_site"/>
                 <label for="user_id" string="Coordinador de obra" invisible="not is_construction_site"/>
             </xpath>
@@ -39,16 +53,29 @@
                 <attribute name="nolabel">1</attribute>
                 <attribute name="readonly">not active or (id and is_construction_site and not is_template and not construction_can_assign_manager)</attribute>
                 <attribute name="placeholder">Por asignar</attribute>
+                <attribute name="domain">construction_coordinator_domain</attribute>
+                <attribute name="invisible">is_construction_site and construction_work_form == 'no_coordinator'</attribute>
             </xpath>
             <xpath expr="//group//field[@name='user_id']" position="after">
+                <field name="construction_coordinator_placeholder" nolabel="1" class="fst-italic" invisible="not is_construction_site or construction_work_form != 'no_coordinator'"/>
                 <div invisible="not is_construction_site"/>
-                <div class="text-muted small mb-2" invisible="not is_construction_site">Supervisa y da el primer visto bueno</div>
+                <div class="text-muted small mb-2 d-flex flex-wrap gap-2" invisible="not is_construction_site">
+                    <span invisible="construction_work_form != 'full'">Supervisa y da el primer visto bueno</span>
+                    <span invisible="construction_work_form != 'coordinator_executes'">Planifica y ejecuta</span>
+                    <span class="d-inline-flex align-items-center gap-1" invisible="not active or is_template or not construction_can_assign_manager or construction_work_form == 'no_coordinator'">
+                        <field name="construction_all_coordinators" class="mb-0"/><label for="construction_all_coordinators" class="fw-normal mb-0"/>
+                    </span>
+                </div>
                 <field name="construction_operations_manager_id" widget="many2one_avatar_user"
                        options="{'no_create': True}" placeholder="Por asignar"
+                       domain="construction_manager_domain"
                        invisible="not is_construction_site"
                        readonly="not active or (id and not is_template and not construction_can_assign_manager)"/>
                 <div invisible="not is_construction_site"/>
-                <div class="text-muted small mb-2" invisible="not is_construction_site">Da la aprobación final</div>
+                <div class="text-muted small mb-2" invisible="not is_construction_site">
+                    <span invisible="construction_work_form == 'full'">Supervisa y aprueba</span>
+                    <span invisible="construction_work_form != 'full'">Da la aprobación final</span>
+                </div>
             </xpath>
             <xpath expr="//page[@name='settings']" position="before">
                 <page string="Planificación" name="construction_planning" invisible="not is_construction_site" groups="al_construction_planner.group_planner_user">
@@ -289,7 +316,9 @@
         <field name="arch" type="xml">
             <filter name="unassigned_projects" position="after">
                 <filter string="Sin responsables completos" name="construction_no_manager"
-                        domain="[('is_construction_site', '=', True), ('is_template', '=', False), '|', '|', ('construction_resident_id', '=', False), ('user_id', '=', False), ('construction_operations_manager_id', '=', False)]"/>
+                        domain="[('is_construction_site', '=', True), ('is_template', '=', False), '|', '|', ('construction_executor_id', '=', False), ('construction_coordination_id', '=', False), ('construction_operations_manager_id', '=', False)]"/>
+                <filter string="Forma de trabajo por revisar" name="construction_form_review"
+                        domain="[('is_construction_site', '=', True), ('construction_work_form', '=', 'full'), ('construction_proposed_form', 'in', ('no_coordinator', 'coordinator_executes'))]"/>
                 <filter string="Residente y coordinador iguales" name="construction_same_resident"
                         domain="[('is_construction_site', '=', True), ('construction_same_resident', '=', True)]"/>
                 <filter string="Falta una parte exigida" name="construction_missing_required"
@@ -319,6 +348,7 @@
             </filter>
             <filter name="Manager" position="after">
                 <filter string="Residente de obra" name="group_construction_resident" context="{'group_by': 'construction_resident_id'}"/>
+                <filter string="Forma de trabajo" name="group_construction_form" context="{'group_by': 'construction_work_form'}"/>
                 <filter string="Gerente de operaciones" name="group_construction_operations" context="{'group_by': 'construction_operations_manager_id'}"/>
             </filter>
         </field>
@@ -333,11 +363,26 @@
                 <attribute name="column_invisible">context.get('default_is_construction_site')</attribute>
             </field>
             <field name="user_id" position="after">
-                <field name="construction_resident_id" widget="many2one_avatar_user" optional="show" readonly="1" placeholder="Por asignar" column_invisible="not context.get('default_is_construction_site')"/>
-                <field name="user_id" string="Coordinador de obra" widget="many2one_avatar_user" optional="show" readonly="1" placeholder="Por asignar" column_invisible="not context.get('default_is_construction_site')"/>
+                <field name="construction_work_form" optional="hide" readonly="1" column_invisible="not context.get('default_is_construction_site')"/>
+                <field name="construction_proposed_form" optional="hide" readonly="1" column_invisible="not context.get('default_is_construction_site')"/>
+                <field name="construction_resident_placeholder" column_invisible="1"/>
+                <field name="construction_coordinator_placeholder" column_invisible="1"/>
+                <field name="construction_resident_id" widget="many2one_avatar_user" optional="show" readonly="1" options="{'placeholder_field': 'construction_resident_placeholder'}" column_invisible="not context.get('default_is_construction_site')"/>
+                <field name="user_id" string="Coordinador de obra" widget="many2one_avatar_user" optional="show" readonly="1" options="{'placeholder_field': 'construction_coordinator_placeholder'}" column_invisible="not context.get('default_is_construction_site')"/>
                 <field name="construction_operations_manager_id" widget="many2one_avatar_user" optional="show" readonly="1" placeholder="Por asignar" column_invisible="not context.get('default_is_construction_site')"/>
             </field>
         </field>
+    </record>
+
+    <!-- Versión 2, punto 21: la forma que proponen los responsables de hoy. -->
+    <record id="action_construction_apply_proposed_form" model="ir.actions.server">
+        <field name="name">Aplicar la forma de trabajo propuesta</field>
+        <field name="model_id" ref="project.model_project_project"/>
+        <field name="binding_model_id" ref="project.model_project_project"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[Command.link(ref('group_planner_assign_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code">records.action_construction_apply_proposed_form()</field>
     </record>
 
     <record id="action_construction_assign_responsibles" model="ir.actions.server">

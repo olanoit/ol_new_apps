@@ -14,6 +14,7 @@ from . import construction_resource_plan
 from . import construction_resource_plan_allocation
 from . import construction_plan_supply
 from . import project_project
+from . import construction_site_function
 from . import construction_responsibles
 from . import project_task
 from . import construction_plan_tree

@@ -182,7 +182,7 @@
                             <td class="pe-doc-label">Presupuesto</td>
                             <td class="pe-doc-value" t-out="o._report_sale_order_name(project)"/>
                             <td class="pe-doc-label">Residente</td>
-                            <td class="pe-doc-value" t-out="project.user_id.name or ''"/>
+                            <td class="pe-doc-value" t-out="(project.construction_executor_id or project.user_id).name or ''"/>
                         </tr>
                         <tr>
                             <td class="pe-doc-label">Fecha</td>

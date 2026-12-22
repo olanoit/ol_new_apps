@@ -383,7 +383,8 @@ class ConstructionTaskProgress(models.Model):
             # sudo: quien reporta (capataz, contrata) no lee la obra ni los
             # usuarios del grupo.
             site_sudo = progress.sudo().plan_line_id.project_id or progress.sudo().task_id.project_id
-            users = site_sudo.user_id | site_sudo.construction_operations_manager_id
+            users = site_sudo.construction_coordination_id \
+                | site_sudo.construction_operations_manager_id
             if not users and group:
                 users = group.sudo().all_user_ids.filtered(
                     lambda u: not u.share and progress.company_id in u.company_ids)

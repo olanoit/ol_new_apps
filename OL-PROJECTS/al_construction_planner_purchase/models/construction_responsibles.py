@@ -1,13 +1,17 @@
 # -*- coding: utf-8 -*-
 """Responsables de la obra en el abastecimiento (paquete 23, CR-182): el
 requerimiento de obra, el de compra, la orden y el traslado los muestran, y
-sin residente la obra no compra."""
-from odoo import api, models
+sin quien la ejecute la obra no compra."""
+from odoo import api, fields, models
 
 
 class ConstructionMaterialRequest(models.Model):
     _name = 'construction.material.request'
     _inherit = ['construction.material.request', 'construction.responsibles.mixin']
+
+    # El módulo de requerimientos lo toma del proyecto; en una obra, de quien
+    # la coordina según su forma de trabajo.
+    project_manager_id = fields.Many2one(related='project_id.construction_coordination_id')
 
 
 class PurchaseRequest(models.Model):
@@ -36,7 +40,7 @@ class PurchaseOrder(models.Model):
             | self.order_line.purchase_request_lines.request_id.construction_project_id
 
     def button_confirm(self):
-        # CR-182, punto 12: sin residente, la obra no emite órdenes.
+        # CR-182, punto 12: sin quien la ejecute, la obra no emite órdenes.
         for order in self.filtered(lambda o: o.state in ('draft', 'sent')):
             # sudo: quien compra puede no ver la obra.
             order.sudo()._construction_document_sites()._construction_check_resident()

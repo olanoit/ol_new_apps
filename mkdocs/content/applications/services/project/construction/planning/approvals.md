@@ -71,6 +71,7 @@ que es la misma tabla.
 | Cambio de material | Un material que no está en el plan para ese nivel y etapa |
 | Cambio de cantidad | Más de lo que queda en el plan, o repetir lo ya pedido de un nivel y sub etapa |
 | Aplica a | Filtro sobre el documento, opcional. El tramo corre solo en los que cumplen: por ejemplo, **Material extra** está establecido |
+| Si cumple, los demás no corren | Para un equipo con su propia ruta. Si el documento cumple **Aplica a**, corren solo los tramos con esta casilla que también cumplan |
 | Aprobadores | Usuario, grupo o **Responsable del documento**: residente, coordinador, gerente de operaciones o jefe del departamento. El responsable es el de la obra del documento. Un grupo vale por sus usuarios internos activos de la compañía, sin quien envía |
 | Respaldo | Opcional. Puede aprobar si el titular falta. No recibe actividad y el historial dice **Aprobado por respaldo** |
 | Regla | **Basta uno**: el tramo queda aprobado con la primera aprobación. **Todos**: aprueba cada usuario de la lista y una persona de cada grupo |
@@ -86,6 +87,8 @@ que es la misma tabla.
 | Quien envía | Qué pasa |
 |---|---|
 | El coordinador de la obra | Su tramo queda cumplido, con la nota **Cumplido: lo pidió el mismo coordinador de obra**, y pasa al gerente. Si era el único tramo, aprueba el gerente |
+| Cualquiera, en una obra que ejecuta su coordinador | El tramo del coordinador queda cumplido y aprueba el gerente |
+| Cualquiera, en una obra sin coordinador | El tramo del coordinador no corre: **No aplica: obra sin coordinador** |
 | El gerente de operaciones de la obra | El documento queda aprobado con su envío y el historial lo dice |
 
 ## Enviar

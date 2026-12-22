@@ -59,8 +59,8 @@ class ConstructionSiteTimesheet(models.Model):
     company_id = fields.Many2one('res.company', string='Compañía', required=True, index=True,
                                  readonly=True)
     construction_coordinator_id = fields.Many2one(
-        'res.users', string='Coordinador de obra (regla)', related='project_id.user_id',
-        store=True)
+        'res.users', string='Coordinador de obra (regla)', store=True,
+        related='project_id.construction_coordination_id')
     date_from = fields.Date(string='Desde', required=True, readonly=True)
     date_to = fields.Date(string='Hasta', required=True, readonly=True)
     date_deadline = fields.Date(

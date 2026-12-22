@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="site_function_operations_manager" model="construction.site.function">
+            <field name="name">Gerente de operaciones</field>
+            <field name="sequence">10</field>
+            <field name="role">operations_manager</field>
+            <field name="group_id" ref="group_planner_operations_manager"/>
+        </record>
+        <record id="site_function_coordinator" model="construction.site.function">
+            <field name="name">Coordinador de obra</field>
+            <field name="sequence">20</field>
+            <field name="role">coordinator</field>
+        </record>
+        <record id="site_function_resident" model="construction.site.function">
+            <field name="name">Residente de obra</field>
+            <field name="sequence">30</field>
+            <field name="role">resident</field>
+        </record>
+    </data>
+</odoo>

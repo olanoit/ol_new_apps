@@ -275,8 +275,9 @@ class ConstructionPortalService(models.AbstractModel):
     # CR-52: solicitudes de contrata y de cuadrilla adicional
     # ------------------------------------------------------------------
     def _planner_user(self, project):
-        """Quien recibe las solicitudes: el jefe (planificador) de la obra."""
-        return project.user_id
+        """Quien recibe las solicitudes: el coordinador de la obra o, según su
+        forma de trabajo, el gerente de operaciones."""
+        return project._construction_supervisor()
 
     @api.model
     def crew_request(self, values):

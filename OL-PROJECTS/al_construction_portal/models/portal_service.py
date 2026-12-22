@@ -614,7 +614,7 @@ class ConstructionPortalService(models.AbstractModel):
         if attachments:
             attachments.write({'res_id': report.id})
             report.attachment_ids = [(4, a.id) for a in attachments]
-        residents = project.construction_resident_id | project.user_id
+        residents = project.construction_executor_id | project.construction_coordination_id
         report.message_post(body=self.env._('Parte diario enviado al residente.'),
                             author_id=self.env.user.partner_id.id,
                             partner_ids=(residents.partner_id - self.env.user.partner_id).ids)

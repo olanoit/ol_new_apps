@@ -373,7 +373,7 @@ class ConstructionAccrualLabor(models.Model):
             hours = sum(self.line_ids.partida_ids.filtered(
                 lambda p, pr=project: p.source == 'site' and p.line_id.project_id == pr)
                 .mapped('hours'))
-            user = project._accrual_resident_user() or project.user_id
+            user = project._accrual_resident_user() or project.construction_coordination_id
             if not user or not todo:
                 continue
             project.sudo().activity_schedule(

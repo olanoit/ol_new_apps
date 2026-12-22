@@ -4,7 +4,12 @@
 Toda obra dice quién la ejecuta (residente), quién la supervisa (coordinador,
 el ``user_id`` del proyecto) y quién da la aprobación final (gerente de
 operaciones). Sus documentos llevan los tres, guardados, para usarlos como
-aprobadores, filtros y permisos."""
+aprobadores, filtros y permisos.
+
+La forma de trabajo (versión 2, punto 21) dice qué puesto queda vacío y quién
+hace su parte: ``construction_executor_id`` es quien ejecuta y
+``construction_coordination_id``, quien coordina. Los documentos, los avisos y
+las aprobaciones leen esos dos campos, no los de la ficha."""
 from markupsafe import Markup
 
 from odoo import SUPERUSER_ID, api, fields, models
@@ -22,6 +27,18 @@ RESPONSIBLE_FIELDS = {
     'user_id': 'project_manager_id',
     'construction_operations_manager_id': 'construction_operations_manager_id',
 }
+WORK_FORMS = [
+    ('full', 'Completa'),
+    ('no_coordinator', 'Sin coordinador'),
+    ('coordinator_executes', 'Coordinador ejecuta'),
+]
+#: El puesto que cada forma deja vacío.
+VACANT_FIELD = {'no_coordinator': 'user_id', 'coordinator_executes': 'construction_resident_id'}
+FIELD_ROLES = {
+    'construction_resident_id': 'resident',
+    'user_id': 'coordinator',
+    'construction_operations_manager_id': 'operations_manager',
+}
 
 
 class ProjectProject(models.Model):
@@ -36,6 +53,35 @@ class ProjectProject(models.Model):
         copy=False, domain=lambda self: self._construction_operations_manager_domain(),
         help='Da la aprobación final de su obra. Es un usuario del grupo «Planificación de '
              'obra: gerencia de operaciones».')
+    construction_work_form = fields.Selection(
+        WORK_FORMS, string='Forma de trabajo', required=True, default='full', tracking=True,
+        copy=False, help='Completa: ejecuta el residente y aprueban el coordinador y luego el '
+                         'gerente. Sin coordinador: ejecuta el residente y aprueba el gerente. '
+                         'Coordinador ejecuta: no hay residente y aprueba el gerente.')
+    construction_executor_id = fields.Many2one(
+        'res.users', string='Quien ejecuta la obra', store=True, index='btree_not_null',
+        compute='_compute_construction_effective_responsibles')
+    construction_coordination_id = fields.Many2one(
+        'res.users', string='Quien coordina la obra', store=True, index='btree_not_null',
+        compute='_compute_construction_effective_responsibles')
+    construction_proposed_form = fields.Selection(
+        WORK_FORMS, string='Forma propuesta', compute='_compute_construction_proposed_form',
+        search='_search_construction_proposed_form',
+        help='Según sus responsables de hoy: la misma persona en los dos puestos, «Coordinador '
+             'ejecuta»; el gerente en el puesto de coordinador, «Sin coordinador».')
+    # Listas para elegir (punto 20).
+    construction_coordinator_domain = fields.Binary(compute='_compute_construction_people_domains')
+    construction_resident_domain = fields.Binary(compute='_compute_construction_people_domains')
+    construction_manager_domain = fields.Binary(compute='_compute_construction_people_domains')
+    construction_all_coordinators = fields.Boolean(
+        string='Ver todos los coordinadores', compute='_compute_construction_all_people',
+        readonly=False)
+    construction_all_residents = fields.Boolean(
+        string='Ver todos los residentes', compute='_compute_construction_all_people',
+        readonly=False)
+    construction_resident_placeholder = fields.Char(compute='_compute_construction_placeholders')
+    construction_coordinator_placeholder = fields.Char(
+        compute='_compute_construction_placeholders')
     construction_can_assign_resident = fields.Boolean(
         string='Puede asignar al residente', compute='_compute_construction_can_assign')
     construction_missing_responsibles = fields.Char(
@@ -54,6 +100,172 @@ class ProjectProject(models.Model):
         return [('share', '=', False), ('all_group_ids', 'in', group.ids if group else [])]
 
     # ------------------------------------------------------------------
+    # Forma de trabajo (versión 2, punto 21)
+    # ------------------------------------------------------------------
+    @api.depends('construction_work_form', 'construction_resident_id', 'user_id',
+                 'construction_operations_manager_id')
+    def _compute_construction_effective_responsibles(self):
+        for project in self:
+            form = project.construction_work_form
+            project.construction_executor_id = project.user_id \
+                if form == 'coordinator_executes' else project.construction_resident_id
+            project.construction_coordination_id = project.construction_operations_manager_id \
+                if form == 'no_coordinator' else project.user_id
+
+    def _construction_supervisor(self):
+        """Quien supervisa la obra y recibe sus avisos: el coordinador o, si
+        no hay o es quien la ejecuta, el gerente."""
+        self.ensure_one()
+        return self.user_id if self.construction_work_form == 'full' \
+            else self.construction_operations_manager_id
+
+    @api.depends('construction_work_form')
+    def _compute_construction_placeholders(self):
+        pending = self.env._('Por asignar')
+        for project in self:
+            form = project.construction_work_form
+            project.construction_coordinator_placeholder = \
+                self.env._('Supervisa el gerente') if form == 'no_coordinator' else pending
+            project.construction_resident_placeholder = \
+                self.env._('Lo ejecuta el coordinador') if form == 'coordinator_executes' \
+                else pending
+
+    @api.depends('construction_work_form', 'construction_resident_id', 'user_id',
+                 'construction_operations_manager_id')
+    def _compute_construction_proposed_form(self):
+        for site in self:
+            coordinator, resident = site.user_id, site.construction_resident_id
+            proposed = site.construction_work_form
+            if proposed == 'full' and coordinator:
+                if coordinator == resident:
+                    proposed = 'coordinator_executes'
+                elif resident and coordinator == site.construction_operations_manager_id:
+                    proposed = 'no_coordinator'
+            site.construction_proposed_form = proposed
+
+    def _search_construction_proposed_form(self, operator, value):
+        if operator != 'in':
+            return NotImplemented
+        sites = self.search([('is_construction_site', '=', True), ('is_template', '=', False)])
+        return [('id', 'in', sites.filtered(lambda s: s.construction_proposed_form in value).ids)]
+
+    def action_construction_apply_proposed_form(self):
+        """La forma que proponen sus responsables de hoy, obra por obra."""
+        for site in self._construction_is_operated():
+            if site.construction_proposed_form != site.construction_work_form:
+                site.construction_work_form = site.construction_proposed_form
+
+    @api.onchange('construction_work_form')
+    def _onchange_construction_work_form(self):
+        vacant = VACANT_FIELD.get(self.construction_work_form)
+        if vacant:
+            self[vacant] = False
+
+    def _construction_form_values(self, vals):
+        """La forma deja vacío su puesto; y ese puesto no se llena sin
+        cambiar la forma."""
+        if 'construction_work_form' in vals:
+            vacant = VACANT_FIELD.get(vals['construction_work_form'])
+            return dict(vals, **{vacant: False}) if vacant else vals
+        for site in self._construction_is_operated():
+            vacant = VACANT_FIELD.get(site.construction_work_form)
+            if vacant and vals.get(vacant):
+                raise UserError(self.env._(
+                    'La obra %(site)s trabaja con la forma «%(form)s», sin «%(field)s». Cambie '
+                    'primero su forma de trabajo.', site=site.display_name,
+                    form=dict(self._fields['construction_work_form']._description_selection(
+                        self.env))[site.construction_work_form],
+                    field=self._construction_responsible_labels()[vacant]))
+        return vals
+
+    # ------------------------------------------------------------------
+    # Listas de responsables (versión 2, punto 20)
+    # ------------------------------------------------------------------
+    @api.model
+    def _construction_function_in_use(self, role, company):
+        """Las listas se filtran desde que alguien de la compañía tiene la
+        función: hasta entonces no se usa."""
+        # sudo: solo se pregunta si hay alguien con la función.
+        return bool(self.env['res.users'].sudo().search_count([
+            ('company_ids', 'in', company.id), ('construction_function_ids.role', '=', role)],
+            limit=1))
+
+    def _construction_boss_domain(self, role):
+        """De quién depende quien ocupe el puesto en esta obra; todos si
+        todavía no se eligió a su jefe."""
+        self.ensure_one()
+        manager, coordinator = self.construction_operations_manager_id, self.user_id
+        if role == 'resident' and self.construction_work_form == 'full' and coordinator:
+            return Domain('construction_boss_id', '=', coordinator.id)
+        if role == 'operations_manager' or not manager:
+            return Domain.TRUE
+        # La misma persona puede ocupar los dos puestos si tiene las funciones.
+        domain = Domain('construction_boss_id', '=', manager.id) | Domain('id', '=', manager.id)
+        if role == 'resident':
+            domain |= Domain('construction_boss_id.construction_boss_id', '=', manager.id)
+        return domain
+
+    def _construction_people_domain(self, role, everyone=False):
+        self.ensure_one()
+        company = self.company_id or self.env.company
+        domain = Domain.TRUE if role == 'resident' else Domain('share', '=', False)
+        if not self._construction_function_in_use(role, company):
+            return Domain(self._construction_operations_manager_domain()) \
+                if role == 'operations_manager' else domain
+        domain &= Domain('construction_function_ids.role', '=', role)
+        return domain if everyone else domain & self._construction_boss_domain(role)
+
+    @api.depends('construction_work_form', 'user_id', 'construction_operations_manager_id',
+                 'construction_all_coordinators', 'construction_all_residents',
+                 'is_construction_site', 'company_id')
+    def _compute_construction_people_domains(self):
+        for project in self:
+            if not project.is_construction_site:
+                project.construction_coordinator_domain = [('share', '=', False)]
+                project.construction_resident_domain = []
+                project.construction_manager_domain = []
+                continue
+            project.construction_coordinator_domain = list(project._construction_people_domain(
+                'coordinator', project.construction_all_coordinators))
+            project.construction_resident_domain = list(project._construction_people_domain(
+                'resident', project.construction_all_residents))
+            project.construction_manager_domain = list(
+                project._construction_people_domain('operations_manager'))
+
+    def _compute_construction_all_people(self):
+        self.construction_all_coordinators = False
+        self.construction_all_residents = False
+
+    def _construction_check_people(self, before):
+        """La persona elegida tiene la función y depende de quien corresponde.
+        La gerencia puede prestar a la de otro equipo. Solo se revisa a quien
+        cambió: «A cargo de» no altera las obras ya asignadas."""
+        if self.env.su or self.env.context.get('construction_responsibles_migration'):
+            return
+        manages = self.env.user.has_group(ASSIGN_MANAGER_GROUP)
+        labels = self._construction_responsible_labels()
+        for site in self._construction_is_operated():
+            company = site.company_id or self.env.company
+            for name, role in FIELD_ROLES.items():
+                user = site[name]
+                if not user or before.get(site.id, {}).get(name) == user \
+                        or not self._construction_function_in_use(role, company):
+                    continue
+                # sudo: quien asigna puede no leer los datos de otros usuarios.
+                user_sudo = user.sudo()
+                if role not in user_sudo.construction_function_ids.mapped('role'):
+                    raise UserError(self.env._(
+                        '%(user)s no tiene la función «%(role)s». Se asigna en su usuario, '
+                        'sección «Planificación de obra».', user=user_sudo.name,
+                        role=labels[name]))
+                if not manages and not user_sudo.filtered_domain(
+                        site._construction_boss_domain(role)):
+                    raise UserError(self.env._(
+                        '%(user)s no está a cargo de usted en %(site)s. A una persona de otro '
+                        'equipo la asigna la gerencia de operaciones.',
+                        user=user_sudo.name, site=site.display_name))
+
+    # ------------------------------------------------------------------
     # Lo que se muestra
     # ------------------------------------------------------------------
     @api.model
@@ -69,15 +281,29 @@ class ProjectProject(models.Model):
         self.ensure_one()
         # sudo: solo los nombres de los responsables.
         site_sudo = self.sudo()
-        return '\n'.join('%s: %s' % (label, site_sudo[name].name or self.env._('por asignar'))
+        empty = {'user_id': site_sudo.construction_coordinator_placeholder,
+                 'construction_resident_id': site_sudo.construction_resident_placeholder}
+        return '\n'.join('%s: %s' % (label, site_sudo[name].name or (
+            empty.get(name) or self.env._('Por asignar')).lower())
                          for name, label in self._construction_responsible_labels().items())
+
+    def _construction_required_fields(self):
+        """Los responsables que pide la forma de trabajo de la obra."""
+        self.ensure_one()
+        vacant = VACANT_FIELD.get(self.construction_work_form)
+        return [name for name in RESPONSIBLE_FIELDS if name != vacant]
+
+    def _construction_executor_field(self):
+        self.ensure_one()
+        return 'user_id' if self.construction_work_form == 'coordinator_executes' \
+            else 'construction_resident_id'
 
     def _construction_is_operated(self):
         """Es una obra de verdad (no una plantilla)."""
         return self.filtered(lambda p: p.is_construction_site and not p.is_template)
 
     @api.depends('construction_resident_id', 'user_id', 'construction_operations_manager_id',
-                 'is_construction_site', 'is_template',
+                 'construction_work_form', 'is_construction_site', 'is_template',
                  'company_id.construction_require_resident',
                  'company_id.construction_default_operations_manager_id')
     def _compute_construction_missing_responsibles(self):
@@ -90,15 +316,17 @@ class ProjectProject(models.Model):
         (self - sites).construction_missing_responsibles = False
         (self - sites).construction_missing_effect = False
         for site in sites:
-            missing = [label for name, label in names.items() if not site[name]]
+            required = site._construction_required_fields()
+            missing = [label for name, label in names.items()
+                       if name in required and not site[name]]
             site.construction_missing_responsibles = self._construction_join_names(missing)
             company = site.company_id or self.env.company
             effects = []
-            if not site.construction_resident_id and company.construction_require_resident:
+            if not site.construction_executor_id and company.construction_require_resident:
                 effects.append(self.env._(
-                    'Sin residente no se piden materiales, no se compra ni se registran '
-                    'avances. Sí se puede planificar.'))
-            if site._construction_missing_for_approval() - {'construction_resident_id'}:
+                    'Hasta elegir a quien ejecuta no se piden materiales, no se compra ni se '
+                    'registran avances. Sí se puede planificar.'))
+            if site._construction_missing_for_approval() - {site._construction_executor_field()}:
                 effects.append(self.env._(
                     'Sus aprobaciones y el proceso de sus requerimientos están detenidos.'))
             site.construction_missing_effect = ' '.join(effects) or False
@@ -162,11 +390,16 @@ class ProjectProject(models.Model):
         names = [name for name in RESPONSIBLE_FIELDS if name in vals]
         for site in self._construction_is_operated():
             changed = [n for n in names if site[n].id != (vals[n] or False)]
-            if 'user_id' in changed and not vals['user_id']:
+            form = vals.get('construction_work_form') or site.construction_work_form
+            if 'user_id' in changed and not vals['user_id'] and form != 'no_coordinator':
                 raise UserError(self.env._(
                     'La obra %s necesita un coordinador de obra.', site.display_name))
             if self.env.su or self.env.user.has_group(ASSIGN_MANAGER_GROUP):
                 continue
+            if form != site.construction_work_form:
+                raise UserError(self.env._(
+                    'La forma de trabajo de la obra %s la elige la gerencia de operaciones.',
+                    site.display_name))
             if site.user_id == self.env.user:
                 changed = [n for n in changed if n != 'construction_resident_id']
             if changed:
@@ -193,7 +426,16 @@ class ProjectProject(models.Model):
         en una obra eso no lo hace coordinador."""
         allowed = self.env.su or self.env.user.has_group(ASSIGN_MANAGER_GROUP)
         defaults = self._construction_default_responsibles(company)
+        form = vals.get('construction_work_form') or 'full'
+        if form != 'full' and not allowed:
+            raise UserError(self.env._(
+                'La forma de trabajo de la obra la elige la gerencia de operaciones.'))
+        vacant = VACANT_FIELD.get(form)
+        if vacant:
+            vals[vacant] = False
         for name, default in defaults.items():
+            if name == vacant:
+                continue
             value = vals.get(name)
             if name == 'user_id' and name not in vals and not default \
                     and self.env.uid == SUPERUSER_ID:
@@ -217,13 +459,15 @@ class ProjectProject(models.Model):
         self.ensure_one()
         company = self.company_id or self.env.company
         missing = set()
-        if not self.user_id:
+        form = self.construction_work_form
+        if not self.user_id and form != 'no_coordinator':
             missing.add('user_id')
-        if not self.construction_operations_manager_id \
-                and company.construction_default_operations_manager_id:
+        # Sin coordinador que supervise, el gerente es el único que aprueba.
+        if not self.construction_operations_manager_id and (
+                form != 'full' or company.construction_default_operations_manager_id):
             missing.add('construction_operations_manager_id')
-        if not self.construction_resident_id and company.construction_require_resident:
-            missing.add('construction_resident_id')
+        if not self.construction_executor_id and company.construction_require_resident:
+            missing.add(self._construction_executor_field())
         return missing
 
     def _construction_raise_missing(self, missing):
@@ -236,8 +480,8 @@ class ProjectProject(models.Model):
             site=code or self.display_name, who=', '.join(labels)))
 
     def _construction_check_manager(self):
-        """Una obra sin coordinador, sin gerente o, si se exige, sin residente
-        no pide aprobaciones ni procesa sus requerimientos."""
+        """Una obra sin los responsables que pide su forma de trabajo no pide
+        aprobaciones ni procesa sus requerimientos."""
         # sudo: quien pide puede no leer la obra; solo se miran sus responsables.
         for site in self.sudo()._construction_is_operated():
             missing = site._construction_missing_for_approval()
@@ -245,19 +489,27 @@ class ProjectProject(models.Model):
                 site._construction_raise_missing(missing)
 
     def _construction_check_resident(self):
-        """CR-182, punto 12: sin residente la obra no pide materiales, no
-        compra ni registra avances (si la compañía lo exige)."""
+        """CR-182, punto 12: sin quien la ejecute la obra no pide materiales,
+        no compra ni registra avances (si la compañía lo exige)."""
         # sudo: igual que el anterior.
         for site in self.sudo()._construction_is_operated():
             company = site.company_id or self.env.company
-            if company.construction_require_resident and not site.construction_resident_id:
-                site._construction_raise_missing({'construction_resident_id'})
+            if company.construction_require_resident and not site.construction_executor_id:
+                site._construction_raise_missing({site._construction_executor_field()})
 
     # ------------------------------------------------------------------
     # Cambio de un responsable
     # ------------------------------------------------------------------
     def _construction_responsible_values(self):
         return {site.id: {name: site[name] for name in RESPONSIBLE_FIELDS} for site in self}
+
+    def _construction_effective_values(self):
+        """Quién hace hoy la parte de cada puesto, según la forma."""
+        return {site.id: {
+            'construction_resident_id': site.construction_executor_id,
+            'user_id': site.construction_coordination_id,
+            'construction_operations_manager_id': site.construction_operations_manager_id,
+        } for site in self}
 
     def _construction_responsibles_changed(self, before):
         """Después de escribir: lo pendiente pasa a la persona nueva y la
@@ -268,7 +520,7 @@ class ProjectProject(models.Model):
             return
         for site in self._construction_is_operated():
             old = before.get(site.id, {})
-            current = {name: site[name] for name in RESPONSIBLE_FIELDS}
+            current = site._construction_effective_values()[site.id]
             for name in RESPONSIBLE_FIELDS:
                 previous = old.get(name, self.env['res.users'])
                 if previous != current[name]:
@@ -278,7 +530,7 @@ class ProjectProject(models.Model):
 
     def _construction_responsible_replaced(self, field_name, previous, user):
         """Gancho: ``user`` ocupa la función ``field_name`` en lugar de
-        ``previous``. Aquí, el acceso y las revisiones por niveles; los puentes
+        ``previous``, según la forma de trabajo. Aquí, el acceso y las revisiones por niveles; los puentes
         suman lo suyo con ``super()``."""
         self.ensure_one()
         # sudo: seguidores y revisiones de otras personas.
@@ -287,6 +539,9 @@ class ProjectProject(models.Model):
                              | site_sudo.construction_operations_manager_id)
         if previous and not still:
             site_sudo.message_unsubscribe(previous.partner_id.ids)
+        if field_name == 'user_id' and user and site_sudo.construction_work_form != 'full':
+            # Odoo suscribe al responsable del proyecto; sin él, sigue el gerente.
+            site_sudo.message_subscribe(partner_ids=site_sudo._construction_supervisor().partner_id.ids)
         # Los documentos guardan a los tres: se escriben antes de buscar al revisor.
         self.env.flush_all()
         reviews_sudo = self.env['tier.review'].sudo().search([
@@ -297,7 +552,7 @@ class ProjectProject(models.Model):
 
     def _construction_sync_assign_activity(self):
         """CR-182, punto 11: «Asignar responsables · ‹obra›» para el gerente;
-        se cierra sola al completarse los tres."""
+        se cierra sola al completarse los que pide su forma de trabajo."""
         activity_type = self.env.ref(ASSIGN_ACTIVITY, raise_if_not_found=False)
         if not activity_type:
             return
@@ -307,7 +562,7 @@ class ProjectProject(models.Model):
             if not site.construction_missing_responsibles:
                 if activities:
                     activities.action_feedback(
-                        feedback=self.env._('La obra tiene a sus tres responsables.'))
+                        feedback=self.env._('La obra tiene a sus responsables.'))
                 continue
             activities.filtered(lambda a: a.user_id != manager).unlink()
             if manager and manager not in activities.exists().user_id:
@@ -323,16 +578,21 @@ class ProjectProject(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         projects = super().create(vals_list)
+        projects._construction_check_people({})
         projects._construction_responsibles_changed({})
         return projects
 
     def write(self, vals):
-        watched = [name for name in RESPONSIBLE_FIELDS if name in vals]
+        watched = [name for name in (*RESPONSIBLE_FIELDS, 'construction_work_form') if name in vals]
         if not watched and 'is_construction_site' not in vals:
             return super().write(vals)
+        vals = self._construction_form_values(vals)
         self._construction_check_responsible_change(vals)
-        before = self._construction_is_operated()._construction_responsible_values()
+        sites = self._construction_is_operated()
+        written, before = sites._construction_responsible_values(), \
+            sites._construction_effective_values()
         res = super().write(vals)
+        self._construction_check_people(written)
         self._construction_responsibles_changed(before)
         return res
 
@@ -370,6 +630,18 @@ class ProjectProject(models.Model):
 
 class TierReview(models.Model):
     _inherit = 'tier.review'
+
+    def _get_reviewers(self):
+        """En una obra que ejecuta su coordinador, lo suyo lo revisa el
+        gerente: no se aprueba a sí mismo."""
+        reviewers = super()._get_reviewers()
+        # sudo: quien envía puede no leer la obra.
+        site_sudo = self.sudo().construction_project_id
+        if self.review_type == 'field' and site_sudo.construction_operations_manager_id \
+                and site_sudo.construction_work_form == 'coordinator_executes' \
+                and reviewers == site_sudo.user_id.sudo(False):
+            return site_sudo.construction_operations_manager_id.sudo(False)
+        return reviewers
 
     def _construction_reassign(self):
         """El revisor por campo cambió: el pendiente pasa a la persona nueva,

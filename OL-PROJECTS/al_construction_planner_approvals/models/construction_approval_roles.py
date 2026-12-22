@@ -7,8 +7,9 @@ from odoo import api, fields, models
 
 # Función en la ruta: campo de la obra.
 ROLE_FIELDS = {
-    'resident': 'construction_resident_id',
-    'coordinator': 'user_id',
+    # Según la forma de trabajo de la obra (versión 2, CR-182, punto 21).
+    'resident': 'construction_executor_id',
+    'coordinator': 'construction_coordination_id',
     'operations_manager': 'construction_operations_manager_id',
 }
 
@@ -48,18 +49,38 @@ class ConstructionApprovalRolesMixin(models.AbstractModel):
 
     def _construction_requester_roles(self, user):
         """Lo que pide el coordinador ya tiene su visto bueno; lo que pide el
-        gerente de la obra, el de los dos."""
+        gerente de la obra, el de los dos. Si el coordinador ejecuta la obra,
+        lo que sale de ella ya es suyo."""
         self.ensure_one()
         roles = super()._construction_requester_roles(user)
         # sudo: quien envía puede no leer la obra.
         site_sudo = self._construction_project().sudo()
         if site_sudo.construction_operations_manager_id == user:
             roles |= {'resident', 'coordinator', 'operations_manager'}
-        elif site_sudo.user_id == user:
+        elif site_sudo.user_id and (
+                site_sudo.user_id == user
+                or site_sudo.construction_work_form == 'coordinator_executes'):
             roles |= {'resident', 'coordinator'}
         elif site_sudo.construction_resident_id == user:
             roles |= {'resident'}
         return roles
+
+    def _construction_role_skipped(self, role):
+        self.ensure_one()
+        # sudo: igual que arriba.
+        if role == 'coordinator' \
+                and self._construction_project().sudo().construction_work_form == 'no_coordinator':
+            return self.env._('No aplica: obra sin coordinador')
+        return super()._construction_role_skipped(role)
+
+    def _construction_fulfilled_note(self, owner, roles):
+        self.ensure_one()
+        # sudo: igual que arriba.
+        site_sudo = self._construction_project().sudo()
+        if site_sudo.construction_work_form == 'coordinator_executes' and owner not in (
+                site_sudo.user_id | site_sudo.construction_operations_manager_id):
+            return self.env._('Cumplido: la obra la ejecuta el coordinador')
+        return super()._construction_fulfilled_note(owner, roles)
 
     def _construction_escalation_role(self, user):
         self.ensure_one()

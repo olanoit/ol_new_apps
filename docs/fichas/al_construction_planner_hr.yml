@@ -1,0 +1,31 @@
+titulo: 'Planificación de obra: función según el puesto'
+subtitulo: El puesto y el gerente de la ficha del empleado proponen la función en obra y «A cargo
+  de» de su usuario.
+categoria: Construcción · Proyectos
+etiquetas:
+- Función en obra
+- Puesto
+- Responsables
+destacados:
+- icono: ☰
+  titulo: Tabla por compañía
+  texto: Cada puesto con su función en obra, en Ajustes de Planificación de obra.
+- icono: ⇄
+  titulo: Solo propone
+  texto: Llena los datos del usuario que no los tiene. Lo escrito no cambia.
+- icono: ⛨
+  titulo: Empleados no cambia
+  texto: Lee el puesto y el gerente de la ficha; no agrega pantallas ni datos.
+configuracion:
+- Abra **Planificación de obra ▸ Configuración ▸ Ajustes ▸ Función según el puesto**.
+- Agregue cada puesto con su función y guarde.
+- Haga clic en **Proponer función y dependencia** y revise la lista **Personal de obra**.
+requisitos_nota: Requiere Empleados. Licencia LGPL-3 porque el planificador depende de
+  `base_tier_validation` (AGPL-3).
+novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Módulo nuevo (paquete 23 de CREVAL, versión 2, CR-182)."
+relacionados:
+- al_construction_planner

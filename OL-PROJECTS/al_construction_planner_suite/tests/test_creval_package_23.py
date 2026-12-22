@@ -108,7 +108,7 @@ class TestCrevalPackage23Responsibles(Package23Common):
         with self.assertRaisesRegex(UserError, message):
             self.env['construction.task.progress'].create({'task_id': task.id, 'qty': 1})
         self.site_a.invalidate_recordset(['construction_missing_effect'])
-        self.assertIn('Sin residente no se piden materiales',
+        self.assertIn('Hasta elegir a quien ejecuta no se piden materiales',
                       self.site_a.construction_missing_effect)
 
     def test_distinct_people(self):

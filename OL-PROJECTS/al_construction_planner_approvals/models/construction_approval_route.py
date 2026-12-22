@@ -62,6 +62,6 @@ class ConstructionApprovalRoute(models.Model):
         partners = super()._construction_follower_partners(record)
         if hasattr(record, '_construction_project'):
             project = record._construction_project()
-            if project.user_id and any(self.mapped('notify_project_manager')):
-                partners |= project.user_id.partner_id
+            if project.construction_coordination_id and any(self.mapped('notify_project_manager')):
+                partners |= project.construction_coordination_id.partner_id
         return partners
