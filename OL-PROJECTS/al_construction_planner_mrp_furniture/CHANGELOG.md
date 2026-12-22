@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.11 — 22/12/2026
+
+- «Fusionar con otro» muestra todos los requerimientos que se pueden elegir
+- El filtro «Excede el plan» carga más rápido y la lista muestra el número completo
+
 ## 20261222.10 — 22/12/2026
 
 - El número del requerimiento se lee en una línea en el tablero

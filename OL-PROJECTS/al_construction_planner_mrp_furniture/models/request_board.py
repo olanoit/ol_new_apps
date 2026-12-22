@@ -448,10 +448,29 @@ class ConstructionManufacturingRequest(models.Model):
     def _search_board_over(self, operator, value):
         if operator not in ('=', '!=') or not isinstance(value, bool):
             return NotImplemented
-        candidates = self.search([('is_global', '=', True), ('board_stage', '!=', 'closed')])
-        over = [r.id for r in candidates._board_reader() if r.sudo()._board_is_over()]
+        memo = self.env.context.get('construction_over_memo')
+        over = memo.values.get('over') if memo else None
+        if over is None:
+            candidates = self.search([('is_global', '=', True), ('board_stage', '!=', 'closed')])
+            over = [r.id for r in candidates._board_reader() if r.sudo()._board_is_over()]
+            if memo:
+                memo.values['over'] = over
         positive = (operator == '=') == value
         return [('id', 'in' if positive else 'not in', over)]
+
+    # Una carga del tablero evalúa el filtro varias veces (grupos y registros):
+    # se calcula una sola vez por llamada.
+    @api.model
+    @api.readonly
+    def web_read_group(self, *args, **kwargs):
+        return super(ConstructionManufacturingRequest, self.with_context(
+            construction_over_memo=BoardMemo())).web_read_group(*args, **kwargs)
+
+    @api.model
+    @api.readonly
+    def web_search_read(self, *args, **kwargs):
+        return super(ConstructionManufacturingRequest, self.with_context(
+            construction_over_memo=BoardMemo())).web_search_read(*args, **kwargs)
 
     def _board_is_over(self):
         """La misma regla de la etiqueta «Excede el plan» (M133-01)."""

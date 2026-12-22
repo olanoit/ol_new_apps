@@ -113,15 +113,15 @@
                     <input type="radio" name="o_rp_merge" t-att-checked="state.chosen === option.id" t-on-change="() => state.chosen = option.id"/>
                     <span><b t-esc="option.number"/><small t-esc="option.detail"/></span>
                 </label>
-                <div t-if="option" class="o_rp_merged">
+                <div t-if="chosen" class="o_rp_merged">
                     <b>Queda <t t-esc="state.data.number"/></b>
-                    <div t-esc="option.result"/>
-                    <small><t t-esc="option.number"/> se cancela y enlaza aquí</small>
+                    <div t-esc="chosen.result"/>
+                    <small><t t-esc="chosen.number"/> se cancela y enlaza aquí</small>
                 </div>
                 <label class="o_rp_label" for="o_rp_reason">Motivo</label>
                 <textarea id="o_rp_reason" rows="2" placeholder="Va en el aviso" t-model="state.reason"/>
                 <div t-if="state.data.notifies" class="o_rp_tip">Se avisa a quien pidió el requerimiento y a su jefe.</div>
-                <button type="button" class="o_rp_confirm" t-att-disabled="state.busy or !option or !state.reason.trim()" t-on-click="confirm">Fusionar</button>
+                <button type="button" class="o_rp_confirm" t-att-disabled="state.busy or !chosen or !state.reason.trim()" t-on-click="confirm">Fusionar</button>
             </t>
         </RwPanel>
     </t>
