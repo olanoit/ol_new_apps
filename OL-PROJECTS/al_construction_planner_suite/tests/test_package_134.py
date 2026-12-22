@@ -601,6 +601,21 @@ class TestPackage134Stages(Package134):
         self.assertTrue(site.board_folded)
         self.assertFalse(site.with_context(construction_board_site=1).board_folded)
 
+    def test_main_button_follows_the_stage(self):
+        """El botón principal abre la pantalla de la etapa en que está."""
+        self._cut()
+        self.assertEqual(self.request._stage_screen(), ('Ver packing', 'pieces'))
+        for state, label, screen in [
+                ('dispatched', 'Recibir piezas', 'arrival'), ('arrived', 'Ver armado', 'assembly'),
+                ('assembled', 'Ver packing', 'finished'), ('to_site', 'Ver despacho', 'finished')]:
+            self.request.unit_ids.state = state
+            main = self.as_manager.get_work_data()['work']['stages']['cut']['main']
+            if state != 'to_site':
+                self.assertEqual((main['label'], main['tag']),
+                                 (label, 'al_construction_request_%s' % screen), state)
+            card = self.request.with_user(self.manager)._home_card(self.request._step())
+            self.assertEqual((card['button'], card['screen']), (label, screen), state)
+
     def test_delivery_column(self):
         """La etapa de control del perfil: ejecutado todo y sin entregar."""
         profile = self.request.project_id.construction_profile_id or self.company.construction_profile_id
