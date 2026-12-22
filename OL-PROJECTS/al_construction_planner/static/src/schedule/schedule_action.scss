@@ -1,47 +1,117 @@
-// Cronograma con recursos (P-15): panel lateral, carga semanal y barras de
-// etapa. La maquetación del diagrama es la del Gantt de proyectos.
+// Cronograma con recursos (P-15): paneles de abajo, carga semanal y
+// barras de etapa. La maquetación del diagrama es la del Gantt de proyectos.
 .o_algantt_action {
-    // Panel ampliable (paquete 1.15, M115-03): el ancho lo pone la
-    // interfaz (320 px por defecto, de 280 a 720 arrastrando el borde).
-    .o_cp_schedule_panel {
+    // Primera línea: plan, modo de filas y plazo (paquete 23, CR-178).
+    .o_cp_schedule_header {
+        flex: 0 0 auto;
+        gap: 4px 8px;
+        min-height: 40px;
+        padding: 3px 10px;
+        background-color: $o-view-background-color;
+
+        .o_cp_schedule_title {
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+        .o_cp_schedule_plan {
+            max-width: 330px;
+        }
+
+        .o_cp_rows_stages.active,
+        .o_cp_rows_tasks.active {
+            color: $o-white;
+            background-color: $primary;
+            border-color: $primary;
+        }
+
+        .o_cp_term {
+            gap: 4px;
+            font-size: 0.8rem;
+        }
+
+        .o_cp_term_item {
+            white-space: nowrap;
+        }
+    }
+
+    // Leyenda, paneles y barra inferior.
+    .o_cp_legend {
+        flex: 0 0 auto;
+        gap: 0 12px;
+        padding: 3px 10px;
+        font-size: 0.75rem;
+        white-space: nowrap;
+    }
+
+    .o_cp_bottombar {
+        flex: 0 0 auto;
+        gap: 4px 8px;
+        min-height: 40px;
+        padding: 3px 10px;
+        font-size: 0.8rem;
+        background-color: $o-gray-100;
+    }
+
+    .o_cp_panels {
         position: relative;
+        flex: 0 0 auto;
+        max-height: 60vh;
+        background-color: $o-view-background-color;
+    }
+
+    .o_cp_panel_resizer {
+        position: absolute;
+        top: -3px;
+        left: 0;
+        right: 0;
+        height: 6px;
+        z-index: 4;
+        cursor: row-resize;
+
+        &:hover {
+            background-color: rgba($o-action, 0.35);
+        }
+    }
+
+    .o_cp_panel_head {
+        flex: 0 0 auto;
+        gap: 8px;
+        min-height: 32px;
+        padding: 3px 8px;
+        border-bottom: 1px solid $o-gray-300;
+    }
+
+    .o_cp_schedule_panel {
         display: flex;
         flex-direction: column;
-        flex: 0 0 320px;
-        width: 320px;
-        max-height: 100%;
-        overflow: hidden;
-        background-color: var(--o-view-background-color, #fff);
+        flex: 0 0 250px;
+        min-width: 0;
+        min-height: 0;
+        border-right: 1px solid $o-gray-300;
+        background-color: $o-view-background-color;
+
+        // Sin la carga al lado, ocupa el ancho con todas sus columnas.
+        &.o_cp_panel_alone {
+            flex: 1 1 auto;
+            border-right: 0;
+        }
 
         .o_cp_panel_body {
             flex: 1 1 auto;
             min-height: 0;
-            overflow-y: auto;
+            overflow: auto;
+            padding: 4px 8px;
+            font-size: 0.8rem;
         }
 
         &.o_cp_panel_full {
             position: fixed;
             inset: 4vh 4vw;
-            width: auto !important;
             z-index: 1055;
-            border: 1px solid var(--border-color, #dee2e6);
+            border: 1px solid $o-gray-300;
             border-radius: 0.5rem;
             box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.3);
-            padding: 1rem !important;
-        }
-    }
-
-    .o_cp_panel_resizer {
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        width: 6px;
-        z-index: 2;
-        cursor: col-resize;
-
-        &:hover {
-            background-color: rgba(0, 0, 0, 0.08);
         }
     }
 
@@ -52,18 +122,111 @@
         background-color: rgba(0, 0, 0, 0.35);
     }
 
-    .o_cp_schedule_load {
-        flex: 0 0 auto;
-        max-height: 35vh;
-        overflow: auto;
+    .o_cp_unassigned {
+        color: #8a5300;
+        font-weight: 600;
+    }
 
-        td,
-        th {
-            white-space: nowrap;
+    .o_cp_calculated {
+        color: $o-gray-600;
+    }
+
+    .gantt_row.gantt_project .o_cp_calculated {
+        font-weight: normal;
+    }
+
+    .o_cp_schedule_load {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 0;
+        min-width: 0;
+        min-height: 0;
+
+        .o_cp_load_scroll {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+        }
+
+        .o_cp_load_table {
+            width: auto;
+            min-width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 0.8rem;
+
+            td,
+            th {
+                white-space: nowrap;
+                padding: 2px 8px;
+                vertical-align: middle;
+                line-height: 1.2;
+            }
+
+            // Encabezado y columna de la etapa, fijos.
+            thead th {
+                position: sticky;
+                top: 0;
+                z-index: 2;
+                background-color: $o-gray-100;
+            }
+
+            thead tr:last-child th {
+                top: 21px;
+            }
+
+            .o_cp_load_weeks {
+                color: #0b4f8a;
+                background-color: mix(#3d85c6, $o-view-background-color, 18%);
+            }
+
+            .o_cp_load_sum {
+                background-color: $o-gray-200;
+            }
+
+            .o_cp_load_who {
+                position: sticky;
+                left: 0;
+                z-index: 1;
+                min-width: 170px;
+                max-width: 210px;
+                background-color: $o-view-background-color;
+            }
+
+            thead .o_cp_load_who {
+                z-index: 3;
+                background-color: $o-gray-100;
+            }
+
+            tfoot td {
+                position: sticky;
+                bottom: 0;
+                z-index: 1;
+                border-top: 1px solid $o-gray-400;
+                background-color: $o-gray-100;
+            }
+
+            tfoot .o_cp_load_who {
+                z-index: 2;
+                background-color: $o-gray-100;
+            }
+
+            .o_cp_load_week {
+                border-left: 1px solid $o-gray-300;
+            }
+
+            .o_cp_load_acc_first {
+                border-left: 2px solid $o-gray-400;
+            }
+
+            .o_cp_load_range {
+                font-weight: normal;
+                font-size: 0.72rem;
+            }
         }
 
         // Plan vs ejecutado (paquete 1.15, M115-06): el color siempre con su
-        // número y su %, para impresión y daltonismo.
+        // número, para impresión y daltonismo.
         .o_cp_load_good {
             color: #2e7d32;
         }
@@ -76,13 +239,41 @@
             color: #c62828;
         }
 
-        .o_cp_load_current {
+        td.o_cp_load_current {
             background-color: rgba(61, 133, 198, 0.12);
         }
 
-        .o_cp_load_group_row td {
-            background-color: rgba(0, 0, 0, 0.03);
+        thead th.o_cp_load_current {
+            color: #c62828;
         }
+    }
+
+    // «Sem 1» y su rango en el encabezado del diagrama.
+    .o_cp_week_text {
+        line-height: 1.3;
+        font-size: 0.72rem;
+        padding-top: 3px;
+    }
+
+    .o_cp_week_current .o_cp_week_text {
+        color: #c62828;
+    }
+
+    // Letra de la grilla: caben las columnas de lectura y 15 filas.
+    .gantt_grid {
+        .gantt_grid_scale .gantt_grid_head_cell {
+            font-size: 0.78rem;
+            padding: 0 3px;
+        }
+
+        .gantt_row .gantt_cell {
+            font-size: 0.8rem;
+            padding: 0 4px;
+        }
+    }
+
+    .gantt_task_line .gantt_task_content {
+        overflow: hidden;
     }
 
     // Etapa sin contrata ni cuadrilla: barra clara.
@@ -147,7 +338,6 @@
 
 // Paquete 1.29, M129-06: selector de plan con la obra y búsqueda.
 .o_cp_plan_picker {
-    .o_cp_schedule_plan { max-width: 600px; }
     .o_cp_plan_menu { min-width: 420px; max-width: 640px; z-index: 1060; }
     .o_cp_plan_list { max-height: 400px; overflow-y: auto; }
     .o_cp_plan_project { font-weight: 600; white-space: normal; }

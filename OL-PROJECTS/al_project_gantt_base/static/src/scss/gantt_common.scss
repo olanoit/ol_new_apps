@@ -81,6 +81,24 @@
     background-color: $o-gray-100;
 }
 
+// Las mismas franjas en las escalas de semana o mes (`shadeDaysOff`).
+.gantt_task_bg > .algantt-day-off {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background-color: rgba($o-main-text-color, 0.07);
+    pointer-events: none;
+}
+
+.gantt_task_bg > .algantt-today {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 2px solid $danger;
+    opacity: 0.6;
+}
+
 .gantt_scale_cell.algantt-nonworking-scale {
     color: $o-gray-500;
 }

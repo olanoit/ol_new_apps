@@ -106,6 +106,7 @@ class GanttData(models.AbstractModel):
         project = self.env['project.project'].browse([p['id'] for p in payload['projects']])[:1]
         payload['construction']['contract_notice'] = self._construction_start_notice(project)
         payload['construction']['term'] = self._construction_term(project)
+        payload['construction']['weeks'] = self._construction_weeks(project, schedule['rows'])
         self._construction_project_rows(payload, project, schedule)
         if not show_amounts:
             for item in payload['tasks']:
@@ -191,6 +192,32 @@ class GanttData(models.AbstractModel):
             'contract_days': project.construction_contract_days,
             'excess': project._construction_contract_excess(finish) if finish else 0,
         }
+
+    @api.model
+    def _construction_weeks(self, project, rows='stages'):
+        """Numeración de las semanas (paquete 23, CR-178): «Sem 1» es la de la
+        primera etapa programada o, en «Tareas», la del inicio del cronograma. El
+        inicio de la semana es el de la obra."""
+        if not project:
+            return {}
+        first = False
+        Task = self.env['project.task']
+        start_field, _end_field = Task._gantt_date_fields()
+        load = project._construction_schedule_load()
+        if rows == 'stages':
+            first = self.env['construction.space.stage'].search(
+                [('project_id', '=', project.id)], order='date_start', limit=1).date_start
+        if not first and start_field:
+            task = Task.search(
+                [('project_id', '=', project.id), (start_field, '!=', False)]
+                + ([('construction_schedule_load_id', '=', load.id)] if load else []),
+                order=start_field, limit=1)
+            first = task and project._construction_calendar_company()._construction_site_date(
+                task[start_field])
+        first = first or project.date_start or fields.Date.context_today(self)
+        current = project._construction_period(fields.Date.context_today(self))[0]
+        return {'first': fields.Date.to_string(project._construction_period(first)[0]),
+                'current': fields.Date.to_string(current)}
 
     @api.model
     def _construction_project_rows(self, payload, project, schedule):
@@ -429,6 +456,7 @@ class GanttData(models.AbstractModel):
         progress = Stage._progress_by_stage(stages)
         editable = Stage.has_access('write') and plan.state not in ('closed', 'cancel', 'replaced')
         today = fields.Date.context_today(self)
+        calendar = plan.project_id._construction_work_days()
         rows, by_space = [], {}
         for record in stages:
             key = (record.space_task_id.id, record.stage)
@@ -449,6 +477,7 @@ class GanttData(models.AbstractModel):
                 'name': stage_labels.get(record.stage, record.stage),
                 'start': fields.Date.to_string(record.date_start),
                 'end': fields.Date.to_string(record.date_end),
+                'days': calendar.count(record.date_start, record.date_end),
                 'partner_name': partner.display_name if partner else '',
                 'role_name': role.display_name if role else '',
                 'amount': round(item.get('amount', 0.0), 2),
@@ -546,13 +575,16 @@ class ConstructionResourcePlan(models.Model):
           la liquidación (CR-10).
 
         :returns: ``{'weeks': [inicio ISO], 'week_ends': [fin ISO],
-            'current_week': índice o -1, 'rows': [...], 'groups': [...],
-            'totals': [...], 'executed_totals': [...], 'diff': [...],
-            'total', 'plan_to_date', 'executed_total', 'pct', 'thresholds'}``.
+            'week_numbers': [N° de semana], 'current_week': índice o -1,
+            'rows': [...], 'groups': [...], 'totals': [...],
+            'executed_totals': [...], 'diff': [...], 'total', 'plan_to_date',
+            'plan_this_week', 'executed_total', 'pct', 'thresholds'}``.
             Cada fila: ``label, stage, stage_label, unassigned, values
-            (planificado), executed, total, plan_to_date, executed_total,
-            pct``. Cada grupo (etapa) trae lo mismo con ``color`` y las filas
-            de la etapa en ``rows``.
+            (planificado), executed, total, plan_to_date, plan_this_week,
+            executed_total, pct``. ``plan_to_date`` y ``plan_this_week`` suman
+            los días hábiles hasta hoy, incluido (paquete 23, CR-178). Cada
+            grupo (etapa) trae lo mismo con ``color`` y las filas de la etapa
+            en ``rows``.
         """
         self.ensure_one()
         if not can_see_amounts(self.env):
@@ -591,7 +623,10 @@ class ConstructionResourcePlan(models.Model):
                 site_days[day] = site_calendar.is_work_day(day)
             return site_days[day]
 
+        today = fields.Date.context_today(self)
         planned, executed = {}, {}
+        # {clave: {semana: planificado de los días que ya pasaron}}
+        elapsed = {}
         # Quién ejecuta: la contrata o, con el puente de cuadrillas, el rol.
         groupby = ['space_task_id', 'stage', 'partner_id'] + extra
         for space, line_stage, *resources, amount in Line._read_group(
@@ -603,11 +638,14 @@ class ConstructionResourcePlan(models.Model):
                     for offset in range((period[1] - period[0]).days + 1)]
             workdays = [day for day in days if is_site_day(day)] or days[:1]
             who = next((record for record in resources if record), None)
-            row = planned.setdefault((who.display_name if who else unassigned, line_stage), {})
+            key = (who.display_name if who else unassigned, line_stage)
+            row, past = planned.setdefault(key, {}), elapsed.setdefault(key, {})
             share = amount / len(workdays)
             for day in workdays:
                 week = week_of(day)
                 row[week] = row.get(week, 0.0) + share
+                if day <= today:
+                    past[week] = past.get(week, 0.0) + share
         # Lo ejecutado: avances validados de esas líneas, con la contrata que
         # los ejecutó (el avance la guarda) o el rol de la línea.
         for line, partner, day, amount in Progress._read_group(
@@ -620,7 +658,6 @@ class ConstructionResourcePlan(models.Model):
             row = executed.setdefault((who.display_name if who else unassigned, line.stage), {})
             week = week_of(fields.Date.to_date(day))
             row[week] = row.get(week, 0.0) + amount
-        today = fields.Date.context_today(self)
         current = week_of(today)
         weeks = sorted({week for values in list(planned.values()) + list(executed.values())
                         for week in values})
@@ -630,18 +667,26 @@ class ConstructionResourcePlan(models.Model):
                      for index in range((weeks[-1] - weeks[0]).days // 7 + 1)]
         to_date = [week <= current for week in weeks]
 
-        def measure(plan_values, done_values):
+        def measure(plan_values, done_values, past_values):
             plan_list = [round(plan_values.get(week, 0.0), 2) for week in weeks]
             done_list = [round(done_values.get(week, 0.0), 2) for week in weeks]
-            plan_to_date = sum(value for value, past in zip(plan_list, to_date) if past)
+            plan_to_date = round(sum(past_values.values()), 2)
             done_total = sum(done_list)
             return {
                 'values': plan_list, 'executed': done_list,
                 'total': round(sum(plan_values.values()), 2),
-                'plan_to_date': round(plan_to_date, 2),
+                'plan_to_date': plan_to_date,
+                'plan_this_week': round(past_values.get(current, 0.0), 2),
                 'executed_total': round(done_total, 2),
                 'pct': round(100.0 * done_total / plan_to_date, 1) if plan_to_date else False,
             }
+
+        def merge(values, keys):
+            result = {}
+            for key in keys:
+                for week, amount in values.get(key, {}).items():
+                    result[week] = result.get(week, 0.0) + amount
+            return result
 
         order = {key: index for index, key in enumerate(stage_labels)}
         colors = {record.code: record.color for record in self.env['construction.stage'].with_context(
@@ -650,39 +695,41 @@ class ConstructionResourcePlan(models.Model):
                       key=lambda key: (order.get(key[1], 9999), key[0] == unassigned, key[0]))
         result_rows, groups = [], {}
         for name, line_stage in keys:
-            row = dict(measure(planned.get((name, line_stage), {}),
-                               executed.get((name, line_stage), {})),
+            key = (name, line_stage)
+            row = dict(measure(planned.get(key, {}), executed.get(key, {}), elapsed.get(key, {})),
                        label=name, stage=line_stage,
                        stage_label=stage_labels.get(line_stage, ''),
                        unassigned=name == unassigned)
             result_rows.append(row)
             groups.setdefault(line_stage, []).append(row)
 
-        def add(rows, key):
-            return [round(sum(row[key][index] for row in rows), 2) for index in range(len(weeks))]
-
         result_groups = []
         for line_stage, rows in groups.items():
-            plan_values = dict(zip(weeks, add(rows, 'values')))
-            done_values = dict(zip(weeks, add(rows, 'executed')))
-            group = measure(plan_values, done_values)
+            stage_keys = [key for key in keys if key[1] == line_stage]
+            group = measure(*(merge(values, stage_keys)
+                              for values in (planned, executed, elapsed)))
             group.update(stage=line_stage, stage_label=stage_labels.get(line_stage, ''),
                          color=colors.get(line_stage) or '#3d85c6', rows=rows)
             result_groups.append(group)
-        totals = measure(dict(zip(weeks, add(result_rows, 'values'))),
-                         dict(zip(weeks, add(result_rows, 'executed'))))
+        totals = measure(*(merge(values, keys) for values in (planned, executed, elapsed)))
+        first = fields.Date.to_date(
+            self.env['al.gantt.data']._construction_weeks(project)['first'])
         return {
             'weeks': [fields.Date.to_string(week) for week in weeks],
             'week_ends': [fields.Date.to_string(week + timedelta(days=6)) for week in weeks],
+            'week_numbers': [(week - first).days // 7 + 1 for week in weeks],
             'current_week': weeks.index(current) if current in weeks else -1,
             'rows': result_rows,
             'groups': result_groups,
             'totals': totals['values'],
             'executed_totals': totals['executed'],
-            'diff': [round(done - plan, 2) if past else False for plan, done, past in zip(
-                totals['values'], totals['executed'], to_date)],
+            # Semana actual: contra lo planificado hasta hoy.
+            'diff': [round(done - (totals['plan_this_week'] if week == current else plan), 2)
+                     if past else False for week, plan, done, past in zip(
+                         weeks, totals['values'], totals['executed'], to_date)],
             'total': totals['total'],
             'plan_to_date': totals['plan_to_date'],
+            'plan_this_week': totals['plan_this_week'],
             'executed_total': totals['executed_total'],
             'pct': totals['pct'],
             'thresholds': {'green': company.construction_load_green_pct,

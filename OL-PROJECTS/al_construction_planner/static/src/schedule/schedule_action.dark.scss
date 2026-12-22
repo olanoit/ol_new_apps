@@ -1,7 +1,15 @@
 // = Cronograma con recursos en modo oscuro
-// Solo en `web.assets_web_dark` (variables oscuras de Odoo). El
-// `var(--o-view-background-color, #fff)` de schedule_action.scss cae en su
-// respaldo blanco.
-.o_algantt_action .o_cp_schedule_panel {
-    background-color: $o-view-background-color;
+// Solo en `web.assets_web_dark`, que vuelve a compilar schedule_action.scss
+// con las variables oscuras de Odoo. Aquí, los colores de texto fijos que
+// perderían contraste sobre el fondo oscuro.
+.o_algantt_action {
+    .o_cp_unassigned { color: #ffb74d; }
+    .o_cp_schedule_load .o_cp_load_table .o_cp_load_weeks { color: #90caf9; }
+    .o_cp_schedule_load {
+        .o_cp_load_good { color: #81c784; }
+        .o_cp_load_warn { color: #ffb74d; }
+        .o_cp_load_bad,
+        thead th.o_cp_load_current { color: #ef9a9a; }
+    }
+    .o_cp_week_current .o_cp_week_text { color: #ef9a9a; }
 }

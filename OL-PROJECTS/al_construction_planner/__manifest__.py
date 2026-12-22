@@ -352,6 +352,11 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
         'web.assets_tests': [
             'al_construction_planner/static/tests/tours/*',
         ],
+        # Pruebas de pantalla sin cliente web: montan el Cronograma con datos
+        # de prueba.
+        'web.assets_unit_tests': [
+            'al_construction_planner/static/tests/schedule/*',
+        ],
     },
     'installable': True,
     'application': True,

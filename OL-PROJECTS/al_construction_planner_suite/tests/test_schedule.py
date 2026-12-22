@@ -14,6 +14,7 @@ def _approved_demo(env, prefix):
     env['tier.definition'].search([('model', '=', 'construction.resource.plan')]).active = False
     demo = load_demo(env, prefix)
     plan = demo['plan']
+    plan.project_id.user_id = env.user
     if not plan.project_id.account_id:
         plan.project_id._create_analytic_account()
     plan.line_ids.filtered(lambda l: not l.stage).stage = 'production'

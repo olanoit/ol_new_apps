@@ -80,6 +80,28 @@ class ProjectProject(models.Model):
         return projects.ids
 
     # ------------------------------------------------------------------
+    # Cómo dejó cada usuario la pantalla (paquete 23, CR-178)
+    # ------------------------------------------------------------------
+    @api.model
+    def get_gantt_view(self, screen):
+        """Preferencias del usuario en una pantalla del Gantt."""
+        return (self.env.user.al_gantt_view or {}).get(screen) or {}
+
+    @api.model
+    def set_gantt_view(self, screen, values):
+        """Guarda ``values`` (las claves que cambian); con ``None``, vuelve a
+        la vista de fábrica."""
+        view = dict(self.env.user.al_gantt_view or {})
+        if values is None:
+            view.pop(screen, None)
+        else:
+            view[screen] = {**(view.get(screen) or {}), **values}
+        # sudo: es una preferencia del propio usuario; puede no tener permiso
+        # de escribir en su ficha.
+        self.env.user.sudo().al_gantt_view = view
+        return view.get(screen) or {}
+
+    # ------------------------------------------------------------------
     # Días hábiles y dependencias (paquete 20)
     # ------------------------------------------------------------------
     def _gantt_work_calendar(self):

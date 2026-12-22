@@ -69,6 +69,11 @@ import { GanttSelection } from "./gantt_selection";
  * - `toolbarTemplate`, `sidePanelTemplate`, `bottomPanelTemplate`: nombre de
  *   una plantilla OWL que se pinta en la barra, a la derecha del diagrama o
  *   debajo de él, con el propio componente como contexto.
+ * - `menuToolbar`: la barra en menús con texto («Filtros», «Mostrar», «Línea
+ *   base», «Exportar») en lugar de la de siempre. Sus puntos:
+ *   `headerTemplate` (línea de arriba), `filterMenuTemplate`,
+ *   `baselineMenuTemplate`, `columnMenu` con `toggleColumn()`, y
+ *   `resetView()`.
  */
 
 /**
@@ -111,6 +116,8 @@ export class GanttAction extends Component {
                       this.onSelectionChange();
                   },
                   isSelectable: (task) => this.isRowSelectable(task),
+                  header: this.menuToolbar,
+                  partial: () => this.hasHiddenRows,
               })
             : null;
         // El botón inteligente del formulario de proyecto abre esta acción con
@@ -327,7 +334,42 @@ export class GanttAction extends Component {
         await this.reload();
     }
 
+    // Barra en menús: cada filtro se aplica al marcarlo.
+    async setFilter(field, value) {
+        this.state.filters = { ...this.state.filters, [field]: value };
+        this.state.draft = { ...this.state.filters };
+        await this.reload();
+    }
+
+    async toggleFilterValue(field, value) {
+        const values = new Set(this.state.filters[field]);
+        const key = String(value);
+        if (!values.delete(key)) {
+            values.add(key);
+        }
+        if (field === "states") {
+            this.state.hideDone = false;
+        }
+        await this.setFilter(field, [...values]);
+    }
+
+    async setDateFilter(field, event) {
+        this.state.draft = { ...this.state.filters, ...this.state.draft, [field]: event.target.value };
+        if (!this.invalidRange) {
+            this.state.filters = { ...this.state.draft };
+            await this.reload();
+        }
+    }
+
+    filterSummary(field, options) {
+        const names = options.filter((option) => option.selected).map((o) => o.name || o.label);
+        return !names.length || (field === "states" && this.state.hideDone)
+            ? _t("Todos")
+            : names.length === 1 ? names[0] : String(names.length);
+    }
+
     async clearFilters() {
+        this.state.hideDone = false;
         this.state.draft = emptyFilters();
         this.state.filters = emptyFilters();
         await this.reload();
@@ -440,6 +482,11 @@ export class GanttAction extends Component {
         return !task.al_is_project && !task.al_is_milestone_record;
     }
 
+    /** ¿Un filtro oculta filas de un título que se ve? */
+    get hasHiddenRows() {
+        return this.activeFilterCount > 0;
+    }
+
     onSelectionChange() {}
 
     clearSelection() {
@@ -469,6 +516,37 @@ export class GanttAction extends Component {
 
     get toolbarTemplate() {
         return null;
+    }
+
+    /** Barra en menús (ver el comentario al inicio del archivo). */
+    get menuToolbar() {
+        return false;
+    }
+
+    get headerTemplate() {
+        return null;
+    }
+
+    get filterMenuTemplate() {
+        return null;
+    }
+
+    get baselineMenuTemplate() {
+        return null;
+    }
+
+    /** Columnas de «Mostrar»: `[{key, label, items: [{key, label, checked}]}]`. */
+    get columnMenu() {
+        return [];
+    }
+
+    async toggleColumn(section, column) {}
+
+    /** «Restablecer la vista»: sin código EDT y con el árbol abierto. */
+    async resetView() {
+        this.state.showWbs = false;
+        this.state.expanded = true;
+        await this.remount();
     }
 
     get sidePanelTemplate() {
@@ -614,8 +692,27 @@ export class GanttAction extends Component {
 
     async onBaselineChange(event) {
         const value = event.target.value;
-        this.state.baselineId = value ? Number(value) : null;
+        await this.setBaseline(value ? Number(value) : null);
+    }
+
+    async setBaseline(baselineId) {
+        this.state.baselineId = baselineId;
         await this.remount();
+    }
+
+    get currentBaseline() {
+        return this.baselineOptions.find((baseline) => baseline.selected) || null;
+    }
+
+    /** Segunda línea de cada línea base en el menú: fecha y tareas. */
+    baselineDetail(baseline) {
+        const date = baseline.date ? new Date(baseline.date).toLocaleDateString("es-PE", {
+            day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+        return [date, _t("%s tareas", baseline.task_count)].filter(Boolean).join(" · ");
+    }
+
+    get canSaveBaseline() {
+        return true;
     }
 
     async onCaptureBaseline() {
@@ -707,6 +804,7 @@ export class GanttAction extends Component {
                 ? available.filter((value) => !closed.includes(value))
                 : [],
         };
+        this.state.draft = { ...this.state.filters };
         await this.reload();
     }
 

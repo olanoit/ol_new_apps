@@ -60,7 +60,11 @@ export function escapeText(value) {
 
 /** Aplica una escala. Con `render` a false solo prepara la configuración. */
 export function applyZoom(gantt, key, render = true) {
-    const level = ZOOM_LEVELS[key] || ZOOM_LEVELS.week;
+    // `$algantt_levels`: escalas propias de una pantalla (paquete 23, CR-178).
+    const level = gantt.$algantt_levels?.[key] || ZOOM_LEVELS[key] || ZOOM_LEVELS.week;
+    if (level.scaleHeight) {
+        gantt.config.scale_height = level.scaleHeight;
+    }
     gantt.config.scales = level.scales;
     gantt.config.min_column_width = level.cellWidth;
     if (render) {
