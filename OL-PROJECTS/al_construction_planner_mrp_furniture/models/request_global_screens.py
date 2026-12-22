@@ -23,14 +23,15 @@ BLOCK_MENUS = tuple(MODULE + '.' + name for name in (
     'menu_stock_prepare_material', 'menu_mrp_material_families', 'menu_mrp_request_cut',
     'menu_mrp_request_assembly', 'menu_stock_request_pieces', 'menu_stock_request_arrival',
     'menu_stock_request_finished', 'menu_mrp_cut_cost', 'menu_mrp_breakdown_column',
-    'menu_mrp_breakdown_equivalence', 'menu_mrp_plants'))
+    'menu_mrp_breakdown_equivalence', 'menu_mrp_plants', 'menu_mrp_requests',
+    'menu_mrp_requests_mine', 'menu_mrp_requests_board'))
+BOARD_MENU = MODULE + '.menu_mrp_requests_board'
 
 HOME_TAG = 'al_construction_request_home'
 WORK_TAG = 'al_construction_request_work'
 PREPARE_TAG = 'al_construction_request_prepare'
 #: Paquete 1.28, M128-09: columnas del inicio con los nombres del tablero.
 HOME_COLUMNS = ['analysis', 'order', 'wait', 'cut', 'dispatch', 'assembly']
-SEARCH_LIMIT = 6
 
 
 class ConstructionManufacturingRequest(models.Model):
@@ -92,6 +93,9 @@ class ConstructionManufacturingRequest(models.Model):
             return self.env._('plancha') if one else self.env._('planchas')
         if family_kind == 'edge':
             return 'm'
+        # Paquete 1.33: el juego, el par y el kilo se dicen como son.
+        if product and product.uom_id != self.env.ref('uom.product_uom_unit'):
+            return product.uom_id.name
         return self.env._('unid.')
 
     def _noun(self, count):
@@ -269,8 +273,8 @@ class ConstructionManufacturingRequest(models.Model):
             2: self.env._('Terminar corte') if started else self.env._('Iniciar corte'),
             3: self.env._('Ver piezas'), 4: self.env._('Ver armado')}
         return {
-            'id': self.id, 'title': self._title(), 'detail': ' · '.join(detail),
-            'alerts': alerts, 'screen': {2: 'cut', 4: 'assembly'}.get(step, 'work'),
+            'id': self.id, 'number': self.name, 'title': self._title(),
+            'detail': ' · '.join(detail), 'alerts': alerts, 'screen': {2: 'cut', 4: 'assembly'}.get(step, 'work'),
             'button': labels.get(step, ''),
             'progress': round(100 * done / len(units)) if step == 4 and units else None,
         }
@@ -323,7 +327,7 @@ class ConstructionManufacturingRequest(models.Model):
             'text': self.env._(
                 '%(count)s %(noun)s sin lista de fabricación por etapa (%(families)s). '
                 '%(rest_text)s El material de estos %(count)s se agrega con «Agregar material» '
-                'o «Registrar a mano» antes de pedir; si no, se piden sin material y quedan '
+                'antes de pedir; si no, se piden sin material y quedan '
                 'marcados «A mano».',
                 count=count, noun=noun, families=families, rest_text=rest_text),
             'link': self.env._('Ver los %s muebles', count) if count > 1
@@ -610,39 +614,97 @@ class ConstructionManufacturingRequest(models.Model):
         return any(q.lot_id.construction_area_m2 >= fraction * area
                    and q.quantity - q.reserved_quantity > 0 for q in quants)
 
+    def _search_families(self, stage):
+        """Familias que se piden en la parte; con una sola planta, todas."""
+        families = self.env['construction.material.family'].sudo().search([])
+        return families._used_in(stage) if self._stage_codes('assembly') else families
+
+    def _search_family_domain(self, families):
+        """Paquete 1.33, M133-02: la familia, en la consulta. La categoría
+        manda; sin categoría configurada, la forma del producto, como en
+        ``_by_product``."""
+        every = self.env['construction.material.family'].sudo().search([])
+        by_categ, by_kind = {}, {}
+        for family in every:
+            by_kind.setdefault(family.kind, family)
+            for categ in family.categ_ids:
+                by_categ.setdefault(categ.id, family)
+        allowed, loose = [], [False]
+        # sudo: solo se lee la jerarquía de categorías.
+        for categ in self.env['product.category'].sudo().search([]):
+            node, family = categ, None
+            while node and not family:
+                family, node = by_categ.get(node.id), node.parent_id
+            if not family:
+                loose.append(categ.id)
+            elif family in families:
+                allowed.append(categ.id)
+        meter = self.env.ref('uom.product_uom_meter')
+        meters = self.env['uom.uom'].sudo().search([]).filtered(
+            lambda u: u._has_common_reference(meter)).ids
+        whole = Domain('construction_is_indivisible', '=', True)
+        shapes = {'board': whole, 'edge': ~whole & Domain('uom_id', 'in', meters),
+                  'accessory': ~whole & Domain('uom_id', 'not in', meters)}
+        shape = Domain.OR(domain for kind, domain in shapes.items()
+                          if by_kind.get(kind) in families
+                          or (kind == 'accessory' and not by_kind.get(kind)))
+        return Domain('categ_id', 'in', allowed) | (Domain('categ_id', 'in', loose) & shape)
+
     def search_material(self, stage, term):
-        """M126-02, punto 5: hasta 6 productos, con el stock de la etapa."""
+        """M133-02: los productos de las familias de la parte, primero los que
+        tienen existencias en su planta y luego por nombre."""
         self._check_screen()
         self._check_stage_manager(stage)
         term = (term or '').strip()
-        if len(term) < 3:
-            return []
-        Product = self.env['product.product'].with_company(self.company_id)
-        domain = Domain('type', '=', 'consu')
-        for word in term.split():
-            domain &= Domain('construction_plant_name', 'ilike', word) \
-                | Domain('name', 'ilike', word) | Domain('default_code', 'ilike', word)
-        kinds = ('board', 'edge') if stage == 'cut' and self._stage_codes('assembly') else (
-            'accessory',) if stage == 'assembly' else ('board', 'edge', 'accessory')
-        found = Product.search(domain, limit=80)
-        families = self.env['construction.material.family'].sudo()._by_product(found)
-        # sudo (M129-03): el almacén de la etapa puede no ser el del usuario.
-        warehouse = (self._cut_picking_type() if stage == 'cut'
-                     else self._assembly_orders()[:1].picking_type_id).sudo().warehouse_id
-        result = []
-        for product in found:
-            if (families[product].kind or 'accessory') not in kinds \
-                    or product.construction_is_remnant:
-                continue
-            data = self._product_data(product, families[product])
-            stock = product.sudo().with_context(warehouse_id=warehouse.id).qty_available
-            data['unit'] = self._unit_label(product, data['kind'], 2)
-            data['stock'] = self.env._(
-                '%(qty)s %(unit)s en almacén', qty=formatLang(self.env, stock, digits=0),
-                unit=self._unit_label(product, data['kind'], stock))
-            result.append(data)
-            if len(result) == SEARCH_LIMIT:
-                break
+        labels = {'cut': self.env._('Para corte'), 'assembly': self.env._('Para armado')}
+        result = {'groups': [], 'total': 0, 'text': ''}
+        if len(term) < 3 or stage not in labels:
+            return result
+        domain = Domain('type', '=', 'consu') & Domain('construction_is_remnant', '=', False) \
+            & self._search_family_domain(self._search_families(stage))
+        words = Domain.AND(
+            Domain('construction_plant_name', 'ilike', word)
+            | Domain('name', 'ilike', word) | Domain('default_code', 'ilike', word)
+            for word in term.split())
+        # «Escanea»: el código de barras, completo.
+        domain &= words | Domain('barcode', '=', term)
+        found = self.env['product.product'].with_company(self.company_id).search(domain)
+        result['total'] = len(found)
+        if not found:
+            result['text'] = self.env._('Nada con “%(term)s” en %(stage)s', term=term,
+                                        stage=labels[stage])
+            return result
+        # sudo (M129-03): el almacén de la parte puede no ser el del usuario.
+        location = self._stage_warehouse(stage).lot_stock_id
+        stock = {product.id: quantity - reserved for product, quantity, reserved in
+                 self.env['stock.quant'].sudo()._read_group(
+                     [('product_id', 'in', found.ids), ('location_id', 'child_of', location.ids)],
+                     ['product_id'], ['quantity:sum', 'reserved_quantity:sum'])} if location else {}
+        limit = self.company_id.sudo().construction_material_search_limit or 30
+        shown = found.sorted(lambda p: (
+            p.uom_id.compare(stock.get(p.id, 0.0), 0.0) <= 0,
+            p.construction_plant_name or p.name or '', p.id))[:limit]
+        families = self.env['construction.material.family'].sudo()._by_product(shown)
+        groups = {}
+        for product in shown:
+            family = families[product]
+            data = self._product_data(product, family)
+            free = max(stock.get(product.id, 0.0), 0.0)
+            data.update({
+                'code': product.default_code or '', 'has_stock': free > 0,
+                'unit': self._unit_label(product, data['kind'], 2),
+                'stock': self.env._('%(qty)s %(unit)s en planta', qty=self._qty_text(free),
+                                    unit=self._unit_label(product, data['kind'], free))})
+            groups.setdefault(family, []).append(data)
+        result['groups'] = [
+            {'id': family.id, 'name': family.name or self.env._('Otros'), 'rows': rows}
+            for family, rows in sorted(groups.items(), key=lambda g: (g[0].sequence, g[0].id))]
+        if result['total'] > limit:
+            result['text'] = self.env._('Se muestran %(limit)s de %(total)s: escribe otra palabra',
+                                        limit=limit, total=result['total'])
+        else:
+            result['text'] = self.env._('1 resultado') if result['total'] == 1 else \
+                self.env._('%s resultados', result['total'])
         return result
 
     # ------------------------------------------------------------------
@@ -809,15 +871,22 @@ class ConstructionManufacturingRequest(models.Model):
 class StockPicking(models.Model):
     _inherit = 'stock.picking'
 
+    construction_is_stage_delivery = fields.Boolean(
+        compute='_compute_construction_is_cut_delivery',
+        help='Entrega de material para corte o de accesorios para armado.')
     construction_is_cut_delivery = fields.Boolean(
         compute='_compute_construction_is_cut_delivery',
         search='_search_construction_is_cut_delivery')
 
-    @api.depends('move_ids.construction_supply_stage')
+    @api.depends('move_ids.construction_supply_stage', 'construction_mrp_request_id')
     def _compute_construction_is_cut_delivery(self):
         for picking in self:
             picking.construction_is_cut_delivery = any(
                 stage == 'cut' for stage in picking.move_ids.mapped('construction_supply_stage'))
+            # Paquete 1.33, M133-05: los accesorios tienen la misma pantalla.
+            picking.construction_is_stage_delivery = bool(
+                picking.construction_mrp_request_id.is_global
+                and picking._construction_delivery_stage())
 
     def _search_construction_is_cut_delivery(self, operator, value):
         if operator != 'in':
@@ -827,8 +896,9 @@ class StockPicking(models.Model):
     def _check_cut_delivery(self):
         self.ensure_one()
         self.check_access('read')
-        if not self.construction_is_cut_delivery:
-            raise UserError(self.env._('No es una entrega de material para corte.'))
+        if not self.construction_is_stage_delivery:
+            raise UserError(self.env._(
+                'No es una entrega de material de un requerimiento de fabricación.'))
 
     def _check_keeper(self):
         self._check_cut_delivery()
@@ -840,7 +910,8 @@ class StockPicking(models.Model):
                 user.has_group(PLANT_MANAGER_GROUP) and keeper and keeper != user
                 and not user.has_group('stock.group_stock_manager')):
             raise AccessError(self.env._('El material lo entrega el almacén.'))
-        self.construction_mrp_request_id._check_stage_operator('cut', strict=False)
+        self.construction_mrp_request_id._check_stage_operator(
+            self._construction_delivery_stage(), strict=False)
 
     def action_open_prepare(self):
         self._check_cut_delivery()
@@ -850,47 +921,77 @@ class StockPicking(models.Model):
 
     @api.model
     def get_prepare_list(self):
-        """Entregas de material para corte por preparar."""
+        """Entregas de material para corte y de accesorios por preparar."""
         pickings = self.search([
             ('picking_type_id.company_id', 'in', self.env.companies.ids),
-            ('move_ids.construction_supply_stage', '=', 'cut'),
+            ('move_ids.construction_supply_stage', 'in', ('cut', 'assembly')),
             ('state', 'not in', ('done', 'cancel', 'draft'))], order='scheduled_date, id')
         result = []
         for picking in pickings:
+            if not picking.construction_is_stage_delivery:
+                continue
             request = picking.construction_mrp_request_id
-            result.append({'id': picking.id, 'title': request._title(),
+            stage = picking._construction_delivery_stage()
+            result.append({'id': picking.id, 'title': '%s · %s · %s' % (
+                request.name, request._title(), self.env._('para corte')
+                if stage == 'cut' else self.env._('para armado')),
                            'warehouse': request._warehouse_name(
                                picking.picking_type_id.sudo().warehouse_id),
-                           'day': request._day_label(request.date_cut)})
+                           'day': request._day_label(request.date_cut if stage == 'cut'
+                                                     else request.date_assembly)})
+        return result
+
+    def _construction_prepare_groups(self):
+        """[(lo que se separa, lo que espera)]: una fila por material, y una
+        por retazo."""
+        groups = {}
+        for move in self.move_ids.filtered(lambda m: m.state != 'cancel'):
+            key = move.id if move.product_id.construction_is_remnant else -move.product_id.id
+            groups.setdefault(key, []).append(move.id)
+        Move = self.env['stock.move']
+        result = []
+        for ids in groups.values():
+            moves = Move.browse(ids)
+            waiting = moves.filtered(self._construction_waits)
+            result.append((moves - waiting, waiting))
         return result
 
     def get_prepare_data(self):
         self._check_cut_delivery()
-        request = self.construction_mrp_request_id
-        moves = self.move_ids.filtered(lambda m: m.state != 'cancel')
-        families = self.env['construction.material.family'].sudo()._by_product(moves.product_id)
+        request, stage = self.construction_mrp_request_id, self._construction_delivery_stage()
+        families = self.env['construction.material.family'].sudo()._by_product(
+            self.move_ids.product_id)
+        splits = request._work_split() if stage == 'assembly' else {}
         rows = []
-        for move in moves:
-            family = families[move.product_id]
-            data = request._product_data(move.product_id, family)
-            location = move.move_line_ids.location_id[:1] or move.location_id
-            qty = move.product_uom_qty
-            remnant = move.product_id.construction_is_remnant
-            lot = move.move_line_ids.lot_id[:1]
+        for ready, waiting in self._construction_prepare_groups():
+            moves = ready | waiting
+            product, uom = moves.product_id, moves[0].product_uom
+            family = families[product]
+            data = request._product_data(product, family)
+            location = moves.move_line_ids.location_id[:1] or moves[0].location_id
+            total = sum(moves.mapped('product_uom_qty'))
+            qty = sum(ready.mapped('product_uom_qty'))
+            remnant = product.construction_is_remnant
+            lot = moves.move_line_ids.lot_id[:1]
             if remnant:
-                data['name'] = move.product_id.name
-            available = self._construction_move_available(move)
+                data['name'] = product.name
+            available = self._construction_move_available(ready) if ready else 0.0
+            done = bool(ready) and all(ready.mapped('picked'))
+            missing = qty - available if ready and uom.compare(qty, available) > 0 \
+                and self.state not in ('done', 'cancel') else 0.0
+            tags = [tag for tag in (self._construction_supply_tag(
+                move, len(moves) == 1) for move in waiting) if tag]
             data.update({
-                'id': move.id, 'demand': qty,
+                'id': moves[0].id, 'demand': total, 'deliver': qty,
                 # Paquete 1.28, M128-07: lo que hay para esta entrega.
-                'available': available,
-                'enough': move.product_uom.compare(available, qty) >= 0,
-                'qty': move.quantity if move.picked else min(qty, available), 'done': move.picked,
-                'location': location._construction_plant_name(),
-                'location_order': location.complete_name or '',
-                'remnant': remnant,
+                'available': available, 'enough': bool(ready) and not missing,
+                'missing': missing, 'tags': tags, 'partial': bool(ready and waiting),
+                'qty': sum(ready.mapped('quantity')) if done else min(qty, available),
+                'done': done, 'location': location._construction_plant_name(),
+                'location_order': location.complete_name or '', 'remnant': remnant,
+                'share': splits.get(product.id, False),
                 'unit': self.env._('retazo %s', lot.name or '') if remnant
-                else request._unit_label(move.product_id, family.kind, qty)})
+                else request._unit_label(product, family.kind, total)})
             if remnant and lot:
                 data['location'] = self.env._(
                     'Retazos · %(width)s × %(length)s', width=lot.construction_width_mm,
@@ -898,20 +999,29 @@ class StockPicking(models.Model):
             rows.append(data)
         rows.sort(key=lambda row: (row['location_order'], row['name']))
         warehouse = request._warehouse_name(self.picking_type_id.sudo().warehouse_id)
-        short = len([row for row in rows if not row['enough']])
+        short = len([row for row in rows if row['missing']])
+        cut = stage == 'cut'
         return {
-            'id': self.id, 'state': self.state, 'title': request._title(),
-            'request_id': request.id, 'step': request._step(), 'can_edit': self._can_prepare(),
-            # Paquete 1.29, M129-02: el número del requerimiento y lo que atiende.
-            'context': self.env._('Almacén %(warehouse)s · pedido de producción · %(request)s',
-                                  warehouse=warehouse, request=request.name),
+            'id': self.id, 'state': self.state, 'title': request._title(), 'stage': stage,
+            'number': request.name, 'request_id': request.id, 'step': request._step(),
+            'can_edit': self._can_prepare(),
+            'context': self.env._('Preparar material · %(warehouse)s · va a %(place)s',
+                                  warehouse=warehouse, place=self.env._('Corte') if cut
+                                  else self.env._('Armado')),
             'serves': self._construction_prepare_serves(),
             'furniture': request._construction_furniture_by_apartment(),
             'meta': [
                 [request._moment_label(request.cut_requested_date), self.env._('pedido')],
                 [request._day_label(request.date_cut), self.env._('para el')],
-                [self.env._('Corte'), self.env._('va a')]],
+                [self.name, self.env._('Entrega')]] if cut else [
+                [self.env._('%s por armar', len(request.sudo()._assembly_spaces())),
+                 self.env._('Muebles')],
+                [', '.join(request.sudo().contract_ids.partner_id.mapped('name'))
+                 or self.env._('por asignar'), self.env._('Contrata')],
+                [self.name, self.env._('Entrega')]],
             'rows': rows,
+            'can_request': bool(short and request._can_request_missing(stage)
+                                and self.state not in ('done', 'cancel')),
             'short': self.env._(
                 '1 material no tiene stock suficiente en %(warehouse)s. Marca «Falta» o entrega '
                 'lo que hay.', warehouse=warehouse) if short == 1 else self.env._(
@@ -931,15 +1041,16 @@ class StockPicking(models.Model):
         return self._construction_serves_join(dict(parts, site='', orders=0))
 
     def _construction_move_available(self, move):
-        """M128-07: disponible para el movimiento, en su unidad: lo libre en
-        su ubicación de origen (sin lo reservado para otros movimientos) más
-        lo ya reservado para él."""
+        """M128-07: disponible para los movimientos de un material, en su
+        unidad: lo libre en su ubicación de origen (sin lo reservado para
+        otros movimientos) más lo ya reservado para ellos."""
         product = move.product_id
         # sudo: el almacenero lee las existencias; no cambia nada.
-        free = self.env['stock.quant'].sudo()._get_available_quantity(product, move.location_id)
+        free = self.env['stock.quant'].sudo()._get_available_quantity(
+            product, move[0].location_id)
         own = sum(line.product_uom_id._compute_quantity(line.quantity, product.uom_id)
                   for line in move.move_line_ids if not line.picked)
-        return max(product.uom_id._compute_quantity(free + own, move.product_uom), 0.0)
+        return max(product.uom_id._compute_quantity(free + own, move[0].product_uom), 0.0)
 
     def _can_prepare(self):
         try:
@@ -951,59 +1062,73 @@ class StockPicking(models.Model):
     def action_prepare_move(self, move_id, done, qty=None):
         """Marca una fila; con «Falta», la cantidad que se entrega."""
         self._check_keeper()
-        move = self.move_ids.filtered(lambda m: m.id == move_id and m.state not in (
-            'done', 'cancel'))
-        if not move:
+        ready = next((ready for ready, waiting in self._construction_prepare_groups()
+                      if move_id in (ready | waiting).ids), self.env['stock.move']).filtered(
+            lambda m: m.state not in ('done', 'cancel'))
+        if not ready:
             raise UserError(self.env._('El material ya no está en esta entrega.'))
-        qty = move.product_uom_qty if qty is None else float(qty)
-        if qty < 0 or move.product_uom.compare(qty, move.product_uom_qty) > 0:
+        uom, demand = ready[0].product_uom, sum(ready.mapped('product_uom_qty'))
+        qty = demand if qty is None else float(qty)
+        if qty < 0 or uom.compare(qty, demand) > 0:
             raise UserError(self.env._('Se entrega entre 0 y lo pedido.'))
         # Paquete 1.28, M128-07: no se marca más de lo que hay (ni stock negativo).
-        if done and not move.picked and move.product_uom.compare(
-                qty, self._construction_move_available(move)) > 0:
+        if done and not all(ready.mapped('picked')) and uom.compare(
+                qty, self._construction_move_available(ready)) > 0:
             raise UserError(self.env._(
                 'No hay stock suficiente de %s: marca «Falta» y entrega lo que hay.',
-                move.product_id.construction_plant_name or move.product_id.name))
-        if done:
-            move.quantity = qty
+                ready.product_id.construction_plant_name or ready.product_id.name))
+        if not done:
+            ready.picked = False
+            return True
+        for move in ready:
+            own = min(move.product_uom_qty, qty)
+            qty -= own
+            move.quantity = own
             move.picked = True
-        else:
-            move.picked = False
         return True
 
     def action_deliver_to_cut(self):
         """Valida la entrega. Lo que faltó queda en una entrega pendiente, con
-        aviso al jefe de planta."""
+        aviso al encargado de la parte. Paquete 1.33, M133-04: lo que espera
+        un traslado o una compra no detiene lo disponible."""
         self._check_keeper()
-        pending = self.move_ids.filtered(lambda m: m.state not in ('done', 'cancel')
-                                         and not m.picked)
-        if pending:
-            raise UserError(self.env._('Faltan %(pending)s de %(total)s.', pending=len(pending),
-                                       total=len(self.move_ids)))
+        stage = self._construction_delivery_stage()
+        groups = [(ready.filtered(lambda m: m.state not in ('done', 'cancel')), waiting)
+                  for ready, waiting in self._construction_prepare_groups()]
+        unmarked = [ready for ready, _waiting in groups if ready
+                    and not all(ready.mapped('picked'))]
+        # Se puede dejar sin marcar solo lo que no alcanza en la planta.
+        pending = [ready for ready in unmarked if ready[0].product_uom.compare(
+            self._construction_move_available(ready), sum(ready.mapped('product_uom_qty'))) >= 0]
+        marked = [ready for ready, _waiting in groups if ready and all(ready.mapped('picked'))]
+        if pending or not marked:
+            raise UserError(self.env._('Faltan %(pending)s de %(total)s.',
+                                       pending=len(pending or unmarked or groups),
+                                       total=len(groups)))
         request = self.construction_mrp_request_id
-        short = self.move_ids.filtered(
-            lambda m: m.product_uom.compare(m.quantity, m.product_uom_qty) < 0)
+        moves = self.move_ids.filtered(lambda m: m.state not in ('done', 'cancel'))
+        rest = moves.filtered(lambda m: not m.picked)
+        short = moves.filtered(
+            lambda m: m.picked and m.product_uom.compare(m.quantity, m.product_uom_qty) < 0)
         names = [self.env._(
             '%(name)s: %(qty)s de %(demand)s',
             name=m.product_id.construction_plant_name or m.product_id.name,
-            qty=formatLang(self.env, m.quantity, digits=2),
-            demand=formatLang(self.env, m.product_uom_qty, digits=2)) for m in short]
+            qty=formatLang(self.env, m.quantity if m in short else 0.0, digits=2),
+            demand=formatLang(self.env, m.product_uom_qty, digits=2)) for m in short | rest]
         result = self.with_context(skip_backorder=True).button_validate()
         if self.state != 'done':
             return result
-        managers = request.sudo()._plant_managers()
+        managers = request.sudo()._plant_managers(stage)
         if names:
             request._schedule('material_short', managers, note=' · '.join(names))
-        request._schedule('start_cut', managers, date=request.date_cut)
-        # El aviso lo cierra su paso, aunque sea de otra persona.
-        self.sudo().activity_feedback(['al_construction_planner_mrp_furniture.mail_activity_prepare_material'])
+        if stage == 'cut':
+            request._schedule('start_cut', managers, date=request.date_cut)
         if names:
-            request._notify_keeper('cut')
-        request._log_event(self.env._('Entregó el material para corte.'))
+            request._notify_keeper(stage)
         return True
 
     def get_formview_action(self, access_uid=None):
-        if len(self) == 1 and self.construction_is_cut_delivery and self._can_prepare() \
+        if len(self) == 1 and self.construction_is_stage_delivery and self._can_prepare() \
                 and not self.env.context.get('construction_native'):
             return self.action_open_prepare()
         return super().get_formview_action(access_uid)
@@ -1021,17 +1146,19 @@ class IrUiMenu(models.Model):
         caché por usuario, no por compañía)."""
         menus = super().load_web_menus(debug)
         IMD = self.env['ir.model.data']
-        if not self.env.company.construction_global_order:
-            hidden = {IMD._xmlid_to_res_id(xmlid, raise_if_not_found=False)
-                      for xmlid in BLOCK_MENUS} & set(menus)
-            if not hidden:
-                return menus
+        company = self.env.company
+        xmlids = () if company.construction_global_order and company.construction_block_board \
+            else (BOARD_MENU,) if company.construction_global_order else BLOCK_MENUS
+        hidden = {IMD._xmlid_to_res_id(xmlid, raise_if_not_found=False)
+                  for xmlid in xmlids} & set(menus)
+        if hidden:
             menus = copy.deepcopy(menus)
             for entry in menus.values():
                 if entry.get('children'):
                     entry['children'] = [c for c in entry['children'] if c not in hidden]
             for menu_id in hidden:
                 menus.pop(menu_id, None)
+        if not company.construction_global_order:
             return menus
         if self.env.company.construction_block_board:
             # Paquete 1.27, M127-06: en Planificación de obra, el tablero por etapa.

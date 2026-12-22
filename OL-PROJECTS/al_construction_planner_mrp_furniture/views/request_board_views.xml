@@ -6,32 +6,34 @@
         <field name="model">construction.manufacturing.request</field>
         <field name="arch" type="xml">
             <kanban js_class="construction_request_board_kanban" default_group_by="board_stage"
+                    default_order="priority desc, date desc, id desc"
                     create="0" group_create="0" group_delete="0" group_edit="0" records_draggable="0"
                     quick_create="0" action="action_open_board_work" type="object"
                     class="o_cr_board">
-                <field name="board_status"/>
-                <field name="board_has_real"/>
-                <field name="board_progress"/>
-                <field name="board_progress_text"/>
-                <field name="board_next"/>
+                <field name="board_late"/>
+                <field name="board_date_text"/>
+                <field name="board_step"/>
                 <templates>
+                    <t t-name="menu">
+                        <a t-if="record.board_step.raw_value" role="menuitem" type="object" name="action_board_step" class="dropdown-item fw-bold o_cr_menu_step"><field name="board_step"/></a>
+                        <a role="menuitem" type="object" name="action_board_form" class="dropdown-item o_cr_menu_form">Ver en Odoo</a>
+                    </t>
                     <t t-name="card">
-                        <div class="d-flex align-items-start gap-2">
-                            <field name="board_title" class="fw-bold flex-grow-1 o_cr_title"/>
-                            <field name="board_status" widget="construction_board_status" class="flex-shrink-0"/>
+                        <field name="name" class="o_cr_number"/>
+                        <field name="board_site" class="o_cr_site"/>
+                        <div class="o_cr_line o_cr_content"><i class="fa fa-th-large" title="Contenido"/><span><field name="board_content"/><t t-if="record.board_date_text.raw_value"> · <span t-att-class="record.board_late.raw_value ? 'o_cr_late' : ''"><field name="board_date_text"/></span></t></span></div>
+                        <div class="o_cr_line o_cr_plant" t-if="record.board_plant.raw_value"><i class="fa fa-industry" title="Planta"/><field name="board_plant"/></div>
+                        <div class="o_cr_tags">
+                            <field name="board_plan_status" widget="construction_board_status"/>
+                            <field name="board_approval" widget="construction_board_status"/>
                         </div>
-                        <field name="board_detail" class="small text-muted o_cr_detail"/>
-                        <hr class="my-2"/>
-                        <field name="board_real" widget="construction_board_figures"/>
-                        <div class="small mt-2 o_cr_progress">
-                            <field name="board_progress_text" class="text-muted"/>
-                            <div class="progress mt-1" style="height: 4px" t-if="record.board_progress_text.raw_value">
-                                <div class="progress-bar bg-secondary" t-attf-style="width: {{record.board_progress.raw_value}}%"/>
+                        <footer class="o_cr_foot">
+                            <div class="d-flex align-items-center gap-2">
+                                <field name="priority" widget="construction_board_priority"/>
+                                <field name="activity_ids" widget="kanban_activity"/>
                             </div>
-                        </div>
-                        <div class="small mt-2 text-primary fw-bold o_cr_next" t-if="record.board_next.raw_value">
-                            → <field name="board_next"/>
-                        </div>
+                            <field name="board_head_id" widget="many2one_avatar_user" class="o_cr_head"/>
+                        </footer>
                     </t>
                 </templates>
             </kanban>
@@ -44,17 +46,24 @@
         <field name="priority">30</field>
         <field name="arch" type="xml">
             <list js_class="construction_request_board_list" string="Requerimientos de fabricación"
+                  default_order="priority desc, date desc, id desc"
                   create="0" action="action_open_board_work" type="object" class="o_cr_board_list">
-                <field name="board_detail" column_invisible="1"/>
-                <field name="board_title" string="Obra · piso" widget="construction_board_title"/>
+                <field name="name" string="Número" class="fw-bold text-nowrap"/>
+                <field name="priority" widget="construction_board_priority"/>
+                <field name="board_title" string="Obra · piso" class="o_cr_list_title"/>
                 <field name="board_stage"/>
-                <field name="board_status" string="Estado" widget="construction_board_status"/>
-                <field name="board_pieces" string="Piezas"/>
+                <field name="board_furniture"/>
+                <field name="board_late" column_invisible="1"/>
+                <field name="board_date" class="o_cr_list_date" decoration-danger="board_late" decoration-bf="board_late"/>
                 <field name="board_plan" string="Plan" widget="construction_board_figures" options="{'part': 'plan'}"/>
                 <field name="board_real" string="Real" widget="construction_board_figures" options="{'part': 'real'}"/>
                 <field name="board_pct" string="Desvío" widget="construction_board_figures" options="{'part': 'diff'}"/>
-                <field name="board_progress_text" string="Avance"/>
+                <field name="board_plan_status" widget="construction_board_status"/>
+                <field name="board_approval" widget="construction_board_status"/>
+                <field name="board_progress_text" string="Avance" optional="show"/>
                 <field name="board_next" string="Siguiente paso"/>
+                <field name="board_pieces" string="Piezas" optional="hide"/>
+                <field name="board_can_priority" column_invisible="1"/>
                 <field name="board_see_amounts" column_invisible="1"/>
                 <field name="board_has_real" column_invisible="1"/>
                 <field name="board_plan_qty" column_invisible="1"/>

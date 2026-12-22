@@ -1,4 +1,4 @@
-// Paquete 1.27, M127-06: seis columnas iguales que entran a 1280 px.
+// Paquete 1.27, M127-06: columnas iguales que entran a 1280 px.
 .o_cr_board {
     --KanbanRecord-width: auto;
 
@@ -8,47 +8,54 @@
         width: auto !important;
         max-width: none !important;
     }
-    .o_kanban_record {
-        min-width: 0;
-    }
-    // «Obra · Piso» en dos líneas como máximo: el piso no se pierde.
-    .o_cr_title {
+    .o_kanban_record { min-width: 0; padding: 8px 10px !important; }
+    .o_kanban_header .o_column_title .text-truncate { white-space: normal; line-height: 1.2; }
+    .o_cr_subtitle { white-space: normal !important; }
+
+    // Paquete 1.33, M133-01: la tarjeta, como la de Proyectos.
+    .o_cr_number { display: block; font-size: 16px; font-weight: 700; line-height: 1.25; color: #111827; padding-right: 22px; }
+    .o_cr_site {
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
         overflow: hidden;
-        min-width: 0;
+        margin: 2px 0 4px;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.3;
+        color: #1f2937;
     }
-    .o_kanban_header .o_column_title .text-truncate {
-        white-space: normal;
-        line-height: 1.2;
+    .o_cr_line {
+        display: flex; gap: 7px; font-size: 12px; line-height: 1.35; color: #5f6673; margin-bottom: 3px;
+        > i { flex: none; width: 13px; font-size: 12px; line-height: 1.35; text-align: center; }
+        .o_field_widget { display: inline; margin: 0; }
     }
-    .o_cr_subtitle {
-        white-space: normal !important;
+    .o_cr_late, .o_cr_late .o_field_widget { color: #a82a1f; font-weight: 600; }
+    .o_cr_tags { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 6px; }
+    .o_cr_foot { display: flex; align-items: center; justify-content: space-between; margin: 0; padding: 0; }
+    .o_cr_head {
+        .o_avatar, .o_m2o_avatar { margin: 0; }
+        img { width: 24px !important; height: 24px !important; border-radius: 4px !important; }
     }
-    .o_cr_figures .o_cr_real {
-        font-size: 1.15rem !important;
-    }
-    // Paquete 1.28, M128-09: a 1041 px el título no se parte a media palabra.
-    .o_cr_title {
-        word-break: normal;
-        overflow-wrap: normal;
-        hyphens: auto;
-    }
-    @media (max-width: 1279.98px) {
-        .o_kanban_record { padding: 8px !important; }
-        .o_cr_title { font-size: 0.85rem; }
-        .o_cr_figures .o_cr_real { font-size: 1rem !important; }
-    }
+    .o_kanban_record .o_dropdown_kanban, .o_kanban_record .o_dropdown_kanban > button { width: 28px; height: 28px; padding: 0; visibility: visible; }
+}
+
+.o_cr_priority {
+    display: inline-flex; gap: 3px;
+    button { border: 0; background: none; padding: 0; width: 17px; font-size: 16px; line-height: 1; color: #f3b61f; font-family: FontAwesome; }
+    button:disabled { cursor: default; }
+    .fa-star-o { color: #9aa1ab; }
 }
 
 .o_cr_status {
-    font-weight: 600;
-    &.o_cr_status_analysis { background: #e9ecef; color: #495057; }
-    &.o_cr_status_pending { background: #fbe3e1; color: #c0392b; }
-    &.o_cr_status_alert { background: #fdf0d5; color: #b26a00; }
-    &.o_cr_status_approved { background: #e3f4e8; color: #1e7b34; }
+    font-size: 11.5px; font-weight: 600; border-radius: 10px; padding: 3px 9px; line-height: 1.2; white-space: nowrap;
+    &.o_cr_status_in { background: #e6f2f3; color: #01666b; }
+    &.o_cr_status_over { background: #fbe3e1; color: #a82a1f; }
+    &.o_cr_status_none { background: #e9ebef; color: #4b5563; }
+    &.o_cr_status_pending { background: #fdf0d5; color: #8a5a00; }
+    &.o_cr_status_approved { background: #e3f4e8; color: #1b7a3a; }
 }
+.o_cr_board_list .o_cr_list_title { white-space: normal !important; }
 .o_cr_diff {
     &[data-tone="green"] { color: #1e7b34; }
     &[data-tone="amber"] { color: #b26a00; }

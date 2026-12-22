@@ -132,22 +132,23 @@ tours.add("al_construction_package126_finished", { steps: () => [
 /** Pantalla 14: la jefatura mira. */
 tours.add("al_construction_package126_progress", { steps: () => [
     openWork,
-    { trigger: ".o_rw_panel h4:contains(Avance del requerimiento)" },
-    { trigger: ".o_rw_figs:contains(3 / 3)" },
+    { trigger: "[data-tab=progress]:contains(Avance)", run: "click" },
+    { trigger: ".o_rw_progress .o_rw_boxes:contains(3 / 3)" },
     { trigger: ".o_rw_line:contains(Corte terminado)" },
-    { trigger: ".o_rw_node .o_rw_badge:contains(En almacén)" },
-    { trigger: ".o_rw_seg button:contains(Material)", run: "click" },
-    { trigger: ".o_rw_tabs" },
-    { trigger: ".o_rw_work:not(:has(.o_rw_main)):not(:has(.o_rw_stepper))" },
+    { trigger: ".o_rw_nav .o_rw_badge:contains(En almacén)" },
+    { trigger: "[data-tab=cut]", run: "click" },
+    { trigger: ".o_rw_table" },
+    { trigger: ".o_rw_work:not(:has(.o_rw_mainbtn)):not(:has(.o_rw_qty_input))" },
 ] });
 
 /** Pantallas 15 a 18: despiece. */
 tours.add("al_construction_package126_breakdown", { steps: () => [
     { trigger: ".o_main_navbar", run: open("al_construction_request_home") },
     { trigger: ".o_rw_card:contains(Despiece por cargar) button", run: "click" },
-    { trigger: ".o_rw_why:contains(Falta cargar el despiece)" },
-    { trigger: ".o_rw_head .o_rw_main:disabled" },
-    { trigger: ".o_rw_breakdown_btn", run: "click" },
+    { trigger: ".o_rw_mainwhy:contains(Falta cargar el despiece)" },
+    { trigger: ".o_rw_mainbtn:disabled" },
+    { trigger: ".o_rw_morebtn", run: "click" },
+    { trigger: ".o_rw_menu [data-key=breakdown]", run: "click" },
     { trigger: ".modal .o_rw_to_match:disabled" },
     { trigger: ".modal .o_rw_drop", run: async () => {
         const { orm } = odoo.__WOWL_DEBUG__.root.env.services;
@@ -178,23 +179,22 @@ tours.add("al_construction_package126_breakdown", { steps: () => [
     { trigger: ".modal button:contains(Atrás)", run: "click" },
     { trigger: ".modal .o_rw_to_review", run: "click" },
     { trigger: ".modal .o_rw_apply", run: "click" },
-    { trigger: "body:not(:has(.modal)) .o_rw_node:contains(despiece cargado)" },
-    { trigger: ".o_rw_tab[data-stage=cut]:contains(despiece cargado)" },
-    { trigger: ".o_rw_node:contains(Cocina):first", run: "click" },
-    { trigger: ".o_rw_seg button:contains(Piezas)", run: "click" },
+    { trigger: "body:not(:has(.modal)) .o_rw_mainbtn:enabled" },
+    { trigger: ".o_rw_navitem:contains(Cocina):first", run: "click" },
+    { trigger: "[data-tab=pieces]", run: "click" },
     { trigger: ".o_rw_piece:contains(Lateral):contains(1000 × 500)" },
     { trigger: ".o_rw_edges .o_rw_e_D" },
     { trigger: ".o_rw_cost:contains(% del corte):contains(Por área de sus piezas)" },
-    { trigger: ".o_rw_seg button:contains(Material)", run: "click" },
-    { trigger: ".o_rw_node:contains(Piso 3)", run: "click" },
-    { trigger: ".o_rw_head .o_rw_main:enabled" },
+    { trigger: "[data-tab=cut]", run: "click" },
+    { trigger: ".o_rw_navroot", run: "click" },
+    { trigger: ".o_rw_qty_input" },
 ] });
 
 /** Pantalla 19: complementario. */
 tours.add("al_construction_package126_complement", { steps: () => [
     openWork,
-    { trigger: ".o_rw_work .o_rw_more", run: "click" },
-    { trigger: ".o_rw_complement", run: "click" },
+    { trigger: ".o_rw_work .o_rw_morebtn", run: "click" },
+    { trigger: ".o_rw_menu [data-key=complement]", run: "click" },
     { trigger: ".modal .o_rw_confirm:disabled" },
     { trigger: ".modal .o_rw_seg button:contains(Otro)", run: "click" },
     { trigger: ".modal select[aria-label='Agregar mueble']", run: "selectByLabel Cocina · Dpto 302" },
@@ -208,5 +208,6 @@ tours.add("al_construction_package126_complement", { steps: () => [
     { trigger: ".modal .o_rw_confirm:disabled" },
     { trigger: ".modal .o_rw_seg button:contains(Pieza dañada)", run: "click" },
     { trigger: ".modal .o_rw_confirm:enabled", run: "click" },
-    { trigger: "body:not(:has(.modal)) .o_rw_line:contains(Pedido complementario)" },
+    { trigger: "body:not(:has(.modal)) [data-tab=progress]", run: "click" },
+    { trigger: ".o_rw_line:contains(Pedido complementario)" },
 ] });

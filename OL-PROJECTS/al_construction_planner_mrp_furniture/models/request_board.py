@@ -3,7 +3,11 @@
 
 La etapa sale de los documentos (análisis, orden de corte, muebles y su
 estado en obra); la tarjeta no se arrastra. Las cifras de la tarjeta (plan,
-real, desvío, avance y siguiente paso) se calculan al leerla."""
+real, desvío, avance y siguiente paso) se calculan al leerla.
+
+Paquete 1.33, M133-01 y M133-07: la tarjeta dice qué requerimiento es, dónde
+está y quién lo tiene, y se opera desde aquí. Sus datos se calculan aparte de
+las cifras de la lista, para que el tablero no las espere."""
 from odoo import api, fields, models
 from odoo.fields import Domain
 from odoo.tools.misc import format_date
@@ -35,10 +39,24 @@ BOARD_STATUS = [
     ('alert', 'Aviso a jefatura'),
     ('approved', 'Aprobado'),
 ]
+BOARD_PLAN_STATUS = [
+    ('in', 'En plan'), ('over', 'Excede el plan'), ('none', 'Sin plan'),
+]
+BOARD_APPROVAL = [('pending', 'Por aprobar'), ('approved', 'Aprobado')]
+#: Etapas que se trabajan en la planta de corte; las demás, en la de armado.
+CUT_BOARD_STAGES = ('analysis', 'cut', 'pieces')
 #: Estados del mueble en el flujo de piezas, antes de llegar al armado o a obra.
 PIECE_STATES = {'waiting', 'cut', 'received', 'dispatched', 'incomplete', 'damaged'}
 INSTALLED = ('installed', 'delivered')
 BOARD_ACTION = MODULE + '.action_construction_request_board'
+
+
+class BoardMemo:
+    """Lo leído una vez durante un cálculo del tablero."""
+    __slots__ = ('values',)
+
+    def __init__(self):
+        self.values = {}
 
 
 class ConstructionManufacturingRequest(models.Model):
@@ -70,9 +88,24 @@ class ConstructionManufacturingRequest(models.Model):
     board_progress = fields.Float(string='Avance', compute='_compute_board')
     board_progress_text = fields.Char(string='Avance de la etapa', compute='_compute_board')
     board_next = fields.Char(string='Siguiente paso', compute='_compute_board')
-    board_over = fields.Boolean(string='Excede el plan', compute='_compute_board',
+    # Paquete 1.33, M133-01: la tarjeta.
+    board_site = fields.Char(string='Obra', compute='_compute_board_card')
+    board_content = fields.Char(string='Contenido', compute='_compute_board_card')
+    board_furniture = fields.Integer(string='Muebles', compute='_compute_board_card')
+    board_date = fields.Date(string='Para el', compute='_compute_board_card')
+    board_date_text = fields.Char(string='Fecha de necesidad', compute='_compute_board_card')
+    board_late = fields.Boolean(string='Vencido', compute='_compute_board_card')
+    board_plant = fields.Char(string='Planta', compute='_compute_board_card')
+    board_head_id = fields.Many2one('res.users', string='Encargado', compute='_compute_board_card')
+    board_plan_status = fields.Selection(BOARD_PLAN_STATUS, string='Plan de material',
+                                         compute='_compute_board_card')
+    board_approval = fields.Selection(BOARD_APPROVAL, string='Aprobación',
+                                      compute='_compute_board_card')
+    board_step = fields.Char(string='Paso', compute='_compute_board_card')
+    board_can_priority = fields.Boolean(compute='_compute_board_card')
+    board_over = fields.Boolean(string='Excede el plan', compute='_compute_board_card',
                                 search='_search_board_over')
-    board_mine = fields.Boolean(string='Mis obras', compute='_compute_board',
+    board_mine = fields.Boolean(string='Mis obras', compute='_compute_board_card',
                                 search='_search_board_mine')
 
     # ------------------------------------------------------------------
@@ -132,22 +165,86 @@ class ConstructionManufacturingRequest(models.Model):
     # ------------------------------------------------------------------
     # Tarjeta
     # ------------------------------------------------------------------
+    def _board_reader(self):
+        """El mismo conjunto, leyendo una sola vez los planes (M133-07)."""
+        memo = BoardMemo()
+        reader = self.with_context(construction_request_memo=memo)
+        requests_sudo = reader.sudo().filtered(lambda r: r.is_global and r.id)
+        spaces = {request.id: set(request.space_task_ids.ids) for request in requests_sudo}
+        # sudo: la planta no ve el plan; se lee con las reglas del requerimiento.
+        lines_sudo = reader.env['construction.resource.plan.line'].sudo().search([
+            ('plan_id', 'in', requests_sudo.plan_id.ids), ('resource_type', '=', 'material'),
+            ('product_id', '!=', False),
+            ('space_task_id', 'in', list(set().union(*spaces.values())))])
+        by_plan = lines_sudo.grouped('plan_id')
+        for request in requests_sudo:
+            own = by_plan.get(request.plan_id, lines_sudo.browse()).filtered(
+                lambda l, r=request: l.space_task_id.id in spaces[r.id])
+            for stage in ('cut', 'assembly'):
+                codes = request._stage_codes(stage)
+                memo.values['plan', request.id, stage] = own.filtered(
+                    lambda l, c=codes: l.stage in c)
+        return reader
+
+    @api.depends_context('uid')
+    def _compute_board_card(self):
+        mine = self._board_my_project_ids()
+        for request, reader in zip(self, self._board_reader()):
+            request.update(reader._board_card_values(mine))
+
+    def _board_card_values(self, mine):
+        self.ensure_one()
+        values = {
+            'board_site': False, 'board_content': False, 'board_furniture': 0,
+            'board_date': False, 'board_date_text': False, 'board_late': False,
+            'board_plant': False, 'board_head_id': False, 'board_plan_status': False,
+            'board_approval': False, 'board_step': False, 'board_over': False,
+            'board_can_priority': False, 'board_mine': self.project_id.id in mine,
+        }
+        if not self.is_global or not self.id:
+            return values
+        request = self.sudo()
+        count = len(request.space_task_ids)
+        needed = request.date_cut or request._needed_date()
+        late = bool(needed and request.board_stage != 'closed'
+                    and needed < fields.Date.context_today(self))
+        day = format_date(self.env, needed, date_format='dd/MM') if needed else ''
+        part = 'cut' if request.board_stage in CUT_BOARD_STAGES \
+            or not request._assembly_spaces() else 'assembly'
+        plan_status = request._plan_status()
+        values.update({
+            'board_site': request._site_label(),
+            'board_content': ' · '.join(filter(None, [
+                request._floors_label(request.space_task_ids.construction_floor_task_id),
+                request._construction_title_suffix(),
+                '%s %s' % (count, request._noun(count))])),
+            'board_furniture': count, 'board_date': needed, 'board_late': late,
+            'board_date_text': (self.env._('venció el %s', day) if late
+                                else self.env._('para el %s', day)) if needed else False,
+            'board_plant': request._warehouse_label(part),
+            'board_head_id': request._stage_heads(part)[:1].id,
+            'board_plan_status': plan_status, 'board_over': plan_status == 'over',
+            'board_approval': 'pending' if request.analysis_state == 'analysis'
+            or request._is_waiting_head() else 'approved',
+            'board_step': request._board_next_step()[0],
+            'board_can_priority': self._can_set_priority(),
+        })
+        return values
+
     @api.depends_context('uid')
     def _compute_board(self):
         see_amounts = can_see_amounts(self.env)
-        mine = self._board_my_project_ids()
-        for request in self:
-            request.update(request._board_values(see_amounts, mine))
+        for request, reader in zip(self, self._board_reader()):
+            request.update(reader._board_values(see_amounts))
 
-    def _board_values(self, see_amounts, mine):
+    def _board_values(self, see_amounts):
         values = dict.fromkeys((
             'board_title', 'board_status', 'board_detail', 'board_next', 'board_progress_text'), False)
         values.update(dict.fromkeys((
             'board_plan', 'board_real', 'board_pct', 'board_plan_qty', 'board_real_qty',
             'board_pct_qty', 'board_progress', 'board_tolerance'), 0.0))
         values.update(board_pieces=0, board_over_count=0, board_has_real=False,
-                      board_over=False, board_see_amounts=see_amounts,
-                      board_mine=self.project_id.id in mine)
+                      board_see_amounts=see_amounts)
         if not self.is_global or not self.id:
             return values
         request = self.sudo()
@@ -159,7 +256,8 @@ class ConstructionManufacturingRequest(models.Model):
         real_qty = sum(r['real'] for r in boards)
         has_real = versus['origin'] != 'none' or bool(
             versus['blocks'][1:] and versus['blocks'][1]['over'])
-        over = total['over'] if has_real else 0
+        # Paquete 1.33, M133-01: cuenta venga de donde venga la cantidad.
+        over = 0 if versus['no_budget'] else total['over']
         status = request.analysis_state or 'approved'
         if request.assembly_deviation_state == 'pending':
             status = 'pending'
@@ -174,7 +272,7 @@ class ConstructionManufacturingRequest(models.Model):
             'board_plan_qty': plan_qty, 'board_real_qty': real_qty,
             'board_pct_qty': (real_qty - plan_qty) / plan_qty * 100 if plan_qty
             else (100.0 if real_qty else 0.0),
-            'board_over_count': over, 'board_over': bool(over),
+            'board_over_count': over,
             'board_tolerance': versus['tolerance'],
             'board_detail': request._board_detail(values_pieces=request.piece_ids),
         })
@@ -241,40 +339,44 @@ class ConstructionManufacturingRequest(models.Model):
 
     def _board_next(self):
         """«Siguiente paso · quién»."""
+        return ' · '.join(filter(None, self._board_next_step())) or False
+
+    def _board_next_step(self):
+        """(siguiente paso, quién)."""
         stage, units = self.board_stage, self.unit_ids
         states = set(units.mapped('state'))
         plant, store, head = (self.env._('planta'), self.env._('almacén'),
                               self.env._('jefatura'))
         if stage == 'analysis':
             if self.analysis_state == 'pending':
-                return '%s · %s' % (self.env._('Aprobar desvío'), head)
-            return '%s · %s' % (self.env._('Aprobar requerimiento'), plant)
+                return self.env._('Aprobar desvío'), head
+            return self.env._('Aprobar requerimiento'), plant
         if stage == 'cut':
             cut = self.global_cut_id
             if not cut:
-                return '%s · %s' % (self.env._('Pedir para corte'), plant)
+                return self.env._('Pedir para corte'), plant
             if self._stage_state('cut') != 'delivered' and not cut.construction_cut_started:
-                return '%s · %s' % (self.env._('Entregar material'), store)
+                return self.env._('Entregar material'), store
             if cut.construction_cut_started:
-                return '%s · %s' % (self.env._('Terminar corte'), plant)
-            return '%s · %s' % (self.env._('Iniciar corte'), plant)
+                return self.env._('Terminar corte'), plant
+            return self.env._('Iniciar corte'), plant
         if stage == 'pieces':
             if states & {'cut', 'waiting'}:
-                return '%s · %s' % (self.env._('Recibir piezas'), store)
+                return self.env._('Recibir piezas'), store
             if 'received' in states:
-                return '%s · %s' % (self.env._('Despachar piezas'), store)
+                return self.env._('Despachar piezas'), store
             if states & {'incomplete', 'damaged'}:
-                return '%s · %s' % (self.env._('Resolver piezas'), plant)
-            return '%s · %s' % (self.env._('Recibir en armado'), store)
+                return self.env._('Resolver piezas'), plant
+            return self.env._('Recibir en armado'), store
         if stage == 'assembly':
-            return '%s · %s' % (self.env._('Armar'), self.env._('armado'))
+            return self.env._('Armar'), self.env._('armado')
         if stage == 'stock':
             if 'assembled' in states:
-                return '%s · %s' % (self.env._('Recibir muebles terminados'), store)
-            return '%s · %s' % (self.env._('Despachar a obra'), store)
+                return self.env._('Recibir muebles terminados'), store
+            return self.env._('Despachar a obra'), store
         if stage == 'install':
-            return '%s · %s' % (self.env._('Instalar'), self.env._('obra'))
-        return False
+            return self.env._('Instalar'), self.env._('obra')
+        return False, False
 
     # ------------------------------------------------------------------
     # Filtros
@@ -294,30 +396,38 @@ class ConstructionManufacturingRequest(models.Model):
         if operator not in ('=', '!=') or not isinstance(value, bool):
             return NotImplemented
         candidates = self.search([('is_global', '=', True), ('board_stage', '!=', 'closed')])
-        over = [r.id for r in candidates if r.sudo()._board_is_over()]
+        over = [r.id for r in candidates._board_reader() if r.sudo()._board_is_over()]
         positive = (operator == '=') == value
         return [('id', 'in' if positive else 'not in', over)]
 
     def _board_is_over(self):
-        versus = self._versus_by_stage()
-        if versus['origin'] == 'none':
-            # Sin real del corte cuenta lo cargado para armado (M131-02).
-            return any(block['over'] for block in versus['blocks'][1:])
-        return bool(versus['all']['over'])
+        """La misma regla de la etiqueta «Excede el plan» (M133-01)."""
+        return self._plan_status() == 'over'
 
     # ------------------------------------------------------------------
     # Acciones
     # ------------------------------------------------------------------
     def action_open_board_work(self):
-        """Clic en la tarjeta o la fila: la vista de trabajo en solo lectura,
-        en el versus. Fuera del bloque, el formulario."""
+        """Clic en la tarjeta o la fila: la vista de trabajo, con los permisos
+        de cada parte (M133-01). Fuera del bloque, el formulario."""
         self.ensure_one()
-        if not self.is_global:
-            return self.get_native_action()
-        action = self.action_open_work()
-        action['context'] = dict(action.get('context') or {}, construction_board_readonly=True)
-        action['params'] = dict(action.get('params') or {}, readonly=True)
+        return self.action_open_work() if self.is_global else self.get_native_action()
+
+    def action_board_step(self):
+        """Primera opción del menú de la tarjeta: el requerimiento en su
+        siguiente paso."""
+        self.ensure_one()
+        action = self.action_open_board_work()
+        if self.is_global:
+            stage = self.board_stage
+            tab = 'cut' if stage == 'analysis' or not self.cut_requested_date else 'progress'
+            action['params'] = dict(action.get('params') or {}, tab=tab)
         return action
+
+    def action_board_form(self):
+        """«Ver en Odoo»: el formulario."""
+        self.ensure_one()
+        return self.get_native_action()
 
     @api.model
     def get_board_columns(self):
@@ -359,7 +469,7 @@ class ConstructionManufacturingRequest(models.Model):
         """Franja «Producción» de una obra en el Inicio (M127-06, punto 7), o
         ``False`` si no tiene requerimientos en bloque abiertos."""
         requests = self.search([('project_id', '=', project.id), ('is_global', '=', True),
-                                ('board_stage', 'not in', ('closed', False))])
+                                ('board_stage', 'not in', ('closed', False))])._board_reader()
         if not requests:
             return False
         counts = {}

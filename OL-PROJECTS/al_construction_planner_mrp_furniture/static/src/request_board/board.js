@@ -145,13 +145,37 @@ export class BoardStatus extends Component {
 }
 registry.category("fields").add("construction_board_status", { component: BoardStatus });
 
-export class BoardTitle extends Component {
-    static template = "al_construction_planner_mrp_furniture.BoardTitle";
+/** Las estrellas de Odoo; la prioridad la cambia el servidor, que comprueba el
+ *  rol, y la tarjeta se reordena en su columna (M133-01). */
+export class BoardPriority extends Component {
+    static template = "al_construction_planner_mrp_furniture.BoardPriority";
     static props = { ...standardFieldProps };
+    setup() {
+        this.orm = useService("orm");
+        this.state = useState({ hover: 0 });
+    }
+    get stars() {
+        return this.props.record.fields.priority.selection.slice(1);
+    }
+    get value() {
+        return Number(this.props.record.data.priority || 0);
+    }
+    get editable() {
+        return this.props.record.data.board_can_priority;
+    }
+    async set(star) {
+        const record = this.props.record;
+        // Otra vez en la misma estrella: la quita.
+        const value = star === this.value ? 0 : star;
+        this.state.hover = 0;
+        await this.orm.call(REQUEST, "action_set_priority", [record.resId, String(value)]);
+        await record.model.load();
+    }
 }
-registry.category("fields").add("construction_board_title", {
-    component: BoardTitle,
-    fieldDependencies: [{ name: "board_detail", type: "char" }],
+registry.category("fields").add("construction_board_priority", {
+    component: BoardPriority,
+    supportedTypes: ["selection"],
+    fieldDependencies: [{ name: "board_can_priority", type: "boolean" }],
 });
 
 // ----------------------------------------------------------------------
@@ -173,8 +197,6 @@ export class BoardRenderer extends KanbanRenderer {
 }
 
 export class BoardKanbanController extends KanbanController {
-    static template = "al_construction_planner_mrp_furniture.BoardKanbanView";
-    static components = { ...KanbanController.components, BoardMeasure };
     setup() {
         super.setup();
         this.boardInfo = useBoardInfo();

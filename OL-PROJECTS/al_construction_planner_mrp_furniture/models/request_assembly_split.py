@@ -17,6 +17,9 @@ from odoo.addons.al_construction_planner.models.common import can_see_amounts
 EPSILON = 1e-6
 #: Más cantidades distintas que estas se resumen con la menor y la mayor.
 SHOWN_GROUPS = 3
+#: Unidades de lo que se mide: peso, longitud, área, volumen y tiempo.
+MEASURED_UNITS = ('product_uom_kgm', 'product_uom_meter', 'uom_square_meter',
+                  'product_uom_litre', 'product_uom_cubic_meter', 'product_uom_hour')
 
 
 class ConstructionManufacturingRequest(models.Model):
@@ -27,10 +30,17 @@ class ConstructionManufacturingRequest(models.Model):
     # ------------------------------------------------------------------
     def _split_step(self, product):
         """La menor parte que recibe un mueble, en la unidad del producto: una
-        unidad si se cuenta por unidades; si no, la precisión de cantidades."""
+        unidad si se cuenta por unidades; si no, la precisión de cantidades.
+
+        Paquete 1.33, M133-06: lo que no se mide (juego, par, rollo) también
+        se cuenta, aunque su unidad no diga cuántas unidades trae."""
         unit = self.env.ref('uom.product_uom_unit')
         if product.uom_id._has_common_reference(unit):
             return unit._compute_quantity(1.0, product.uom_id, round=False)
+        measured = [self.env.ref('uom.%s' % name, raise_if_not_found=False)
+                    for name in MEASURED_UNITS]
+        if not any(uom and product.uom_id._has_common_reference(uom) for uom in measured):
+            return 1.0
         return 10 ** -self.env['decimal.precision'].precision_get('Product Unit')
 
     def _split_qty(self, product, qty, weights):

@@ -196,16 +196,8 @@ class ConstructionMaterialRequest(models.Model):
     @api.depends('requested_by')
     def _compute_construction_department_manager_id(self):
         for request in self:
-            manager = self.env['res.users']
-            if 'employee_ids' in request.requested_by._fields:
-                # El solicitante no lee las fichas de empleado de otros: solo
-                # se busca el usuario del jefe de su departamento.
-                employee_sudo = request.requested_by.sudo().employee_ids.filtered(
-                    lambda e: e.company_id == request.company_id)[:1]
-                manager = employee_sudo.department_id.manager_id.user_id.sudo(False)
-                if manager == request.requested_by:
-                    manager = employee_sudo.parent_id.user_id.sudo(False)
-            request.construction_department_manager_id = manager
+            request.construction_department_manager_id = \
+                request.requested_by._construction_department_head(request.company_id)
 
     @api.constrains('request_type', 'project_id')
     def _check_request_type(self):

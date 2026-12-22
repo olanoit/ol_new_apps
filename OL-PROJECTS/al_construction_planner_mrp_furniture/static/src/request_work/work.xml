@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="al_construction_planner_mrp_furniture.RwAddMaterial">
+        <div class="o_rw_addbar">
+            <span class="o_rw_search">
+                <input type="text" class="o_rw_search_input" t-ref="search" t-att-value="state.term" placeholder="Agregar material: escribe 3 letras o escanea"
+                       aria-label="Agregar material" autocomplete="off" role="combobox" t-att-aria-expanded="state.found ? 'true' : 'false'"
+                       t-on-input="onSearch" t-on-keydown="onSearchKey" t-on-blur="onBlur"/>
+                <div t-if="state.found and state.found.text" class="o_rw_sug" tabindex="-1">
+                    <div t-if="!options.length" class="o_rw_nothing" t-esc="state.found.text"/>
+                    <t t-else="">
+                        <div class="o_rw_options" role="listbox" t-ref="list" tabindex="-1">
+                            <t t-set="position" t-value="0"/>
+                            <t t-foreach="state.found.groups" t-as="group" t-key="group.id">
+                                <div class="o_rw_optgroup" t-esc="group.name"/>
+                                <button t-foreach="group.rows" t-as="product" t-key="product.product_id" type="button" role="option"
+                                        t-att-class="{'o_rw_option': true, 'o_rw_on': options[state.index].product_id === product.product_id}"
+                                        t-att-aria-selected="options[state.index].product_id === product.product_id ? 'true' : 'false'"
+                                        t-att-title="product.code" t-on-click="() => this.choose(product)">
+                                    <span class="o_rw_optname"><t t-esc="product.name"/> <small t-esc="product.detail"/></span>
+                                    <span t-att-class="{'o_rw_optstock': true, 'o_rw_has': product.has_stock}" t-esc="product.stock"/>
+                                </button>
+                            </t>
+                        </div>
+                        <div class="o_rw_optfoot" t-esc="state.found.text"/>
+                    </t>
+                </div>
+            </span>
+            <input type="text" inputmode="decimal" class="o_rw_addqty" t-ref="qty" t-att-value="state.qty" placeholder="Cantidad" aria-label="Cantidad"
+                   t-on-input="(ev) => state.qty = ev.target.value" t-on-keydown="onQtyKey"/>
+            <span class="o_rw_target"><t t-if="state.product" t-esc="state.product.unit + ' '"/>para <b t-esc="props.target"/></span>
+            <button type="button" class="o_rw_addbtn" t-on-click="add">Agregar</button>
+        </div>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.RequestWork">
+        <div class="o_rw o_rw_work" t-if="state.data">
+            <header class="o_rw_top">
+                <div class="o_rw_topinfo">
+                    <button type="button" class="o_rw_back o_rw_link" t-on-click="back">‹ Requerimientos de fabricación</button>
+                    <div class="o_rw_topline">
+                        <h1><b class="o_rw_number" t-esc="header.number"/> <span class="o_rw_site" t-esc="header.title"/></h1>
+                        <span class="o_rw_stars" role="group" aria-label="Prioridad">
+                            <button t-foreach="[1, 2, 3]" t-as="star" t-key="star" type="button" t-att-disabled="!header.can_priority"
+                                    t-att-aria-label="'Prioridad ' + star" t-att-aria-pressed="Number(header.priority) >= star ? 'true' : 'false'"
+                                    t-attf-class="fa {{Number(header.priority) >= star ? 'fa-star' : 'fa-star-o'}}" t-on-click="() => this.setPriority(star)"/>
+                        </span>
+                        <span t-foreach="header.labels" t-as="label" t-key="label_index" t-attf-class="o_rw_label o_rw_l_{{label.tone}}" t-esc="label.text"/>
+                    </div>
+                    <div class="o_rw_topdata">
+                        <span t-foreach="header.data" t-as="item" t-key="item_index" t-att-class="{'o_rw_due': item.late}" t-att-title="item.title"><t t-esc="item.text"/><b t-if="item.strong" t-esc="item.strong"/></span>
+                        <span class="o_rw_bars" role="img" t-att-aria-label="header.stage_text"><i t-foreach="header.stages" t-as="step" t-key="step_index" t-attf-class="o_rw_s_{{step.state}}" t-att-title="step.name"/></span>
+                        <span class="o_rw_stagetext" t-esc="header.stage_text"/>
+                    </div>
+                </div>
+                <div class="o_rw_topgo">
+                    <Dropdown menuClass="'o_rw_menu'" position="'bottom-end'">
+                        <button type="button" class="o_rw_morebtn">Más ▾</button>
+                        <t t-set-slot="content">
+                            <DropdownItem t-foreach="menu" t-as="item" t-key="item.key" attrs="{ 'data-key': item.key }" onSelected="item.run"><t t-esc="item.label"/></DropdownItem>
+                        </t>
+                    </Dropdown>
+                    <div t-if="main" class="o_rw_mainbox">
+                        <button type="button" class="o_rw_mainbtn" t-att-data-action="main.action" t-att-disabled="main.disabled" t-on-click="runMain" t-esc="main.label"/>
+                        <div t-if="main.why" class="o_rw_mainwhy" t-att-title="main.why" t-esc="main.why"/>
+                    </div>
+                </div>
+                <input type="file" class="d-none o_rw_attach" t-ref="file" accept="image/*,application/pdf" t-on-change="onAttach"/>
+            </header>
+            <div t-att-class="{'o_rw_split2': true, 'o_rw_treehidden': state.hidden}">
+                <button t-if="state.hidden" type="button" class="o_rw_treestrip" aria-label="Mostrar muebles" t-on-click="() => this.setHidden(false)"><span>»</span><b>Muebles</b></button>
+                <nav t-else="" class="o_rw_nav" aria-label="Muebles">
+                    <div class="o_rw_navhead"><b>Muebles</b>
+                        <button type="button" class="o_rw_link o_rw_expand" t-on-click="toggleAll" t-esc="allOpen ? 'Contraer todo' : 'Desplegar todo'"/>
+                        <button type="button" class="o_rw_hide" aria-label="Ocultar muebles" t-on-click="() => this.setHidden(true)">«</button></div>
+                    <div t-if="hasTypes" class="o_rw_viewby" role="group" aria-label="Agrupar por">
+                        <button type="button" data-view="apartment" t-att-aria-pressed="state.viewBy !== 'type' ? 'true' : 'false'" t-att-class="{'o_rw_on': state.viewBy !== 'type'}" t-on-click="() => this.setViewBy('apartment')">Departamento</button>
+                        <button type="button" data-view="type" t-att-aria-pressed="state.viewBy === 'type' ? 'true' : 'false'" t-att-class="{'o_rw_on': state.viewBy === 'type'}" t-on-click="() => this.setViewBy('type')">Tipo de ambiente</button>
+                    </div>
+                    <div class="o_rw_navlist">
+                        <button type="button" data-key="root" t-att-class="{'o_rw_navrow o_rw_navroot': true, 'o_rw_on': isRoot}" t-on-click="() => this.selectNode('root')"><b>Todo el requerimiento</b><span t-esc="total"/></button>
+                        <t t-foreach="groups" t-as="group" t-key="group.key">
+                            <div t-att-class="{'o_rw_navrow o_rw_navgroup': true, 'o_rw_on': state.node === group.key}" t-att-data-key="group.key">
+                                <button type="button" class="o_rw_caret" t-att-aria-label="(state.open[group.key] ? 'Contraer ' : 'Desplegar ') + group.name" t-att-aria-expanded="state.open[group.key] ? 'true' : 'false'"
+                                        t-on-click="() => state.open[group.key] = !state.open[group.key]" t-esc="state.open[group.key] ? '▼' : '▶'"/>
+                                <button type="button" class="o_rw_navname" t-on-click="() => this.selectNode(group.key)"><b t-esc="group.name"/><span t-esc="group.items.length"/></button>
+                            </div>
+                            <t t-if="state.open[group.key]">
+                                <button t-foreach="group.items" t-as="item" t-key="item.key" type="button" t-att-data-key="item.key"
+                                        t-att-class="{'o_rw_navrow o_rw_navitem': true, 'o_rw_on': state.node === item.key}" t-on-click="() => this.selectNode(item.key)">
+                                    <span class="o_rw_navtext" t-esc="item.name"/>
+                                    <t t-set="own" t-value="nodeState(item)"/>
+                                    <span t-if="item.manual" class="o_rw_badge o_rw_t_manual">A mano</span>
+                                    <span t-if="own" t-attf-class="o_rw_badge o_rw_t_{{own.tone}}" t-esc="own.label"/>
+                                    <small t-elif="!item.manual" t-esc="item.work"/>
+                                </button>
+                            </t>
+                        </t>
+                    </div>
+                </nav>
+                <main class="o_rw_mainpanel">
+                    <div class="o_rw_bar1">
+                        <div class="o_rw_tabs2" role="tablist">
+                            <button t-foreach="tabs" t-as="tab" t-key="tab.key" type="button" role="tab" t-att-data-tab="tab.key" t-att-aria-selected="state.tab === tab.key ? 'true' : 'false'"
+                                    t-att-class="{'o_rw_on': state.tab === tab.key}" t-on-click="() => this.setTab(tab.key)"><t t-esc="tab.label"/><span t-if="tab.count !== undefined" t-esc="' ' + tab.count"/></button>
+                        </div>
+                        <div t-if="isTable" class="o_rw_filters">
+                            <button t-foreach="filters" t-as="item" t-key="item.key" type="button" t-att-data-filter="item.key" t-att-aria-pressed="state.filter === item.key ? 'true' : 'false'"
+                                    t-att-class="{'o_rw_on': state.filter === item.key}" t-on-click="() => this.toggleFilter(item.key)" t-esc="item.label"/>
+                        </div>
+                    </div>
+                    <t t-if="isTable">
+                        <div t-if="stage.readonly_text" class="o_rw_info o_rw_readonly" t-esc="stage.readonly_text"/>
+                        <div t-if="state.data.manual_warning and stage.editable" class="o_rw_notice o_rw_manual_warning"><t t-esc="state.data.manual_warning.text"/>
+                            <button type="button" class="o_rw_link ms-1" t-on-click="toggleManual" t-esc="state.onlyManual ? 'Ver todos los muebles' : state.data.manual_warning.link"/></div>
+                        <RwAddMaterial t-if="editable" t-key="stageKey" requestId="requestId" stage="stageKey" target="isRoot ? 'todo el requerimiento' : node.full" onAdd.bind="addMaterial"/>
+                        <div t-if="!isRoot" class="o_rw_info o_rw_level"><b t-esc="node.full"/> <span>Ves la parte de este nivel. El pedido se hace por todo el requerimiento.</span>
+                            <button type="button" class="o_rw_link" t-on-click="() => this.selectNode('root')">Ver todo</button></div>
+                        <div t-if="state.undo and state.undo.stage === stageKey" class="o_rw_undo"><t t-esc="state.undo.text"/> <button type="button" class="o_rw_link" t-on-click="undo">Deshacer</button></div>
+                        <div class="o_rw_scroll">
+                            <div t-att-class="{'o_rw_table': true, 'o_rw_partial': !isRoot}" role="table">
+                                <div class="o_rw_tr o_rw_th" role="row"><span role="columnheader">Material</span><span role="columnheader">Plan</span><span role="columnheader" t-esc="isRoot ? 'A pedir' : 'Su parte'"/>
+                                    <span role="columnheader">Diferencia</span><span t-if="isRoot" role="columnheader">Se cubre con</span><span t-if="isRoot"/></div>
+                                <t t-foreach="families" t-as="family" t-key="family.id">
+                                    <div class="o_rw_family" t-att-data-kind="family.kind"><b t-esc="family.name"/><span t-esc="family.total"/></div>
+                                    <t t-foreach="family.rows" t-as="row" t-key="row.product_id">
+                                        <div t-att-class="{'o_rw_tr': true, 'o_rw_isover': row.over and isRoot}" role="row" t-att-data-product="row.product_id">
+                                            <span class="o_rw_matname" role="cell"><i class="o_rw_swatch" t-attf-style="background: {{row.color}}"/><span><t t-esc="row.name"/> <small t-esc="row.detail"/>
+                                                <small t-if="state.changed[row.product_id]" class="o_rw_changed" t-esc="state.changed[row.product_id]"/></span></span>
+                                            <span class="o_rw_num" role="cell" t-esc="planText(row)"/>
+                                            <span class="o_rw_ask" role="cell">
+                                                <input t-if="editable and isRoot" type="text" inputmode="decimal" class="o_rw_qty_input" t-att-aria-label="'A pedir de ' + row.name" t-att-value="number(row.qty)"
+                                                       t-on-change="(ev) => this.setQty(row, ev)" t-on-keydown="onQtyKey" t-on-focus="(ev) => ev.target.select()"/>
+                                                <b t-else="" t-esc="qtyText(row)"/>
+                                                <span t-if="!soles" class="o_rw_unit" t-esc="row.unit"/>
+                                            </span>
+                                            <span role="cell" t-attf-class="o_rw_num {{diffClass(row)}}" t-esc="diffText(row)"/>
+                                            <span t-if="isRoot" class="o_rw_covers" role="cell">
+                                                <t t-set="tags" t-value="covers(row)"/>
+                                                <span t-if="!tags.length and row.cover" class="o_rw_inplant">En planta</span>
+                                                <t t-foreach="tags" t-as="tag" t-key="tag.key">
+                                                    <Dropdown t-if="canCover(row)" menuClass="'o_rw_menu'">
+                                                        <button type="button" t-attf-class="o_rw_cover o_rw_c_{{tag.key}}" t-esc="tag.text"/>
+                                                        <t t-set-slot="content">
+                                                            <DropdownItem class="{'o_rw_off': !row.cover.transfer}" attrs="{ 'data-mode': 'buy' }" onSelected="() => row.cover.transfer and stage.can_buy and this.setCover(row, 'buy')">Comprar en lugar de traer</DropdownItem>
+                                                            <DropdownItem t-if="row.cover.mode !== 'skip'" attrs="{ 'data-mode': 'skip' }" onSelected="() => this.setCover(row, 'skip')">No pedir ahora</DropdownItem>
+                                                            <DropdownItem t-if="row.cover.mode !== 'auto'" attrs="{ 'data-mode': 'auto' }" onSelected="() => this.setCover(row, 'auto')">Volver a la cobertura automática</DropdownItem>
+                                                        </t>
+                                                    </Dropdown>
+                                                    <span t-else="" t-attf-class="o_rw_cover o_rw_c_{{tag.key}}" t-esc="tag.text"/>
+                                                </t>
+                                            </span>
+                                            <span t-if="isRoot" class="o_rw_act" role="cell"><t t-if="editable">
+                                                <button t-if="canRestore(row)" type="button" class="o_rw_toplan" t-on-click="() => this.toPlan(row)">Al plan</button>
+                                                <button t-else="" type="button" class="o_rw_remove" t-on-click="() => this.remove(row)">Quitar</button></t></span>
+                                        </div>
+                                        <t t-set="share" t-value="splitOf(row)"/>
+                                        <div t-if="share" class="o_rw_shareline"><t t-esc="share.text"/>
+                                            <button type="button" class="o_rw_link o_rw_split_btn" t-att-aria-expanded="state.splitOpen[row.product_id] ? 'true' : 'false'"
+                                                    t-on-click="() => state.splitOpen[row.product_id] = !state.splitOpen[row.product_id]" t-esc="state.splitOpen[row.product_id] ? 'Ocultar reparto' : 'Ver reparto'"/></div>
+                                        <div t-if="share and state.splitOpen[row.product_id]" class="o_rw_sharetable">
+                                            <div class="o_rw_sharerow o_rw_sharehead"><span>Orden</span><span>Mueble</span><span t-esc="share.unit"/></div>
+                                            <div t-foreach="splitRows(row)" t-as="part" t-key="part.key" class="o_rw_sharerow"><button type="button" class="o_rw_link" t-on-click="() => this.openOrder(part.order_id)" t-esc="part.order"/><span t-esc="part.space"/><span t-esc="part.qty"/></div>
+                                            <div class="o_rw_sharerow o_rw_sharefoot"><button t-if="share.rows.length > splitRows(row).length" type="button" class="o_rw_link o_rw_splitall" t-on-click="() => state.splitAll[row.product_id] = true">Ver los <t t-esc="share.rows.length - splitRows(row).length"/> restantes</button><span t-else=""/>
+                                                <span/><b>Total <t t-esc="share.total"/></b></div>
+                                        </div>
+                                    </t>
+                                </t>
+                                <div t-if="!families.length" class="o_rw_nothing" t-esc="state.filter ? 'Ningún material en este filtro.' : isRoot ? 'Todavía no hay material. Agrégalo con el buscador.' : 'Este nivel no lleva material de esta parte.'"/>
+                            </div>
+                        </div>
+                    </t>
+                    <div t-elif="state.tab === 'progress'" class="o_rw_scroll o_rw_progress">
+                        <div class="o_rw_boxes"><div t-foreach="state.data.progress.figures" t-as="fig" t-key="fig_index"><span t-esc="fig[0]"/><b t-esc="fig[1]"/></div></div>
+                        <div class="o_rw_line"><div t-foreach="state.data.progress.events" t-as="item" t-key="item.id" class="o_rw_done o_rw_event">
+                            <b t-esc="item.name"/><button t-if="item.rows.length" type="button" class="o_rw_link ms-2 o_rw_event_more" t-att-aria-expanded="state.events[item.id] ? 'true' : 'false'" t-on-click="() => state.events[item.id] = !state.events[item.id]" t-esc="state.events[item.id] ? 'ocultar detalle' : 'ver detalle'"/>
+                            <small t-esc="item.detail"/>
+                            <div t-if="state.events[item.id]" class="o_rw_event_rows">
+                                <div class="o_rw_cap"><span>Material</span><span class="text-end">Plan</span><span class="text-end">Real</span></div>
+                                <div t-foreach="item.rows" t-as="row" t-key="row_index"><span t-esc="row.name"/><span class="text-end" t-esc="number(row.plan) + ' ' + row.unit"/><b class="text-end" t-esc="number(row.real) + ' ' + row.unit"/></div>
+                            </div>
+                        </div></div>
+                    </div>
+                    <div t-elif="state.pieces" class="o_rw_scroll">
+                        <div t-if="!state.pieces.rows.length" class="o_rw_note">Este mueble no trae piezas en el despiece. Revisa el archivo o asígnale piezas al cargar.</div>
+                        <t t-else="">
+                        <section class="o_rw_fam">
+                            <div class="o_rw_famhead">Piezas<b><t t-esc="state.pieces.count"/> piezas · <t t-esc="state.pieces.area"/> m²</b></div>
+                            <div class="o_rw_piece o_rw_cap"><span/><span>Pieza</span><span>Medida (mm)</span><span>Material</span><span>Cantos L1·L2·A1·A2</span><span>Cant.</span></div>
+                            <div t-foreach="pieceRows" t-as="row" t-key="row.key" class="o_rw_piece">
+                                <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/><b t-esc="row.type"/><span t-esc="row.size"/><span t-esc="row.material"/>
+                                <span class="o_rw_edges"><i t-foreach="row.edges" t-as="edge" t-key="edge_index" t-attf-class="o_rw_e_{{edge}}" t-esc="edge"/></span><b class="text-end" t-esc="row.qty"/>
+                            </div>
+                            <button t-if="!state.morePieces and state.pieces.rows.length > 8" type="button" class="o_rw_add text-muted" t-on-click="() => state.morePieces = true">Ver las <t t-esc="state.pieces.rows.length - 8"/> restantes</button>
+                        </section>
+                        <div class="o_rw_cost"><div><span class="o_rw_cap">Costo del corte</span><b><t t-esc="state.pieces.share"/> % del corte</b><span class="o_rw_cap" t-esc="state.pieces.detail"/></div>
+                            <div><span class="o_rw_badge o_rw_t_todo" t-esc="state.pieces.rule"/><div class="o_rw_cap" t-esc="state.pieces.rule_text"/>
+                                <t t-if="state.pieces.rule_extra"><span class="o_rw_badge o_rw_t_doing mt-2 o_rw_rule_plan" t-esc="state.pieces.rule_extra"/><div class="o_rw_cap" t-esc="state.pieces.rule_extra_text"/></t></div></div>
+                        </t>
+                    </div>
+                </main>
+            </div>
+            <RequestPanel t-if="state.panel === 'request'" t-props="panelProps"/>
+            <CopyPanel t-if="state.panel === 'copy'" t-props="copyProps"/>
+            <HistoryPanel t-if="state.panel === 'history'" t-props="panelProps"/>
+            <PendingPanel t-if="state.panel === 'pending'" t-props="pendingProps"/>
+            <SplitPanel t-if="state.panel === 'split'" t-props="splitProps"/>
+            <MergePanel t-if="state.panel === 'merge'" t-props="mergeProps"/>
+        </div>
+    </t>
+</templates>

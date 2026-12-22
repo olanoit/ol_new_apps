@@ -23,4 +23,27 @@
         <field name="icon">fa-wrench</field>
         <field name="delay_count">0</field>
     </record>
+    <!-- Paquete 1.33, M133-08: el pedido de corte que no salió al aprobarse. -->
+    <record id="mail_activity_analysis_cut" model="mail.activity.type">
+        <field name="name">Pedir material para corte</field>
+        <field name="summary">Pedir material para corte</field>
+        <field name="res_model">construction.manufacturing.request</field>
+        <field name="icon">fa-cut</field>
+        <field name="delay_count">0</field>
+    </record>
+    <!-- Paquete 1.33, M133-04: el traslado del faltante entre las dos plantas. -->
+    <record id="mail_activity_ship_transfer" model="mail.activity.type">
+        <field name="name">Despachar traslado</field>
+        <field name="summary">Despachar traslado</field>
+        <field name="res_model">stock.picking</field>
+        <field name="icon">fa-truck</field>
+        <field name="delay_count">0</field>
+    </record>
+    <record id="mail_activity_receive_transfer" model="mail.activity.type">
+        <field name="name">Recibir traslado</field>
+        <field name="summary">Recibir traslado</field>
+        <field name="res_model">stock.picking</field>
+        <field name="icon">fa-sign-in</field>
+        <field name="delay_count">0</field>
+    </record>
 </odoo>

@@ -203,8 +203,9 @@ export class ComplementDialog extends Component {
     }
     async search(ev) {
         this.state.term = ev.target.value;
-        this.state.found = this.state.term.trim().length < 3 ? [] : await this.orm.silent.call(
+        const found = this.state.term.trim().length < 3 ? { groups: [] } : await this.orm.silent.call(
             REQUEST, "search_material", [this.props.requestId, "cut", this.state.term]);
+        this.state.found = found.groups.flatMap((group) => group.rows);
     }
     addMaterial(product) {
         if (!this.state.materials.some((m) => m.product_id === product.product_id)) {

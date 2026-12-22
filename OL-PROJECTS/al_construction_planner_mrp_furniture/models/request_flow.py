@@ -230,10 +230,13 @@ class ConstructionManufacturingRequest(models.Model):
     # ------------------------------------------------------------------
     def _levels(self, raw_moves):
         """Traslados que traen unas piezas, del más cercano a la producción al
-        más lejano."""
+        más lejano. No sigue al traslado ni a la compra del faltante (paquete
+        1.33): reponen las existencias de donde salen."""
         levels, current = [], raw_moves.move_orig_ids
         while current:
-            current = current.filtered(lambda m: not m.production_id and m.state != 'cancel')
+            current = current.filtered(
+                lambda m: not m.production_id and m.state != 'cancel'
+                and not m.construction_shortage_stage and not m.purchase_line_id)
             if not current:
                 break
             levels.append(current)

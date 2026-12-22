@@ -14,35 +14,27 @@
             <span t-if="data.board_has_real" class="text-nowrap o_cr_diff" t-att-data-tone="tone"><span t-attf-class="o_cp_dot o_cp_dot_{{tone}} me-1"/><t t-esc="pctText"/></span>
             <span t-else="" class="text-muted">—</span>
         </t>
-        <!-- Paquete 1.28, M128-09: el desvío en su propia línea, con el punto a la izquierda. -->
-        <div t-else="" class="o_cr_figures">
-            <div t-if="data.board_has_real" class="fs-4 fw-bold text-nowrap lh-1 o_cr_real" t-esc="real"/>
-            <div t-else="" class="fs-5 text-muted text-nowrap lh-1 o_cr_real">Sin real</div>
-            <div class="small text-muted text-nowrap mt-1 o_cr_plan">plan <t t-esc="plan"/></div>
-            <div t-if="data.board_has_real" class="text-nowrap fw-bold mt-1 o_cr_diff" t-att-data-tone="tone">
-                <span t-attf-class="o_cp_dot o_cp_dot_{{tone}} me-1"/><t t-esc="pctText"/>
-            </div>
-        </div>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.BoardStatus">
-        <span t-if="value" t-attf-class="badge rounded-pill o_cr_status o_cr_status_{{value}}" t-att-data-status="value" t-esc="label"/>
+        <span t-if="value" t-attf-class="d-inline-block o_cr_status o_cr_status_{{value}}" t-att-data-status="value" t-esc="label"/>
     </t>
 
-    <t t-name="al_construction_planner_mrp_furniture.BoardTitle">
-        <div class="fw-bold" t-esc="props.record.data[props.name]"/>
-        <div class="small text-muted" t-esc="props.record.data.board_detail"/>
+    <t t-name="al_construction_planner_mrp_furniture.BoardPriority">
+        <div class="o_priority o_cr_priority" role="radiogroup" aria-label="Prioridad" t-on-mouseleave="() => state.hover = 0">
+            <t t-foreach="stars" t-as="star" t-key="star[0]">
+                <t t-set="level" t-value="Number(star[0])"/>
+                <button type="button" class="o_priority_star fa" role="radio" t-att-disabled="!editable"
+                        t-att-class="level lte (state.hover or value) ? 'fa-star' : 'fa-star-o'" t-att-data-star="level"
+                        t-att-aria-checked="level === value ? 'true' : 'false'" t-att-aria-label="star[1]" t-att-title="star[1]"
+                        t-on-click.prevent.stop="() => this.set(level)" t-on-mouseenter="() => state.hover = level"/>
+            </t>
+        </div>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.BoardHeader" t-inherit="web.KanbanHeader" t-inherit-mode="primary">
         <xpath expr="//div[hasclass('o_kanban_header_title')]" position="after">
             <div t-if="!group.isFolded and subtitle" class="small text-muted text-truncate o_cr_subtitle" t-esc="subtitle"/>
-        </xpath>
-    </t>
-
-    <t t-name="al_construction_planner_mrp_furniture.BoardKanbanView" t-inherit="web.KanbanView" t-inherit-mode="primary">
-        <xpath expr="//t[@t-set-slot='layout-actions']/SearchBar" position="after">
-            <BoardMeasure/>
         </xpath>
     </t>
 

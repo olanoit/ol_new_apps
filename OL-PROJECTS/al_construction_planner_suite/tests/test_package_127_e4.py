@@ -136,7 +136,8 @@ class TestPackage127Board(Package127Board):
             None, []), ['analysis', 'cut', 'pieces', 'assembly', 'stock', 'install'])
         action = self.as_manager.action_open_board_work()
         self.assertEqual(action['tag'], 'al_construction_request_work')
-        self.assertTrue(action['params']['readonly'])
+        # Paquete 1.33, M133-01: desde el tablero se opera.
+        self.assertNotIn('readonly', action['params'])
 
     def test_menu_opens_the_board(self):
         self.manager.group_ids |= self.env.ref('al_construction_planner.group_planner_user')

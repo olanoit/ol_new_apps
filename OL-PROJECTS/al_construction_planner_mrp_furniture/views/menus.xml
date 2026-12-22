@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Paquete 1.26 (M127-08: aquí desde el puente). Se ocultan sin «Fabricación en bloque» (ir_ui_menu.py). -->
+    <!-- Paquete 1.33, M133-01: los requerimientos, a un clic en Manufactura. -->
+    <menuitem id="menu_mrp_requests" name="Requerimientos" parent="mrp.menu_mrp_root" sequence="1" groups="mrp.group_mrp_user,group_plant_manager"/>
+    <menuitem id="menu_mrp_requests_mine" name="Mis requerimientos" parent="menu_mrp_requests" action="action_construction_request_home" sequence="1" groups="group_plant_manager"/>
+    <menuitem id="menu_mrp_requests_board" name="Tablero" parent="menu_mrp_requests" action="action_construction_request_board" sequence="2" groups="mrp.group_mrp_user"/>
     <menuitem id="menu_stock_prepare_material" name="Preparar material" parent="stock.menu_stock_warehouse_mgmt" action="action_construction_request_prepare" sequence="2" groups="stock.group_stock_user"/>
     <menuitem id="menu_mrp_material_families" name="Familias de material" parent="mrp.menu_mrp_configuration" action="action_construction_material_family" sequence="60" groups="mrp.group_mrp_manager"/>
     <menuitem id="menu_mrp_request_cut" name="Corte" parent="mrp.menu_mrp_manufacturing" action="action_construction_request_cut" sequence="2" groups="group_plant_manager"/>

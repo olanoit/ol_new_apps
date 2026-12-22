@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="al_construction_planner_mrp_furniture.RwPanel">
+        <div class="o_rp_back" t-on-click.self="props.close">
+            <section class="o_rp" role="dialog" aria-modal="true" t-att-aria-label="props.title" t-ref="root" tabindex="-1">
+                <header><h2 t-esc="props.title"/><button type="button" class="o_rp_close" aria-label="Cerrar" t-on-click="props.close">×</button></header>
+                <div class="o_rp_body"><t t-slot="default"/></div>
+            </section>
+        </div>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.RequestPanel">
+        <RwPanel title="state.data.title" close="props.close">
+            <t t-set="data" t-value="state.data"/>
+            <div class="o_rp_cover">
+                <div t-foreach="data.coverage" t-as="row" t-key="row_index"><span t-esc="row.label"/><b t-att-class="{'o_rp_red': row.tone}" t-esc="materials(row.count)"/></div>
+            </div>
+            <t t-if="data.excess.length">
+                <h3>Exceden el plan</h3>
+                <div t-foreach="data.excess" t-as="row" t-key="row_index" class="o_rp_excess"><span t-esc="row.name"/><b class="o_rp_red" t-esc="row.qty"/></div>
+            </t>
+            <t t-if="data.reason_required or data.warn">
+                <label class="o_rp_label" for="o_rp_reason" t-esc="data.reason_required ? 'Motivo del exceso' : 'Motivo del exceso (opcional)'"/>
+                <textarea id="o_rp_reason" rows="3" placeholder="Lo lee la jefatura de proyectos" t-model="state.reason"/>
+            </t>
+            <t t-if="rows.length">
+                <h3>Quién arma</h3>
+                <div t-foreach="rows" t-as="row" t-key="row.key" class="o_rp_contract">
+                    <div><b t-if="row.groups.length > 1 or row.planned" t-esc="row.name"/>
+                        <select t-else="" aria-label="Elegir contrata" t-model="row.groups[0].chosen">
+                            <option value="">Elegir contrata</option>
+                            <option t-foreach="data.partners" t-as="partner" t-key="partner.id" t-att-value="partner.id" t-esc="partner.name"/>
+                        </select>
+                        <small t-esc="row.spaces"/></div>
+                    <button t-if="row.groups.length > 1 and row.chosen.length" type="button" class="o_rp_link o_rp_split_group" t-on-click="() => this.split(row)">Separar</button>
+                </div>
+            </t>
+            <label class="o_rp_label" for="o_rp_date" t-esc="data.date_label"/>
+            <input id="o_rp_date" type="date" class="o_rp_date" t-model="state.date"/>
+            <div t-if="data.notice" class="o_rp_notice" t-esc="data.notice"/>
+            <p class="o_rp_effect" t-esc="data.effect"/>
+            <button type="button" class="o_rp_confirm" t-att-disabled="disabled" t-on-click="confirm" t-esc="data.confirm"/>
+        </RwPanel>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.CopyPanel">
+        <RwPanel title="'Copiar material de otro'" close="props.close">
+            <p t-if="!state.data.length" class="o_rp_effect">No hay otro requerimiento de esta obra con material.</p>
+            <t t-else="">
+                <label t-foreach="state.data" t-as="source" t-key="source.id" t-att-class="{'o_rp_option': true, 'o_rp_on': state.chosen === source.id}">
+                    <input type="radio" name="o_rp_source" t-att-checked="state.chosen === source.id" t-on-change="() => state.chosen = source.id"/>
+                    <span><b t-esc="source.number"/><small t-esc="source.detail"/></span>
+                </label>
+                <p class="o_rp_effect">Las cantidades copiadas reemplazan la columna «A pedir» de esta pestaña. El plan no cambia.</p>
+                <button type="button" class="o_rp_confirm" t-att-disabled="!state.chosen or state.busy" t-on-click="confirm">Copiar cantidades</button>
+            </t>
+        </RwPanel>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.PendingPanel">
+        <RwPanel title="'Solicitud de aprobación'" close="props.close">
+            <p t-esc="props.text"/>
+            <button t-if="props.withdraw" type="button" class="o_rp_confirm" t-att-disabled="state.busy" t-on-click="confirm">Retirar la solicitud</button>
+        </RwPanel>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.HistoryPanel">
+        <RwPanel title="'Historial'" close="props.close">
+            <article t-foreach="state.data" t-as="message" t-key="message.id" class="o_rp_message">
+                <small><t t-esc="message.date"/> · <t t-esc="message.author"/></small>
+                <div t-out="message.body"/>
+                <div t-foreach="message.changes" t-as="change" t-key="change_index" t-esc="change"/>
+            </article>
+        </RwPanel>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.SplitPanel">
+        <RwPanel title="'Partir requerimiento'" close="props.close">
+            <h3>Pasan a un requerimiento nuevo</h3>
+            <div class="o_rp_groups">
+                <div t-foreach="state.data.groups" t-as="group" t-key="group.key" class="o_rp_group">
+                    <div class="o_rp_grouphead">
+                        <input type="checkbox" t-att-aria-label="group.name" t-att-checked="count(group) === group.items.length"
+                               t-att-indeterminate="count(group) gt 0 and count(group) lt group.items.length" t-on-change="() => this.toggle(group)"/>
+                        <button type="button" t-att-aria-expanded="state.open[group.key] ? 'true' : 'false'" t-on-click="() => state.open[group.key] = !state.open[group.key]">
+                            <b t-esc="group.name"/><small><t t-esc="group.items.length"/> <t t-esc="noun(group.items.length)"/></small>
+                        </button>
+                    </div>
+                    <label t-if="state.open[group.key]" t-foreach="group.items" t-as="item" t-key="item.id" class="o_rp_item">
+                        <input type="checkbox" t-att-checked="state.chosen[item.id]" t-on-change="(ev) => state.chosen[item.id] = ev.target.checked"/><t t-esc="item.name"/>
+                    </label>
+                </div>
+            </div>
+            <div class="o_rp_result">
+                <div class="o_rp_stay"><small>Se queda <t t-esc="state.data.number"/></small><b t-esc="state.data.total - moved"/><small t-esc="noun(state.data.total - moved)"/></div>
+                <div class="o_rp_new"><small>Requerimiento nuevo</small><b t-esc="moved"/><small t-esc="noun(moved)"/></div>
+            </div>
+            <label class="o_rp_label" for="o_rp_date">Fecha del nuevo</label>
+            <input id="o_rp_date" type="date" class="o_rp_date" t-model="state.date"/>
+            <label class="o_rp_label" for="o_rp_reason">Motivo</label>
+            <textarea id="o_rp_reason" rows="2" placeholder="Va en el aviso" t-model="state.reason"/>
+            <div t-if="state.data.notifies" class="o_rp_tip">Se avisa a quien pidió el requerimiento y a su jefe.</div>
+            <button type="button" class="o_rp_confirm" t-att-disabled="disabled" t-on-click="confirm">Partir</button>
+        </RwPanel>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.MergePanel">
+        <RwPanel title="'Fusionar con otro'" close="props.close">
+            <p t-if="!state.data.options.length" class="o_rp_effect o_rp_none">No hay otro requerimiento de esta obra sin pedir a corte</p>
+            <t t-else="">
+                <h3>De la misma obra, sin pedir a corte</h3>
+                <label t-foreach="state.data.options" t-as="option" t-key="option.id" t-att-class="{'o_rp_option': true, 'o_rp_on': state.chosen === option.id}">
+                    <input type="radio" name="o_rp_merge" t-att-checked="state.chosen === option.id" t-on-change="() => state.chosen = option.id"/>
+                    <span><b t-esc="option.number"/><small t-esc="option.detail"/></span>
+                </label>
+                <div t-if="option" class="o_rp_merged">
+                    <b>Queda <t t-esc="state.data.number"/></b>
+                    <div t-esc="option.result"/>
+                    <small><t t-esc="option.number"/> se cancela y enlaza aquí</small>
+                </div>
+                <label class="o_rp_label" for="o_rp_reason">Motivo</label>
+                <textarea id="o_rp_reason" rows="2" placeholder="Va en el aviso" t-model="state.reason"/>
+                <div t-if="state.data.notifies" class="o_rp_tip">Se avisa a quien pidió el requerimiento y a su jefe.</div>
+                <button type="button" class="o_rp_confirm" t-att-disabled="state.busy or !option or !state.reason.trim()" t-on-click="confirm">Fusionar</button>
+            </t>
+        </RwPanel>
+    </t>
+</templates>

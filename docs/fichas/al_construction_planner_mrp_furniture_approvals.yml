@@ -19,6 +19,10 @@ configuracion:
 requisitos_nota: Requiere `al_construction_planner_mrp_furniture` y `al_construction_planner_approvals_mrp`.
   Licencia LGPL-3.
 novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 1.33, M133-08: al rechazar la solicitud se retira el pedido de corte que esperaba la aprobación."
 - version: '20261212.1'
   fecha: 12/12/2026
   cambios:

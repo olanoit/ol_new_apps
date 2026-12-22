@@ -94,7 +94,8 @@ class ConstructionManufacturingRequest(models.Model):
         if self.assembly_deviation_state == 'pending':
             self._assembly_deviation_clear(body)
             return
-        self.sudo().analysis_state = 'analysis'
+        # Paquete 1.33, M133-08: rechazada, el pedido ya no espera.
+        self.sudo().write({'analysis_state': 'analysis', 'cut_pending_request': False})
         self.message_post(body=body)
 
     def _cut_mark_preapproved(self, cut):

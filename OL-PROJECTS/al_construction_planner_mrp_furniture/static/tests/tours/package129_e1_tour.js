@@ -13,13 +13,11 @@ registry.category("web_tour.tours").add("al_construction_package129_limited_work
             await action.doAction({ type: "ir.actions.client", tag: "al_construction_request_work",
                 params: { request_id: requestId } }, { clearBreadcrumbs: true });
         } },
-        { trigger: ".o_rw_work .o_rw_title:contains(Piso 3)" },
-        { content: "Los dos almacenes, por su nombre", trigger: ".o_rw_work:contains(Corte en):contains(Armado en)" },
-        { trigger: ".o_rw_steps .o_rw_now:contains(Entregar material)" },
-        { content: "Pestaña Material", trigger: ".o_rw_panel .o_rw_seg button:contains(Material)", run: "click" },
-        { trigger: ".o_rw_panel .o_rw_seg button.o_rw_on:contains(Material)" },
-        { content: "Pestaña Avance", trigger: ".o_rw_panel .o_rw_seg button:contains(Avance)", run: "click" },
-        { trigger: ".o_rw_panel .o_rw_seg button.o_rw_on:contains(Avance)" },
+        { trigger: ".o_rw_work .o_rw_site:contains(Piso 3)" },
+        { trigger: ".o_rw_stagetext" },
+        { trigger: ".o_rw_table .o_rw_tr:contains(Melamina blanca)" },
+        { content: "Pestaña Avance", trigger: "[data-tab=progress]", run: "click" },
+        { trigger: "[data-tab=progress].o_rw_on" },
         { content: "Sin error de acceso", trigger: "body:not(:has(.o_error_dialog))" },
     ],
 });

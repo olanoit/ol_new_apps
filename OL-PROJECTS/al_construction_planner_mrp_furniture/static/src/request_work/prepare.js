@@ -1,6 +1,7 @@
 /** @odoo-module **/
 
-/** M126-05 · Preparar material para corte (pantalla 6, tablet). */
+/** M126-05 · Preparar material (pantalla 6, tablet); paquete 1.33: con lo que
+ *  está en camino o en compra (M133-04) y para armado (M133-05). */
 import { Component, onWillStart, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
@@ -21,7 +22,7 @@ export class RequestPrepare extends Component {
         this.state = useState({
             id: action.params?.picking_id || action.context?.active_id
                 || this.props.state?.picking_id || false,
-            data: null, list: [], short: {}, busy: false, furniture: false,
+            data: null, list: [], short: {}, share: {}, busy: false, furniture: false,
         });
         onWillStart(() => this.load());
     }
@@ -40,13 +41,37 @@ export class RequestPrepare extends Component {
     get done() {
         return this.state.data.rows.filter((r) => r.done).length;
     }
+    /** Lo que espera un traslado, una compra o no alcanza en la planta. */
+    get waiting() {
+        return this.state.data.rows.filter((r) => !r.done && !r.enough);
+    }
+    get canDeliver() {
+        return this.done > 0 && this.done + this.waiting.length === this.state.data.rows.length;
+    }
+    get deliverLabel() {
+        if (this.waiting.length) {
+            return _t("Entregar lo disponible");
+        }
+        return this.state.data.stage === "cut" ? _t("Entregar a corte") : _t("Entregar a armado");
+    }
+    get summary() {
+        const rows = this.state.data.rows;
+        const count = (kind) => rows.filter((r) => r.tags.some((tag) => tag.kind === kind)).length;
+        const missing = rows.filter((r) => r.missing).length;
+        return [
+            [_t("Listos"), _t("%(done)s de %(total)s", {
+                done: rows.filter((r) => r.enough).length, total: rows.length })],
+            [_t("En camino"), count("transfer")], [_t("En compra"), count("buy")],
+            [_t("Falta"), missing],
+        ].filter(([, value], index) => !index || value);
+    }
     get why() {
         const total = this.state.data.rows.length;
         if (this.state.data.state === "done") {
             return _t("Material entregado");
         }
-        return this.done === total ? "" : _t("Faltan %(pending)s de %(total)s", {
-            pending: total - this.done, total });
+        return this.done === total ? "" : _t("%(done)s de %(total)s listos", {
+            done: this.done, total });
     }
     get families() {
         return this.state.data.families.map((family) => ({
@@ -57,7 +82,7 @@ export class RequestPrepare extends Component {
         return formatQty(value, row.kind === "board" && Number.isInteger(value) ? 0 : row.decimals);
     }
     isShort(row) {
-        return row.qty < row.demand;
+        return row.qty < row.deliver;
     }
     async save(row, done, qty) {
         Object.assign(row, { done, qty });
@@ -75,18 +100,18 @@ export class RequestPrepare extends Component {
     }
     toggle(row) {
         if (this.canCheck(row)) {
-            return this.save(row, !row.done, row.done ? row.demand : row.qty);
+            return this.save(row, !row.done, row.done ? row.deliver : row.qty);
         }
     }
     toggleShort(row) {
         this.state.short[row.id] = !this.state.short[row.id];
         if (this.state.short[row.id] && !row.done && !row.enough) {
             // «Falta» propone entregar lo que hay.
-            return this.save(row, true, Math.min(row.available, row.demand));
+            return this.save(row, true, Math.min(row.available, row.deliver));
         }
     }
     maxShort(row) {
-        return row.enough ? row.demand : Math.min(row.available, row.demand);
+        return row.enough ? row.deliver : Math.min(row.available, row.deliver);
     }
     setShort(row, value) {
         return this.save(row, true, value);
@@ -103,6 +128,19 @@ export class RequestPrepare extends Component {
         } finally {
             this.state.busy = false;
         }
+    }
+    async requestMissing() {
+        this.state.busy = true;
+        try {
+            await this.orm.call(PICKING, "action_request_missing", [this.state.id]);
+            await this.load();
+        } finally {
+            this.state.busy = false;
+        }
+    }
+    openTag(tag) {
+        this.action.doAction({ type: "ir.actions.act_window", res_model: tag.model,
+            res_id: tag.res_id, views: [[false, "form"]] });
     }
     print() {
         return this.action.doAction("stock.action_report_picking", {

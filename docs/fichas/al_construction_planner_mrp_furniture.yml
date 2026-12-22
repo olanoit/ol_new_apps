@@ -30,6 +30,14 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 1.33, M133-08: la vista de trabajo del requerimiento es una sola tabla por parte, con plan, a pedir, diferencia y con qué se cubre; «Aprobar y pedir» es un paso y, si excede el plan, el pedido sale solo al aprobarse."
+    - "Paquete 1.33, M133-02 y M133-03: el buscador muestra existencias y primero lo que hay en la planta; las familias indican en qué parte se usan y admiten consumibles."
+    - "Paquete 1.33, M133-04 y M133-05: el material que falta se trae de la otra planta o se compra al pedir, la entrega sale con lo disponible y los accesorios se preparan en la misma pantalla que el material de corte."
+    - "Paquete 1.33, M133-09: partir un requerimiento, fusionar dos y avisar a quien pidió y a su jefe."
+    - "Paquete 1.33, M133-01, M133-06 y M133-07: tarjeta del tablero con número, planta, estado del plan y de la aprobación; prioridad con estrellas; menú «Requerimientos», y el tablero lee el plan una sola vez."
 - version: '20261212.15'
   fecha: 12/12/2026
   cambios:

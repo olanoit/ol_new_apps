@@ -13,14 +13,14 @@ registry.category("web_tour.tours").add("al_construction_package127_view_by", {
             await menu.selectMenu(menu.getApps().find((app) => app.xmlid === "mrp.menu_mrp_root"));
         } },
         { trigger: "[data-column=order] .o_rw_card:contains(Piso 3) button:contains(Pedir para corte)", run: "click" },
-        { trigger: ".o_rw_work .o_rw_title:contains(Piso 3)" },
-        { content: "Por departamento: los closets juntos",
-          trigger: ".o_rw_node.o_rw_type:contains(Closets):contains(2 modelos)" },
-        { trigger: ".o_rw_node:not(.o_rw_type):contains(Closet 2):contains(modelo CL01B)" },
+        { trigger: ".o_rw_work .o_rw_site:contains(Piso 3)" },
+        { trigger: ".o_rw_expand:contains(Desplegar todo)", run: "click" },
+        { trigger: ".o_rw_navitem:contains(Closet 2)" },
         { content: "Ver por tipo de ambiente", trigger: ".o_rw_viewby button[data-view=type]", run: "click" },
-        { trigger: ".o_rw_node[data-key='type:kitchen']:contains(Cocinas):contains(en 2 departamentos)", run: "click" },
-        { trigger: ".o_rw_panel h4:contains(Cocinas de todo el Piso 3)" },
-        { trigger: ".o_rw_node:contains(Cocina · Dpto 302)" },
+        { trigger: ".o_rw_navgroup[data-key='type:kitchen'] .o_rw_navname:contains(Cocinas)", run: "click" },
+        { trigger: ".o_rw_level:contains(Cocinas)" },
+        { trigger: ".o_rw_navgroup[data-key='type:kitchen'] .o_rw_caret", run: "click" },
+        { trigger: ".o_rw_navitem:contains(Dpto 302)" },
         { content: "La elección se recuerda en la sesión", trigger: ".o_rw_viewby", run: async () => {
             const { action } = odoo.__WOWL_DEBUG__.root.env.services;
             await action.doAction("al_construction_planner_mrp_furniture.action_construction_request_home",

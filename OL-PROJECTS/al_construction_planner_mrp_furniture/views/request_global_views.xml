@@ -69,9 +69,9 @@
         <field name="inherit_id" ref="stock.view_picking_form"/>
         <field name="arch" type="xml">
             <xpath expr="//header" position="inside">
-                <field name="construction_is_cut_delivery" invisible="1"/>
+                <field name="construction_is_stage_delivery" invisible="1"/>
                 <button name="action_open_prepare" type="object" string="Preparar material"
-                        invisible="not construction_is_cut_delivery or state in ('done', 'cancel')"/>
+                        invisible="not construction_is_stage_delivery or state in ('done', 'cancel')"/>
             </xpath>
         </field>
     </record>
@@ -84,6 +84,7 @@
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="kind"/>
+                <field name="stage_use"/>
                 <field name="categ_ids" widget="many2many_tags"/>
             </list>
         </field>
@@ -152,6 +153,34 @@
                         </div>
                     </div>
                 </setting>
+            </xpath>
+            <!-- Paquete 1.33, M133-04: ajustes del requerimiento de fabricación. -->
+            <xpath expr="//block[@name='construction_production_date_block']" position="after">
+                <block title="Requerimiento de fabricación" name="construction_manufacturing_request_block"
+                       invisible="not construction_global_order">
+                    <setting id="construction_shortage_transfer" company_dependent="1"
+                             help="El material que falta en una planta se trae de la otra al pedir.">
+                        <field name="construction_shortage_transfer"/>
+                        <div class="row mt-2" invisible="not construction_shortage_transfer"><label for="construction_shortage_route_id" class="col-lg-5 o_light_label"/><field name="construction_shortage_route_id"/></div>
+                    </setting>
+                    <setting id="construction_shortage_purchase" company_dependent="1"
+                             help="Lo que ninguna planta tiene se manda a comprar al pedir.">
+                        <field name="construction_shortage_purchase"/>
+                    </setting>
+                    <setting id="construction_shortage_notify" company_dependent="1"
+                             help="Avisa a quien pidió el requerimiento y a su jefe.">
+                        <field name="construction_shortage_notify"/>
+                    </setting>
+                    <setting id="construction_split_notify" company_dependent="1"
+                             help="Avisa a quien pidió el requerimiento y a su jefe.">
+                        <field name="construction_split_notify"/>
+                    </setting>
+                    <setting id="construction_material_search_limit" company_dependent="1"
+                             string="Resultados del buscador de material"
+                             help="Productos que muestra como máximo la lista del buscador.">
+                        <field name="construction_material_search_limit"/>
+                    </setting>
+                </block>
             </xpath>
         </field>
     </record>

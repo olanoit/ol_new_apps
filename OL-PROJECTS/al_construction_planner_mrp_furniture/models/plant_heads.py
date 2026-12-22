@@ -275,7 +275,9 @@ class ConstructionManufacturingRequest(models.Model):
             own = [label for stage, label in (('cut', self.env._('Corte')),
                                               ('assembly', self.env._('Armado')))
                    if self.env.user in self._stage_heads(stage)]
-            card['part'] = ' · '.join(own)
+            # Paquete 1.33, M133-01: en su propia línea.
+            card['part'] = self.env._('Tu parte: Corte y armado') if len(own) > 1 else \
+                self.env._('Tu parte: %s', own[0]) if own else ''
         return card
 
     def _stage_head_text(self, stage):

@@ -109,13 +109,14 @@ class TestPackage127Analysis(TestPackage126Stage1):
         self.assertTrue(board['over'])
         self.assertAlmostEqual(board['pct'], 100 / 7, places=2)
         self.assertEqual(versus['rows'][0]['kind'], 'board')
-        self.assertEqual(versus['origin'], 'none')
+        # Paquete 1.33, M133-08: lo escrito es lo real desde que se guarda.
+        self.assertEqual(versus['origin'], 'manual')
         self.assertAlmostEqual(versus['plan_amount'], 7 * 10.0)
         self.assertAlmostEqual(versus['real_amount'], 8 * 10.0)
-        # Sin despiece, un mueble se compara con su plan.
+        # Lo escrito es del total: un mueble solo dice su plan.
         kitchen = self._space('Dpto 301')
         level = self.as_manager.get_versus([kitchen.id])
-        self.assertTrue(level['own_real'])
+        self.assertFalse(level['own_real'])
         self.assertEqual(next(r for r in level['rows'] if r['product_id'] == self.board.id)[
             'plan'], 3)
 
