@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.2 — 22/12/2026
+
+- Paquete 1.33, M133-07: la comparación con el plan lee solo lo pedido por otros documentos; el tablero con 26 requerimientos pasa de 36 a menos de 3 segundos. Con el real registrado, el desvío en soles vuelve a contar las planchas enteras.
+
 ## 20261222.1 — 22/12/2026
 
 - Paquete 1.33, M133-08: la vista de trabajo del requerimiento es una sola tabla por parte, con plan, a pedir, diferencia y con qué se cubre; «Aprobar y pedir» es un paso y, si excede el plan, el pedido sale solo al aprobarse.

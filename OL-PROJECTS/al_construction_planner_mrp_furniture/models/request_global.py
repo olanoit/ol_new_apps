@@ -327,9 +327,10 @@ class ConstructionManufacturingRequest(models.Model):
         lines = self._plan_material(stage)
         orders = self._first_level_orders() | self.global_cut_id
         own = orders.sudo().construction_allocation_ids
+        by_product = lines.grouped('product_id')
         rows = []
         for product, qty in self._stage_totals(stage).items():
-            plan_lines = lines.filtered(lambda l: l.product_id == product)
+            plan_lines = by_product.get(product, lines.browse())
             plan_qty = sum(line._qty_to_product_uom(line.qty_planned) for line in plan_lines)
             compare = self._compare_plan(product, plan_qty)
             if plan_lines:

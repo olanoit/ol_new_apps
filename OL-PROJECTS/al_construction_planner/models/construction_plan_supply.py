@@ -37,10 +37,12 @@ class ConstructionResourcePlanLine(models.Model):
         """{línea: saldo por pedir en la UdM del producto} sin contar las
         asignaciones del propio documento (``own_allocations``)."""
         own_allocations = own_allocations or self.env['construction.resource.plan.allocation']
+        # Lo pedido por los demás documentos: con un plan grande, leer
+        # ``qty_requested`` y restarle lo propio cuesta varios segundos.
+        others = (self.allocation_ids - own_allocations).grouped('plan_line_id')
         result = {}
         for line in self:
-            own = own_allocations.filtered(lambda a: a.plan_line_id == line)
-            requested = line.qty_requested - sum(a._get_requested_qty() for a in own)
+            requested = sum(a._get_requested_qty() for a in others.get(line, ()))
             result[line] = line._qty_to_product_uom(line.qty_planned - requested)
         return result
 

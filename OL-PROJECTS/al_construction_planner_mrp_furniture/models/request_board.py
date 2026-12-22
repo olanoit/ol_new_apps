@@ -8,6 +8,8 @@ real, desvío, avance y siguiente paso) se calculan al leerla.
 Paquete 1.33, M133-01 y M133-07: la tarjeta dice qué requerimiento es, dónde
 está y quién lo tiene, y se opera desde aquí. Sus datos se calculan aparte de
 las cifras de la lista, para que el tablero no las espere."""
+from collections import defaultdict
+
 from odoo import api, fields, models
 from odoo.fields import Domain
 from odoo.tools.misc import format_date
@@ -176,14 +178,16 @@ class ConstructionManufacturingRequest(models.Model):
             ('plan_id', 'in', requests_sudo.plan_id.ids), ('resource_type', '=', 'material'),
             ('product_id', '!=', False),
             ('space_task_id', 'in', list(set().union(*spaces.values())))])
-        by_plan = lines_sudo.grouped('plan_id')
+        by_place = defaultdict(list)
+        for line in lines_sudo:
+            by_place[line.plan_id.id, line.stage, line.space_task_id.id].append(line.id)
         for request in requests_sudo:
-            own = by_plan.get(request.plan_id, lines_sudo.browse()).filtered(
-                lambda l, r=request: l.space_task_id.id in spaces[r.id])
             for stage in ('cut', 'assembly'):
-                codes = request._stage_codes(stage)
-                memo.values['plan', request.id, stage] = own.filtered(
-                    lambda l, c=codes: l.stage in c)
+                memo.values['plan', request.id, stage] = lines_sudo.browse([
+                    line_id for code in set(request._stage_codes(stage))
+                    for space_id in spaces[request.id]
+                    for line_id in by_place.get((request.plan_id.id, code, space_id), ())
+                ]).with_prefetch(lines_sudo._prefetch_ids)
         return reader
 
     @api.depends_context('uid')

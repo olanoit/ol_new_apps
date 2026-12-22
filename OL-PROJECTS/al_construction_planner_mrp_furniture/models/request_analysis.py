@@ -211,8 +211,10 @@ class ConstructionManufacturingRequest(models.Model):
                 continue
             data = request._product_data(product, families[product])
             price = prices.get(product, product.standard_price)
-            # Paquete 1.33, M133-08: el plan redondeado a planchas no es desvío.
-            exact = request._exact_qty(product, real_qty, plan_qty)
+            # Paquete 1.33, M133-08: sin registro del real, el plan redondeado a
+            # planchas no es desvío.
+            exact = real_qty if request.real_source else request._exact_qty(
+                product, real_qty, plan_qty)
             diff = exact - plan_qty
             # Paquete 1.28, M128-02: el tablero en planchas enteras se mide
             # contra su plan en planchas; el total en soles, contra el exacto.
