@@ -142,3 +142,4 @@ from . import test_package_134
 from . import test_creval_package_23
 from . import test_creval_package_23_approvals
 from . import test_creval_package_23_forms
+from . import test_creval_package_24_content
