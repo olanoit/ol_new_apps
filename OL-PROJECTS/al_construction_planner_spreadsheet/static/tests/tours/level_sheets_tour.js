@@ -171,7 +171,7 @@ registry.category("web_tour.tours").add("al_construction_level_plan", {
             const items = Array.from({ length: 11 }, (_x, index) => get("CRONOGRAMA", "item", index + 2));
             expect(items[2], "01.01.01", "Primera partida");
             expect(items[10], "03.01.01", "Última partida");
-            expect(get("CRONOGRAMA", "state", 12), "Falta contratista", "Estado sin contratista");
+            expect(get("CRONOGRAMA", "state", 12), "Falta fecha", "Estado sin fechas");
             expect(model.getters.getSheetName(model.getters.getSheetIds()[0]), "INICIO", "Primera pestaña");
         }),
         step("Días, inicio fijo y predecesora calculan inicio y fin", () => {
@@ -194,7 +194,8 @@ registry.category("web_tour.tours").add("al_construction_level_plan", {
             });
             model.selection.selectCell(2, 3);
         }),
-        ...menu("construction_plan_insert_subpartida"),
+        { trigger: ".o-topbar-menu:contains('Insertar')", run: "click" },
+        { trigger: ".o-menu-item[data-name='construction_schedule_inside']", run: "click" },
         step("La subpartida calcula sus fechas y sale en CONTROL", () => {
             const { set, get } = book();
             expect(get("CRONOGRAMA", "item", 5), "01.01.01.01", "Ítem de la subpartida");
@@ -217,7 +218,7 @@ registry.category("web_tour.tours").add("al_construction_level_plan", {
         step("Lo escrito por el residente sigue", () => {
             const { get } = book();
             expect(get("CRONOGRAMA", "name", 5), "Estructura (test)", "Subpartida");
-            expect(get("CRONOGRAMA", "days", 4), 5, "Días");
+            expect(get("CRONOGRAMA", "days", 5), 4, "Días");
         }),
     ],
 });

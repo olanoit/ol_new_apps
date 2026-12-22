@@ -165,7 +165,11 @@ PRESUPUESTO_UOM_FORMULA = '=IFERROR(XLOOKUP({apu}{r},APU!${apu_code}:${apu_code}
 BUDGET_LAYOUT = 5
 # Las hojas de venta y de planificación (paquete 14, CR-112 y CR-113): por
 # niveles, con ARMAR APU y CRONOGRAMA (budget_sheet.py).
-SHEET_LAYOUT = 6
+# Desde la 6, hojas por niveles con las filas plantilla y _CLAVES; la 7
+# (paquete 24 de CREVAL) agrega a CRONOGRAMA «Confirmada», «Origen» y «Costo
+# unitario».
+LEVELS_LAYOUT = 6
+SHEET_LAYOUT = 7
 # Primera plantilla con las columnas del catálogo de partidas.
 CATALOG_LAYOUT = 5
 # Primera plantilla con el producto del maestro por nombre en INSUMOS.
@@ -676,7 +680,9 @@ class ProjectProject(models.Model):
             elif order:
                 vals['folder_id'] = order._construction_spreadsheet_folder().id
             if source_sudo:
-                vals['construction_sheet_layout'] = source_sudo.construction_sheet_layout
+                # Por niveles, CRONOGRAMA se arma siempre con la plantilla de hoy.
+                vals['construction_sheet_layout'] = SHEET_LAYOUT if by_levels else \
+                    source_sudo.construction_sheet_layout
             document = Document.create(vals)
             if pending:
                 source_sudo._copy_revisions_to(document.sudo())

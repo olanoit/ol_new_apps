@@ -77,6 +77,9 @@ export function itemLevel(item) {
 
 const muted = new WeakSet();
 
+/** ¿Escribe ahora «Traer…» o la carga, y no la persona? */
+export const isMuted = (model) => muted.has(model.getters);
+
 /** Corre ``write`` sin las ayudas por celda: lo que escribe ya viene completo. */
 export function withoutHelp(model, write) {
     muted.add(model.getters);
@@ -360,12 +363,43 @@ export class ConstructionRowsPlugin extends UIPlugin {
         } else if (name === "PRESUPUESTO" && col === columns.name && typed) {
             this.partidaPicked(writer, sheetId, marks, row, content);
         }
+        if (name === "CRONOGRAMA" && columns.confirmed !== undefined) {
+            content = this.scheduleWritten(writer, sheetId, marks, row, col, content);
+        }
         if (!content) {
             const formula = writer.formula(sheetId, marks, writer.variant(sheetId, marks, row), col, row);
             if (formula) {
                 writer.write(sheetId, col, row, formula);
             }
         }
+    }
+
+    /**
+     * Paquete 24: escribir inicio, días o predecesora confirma las fechas de la
+     * fila (CR-189), y la unidad y el costo solo se escriben en una partida fuera
+     * de la venta (CR-188). Devuelve lo que queda: vacío, la fórmula de la columna.
+     */
+    scheduleWritten(writer, sheetId, marks, row, col, content) {
+        const { columns } = marks;
+        const value = (key) => this.getters.getEvaluatedCell({ sheetId, col: columns[key], row }).value;
+        const dated = value("title") !== 1 && value("kids") !== 1;
+        const dates = ["fixed", "days", "pred"];
+        if (dates.some((key) => col === columns[key]) && dated) {
+            if (content) {
+                writer.write(sheetId, columns.confirmed, row, "TRUE");
+                writer.write(sheetId, columns.date_source, row, "Planificador");
+            } else if (dates.every((key) => !writer.content(sheetId, columns[key], row))) {
+                writer.write(sheetId, columns.date_source, row, "");
+                writer.write(sheetId, columns.confirmed, row,
+                    writer.formula(sheetId, marks, "row", columns.confirmed, row) || "");
+            }
+        } else if (col === columns.confirmed && !dated) {
+            return "";
+        } else if ([columns.uom, columns.unit_cost].includes(col) && content && !content.startsWith("=") &&
+            (value("origin") !== "Fuera de la venta" || value("mother"))) {
+            return "";
+        }
+        return content;
     }
 
     /** El dato va a la fila de su insumo o partida; aquí queda la fórmula. */

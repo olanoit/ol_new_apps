@@ -34,6 +34,14 @@ LEVEL2 = {'fillColor': '#C9D7EB', 'bold': True}
 LEVEL3 = {'fillColor': '#E6EDF7', 'bold': True}
 GOOD = {'textColor': '#1E7B34', 'bold': True}
 WARN = {'fillColor': '#FCE5CD', 'textColor': '#8A4B08'}
+# Estados de CRONOGRAMA (paquete 24): listo, por completar y fuera de la venta.
+DONE = {'fillColor': '#D9EAD3', 'textColor': '#1E7B34'}
+MISSING = {'fillColor': '#F8D7DA', 'textColor': '#9C2B2B'}
+OUTSIDE = {'fillColor': '#E4DCF7', 'textColor': '#4A3B7C'}
+UNCONFIRMED = {'textColor': '#8A8A8A', 'italic': True}
+OUT_OF_SALE = 'Fuera de la venta'
+# De dónde salen las fechas de una partida (columna «Origen de las fechas»).
+FROM_BUDGET, FROM_PLANNER = 'Presupuesto', 'Planificador'
 # Barras del cronograma por tipo de fila (el texto, del color del fondo).
 BARS = {1: '#1F3864', 2: '#7F9DC9', 3: '#4F9D5D', 4: '#C8501E'}
 BAR_LABELS = {1: 'Especialidad (nivel 1)', 2: 'Sub-especialidad (nivel 2)',
@@ -151,13 +159,22 @@ CRONOGRAMA = [
     ('name', 'Descripción', 'data', 260), ('mode', 'Modalidad final', 'data', 200),
     ('partner', 'Contratista', 'data', 160), ('fixed', 'Inicio fijo', 'data', 90),
     ('days', 'Días', 'data', 50), ('pred', 'Predecesora', 'data', 96),
-    ('start', 'Inicio', 'calc', 90), ('end', 'Fin', 'calc', 90), ('state', 'Estado', 'calc', 170),
-    ('uom', 'Und', 'calc', 72), ('sold_qty', 'Metrado vendido', 'calc', 110),
-    ('site_qty', 'Metrado de obra', 'data', 110),
+    ('start', 'Inicio', 'calc', 90), ('end', 'Fin', 'calc', 90),
+    # Paquete 24: la casilla de fechas confirmadas (CR-189), el origen a la
+    # vista y el costo unitario (CR-186 y CR-188). La hoja con la columna
+    # «Confirmada» inserta y elimina filas con schedule_rows.js.
+    ('confirmed', 'Confirmada', 'data', 80), ('state', 'Estado', 'calc', 170),
+    ('origin', 'Origen', 'calc', 120), ('uom', 'Und', 'calc', 72),
+    ('sold_qty', 'Metrado vendido', 'calc', 110), ('site_qty', 'Metrado de obra', 'data', 110),
+    ('unit_cost', 'Costo unitario', 'calc', 100),
 ]
 CRONOGRAMA_HIDDEN = [
     ('title', 'Título (calc.)', 'hidden', 0), ('kids', 'Con subpartidas (calc.)', 'hidden', 0),
-    ('mother', 'Partida madre (calc.)', 'hidden', 0), ('origin', 'Origen (calc.)', 'hidden', 0),
+    ('mother', 'Partida madre (calc.)', 'hidden', 0),
+    ('root', 'Partida de arriba (calc.)', 'hidden', 0),
+    ('date_source', 'Origen de las fechas', 'hidden_data', 0),
+    ('apu', 'Código del APU (calc.)', 'hidden_data', 0), ('qty', 'Metrado (calc.)', 'hidden', 0),
+    ('sub_qty', 'Suma de sus subpartidas', 'hidden', 0),
     ('frame_start', 'Marco: inicio', 'hidden', 0), ('frame_end', 'Marco: fin', 'hidden', 0),
     ('limit_start', 'Título: inicio', 'hidden', 0), ('limit_end', 'Título: fin', 'hidden', 0),
     ('pred_end', 'Fin de la predecesora', 'hidden', 0), ('own_start', 'Inicio propio', 'hidden', 0),
@@ -1259,6 +1276,39 @@ class ProjectProject(models.Model):
         return result
 
     @api.model
+    def _construction_dates_confirmed(self, entry):
+        """¿Van confirmadas las fechas de la fila? Una hoja sin la casilla
+        (anterior al paquete 24) solo tenía las que escribió quien planifica."""
+        if 'confirmed' in entry:
+            return norm(text_of(entry['confirmed'])) in ('true', 'verdadero', '1', 'si')
+        return bool(any(text_of(entry.get(key)) for key in ('fixed', 'days', 'pred', 'start')))
+
+    @api.model
+    def _construction_schedule_state(self, out_of_site, out_of_title):
+        """Fórmula de «Estado» de CRONOGRAMA: el primer caso que se cumple."""
+        dated = [(out_of_site, '"Fecha fuera de la obra"'),
+                 (out_of_title, '"Fecha fuera del título"')]
+
+        def first(cases, last):
+            return ''.join('IF(%s,%s,' % case for case in cases) + last + ')' * len(cases)
+        return '=' + first([
+            ('AND([item]="",[name]<>"")', '"Fila sin código"'),
+            ('[item]=""', '""'),
+            ('COUNTIF([$item],[item]&"")>1', '"Ítem repetido"'),
+            ('[title]=1', first(dated[:1], '""')),
+            ('AND([kids]=1,ABS([sub_qty]-[qty])>0.005)',
+             '"Suman "&TEXT([sub_qty],"#,##0.00")&" de "&TEXT([qty],"#,##0.00")'),
+            ('[kids]=1', first(dated, '"OK"')),
+            ('AND([pred]<>"",COUNTIF([^item],[pred]&"")=0)', '"Predecesora no está arriba"'),
+            ('[uom]=""', '"Falta unidad"'),
+            ('[qty]<=0', '"Falta metrado"'),
+            ('OR([start]="",[end]="")', '"Falta fecha"'),
+            ('[mode]=""', '"Falta modalidad"'),
+            ('AND([mode]<>"%s",[partner]="")' % OWN, '"Falta contratista"'),
+            ('[confirmed]<>TRUE', '"Fechas por confirmar"'),
+        ] + dated, '"OK"')
+
+    @api.model
     def _construction_schedule_sheet(self, tabs, values, lists):
         """CRONOGRAMA: días hábiles y predecesora de cada partida; la hoja
         calcula inicio y fin con el calendario de la obra y dibuja una barra
@@ -1280,6 +1330,11 @@ class ProjectProject(models.Model):
                     if end and end >= start and not entry.get('days'):
                         tab.put('days', row, site._construction_count_site_days(start, end))
                 tab.put('fixed', row, fixed)
+                if self._construction_dates_confirmed(entry):
+                    tab.put('confirmed', row, 'TRUE')
+                    tab.put('date_source', row, text_of(entry.get('date_source')) or FROM_PLANNER)
+                else:
+                    tab.put('date_source', row, text_of(entry.get('date_source')))
             level = len(budget_code_levels(entry['item']))
             if level > 1:
                 tab.formats['%s%s' % (tab.letters['name'], row)] = '"%s"@' % ('   ' * (level - 1))
@@ -1294,10 +1349,20 @@ class ProjectProject(models.Model):
             'level': LEVEL,
             'title': '=IF([item]="",0,IF(IFERROR(%s,"")="Título",1,0))' % sold('state'),
             'kids': '=IF([item]="",0,IF(COUNTIF([$item],[item]&".*")>0,1,0))',
-            'mother': '=IF(OR([item]="",COUNTIF([P.item],[item]&"")>0),"",IF(COUNTIF([P.item],{p})'
-                      '>0,{p},""))'.replace('{p}', PARENT),
-            'origin': '=IF([item]="","",IF(COUNTIF([P.item],[item]&"")>0,"Venta",IF([mother]<>"",'
-                      '"Obra","Fuera de la venta")))',
+            # La fila de la que cuelga una subpartida, en cualquier nivel, y la
+            # partida de arriba de todas: de la venta o fuera de ella.
+            'mother': '=IF(OR([item]="",[title]=1,COUNTIF([P.item],[item]&"")>0),"",'
+                      'IF(COUNTIFS([^item],{p},[^title],0)>0,{p},""))'.replace('{p}', PARENT),
+            'root': '=IF([item]="","",IF([mother]="",[item]&"",XLOOKUP([mother],[^item],[^root],'
+                    '[item]&"")))',
+            'origin': '=IF([item]="","",IF(COUNTIF([P.item],[item]&"")>0,"Venta",IF(COUNTIF('
+                      '[P.item],[root])>0,"Obra","%s")))' % OUT_OF_SALE,
+            'confirmed': '=IF(AND([item]<>"",[title]=0,[kids]=0),FALSE,"")',
+            'apu': '=IF(AND([origin]="%s",[mother]=""),IFERROR(XLOOKUP([item]&"",[A.item],[A.apu],'
+                   '""),""),"")' % OUT_OF_SALE,
+            'qty': '=IF(OR([item]="",[title]=1),0,IF([site_qty]="",%s,%s))' % (
+                number('[sold_qty]'), number('[site_qty]')),
+            'sub_qty': '=IF(OR([kids]=0,[title]=1),0,SUMIF([$mother],[item]&"",[$qty]))',
             'frame_start': '=IF([title]=1,IFERROR(%s,""),"")' % day(sold('start')),
             'frame_end': '=IF([title]=1,IFERROR(%s,""),"")' % day(sold('end')),
             # El marco que vale para la fila: el suyo o el del título de arriba.
@@ -1319,21 +1384,23 @@ class ProjectProject(models.Model):
                    '[own_end])))' % day(children('own_end')),
             'contract': '=IF(AND([origin]="Venta",[title]=0,OR([mode]="%s",[mode]="%s")),1,0)' % (
                 LABOR, FULL),
-            'state': '=IF([item]="","",IF([title]=1,IF(%s,"Fecha fuera de la obra",""),'
-                     'IF(AND([pred]<>"",COUNTIF([^item],[pred]&"")=0),"Predecesora no está arriba",'
-                     'IF([mode]="","Falta modalidad",IF(AND([mode]<>"%s",[partner]=""),'
-                     '"Falta contratista",IF(%s,"Fecha fuera de la obra",IF(%s,'
-                     '"Fecha fuera del título","OK")))))))' % (
-                         outside(s, e), OWN, outside(s, e),
-                         outside('[limit_start]', '[limit_end]')),
-            'uom': '=IF([item]="","",IFERROR(XLOOKUP(IF([mother]<>"",[mother],[item]&""),[P.item],'
-                   '[P.uom])&"",""))',
+            # Lo primero que falta, en el orden en que se completa la fila.
+            'state': self._construction_schedule_state(outside(s, e), outside(
+                '[limit_start]', '[limit_end]')),
+            'uom': '=IF([item]="","",IF([mother]<>"",IFERROR(XLOOKUP([mother],[^item],[^uom])&"",'
+                   '""),IF([origin]="Venta",IFERROR(%s&"",""),IF([apu]="","",IFERROR(XLOOKUP('
+                   '[apu],[U.code],[U.uom])&"","")))))' % sold('uom'),
+            'unit_cost': '=IF(OR([item]="",[title]=1),"",IF([mother]<>"",IFERROR(XLOOKUP([mother],'
+                         '[^item],[^unit_cost]),""),IF([origin]="Venta",IFERROR(%s,""),IF([apu]="",'
+                         '"",IFERROR(XLOOKUP([apu],[U.code],[U.unit]),"")))))' % sold('unit_cost'),
             'sold_qty': '=IF(OR([item]="",[title]=1),"",IFERROR(IF(%s="","",%s),""))' % (
                 sold('qty_real'), sold('qty_real')),
             'bar': '=IF(OR([item]="",[start]="",[end]=""),0,IF([title]=1,IF([level]=1,1,2),'
                    'IF([mode]="%s",3,4)))' % OWN,
-            'who': '=IF(LEFT([state],5)="Falta",[item]&": "&[state],"")',
-            'issue': '=IF(OR([state]="",[state]="OK",[who]<>""),"",[item]&": "&[state])',
+            'who': '=IF(OR([state]="Falta modalidad",[state]="Falta contratista"),[item]&": "&'
+                   '[state],"")',
+            'issue': '=IF(OR([state]="",[state]="OK",[state]="Fechas por confirmar",[who]<>""),"",'
+                     '[item]&": "&[state])',
         }
         for key, text in formulas.items():
             tab.fill(key, text.replace('{m}', mask).replace('{h}', holidays), tabs)
@@ -1367,7 +1434,7 @@ class ProjectProject(models.Model):
         tab.format('@', 'item', 'pred')
         tab.format(DATE_FORMAT, 'fixed', 'start', 'end', 'frame_start', 'frame_end', 'limit_start',
                    'limit_end', 'pred_end', 'own_start', 'own_end')
-        tab.format(MONEY, 'sold_qty', 'site_qty')
+        tab.format(MONEY, 'sold_qty', 'site_qty', 'unit_cost')
         shown = [column[0] for column in CRONOGRAMA]
         bars_zone = '%s%s:%s%s' % (tab.letters[weeks[0]], tab.first, tab.letters[weeks[-1]],
                                    tab.last)
@@ -1376,13 +1443,20 @@ class ProjectProject(models.Model):
             tab.rule('level1', shown, 'AND([title]=1,[level]=1)', LEVEL1),
             tab.rule('level2', shown, 'AND([title]=1,[level]=2)', LEVEL2),
             tab.rule('level3', shown, 'AND([title]=1,[level]>2)', LEVEL3),
-            tab.rule('data', ['mode', 'partner', 'fixed', 'days', 'pred', 'site_qty'],
+            tab.rule('data', ['mode', 'partner', 'fixed', 'days', 'pred', 'confirmed', 'site_qty'],
                      'AND([item]<>"",[title]=0)', YELLOW),
-            tab.rule('calc', ['start', 'end', 'uom', 'sold_qty'], '[item]<>""', GREY),
+            # Lo que nadie vendió se describe aquí: su unidad y su costo.
+            tab.rule('own', ['uom', 'unit_cost'],
+                     'AND([origin]="%s",[mother]="",[title]=0)' % OUT_OF_SALE, YELLOW),
+            tab.rule('calc', ['start', 'end', 'uom', 'sold_qty', 'unit_cost'], '[item]<>""', GREY),
+            tab.rule('unconfirmed', ['fixed', 'days'],
+                     'AND([item]<>"",[title]=0,[confirmed]<>TRUE)', UNCONFIRMED),
+            tab.rule('outside', ['origin'], '[origin]="%s"' % OUT_OF_SALE, OUTSIDE),
             tab.rule('sold', ['item', 'name'], '[origin]="Venta"',
                      {'fillColor': '#F5F5F5', 'textColor': '#555555'}),
-            tab.rule('ok', ['state'], '[state]="OK"', GOOD),
-            tab.rule('warn', ['state'], 'AND([state]<>"",[state]<>"OK")', WARN),
+            tab.rule('ok', ['state'], '[state]="OK"', DONE),
+            tab.rule('warn', ['state'], 'OR(LEFT([state],5)="Fecha",LEFT([state],5)="Prede")', WARN),
+            tab.rule('missing', ['state'], '[state]<>""', MISSING),
         ] + [{'id': 'cronograma_bar%s' % code, 'ranges': [bars_zone], 'stopIfTrue': True,
               'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
                        'values': ['=%s=%s' % (first_bar, code)],
@@ -1392,6 +1466,8 @@ class ProjectProject(models.Model):
             panes={'xSplit': 3, 'ySplit': 1}, conditionalFormats=conditional,
             dataValidationRules=[
                 in_range('CRONOGRAMA_mode', tab.zone('mode'), LISTS['Modalidad'], True),
+                {'id': 'CRONOGRAMA_confirmed', 'isBlocking': False, 'ranges': tab.zone('confirmed'),
+                 'criterion': {'type': 'isBoolean', 'values': []}},
                 in_range('CRONOGRAMA_partner', tab.zone('partner'), 'REFERENCIAS!$H$3:$H$%s' % (
                     self._construction_supplier_rows() + 2))])
 

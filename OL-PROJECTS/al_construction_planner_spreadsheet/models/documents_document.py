@@ -21,8 +21,8 @@ from odoo.addons.al_construction_planner_sale.wizards.budget_book_wizard import 
 from .project_project import (
     CALCULATED_KEYS, LISTS, PARTIDA_LIST, PLAN_COLUMNS, PRODUCT_LIST, ROW_KEYS,
     TEMPLATE_LABELS,
-    calculated, cell_text, data_keys, presupuesto_columns, presupuesto_headers, presupuesto_row,
-    sheet_digits,
+    LEVELS_LAYOUT, calculated, cell_text, data_keys, presupuesto_columns, presupuesto_headers,
+    presupuesto_row, sheet_digits,
 )
 from .budget_sheet import PARTIDA_PICK_LIST, RESOURCE_LIST, SERVICE_HEADER, SHEET_LAYOUT
 from .sheet_keys import KEYS_SHEET, apply_keys
@@ -185,7 +185,7 @@ class DocumentsDocument(models.Model):
         CR-112 y CR-113)?"""
         self.ensure_one()
         return self.construction_sheet_kind == 'budget' and \
-            (self.construction_sheet_layout or 0) >= SHEET_LAYOUT
+            (self.construction_sheet_layout or 0) >= LEVELS_LAYOUT
 
     def _construction_sheets_to_book(self, sheets):
         """Las pestañas como las lee el asistente del libro."""
@@ -658,10 +658,14 @@ class DocumentsDocument(models.Model):
                 partner=order.partner_id.commercial_partner_id.name or '')
         self.write(values)
         self._delete_collaborative_data()
-        record = order if role == 'sale' or not project else project
-        record.message_post(body=self.env._(
-            'Hoja «%s» actualizada a la plantilla vigente (versión anterior guardada).',
-            self.name))
+        body = self.env._(
+            'Hoja «%s» actualizada a la plantilla vigente (versión anterior guardada).', self.name)
+        if role == 'sale' or not project:
+            order.message_post(body=body)
+        else:
+            # sudo: quien planifica puede no tener escritura en la obra; solo
+            # se deja el aviso en su historial.
+            project.sudo().message_post(body=body, author_id=self.env.user.partner_id.id)
         return self.action_open_spreadsheet()
 
     def action_construction_new_version(self):

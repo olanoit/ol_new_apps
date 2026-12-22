@@ -63,6 +63,10 @@ function planSheet(env) {
     if (env.constructionSheetKind && env.constructionSheetKind() !== "budget") {
         return null;
     }
+    // Desde el paquete 24, CRONOGRAMA inserta con schedule_rows.js.
+    if (sheetMarks(getters)[getters.getSheetName(sheetId)]?.columns.confirmed !== undefined) {
+        return null;
+    }
     return headerColumn(getters, sheetId, ORIGIN_HEADER) >= 0 ? sheetId : null;
 }
 

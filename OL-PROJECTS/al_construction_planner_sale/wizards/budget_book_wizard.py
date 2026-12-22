@@ -531,16 +531,31 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             index = {key: names.index(norm(header)) for key, header in (
                 ('item', 'Ítem'), ('name', 'Partida'), ('mode', 'Modalidad final'),
                 ('start', 'Inicio'), ('end', 'Fin'), ('qty_site', 'Metrado de obra'),
-                ('pred', 'Predecesora'))
+                ('pred', 'Predecesora'), ('partner', 'Contratista'),
+                # Paquete 24 de CREVAL: solo una hoja con «Confirmada».
+                ('confirmed', 'Confirmada'), ('date_source', 'Origen de las fechas'),
+                ('uom', 'Und'), ('unit_cost', 'Costo unitario'), ('apu', 'Código del APU'),
+                ('outside', 'Fuera de la venta'))
                 if norm(header) in names}
             # Paquete 14, CR-113: solo una hoja con esa columna maneja las
             # dependencias de las tareas.
             book['has_pred'] = 'pred' in index
+            book['has_confirmed'] = 'confirmed' in index
+
+            def cell(row, key):
+                return row[index[key]] if key in index and index[key] < len(row) else None
             for number, row in enumerate(plan_rows[1:], start=2):
                 item = _text(row[index['item']]) if 'item' in index and \
                     index['item'] < len(row) else ''
                 if not item:
+                    if book['has_confirmed'] and _text(cell(row, 'name')):
+                        errors.append(('PLAN', number, 'item', self.env._(
+                            'Fila sin código: «%s». Bórrela e insértela con el menú de la fila.',
+                            _text(cell(row, 'name')))))
                     continue
+                if book['has_confirmed'] and item in book['plan']:
+                    errors.append(('PLAN', number, 'item', self.env._(
+                        'Ítem repetido: %s.', item)))
                 mode_text = norm(_text(row[index['mode']])) if 'mode' in index and \
                     index['mode'] < len(row) else ''
                 if mode_text and mode_text not in MODES:
@@ -561,6 +576,14 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     index['qty_site'] < len(row) else None,
                     'pred': _text(row[index['pred']]) if 'pred' in index and
                     index['pred'] < len(row) else '',
+                    'partner': _text(cell(row, 'partner')),
+                    'confirmed': bool(_text(cell(row, 'confirmed'))),
+                    'date_source': _text(cell(row, 'date_source')),
+                    'uom': _text(cell(row, 'uom')),
+                    'unit_cost': _number(cell(row, 'unit_cost')),
+                    'apu': _text(cell(row, 'apu')),
+                    'outside': bool(_text(cell(row, 'outside'))),
+                    'row': number,
                 }
         start, end = (_date(book['obra'].get(key)) for key in ('site_start', 'site_end'))
         book['site_dates'] = (start, end)
@@ -593,6 +616,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         errors += self._check_catalog_accounts(book)
         warnings += self._check_level_names(book)
         warnings += self._resolve_catalog(book)
+        errors += self._check_sublevels(book)
         warnings += self._check_subpartidas(book)
         warnings += self._check_plan_sold_rows(book)
         warnings += self._check_plan_title_dates(book)
@@ -1329,6 +1353,27 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 task.with_context(construction_plan_force=PLAN_FORCE).depend_on_ids = wanted
         return len(links)
 
+    def _check_sublevels(self, book):
+        """Paquete 24, CR-186: una subpartida más abajo que el último nivel de
+        la plantilla de la obra no tiene dónde crearse."""
+        template = self.project_id.construction_level_template_id
+        levels = list(template.line_ids.sorted(lambda l: (l.sequence, l.id)))
+        top = next((index for index, line in enumerate(levels) if line.role == 'space'), None)
+        if top is None:
+            return []
+        sold = {p['item'] for p in book['partidas'] if p['item']}
+        depth, errors = {item: 0 for item in sold}, []
+        children = self._plan_subpartidas(book)
+        for parent in sorted(children, key=lambda item: item.count('.')):
+            for item, row in children[parent]:
+                depth[item] = depth.get(parent, 0) + 1
+                if top + depth[item] >= len(levels):
+                    errors.append(('PLAN', row.get('row') or 0, 'item', self.env._(
+                        '%(item)s no tiene un nivel en la plantilla «%(template)s» de la obra: '
+                        'cambie la plantilla por una con más subpartidas.', item=item,
+                        template=template.name)))
+        return errors
+
     def _check_subpartidas(self, book):
         """Aviso de CONTROL: el metrado de las subpartidas no suma el de su
         partida."""
@@ -1364,13 +1409,28 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 level=task.construction_level_line_id.name, task=task.display_name))
         level = levels[position + 1]
         result, dates = self.env['project.task'], {}
+        # Lo que la partida había generado de su receta se reemplaza por lo
+        # de sus subpartidas, y la partida ya no lleva receta propia (la
+        # línea de venta conserva el análisis vendido): así ninguna
+        # generación posterior duplica su costo. Va antes de crearlas: un
+        # nivel con APU no admite otro con APU debajo (paquete 24, CR-186).
+        plan.line_ids.filtered(lambda l: l.task_id == task)._construction_recipe_generated() \
+            .with_context(construction_plan_force=PLAN_FORCE).unlink()
+        if task.construction_execution_template_id:
+            task.with_context(construction_plan_force=PLAN_FORCE) \
+                .construction_execution_template_id = False
+        if template.apu_any_level:
+            # El APU baja a las subpartidas; sin esto la partida lo conserva.
+            task.with_context(construction_plan_force=PLAN_FORCE).construction_has_apu = False
         for item, row in sorted(children):
             name = ' '.join(filter(None, [item, row.get('name') or task.name]))
             child = Task.search([('project_id', '=', task.project_id.id),
                                  ('parent_id', '=', task.id),
                                  ('construction_item', '=', item)], limit=1)
+            nested = self._plan_subpartidas(book).get(item)
             values = {'name': name, 'construction_qty': row.get('qty_site') or 0.0,
-                      'construction_execution_template_id': recipe.id if recipe else False}
+                      'construction_execution_template_id':
+                          recipe.id if recipe and not nested else False}
             if child:
                 child.write(values)
             else:
@@ -1382,7 +1442,6 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 child.construction_execution_mode = mode
             if row.get('start') or row.get('end'):
                 dates[child] = (row.get('start'), row.get('end'))
-            nested = self._plan_subpartidas(book).get(item)
             if nested:
                 # Una subpartida detallada a su vez: su costo sale de las suyas.
                 tasks, inner = self._apply_subpartidas(book, plan, child, recipe, nested)
@@ -1390,15 +1449,6 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 dates.update(inner)
                 continue
             result |= child
-        # Lo que la partida había generado de su receta se reemplaza por lo
-        # de sus subpartidas, y la partida ya no lleva receta propia (la
-        # línea de venta conserva el análisis vendido): así ninguna
-        # generación posterior duplica su costo.
-        plan.line_ids.filtered(lambda l: l.task_id == task)._construction_recipe_generated() \
-            .with_context(construction_plan_force=PLAN_FORCE).unlink()
-        if task.construction_execution_template_id:
-            task.with_context(construction_plan_force=PLAN_FORCE) \
-                .construction_execution_template_id = False
         return result, dates
 
     def _check_level_names(self, book):
