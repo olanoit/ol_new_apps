@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.8 — 22/12/2026
+
+- Las etiquetas de bulto, la hoja de la contrata y la lista de preparación ya no salen duplicadas
+
 ## 20261222.7 — 22/12/2026
 
 - Etapas del requerimiento configurables: packing, traslado, despacho y etapas de obra en el tablero, los pasos y el inicio (M134-06)

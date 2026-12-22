@@ -42,7 +42,8 @@ class ConstructionRequestStage(models.Model):
         string='Activa', default=True,
         help='Solo se apagan los packing: su contenido pasa a la etapa anterior.')
     can_disable = fields.Boolean(compute='_compute_kind')
-    folded = fields.Boolean(string='Plegada en Manufactura')
+    folded = fields.Boolean(
+        string='Plegada', help='Abre plegada en Manufactura; cada usuario puede cambiarlo.')
     board_folded = fields.Boolean(compute='_compute_board_folded')
     company_id = fields.Many2one(
         'res.company', string='Compañía', required=True, readonly=True, index=True,

@@ -608,8 +608,10 @@ class ConstructionManufacturingRequest(models.Model):
         request.activity_feedback(
             ['al_construction_planner_mrp_furniture.mail_activity_receive_cut_pieces'])
         self._log_event(self.env._('Packing cerrado'), self.env._(
-            '%(pieces)s piezas en %(packs)s bultos, %(missing)s faltantes', pieces=pieces,
-            packs=len(packs), missing=missing))
+            '%(pieces)s piezas en %(packs)s bultos, %(missing)s', pieces=pieces,
+            packs=len(packs), missing=self.env._('sin faltantes') if not missing
+            else self.env._('1 faltante') if missing == 1
+            else self.env._('%s faltantes', missing)))
         return True
 
     def action_packing_reopen(self):

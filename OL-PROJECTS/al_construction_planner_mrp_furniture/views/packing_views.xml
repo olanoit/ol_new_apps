@@ -86,12 +86,12 @@
         </div>
     </template>
     <template id="report_piece_pack">
-        <t t-call="web.basic_layout"><div class="article">
+        <t t-call="web.basic_layout"><div>
             <t t-foreach="docs._label_values()" t-as="label"><t t-call="al_construction_planner_mrp_furniture.pack_label"/></t>
         </div></t>
     </template>
     <template id="report_finished_pack">
-        <t t-call="web.basic_layout"><div class="article">
+        <t t-call="web.basic_layout"><div>
             <t t-foreach="docs._finished_label_values()" t-as="label"><t t-call="al_construction_planner_mrp_furniture.pack_label"/></t>
         </div></t>
     </template>
