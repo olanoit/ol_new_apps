@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.11 — 22/12/2026
+
+- En la segunda carga de Project, la pregunta de la línea base queda encima de las opciones.
+
 ## 20261222.10 — 22/12/2026
 
 - Cronograma con dos líneas de herramientas y menús; las acciones aparecen con filas marcadas y los recursos y la carga semanal se abren debajo del diagrama (CR-178).

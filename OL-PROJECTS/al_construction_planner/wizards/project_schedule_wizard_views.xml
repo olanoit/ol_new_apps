@@ -132,7 +132,7 @@
                     </div>
                     <!-- Paquete 23, CR-180: qué hacer con la línea base. -->
                     <div class="o_cp_ps_baseline mt-3" invisible="not baseline_note or blocked_note or not can_load">
-                        <field name="baseline_note" class="fw-bold"/>
+                        <field name="baseline_note" class="d-block mb-2 fw-bold"/>
                         <field name="baseline_choice" widget="construction_baseline_choice" nolabel="1"/>
                     </div>
                 </div>

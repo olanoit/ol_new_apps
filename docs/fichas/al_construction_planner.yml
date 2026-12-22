@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261222.11'
+  fecha: 22/12/2026
+  cambios:
+    - "En la segunda carga de Project, la pregunta de la línea base queda encima de las opciones."
 - version: '20261222.10'
   fecha: 22/12/2026
   cambios:
