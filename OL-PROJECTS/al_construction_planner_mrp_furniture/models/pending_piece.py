@@ -379,6 +379,8 @@ class ConstructionManufacturingRequest(models.Model):
         units = self.sudo().unit_ids
         pendings = self.sudo().pending_piece_ids.grouped('unit_id')
         allowed = self.company_id.construction_assemble_pending
+        # Lo demás del resumen lo cuentan los muebles, con su filtro.
+        data['meta'] = data['meta'][2:]
         for row in data['units']:
             assembled = row['state'] in ASSEMBLED_STATES
             own = pendings.get(units.browse(row['id']), self.env['construction.pending.piece'])

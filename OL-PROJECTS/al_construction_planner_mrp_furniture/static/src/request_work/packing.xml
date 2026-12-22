@@ -214,7 +214,7 @@
         <Dialog title="props.unit.pendings.length === 1 ? 'Armar con una pieza pendiente' : 'Armar con piezas pendientes'" contentClass="'o_rw_pack_dialog o_rw_dialog520'">
             <div class="o_rw_cap mb-2"><t t-esc="props.unit.name"/> · <t t-esc="props.unit.group"/></div>
             <div t-foreach="props.unit.pendings" t-as="pending" t-key="pending.id" class="o_rw_piece_line"><b class="o_rw_grow" t-esc="pending.text"/><span t-attf-class="o_rw_badge o_rw_t_{{pending.supply_tone}}" t-esc="pending.supply_label"/></div>
-            <p class="my-3">Puedes empezar a armar. El armado se cierra cuando el almacén reciba la pieza.</p>
+            <p class="my-3">Puedes empezar a armar. El armado se cierra cuando el almacén reciba <t t-esc="props.unit.pendings.length === 1 ? 'la pieza' : 'las piezas'"/>.</p>
             <label t-if="none.length" class="d-flex align-items-center gap-2"><input type="checkbox" class="form-check-input m-0" t-model="state.replace"/> Pedir la reposición ahora</label>
             <t t-set-slot="footer">
                 <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="state.busy" t-on-click="start">Empezar a armar</button>
@@ -237,7 +237,7 @@
                 <div class="o_rw_units">
                     <div t-foreach="group.units" t-as="unit" t-key="unit.id" class="o_rw_unit" t-att-data-unit="unit.name" t-att-data-stage="unit.stage">
                         <div class="d-flex align-items-start gap-2"><button t-if="unit.can_conform" type="button" class="o_rw_tick" role="checkbox" t-att-aria-checked="state.marked[unit.id] ? 'true' : 'false'" t-att-aria-label="'Marcar ' + unit.name" t-on-click="() => state.marked[unit.id] = !state.marked[unit.id]"><t t-esc="state.marked[unit.id] ? '✓' : ''"/></button>
-                            <button type="button" class="o_rw_unitname" t-on-click="() => this.openUnit(unit)"><t t-esc="unit.name"/><t t-if="unit.typology"> · <t t-esc="unit.typology"/></t></button></div>
+                            <button type="button" class="o_rw_unitname" t-on-click="() => this.openUnit(unit)"><t t-esc="unit.name"/></button></div>
                         <div class="o_rw_unitfoot">
                             <span t-attf-class="o_rw_badge o_rw_t_{{ {making: 'passive', todo: 'todo', conform: 'doing', ready: 'done', road: 'todo', site: 'passive'}[unit.stage] }}" t-esc="unit.stage_label"/>
                             <span class="ms-auto"/>

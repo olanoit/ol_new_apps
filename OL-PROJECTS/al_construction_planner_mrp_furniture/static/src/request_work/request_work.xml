@@ -367,7 +367,7 @@
                 <div>
                     <div t-foreach="units" t-as="unit" t-key="unit.id" class="o_rw_asm" t-att-data-unit="unit.name">
                         <div class="o_rw_asmhead">
-                            <span class="o_rw_grow"><b><t t-esc="unit.name"/><t t-if="unit.typology"> · <t t-esc="unit.typology"/></t> · <t t-esc="unit.group"/></b><small t-esc="detail(unit)"/></span>
+                            <span class="o_rw_grow"><b><t t-esc="unit.name"/> · <t t-esc="unit.group"/></b><small t-esc="detail(unit)"/></span>
                             <span class="o_rw_seg o_rw_seg3">
                                 <button type="button" t-att-disabled="locked(unit)" t-att-class="{'o_rw_g_gray': ['arrived', 'incomplete', 'damaged'].includes(unit.state)}" t-on-click="() => this.set(unit, 'todo')">Por armar</button>
                                 <button type="button" t-att-disabled="locked(unit)" t-att-class="{'o_rw_g_warn': unit.state === 'assembling'}" t-on-click="() => this.set(unit, 'doing')">Armando</button>
