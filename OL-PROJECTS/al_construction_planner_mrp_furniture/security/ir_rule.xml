@@ -36,4 +36,44 @@
         <field name="model_id" ref="model_construction_breakdown_assignment"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
+    <record id="construction_packing_group_company_rule" model="ir.rule">
+        <field name="name">Packing de piezas: multicompañía</field>
+        <field name="model_id" ref="model_construction_packing_group"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="construction_packing_line_company_rule" model="ir.rule">
+        <field name="name">Medida del packing: multicompañía</field>
+        <field name="model_id" ref="model_construction_packing_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="construction_packing_pack_company_rule" model="ir.rule">
+        <field name="name">Bulto de piezas: multicompañía</field>
+        <field name="model_id" ref="model_construction_packing_pack"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="construction_packing_content_company_rule" model="ir.rule">
+        <field name="name">Contenido del bulto: multicompañía</field>
+        <field name="model_id" ref="model_construction_packing_content"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="construction_pending_piece_company_rule" model="ir.rule">
+        <field name="name">Pieza pendiente: multicompañía</field>
+        <field name="model_id" ref="model_construction_pending_piece"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="construction_piece_type_company_rule" model="ir.rule">
+        <field name="name">Tipo de pieza: multicompañía</field>
+        <field name="model_id" ref="model_construction_piece_type"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="construction_piece_type_alias_company_rule" model="ir.rule">
+        <field name="name">Otro nombre del tipo de pieza: multicompañía</field>
+        <field name="model_id" ref="model_construction_piece_type_alias"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="construction_request_stage_company_rule" model="ir.rule">
+        <field name="name">Etapa del requerimiento: multicompañía</field>
+        <field name="model_id" ref="model_construction_request_stage"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>

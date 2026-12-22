@@ -215,9 +215,9 @@ class TestPackage131Texts(Package126Flow):
         self._dispatch(site=False)
         self._arrive()
         closet = self._unit('Closet', 'Dpto 301')
-        self.assertEqual(closet.state, 'arrived')
+        self.assertEqual(closet.state, 'packed')
         states = self.as_manager.get_work_data()['progress']
-        self.assertEqual(states['states'][closet.task_id.id]['label'], 'Por recibir en almacén')
+        self.assertEqual(states['states'][closet.task_id.id]['label'], 'Por dar conformidad')
         self.assertIn('1 por recibir en almacén', states['summary'])
         self.assertIn('2 por armar', states['summary'])
 

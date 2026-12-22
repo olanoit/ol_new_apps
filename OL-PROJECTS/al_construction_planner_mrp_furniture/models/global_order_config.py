@@ -11,6 +11,14 @@ FAMILY_KINDS = [
     ('board', 'Tablero'),
     ('edge', 'Canto'),
     ('accessory', 'Accesorio'),
+    # Paquete 1.33, M133-03: waype, pegamento, cintas. Se pide por producto.
+    ('consumable', 'Consumible'),
+]
+#: Paquete 1.33, M133-03: la parte del requerimiento donde se pide la familia.
+FAMILY_STAGES = [
+    ('cut', 'Corte'),
+    ('assembly', 'Armado'),
+    ('both', 'Las dos'),
 ]
 
 
@@ -41,6 +49,33 @@ class ResCompany(models.Model):
         string='Tablero por etapa en Planificación de obra', default=True,
         help='Abastecimiento › Requerimientos de fabricación abre en un tablero por etapa '
              '(análisis, corte, despacho de piezas, armado, almacén e instalación).')
+    # Paquete 1.33, M133-04: el material que falta al pedir.
+    construction_shortage_transfer = fields.Boolean(
+        string='Traer el faltante de la otra planta', default=True,
+        help='Lo que falta en la planta y hay en la otra se trae con un traslado entre almacenes, '
+             'por su ruta de reabastecimiento.')
+    construction_shortage_route_id = fields.Many2one(
+        'stock.route', string='Ruta de reabastecimiento', check_company=True,
+        domain="[('supplier_wh_id', '!=', False), ('company_id', 'in', [id, False])]",
+        help='La ruta que une las dos plantas. Vacía, o si une las plantas en el otro sentido: '
+             'la que lleve el material a la planta que lo espera.')
+    construction_shortage_purchase = fields.Boolean(
+        string='Generar requerimiento de compra por el faltante', default=True,
+        help='Lo que ninguna planta tiene sale en un requerimiento de compra aprobado, con la '
+             'obra y su distribución analítica.')
+    construction_shortage_notify = fields.Boolean(
+        string='Avisar si ninguna planta tiene el material', default=True,
+        help='Al pedir con material por comprar, avisa a quien pidió el requerimiento y a su '
+             'jefe.')
+    construction_split_notify = fields.Boolean(
+        string='Avisar al partir o fusionar', default=True,
+        help='Avisa a quien pidió el requerimiento y a su jefe cuando se parte o se fusiona.')
+    construction_material_search_limit = fields.Integer(
+        string='Resultados del buscador de material', default=30, required=True)
+
+    _construction_material_search_limit_positive = models.Constraint(
+        'CHECK(construction_material_search_limit > 0)',
+        'El buscador de material muestra al menos un resultado.')
 
 
 class ResConfigSettings(models.TransientModel):
@@ -54,6 +89,18 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.construction_block_board', readonly=False)
     construction_no_stage_bom = fields.Selection(
         related='company_id.construction_no_stage_bom', readonly=False)
+    construction_shortage_transfer = fields.Boolean(
+        related='company_id.construction_shortage_transfer', readonly=False)
+    construction_shortage_route_id = fields.Many2one(
+        related='company_id.construction_shortage_route_id', readonly=False)
+    construction_shortage_purchase = fields.Boolean(
+        related='company_id.construction_shortage_purchase', readonly=False)
+    construction_shortage_notify = fields.Boolean(
+        related='company_id.construction_shortage_notify', readonly=False)
+    construction_split_notify = fields.Boolean(
+        related='company_id.construction_split_notify', readonly=False)
+    construction_material_search_limit = fields.Integer(
+        related='company_id.construction_material_search_limit', readonly=False)
 
 
 class StockWarehouse(models.Model):
@@ -102,8 +149,22 @@ class ConstructionMaterialFamily(models.Model):
     sequence = fields.Integer(string='Secuencia', default=10)
     kind = fields.Selection(FAMILY_KINDS, string='Comportamiento', required=True,
                             help='Tablero: en planchas, con redondeo. Canto: en metros. '
-                                 'Accesorio: por producto.')
+                                 'Accesorio y consumible: por producto.')
+    stage_use = fields.Selection(
+        FAMILY_STAGES, string='Se pide en', compute='_compute_stage_use', store=True,
+        readonly=False, required=True, precompute=True,
+        help='La parte del requerimiento donde el buscador ofrece la familia. Con una sola '
+             'planta todo se pide en el corte.')
     categ_ids = fields.Many2many('product.category', string='Categorías de producto')
+
+    @api.depends('kind')
+    def _compute_stage_use(self):
+        for family in self:
+            family.stage_use = 'assembly' if family.kind == 'accessory' else 'cut'
+
+    def _used_in(self, stage):
+        """Las familias que se piden en la parte (M133-03)."""
+        return self.filtered(lambda f: f.stage_use in (stage, 'both'))
 
     @api.model
     def _by_product(self, products):

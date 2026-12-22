@@ -69,8 +69,6 @@ $rw-error: #a3212f;
         flex: none; background: #eef0f3; color: $rw-accent;
     }
     &_grow { flex: 1; min-width: 0; }
-    &_count { font-size: 12px; color: $rw-muted; white-space: nowrap; }
-    &_pill { background: $rw-accent-soft; color: $rw-accent; border-radius: 10px; padding: 1px 8px; font-weight: 600; }
     &_panel { padding: 16px 22px; overflow: auto; }
     &_tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-bottom: 14px; }
     &_tab {
@@ -88,9 +86,6 @@ $rw-error: #a3212f;
     // Paquete 1.28, M128-07: stock a la vista.
     &_avail { text-align: right; font-weight: 600; small { font-weight: 400; } }
     &_avail_short { color: $rw-error; }
-    &_stock { border: 1px solid $rw-border; border-radius: 10px; padding: 10px 14px; }
-    &_stockrow { display: grid; grid-template-columns: minmax(0, 1fr) 110px 90px 90px; gap: 10px; align-items: center;
-        padding: 4px 0; border-top: 1px solid #eef0f2; font-size: 13px; }
     &_good { font-size: 12.5px; color: $rw-ok; background: #eef8f1; border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; }
     &_fam { border: 1px solid $rw-border; border-radius: 10px; margin-bottom: 12px; }
     &_famhead {
@@ -103,11 +98,6 @@ $rw-error: #a3212f;
         small { display: block; font-size: 12px; color: $rw-muted; }
     }
     // Paquete 1.31, M131-03: la línea del reparto, a la derecha y bajo las cifras.
-    &_splitline { grid-column: 2 / -1; justify-self: end; text-align: right; font-size: 12.5px; color: $rw-muted; margin-top: -4px; }
-    &_splitrow { display: grid; grid-template-columns: 180px minmax(0, 1fr) 110px 120px; gap: 12px; align-items: center;
-        padding: 6px 14px; border-top: 1px solid #eef0f2; font-size: 13px; font-variant-numeric: tabular-nums;
-        > :nth-child(n+3) { text-align: right; }
-        &.o_rw_noamount { grid-template-columns: 180px minmax(0, 1fr) 110px; } }
     &_sw { width: 26px; height: 26px; border-radius: 6px; border: 1px solid rgba(0, 0, 0, .12); }
     &_q { font-weight: 700; font-size: 16px; text-align: right; font-variant-numeric: tabular-nums;
         small { display: inline; font-weight: 400; margin-left: 4px; } }
@@ -123,14 +113,6 @@ $rw-error: #a3212f;
     &_changed { color: #8a5a00; font-size: 12px; }
     &_add { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 10px 14px;
         border-top: 1px dashed #d5d9de; color: $rw-accent; font-weight: 600; }
-    &_foot { display: flex; justify-content: space-between; align-items: center; min-height: 60px;
-        padding: 6px 24px; border-top: 1px solid $rw-border; background: #fbf8fa;
-        b { font-size: 16px; } }
-    &_tot { display: flex; gap: 22px; }
-    &_quick { display: grid; grid-template-columns: auto minmax(0, 1fr) 90px 70px auto; gap: 10px;
-        align-items: center; background: #fbf8fa; border: 1.5px solid #e2d3de; border-radius: 10px;
-        padding: 10px 12px; margin-bottom: 12px;
-        input { border: 1.5px solid $rw-accent; border-radius: 6px; padding: 8px 10px; width: 100%; } }
     &_search { position: relative; }
     &_sug { position: absolute; left: 0; right: 0; top: 44px; background: #fff; border: 1px solid $rw-border;
         border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, .15); z-index: 3;
@@ -145,7 +127,7 @@ $rw-error: #a3212f;
     // Inicio
     // Paquete 1.28, M128-09: seis columnas sin desplazamiento horizontal desde 1041 px.
     &_board { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: grid;
-        grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 14px 16px; background: #f8f9fa;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding: 14px 16px; background: #f8f9fa;
         h5 { display: flex; justify-content: space-between; font-size: 14.5px; margin: 0 0 10px; } }
     &_card { background: #fff; border: 1px solid $rw-border; border-radius: 10px; padding: 12px; margin-bottom: 10px;
         font-size: 12.5px;
@@ -167,11 +149,19 @@ $rw-error: #a3212f;
     &.o_rw_tablet &_steps { padding: 5px 24px; }
     &.o_rw_tablet &_pbar { margin-bottom: 6px; }
     &.o_rw_tablet &_panel { padding-top: 8px; }
-    &_pick { display: grid; grid-template-columns: 44px 30px minmax(0, 1fr) 200px 150px 90px 70px; gap: 12px;
+    &_pick { display: grid; grid-template-columns: 44px 30px minmax(0, 1fr) 150px 170px minmax(120px, 330px) 70px; gap: 12px;
         align-items: center; padding: 5px 14px; border-top: 1px solid #eef0f2; min-height: 58px;
         &.o_rw_done { background: #f3faf5; }
         &.o_rw_short { background: #fff1cc; }
         small { display: block; font-size: 12.5px; color: $rw-muted; } }
+    // Paquete 1.33, M133-04 y M133-05.
+    &_ptsite { font-size: .7em; font-weight: 500; }
+    &_supply { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+    &_tagbtn { border: 0; text-align: left; white-space: normal; }
+    &_pickshare { grid-column: 3 / -1; font-size: 13px;
+        > div { display: grid; grid-template-columns: 170px minmax(0, 1fr) 110px; padding: 3px 0; border-top: 1px solid #eef0f2; }
+        > div > :last-child { text-align: right; } }
+    &.o_rw_tablet &_sharebtn { min-height: 0; }
     &_check { width: 44px; height: 44px; border: 0; background: none; display: grid; place-items: center; padding: 0;
         span { width: 32px; height: 32px; border-radius: 8px; border: 2px solid #b8bec6; display: grid;
             place-items: center; color: #fff; font-weight: 700; }
@@ -185,7 +175,6 @@ $rw-error: #a3212f;
 
     // Ventanas
     &_two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px; }
-    &_huge { font-size: 20px; font-weight: 700; }
     &_flow { display: flex; gap: 8px; align-items: stretch; margin: 6px 0 14px;
         > div { flex: 1; border: 1px solid $rw-border; border-radius: 10px; padding: 10px 12px; background: #fafbfc; }
         b { display: block; }
@@ -193,8 +182,6 @@ $rw-error: #a3212f;
     &_contract { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center;
         border: 1px solid $rw-border; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px;
         small { display: block; color: $rw-muted; font-size: 12.5px; } }
-    &_letter { width: 34px; height: 34px; border-radius: 50%; background: $rw-accent-soft; color: $rw-accent;
-        display: grid; place-items: center; font-weight: 700; }
 
     // Entregas 2 y 3
     &_half { grid-template-columns: 1fr 1fr; }
@@ -238,9 +225,6 @@ $rw-error: #a3212f;
         small { display: block; font-size: 12.5px; color: $rw-muted; }
         .btn { min-height: 44px; min-width: 44px; } }
     &_bul { font-weight: 700; color: $rw-ok; }
-    // Paquete 1.28, M128-12: necesidad vencida.
-    &_late_tag { display: inline-block; background: #fdecee; color: $rw-error; border-radius: 10px;
-        padding: 1px 8px; font-size: 12px; font-weight: 600; }
     // Paquete 1.28: tabla del desvío (M128-05) y detalle de un evento (M128-08).
     &_excess > div, &_event_rows > div { display: grid; gap: 10px; align-items: center; padding: 4px 0;
         border-top: 1px solid #eef0f2; font-size: 13px; }
@@ -293,24 +277,13 @@ $rw-error: #a3212f;
     &_m_none &_pickbtn { border: 1.5px solid $rw-error; color: $rw-error; }
     &_m_review &_pickbtn { border: 1.5px solid #e8a317; }
 
-    // Paquete 1.27, M127-02: versus del plan contra lo real.
-    &_vsorigin { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
-    &_tagok { background: #e3f4e8; color: $rw-ok; border-radius: 6px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; }
-    &_taggray { background: #eceef1; color: $rw-muted; border-radius: 6px; padding: 3px 10px; font-size: 12.5px; }
-    &_vs {
-        display: grid; grid-template-columns: 28px minmax(0, 1fr) 120px 120px 120px 90px; gap: 10px;
-        align-items: center; padding: 8px 14px; border-top: 1px solid #eef0f2; font-variant-numeric: tabular-nums;
-        > :nth-child(n+3) { text-align: right; }
-        small { display: block; font-size: 12px; color: $rw-muted; }
-        &.o_rw_vshead { border-top: 0; font-size: 12.5px; color: $rw-muted; }
-        &.o_rw_vstotal { font-weight: 700; background: #f7f8fa; border-radius: 0 0 10px 10px; }
-    }
     // Paquete 1.31, M131-01: la parte de otro encargado, en lectura.
-    &_foreign { font-size: 12.5px; color: #0b5c5c; background: #e6f4f3; border: 1px solid #b9dedb; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
-    &_part { font-weight: 600; color: #0b5c5c; }
+    // Paquete 1.33, M133-01: número, obra, detalle y la parte a cargo.
+    &_cardnumber { display: block; font-size: 16px; font-weight: 700; }
+    &_cardtitle { display: block; font-size: 14px; font-weight: 600; }
+    &_carddetail { font-size: 13px; color: #4b5563; }
+    &_part { font-size: 13px; font-weight: 600; color: $rw-accent; }
     // Paquete 1.31, M131-02: tolerancia, materiales fuera de ella y el envío.
-    &_vsfoot { display: flex; align-items: center; gap: 16px; > span { flex: 1; } }
-    &_green { color: $rw-ok; font-weight: 600; }
     &_seg .o_rw_on { background: $rw-accent; color: #fff; }
     &_policy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 0 14px;
         > div { border: 1.5px solid $rw-border; border-radius: 10px; padding: 10px 12px; font-size: 12.5px; }
@@ -329,4 +302,12 @@ $rw-error: #a3212f;
         .o_rw_fhead { font-size: .9rem; border-bottom: 1px solid $gray-300; margin-bottom: .15rem; }
         .o_rw_fline { font-size: .85rem; color: $gray-700; }
     }
+}
+
+// Paquete 1.34, M134-01: textos nuevos al cargar el despiece.
+.o_rw_breakdown {
+    .o_rw_typesum { font-size: 13px; }
+    .o_rw_typelist { border: 1px solid #dee2e6; border-radius: 6px; }
+    .o_rw_typerow { display: grid; grid-template-columns: minmax(0, 1fr) 90px 280px 110px; gap: 14px; align-items: center; min-height: 46px; padding: 5px 14px; border-bottom: 1px solid #eef0f2; }
+    .o_rw_typenew { background: #fff8e8; }
 }

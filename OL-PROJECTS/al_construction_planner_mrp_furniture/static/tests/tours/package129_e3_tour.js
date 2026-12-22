@@ -15,15 +15,15 @@ const openWork = { content: "Abrir la vista de trabajo", trigger: ".o_main_navba
 registry.category("web_tour.tours").add("al_construction_package129_manual", {
     steps: () => [
         openWork,
-        { content: "El aviso sobre el panel",
-          trigger: ".o_rw_panel .o_rw_manual_warning:contains(1 mueble sin lista de fabricación por etapa (1 closet)):contains(Los 2 restantes se piden con su lista)" },
-        { content: "La marca en el árbol",
-          trigger: ".o_rw_tree .o_rw_node:contains(Closet):contains(sin lista de fabricación) .o_rw_t_manual:contains(A mano)" },
+        { content: "El aviso sobre la tabla",
+          trigger: ".o_rw_manual_warning:contains(1 mueble sin lista de fabricación por etapa (1 closet)):contains(Los 2 restantes se piden con su lista)" },
+        { trigger: ".o_rw_expand", run: "click" },
+        { content: "La marca en el árbol", trigger: ".o_rw_navitem:contains(Closet) .o_rw_t_manual:contains(A mano)" },
         { content: "Ver el mueble", trigger: ".o_rw_manual_warning button:contains(Ver el mueble)", run: "click" },
-        { content: "Solo el closet y sus niveles",
-          trigger: ".o_rw_tree:not(:has(.o_rw_node:contains(Cocina))):has(.o_rw_node:contains(Closet))" },
+        { content: "Solo el closet", trigger: ".o_rw_navlist:not(:has(.o_rw_navitem:contains(Cocina))):has(.o_rw_navitem:contains(Closet))" },
         { content: "Volver a todos", trigger: ".o_rw_manual_warning button:contains(Ver todos los muebles)", run: "click" },
-        { trigger: ".o_rw_tree .o_rw_node:contains(Cocina)" },
+        { trigger: ".o_rw_expand:contains(Desplegar todo)", run: "click" },
+        { trigger: ".o_rw_navitem:contains(Cocina)" },
         { content: "Sin errores", trigger: "body:not(:has(.o_error_dialog))" },
     ],
 });
@@ -32,7 +32,7 @@ registry.category("web_tour.tours").add("al_construction_package129_manual", {
 registry.category("web_tour.tours").add("al_construction_package129_manual_ordered", {
     steps: () => [
         openWork,
-        { content: "La marca sigue", trigger: ".o_rw_tree .o_rw_node:contains(Closet) .o_rw_t_manual:contains(A mano)" },
-        { content: "Sin aviso", trigger: ".o_rw_panel:not(:has(.o_rw_manual_warning))" },
+        { content: "La marca sigue", trigger: ".o_rw_navitem:contains(Closet) .o_rw_t_manual:contains(A mano)" },
+        { content: "Sin aviso", trigger: ".o_rw_mainpanel:not(:has(.o_rw_manual_warning))" },
     ],
 });

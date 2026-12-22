@@ -9,6 +9,10 @@ import { useBus, useService } from "@web/core/utils/hooks";
 import { getDataURLFromFile } from "@web/core/utils/urls";
 import { _t } from "@web/core/l10n/translation";
 import { REQUEST, RwStepper, RwSteps, nodeIcon } from "./common";
+import {
+    AssemblePendingDialog, PackArrival, PackFinished, PackPieces, PendingPieces, ReplacementsBox,
+    openReplacement,
+} from "./packing";
 
 /** Base: elige el requerimiento y carga los datos de la pantalla. */
 class RequestScreen extends Component {
@@ -82,6 +86,13 @@ class RequestScreen extends Component {
     }
     packages(count) {
         return count === 1 ? _t("1 bulto") : _t("%s bultos", count);
+    }
+    /** Lo que reciben las pantallas del paquete 1.34. */
+    get packProps() {
+        return {
+            data: this.state.data, busy: this.state.busy, run: this.run.bind(this),
+            reload: this.load.bind(this), openNative: this.openNative.bind(this),
+        };
     }
     async openNative() {
         this.action.doAction(await this.orm.call(REQUEST, "get_native_action", [this.state.id]));
@@ -239,9 +250,10 @@ export class DispatchDialog extends Component {
 
 export class RequestPieces extends RequestScreen {
     static template = "al_construction_planner_mrp_furniture.RequestPieces";
+    static components = { ...RequestScreen.components, PackPieces, ReplacementsBox };
     screen = "pieces";
     method = "get_pieces_screen";
-    heading = _t("Piezas cortadas");
+    heading = _t("Packing de piezas");
 
     setup() {
         super.setup();
@@ -280,6 +292,7 @@ export class RequestPieces extends RequestScreen {
 // ---------------------------------------------------------------------------
 export class RequestArrival extends RequestScreen {
     static template = "al_construction_planner_mrp_furniture.RequestArrival";
+    static components = { ...RequestScreen.components, PackArrival, PendingPieces };
     screen = "arrival";
     method = "get_arrival_screen";
     heading = _t("Llegada de piezas");
@@ -291,9 +304,9 @@ export class RequestArrival extends RequestScreen {
             this.onScan(ev.detail.barcode));
     }
     onLoaded() {
-        const { guides } = this.state.data;
-        if (!guides.some((g) => g.id === this.arrival.guide)) {
-            this.arrival.guide = guides.length ? guides[0].id : null;
+        const { guides, pendings } = this.state.data;
+        if (this.arrival.guide !== "pending" && !guides.some((g) => g.id === this.arrival.guide)) {
+            this.arrival.guide = guides.length ? guides[0].id : pendings.length ? "pending" : null;
         }
         for (const unit of this.state.data.units) {
             this.arrival.lines[unit.id] ||= {
@@ -347,7 +360,7 @@ export class RequestArrival extends RequestScreen {
         }
     }
     onScan(code) {
-        if (!this.state.data) {
+        if (!this.state.data || this.state.data.packing) {
             return;
         }
         const [name, unitId, number] = String(code).split("|");
@@ -414,7 +427,7 @@ export class RequestAssembly extends RequestScreen {
 
     setup() {
         super.setup();
-        this.filter = useState({ workcenter: "", contract: null, more: false });
+        this.filter = useState({ workcenter: "", contract: null, more: false, figure: "" });
     }
     onLoaded() {
         const { contracts } = this.state.data;
@@ -433,12 +446,22 @@ export class RequestAssembly extends RequestScreen {
         return contracts.map((c) => {
             const own = this.state.data.units.filter((u) => u.contract === c.id);
             return { ...c, total: own.length,
-                done: own.filter((u) => ["assembled", "stock"].includes(u.state)).length };
+                done: own.filter((u) => u.assembled).length };
         });
     }
     get units() {
         return this.state.data.units.filter((u) => u.contract === this.filter.contract
-            && (!this.filter.workcenter || u.workcenter === this.filter.workcenter));
+            && (!this.filter.workcenter || u.workcenter === this.filter.workcenter)
+            && (!this.filter.figure || this.filter.figure === "all"
+                || (this.filter.figure === "done" ? u.assembled : u.waiting)));
+    }
+    get figures() {
+        const { units } = this.state.data;
+        return [
+            { key: "all", label: _t("Muebles"), count: units.length },
+            { key: "done", label: _t("Armados"), count: units.filter((u) => u.assembled).length },
+            { key: "waiting", label: _t("Con pieza pendiente"), count: units.filter((u) => u.waiting).length },
+        ];
     }
     get accessories() {
         return this.state.data.accessories[this.filter.contract] || [];
@@ -447,13 +470,38 @@ export class RequestAssembly extends RequestScreen {
         if (unit.state === "assembling" && unit.started) {
             return _t("armando desde %s", unit.started);
         }
-        return unit.time || (["arrived", "assembled"].includes(unit.state) ? "" : unit.state_label);
+        if (["incomplete", "damaged"].includes(unit.state)) {
+            return unit.pendings.filter((p) => p.supply !== "received").length > 1
+                ? _t("Le faltan piezas") : _t("Le falta una pieza");
+        }
+        return unit.time || (unit.state === "arrived" ? _t("Piezas completas")
+            : unit.state === "assembled" ? "" : unit.state_label);
     }
     locked(unit) {
-        return !this.state.data.can_edit || !["arrived", "assembling", "assembled"].includes(unit.state);
+        return !this.state.data.can_edit || unit.blocked
+            || !["arrived", "assembling", "assembled", "incomplete", "damaged"].includes(unit.state);
     }
     set(unit, state) {
+        if (state === "doing" && unit.waiting && unit.state !== "assembling") {
+            this.dialog.add(AssemblePendingDialog, {
+                unit, onStart: async (pendingIds) => {
+                    await this.run("action_assembly_set", [unit.id, state]);
+                    if (pendingIds.length) {
+                        await this.replace(pendingIds);
+                    }
+                },
+            });
+            return;
+        }
         return this.run("action_assembly_set", [unit.id, state]);
+    }
+    replace(ids) {
+        return openReplacement(this.orm, this.dialog, this.state.id, ids, () => this.load());
+    }
+    openDocument(document) {
+        this.action.doAction({
+            type: "ir.actions.act_window", res_model: document.model, res_id: document.id,
+            views: [[false, "form"]] });
     }
     async print() {
         this.action.doAction(await this.orm.call(REQUEST, "action_print_contract",
@@ -462,29 +510,14 @@ export class RequestAssembly extends RequestScreen {
 }
 
 // ---------------------------------------------------------------------------
-// 13 · Muebles terminados
+// 13 · Packing y despacho (paquete 1.34)
 // ---------------------------------------------------------------------------
 export class RequestFinished extends RequestScreen {
     static template = "al_construction_planner_mrp_furniture.RequestFinished";
+    static components = { ...RequestScreen.components, PackFinished };
     screen = "finished";
     method = "get_finished_screen";
-    heading = _t("Muebles terminados");
-
-    setup() {
-        super.setup();
-        this.marked = useState({});
-    }
-    onLoaded() {
-        for (const unit of this.state.data.units) {
-            this.marked[unit.id] = unit.ready;
-        }
-    }
-    get chosen() {
-        return this.units.filter((u) => u.ready && this.marked[u.id]).map((u) => u.id);
-    }
-    receive() {
-        return this.run("action_receive_finished", [this.chosen]);
-    }
+    heading = _t("Packing y despacho");
 }
 
 const actions = registry.category("actions");

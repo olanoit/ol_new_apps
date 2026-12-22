@@ -109,7 +109,8 @@ class TestPackage129Delivery1(Package126Flow):
         screen = as_keeper.get_arrival_screen()
         self.assertEqual(len(screen['guides']), 1)
         self._arrive()
-        self.assertEqual(set(self.request.unit_ids.mapped('state')), {'arrived'})
+        # El de solo corte espera la conformidad (paquete 1.34).
+        self.assertEqual(set(self.request.unit_ids.mapped('state')), {'arrived', 'packed'})
 
     # ------------------------------------------------------------------
     # Encargado de producción con el límite de su almacén
@@ -141,7 +142,7 @@ class TestPackage129Delivery1(Package126Flow):
         cut_delivery = self._delivery()
         for user in (self.keeper, self.manager):
             data = cut_delivery.with_user(user).get_prepare_data()
-            self.assertIn('pedido de producción', data['context'])
+            self.assertIn('va a Corte', data['context'])
         delivery = cut_delivery.with_user(self.keeper)
         for row in delivery.get_prepare_data()['rows']:
             delivery.action_prepare_move(row['id'], True)

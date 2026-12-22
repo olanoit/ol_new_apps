@@ -143,7 +143,7 @@ class TestPackage131Versus(Versus131):
     def test_in_analysis_goes_with_the_request(self):
         self._set(self.hinge, 20)
         self.assertTrue(self.as_manager.get_assembly_dialog_data()['deviation']['blocked'])
-        with self.assertRaisesRegex(UserError, 'Enviar a aprobación'):
+        with self.assertRaisesRegex(UserError, 'Primero se aprueba'):
             self._request_hinges()
 
     def test_only_alert(self):

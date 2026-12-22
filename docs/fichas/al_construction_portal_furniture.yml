@@ -42,6 +42,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_portal`, `al_construction_planner_furniture`
   y `al_construction_planner_mrp_request`. Licencia LGPL-3 como el portal y el planificador.
 novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "La recepción en obra dice qué roles la registran"
 - version: '20261117.3'
   fecha: 18/11/2026
   cambios:

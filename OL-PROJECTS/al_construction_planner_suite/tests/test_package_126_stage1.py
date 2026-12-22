@@ -112,10 +112,9 @@ class TestPackage126Stage1(TestStageChainV110):
                 self.request.with_user(user).action_material_set(line.id, 8)
             with self.assertRaises(AccessError):
                 line.with_user(user).qty = 8
-        # Con plan se corrige en el bloque, no por mueble.
-        with self.assertRaises(UserError):
-            self.as_manager.action_material_add(
-                'cut', self.board.id, 1, self._space('Dpto 301').id)
+        # Paquete 1.33, M133-08: con plan también se agrega a un nivel y suma.
+        self.as_manager.action_material_add('cut', self.board.id, 1, self._space('Dpto 301').id)
+        self.assertEqual(self.request._stage_totals('cut'), {self.board: 8.5})
 
     def test_load_by_level_without_plan(self):
         self.request.material_ids.sudo().unlink()
@@ -145,11 +144,14 @@ class TestPackage126Stage1(TestStageChainV110):
 
     def test_search_material(self):
         self.board.construction_plant_name = 'Melamina blanca planta'
-        self.assertFalse(self.as_manager.search_material('cut', 'me'))
+        self.assertFalse(self.as_manager.search_material('cut', 'me')['groups'])
         found = self.as_manager.search_material('cut', 'melamina blanca planta')
-        self.assertEqual(found[0]['product_id'], self.board.id)
-        self.assertIn('50 planchas en almacén', found[0]['stock'])
-        self.assertFalse(self.as_manager.search_material('assembly', 'melamina blanca planta'))
+        self.assertEqual(found['groups'][0]['rows'][0]['product_id'], self.board.id)
+        self.assertEqual(found['groups'][0]['rows'][0]['stock'], '50 planchas en planta')
+        self.assertEqual(found['text'], '1 resultado')
+        found = self.as_manager.search_material('assembly', 'melamina blanca planta')
+        self.assertFalse(found['groups'])
+        self.assertEqual(found['text'], 'Nada con “melamina blanca planta” en Para armado')
 
     # ------------------------------------------------------------------
     # M126-03

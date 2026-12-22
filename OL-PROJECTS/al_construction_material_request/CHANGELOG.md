@@ -10,6 +10,7 @@ Generado desde `docs/fichas/al_construction_material_request.yml` (sección `nov
 ## 20261222.1 — 22/12/2026
 
 - Paquete 21 de CREVAL, CR-166: el requerimiento de obra nuevo se numera «‹obra›-RQO-0001»; el interno sigue con su secuencia.
+- Paquete 1.33, M133-09: la regla del jefe de quien pide pasa a un método del usuario que comparten los requerimientos; su resultado no cambia.
 
 ## 20261214.4 — 14/12/2026
 

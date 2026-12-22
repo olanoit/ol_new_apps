@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_portal.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.1 — 22/12/2026
+
+- La recepción en obra dice qué roles la registran
+
 ## 20261214.2 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-125: el personal del portal con usuario es el equipo de la obra en «Ve solo sus obras».

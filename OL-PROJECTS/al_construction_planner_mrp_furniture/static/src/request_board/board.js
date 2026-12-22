@@ -145,13 +145,54 @@ export class BoardStatus extends Component {
 }
 registry.category("fields").add("construction_board_status", { component: BoardStatus });
 
-export class BoardTitle extends Component {
-    static template = "al_construction_planner_mrp_furniture.BoardTitle";
+/** Las estrellas de Odoo; la prioridad la cambia el servidor, que comprueba el
+ *  rol, y la tarjeta se reordena en su columna (M133-01). */
+export class BoardPriority extends Component {
+    static template = "al_construction_planner_mrp_furniture.BoardPriority";
     static props = { ...standardFieldProps };
+    setup() {
+        this.orm = useService("orm");
+        this.state = useState({ hover: 0 });
+    }
+    get stars() {
+        return this.props.record.fields.priority.selection.slice(1)
+            .map(([key, label]) => ({ level: Number(key), label }));
+    }
+    get value() {
+        return Number(this.props.record.data.priority || 0);
+    }
+    get editable() {
+        return this.props.record.data.board_can_priority;
+    }
+    async set(star) {
+        const record = this.props.record;
+        // Otra vez en la misma estrella: la quita.
+        const value = star === this.value ? 0 : star;
+        this.state.hover = 0;
+        await this.orm.call(REQUEST, "action_set_priority", [record.resId, String(value)]);
+        await record.model.load();
+    }
 }
-registry.category("fields").add("construction_board_title", {
-    component: BoardTitle,
-    fieldDependencies: [{ name: "board_detail", type: "char" }],
+registry.category("fields").add("construction_board_priority", {
+    component: BoardPriority,
+    supportedTypes: ["selection"],
+    fieldDependencies: [{ name: "board_can_priority", type: "boolean" }],
+});
+
+/** Tipo de la etapa con su color, como en el tablero (M134-06). */
+export class StageKind extends Component {
+    static template = "al_construction_planner_mrp_furniture.StageKind";
+    static props = { ...standardFieldProps };
+    get value() {
+        return this.props.record.data[this.props.name];
+    }
+    get label() {
+        const { selection } = this.props.record.fields[this.props.name];
+        return (selection.find(([key]) => key === this.value) || [])[1] || "";
+    }
+}
+registry.category("fields").add("construction_stage_kind", {
+    component: StageKind, supportedTypes: ["selection"],
 });
 
 // ----------------------------------------------------------------------
@@ -170,11 +211,15 @@ export class BoardHeader extends KanbanHeader {
 
 export class BoardRenderer extends KanbanRenderer {
     static components = { ...KanbanRenderer.components, KanbanHeader: BoardHeader };
+    /** Paquete 1.34, M134-06: la línea de color dice de qué tipo es la etapa. */
+    getGroupClasses(group, isGroupProcessing) {
+        const kind = boardInfo.columns[group.value]?.kind;
+        const classes = super.getGroupClasses(group, isGroupProcessing);
+        return kind ? `${classes} o_cr_kind_${kind}` : classes;
+    }
 }
 
 export class BoardKanbanController extends KanbanController {
-    static template = "al_construction_planner_mrp_furniture.BoardKanbanView";
-    static components = { ...KanbanController.components, BoardMeasure };
     setup() {
         super.setup();
         this.boardInfo = useBoardInfo();

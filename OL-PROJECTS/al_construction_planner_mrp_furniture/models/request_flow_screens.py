@@ -6,12 +6,13 @@ from odoo import api, fields, models
 from odoo.fields import Domain
 from odoo.tools.misc import formatLang
 
-from .request_flow import COMPLEMENT_REASONS
+from .request_flow import ASSEMBLED_STATES, COMPLEMENT_REASONS
 
 # Estados del mueble en el árbol del seguimiento (M126-11).
 TREE_STATES = {
     'assembling': ('doing', 'Armando'), 'assembled': ('done', 'Armado'),
-    'stock': ('done', 'En almacén'), 'site': ('passive', 'En obra'),
+    'packed': ('doing', 'Por dar conformidad'), 'stock': ('done', 'Listo para despacho'),
+    'to_site': ('doing', 'En camino a obra'), 'site': ('passive', 'En obra'),
     'incomplete': ('error', 'Piezas incompletas'), 'damaged': ('error', 'Piezas dañadas'),
     'arrived': ('todo', 'Por armar'), 'dispatched': ('doing', 'En camino'),
     'received': ('todo', 'En piezas cortadas'), 'cut': ('todo', 'Cortado'),
@@ -19,10 +20,10 @@ TREE_STATES = {
 }
 SCREENS = {
     'cut': ('al_construction_request_cut', 'Cortar'),
-    'pieces': ('al_construction_request_pieces', 'Recibir piezas cortadas'),
-    'arrival': ('al_construction_request_arrival', 'Recibir piezas'),
+    'pieces': ('al_construction_request_pieces', 'Packing de piezas'),
+    'arrival': ('al_construction_request_arrival', 'Llegada de piezas'),
     'assembly': ('al_construction_request_assembly', 'Armar por contrata'),
-    'finished': ('al_construction_request_finished', 'Recibir muebles terminados'),
+    'finished': ('al_construction_request_finished', 'Packing y despacho'),
 }
 
 
@@ -37,7 +38,7 @@ class ConstructionManufacturingRequest(models.Model):
         self.check_access('read')
         states = {'cut': [], 'pieces': ['cut', 'received'], 'arrival': ['dispatched'],
                   'assembly': ['arrived', 'assembling', 'assembled', 'incomplete', 'damaged'],
-                  'finished': ['assembled', 'arrived']}[screen]
+                  'finished': ['assembled', 'packed', 'stock']}[screen]
         domain = Domain('is_global', '=', True) & Domain('state', '!=', 'cancel') \
             & Domain('cut_requested_date', '!=', False)
         if states:
@@ -66,7 +67,7 @@ class ConstructionManufacturingRequest(models.Model):
         types = task_sudo._construction_space_types()
         tone, label = unit._tree_state()
         return {
-            'id': unit.id, 'name': task_sudo.name,
+            'id': unit.id, 'task_id': task_sudo.id, 'name': task_sudo.name,
             'group': task_sudo.construction_apartment_task_id.name
             or task_sudo.construction_floor_task_id.name or task_sudo.parent_id.name or '',
             'typology': typology.code or typology.name or '',
@@ -80,7 +81,7 @@ class ConstructionManufacturingRequest(models.Model):
     def _screen(self, context, meta, **extra):
         return dict({
             'id': self.id, 'title': self._title(), 'context': context, 'meta': meta,
-            'step': self._step()}, **extra)
+            'step': self._step(), 'stages': self._work_stages()}, **extra)
 
     # ------------------------------------------------------------------
     # 2 y 14 · despiece y avance en la vista de trabajo
@@ -126,8 +127,8 @@ class ConstructionManufacturingRequest(models.Model):
             return False
         units = self.sudo().unit_ids
         to_assemble = units.filtered('needs_assembly')
-        assembled = to_assemble.filtered(lambda u: u.state in ('assembled', 'stock'))
-        final = units.filtered(lambda u: u.state in ('stock', 'site'))
+        assembled = to_assemble.filtered(lambda u: u.state in ASSEMBLED_STATES)
+        final = units.filtered(lambda u: u.state in ('stock', 'to_site', 'site'))
         labels = {'todo': self.env._('Por pedir'), 'ordered': self.env._('Pedido'),
                   'partial': self.env._('Parcial'), 'delivered': self.env._('Entregado')}
         counts = defaultdict(int)
@@ -395,7 +396,7 @@ class ConstructionManufacturingRequest(models.Model):
             'arrived', 'assembling', 'assembled', 'stock'))
         labels = {'todo': self.env._('por pedir'), 'ordered': self.env._('pedidos'),
                   'partial': self.env._('parciales'), 'delivered': self.env._('entregados')}
-        done = units.filtered(lambda u: u.state in ('assembled', 'stock'))
+        done = units.filtered(lambda u: u.state in ASSEMBLED_STATES)
         return self._screen(
             self.env._('Armado en %s', self._warehouse_label('assembly')), [
                 [str(len(units)), self._noun(len(units)).capitalize()],
@@ -425,7 +426,7 @@ class ConstructionManufacturingRequest(models.Model):
         site = len(units.filtered(lambda u: u.state == 'site'))
         meta = [['%s de %s' % (len(ready), len(rows)), self.env._('Listos para recibir')],
                 ['%s de %s' % (len(assembly.filtered(
-                    lambda u: u.state in ('assembled', 'stock'))), len(assembly)),
+                    lambda u: u.state in ASSEMBLED_STATES)), len(assembly)),
                  self.env._('Armados')]]
         if site:
             meta.append([str(site), self.env._('Directo a obra')])
@@ -491,7 +492,7 @@ class ConstructionManufacturingRequest(models.Model):
         self._check_screen()
         units = self.unit_ids.filtered(lambda u: u.id in unit_ids and u.package_count)
         return self.env.ref(
-            'al_construction_planner_mrp_furniture.action_report_package_label').report_action(units)
+            'al_construction_planner_mrp_furniture.action_report_package_label').report_action(units, config=False)
 
     def action_print_contract(self, contract_id):
         self._check_screen()

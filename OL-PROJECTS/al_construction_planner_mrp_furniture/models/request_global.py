@@ -96,7 +96,22 @@ class ConstructionManufacturingRequest(models.Model):
     # ------------------------------------------------------------------
     # Etapas y muebles
     # ------------------------------------------------------------------
+    def _once(self, key, compute):
+        """Paquete 1.33, M133-07: dentro del tablero, lo que se lee del plan y
+        del catálogo se lee una vez. El tablero abre la memoria en el contexto
+        y termina con él: fuera de ahí siempre se lee de nuevo."""
+        memo = self.env.context.get('construction_request_memo')
+        if memo is None:
+            return compute()
+        if key not in memo.values:
+            memo.values[key] = compute()
+        return memo.values[key]
+
     def _stage_codes(self, stage):
+        return self._once(('codes', self.company_id.id, self.sudo().project_id.id, stage),
+                          lambda: self._read_stage_codes(stage))
+
+    def _read_stage_codes(self, stage):
         """Etapas del plan del pedido: «corte», lo que consume la primera
         orden de la cadena; «armado», lo de las siguientes. Sin cadena de dos
         plantas, todo es corte. Una etapa sin planta va con la siguiente."""
@@ -153,6 +168,9 @@ class ConstructionManufacturingRequest(models.Model):
     def _plan_material(self, stage):
         """Líneas de material del plan de la etapa, en los ambientes pedidos."""
         self.ensure_one()
+        return self._once(('plan', self.id, stage), lambda: self._read_plan_material(stage))
+
+    def _read_plan_material(self, stage):
         # La planta no ve el plan: lo lee el sistema.
         return self.env['construction.resource.plan.line'].sudo().search([
             ('plan_id', '=', self.plan_id.id), ('resource_type', '=', 'material'),
@@ -161,6 +179,9 @@ class ConstructionManufacturingRequest(models.Model):
 
     def _plan_qty(self, stage):
         """{ambiente: {producto: cantidad en su unidad}} del plan."""
+        return self._once(('qty', self.id, stage), lambda: self._read_plan_qty(stage))
+
+    def _read_plan_qty(self, stage):
         result = defaultdict(lambda: defaultdict(float))
         for line in self._plan_material(stage):
             result[line.space_task_id][line.product_id] += line._qty_to_product_uom(
@@ -182,7 +203,9 @@ class ConstructionManufacturingRequest(models.Model):
                         totals[product] += qty
                 values += [{
                     'request_id': request.id, 'stage': stage, 'product_id': product.id,
-                    'qty': qty, 'qty_plan': qty} for product, qty in totals.items()]
+                    # Paquete 1.33, M133-08: el tablero empieza en planchas enteras.
+                    'qty': request._compare_plan(product, qty),
+                    'qty_plan': qty} for product, qty in totals.items()]
             Material_sudo.create(values)
 
     def _stage_requested(self, stage):
@@ -201,6 +224,25 @@ class ConstructionManufacturingRequest(models.Model):
             totals[line.product_id] += line.qty
         return {product: qty for product, qty in totals.items()
                 if not product.uom_id.is_zero(qty)}
+
+    def _exact_qty(self, product, qty, plan_qty):
+        """Paquete 1.33, M133-08: «A pedir» va en planchas enteras. Mientras
+        sea el plan redondeado, lo que se necesita es el plan exacto: el
+        redondeo no es consumo ni desvío."""
+        self.ensure_one()
+        compare = self._compare_plan(product, plan_qty)
+        if compare != plan_qty and not product.uom_id.compare(qty, compare):
+            return plan_qty
+        return qty
+
+    def _stage_order_totals(self, stage):
+        """{producto: necesidad} con que se crea la orden de la parte."""
+        plan = defaultdict(float)
+        for by_product in self._plan_qty(stage).values():
+            for product, qty in by_product.items():
+                plan[product] += qty
+        return {product: self._exact_qty(product, qty, plan.get(product, 0.0))
+                for product, qty in self._stage_totals(stage).items()}
 
     def _check_stage_editable(self, stage):
         self._check_stage_manager(stage)
@@ -241,8 +283,6 @@ class ConstructionManufacturingRequest(models.Model):
         self._check_stage_editable(stage)
         task = self.env['project.task'].browse(task_id or [])
         self._check_level(task)
-        if task and self._stage_has_plan(stage):
-            raise UserError(self.env._('Con material en el plan se corrige en el bloque.'))
         if qty <= 0:
             raise UserError(self.env._('La cantidad debe ser mayor que cero.'))
         product = self.env['product.product'].browse(product_id).exists()
@@ -287,9 +327,10 @@ class ConstructionManufacturingRequest(models.Model):
         lines = self._plan_material(stage)
         orders = self._first_level_orders() | self.global_cut_id
         own = orders.sudo().construction_allocation_ids
+        by_product = lines.grouped('product_id')
         rows = []
         for product, qty in self._stage_totals(stage).items():
-            plan_lines = lines.filtered(lambda l: l.product_id == product)
+            plan_lines = by_product.get(product, lines.browse())
             plan_qty = sum(line._qty_to_product_uom(line.qty_planned) for line in plan_lines)
             compare = self._compare_plan(product, plan_qty)
             if plan_lines:
@@ -548,7 +589,7 @@ class ConstructionManufacturingRequest(models.Model):
         self.env['stock.move'].create([
             dict(cut._get_move_raw_values(product, qty, product.uom_id),
                  construction_supply_stage='cut')
-            for product, qty in self._stage_totals('cut').items()])
+            for product, qty in self._stage_order_totals('cut').items()])
         reference = self.reference_id
         reference.write({
             'production_ids': [Command.link(cut.id)],

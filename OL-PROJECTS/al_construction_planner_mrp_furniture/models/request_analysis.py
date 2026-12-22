@@ -30,7 +30,7 @@ ANALYSIS_STATES = [
 ]
 #: Claves con importes en el versus (no salen a quien no ve montos).
 AMOUNT_KEYS = ('plan_amount', 'real_amount', 'diff_amount', 'price')
-KIND_ORDER = {'board': 0, 'edge': 1}
+KIND_ORDER = {'board': 0, 'edge': 1, 'accessory': 2, 'consumable': 3}
 
 
 class ConstructionManufacturingRequestMaterial(models.Model):
@@ -139,8 +139,8 @@ class ConstructionManufacturingRequest(models.Model):
     def _matching_spaces(self):
         """Muebles del corte con piezas propias en el despiece."""
         self.ensure_one()
-        spaces = self.space_task_ids.filtered(
-            lambda s: any(self._plan_qty('cut').get(s, {}).values()))
+        plan = self._plan_qty('cut')
+        spaces = self.space_task_ids.filtered(lambda s: any(plan.get(s, {}).values()))
         return spaces, spaces & self.sudo().piece_ids.task_id
 
     def get_versus(self, space_ids=None):
@@ -211,7 +211,11 @@ class ConstructionManufacturingRequest(models.Model):
                 continue
             data = request._product_data(product, families[product])
             price = prices.get(product, product.standard_price)
-            diff = real_qty - plan_qty
+            # Paquete 1.33, M133-08: sin registro del real, el plan redondeado a
+            # planchas no es desvío.
+            exact = real_qty if request.real_source else request._exact_qty(
+                product, real_qty, plan_qty)
+            diff = exact - plan_qty
             # Paquete 1.28, M128-02: el tablero en planchas enteras se mide
             # contra su plan en planchas; el total en soles, contra el exacto.
             compare = request._compare_plan(product, plan_qty)
@@ -229,7 +233,7 @@ class ConstructionManufacturingRequest(models.Model):
                 'pct': pct, 'over': pct > tolerance + 1e-6, 'under': gap < 0
                 and not product.uom_id.is_zero(gap),
                 'unit': request._unit_label(product, data['kind'], 2), 'price': price,
-                'plan_amount': plan_qty * price, 'real_amount': real_qty * price,
+                'plan_amount': plan_qty * price, 'real_amount': exact * price,
                 'diff_amount': diff * price,
             })
             rows.append(data)
@@ -575,24 +579,32 @@ class ConstructionManufacturingRequest(models.Model):
                 'cambiar el material.'))
 
     def action_material_set(self, line_id, qty, known_qty=None):
+        stage = self.material_ids.filtered(lambda m: m.id == line_id).stage
         result = super().action_material_set(line_id, qty, known_qty)
-        self._analysis_material_changed()
+        self._analysis_material_changed(stage)
         return result
 
     def action_material_add(self, stage, product_id, qty, task_id=False):
         result = super().action_material_add(stage, product_id, qty, task_id)
-        self._analysis_material_changed()
+        self._analysis_material_changed(stage)
         return result
 
     def action_material_remove(self, line_id):
+        stage = self.material_ids.filtered(lambda m: m.id == line_id).stage
         result = super().action_material_remove(line_id)
-        self._analysis_material_changed()
+        self._analysis_material_changed(stage)
         return result
 
-    def _analysis_material_changed(self):
-        """Cambiar el material para corte después de aprobar lo devuelve al
-        análisis: la aprobación era por ese material."""
+    def _analysis_material_changed(self, stage='cut'):
+        """Paquete 1.33, M133-08: lo escrito en el corte es lo real desde que
+        se guarda. Cambiar el material para corte después de aprobar lo
+        devuelve al análisis: la aprobación era por ese material."""
         request = self.sudo()
+        if stage == 'cut' and self.is_global:
+            if request.real_source == 'breakdown':
+                self.message_post(body='%s: %s' % (self.env.user.name, self.env._(
+                    'Registró a mano el material real; reemplaza al despiece.')))
+            request.write({'real_source': 'manual', 'real_date': fields.Datetime.now()})
         if request.analysis_state == 'approved' and request.company_id.construction_block_analysis \
                 and not request.cut_requested_date and request.analysis_approved_date \
                 and any(line.product_uom_id.compare(line.qty, line.qty_approved) > 0

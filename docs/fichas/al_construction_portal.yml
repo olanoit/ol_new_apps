@@ -73,6 +73,10 @@ pasos:
     imagen: screenshots/06-valorizacion.png
 
 novedades:
+  - version: '20261222.1'
+    fecha: 22/12/2026
+    cambios:
+      - "La recepción en obra dice qué roles la registran"
   - version: '20261214.2'
     fecha: 14/12/2026
     cambios:

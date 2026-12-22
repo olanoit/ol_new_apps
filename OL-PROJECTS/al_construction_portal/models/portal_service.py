@@ -885,7 +885,9 @@ class ConstructionPortalService(models.AbstractModel):
             return {'status': 'done', 'ids': submission.res_ids, 'duplicate': True}
         project, members = self._project(values.get('project_id'))
         if not self._roles(members) & {'foreman', 'office'}:
-            raise AccessError(self.env._('La recepción la registra el capataz.'))
+            raise AccessError(self.env._(
+                'La recepción la registra un miembro de la obra con rol «Capataz o maestro de '
+                'obra» u «Oficina técnica».'))
         picking_id = int(values.get('picking_id') or 0)
         allowed = {row['id'] for row in self._deliveries(project)}
         if picking_id not in allowed:

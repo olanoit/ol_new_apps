@@ -740,27 +740,30 @@ class ConstructionManufacturingRequest(models.Model):
                 Assignment.create({'project_id': self.project_id.id, 'key': key,
                                    'company_id': self.company_id.id, 'task_id': task})
 
-    def _breakdown_store_pieces(self, load, products):
-        values = []
+    def _breakdown_piece_values(self, load, row, products):
+        """Los datos de una pieza; el tipo del catálogo lo suma M134-01."""
         empty = self.env['product.product']
-        for row in self._breakdown_kept(load.data) + self._breakdown_unassigned(load.data):
-            edges = [products.get(code, empty) if code else empty for code in row['edges']]
-            sides = (row['length'], row['length'], row['width'], row['width'])
-            values.append({
-                'request_id': self.id,
-                'task_id': (load.data['assignments'].get(row['key']) or 0) > 0
-                and load.data['assignments'][row['key']] or False,
-                'piece_ref': row['ref'], 'piece_type': row['type'], 'module': row['module'],
-                'length_mm': row['length'], 'width_mm': row['width'],
-                'thickness_mm': row['thickness'], 'material_code': row['material'],
-                'product_id': products[row['material']].id,
-                'edge_l1_id': edges[0].id, 'edge_l2_id': edges[1].id,
-                'edge_a1_id': edges[2].id, 'edge_a2_id': edges[3].id,
-                'groove': row['groove'], 'drilling': row['drilling'], 'qty': row['qty'],
-                'area_m2': row['length'] * row['width'] / 1e6 * row['qty'],
-                'edge_m': sum(side / 1000 * row['qty']
-                              for edge, side in zip(edges, sides) if edge),
-            })
+        edges = [products.get(code, empty) if code else empty for code in row['edges']]
+        sides = (row['length'], row['length'], row['width'], row['width'])
+        return {
+            'request_id': self.id,
+            'task_id': (load.data['assignments'].get(row['key']) or 0) > 0
+            and load.data['assignments'][row['key']] or False,
+            'piece_ref': row['ref'], 'piece_type': row['type'], 'module': row['module'],
+            'length_mm': row['length'], 'width_mm': row['width'],
+            'thickness_mm': row['thickness'], 'material_code': row['material'],
+            'product_id': products[row['material']].id,
+            'edge_l1_id': edges[0].id, 'edge_l2_id': edges[1].id,
+            'edge_a1_id': edges[2].id, 'edge_a2_id': edges[3].id,
+            'groove': row['groove'], 'drilling': row['drilling'], 'qty': row['qty'],
+            'area_m2': row['length'] * row['width'] / 1e6 * row['qty'],
+            'edge_m': sum(side / 1000 * row['qty']
+                          for edge, side in zip(edges, sides) if edge),
+        }
+
+    def _breakdown_store_pieces(self, load, products):
+        values = [self._breakdown_piece_values(load, row, products) for row in
+                  self._breakdown_kept(load.data) + self._breakdown_unassigned(load.data)]
         if self.cut_by_piece:
             # Ya cortándose por pieza: las piezas pedidas no se cambian.
             return

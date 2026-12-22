@@ -4,7 +4,7 @@
 Obra de test_package_131_e1. El encargado de corte (m126_planta) y el de armado
 son del grupo «Jefe de planta de producción», sin administrador."""
 from odoo import Command
-from odoo.exceptions import AccessError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import HttpCase, new_test_user, tagged
 
 from .test_package_131_e1 import Split131
@@ -58,11 +58,13 @@ class TestPackage131Heads(Heads131):
                 call(self.as_asm)
         with self.assertRaisesRegex(AccessError, 'Esta parte la trabaja'):
             self.as_manager.action_request_assembly(None, self._contracts())
-        # Antes, junto o después del corte: cada uno a su tiempo.
+        # Paquete 1.33: el armado se pide después de aprobar; antes o después del corte.
+        with self.assertRaisesRegex(UserError, 'Primero se aprueba'):
+            self.as_asm.action_request_assembly(None, self._contracts())
+        self.as_manager.action_analysis_approve()
         self.as_asm.action_request_assembly(None, self._contracts())
         self.assertFalse(self._review(self.asm_head))
         self.assertTrue(self._review(self.manager))
-        self.as_manager.action_analysis_approve()
         self.as_manager.action_request_cut()
         self.assertFalse(self._review(self.manager))
 
@@ -87,7 +89,7 @@ class TestPackage131Heads(Heads131):
         self.assertFalse(data['analysis']['can_approve'])
         heads = [item[3] for item in data['header']['meta'] if len(item) > 3]
         self.assertEqual(heads, ['Encargado de corte (test)', 'Encargado de armado (test)'])
-        for user, part in ((self.manager, 'Corte'), (self.asm_head, 'Armado')):
+        for user, part in ((self.manager, 'Tu parte: Corte'), (self.asm_head, 'Tu parte: Armado')):
             home = self.env['construction.manufacturing.request'].with_user(user).get_home_data()
             cards = [c for cards in home['columns'].values() for c in cards
                      if c['id'] == self.request.id]

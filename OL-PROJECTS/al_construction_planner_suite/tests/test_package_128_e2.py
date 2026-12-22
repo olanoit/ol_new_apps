@@ -107,6 +107,9 @@ class TestPackage128Delivery2(TestPackage127Analysis):
         self.assertEqual((short['demand'], short['available'], short['missing']), (60, 50, 10))
 
     def test_prepare_blocks_what_is_not_there(self):
+        # Paquete 1.33, M133-04: sin traslado ni compra, lo que falta se queda corto.
+        self.company.write({'construction_shortage_transfer': False,
+                            'construction_shortage_purchase': False})
         self.as_manager.action_analysis_approve()
         self._line(self.board).sudo().qty = 60
         self.request.sudo()._stage_lines('cut').qty_approved = 60

@@ -7,16 +7,6 @@ import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
 import { REQUEST } from "./common";
 
-// Paquete 1.28, M128-09: los nombres de etapa del tablero.
-const COLUMNS = [
-    { key: "analysis", label: _t("Análisis") },
-    { key: "order", label: _t("Corte · por pedir") },
-    { key: "wait", label: _t("Corte · esperando material") },
-    { key: "cut", label: _t("Corte · cortando") },
-    { key: "dispatch", label: _t("Despacho de piezas") },
-    { key: "assembly", label: _t("Armado") },
-];
-
 export class RequestHome extends Component {
     static template = "al_construction_planner_mrp_furniture.RequestHome";
     static props = ["*"];
@@ -24,7 +14,6 @@ export class RequestHome extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.columns = COLUMNS;
         this.state = useState({ mine: true, opened: true, data: null });
         onWillStart(() => this.load());
     }
@@ -38,6 +27,10 @@ export class RequestHome extends Component {
             return;
         }
         this.state.data = data;
+    }
+    /** Las etapas del tablero, con el corte abierto en tres (M134-06). */
+    get columns() {
+        return this.state.data.titles;
     }
     get counters() {
         const c = this.state.data.columns;

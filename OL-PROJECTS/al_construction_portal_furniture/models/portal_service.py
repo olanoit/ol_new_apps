@@ -342,7 +342,9 @@ class ConstructionPortalService(models.AbstractModel):
         project, members = self._project(values.get('project_id'))
         self._portal_require(project, 'module_reception')
         if not self._roles(members) & FIELD_ROLES:
-            raise AccessError(self.env._('La recepción la registra el capataz.'))
+            raise AccessError(self.env._(
+                'La recepción la registra un miembro de la obra con rol «Capataz o maestro de '
+                'obra» u «Oficina técnica».'))
         picking_id = int(values.get('picking_id') or 0)
         if picking_id not in {row['id'] for row in super()._deliveries(project)}:
             raise AccessError(self.env._('Esa entrega no es de su obra o ya se recibió.'))

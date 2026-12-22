@@ -16,7 +16,7 @@
         <field name="name">Corte</field><field name="tag">al_construction_request_cut</field><field name="path">corte</field>
     </record>
     <record id="action_construction_request_pieces" model="ir.actions.client">
-        <field name="name">Piezas cortadas</field><field name="tag">al_construction_request_pieces</field><field name="path">piezas-cortadas</field>
+        <field name="name">Packing de piezas</field><field name="tag">al_construction_request_pieces</field><field name="path">piezas-cortadas</field>
     </record>
     <record id="action_construction_request_arrival" model="ir.actions.client">
         <field name="name">Llegada de piezas</field><field name="tag">al_construction_request_arrival</field><field name="path">llegada-piezas</field>
@@ -25,7 +25,7 @@
         <field name="name">Armado</field><field name="tag">al_construction_request_assembly</field><field name="path">armado</field>
     </record>
     <record id="action_construction_request_finished" model="ir.actions.client">
-        <field name="name">Muebles terminados</field><field name="tag">al_construction_request_finished</field><field name="path">muebles-terminados</field>
+        <field name="name">Packing y despacho</field><field name="tag">al_construction_request_finished</field><field name="path">muebles-terminados</field>
     </record>
     <record id="construction_manufacturing_request_view_form_global" model="ir.ui.view">
         <field name="name">construction.manufacturing.request.form.global</field>
@@ -38,10 +38,10 @@
                 <field name="has_incident" invisible="1"/>
                 <button name="action_open_complement" type="object" string="Pedir reposición" invisible="not has_incident" groups="al_construction_planner_mrp_furniture.group_plant_manager"/>
                 <button name="action_open_cut" type="object" string="Corte" invisible="not global_cut_id" groups="al_construction_planner_mrp_furniture.group_plant_manager"/>
-                <button name="action_open_pieces" type="object" string="Piezas cortadas" invisible="not global_cut_id" groups="stock.group_stock_user"/>
+                <button name="action_open_pieces" type="object" string="Packing de piezas" invisible="not global_cut_id" groups="stock.group_stock_user"/>
                 <button name="action_open_arrival" type="object" string="Llegada de piezas" invisible="not global_cut_id" groups="stock.group_stock_user"/>
                 <button name="action_open_assembly" type="object" string="Armado" invisible="not global_cut_id" groups="al_construction_planner_mrp_furniture.group_plant_manager,al_construction_planner_mrp_furniture.group_assembly_supervisor"/>
-                <button name="action_open_finished" type="object" string="Terminados" invisible="not global_cut_id" groups="stock.group_stock_user"/>
+                <button name="action_open_finished" type="object" string="Packing y despacho" invisible="not global_cut_id" groups="stock.group_stock_user,al_construction_planner_mrp_furniture.group_plant_manager,al_construction_planner_mrp_furniture.group_assembly_supervisor"/>
             </xpath>
             <!-- Paquete 1.28, M128-12: el estado del análisis junto al número. -->
             <xpath expr="//div[hasclass('oe_title')]/h1" position="inside">
@@ -69,9 +69,9 @@
         <field name="inherit_id" ref="stock.view_picking_form"/>
         <field name="arch" type="xml">
             <xpath expr="//header" position="inside">
-                <field name="construction_is_cut_delivery" invisible="1"/>
+                <field name="construction_is_stage_delivery" invisible="1"/>
                 <button name="action_open_prepare" type="object" string="Preparar material"
-                        invisible="not construction_is_cut_delivery or state in ('done', 'cancel')"/>
+                        invisible="not construction_is_stage_delivery or state in ('done', 'cancel')"/>
             </xpath>
         </field>
     </record>
@@ -84,6 +84,7 @@
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="kind"/>
+                <field name="stage_use"/>
                 <field name="categ_ids" widget="many2many_tags"/>
             </list>
         </field>
@@ -152,6 +153,48 @@
                         </div>
                     </div>
                 </setting>
+            </xpath>
+            <!-- Paquete 1.33, M133-04: ajustes del requerimiento de fabricación. -->
+            <xpath expr="//block[@name='construction_production_date_block']" position="after">
+                <block title="Requerimiento de fabricación" name="construction_manufacturing_request_block"
+                       invisible="not construction_global_order">
+                    <setting id="construction_shortage_transfer" company_dependent="1"
+                             help="El material que falta en una planta se trae de la otra al pedir.">
+                        <field name="construction_shortage_transfer"/>
+                        <div class="row mt-2" invisible="not construction_shortage_transfer"><label for="construction_shortage_route_id" class="col-lg-5 o_light_label"/><field name="construction_shortage_route_id"/></div>
+                    </setting>
+                    <setting id="construction_shortage_purchase" company_dependent="1"
+                             help="Lo que ninguna planta tiene se manda a comprar al pedir.">
+                        <field name="construction_shortage_purchase"/>
+                    </setting>
+                    <setting id="construction_shortage_notify" company_dependent="1"
+                             help="Avisa a quien pidió el requerimiento y a su jefe.">
+                        <field name="construction_shortage_notify"/>
+                    </setting>
+                    <setting id="construction_split_notify" company_dependent="1"
+                             help="Avisa a quien pidió el requerimiento y a su jefe.">
+                        <field name="construction_split_notify"/>
+                    </setting>
+                    <setting id="construction_material_search_limit" company_dependent="1"
+                             string="Resultados del buscador de material"
+                             help="Productos que muestra como máximo la lista del buscador.">
+                        <field name="construction_material_search_limit"/>
+                    </setting>
+                    <!-- Paquete 1.34: packing, conformidad y piezas pendientes. -->
+                    <setting id="construction_packing_by" company_dependent="1"
+                             string="Los bultos de piezas se arman por"
+                             help="Se aplica a los requerimientos que todavía no se empezaron a contar.">
+                        <field name="construction_packing_by" widget="radio"/>
+                    </setting>
+                    <setting id="construction_finished_conformity" company_dependent="1"
+                             help="El almacén cuenta los bultos que embaló producción antes de que el mueble quede listo para despacho.">
+                        <field name="construction_finished_conformity"/>
+                    </setting>
+                    <setting id="construction_assemble_pending" company_dependent="1"
+                             help="Un mueble con una pieza sin recibir se puede empezar a armar; se cierra cuando el almacén la recibe.">
+                        <field name="construction_assemble_pending"/>
+                    </setting>
+                </block>
             </xpath>
         </field>
     </record>
@@ -241,7 +284,7 @@
     </record>
     <template id="report_package_label">
         <t t-call="web.basic_layout">
-            <div class="article">
+            <div>
                 <div t-foreach="docs._label_values()" t-as="label" style="page-break-after: always; font-size: 14px; line-height: 1.2; position: relative; height: 44mm; overflow: hidden">
                     <div style="position: absolute; right: 0; top: 0"><img t-att-src="'/report/barcode/?barcode_type=QR&amp;value=%s&amp;width=130&amp;height=130' % label['code'].replace('|', '%7C')" style="width: 28mm; height: 28mm"/></div>
                     <div t-out="label['title']" style="width: 62mm"/>
@@ -255,7 +298,7 @@
     <template id="report_contract_sheet">
         <t t-call="web.html_container"><t t-foreach="docs" t-as="doc"><t t-call="web.basic_layout">
             <t t-set="sheet" t-value="doc._sheet_values()"/>
-            <div class="article">
+            <div>
                 <h3 t-out="sheet['title']"/>
                 <p>Contrata: <b t-field="doc.partner_id.name"/> · Fecha: <t t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"/></p>
                 <table class="table table-sm"><thead><tr><th>Mueble</th><th>Departamento</th><th>Tipología</th><th>Terminado</th></tr></thead>
@@ -269,7 +312,7 @@
     <template id="report_prepare_list">
         <t t-call="web.html_container"><t t-foreach="docs" t-as="doc"><t t-call="web.basic_layout">
             <t t-set="sheet" t-value="doc.get_prepare_data()"/>
-            <div class="article">
+            <div>
                 <h3 t-out="sheet['title']"/><p t-out="sheet['context']"/>
                 <table class="table table-sm"><thead><tr><th/><th>Material</th><th>Ubicación</th><th class="text-end">Cantidad</th></tr></thead>
                     <tbody><tr t-foreach="sheet['rows']" t-as="row"><td>☐</td><td><t t-out="row['name']"/> <small t-out="row['detail']"/></td><td t-out="row['location']"/><td class="text-end"><t t-out="'%g' % row['demand']"/> <t t-out="row['unit']"/></td></tr></tbody></table>

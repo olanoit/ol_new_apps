@@ -11,6 +11,7 @@ from .test_package_126_stage2 import Package126Flow
 
 AMOUNTS = 'al_construction_planner.group_planner_amounts'
 BOARD = 'al_construction_planner_mrp_furniture.action_construction_request_board'
+PLANNER_BOARD = BOARD + '_planner'
 
 
 class Package127Board(Package126Flow):
@@ -49,21 +50,23 @@ class TestPackage127Board(Package127Board):
         self.as_manager.action_analysis_approve()
         self.assertEqual(request.board_stage, 'cut')
         self._cut()
-        self.assertEqual(request.board_stage, 'pieces')
+        self.assertEqual(request.board_stage, 'cut_packing')
         self._dispatch()
-        self.assertEqual(request.board_stage, 'pieces', 'piezas en camino al armado')
+        self.assertEqual(request.board_stage, 'transfer', 'piezas en camino al armado')
         self._arrive()
         self.assertEqual(request.board_stage, 'assembly', 'la llegada al armado lo mueve sola')
         self._assemble_all()
-        self.assertEqual(request.board_stage, 'stock')
+        self.assertEqual(request.board_stage, 'assembly_packing')
+        self._finish()
+        self.assertEqual(request.board_stage, 'assembly_packing', 'falta despachar')
 
     def test_cut_only_skips_assembly(self):
         self.as_manager.action_analysis_approve()
         self._cut()
         self._units(needs_assembly=False, state='received')
-        self.assertEqual(self.request.board_stage, 'pieces')
+        self.assertEqual(self.request.board_stage, 'cut_packing')
         self._units(state='stock')
-        self.assertEqual(self.request.board_stage, 'stock')
+        self.assertEqual(self.request.board_stage, 'assembly_packing')
 
     def test_installation(self):
         self.as_manager.action_analysis_approve()
@@ -73,7 +76,7 @@ class TestPackage127Board(Package127Board):
         self.assertEqual(self.request.board_stage, 'closed',
                          'la obra no registra instalación: se cierra al despachar')
         spaces.write({'construction_unit_state': 'on_site'})
-        self.assertEqual(self.request.board_stage, 'install')
+        self.assertEqual(self.request.board_stage, 'site')
         card = self._board()
         self.assertEqual(card.board_progress_text, 'Instalados 0 de 3 muebles')
         self.assertEqual(card.board_next, 'Instalar · obra')
@@ -127,25 +130,31 @@ class TestPackage127Board(Package127Board):
 
     def test_columns_and_open(self):
         data = self.request.with_user(self.manager).get_board_columns()
-        self.assertEqual(list(data['columns'])[:6], [
-            'analysis', 'cut', 'pieces', 'assembly', 'stock', 'install'])
-        self.assertIn(self.request._warehouse_name(self.wh_cut), data['columns']['cut']['subtitle'])
-        self.assertIn(self.request._warehouse_name(self.wh_asm),
-                      data['columns']['assembly']['subtitle'])
-        self.assertEqual(self.env['construction.manufacturing.request']._expand_board_stages(
-            None, []), ['analysis', 'cut', 'pieces', 'assembly', 'stock', 'install'])
+        Stage = self.env['construction.request.stage']
+        rows = self.env['construction.manufacturing.request']._expand_board_stages(
+            Stage, [])
+        plant = rows.filtered(lambda r: r.key != 'site')
+        self.assertEqual(plant.mapped('key'), [
+            'analysis', 'cut', 'cut_packing', 'transfer', 'assembly', 'assembly_packing',
+            'site_dispatch'])
+        columns = {row.key: data['columns'][row.id] for row in plant}
+        self.assertIn(self.request._warehouse_name(self.wh_cut), columns['cut']['subtitle'])
+        self.assertIn(self.request._warehouse_name(self.wh_asm), columns['assembly']['subtitle'])
+        self.assertEqual((columns['cut']['kind'], columns['transfer']['kind'],
+                          columns['analysis']['kind']), ('production', 'logistics', 'control'))
         action = self.as_manager.action_open_board_work()
         self.assertEqual(action['tag'], 'al_construction_request_work')
-        self.assertTrue(action['params']['readonly'])
+        # Paquete 1.33, M133-01: desde el tablero se opera.
+        self.assertNotIn('readonly', action['params'])
 
     def test_menu_opens_the_board(self):
         self.manager.group_ids |= self.env.ref('al_construction_planner.group_planner_user')
         menus = self.env['ir.ui.menu'].with_user(self.manager).load_web_menus(False)
         menu = self.env.ref('al_construction_planner_mrp.menu_planner_manufacturing_requests')
-        self.assertEqual(menus[menu.id]['actionID'], self.env.ref(BOARD).id)
+        self.assertEqual(menus[menu.id]['actionID'], self.env.ref(PLANNER_BOARD).id)
         self.company.construction_block_board = False
         menus = self.env['ir.ui.menu'].with_user(self.manager).load_web_menus(False)
-        self.assertNotEqual(menus[menu.id]['actionID'], self.env.ref(BOARD).id)
+        self.assertNotEqual(menus[menu.id]['actionID'], self.env.ref(PLANNER_BOARD).id)
 
     def test_home_band_over_without_notice(self):
         """Sobre la tolerancia sin aviso (aprobado antes del paso de análisis):
@@ -164,7 +173,7 @@ class TestPackage127Board(Package127Board):
         Home = self.env['construction.planner.home'].with_user(self.project_head)
         band = next(b for b in Home._work_bands(self.site, self.plan_126)
                     if b['key'] == 'production')
-        self.assertEqual(band['chips'], ['1 análisis'])
+        self.assertEqual(band['chips'], ['1 Por aprobar'])
         self.assertEqual((band['tone'], band['text']), ('green', 'Sin desvíos'))
         self.as_manager.action_material_set(self._line(self.board).id, 8)
         self.as_manager.action_analysis_approve()
@@ -172,7 +181,7 @@ class TestPackage127Board(Package127Board):
                     if b['key'] == 'production')
         self.assertEqual(band['tone'], 'amber')
         self.assertIn('sobre el plan (se informó)', band['text'])
-        self.assertEqual(band['chips'], ['1 corte'])
+        self.assertEqual(band['chips'], ['1 Corte'])
         self.assertEqual(band['action']['context']['search_default_project_id'], self.site.id)
         blind = self.env['construction.planner.home'].with_user(self.blind)
         self.blind.group_ids |= self.env.ref('al_construction_planner.group_planner_user')

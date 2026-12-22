@@ -133,3 +133,5 @@ from . import test_creval_package_20_sale
 from . import test_creval_package_20_chain
 from . import test_creval_package_21
 from . import test_creval_package_21_documents
+from . import test_package_133_e1
+from . import test_package_134

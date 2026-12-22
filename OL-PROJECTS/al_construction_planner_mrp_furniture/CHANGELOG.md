@@ -7,6 +7,39 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.10 — 22/12/2026
+
+- El número del requerimiento se lee en una línea en el tablero
+
+## 20261222.9 — 22/12/2026
+
+- Las columnas Plan y Diferencia de la pantalla de trabajo se leen completas
+- Las etiquetas de bulto se imprimen sin pedir el diseño de documento
+
+## 20261222.8 — 22/12/2026
+
+- Las etiquetas de bulto, la hoja de la contrata y la lista de preparación ya no salen duplicadas
+
+## 20261222.7 — 22/12/2026
+
+- Etapas del requerimiento configurables: packing, traslado, despacho y etapas de obra en el tablero, los pasos y el inicio (M134-06)
+- Packing de piezas contra el despiece, por tipo de pieza, mueble o departamento, con paquetes y etiquetas (M134-01, M134-02)
+- Recepción por bulto con el mueble que espera cada pieza (M134-03)
+- Armar con una pieza pendiente: se empieza, y se cierra al recibirla (M134-07)
+- Embalar, dar conformidad y despachar a obra por departamento (M134-04, M134-05)
+
+## 20261222.6 — 22/12/2026
+
+- Paquete 1.33, M133-07: la comparación con el plan lee solo lo pedido por otros documentos; el tablero con 26 requerimientos pasa de 36 a menos de 3 segundos. Con el real registrado, el desvío en soles vuelve a contar las planchas enteras.
+
+## 20261222.1 — 22/12/2026
+
+- Paquete 1.33, M133-08: la vista de trabajo del requerimiento es una sola tabla por parte, con plan, a pedir, diferencia y con qué se cubre; «Aprobar y pedir» es un paso y, si excede el plan, el pedido sale solo al aprobarse.
+- Paquete 1.33, M133-02 y M133-03: el buscador muestra existencias y primero lo que hay en la planta; las familias indican en qué parte se usan y admiten consumibles.
+- Paquete 1.33, M133-04 y M133-05: el material que falta se trae de la otra planta o se compra al pedir, la entrega sale con lo disponible y los accesorios se preparan en la misma pantalla que el material de corte.
+- Paquete 1.33, M133-09: partir un requerimiento, fusionar dos y avisar a quien pidió y a su jefe.
+- Paquete 1.33, M133-01, M133-06 y M133-07: tarjeta del tablero con número, planta, estado del plan y de la aprobación; prioridad con estrellas; menú «Requerimientos», y el tablero lee el plan una sola vez.
+
 ## 20261212.15 — 12/12/2026
 
 - Paquete 1.31, M131-01: «Hace» incluye las urgencias y las reposiciones de la planta, y la línea de la parte de otro encargado solo la ven los encargados.

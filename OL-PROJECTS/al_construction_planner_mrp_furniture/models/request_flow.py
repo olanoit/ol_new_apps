@@ -13,6 +13,8 @@ from .request_global_production import REQUEST_CONFIRM
 
 ASSEMBLY_GROUP = 'al_construction_planner_mrp_furniture.group_assembly_supervisor'
 READY_STATES = ('arrived', 'assembling', 'assembled')
+#: El mueble ya se armó, o no necesitaba.
+ASSEMBLED_STATES = ('assembled', 'packed', 'stock', 'to_site', 'site')
 COMPLEMENT_REASONS = [
     ('damaged', 'Pieza dañada o mal cortada'),
     ('breakdown', 'Despiece nuevo'),
@@ -230,10 +232,13 @@ class ConstructionManufacturingRequest(models.Model):
     # ------------------------------------------------------------------
     def _levels(self, raw_moves):
         """Traslados que traen unas piezas, del más cercano a la producción al
-        más lejano."""
+        más lejano. No sigue al traslado ni a la compra del faltante (paquete
+        1.33): reponen las existencias de donde salen."""
         levels, current = [], raw_moves.move_orig_ids
         while current:
-            current = current.filtered(lambda m: not m.production_id and m.state != 'cancel')
+            current = current.filtered(
+                lambda m: not m.production_id and m.state != 'cancel'
+                and not m.construction_shortage_stage and not m.purchase_line_id)
             if not current:
                 break
             levels.append(current)
@@ -248,7 +253,9 @@ class ConstructionManufacturingRequest(models.Model):
         base = self._piece_moves(order).filtered(lambda m: not m.construction_request_unit_id)
         extra = order.move_raw_ids.filtered(
             lambda m: m.construction_request_unit_id == unit and m.state != 'cancel'
-            and m.construction_source_production_id.state == 'done')
+            and m.construction_source_production_id.state == 'done'
+            # La reposición de una pieza pendiente viaja aparte (M134-07).
+            and m.construction_source_production_id not in self._pending_orders())
         groups = [(extra, None)]
         done_flag = {'out': unit.base_dispatched, 'in': False,
                      'prod': unit.base_consumed}[kind]
@@ -413,6 +420,11 @@ class ConstructionManufacturingRequest(models.Model):
             raise UserError(self.env._('Ese mueble no está por recibir.'))
         if not 1 <= packages <= 999:
             raise UserError(self.env._('Escribe cuántos bultos tiene el mueble.'))
+        if self._packing_by() != 'unit':
+            raise UserError(self.env._('Este requerimiento se cuenta en «Packing de piezas».'))
+        if not self.packing_mode:
+            # sudo: con qué se empezó a contar es un dato del requerimiento.
+            self.sudo().packing_mode = 'unit'
         unit.write({'state': 'received', 'package_count': packages})
         if not self.unit_ids.filtered(lambda u: u.state in ('waiting', 'cut')):
             self.sudo().activity_feedback(
@@ -454,7 +466,20 @@ class ConstructionManufacturingRequest(models.Model):
             if unit.needs_assembly and destination == 'site':
                 raise UserError(self.env._('%s se arma: no puede ir a obra.', unit.name))
             unit.destination = destination
+        return self._dispatch_units(units, transport).ids
+
+    def _post_transport(self, pickings, transport=None):
+        transport = transport or {}
+        text = ' · '.join(filter(None, [
+            transport.get('vehicle'), transport.get('driver'), transport.get('route')]))
+        if text:
+            for picking in pickings:
+                picking.message_post(body=self.env._('Transporte: %s', text))
+
+    def _dispatch_units(self, units, transport=None, detail=''):
+        """Saca de la planta de corte los paquetes de esos muebles."""
         # Se planifica todo antes de mover nada.
+        request = self.sudo()
         to_assembly = units.filtered(lambda u: u.destination == 'assembly')
         to_site = units - to_assembly
         pickings = self.env['stock.picking'].sudo()
@@ -464,25 +489,17 @@ class ConstructionManufacturingRequest(models.Model):
                                'base_dispatched': True, 'counted_count': 0})
             pickings |= out
         if to_site:
-            out = request._dispatch_to_site(to_site)
-            to_site.write({'out_picking_id': out.id, 'state': 'site', 'base_dispatched': True})
-            pickings |= out
-        transport = transport or {}
-        text = ' · '.join(filter(None, [
-            transport.get('vehicle'), transport.get('driver'), transport.get('route')]))
-        if text:
-            for picking in pickings:
-                picking.message_post(body=self.env._('Transporte: %s', text))
-        warehouse = request._assembly_orders()[:1].picking_type_id.warehouse_id
+            pickings |= request._dispatch_to_site(to_site)
+            to_site.base_dispatched = True
+        self._post_transport(pickings, transport)
         if to_assembly:
-            self._schedule('receive_pieces', warehouse.construction_keeper_id
-                           or request._plant_managers('assembly'))
+            self._schedule('receive_pieces', self._arrival_keepers())
         if to_site:
             self._schedule('pieces_to_site', request.user_id, note=', '.join(to_site.mapped('name')))
-        self._log_event(self.env._('Piezas despachadas'), self.env._(
+        self._log_event(self.env._('Piezas despachadas'), detail or self.env._(
             '%(assembly)s a armado, %(site)s a obra', assembly=len(to_assembly),
             site=len(to_site)), self.env._('almacén de productos intermedios'))
-        return pickings.ids
+        return pickings
 
     def _new_piece_move(self, unit, product, qty, picking_type, source, dest, picking=None, **vals):
         move = self.env['stock.move'].create(dict({
@@ -529,25 +546,6 @@ class ConstructionManufacturingRequest(models.Model):
         partner = self.project_id.partner_id or self.company_id.partner_id
         return partner.with_company(self.company_id).property_stock_customer
 
-    def _dispatch_to_site(self, units):
-        cut_type = self._cut_picking_type()
-        picking_type = cut_type.warehouse_id.out_type_id
-        destination = self._site_location()
-        picking = self.env['stock.picking'].create({
-            'picking_type_id': picking_type.id, 'location_id': self.global_cut_id.location_dest_id.id,
-            'location_dest_id': destination.id, 'origin': self.name,
-            'partner_id': self.project_id.partner_id.id})
-        # La obra lo recibe en el portal.
-        if 'construction_project_id' in picking._fields:
-            picking.construction_project_id = self.project_id
-        pairs = []
-        for unit in units:
-            for product, qty in self._unit_products(unit).items():
-                pairs.append((self._new_piece_move(
-                    unit, product, qty, picking_type, self.global_cut_id.location_dest_id,
-                    destination, picking), qty))
-        return self._validate_moves(pairs)
-
     # ------------------------------------------------------------------
     # M126-08 · Recibir piezas en el armado
     # ------------------------------------------------------------------
@@ -590,7 +588,18 @@ class ConstructionManufacturingRequest(models.Model):
                     'name': line.get('photo_name') or self.env._('Daño de %s', unit.name),
                     'datas': line['photo'], 'res_model': self._name, 'res_id': self.id}).id
             unit.write(values)
-            if state != 'ok':
+            if state == 'ok':
+                unit._pieces_complete()
+            else:
+                self.env['construction.pending.piece'].sudo().create({
+                    'request_id': self.id, 'unit_id': unit.id, 'origin': 'arrival',
+                    'kind': state, 'note': unit.incident_note,
+                    'attachment_id': unit.incident_attachment_id.id,
+                    'out_picking_id': unit.out_picking_id.id,
+                    'description': self.env._(
+                        'faltan %(count)s de %(total)s bultos',
+                        count=unit.package_count - unit.counted_count, total=unit.package_count)
+                    if state == 'missing' else self.env._('piezas dañadas')})
                 self._schedule('piece_incident', request._plant_managers('assembly'), note='%s: %s%s' % (
                     unit.name,
                     self.env._('faltan bultos (%(got)s de %(total)s)', got=unit.counted_count,
@@ -599,7 +608,7 @@ class ConstructionManufacturingRequest(models.Model):
                     '. %s' % unit.incident_note if unit.incident_note else ''))
         if not self.unit_ids.filtered(lambda u: u.state == 'dispatched'):
             request.activity_feedback(['al_construction_planner_mrp_furniture.mail_activity_receive_pieces'])
-        bad = units.filtered(lambda u: u.state != 'arrived')
+        bad = units.filtered(lambda u: u.state in ('incomplete', 'damaged'))
         self._log_event(self.env._('Piezas en armado'), self.env._(
             '%(ok)s completos, %(bad)s con incidencia', ok=len(units - bad), bad=len(bad)),
             self.env._('almacén de armado'))
@@ -609,7 +618,19 @@ class ConstructionManufacturingRequest(models.Model):
         """Lo que faltaba apareció: el mueble queda listo para armar."""
         self._check_warehouse_role('assembly')
         unit = self._units([unit_id]).filtered(lambda u: u.state in ('incomplete', 'damaged'))
-        unit.write({'state': 'arrived', 'counted_count': unit.package_count})
+        if not unit:
+            return True
+        pendings = unit._open_pending()
+        if any(p._supply() != 'none' for p in pendings):
+            raise UserError(self.env._(
+                'La reposición de %s ya se pidió: recíbela con «Recibir pieza».', unit.name))
+        unit.counted_count = unit.package_count
+        if pendings:
+            pendings.found = True
+            self.sudo()._pending_received(pendings)
+        else:
+            unit._pieces_complete()
+        self._log_event(self.env._('Ya está completo'), unit.name)
         return True
 
     # ------------------------------------------------------------------
@@ -625,12 +646,19 @@ class ConstructionManufacturingRequest(models.Model):
             raise UserError(self.env._('Elige el mueble y su estado.'))
         if unit.state == target:
             return True
-        if unit.state not in READY_STATES:
+        pendings = unit._open_pending()
+        ready = READY_STATES + (('incomplete', 'damaged')
+                                if self.company_id.construction_assemble_pending else ())
+        if unit.state not in ready:
             raise UserError(self.env._(
                 '%(name)s todavía no se puede armar: %(state)s.', name=unit.name,
                 state=dict(unit._fields['state']._description_selection(self.env))[unit.state]))
+        if target == 'assembled':
+            self._check_no_pending(unit)
+        if target == 'arrived' and pendings:
+            target = 'damaged' if 'damaged' in pendings.mapped('kind') else 'incomplete'
         now = fields.Datetime.now()
-        if target != 'arrived' and not unit.base_consumed:
+        if target in ('assembling', 'assembled') and not unit.base_consumed:
             request._validate_moves(request._unit_moves(unit, 'prod'))
             unit.base_consumed = True
         values = {'state': target}
@@ -651,41 +679,31 @@ class ConstructionManufacturingRequest(models.Model):
             for workorder in workorders:
                 workorder._construction_start_timer()
         pending = self.unit_ids.filtered(
-            lambda u: u.needs_assembly and u.state not in ('assembled', 'stock'))
+            lambda u: u.needs_assembly and u.state not in ASSEMBLED_STATES)
         if target == 'assembled' and not pending:
             self._log_event(self.env._('Armado terminado'))
         return True
 
     # ------------------------------------------------------------------
-    # M126-10 · Recibir muebles terminados
+    # M126-10 · Cerrar la orden por los muebles conformes
     # ------------------------------------------------------------------
-    def action_receive_finished(self, unit_ids):
-        self._check_warehouse_role('assembly')
-        self._check_global()
-        self.lock_for_update()
-        request = self.sudo()
-        units = self._units(unit_ids or [])
-        wrong = units.filtered(lambda u: u.state != (
-            'assembled' if u.needs_assembly else 'arrived'))
-        if not units or wrong:
-            raise UserError(self.env._('Marca muebles ya armados.'))
-        for order, own in units.filtered('needs_assembly').grouped('production_id').items():
-            request._close_assembly(order, own)
-        units.state = 'stock'
-        self._schedule('program_dispatch', request.user_id, note=', '.join(units.mapped('name')))
-        self._log_event(self.env._('Muebles en almacén'), str(len(units)),
-                        self.env._('almacén de armado'))
-        return True
-
     def _close_assembly(self, order, units):
         remaining = self.unit_ids.filtered(
-            lambda u: u.production_id == order and u.state != 'stock')
+            lambda u: u.production_id == order and u.state not in ('stock', 'to_site', 'site'))
         partial = remaining - units
+        self._check_no_pending(units)
+        # La pieza que espera otro mueble sigue con la orden de ese mueble.
+        waiting = order.move_raw_ids.filtered(
+            lambda m: m.construction_request_unit_id in partial
+            and m.state not in ('done', 'cancel'))
+        if waiting:
+            waiting.raw_material_production_id = False
         order.qty_producing = order.product_qty if not partial \
             else order.product_qty / len(remaining) * len(units)
         order._set_qty_producing()
         rest_data = self._before_assembly_close(order, units, partial)
-        context = {'skip_consumption': True, 'skip_backorder': True, 'skip_redirection': True}
+        context = {'construction_assembly_close': True, 'skip_consumption': True,
+                   'skip_backorder': True, 'skip_redirection': True}
         if partial:
             context['mo_ids_to_backorder'] = order.ids
         result = order.with_context(**context).button_mark_done()
@@ -700,6 +718,7 @@ class ConstructionManufacturingRequest(models.Model):
             partial.production_id = rest
             rest.construction_space_task_ids = [Command.set(partial.task_id.ids)]
             order.construction_space_task_ids = [Command.set(units.task_id.ids)]
+            waiting.raw_material_production_id = rest
             self._after_assembly_split(rest, rest_data)
 
     def _before_assembly_close(self, order, units, partial):
@@ -727,7 +746,7 @@ class ConstructionManufacturingRequest(models.Model):
         units = self._units(unit_ids or [])
         if not units:
             raise UserError(self.env._('Elige al menos un mueble.'))
-        closed = units.filtered(lambda u: u.state in ('assembled', 'stock', 'site'))
+        closed = units.filtered(lambda u: u.state in ASSEMBLED_STATES)
         if closed:
             raise UserError(self.env._('Ya está terminado o en obra: %s.', ', '.join(
                 closed.mapped('name'))))
@@ -826,12 +845,11 @@ class ConstructionManufacturingRequest(models.Model):
                     'product_uom_id': product.uom_id.id, 'origin': order.name,
                     'location_id': order.location_dest_id.id,
                     'company_id': self.company_id.id}).action_validate()
-                if unit.state in ('incomplete', 'damaged'):
-                    unit.state = 'arrived'
-            elif unit.state in ('incomplete', 'damaged', 'arrived', 'assembling'):
-                levels = self._levels(unit.production_id.move_raw_ids.filtered(
-                    lambda m, u=unit: m.construction_request_unit_id == u))
-                unit.write({'state': 'received' if len(levels) > 1 else 'arrived',
-                            'package_count': 1, 'base_consumed': unit.base_consumed})
+                if unit.state in ('incomplete', 'damaged') and not unit._open_pending():
+                    unit._pieces_complete()
+        # Un complementario de antes del paquete 1.34: su pieza queda pendiente.
+        if not order.construction_complement_unit_ids.sudo().pending_ids.filtered(
+                lambda p: p.complement_id == order):
+            self._pending_link(order.sudo(), self.env['construction.pending.piece'].sudo())
         self._log_event(self.env._('Complementario cortado'), ', '.join(
             order.construction_complement_unit_ids.mapped('name')))

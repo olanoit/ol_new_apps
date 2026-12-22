@@ -124,7 +124,7 @@ class ConstructionManufacturingRequest(models.Model):
         # sudo (M129-03): el almacén de la otra parte puede no ser el del usuario.
         request_sudo = self.sudo()
         if stage == 'cut':
-            return request_sudo._cut_picking_type().warehouse_id
+            return request_sudo._cut_picking_type().sudo().warehouse_id
         return request_sudo._assembly_orders()[:1].picking_type_id.warehouse_id
 
     def _refresh_stage_heads(self):
@@ -275,7 +275,9 @@ class ConstructionManufacturingRequest(models.Model):
             own = [label for stage, label in (('cut', self.env._('Corte')),
                                               ('assembly', self.env._('Armado')))
                    if self.env.user in self._stage_heads(stage)]
-            card['part'] = ' · '.join(own)
+            # Paquete 1.33, M133-01: en su propia línea.
+            card['part'] = self.env._('Tu parte: Corte y armado') if len(own) > 1 else \
+                self.env._('Tu parte: %s', own[0]) if own else ''
         return card
 
     def _stage_head_text(self, stage):
