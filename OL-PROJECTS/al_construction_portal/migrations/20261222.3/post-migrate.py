@@ -6,7 +6,7 @@ from odoo import SUPERUSER_ID, api
 
 def migrate(cr, version):
     env = api.Environment(cr, SUPERUSER_ID, {
-        'construction_no_assign_activity': True, 'construction_keep_repeated': True,
+        'construction_responsibles_migration': True, 'construction_keep_repeated': True,
         'construction_resident_from_portal': True, 'tracking_disable': True,
         'active_test': False})
     for site in env['project.project'].search([

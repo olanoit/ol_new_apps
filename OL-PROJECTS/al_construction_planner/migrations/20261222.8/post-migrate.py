@@ -7,7 +7,7 @@ from odoo import SUPERUSER_ID, Command, api
 
 def migrate(cr, version):
     env = api.Environment(cr, SUPERUSER_ID, {
-        'construction_no_assign_activity': True, 'mail_notrack': True,
+        'construction_responsibles_migration': True, 'mail_notrack': True,
         'tracking_disable': True, 'active_test': False})
     group = env.ref('al_construction_planner.group_planner_operations_manager')
     # Odoo no retira un grupo incluido al recargar los datos de una base

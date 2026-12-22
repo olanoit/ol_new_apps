@@ -261,7 +261,11 @@ class ProjectProject(models.Model):
 
     def _construction_responsibles_changed(self, before):
         """Después de escribir: lo pendiente pasa a la persona nueva y la
-        actividad «Asignar responsables» queda al día."""
+        actividad «Asignar responsables» queda al día. La migración que
+        completa las obras no pasa por aquí: no reemplaza a nadie y los
+        documentos de los puentes todavía no están cargados."""
+        if self.env.context.get('construction_responsibles_migration'):
+            return
         for site in self._construction_is_operated():
             old = before.get(site.id, {})
             current = {name: site[name] for name in RESPONSIBLE_FIELDS}
@@ -295,7 +299,7 @@ class ProjectProject(models.Model):
         """CR-182, punto 11: «Asignar responsables · ‹obra›» para el gerente;
         se cierra sola al completarse los tres."""
         activity_type = self.env.ref(ASSIGN_ACTIVITY, raise_if_not_found=False)
-        if not activity_type or self.env.context.get('construction_no_assign_activity'):
+        if not activity_type:
             return
         for site in self._construction_is_operated():
             activities = site.activity_ids.filtered(lambda a: a.activity_type_id == activity_type)
