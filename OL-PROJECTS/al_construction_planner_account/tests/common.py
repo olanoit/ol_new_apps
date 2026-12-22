@@ -70,7 +70,9 @@ class AccrualFixture:
         actividad, línea de venta)})."""
         project = cls.env['project.project'].create({
             'name': name, 'is_construction_site': True, 'company_id': cls.company.id,
-            'construction_profile_id': cls.profile.id, 'user_id': user.id if user else False})
+            'construction_profile_id': cls.profile.id,
+            # Paquete 23: la obra opera con su coordinador.
+            'user_id': (user or cls.env.user).id})
         project._create_analytic_account()
         # Las partidas cuelgan de los niveles de la plantilla del perfil.
         template = cls.profile.level_template_id
@@ -112,6 +114,8 @@ class AccrualFixture:
                 'resource_type': 'contract', 'stage': 'installation',
                 'activity_id': activity.id, 'qty_planned': qty, 'price_unit_planned': 1.0})
             result[pname] = (task, activity, sale_line)
+        # Estas pruebas miden el devengado, no si la planificación está completa.
+        project.company_id.construction_send_parts = ''
         plan.action_request_approval()
         assert plan.state == 'approved', plan.state
         return project, result
