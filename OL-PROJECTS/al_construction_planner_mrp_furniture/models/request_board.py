@@ -112,7 +112,9 @@ class ConstructionManufacturingRequest(models.Model):
     # ------------------------------------------------------------------
     @api.model
     def _expand_board_stages(self, stages, domain):
-        return stages | self.env['construction.request.stage']._board_rows(self.env.company)
+        # En el orden de las etapas, también las que no tienen tarjetas.
+        return (stages | self.env['construction.request.stage']._board_rows(
+            self.env.company)).sorted(lambda stage: (stage.sequence, stage.id))
 
     @api.depends('state', 'is_global', 'analysis_state', 'global_cut_id.state',
                  'unit_ids.state', 'unit_ids.needs_assembly', 'production_ids.state',

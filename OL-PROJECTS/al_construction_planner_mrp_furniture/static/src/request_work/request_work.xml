@@ -158,7 +158,7 @@
         <header class="o_rw_head">
             <div>
                 <div class="o_rw_ctx" t-esc="state.data.context"/>
-                <h1 class="o_rw_title" t-esc="state.data.title"/>
+                <h1 class="o_rw_packtitle"><b t-if="state.data.number" t-esc="state.data.number"/> <span t-esc="state.data.title"/></h1>
                 <div class="o_rw_meta">
                     <span t-foreach="state.data.meta" t-as="item" t-key="item_index"><t t-esc="item[1]"/> <b t-esc="item[0]"/></span>
                     <t t-out="metaExtra"/>

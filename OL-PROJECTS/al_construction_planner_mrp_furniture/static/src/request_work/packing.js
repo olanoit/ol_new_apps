@@ -11,7 +11,7 @@ import { useBus, useService } from "@web/core/utils/hooks";
 import { getDataURLFromFile } from "@web/core/utils/urls";
 import { _t } from "@web/core/l10n/translation";
 import { ComplementDialog } from "./breakdown";
-import { REQUEST } from "./common";
+import { REQUEST, RwSteps } from "./common";
 
 const T = "al_construction_planner_mrp_furniture.";
 
@@ -129,7 +129,7 @@ export class ReplacementsBox extends PackScreen {
 
 export class PackPieces extends PackScreen {
     static template = T + "PackPieces";
-    static components = { ReplacementsBox };
+    static components = { ReplacementsBox, RwSteps };
     setup() {
         super.setup();
         const groups = this.props.data.packing.groups;
@@ -264,7 +264,7 @@ export class PendingPieces extends PackScreen {
 // ---------------------------------------------------------------------------
 export class PackArrival extends PackScreen {
     static template = T + "PackArrival";
-    static components = { PendingPieces };
+    static components = { PendingPieces, RwSteps };
     setup() {
         super.setup();
         this.state = useState({ tab: null, lines: {}, seen: [], scanning: false, open: {}, figure: "",
@@ -463,6 +463,7 @@ export class ObserveDialog extends Component {
 
 export class PackFinished extends PackScreen {
     static template = T + "PackFinished";
+    static components = { RwSteps };
     setup() {
         super.setup();
         this.state = useState({ filter: "", marked: {}, packages: {} });

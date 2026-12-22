@@ -37,6 +37,7 @@
             </div>
             <div class="o_rw_go"><t t-out="headButtons"/></div>
         </header>
+        <RwSteps stages="props.data.stages"/>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.ReplacementsBox">
@@ -65,7 +66,7 @@
             <span t-if="packing.manual">Piezas <b t-esc="number(totalPieces)"/></span>
             <span>Destino <b t-esc="packing.target"/></span>
         </t>
-        <div class="o_rw_packbody">
+        <div t-att-class="{'o_rw_packbody': true, 'o_rw_fixed': !packing.manual}">
             <ReplacementsBox t-props="props"/>
             <div t-if="packing.solo.length" class="o_rw_solo_dest d-flex flex-wrap align-items-center gap-3 mb-3">
                 <b>Solo corte</b>

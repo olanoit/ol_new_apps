@@ -26,11 +26,12 @@ class ConstructionManufacturingRequest(models.Model):
         # sudo: el almacén lee lo que cuenta; abrir pone las medidas al día.
         self.sudo()._packing_sync()
         data['packing'] = self.sudo()._packing_screen(data['can_edit'])
+        data['context'] = self.env._('Packing · %s', self._warehouse_label('cut'))
         return data
 
     def _packing_screen(self, can_edit):
         """Se llama con sudo, después de comprobar el acceso a la pantalla."""
-        groups = self.packing_group_ids
+        groups = self.packing_group_ids.sorted(lambda g: (g.destination, g.sequence, g.id))
         manual, closed = not self.piece_ids, bool(self.packing_closed_date)
         packs = groups.pack_ids
         why = '' if closed else self._packing_why()

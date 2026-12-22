@@ -17,7 +17,8 @@
     .o_rw_tick { flex: none; width: 22px; height: 22px; padding: 0; border-radius: 4px; border: 1.5px solid #9aa0aa; background: #fff; color: #fff; font-size: 14px; line-height: 1; &[aria-checked="true"] { background: #714b67; border-color: #714b67; } }
 
     // Packing de piezas: cabecera fija; tipos y detalle se desplazan aparte.
-    .o_rw_packgrid { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 14px; height: 100%; min-height: 320px; }
+    .o_rw_packgrid { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 14px; flex: 1; min-height: 0; }
+    .o_rw_fixed { display: flex; flex-direction: column; overflow: hidden; }
     .o_rw_types, .o_rw_packdetail { overflow: auto; }
     .o_rw_type { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 4px 12px 4px 14px; border: 0; border-bottom: 1px solid #eef0f2; border-left: 4px solid transparent; background: none; text-align: left; font-size: 14px;
         &.o_rw_sel { border-left-color: #714b67; background: #f3edf2; } }
@@ -75,5 +76,6 @@
 .modal-dialog:has(.o_rw_site_dialog) { max-width: 620px; }
 @media (max-width: 900px) {
     .o_rw .o_rw_packgrid, .o_rw .o_rw_arrgrid { grid-template-columns: minmax(0, 1fr); height: auto; }
+    .o_rw .o_rw_fixed { overflow: auto; }
     .o_rw .o_rw_units { grid-template-columns: minmax(0, 1fr); }
 }
