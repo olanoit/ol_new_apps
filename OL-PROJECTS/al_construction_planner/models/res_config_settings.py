@@ -107,6 +107,8 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.construction_profile_id', readonly=False)
     construction_default_manager_id = fields.Many2one(
         related='company_id.construction_default_manager_id', readonly=False)
+    construction_document_code = fields.Boolean(
+        related='company_id.construction_document_code', readonly=False)
     construction_level_template_id = fields.Many2one(
         related='company_id.construction_level_template_id', readonly=False)
     construction_week_start_day = fields.Selection(

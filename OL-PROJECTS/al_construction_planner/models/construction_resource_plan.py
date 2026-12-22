@@ -451,19 +451,44 @@ class ConstructionResourcePlan(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get('name', '/') == '/':
-                vals['name'] = self.env['ir.sequence'].next_by_code(
-                    'construction.resource.plan') or '/'
             project = self.env['project.project'].browse(vals.get('project_id'))
+            last = self.with_context(active_test=False).search(
+                [('project_id', '=', project.id)], order='version desc', limit=1) \
+                if project else self.browse()
             if project and 'version' not in vals:
-                last = self.with_context(active_test=False).search(
-                    [('project_id', '=', project.id)], order='version desc', limit=1)
                 vals['version'] = (last.version or 0) + 1
+            if vals.get('name', '/') == '/':
+                previous = self.browse(vals.get('parent_id')) or last
+                vals['name'] = self._construction_plan_number(
+                    project, previous, vals.get('version') or 1) \
+                    or self.env['ir.sequence'].next_by_code('construction.resource.plan') or '/'
             if project:
                 vals.setdefault('date_start', project.date_start or fields.Date.context_today(self))
                 vals.setdefault('date_end', project.date or fields.Date.to_date(
                     vals['date_start']) + timedelta(days=90))
         return super().create(vals_list)
+
+    @api.model
+    def _construction_plan_number(self, project, previous, version):
+        """Paquete 21 de CREVAL, CR-165: «<código de la obra>-PL-v<versión>».
+        Las versiones de un plan comparten el número: una versión nueva solo
+        cambia la versión, y la de un plan anterior al paquete conserva su
+        número de secuencia. Vacío: el plan toma la secuencia."""
+        # sudo: quien planifica puede no leer la ficha de la obra; solo se lee
+        # su código y el ajuste de su compañía.
+        project_sudo = project.sudo()
+        if not project_sudo or not project_sudo._construction_numbers_documents():
+            return False
+        if previous and not previous._construction_has_version_number():
+            return previous.name
+        base = previous.name[:-len('v%s' % previous.version)] if previous \
+            else project_sudo._construction_document_prefix('PL')
+        return '%sv%s' % (base, version)
+
+    def _construction_has_version_number(self):
+        """¿El número ya dice la versión («…-PL-v2»)?"""
+        self.ensure_one()
+        return (self.name or '').endswith('-PL-v%s' % self.version)
 
     # Lo que escribe en el plan quien ejecuta sin planificar (CREVAL v1.0,
     # capítulo 5): el paso a «En ejecución» al lanzar un documento.
@@ -521,7 +546,9 @@ class ConstructionResourcePlan(models.Model):
     def _compute_display_name(self):
         """Paquete 1.25, M125-05: «número · vN · obra», para reconocer el plan
         en cualquier campo, lista o mensaje. Donde la pantalla ya muestra la
-        obra, el contexto ``construction_plan_short_name`` deja «número · vN»."""
+        obra, el contexto ``construction_plan_short_name`` deja «número · vN».
+        Paquete 21, CR-165: el número con el código de la obra ya dice la obra
+        y la versión: «número · obra sin su código»."""
         short = self.env.context.get('construction_plan_short_name')
         for plan in self:
             if not plan.name:
@@ -531,12 +558,18 @@ class ConstructionResourcePlan(models.Model):
             # Solo el nombre de la obra del plan: quien ve el plan puede no
             # tener acceso a la ficha de la obra (planta, almacén).
             project_sudo = plan.project_id.sudo()
+            site = project_sudo._construction_name_without_code() \
+                if project_sudo and plan._construction_has_version_number() \
+                else project_sudo.display_name
             plan.display_name = label if short or not project_sudo \
-                else '%s · %s' % (label, project_sudo.display_name)
+                else '%s · %s' % (label, site)
 
     def _construction_short_name(self):
-        """«número · vN»: el nombre del plan sin la obra (M125-05)."""
+        """«número · vN»: el nombre del plan sin la obra (M125-05). El número
+        que ya dice la versión va solo (paquete 21, CR-165)."""
         self.ensure_one()
+        if self._construction_has_version_number():
+            return self.name
         return '%s · v%s' % (self.name, self.version) if self.name else ''
 
     # ------------------------------------------------------------------

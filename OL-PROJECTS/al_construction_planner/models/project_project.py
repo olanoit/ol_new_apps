@@ -57,6 +57,19 @@ class ProjectProject(models.Model):
         return (self['construction_code'] or '').strip() \
             if 'construction_code' in self._fields else ''
 
+    def _construction_name_without_code(self):
+        """El nombre de la obra sin el código con el que empieza."""
+        self.ensure_one()
+        name, code = (self.name or '').strip(), self._construction_own_code()
+        return name[len(code):].strip() or name if code and name.startswith(code) else name
+
+    def _construction_numbers_documents(self):
+        """¿Los documentos nuevos de esta obra llevan su código (paquete 21)?
+        Una obra sin código sigue con las secuencias."""
+        self.ensure_one()
+        company = self.company_id or self.env.company
+        return bool(company.construction_document_code and self._construction_own_code())
+
     def _construction_document_prefix(self, kind):
         """«<código de la obra>-<kind>-»: el código de la obra o, sin él, el
         primer término de su nombre (paquete 18 de CREVAL, CR-144)."""

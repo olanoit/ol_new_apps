@@ -51,6 +51,12 @@ class ResCompany(models.Model):
         'res.users', string='Gerente de proyecto por defecto', domain=[('share', '=', False)],
         help='Lo recibe la obra que nace sin gerente de proyecto: desde la venta, a mano o por '
              'carga.')
+    # Paquete 21 de CREVAL, CR-165 y CR-166.
+    construction_document_code = fields.Boolean(
+        string='Documentos con el código de la obra',
+        help='El plan de recursos, la orden de contrata, el requerimiento de obra, la '
+             'valorización al cliente y el adicional nuevos llevan el código de su obra en el '
+             'número. Los documentos que ya existen conservan el suyo.')
     construction_level_template_id = fields.Many2one(
         'construction.level.template', string='Plantilla de niveles de las obras nuevas')
 

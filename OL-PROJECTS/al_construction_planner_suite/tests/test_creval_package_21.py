@@ -151,3 +151,69 @@ class TestCrevalPackage21SiteCode(Package21Common):
         self.assertEqual((site.construction_code, site.name), ('P21-OFF', 'P21-OFF Oficina'))
         with self.assertRaisesRegex(UserError, 'Referencia del cliente'):
             self._quotation(False).action_confirm()
+
+
+@tagged('post_install', '-at_install')
+class TestCrevalPackage21PlanNumber(Package21Common):
+
+    def _new_plan(self, project):
+        return self.env['construction.resource.plan'].with_user(self.head).create({
+            'project_id': project.id})
+
+    def _replan(self, plan):
+        wizard = self.env['construction.plan.replan.wizard'].with_user(self.head).create({
+            'plan_id': plan.id, 'reason': 'Cambio de alcance'})
+        return plan.browse(wizard.action_create_version()['res_id'])
+
+    def setUp(self):
+        super().setUp()
+        self.old_site = self.env['project.project'].create({
+            'name': 'ANT-07 Obra anterior', 'is_construction_site': True,
+            'construction_code': 'ANT-07', 'user_id': self.head.id,
+            'company_id': self.company.id})
+        self.old_plan = self._new_plan(self.old_site)
+        self.company.construction_document_code = True
+
+    def test_numbers(self):
+        """Criterios 1, 2, 4 y 5, con un planificador sin derechos de administrador."""
+        order = self._quotation(False)
+        order.construction_site_manager_id = self.head
+        order.action_confirm()
+        site = self._site_of(order)
+        code = site.construction_code
+        first = self._new_plan(site)
+        self.assertEqual(first.name, code + '-PL-v1')
+        self.assertEqual(first.display_name, code + '-PL-v1 · Oficina')
+        first.sudo().state = 'approved'
+        second = self._replan(first)
+        self.assertEqual((second.name, second.version), (code + '-PL-v2', 2))
+        self.assertIn(code + '-PL-v2 · Oficina', first.message_ids[0].body)
+        self.assertNotIn('· v2', first.message_ids[0].body)
+        self.assertEqual(second._construction_short_name(), code + '-PL-v2')
+        found = second.name_search(code)
+        self.assertEqual({row[0] for row in found}, {first.id, second.id})
+        titles = [plan['title'] for group in second.get_schedule_plans()['groups']
+                  for plan in group['plans'] if plan['id'] == second.id]
+        self.assertEqual(titles[0].count('v2'), 1)
+        second.sudo().state = 'cancel'
+        self.assertEqual(self._replan(first).name, code + '-PL-v3')
+
+    def test_older_plan_keeps_its_number(self):
+        """Criterio 3."""
+        old = self.old_plan
+        self.assertEqual(old.display_name, '%s · v1 · ANT-07 Obra anterior' % old.name)
+        old.sudo().state = 'approved'
+        second = self._replan(old)
+        self.assertEqual((second.name, second.version), (old.name, 2))
+        self.assertEqual(second.display_name, '%s · v2 · ANT-07 Obra anterior' % old.name)
+
+    def test_site_without_plan_code_or_switch(self):
+        """Criterio 6, la obra anterior sin plan y el interruptor apagado."""
+        site = self.old_site.copy({'name': 'ANT-08 Sin plan', 'construction_code': 'ANT-08'})
+        self.assertEqual(self._new_plan(site).name, 'ANT-08-PL-v1')
+        bare = self.old_site.copy({'name': 'Obra', 'construction_code': False})
+        if not bare.construction_code:
+            self.assertTrue(self._new_plan(bare).name.startswith('PLR/'))
+        self.company.construction_document_code = False
+        other = self.old_site.copy({'name': 'ANT-09 Otra', 'construction_code': 'ANT-09'})
+        self.assertTrue(self._new_plan(other).name.startswith('PLR/'))

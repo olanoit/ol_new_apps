@@ -31,6 +31,11 @@
                                  help="Lo recibe la obra que nace sin gerente de proyecto: desde la venta, a mano o por carga.">
                             <field name="construction_default_manager_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
                         </setting>
+                        <!-- Paquete 21 de CREVAL, CR-165 y CR-166. -->
+                        <setting id="construction_document_code" company_dependent="1"
+                                 help="El plan de recursos, la orden de contrata, el requerimiento de obra, la valorización al cliente y el adicional nuevos llevan el código de su obra en el número (p. ej. SO54-26-BCP-PL-v1).">
+                            <field name="construction_document_code"/>
+                        </setting>
                     </block>
                     <!-- Funciones (v1.7, M17-06): cada puente se instala al activarlo. -->
                     <block title="Entradas a la ejecución" name="construction_planner_execution_entries"
