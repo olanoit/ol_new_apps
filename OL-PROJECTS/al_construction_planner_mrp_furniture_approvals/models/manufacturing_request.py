@@ -143,7 +143,8 @@ class ConstructionManufacturingRequest(models.Model):
             step = self.env._(' · tramo %(current)s de %(total)s',
                               current=approval_sudo.construction_current_step,
                               total=approval_sudo.construction_step_count)
-        who = approval_sudo.construction_todo or ', '.join(
+        # «Tramo 1 de 1: nombres»: el tramo ya va en el texto.
+        who = (approval_sudo.construction_todo or '').split(': ', 1)[-1] or ', '.join(
             approval_sudo.approver_ids.filtered(lambda a: a.status in ('new', 'pending'))
             .user_id.mapped('name'))
         return {

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.12 — 22/12/2026
+
+- La unidad del material se lee completa en la pantalla de trabajo
+
 ## 20261222.11 — 22/12/2026
 
 - «Fusionar con otro» muestra todos los requerimientos que se pueden elegir
