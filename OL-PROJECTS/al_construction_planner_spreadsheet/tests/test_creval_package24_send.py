@@ -86,6 +86,22 @@ class TestCrevalPackage24Send(SedeCommon):
                          ('Completo', '4 por confirmar', 'Faltan 3'))
         self.assertEqual((cards['cost'], cards['materials']), ('Completo', 'Completo'))
 
+    def test_outside_divided(self):
+        """Las subpartidas de una partida fuera de la venta también se miden, y
+        la partida se cuenta una vez."""
+        self._sell()
+        schedule = self._schedule()
+        for code, qty in ((OUTSIDE + '.01', 300), (OUTSIDE + '.02', 100)):
+            schedule[code] = dict(schedule[OUTSIDE], name='Tramo %s' % code, site_qty=qty,
+                                  mother=OUTSIDE)
+        schedule[OUTSIDE + '.02'].update(start='', end='')
+        content = self._validate(schedule)['content']
+        self.assertEqual([(row['part_name'], row['item'], row['text'])
+                          for row in content['blocking']], [
+            ('Alcance', OUTSIDE, 'Las subpartidas suman 400.00 de 500.00 m²'),
+            ('Tiempo', OUTSIDE + '.02', 'Falta fecha')])
+        self.assertEqual(content['outside_count'], 1)
+
     def test_amounts(self):
         """Criterio 8: el costo solo con «Ve montos»."""
         self._sell()

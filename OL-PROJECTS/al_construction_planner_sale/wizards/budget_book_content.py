@@ -75,7 +75,17 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 partida['uom'].name if partida['uom'] else '', cost, mode, partida['apu'])
             by_item[item].update(unit_cost=cost, apu=partida['apu'])
             rows.append(by_item[item])
-        # Una subpartida usa el APU, la unidad y el costo unitario de su partida.
+        for item, row in self._plan_out_of_sale(book):
+            apu = row.get('apu')
+            unit_cost = row.get('unit_cost') or (
+                self._apu_unit_cost(book, apus[apu]) if apu in apus else 0.0)
+            mode = row.get('mode') or (apus.get(apu) or {}).get('mode') or False
+            by_item[item] = make(item, row.get('name') or item, row.get('qty_site'),
+                                 row.get('uom') or '', unit_cost, mode, apu, outside=True)
+            by_item[item].update(unit_cost=unit_cost, apu=apu)
+            rows.append(by_item[item])
+        # Una subpartida usa el APU, la unidad y el costo unitario de su partida,
+        # también si la partida está fuera de la venta.
         children = self._plan_subpartidas(book)
         for parent in sorted(children, key=lambda code: code.count('.')):
             above = by_item.get(parent)
@@ -86,11 +96,4 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     parent=parent)
                 by_item[item].update(unit_cost=above['unit_cost'], apu=above['apu'])
                 rows.append(by_item[item])
-        for item, row in self._plan_out_of_sale(book):
-            apu = row.get('apu')
-            unit_cost = row.get('unit_cost') or (
-                self._apu_unit_cost(book, apus[apu]) if apu in apus else 0.0)
-            mode = row.get('mode') or (apus.get(apu) or {}).get('mode') or False
-            rows.append(make(item, row.get('name') or item, row.get('qty_site'),
-                             row.get('uom') or '', unit_cost, mode, apu, outside=True))
         return rows
