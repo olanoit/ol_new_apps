@@ -1,5 +1,5 @@
 ---
-modulos: [al_l10n_pe_treasury, al_l10n_pe_treasury_batch_payment, al_hr_pe_treasury]
+modulos: [al_l10n_pe_treasury, al_l10n_pe_treasury_batch_payment, al_l10n_pe_treasury_approval_route, al_hr_pe_treasury]
 ---
 
 # Tesorería
@@ -83,6 +83,11 @@ disponible* grafica las posiciones guardadas.
    de la suite. Con el método **archivo TXT del banco** de los
    [pagos masivos](accounting/batch_payments.md), los pagos quedan en un lote
    listo para generar el archivo.
+
+Con el módulo `al_l10n_pe_treasury_approval_route` y una
+[ruta de aprobación](../general/approval_routes.md) para la **Programación de pagos**, la
+solicitud en Aprobaciones reemplaza las firmas del paso 4 y sus grupos: aprueba quien diga
+la ruta, en tantos tramos como tenga. Sin ruta, siguen las firmas por importe.
 
 *Documentos programados* lista lo que está por pagar, por proveedor y
 programación.

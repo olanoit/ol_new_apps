@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_treasury_approval_routes" model="ir.actions.act_window">
+        <field name="name">Rutas de aprobación</field>
+        <field name="res_model">construction.approval.route</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('document_type', '=', 'treasury_payment_plan')]</field>
+        <field name="context">{'default_document_type': 'treasury_payment_plan', 'default_basis': 'amount'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Configure quién aprueba los pagos</p>
+            <p>Cada fila es un tramo por monto. Sin tramos, rige la aprobación por importe de Tesorería.</p>
+        </field>
+    </record>
+
+    <record id="res_config_settings_view_form_treasury_route" model="ir.ui.view">
+        <field name="name">res.config.settings.form.treasury.route</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="65"/>
+        <field name="inherit_id" ref="al_l10n_pe_treasury.res_config_settings_view_form_treasury"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@name='pe_treasury_block']/setting[1]" position="after">
+                <setting id="treasury_route_approval" company_dependent="1"
+                         string="Pagos con rutas de Aprobaciones"
+                         help="Con ruta, su solicitud reemplaza la aprobación por importe y los grupos de Tesorería.">
+                    <field name="construction_approval_engine" invisible="1"/>
+                    <div class="text-muted" invisible="construction_approval_engine == 'approvals'">
+                        Las rutas rigen cuando la compañía aprueba con la aplicación Aprobaciones.
+                    </div>
+                    <div class="mt8">
+                        <button name="%(action_treasury_approval_routes)d" type="action"
+                                string="Rutas de aprobación" icon="oi-arrow-right" class="btn-link"/>
+                    </div>
+                </setting>
+            </xpath>
+        </field>
+    </record>
+</odoo>
