@@ -154,15 +154,15 @@
                                                 <button t-if="canRestore(row)" type="button" class="o_rw_toplan" t-on-click="() => this.toPlan(row)">Al plan</button>
                                                 <button t-else="" type="button" class="o_rw_remove" t-on-click="() => this.remove(row)">Quitar</button></t></span>
                                         </div>
-                                        <t t-set="share" t-value="splitOf(row)"/>
-                                        <div t-if="share" class="o_rw_shareline"><t t-esc="share.text"/>
+                                        <t t-set="split" t-value="splitOf(row)"/>
+                                        <div t-if="split" class="o_rw_shareline"><span class="me-1" t-esc="split.text"/>
                                             <button type="button" class="o_rw_link o_rw_split_btn" t-att-aria-expanded="state.splitOpen[row.product_id] ? 'true' : 'false'"
                                                     t-on-click="() => state.splitOpen[row.product_id] = !state.splitOpen[row.product_id]" t-esc="state.splitOpen[row.product_id] ? 'Ocultar reparto' : 'Ver reparto'"/></div>
-                                        <div t-if="share and state.splitOpen[row.product_id]" class="o_rw_sharetable">
-                                            <div class="o_rw_sharerow o_rw_sharehead"><span>Orden</span><span>Mueble</span><span t-esc="share.unit"/></div>
+                                        <div t-if="split and state.splitOpen[row.product_id]" class="o_rw_sharetable">
+                                            <div class="o_rw_sharerow o_rw_sharehead"><span>Orden</span><span>Mueble</span><span t-esc="split.unit"/></div>
                                             <div t-foreach="splitRows(row)" t-as="part" t-key="part.key" class="o_rw_sharerow"><button type="button" class="o_rw_link" t-on-click="() => this.openOrder(part.order_id)" t-esc="part.order"/><span t-esc="part.space"/><span t-esc="part.qty"/></div>
-                                            <div class="o_rw_sharerow o_rw_sharefoot"><button t-if="share.rows.length > splitRows(row).length" type="button" class="o_rw_link o_rw_splitall" t-on-click="() => state.splitAll[row.product_id] = true">Ver los <t t-esc="share.rows.length - splitRows(row).length"/> restantes</button><span t-else=""/>
-                                                <span/><b>Total <t t-esc="share.total"/></b></div>
+                                            <div class="o_rw_sharerow o_rw_sharefoot"><button t-if="split.rows.length > splitRows(row).length" type="button" class="o_rw_link o_rw_splitall" t-on-click="() => state.splitAll[row.product_id] = true">Ver los <t t-esc="split.rows.length - splitRows(row).length"/> restantes</button><span t-else=""/>
+                                                <span/><b>Total <t t-esc="split.total"/></b></div>
                                         </div>
                                     </t>
                                 </t>
