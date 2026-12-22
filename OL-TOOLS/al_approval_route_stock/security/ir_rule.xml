@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="rule_stock_inventory_approval_company" model="ir.rule">
+            <field name="name">Ajuste por aprobar: compañías del usuario</field>
+            <field name="model_id" ref="model_stock_inventory_approval"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_stock_inventory_approval_line_company" model="ir.rule">
+            <field name="name">Línea del ajuste por aprobar: compañías del usuario</field>
+            <field name="model_id" ref="model_stock_inventory_approval_line"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <!-- Quien no es de Inventario ve solo los ajustes que le toca aprobar. -->
+        <record id="rule_stock_inventory_approval_approver" model="ir.rule">
+            <field name="name">Ajuste por aprobar: los que aprueba</field>
+            <field name="model_id" ref="model_stock_inventory_approval"/>
+            <field name="groups" eval="[Command.link(ref('base.group_user'))]"/>
+            <field name="domain_force">[('construction_approval_user_ids', 'in', [user.id])]</field>
+        </record>
+        <record id="rule_stock_inventory_approval_line_approver" model="ir.rule">
+            <field name="name">Línea del ajuste por aprobar: los que aprueba</field>
+            <field name="model_id" ref="model_stock_inventory_approval_line"/>
+            <field name="groups" eval="[Command.link(ref('base.group_user'))]"/>
+            <field name="domain_force">[('approval_id.construction_approval_user_ids', 'in', [user.id])]</field>
+        </record>
+        <record id="rule_stock_inventory_approval_stock" model="ir.rule">
+            <field name="name">Ajuste por aprobar: Inventario ve todos</field>
+            <field name="model_id" ref="model_stock_inventory_approval"/>
+            <field name="groups" eval="[Command.link(ref('stock.group_stock_user'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+        <record id="rule_stock_inventory_approval_line_stock" model="ir.rule">
+            <field name="name">Línea del ajuste por aprobar: Inventario ve todas</field>
+            <field name="model_id" ref="model_stock_inventory_approval_line"/>
+            <field name="groups" eval="[Command.link(ref('stock.group_stock_user'))]"/>
+            <field name="domain_force">[(1, '=', 1)]</field>
+        </record>
+    </data>
+</odoo>
