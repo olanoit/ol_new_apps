@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_material_request.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.1 — 22/12/2026
+
+- Paquete 21 de CREVAL, CR-166: el requerimiento de obra nuevo se numera «‹obra›-RQO-0001»; el interno sigue con su secuencia.
+
 ## 20261214.4 — 14/12/2026
 
 - CR-128: en «Crear solicitud de presupuesto» el producto se lee completo, la columna «Proveedor» tiene ancho propio y el asistente entra en 1280 × 720 con cinco líneas.

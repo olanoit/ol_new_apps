@@ -1220,6 +1220,11 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261222.5'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 21 de CREVAL, CR-165: con «Documentos con el código de la obra», el plan nuevo se numera «‹obra›-PL-v‹versión›»."
+    - "CR-166: los números por obra se dan de a uno, para que dos personas a la vez no reciban el mismo."
 - version: '20261222.2'
   fecha: 22/12/2026
   cambios:

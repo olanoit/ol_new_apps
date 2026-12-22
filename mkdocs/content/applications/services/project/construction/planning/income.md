@@ -21,6 +21,40 @@ de obra, p. ej. `ROOFG-04-25`) y el **Nombre de la obra** (`ROOF GARDEN`), la
 obra se llama `ROOFG-04-25 ROOF GARDEN`, toma la referencia como código de
 obra y nace con su cuenta analítica y su ubicación.
 
+### Código de obra automático
+
+La compañía puede dejar que el código salga solo, por ejemplo `SO54-26-BCP`:
+orden de venta, año y cliente.
+
+1. En **Planificación de obra ‣ Configuración ‣ Ajustes ‣ Obras**, active
+   **Código de obra automático** y escriba el **Formato**. `{venta}` es
+   obligatorio; también valen `{aa}`, `{aaaa}` y `{cliente}`. **Ejemplo** muestra
+   el resultado.
+2. En el contacto de empresa, escriba la **Abreviatura**: hasta 10 letras o
+   números. Si falta, la cotización la pide y la guarda en el contacto.
+3. En la cotización, escriba el **Nombre de la obra**. **Código de obra** se fija
+   al confirmar, con el año de ese día.
+
+La **Referencia del cliente** queda libre para el número de orden de servicio del
+cliente, que pasa al contrato de obra. Las obras que ya existen conservan su
+código.
+
+### Documentos con el código de la obra
+
+Con **Documentos con el código de la obra**, en los mismos ajustes, los documentos
+nuevos dicen a qué obra pertenecen:
+
+| Documento | Ejemplo |
+|---|---|
+| Plan de recursos | `SO54-26-BCP-PL-v2` |
+| Orden de contrata | `SO54-26-BCP-OC-01` |
+| Requerimiento de obra | `SO54-26-BCP-RQO-0001` |
+| Valorización al cliente | `SO54-26-BCP-VAL-0001` |
+| Adicional o deductivo | `SO54-26-BCP-CAM-0001` |
+
+Los documentos anteriores, las compras de materiales, los requerimientos internos y
+las obras sin código siguen con su secuencia.
+
 ### Gerente de proyecto de la obra
 
 Toda obra tiene **Gerente de proyecto**: sus documentos le piden el primer nivel

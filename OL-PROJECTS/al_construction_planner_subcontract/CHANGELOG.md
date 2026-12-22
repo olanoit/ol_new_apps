@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_subcontract.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.1 — 22/12/2026
+
+- Paquete 21 de CREVAL, CR-166: la orden de contrata nueva se numera «‹obra›-OC-01» sin gastar la secuencia de Compras.
+
 ## 20261214.2 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-121: el deductivo, la intervención y la devolución del fondo de garantía admiten reglas por niveles. Con reglas, el deductivo no entra a la valorización, la intervención no cambia la orden y la cuota del fondo no se paga hasta el último nivel.

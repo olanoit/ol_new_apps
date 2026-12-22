@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261222.3'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 21 de CREVAL, CR-164: el dato «Obra» de la hoja de presupuesto toma el código automático de la venta."
 - version: '20261222.2'
   fecha: 22/12/2026
   cambios:

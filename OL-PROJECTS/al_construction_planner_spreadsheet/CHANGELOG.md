@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.3 — 22/12/2026
+
+- Paquete 21 de CREVAL, CR-164: el dato «Obra» de la hoja de presupuesto toma el código automático de la venta.
+
 ## 20261222.2 — 22/12/2026
 
 - Paquete 20 de CREVAL, CR-162 y CR-163: plazo y calendario en OBRA, y pestaña «CRONOGRAMA DE PROJECT».

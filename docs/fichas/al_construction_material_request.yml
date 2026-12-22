@@ -429,6 +429,10 @@ faq:
       revisor, además, los que tiene por revisar. Logística ve todos.
 
 novedades:
+  - version: '20261222.1'
+    fecha: 22/12/2026
+    cambios:
+      - "Paquete 21 de CREVAL, CR-166: el requerimiento de obra nuevo se numera «‹obra›-RQO-0001»; el interno sigue con su secuencia."
   - version: '20261214.4'
     fecha: 14/12/2026
     cambios:

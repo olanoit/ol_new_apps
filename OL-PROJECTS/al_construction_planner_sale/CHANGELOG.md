@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.4 — 22/12/2026
+
+- Paquete 21 de CREVAL, CR-164: «Código de obra automático» con formato por compañía y «Abreviatura» del cliente.
+- CR-166: la valorización y el cambio nuevos llevan el código de su obra.
+
 ## 20261222.2 — 22/12/2026
 
 - Paquete 20 de CREVAL, CR-162 y CR-163: la cotización guarda el plazo, el calendario y el cronograma de Project; la obra nace con ellos.

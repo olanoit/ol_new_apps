@@ -25,6 +25,10 @@ configuracion:
 requisitos_nota: Requiere Compras y Portal. Licencia LGPL-3 porque el planificador depende
   de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 21 de CREVAL, CR-166: la orden de contrata nueva se numera «‹obra›-OC-01» sin gastar la secuencia de Compras."
 - version: '20261214.2'
   fecha: 14/12/2026
   cambios:

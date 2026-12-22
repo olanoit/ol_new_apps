@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.5 — 22/12/2026
+
+- Paquete 21 de CREVAL, CR-165: con «Documentos con el código de la obra», el plan nuevo se numera «‹obra›-PL-v‹versión›».
+- CR-166: los números por obra se dan de a uno, para que dos personas a la vez no reciban el mismo.
+
 ## 20261222.2 — 22/12/2026
 
 - Paquete 20 de CREVAL, CR-160: «Cargar cronograma de Project» lee el Excel y crea o actualiza las tareas por su N°.
