@@ -22,6 +22,28 @@
                 <field name="construction_coordinator_id" invisible="not construction_project_id"/>
                 <field name="construction_operations_manager_id" invisible="not construction_project_id"/>
             </xpath>
+            <!-- Los pagos, los asientos y la rendición son de Contabilidad. -->
+            <xpath expr="//header/button[@name='action_new_settlement']" position="attributes">
+                <attribute name="groups">account.group_account_invoice,account.group_account_readonly</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_view_payments']" position="attributes">
+                <attribute name="groups">account.group_account_invoice,account.group_account_readonly</attribute>
+            </xpath>
+            <xpath expr="//button[@name='action_view_settlements']" position="attributes">
+                <attribute name="groups">account.group_account_invoice,account.group_account_readonly</attribute>
+            </xpath>
+            <xpath expr="//group/field[@name='journal_id']" position="attributes">
+                <attribute name="groups">account.group_account_invoice,account.group_account_readonly</attribute>
+            </xpath>
+            <xpath expr="//group/field[@name='account_id']" position="attributes">
+                <attribute name="groups">account.group_account_invoice,account.group_account_readonly</attribute>
+            </xpath>
+            <xpath expr="//page[@name='settlements']" position="attributes">
+                <attribute name="groups">account.group_account_invoice,account.group_account_readonly</attribute>
+            </xpath>
+            <xpath expr="//page[@name='payments']" position="attributes">
+                <attribute name="groups">account.group_account_invoice,account.group_account_readonly</attribute>
+            </xpath>
         </field>
     </record>
 

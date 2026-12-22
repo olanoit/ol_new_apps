@@ -28,6 +28,12 @@ configuracion:
 requisitos_nota: Requiere Aprobaciones (Enterprise). Licencia LGPL-3 porque su código viene del
   planificador de obra.
 novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 23 de CREVAL: la ruta admite responsables del documento (residente, coordinador, gerente de operaciones y jefe del departamento), respaldo del aprobador y la condición «Aplica a»."
+    - "Paquete 23 de CREVAL: el tramo de quien pide se da por cumplido y, si era el único, aprueba el gerente de la obra. Quien está en dos tramos seguidos aprueba una vez."
+    - "Paquete 23 de CREVAL: «Por revisar» muestra quién solicita y desde cuándo espera."
 - version: '20261212.7'
   fecha: 12/12/2026
   cambios:

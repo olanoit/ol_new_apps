@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.6 — 22/12/2026
+
+- Paquete 23 de CREVAL: Obras: la cartera va en una tabla con el total fijo, los pendientes en una franja y las señales de la obra se calculan al leer (CR-175, CR-176 y CR-177).
+- Paquete 23 de CREVAL: la cotización, el cambio y la valorización muestran a los responsables de la obra (CR-182).
+
 ## 20261222.5 — 22/12/2026
 
 - CR-164: la «Abreviatura» del contacto muestra su etiqueta también con la localización peruana.

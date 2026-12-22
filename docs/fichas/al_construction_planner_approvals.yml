@@ -29,6 +29,11 @@ configuracion:
 requisitos_nota: Requiere Aprobaciones (Enterprise) y el puente de compras (`al_construction_planner_purchase`).
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261222.1'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 23 de CREVAL: aprobadores por responsable de la obra, asistente «Pasar a Aprobaciones» y vuelta al motor anterior."
+    - "Paquete 23 de CREVAL: «Por aprobar» abre la bandeja del motor de la compañía. Rutas para el requerimiento interno y el de compra."
 - version: '20261212.4'
   fecha: 12/12/2026
   cambios:

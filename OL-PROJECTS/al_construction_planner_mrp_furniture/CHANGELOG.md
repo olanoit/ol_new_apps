@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.18 — 22/12/2026
+
+- Paquete 23 de CREVAL: los textos dicen «Coordinador de obra».
+
 ## 20261222.17 — 22/12/2026
 
 - El aviso «Falta recibir en obra» termina solo cuando llega lo que faltaba.

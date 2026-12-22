@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_approvals.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.1 — 22/12/2026
+
+- Paquete 23 de CREVAL: aprobadores por responsable de la obra, asistente «Pasar a Aprobaciones» y vuelta al motor anterior.
+- Paquete 23 de CREVAL: «Por aprobar» abre la bandeja del motor de la compañía. Rutas para el requerimiento interno y el de compra.
+
 ## 20261212.4 — 12/12/2026
 
 - Paquete 1.32, M132-07: la obra en la bandeja del aprobador; el monto de las solicitudes de obra en las listas solo lo ve quien tiene el grupo de montos.

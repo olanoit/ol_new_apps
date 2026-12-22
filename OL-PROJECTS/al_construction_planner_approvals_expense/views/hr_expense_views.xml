@@ -8,6 +8,16 @@
             <xpath expr="//header/button[@name='action_approve'][1]" position="before">
                 <field name="construction_approval_id" invisible="1"/>
             </xpath>
+            <!-- Con solicitud abierta, el gasto se aprueba con los botones de la ruta. -->
+            <xpath expr="//header/button[@name='action_approve'][1]" position="attributes">
+                <attribute name="invisible" add="construction_approval_id" separator=" or "/>
+            </xpath>
+            <xpath expr="//header/button[@name='action_approve'][2]" position="attributes">
+                <attribute name="invisible" add="construction_approval_id" separator=" or "/>
+            </xpath>
+            <xpath expr="//header/button[@name='action_refuse']" position="attributes">
+                <attribute name="invisible" add="construction_approval_id" separator=" or "/>
+            </xpath>
             <xpath expr="//field[@name='employee_id']" position="after">
                 <field name="construction_project_id" options="{'no_create': True}"
                        readonly="state != 'draft'"/>

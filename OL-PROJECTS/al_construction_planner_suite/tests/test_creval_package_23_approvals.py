@@ -5,7 +5,7 @@ from datetime import date
 
 from odoo import Command
 from odoo.exceptions import UserError
-from odoo.tests import new_test_user, tagged
+from odoo.tests import Form, new_test_user, tagged
 
 from odoo.addons.al_construction_planner_subcontract.tests.test_contract_terms_creval import (
     ContractTermsCommon)
@@ -309,6 +309,8 @@ class TestCrevalPackage23Approvals(RouteHelpers, Package23Common):
                 self._approve(fund, person)
             self.assertEqual(fund.state, 'approved', form)
             self.assertNotEqual(fund.name, '/')
+            with self.assertRaisesRegex(UserError, 'ya está aprobado'):
+                fund.amount = 900.0
         blocked = self._fund(self.site_a)
         with self.assertRaises(UserError):
             blocked.with_user(self.env.user).action_approve()
@@ -318,6 +320,27 @@ class TestCrevalPackage23Approvals(RouteHelpers, Package23Common):
         free.action_approve()
         self.assertEqual(free.state, 'approved')
         self.assertFalse(free.construction_approval_ids)
+
+    def test_fund_form_of_the_resident(self):
+        """El residente pide el fondo en pantalla sin permisos contables."""
+        self.company.l10n_pe_cash_advance_account_id = self.fund_account
+        self.company._construction_apply_fund_form()
+        with Form(self.env['l10n_pe.cash.fund'].with_user(self.resident_a)) as form:
+            form.partner_id = self.resident_a.partner_id
+            form.purpose = 'Compras menores (test)'
+            form.amount = 300.0
+            form.construction_project_id = self.site_a
+        self.assertTrue(form.record.construction_route_managed)
+        form.record.action_construction_request_approval()
+        self.assertEqual(self._turn(form.record), self.boss_a)
+        self.env['l10n_pe.cash.fund'].with_user(self.boss_a).search([]).mapped('amount_balance')
+
+    def test_inbox(self):
+        """Punto 1: «Por aprobar» abre la bandeja del motor."""
+        Request = self.env['approval.request'].with_user(self.boss_a)
+        self.assertEqual(Request._construction_inbox_action()['res_model'], 'approval.request')
+        self.company.construction_approval_engine = 'tier'
+        self.assertEqual(Request._construction_inbox_action()['res_model'], 'tier.review')
 
     def test_site_expense(self):
         self.company._construction_apply_fund_form()

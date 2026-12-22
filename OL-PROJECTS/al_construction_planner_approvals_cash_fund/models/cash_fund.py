@@ -21,6 +21,14 @@ class L10nPeCashFund(models.Model):
         index='btree_not_null',
         domain="[('is_construction_site', '=', True)]",
         help='Con obra, el fondo lo aprueban sus responsables según la ruta de la compañía.')
+    # sudo: quien ve el fondo de su obra ve cuánto se entregó y se rindió, sin
+    # leer los pagos ni los comprobantes de Contabilidad.
+    payment_count = fields.Integer(compute_sudo=True)
+    settlement_count = fields.Integer(compute_sudo=True)
+    amount_delivered = fields.Monetary(compute_sudo=True)
+    amount_settled = fields.Monetary(compute_sudo=True)
+    amount_returned = fields.Monetary(compute_sudo=True)
+    amount_balance = fields.Monetary(compute_sudo=True)
     construction_route_managed = fields.Boolean(compute='_compute_construction_route_managed')
 
     @api.model
@@ -91,13 +99,21 @@ class L10nPeCashFund(models.Model):
             if vals.get('state') == 'approved' and self.filtered(
                     lambda f: f.state == 'draft' and f._construction_follows_route()):
                 raise UserError(self.env._('El fondo de una obra se aprueba con su solicitud.'))
-            if vals.get('state', 'draft') not in ('draft', 'cancel') \
+            if 'state' in vals \
+                    and (vals['state'] not in ('draft', 'cancel')
+                         or self.filtered(lambda f: f.state in ('open', 'closed'))) \
                     and not self.env.user.has_groups('account.group_account_invoice'):
                 raise UserError(self.env._('El dinero del fondo lo mueve Contabilidad.'))
             watched = {'amount', 'currency_id', 'partner_id', 'construction_project_id',
                        'fund_type', 'purpose', 'company_id'}
-            waiting = self.filtered('construction_approval_id') if watched & set(vals) \
-                else self.browse()
+            touched = self if watched & set(vals) else self.browse()
+            approved = touched.filtered(
+                lambda f: f.state == 'approved' and f._construction_follows_route())
+            if approved:
+                raise UserError(self.env._(
+                    '%s ya está aprobado: vuelva a borrador para cambiarlo y pida otra vez su '
+                    'aprobación.', ', '.join(approved.mapped('display_name'))))
+            waiting = touched.filtered('construction_approval_id')
             if waiting:
                 raise UserError(self.env._(
                     '%s está en aprobación: para cambiarlo, primero se rechaza o se cancela su '

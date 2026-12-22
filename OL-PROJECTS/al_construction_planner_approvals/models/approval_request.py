@@ -102,6 +102,18 @@ class ApprovalRequest(models.Model):
         help='Con un material, la cantidad con su unidad; con varios, cuántos son (no se suman '
              'unidades distintas).')
 
+    @api.model
+    def _construction_inbox_action(self):
+        """«Por aprobar» según el motor de la compañía; lo que se envió con la
+        validación por niveles se atiende primero en su lista."""
+        get_action = self.env['ir.actions.actions']._for_xml_id
+        if self.env.company.construction_approval_engine == 'approvals' \
+                and not self.env['tier.review'].search_count([
+                    ('construction_todo', '=', True),
+                    ('reviewer_ids', 'in', self.env.user.ids)], limit=1):
+            return get_action('al_approval_route.action_approval_my_review')
+        return get_action('al_construction_planner.action_construction_to_approve')
+
     def _construction_amount_visible(self):
         # Los montos de obra los ve quien tiene el grupo «ve montos».
         return super()._construction_amount_visible() and (

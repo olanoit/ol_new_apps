@@ -22,7 +22,7 @@ nacen de una contrata no pasan por la ruta.
     'website': 'https://www.altabpo.com',
     'category': 'OL-TOOLS/Apps',
     'icon': '/al_approval_route_purchase/static/description/icon.png',
-    'version': '20261212.2',
+    'version': '20261222.1',
     # LGPL-3 como al_approval_route, del que depende.
     'license': 'LGPL-3',
     'depends': ['al_approval_route', 'purchase'],

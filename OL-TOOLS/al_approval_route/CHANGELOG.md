@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_approval_route.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.1 — 22/12/2026
+
+- Paquete 23 de CREVAL: la ruta admite responsables del documento (residente, coordinador, gerente de operaciones y jefe del departamento), respaldo del aprobador y la condición «Aplica a».
+- Paquete 23 de CREVAL: el tramo de quien pide se da por cumplido y, si era el único, aprueba el gerente de la obra. Quien está en dos tramos seguidos aprueba una vez.
+- Paquete 23 de CREVAL: «Por revisar» muestra quién solicita y desde cuándo espera.
+
 ## 20261212.7 — 12/12/2026
 
 - Paquete 1.32, M132-07: la columna «Documento» de la bandeja muestra el número completo.

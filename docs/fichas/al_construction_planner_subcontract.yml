@@ -25,6 +25,10 @@ configuracion:
 requisitos_nota: Requiere Compras y Portal. Licencia LGPL-3 porque el planificador depende
   de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261222.2'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 23 de CREVAL: la orden de contrata, la valorización y el deductivo muestran a los responsables de la obra (CR-182)."
 - version: '20261222.1'
   fecha: 22/12/2026
   cambios:

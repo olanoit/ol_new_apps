@@ -23,6 +23,10 @@ configuracion:
 requisitos_nota: Requiere Enterprise y los módulos OCA de requerimientos de compra y de aprobación
   por niveles. Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261222.2'
+  fecha: 22/12/2026
+  cambios:
+    - "Paquete 23 de CREVAL: pruebas del paquete 23 de CREVAL."
 - version: '20261222.1'
   fecha: 22/12/2026
   cambios:

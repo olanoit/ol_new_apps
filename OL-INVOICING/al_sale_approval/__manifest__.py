@@ -22,7 +22,7 @@ Aprobación de órdenes de venta
     'website': 'https://www.altabpo.com',
     'category': 'OL-INVOICING/Apps',
     'icon': '/al_sale_approval/static/description/icon.png',
-    'version': '20261212.2',
+    'version': '20261222.1',
     'license': 'OPL-1',
     'depends': ['sale_management', 'al_approval_route'],
     'data': [
