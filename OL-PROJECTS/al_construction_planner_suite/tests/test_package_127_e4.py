@@ -78,9 +78,14 @@ class TestPackage127Board(Package127Board):
         spaces.write({'construction_unit_state': 'on_site'})
         self.assertEqual(self.request.board_stage, 'site')
         card = self._board()
-        self.assertEqual(card.board_progress_text, 'Instalados 0 de 3 muebles')
-        self.assertEqual(card.board_next, 'Instalar · obra')
+        self.assertEqual(card.board_progress_text, '0 de 3 muebles con instalación')
+        self.assertEqual(card.board_next, 'Instalación · obra')
+        # Paquete 1.34: instalado, sigue la próxima etapa de obra del catálogo.
+        first = self.request.board_stage_id
         spaces.write({'construction_unit_state': 'installed'})
+        self.assertEqual(self.request.board_stage, 'site')
+        self.assertGreater(self.request.board_stage_id.sequence, first.sequence)
+        spaces.write({'construction_unit_state': 'delivered'})
         self.assertEqual(self.request.board_stage, 'closed')
 
     def test_card(self):
