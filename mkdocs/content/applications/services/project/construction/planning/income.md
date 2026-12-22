@@ -55,21 +55,47 @@ nuevos dicen a qué obra pertenecen:
 Los documentos anteriores, las compras de materiales, los requerimientos internos y
 las obras sin código siguen con su secuencia.
 
-### Gerente de proyecto de la obra
+### Responsables de la obra
 
-Toda obra tiene **Gerente de proyecto**: sus documentos le piden el primer nivel
-de aprobación.
+Toda obra tiene tres responsables. Se ven en la obra y, en solo lectura, en cada
+uno de sus documentos.
 
-- **Planificación de obra ‣ Configuración ‣ Ajustes ‣ Obras ‣ Gerente de
-  proyecto por defecto**: el usuario que recibe la obra que nace sin gerente.
-- En la cotización que crea una obra, **Gerente de proyecto de la obra** ya trae
-  ese usuario y se puede cambiar. Vacío, la cotización no se confirma.
-- En la obra lo cambia quien tiene el grupo **Planificación de obra: asigna el
-  gerente de proyecto**, que traen la jefatura de proyectos y la gerencia. El
-  cambio queda en el historial.
-- Una obra anterior sin gerente muestra un aviso rojo: sus documentos no pasan de
-  **Solicitar aprobación** ni sus requerimientos de **Procesar** hasta
-  asignarlo. El filtro **Obras sin gerente de proyecto** las reúne.
+| Responsable | Qué hace | Quién lo asigna |
+|---|---|---|
+| Residente de obra | Planifica y ejecuta: pide materiales, compra y registra avances. Puede ser usuario interno o del portal | El coordinador de esa obra, la gerencia de operaciones o el administrador |
+| Coordinador de obra | Supervisa y da el primer visto bueno | La gerencia de operaciones o el administrador |
+| Gerente de operaciones | Da la aprobación final, solo en sus obras | La gerencia de operaciones o el administrador |
+
+1. En **Planificación de obra ‣ Configuración ‣ Ajustes ‣ Obras**, elija el
+   **Gerente de operaciones por defecto**. Lo recibe toda obra nueva. El residente y
+   el coordinador por defecto son opcionales.
+2. Confirme la venta. La cotización no pide responsables: nace la obra y el gerente
+   recibe la actividad **Asignar responsables**.
+3. El gerente elige al coordinador en la obra, y el coordinador, al residente. No hace
+   falta que el plan exista.
+
+Mientras falte alguno, la obra muestra un aviso que nombra lo que falta:
+
+| Falta | Qué no se puede hacer |
+|---|---|
+| Coordinador o gerente de operaciones | Pedir aprobaciones y procesar requerimientos |
+| Residente, con **Exigir residente para operar la obra** encendido | Además, pedir materiales, emitir órdenes y registrar avances |
+
+Cargar el cronograma y armar el plan siempre se puede.
+
+!!! warning "Antes de exigir el residente"
+    Complete primero las obras vigentes: el filtro **Sin responsables completos** de la
+    lista de obras las reúne. Para asignar varias a la vez, márquelas y use
+    **Acciones ‣ Asignar responsables**.
+
+- El residente y el coordinador son personas distintas. Las obras que ya repetían a la
+  persona siguen operando y salen en el filtro **Residente y coordinador iguales**.
+- El residente de la obra y el del portal son el mismo dato: cambiarlo en un lado lo
+  cambia en el otro.
+- Al cambiar un responsable, lo que tenía por aprobar en esa obra pasa a la persona
+  nueva. Así se cubre también una ausencia. Lo ya aprobado no cambia.
+- **Analista de presupuesto**, en la cotización, dice quién la elabora. Es opcional y no
+  interviene en las aprobaciones.
 
 ## Configuración
 

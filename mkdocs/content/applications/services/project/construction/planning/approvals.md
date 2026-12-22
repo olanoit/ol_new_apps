@@ -1,35 +1,63 @@
 ---
-modulos: [al_construction_planner_subcontract, al_construction_planner_sale, al_approval_route, al_construction_planner_approvals, al_construction_planner_approvals_mrp, al_construction_planner_approvals_subcontract, al_construction_planner_approvals_sale, al_construction_planner, al_construction_material_request, al_construction_planner_purchase]
+modulos: [al_construction_planner_subcontract, al_construction_planner_sale, al_approval_route, al_construction_planner_approvals, al_construction_planner_approvals_mrp, al_construction_planner_approvals_subcontract, al_construction_planner_approvals_sale, al_construction_planner_approvals_purchase, al_construction_planner_approvals_cash_fund, al_construction_planner_approvals_expense, al_construction_planner_approvals_account_hr, al_construction_planner_approvals_account_stock, al_construction_planner, al_construction_material_request, al_construction_planner_purchase]
 ---
 
-# Aprobaciones del plan y del requerimiento
+# Aprobaciones de la obra
 
-Con el puente **Planificación de obra: aprobaciones**, el plan de recursos y el
-requerimiento de obra se aprueban en la aplicación **Aprobaciones** de Odoo en
-lugar de la validación por niveles. Cada envío busca su camino en la **tabla
-de rutas**: qué documento es, qué cambió frente al plan y cuánto. La solicitud
-queda enlazada al documento, con sus líneas, y su resultado vuelve a él:
-aprobada lo libera y rechazada lo devuelve a borrador con el motivo.
+Con el motor **Aplicación Aprobaciones**, todos los documentos de la obra se aprueban
+en la aplicación **Aprobaciones** de Odoo. Cada envío busca su camino en la **tabla de
+rutas**: qué documento es, a quién aplica y quién aprueba. La solicitud queda enlazada
+al documento y su resultado vuelve a él: aprobada lo libera y rechazada lo devuelve a
+borrador con el motivo.
 
-## Configuración
+Los aprobadores salen de los [responsables de la
+obra](income.md#responsables-de-la-obra): el coordinador da el primer visto bueno y el
+gerente de operaciones, la aprobación final, cada uno solo en sus obras.
+
+## Pasar a Aprobaciones
 
 1. Instale **Planificación de obra: aprobaciones**
-   (`al_construction_planner_approvals`). Instala **Aprobaciones**.
-2. En **Planificación de obra ‣ Configuración ‣ Ajustes ‣ Aprobaciones**, elija
-   **Aplicación Aprobaciones** como **Motor de aprobación**. Es por compañía:
-   lo que ya se envió con la validación por niveles termina con ese flujo.
-3. Asigne el grupo **Planificación de obra: oficina técnica** a quienes aprueban
-   cambios de material y de cantidad.
-4. Revise la tabla en **Planificación de obra ‣ Configuración ‣ Aprobaciones y
-   Gantt ‣ Rutas de aprobación**. Es la misma tabla de **Aprobaciones ‣
-   Configuración ‣ Rutas de aprobación**, filtrada por los documentos de obra.
-   Al instalar se crean tres filas de partida:
+   (`al_construction_planner_approvals`) y los puentes de lo que use: compras, fondos,
+   gastos, tareo y consumo.
+2. Complete el gerente de operaciones y el coordinador de cada obra vigente.
+3. En **Planificación de obra ‣ Configuración ‣ Ajustes ‣ Aprobaciones**, haga clic en
+   **Pasar a Aprobaciones**. El asistente muestra cada regla de hoy con la ruta que
+   propone, y las rutas iniciales de los documentos sin regla.
+4. Corrija lo que haga falta. Lo que falta completar sale en ámbar: hasta entonces el
+   motor no se activa.
+5. Haga clic en **Crear rutas y pasar a Aprobaciones**. Las reglas se archivan, no se
+   borran.
 
-| Documento | Tipo de cambio | Desde | Aprobadores | Regla |
-|---|---|---:|---|---|
-| Plan de recursos | Todo el documento | 0 | Jefatura de proyectos | Basta uno |
-| Requerimiento de obra | Cambio de material | 0 | Oficina técnica | Basta uno |
-| Requerimiento de obra | Cambio de cantidad | 0 | Oficina técnica y jefatura de proyectos | Basta uno |
+El motor es por compañía. Lo que ya se envió termina con el motor con que se envió. Para
+regresar, use **Volver a la validación por niveles** en los mismos ajustes: se reactivan
+las reglas archivadas.
+
+## Rutas iniciales
+
+| Documento | Tramo 1 | Tramo 2 | Tramo 3 |
+|---|---|---|---|
+| Plan de recursos y sus versiones | Coordinador de obra | Gerente de operaciones | |
+| Cambio de línea base | Coordinador de obra | Gerente de operaciones | |
+| Requerimiento de obra | Coordinador de obra | Gerente de operaciones | |
+| Requerimiento interno | Jefe del departamento o Logística | | |
+| Requerimiento de compra masiva | Gerente de operaciones | | |
+| Orden, valorización, deductivo, intervención y fondo de garantía de contrata | Coordinador de obra | Gerente de operaciones | |
+| Cambio de obra | Coordinador de obra | Gerente de operaciones | |
+| Metrado con diferencia | Coordinador de obra | | |
+| Tareo | Coordinador de obra | Recursos Humanos | |
+| Reporte de consumo | Coordinador de obra | Gerente de operaciones | |
+| Valorización al cliente | Coordinador de obra | Gerente de operaciones | Contabilidad |
+| Meta de valorización | Jefatura de proyectos | | |
+| Caja chica, entrega a rendir y gasto de obra | Gerente de operaciones | | |
+
+Se cambian en **Aprobaciones ‣ Configuración ‣ Rutas de aprobación** o en
+**Planificación de obra ‣ Configuración ‣ Aprobaciones y Gantt ‣ Rutas de aprobación**,
+que es la misma tabla.
+
+!!! example "Que un fondo lo apruebe el coordinador, o los dos"
+    En la ruta **Caja chica o entrega a rendir**, cambie **Gerente de operaciones** por
+    **Coordinador de obra**. Para que aprueben los dos, agregue otra ruta del mismo
+    documento con la **Secuencia** siguiente.
 
 ## Conceptos
 
@@ -42,14 +70,23 @@ aprobada lo libera y rechazada lo devuelve a borrador con el motivo.
 | Reemplaza los tramos anteriores | Si el tramo más alto que aplica tiene la casilla, la solicitud pide solo ese tramo |
 | Cambio de material | Un material que no está en el plan para ese nivel y etapa |
 | Cambio de cantidad | Más de lo que queda en el plan, o repetir lo ya pedido de un nivel y sub etapa |
-| Aprobadores | Usuarios o grupos. Un grupo vale por sus usuarios internos activos de la compañía, sin quien envía |
+| Aplica a | Filtro sobre el documento, opcional. El tramo corre solo en los que cumplen: por ejemplo, **Material extra** está establecido |
+| Aprobadores | Usuario, grupo o **Responsable del documento**: residente, coordinador, gerente de operaciones o jefe del departamento. El responsable es el de la obra del documento. Un grupo vale por sus usuarios internos activos de la compañía, sin quien envía |
+| Respaldo | Opcional. Puede aprobar si el titular falta. No recibe actividad y el historial dice **Aprobado por respaldo** |
 | Regla | **Basta uno**: el tramo queda aprobado con la primera aprobación. **Todos**: aprueba cada usuario de la lista y una persona de cada grupo |
-| Seguidores | El jefe de proyectos de la obra (casilla), usuarios y grupos, por ejemplo Logística: siguen la solicitud y el documento |
+| Seguidores | El coordinador de obra (casilla), usuarios y grupos, por ejemplo Logística: siguen la solicitud y el documento |
 | Tipo de aprobación | El tipo de Aprobaciones de la solicitud; al instalar se crea **Aprobación de obra** por compañía |
 
 !!! note "Nota"
     Odoo no repite un usuario en una solicitud. Si la misma persona está en dos
     tramos, aprueba una vez y cuenta en los dos.
+
+### Cuando quien pide también aprueba
+
+| Quien envía | Qué pasa |
+|---|---|
+| El coordinador de la obra | Su tramo queda cumplido, con la nota **Cumplido: lo pidió el mismo coordinador de obra**, y pasa al gerente. Si era el único tramo, aprueba el gerente |
+| El gerente de operaciones de la obra | El documento queda aprobado con su envío y el historial lo dice |
 
 ## Enviar
 
@@ -156,6 +193,27 @@ mes** crea la solicitud con los tramos del documento **Meta de valorización** q
 apliquen por el monto propuesto. Sin tramos, la meta se aprueba al proponerla. Si se
 rechaza, vuelve a borrador y sigue valiendo la meta aprobada anterior.
 
+### Orden de compra
+
+La orden de contrata sigue su ruta. La orden de materiales cuyas líneas nacen todas de
+requerimientos aprobados se confirma sin otra solicitud si está encendido **La orden
+toma la aprobación de su requerimiento**, en los ajustes. El asistente lo enciende.
+
+### Caja chica, entrega a rendir y gasto de una obra
+
+1. En **Planificación de obra ‣ Abastecimiento ‣ Caja chica y entregas**, el
+   residente crea el fondo con su **Obra**, el motivo y el monto, y hace clic en **Solicitar aprobación**.
+2. Aprueba quien dice la ruta. Hasta el último tramo, el dinero no se entrega.
+3. Contabilidad entrega el dinero y revisa la rendición, como siempre.
+
+El gasto de un empleado con **Obra** sigue el mismo camino. Sin obra, el fondo y el gasto
+se aprueban como antes.
+
+### Valorización al cliente
+
+**Solicitar aprobación** va antes de **Enviar al cliente**. Si el cliente la observa y se
+corrige, se aprueba otra vez. Sin ruta, se envía directamente.
+
 ### Metrado
 
 **Enviar** crea la solicitud si alguna línea pasa el **Desde** de un tramo del
@@ -164,6 +222,12 @@ planificado. La línea que llega al tramo sale en negrita. El metrado sin
 diferencia, o que no llega al primer tramo, se aprueba solo.
 
 ## Aprobar o rechazar
+
+Desde **Aprobaciones ‣ Mis aprobaciones ‣ Por revisar**: la lista reúne lo que le toca
+ahora, con el documento, su tipo, la obra, quién solicita, el tramo, el monto y desde
+cuándo espera. Haga clic en el documento para revisarlo y en **Aprobar** o **Rechazar**
+para decidir. El menú **Planificación de obra ‣ Ejecución ‣ Por aprobar** abre la misma
+lista.
 
 Desde el documento: quien tiene la aprobación pendiente del tramo actual ve
 **Aprobar** y **Rechazar** en el requerimiento o el plan. **Rechazar** pide el
@@ -212,7 +276,9 @@ final.
 |---|---|
 | Documento enviado con la validación por niveles antes del cambio de motor | Termina con sus revisiones por niveles |
 | Se cancela la solicitud en Aprobaciones | El documento vuelve a borrador |
-| Un tramo sin aprobadores (grupo vacío o solo quien envía) | No se envía: corrija la ruta |
+| Un tramo sin aprobadores (grupo vacío) | No se envía: corrija la ruta |
+| A la obra le falta el responsable del tramo | No se envía y el aviso nombra lo que falta: asígnelo en la obra. Con **Respaldo**, aprueba el respaldo |
+| Cambia el responsable de la obra | Lo pendiente pasa a la persona nueva, con su actividad |
 | Obra sin plan vigente | El requerimiento no tiene con qué compararse y va directo al almacén |
 
 Un requerimiento pedido sin plan entra al plan en cuanto este se aprueba, aunque
@@ -235,9 +301,7 @@ grupo».
 
 ## Validación por niveles
 
-Es el motor que trae la validación por niveles, y el único de los cambios de
-obra, deductivos, intervenciones y fondos de garantía, también cuando la
-compañía usa la aplicación **Aprobaciones**.
+Es el motor de la compañía que no pasó a la aplicación **Aprobaciones**.
 
 ### Configurar las reglas
 
@@ -247,7 +311,7 @@ alta.
 
 | Campo | Para qué |
 |---|---|
-| Tipo de revisor | Una persona, un grupo o un campo del documento. Con **Jefe de proyecto** aprueba el responsable de cada obra |
+| Tipo de revisor | Una persona, un grupo o un campo del documento. Con **Coordinador de obra** o **Gerente de operaciones** aprueba el de cada obra |
 | Grupo de respaldo | Si falta la persona del campo, cualquiera del grupo aprueba. El historial dice **Aprobado por respaldo** |
 | Días para aprobar | Vencimiento de la actividad del revisor; por defecto, 1 día |
 

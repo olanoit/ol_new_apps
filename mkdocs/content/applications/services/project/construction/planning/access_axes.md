@@ -26,8 +26,9 @@ Un usuario puede tener solo plan, solo ejecución o los dos, en cualquier nivel.
 ## Ve solo sus obras
 
 Asigne **Ve solo sus obras** a coordinadores y residentes para limitar las obras
-que ven. Una obra es suya si es su **jefe de proyecto**, si la sigue o si está en
-el personal de su portal con usuario.
+que ven. Una obra es suya si es su **residente**, su **coordinador** o
+su **gerente de operaciones**, si la sigue o si está en el personal de su portal con
+usuario.
 
 El límite vale para la obra y todo lo suyo: tareas, plan, requerimientos,
 órdenes de compra, contratas, cambios, valorizaciones, tareos y consumos. Siguen

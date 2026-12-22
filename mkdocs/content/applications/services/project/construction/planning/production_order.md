@@ -18,7 +18,7 @@ comparación de módulo a obra y por etapa.
    orden, el jefe de producción puede elegir **Pide los accesorios** para que
    otra persona los pida.
 3. En **Rutas de aprobación** queda la fila **Accesorios de armado: oficina
-   técnica**, con el jefe de proyectos como seguidor.
+   técnica**, con el coordinador de obra como seguidor.
 
 ## Requerimiento de fabricación
 
@@ -164,7 +164,7 @@ El resultado depende de la política cuando algún material pasa la tolerancia:
 
 | Política | Al aprobar |
 |---|---|
-| Solo alerta | Queda **Aprobado**. El jefe de proyectos de la obra recibe una actividad con el versus y la obra un mensaje |
+| Solo alerta | Queda **Aprobado**. El coordinador de obra recibe una actividad con el versus y la obra un mensaje |
 | Aprobación adicional | El botón dice **Enviar a aprobación** y queda **Por aprobar desvío**. Con el motor Aprobaciones sigue la ruta de **Orden de fabricación**; sin él, la jefatura usa **Aprobar desvío** en la vista de trabajo |
 | Bloquear | No se aprueba: corrija el material |
 
@@ -403,7 +403,7 @@ plan, así que la orden no sale **Excede lo presupuestado** por céntimos.
       borrador con el motivo.
 
 La orden se puede confirmar sin pedir accesorios: en ese caso avisa en su
-historial al jefe de proyectos de la obra y a Logística. Supervisores y
+historial al coordinador de obra y a Logística. Supervisores y
 Proyectos no piden accesorios de armado.
 
 ## Presupuestado frente a real

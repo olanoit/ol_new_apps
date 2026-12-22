@@ -174,7 +174,7 @@ flowchart TD
 
 | Código | Pantalla o asistente | Dónde en Odoo | Página |
 |---|---|---|---|
-| P-01 | Inicio: obras y pendientes de hoy | Al abrir la aplicación; **Obras ‣ Inicio** | [Cronograma valorizado e inicio](planning/valued_schedule.md) |
+| P-01 | Obras: cartera y pendientes de hoy | Al abrir la aplicación; **Obras ‣ Inicio** | [Cronograma valorizado y Obras](planning/valued_schedule.md) |
 | P-02 | Árbol del plan con selección en cascada | **Obras ‣ Árbol de recursos** | [Árbol de recursos](planning/resource_tree.md) |
 | P-03 | Resumen por etapa | Plan ‣ pestaña **Resumen por etapa** | [Generar el plan](planning/generate_plan.md) |
 | P-04 / W-01 | Generar plan | Plan ‣ **Generar plan** | [Generar el plan](planning/generate_plan.md) |
@@ -267,8 +267,8 @@ ejemplo y cuadran con una línea de ajuste marcada «(ajuste demo)».
   **Abastecimiento de la obra** (P-18).
 - **Entregas semanales**, **Valorizaciones** (con su PDF) y **Cobranza de la
   obra**.
-- **Cronograma valorizado** (P-22) con su análisis en pivote y gráfico, e
-  **Inicio** (P-01).
+- **Cronograma valorizado** (P-22) con su análisis en pivote y gráfico, y
+  **Obras** (P-01).
 
 !!! info "Ver también"
     - [Requerimientos de materiales](material_requests.md)

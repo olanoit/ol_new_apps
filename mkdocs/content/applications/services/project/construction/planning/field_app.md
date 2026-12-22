@@ -152,7 +152,7 @@ Mi día tiene accesos directos para lo que registra el residente:
 |---|---|
 | **Cambio del cliente** | Un cambio de obra en **Borrador**, pedido por el cliente: descripción (con el dictado del teclado), adicional o deductivo, partidas afectadas o partida nueva, metrado estimado, fotos, nombre y cargo de quien lo pidió y **su firma con el dedo**. Al llegar a Odoo, el contacto del cliente recibe la constancia en PDF. No lleva montos: lo valoriza y lo aprueba el coordinador en el escritorio. Necesita el módulo `al_construction_portal_sale`, que se instala solo con el puente de Ventas del planificador. |
 | **Deductivo** | Un deductivo de la contrata en **Pendiente**, con foto obligatoria: la orden, la partida, el motivo, y el monto o la cantidad (al precio de la partida en la orden). La contrata lo ve en su pantalla Valorizaciones y entra en su siguiente valorización. |
-| **Pedir cuadrilla o contrata** | Una actividad en cada partida pedida, para el jefe de la obra, con la fecha en que se necesita y las personas por rol (cuadrilla) o el metrado (contrata). La asignación sigue en el escritorio. En **Mis solicitudes** el residente ve cada una como **Pedida**, **Asignada** (la partida ya tiene contrata en el plan o cuadrilla en esa fecha) o **Cancelada** (la actividad se cerró sin asignar). |
+| **Pedir cuadrilla o contrata** | Una actividad en cada partida pedida, para el coordinador de obra, con la fecha en que se necesita y las personas por rol (cuadrilla) o el metrado (contrata). La asignación sigue en el escritorio. En **Mis solicitudes** el residente ve cada una como **Pedida**, **Asignada** (la partida ya tiene contrata en el plan o cuadrilla en esa fecha) o **Cancelada** (la actividad se cerró sin asignar). |
 
 | **Gasto con mi fondo** | Con la entrega a rendir o la caja chica a nombre del residente: registra cada comprobante (foto, tipo, RUC del emisor, número, fecha, monto y la partida o los gastos generales de la obra) como factura del proveedor en borrador, y con **Rendir** arma la rendición del fondo. Muestra lo **entregado**, **rendido**, **aprobado** y **por rendir**. Contabilidad publica los comprobantes y confirma la rendición en el escritorio. Necesita el módulo `al_construction_portal_cash_fund`, que se instala solo con las entregas a rendir y caja chica. |
 
@@ -257,7 +257,7 @@ obra ‣ Fotos** (1600 px por defecto) antes de guardarse.
     - en **Ajustes ‣ Requerimientos de obra ‣ Requerimiento de obra sin regla
       de aprobación**, la opción **Pasar al residente de la obra (portal)**:
       lo que no tiene otra regla pasa al residente y, si la obra no tiene
-      residente, al jefe de la obra;
+      residente, al coordinador de obra;
     - en las reglas de aprobación de los requerimientos, el revisor por campo
       **Residente de la obra**. Con varios niveles, la regla de **secuencia
       más alta** revisa primero.

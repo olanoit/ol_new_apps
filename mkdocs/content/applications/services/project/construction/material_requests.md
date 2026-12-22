@@ -12,7 +12,7 @@ falta pasa a compras como requerimiento de compra ya aprobado. Así el pedido no
 viaja por correo ni Excel, todos ven si se aprobó, el almacén despacha
 reservando y Compras no vuelve a comprar lo que ya había.
 
-Lo usan residentes y personal de obra (piden), jefes de proyecto y gerencia de
+Lo usan residentes y personal de obra (piden), coordinadores de obra y gerencia de
 operaciones (aprueban), Logística (procesa y despacha) y Compras (compra).
 
 El consumo del material en la obra, el control de presupuesto por partida y la
@@ -36,7 +36,8 @@ el plan de la obra lo agrega la [planificación de obra](planning.md).
    se toma de la primera palabra, la ubicación se llama `ROOFG-04-25` y la
    cuenta analítica lleva ese código y el nombre `ROOF GARDEN`.
 3. En cada obra, vaya a **Proyecto ‣ (proyecto) ‣ Ajustes**, active **Es obra**
-   y asigne el **Jefe de proyecto**. Al marcarla se hace el **alta de obra**:
+   y asigne al **Residente**, al **Coordinador de obra** y al **Gerente de
+   operaciones**. Al marcarla se hace el **alta de obra**:
    la cuenta analítica de la obra (plan de proyectos) y su ubicación
    `OBRAS/<código>`, o `OBRAS/<obra>` si no tiene **Código de obra**. Si ya
    existe una ubicación con ese nombre bajo la ubicación padre, se reutiliza.
@@ -89,7 +90,7 @@ electrónica salga correcta.
    cantidad. El requerimiento toma la ubicación de la obra y su analítica, y
    recibe el número `RQO/AAAA/#####`. La cabecera muestra el **Almacén por
    defecto** del que se pide (lo cambia solo Logística), la **Distribución
-   analítica** y el **Jefe de proyecto**; debajo, escriba las **Indicaciones
+   analítica** y los responsables de la obra; debajo, escriba las **Indicaciones
    para logística** (acceso a la obra, horario de recepción).
 3. Haga clic en **Solicitar aprobación**. El requerimiento pasa a **En
    aprobación** con una revisión por nivel; si ninguna regla aplica, pasa
@@ -111,7 +112,7 @@ Jefatura de Proyectos y se puede descontar a una contrata: vea
 
 Con la [planificación de obra](planning.md) instalada, el borrador muestra el
 recuadro **¿Para qué es el material?** debajo de la obra. Lo usan el
-supervisor, el jefe de producción, el jefe de proyectos y el asistente de
+supervisor, el jefe de producción, el coordinador de obra y el asistente de
 proyectos, con el grupo **Solicitante**.
 
 Las **Etapas** van primero: si elige una de Producción, debajo aparece la
@@ -203,7 +204,7 @@ Configuración:
 3. Para corregir un rechazado, haga clic en **Volver a borrador**: se borran las
    revisiones y se puede pedir aprobación de nuevo.
 
-Con la regla de demostración, el jefe de proyecto revisa todos los pedidos y
+Con la regla de demostración, el coordinador de obra revisa todos los pedidos y
 la gerencia de operaciones además los que superan S/ 10 000.
 
 !!! tip "Consejo"
@@ -513,7 +514,7 @@ bolsas de cemento libres. Requerimiento `RQO/2026/00245`:
 | Arena gruesa | 8 m³ | 65,00 | 5 m³ | 5 m³ | 3 m³ | Directo a obra |
 
 **Valor estimado**: 100 × 29,50 + 50 × 46,00 + 8 × 65,00 = 2 950,00 + 2 300,00
-+ 520,00 = **S/ 5 770,00**. Solo revisa el jefe de proyecto; un pedido de 400
++ 520,00 = **S/ 5 770,00**. Solo revisa el coordinador de obra; un pedido de 400
 bolsas (S/ 11 800,00) pasaría además por gerencia.
 
 1. **Procesar** crea el despacho a obra con 60 bolsas, 50 fierros y 5 m³ de
@@ -557,7 +558,7 @@ bolsas (S/ 11 800,00) pasaría además por gerencia.
 
 | Situación | Qué pasa | Qué hacer |
 |---|---|---|
-| No se pidió aprobación | Ninguna regla aplicó (sin jefe de proyecto o bajo el umbral) | Revisar las reglas y el jefe de proyecto de la obra |
+| No se pidió aprobación | Ninguna regla aplicó (sin coordinador de obra o bajo el umbral) | Revisar las reglas y el coordinador de la obra |
 | **Disponible en origen** en 0 aunque hay stock | El stock está reservado por otro documento o en otro almacén | Revisar reservas, la ruta del producto y el almacén de la línea |
 | El residente no ve el requerimiento | Solo ve los suyos y los de obras que sigue o dirige | Hacerlo seguidor de la obra o asignarlo |
 | «Indique el motivo del material extra» | Es un extra sin motivo | Elegir el **Motivo del extra** |

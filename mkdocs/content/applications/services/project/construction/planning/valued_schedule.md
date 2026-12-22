@@ -59,31 +59,59 @@ En el escenario real, S/ 29,975.79 de material consumido el 20/10 caen en la
 semana 15/10–21/10, S/ 18,008.92 de contrata del 22/10 en la 22/10–28/10 y
 S/ 25,338.96 en la 29/10–04/11.
 
-## Inicio
+## Obras
 
-Al abrir **Planificación de obra**, el **Inicio** muestra:
+**Planificación de obra** abre en **Obras**: la cartera en una tabla, con una fila por
+obra y la fila **Total cartera** fija arriba. En cada celda, arriba va lo ejecutado y
+debajo, en gris, lo presupuestado para el mismo periodo, en miles y sin IGV.
 
-- **Obras**: cada obra con su plan, lo planificado, el saldo, el avance, el
-  próximo hito (corte, presentación, confirmación, factura o cobro) y su estado;
-- **Pendientes de hoy**: lo que el usuario tiene que atender según sus grupos.
-  Cada fila abre la lista filtrada.
+| Bloque | Periodo |
+|---|---|
+| A hoy · venta, costo y margen | Acumulado de la obra a hoy |
+| Avance y valorización | Acumulado de la obra a hoy |
+| Mes | Solo ese mes; elíjalo en el encabezado del bloque |
+| Al cierre | Obra completa |
+| Índices | CPI y SPI a hoy |
+
+- El nombre de la obra abre su ficha. El botón **⋯** abre también el cronograma, el
+  cronograma valorizado y el plan de recursos.
+- Las pestañas y los filtros **Favoritas**, **Mis obras** y **En rojo** cambian la tabla y
+  su total. **Mis obras** reúne aquellas donde usted es residente, coordinador o gerente.
+- Sin el grupo **Ve montos** no se muestran las columnas en soles.
+- La ayuda de cada encabezado dice de dónde sale la cifra.
+
+### Señales de la obra
+
+Van junto a la etapa, hasta dos:
+
+| Señal | Cuándo sale |
+|---|---|
+| Vencida hace N d | Pasó el fin de contrato y el avance físico no llega a 100 % |
+| Fin estimado +N d | No está vencida y su proyección pasa del fin de contrato |
+| Sin costo programado | Pasó el fin de contrato y el costo programado a hoy es 0 |
+| Plan aprobado, sin avance | El plan está aprobado y el avance físico es 0 |
+
+Rojo y ámbar comparan lo ejecutado con lo presupuestado según los umbrales de
+**Ajustes ‣ Planificación de obra**. **Adelantado**, en **Por valorizar**, indica que se
+valorizó más que el avance físico. El semáforo toma el peor de margen, CPI y SPI; una
+obra vencida queda por lo menos en ámbar.
+
+### Pendientes de hoy
+
+La franja sobre la tabla trae un botón por cada pendiente con casos: área, número y
+texto. Haga clic para abrir la lista filtrada; al volver, los números están al día. Los
+que no tienen casos se agrupan al final.
 
 Las obras todavía sin plan salen en **Por planificar**, la más antigua primero,
 con su venta y el estado de su hoja de planificación. **Crear hoja** o **Abrir
 hoja** la abre en un clic. La ficha de la obra también tiene el botón **Hoja de
 trabajo**, en la sección **Controlar**.
 
-![Inicio de la aplicación con las obras y los pendientes de hoy](valued_schedule/planner-home.png)
-
 Cada grupo ve sus pendientes: el supervisor, los avances y liquidaciones por
 validar de sus obras (si no supervisa ninguna, los de todas); la Jefatura, los
 de todas más las entregas por confirmar; Finanzas, las valorizaciones
 confirmadas por facturar; Logística, las alertas de abastecimiento, que abren
 el tablero de la obra.
-
-Ejemplo: el jueves 05/11 la obra muestra su plan (v1 · 12/10 → 18/12), lo
-planificado, el saldo, el avance y el próximo hito «Valorización 1 · factura
-06/11».
 
 ## Casos especiales
 
@@ -93,7 +121,7 @@ planificado, el saldo, el avance y el próximo hito «Valorización 1 · factura
 | Todo el ingreso del plan cae en las primeras semanas | Las etapas del ambiente no tienen fechas | Revisar el [cronograma](schedule.md) |
 | El costo real está en cero | La obra no empezó o no hay avances validados, horas ni consumos | Validar avances y registrar consumos |
 | El cobro real no aparece | El pago no está conciliado con la factura | Conciliar el extracto o el pago |
-| El supervisor no ve un avance en su inicio | No es responsable ni supervisor de esa obra | Agregarlo en **Supervisión de obra** |
+| El supervisor no ve un avance en **Obras** | No es responsable ni supervisor de esa obra | Agregarlo en **Supervisión de obra** |
 | Un pendiente no aparece | El grupo del usuario no lo atiende | Es lo esperado; revisar los grupos |
 
 !!! info "Ver también"
