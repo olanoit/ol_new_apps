@@ -27,7 +27,7 @@ class ProjectProject(models.Model):
     construction_resource_type_codes = fields.Char(
         compute='_compute_construction_resource_type_codes')
     construction_can_assign_manager = fields.Boolean(
-        string='Puede cambiar el gerente de proyecto',
+        string='Puede cambiar al coordinador y al gerente',
         compute='_compute_construction_can_assign_manager')
     construction_profile_id = fields.Many2one(
         'construction.vertical.profile', string='Perfil de vertical',
@@ -143,64 +143,21 @@ class ProjectProject(models.Model):
                 vals['construction_profile_id'] = company.construction_profile_id.id
             if vals.get('is_construction_site', self.env.context.get(
                     'default_is_construction_site')) and not vals.get('is_template'):
-                self._construction_set_default_manager(vals, company)
+                self._construction_set_default_responsibles(vals, company)
         projects = super().create(vals_list)
         projects._construction_ensure_account()
         return projects
 
     @api.model
     def default_get(self, fields_list):
-        # El alta de una obra propone el gerente de la compañía, no a quien la
-        # escribe (paquete 15, CR-126).
+        # El alta de una obra propone los responsables de la compañía, no a
+        # quien la escribe (paquetes 15 y 23).
         values = super().default_get(fields_list)
-        if 'user_id' in fields_list and self.env.context.get('default_is_construction_site') \
-                and 'default_user_id' not in self.env.context:
-            manager = self.env.company.construction_default_manager_id
-            if manager:
-                values['user_id'] = manager.id
+        if self.env.context.get('default_is_construction_site'):
+            for name, value in self._construction_default_responsibles(self.env.company).items():
+                if name in fields_list and 'default_%s' % name not in self.env.context:
+                    values[name] = value
         return values
-
-    @api.model
-    def _construction_set_default_manager(self, vals, company):
-        """Paquete 15, CR-126: la obra que se guarda sin gerente de proyecto
-        toma el de la compañía. Sin parámetro, el dato vacío se pide; si el
-        campo no viene, queda el valor por defecto de Odoo (quien la crea)."""
-        if vals.get('user_id'):
-            return
-        manager = company.construction_default_manager_id
-        if manager:
-            vals['user_id'] = manager.id
-        elif 'user_id' in vals:
-            raise UserError(self.env._(
-                'Indique el gerente de proyecto de la obra o configure el «Gerente de proyecto '
-                'por defecto» en Ajustes › Planificación de obra.'))
-
-    def _construction_check_manager_change(self, vals):
-        """Paquete 15, CR-126: en una obra, el gerente de proyecto lo cambia
-        quien tiene el grupo, y no queda vacío."""
-        changed = self.filtered(
-            lambda p: p.is_construction_site and not p.is_template
-            and p.user_id.id != (vals['user_id'] or False))
-        if not changed:
-            return
-        if not vals['user_id']:
-            raise UserError(self.env._(
-                'La obra %s necesita un gerente de proyecto.', changed[0].display_name))
-        if not self.env.su and not self.env.user.has_group(ASSIGN_MANAGER_GROUP):
-            raise UserError(self.env._(
-                'El gerente de proyecto de una obra lo cambia la jefatura de proyectos o la '
-                'gerencia.'))
-
-    def _construction_check_manager(self):
-        """Paquete 15, CR-126: una obra sin gerente de proyecto no pide
-        aprobaciones ni procesa sus requerimientos."""
-        # sudo: quien pide puede no leer la obra; solo se mira su gerente.
-        for site in self.sudo():
-            if site.is_construction_site and not site.is_template and not site.user_id:
-                code = site['construction_code'] if 'construction_code' in site._fields else False
-                raise UserError(self.env._(
-                    'La obra %s no tiene gerente de proyecto. Asígnelo en la obra para continuar.',
-                    code or site.display_name))
 
     @api.depends_context('uid')
     def _compute_construction_can_assign_manager(self):
@@ -209,16 +166,17 @@ class ProjectProject(models.Model):
             project.construction_can_assign_manager = allowed
 
     def write(self, vals):
-        if 'user_id' in vals:
-            self._construction_check_manager_change(vals)
-        if vals.get('is_construction_site') and not vals.get('user_id'):
-            for project in self.filtered(lambda p: not p.is_construction_site and not p.is_template
-                                         and ('user_id' in vals or not p.user_id)):
-                manager_vals = {'user_id': False}
-                self._construction_set_default_manager(
-                    manager_vals, project.company_id or self.env.company)
-                super(ProjectProject, project).write(manager_vals)
-                vals = {key: value for key, value in vals.items() if key != 'user_id'}
+        if vals.get('is_construction_site'):
+            # El proyecto que pasa a ser obra toma los responsables por
+            # defecto que le falten.
+            for project in self.filtered(
+                    lambda p: not p.is_construction_site and not p.is_template):
+                defaults = project._construction_default_responsibles(
+                    project.company_id or self.env.company)
+                missing = {name: value for name, value in defaults.items()
+                           if value and not vals.get(name) and not project[name]}
+                if missing:
+                    super(ProjectProject, project).write(missing)
         res = super().write(vals)
         if vals.get('is_construction_site'):
             self._construction_ensure_account()

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_assign_responsibles_wizard_view_form" model="ir.ui.view">
+        <field name="name">construction.assign.responsibles.wizard.form</field>
+        <field name="model">construction.assign.responsibles.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Asignar responsables">
+                <p class="text-muted">Lo que quede vacío no cambia. Lo pendiente de aprobar pasa a la persona nueva.</p>
+                <group>
+                    <field name="project_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                </group>
+                <group>
+                    <field name="resident_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
+                    <field name="coordinator_id" widget="many2one_avatar_user" options="{'no_create': True}" groups="al_construction_planner.group_planner_assign_manager"/>
+                    <field name="operations_manager_id" widget="many2one_avatar_user" options="{'no_create': True}" groups="al_construction_planner.group_planner_assign_manager"/>
+                </group>
+                <footer>
+                    <button name="action_apply" type="object" string="Asignar" class="btn-primary" data-hotkey="q"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

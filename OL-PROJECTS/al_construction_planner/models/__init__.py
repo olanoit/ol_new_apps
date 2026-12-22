@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 from . import common
+from . import responsibles_mixin
 from . import construction_stage
 from . import construction_reason
 from . import construction_level_labels
@@ -13,6 +14,7 @@ from . import construction_resource_plan
 from . import construction_resource_plan_allocation
 from . import construction_plan_supply
 from . import project_project
+from . import construction_responsibles
 from . import project_task
 from . import construction_plan_tree
 from . import construction_io_matrix

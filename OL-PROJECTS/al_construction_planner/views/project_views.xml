@@ -14,18 +14,41 @@
                     <field name="construction_typology_count" widget="statinfo" string="Tipologías"/>
                 </button>
             </xpath>
-            <!-- Paquete 15, CR-126: toda obra tiene gerente de proyecto. -->
+            <!-- Paquete 23, CR-182: los tres responsables de la obra. -->
             <xpath expr="//div[hasclass('oe_title')]" position="before">
                 <field name="construction_can_assign_manager" invisible="1"/>
+                <field name="construction_can_assign_resident" invisible="1"/>
+                <field name="construction_missing_responsibles" invisible="1"/>
                 <div class="alert alert-danger" role="alert" name="construction_no_manager"
-                     invisible="not id or not is_construction_site or is_template or user_id">
-                    Esta obra no tiene gerente de proyecto: sus solicitudes de aprobación y el
-                    procesamiento de sus requerimientos están detenidos. Asígnelo para continuar.
+                     invisible="not id or not construction_missing_responsibles">
+                    <b>Faltan responsables: <field name="construction_missing_responsibles" class="d-inline" readonly="1"/>.</b>
+                    <div><field name="construction_missing_effect" readonly="1"/></div>
                 </div>
             </xpath>
+            <xpath expr="//group//field[@name='user_id']" position="before">
+                <field name="construction_resident_id" widget="many2one_avatar_user"
+                       options="{'no_create': True}" placeholder="Por asignar"
+                       invisible="not is_construction_site"
+                       readonly="not active or (id and not is_template and not construction_can_assign_resident)"/>
+                <div invisible="not is_construction_site"/>
+                <div class="text-muted small mb-2" invisible="not is_construction_site">Planifica y ejecuta</div>
+                <label for="user_id" string="Gerente de proyecto" invisible="is_construction_site"/>
+                <label for="user_id" string="Coordinador de obra" invisible="not is_construction_site"/>
+            </xpath>
             <xpath expr="//group//field[@name='user_id']" position="attributes">
+                <attribute name="nolabel">1</attribute>
                 <attribute name="readonly">not active or (id and is_construction_site and not is_template and not construction_can_assign_manager)</attribute>
-                <attribute name="placeholder">Obligatorio en una obra</attribute>
+                <attribute name="placeholder">Por asignar</attribute>
+            </xpath>
+            <xpath expr="//group//field[@name='user_id']" position="after">
+                <div invisible="not is_construction_site"/>
+                <div class="text-muted small mb-2" invisible="not is_construction_site">Supervisa y da el primer visto bueno</div>
+                <field name="construction_operations_manager_id" widget="many2one_avatar_user"
+                       options="{'no_create': True}" placeholder="Por asignar"
+                       invisible="not is_construction_site"
+                       readonly="not active or (id and not is_template and not construction_can_assign_manager)"/>
+                <div invisible="not is_construction_site"/>
+                <div class="text-muted small mb-2" invisible="not is_construction_site">Da la aprobación final</div>
             </xpath>
             <xpath expr="//page[@name='settings']" position="before">
                 <page string="Planificación" name="construction_planning" invisible="not is_construction_site" groups="al_construction_planner.group_planner_user">
@@ -80,13 +103,14 @@
                 </page>
             </xpath>
             <xpath expr="//page[@name='settings']" position="inside">
-                <group string="Supervisión de obra" name="construction_supervision" invisible="not is_construction_site" groups="al_construction_planner.group_planner_manager">
+                <group string="Supervisión de obra" name="construction_supervision" invisible="not is_construction_site or not construction_uses_supervisors" groups="al_construction_planner.group_planner_manager">
                     <group>
+                        <field name="construction_uses_supervisors" invisible="1"/>
                         <field name="construction_supervisor_ids" widget="many2many_tags"/>
                     </group>
                     <group>
                         <div class="text-muted small" colspan="2">
-                            Con el responsable del proyecto, son las obras del supervisor: en el inicio
+                            Con el residente, el coordinador y el gerente, son las obras del supervisor: en el inicio
                             de la aplicación ve solo los avances y liquidaciones por validar de ellas.
                         </div>
                     </group>
@@ -264,13 +288,66 @@
         <field name="inherit_id" ref="project.view_project_project_filter"/>
         <field name="arch" type="xml">
             <filter name="unassigned_projects" position="after">
-                <filter string="Obras sin gerente de proyecto" name="construction_no_manager"
-                        domain="[('is_construction_site', '=', True), ('user_id', '=', False), ('is_template', '=', False)]"/>
+                <filter string="Sin responsables completos" name="construction_no_manager"
+                        domain="[('is_construction_site', '=', True), ('is_template', '=', False), '|', '|', ('construction_resident_id', '=', False), ('user_id', '=', False), ('construction_operations_manager_id', '=', False)]"/>
+                <filter string="Residente y coordinador iguales" name="construction_same_resident"
+                        domain="[('is_construction_site', '=', True), ('construction_same_resident', '=', True)]"/>
                 <filter string="Falta una parte exigida" name="construction_missing_required"
                         domain="[('construction_missing_required', '=', True)]"
                         groups="al_construction_planner.group_planner_user"/>
             </filter>
         </field>
+    </record>
+
+    <!-- Paquete 23, CR-182: buscar y agrupar por cada responsable. -->
+    <record id="project_project_view_search_construction_responsibles" model="ir.ui.view">
+        <field name="name">project.project.search.construction.responsibles</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.view_project_project_filter"/>
+        <field name="arch" type="xml">
+            <field name="user_id" position="before">
+                <field name="construction_resident_id"/>
+            </field>
+            <field name="user_id" position="attributes">
+                <attribute name="string">Coordinador de obra o gerente de proyecto</attribute>
+            </field>
+            <field name="user_id" position="after">
+                <field name="construction_operations_manager_id"/>
+            </field>
+            <filter name="Manager" position="attributes">
+                <attribute name="string">Coordinador de obra o gerente de proyecto</attribute>
+            </filter>
+            <filter name="Manager" position="after">
+                <filter string="Residente de obra" name="group_construction_resident" context="{'group_by': 'construction_resident_id'}"/>
+                <filter string="Gerente de operaciones" name="group_construction_operations" context="{'group_by': 'construction_operations_manager_id'}"/>
+            </filter>
+        </field>
+    </record>
+
+    <record id="project_project_view_list_construction_responsibles" model="ir.ui.view">
+        <field name="name">project.project.list.construction.responsibles</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.view_project"/>
+        <field name="arch" type="xml">
+            <field name="user_id" position="attributes">
+                <attribute name="column_invisible">context.get('default_is_construction_site')</attribute>
+            </field>
+            <field name="user_id" position="after">
+                <field name="construction_resident_id" widget="many2one_avatar_user" optional="show" readonly="1" placeholder="Por asignar" column_invisible="not context.get('default_is_construction_site')"/>
+                <field name="user_id" string="Coordinador de obra" widget="many2one_avatar_user" optional="show" readonly="1" placeholder="Por asignar" column_invisible="not context.get('default_is_construction_site')"/>
+                <field name="construction_operations_manager_id" widget="many2one_avatar_user" optional="show" readonly="1" placeholder="Por asignar" column_invisible="not context.get('default_is_construction_site')"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="action_construction_assign_responsibles" model="ir.actions.server">
+        <field name="name">Asignar responsables…</field>
+        <field name="model_id" ref="project.model_project_project"/>
+        <field name="binding_model_id" ref="project.model_project_project"/>
+        <field name="binding_view_types">list,kanban</field>
+        <field name="group_ids" eval="[Command.link(ref('al_construction_planner.group_planner_plan_viewer'))]"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_construction_assign_responsibles()</field>
     </record>
 
     <record id="action_planner_construction_sites" model="ir.actions.act_window">

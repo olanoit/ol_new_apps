@@ -25,11 +25,32 @@
                             <field name="construction_level_template_id" options="{'no_create': True}"/>
                         </setting>
                     </block>
-                    <!-- Paquete 15, CR-126. -->
+                    <!-- Paquetes 15 (CR-126) y 23 (CR-182). -->
                     <block title="Obras" name="construction_planner_sites">
-                        <setting id="construction_default_manager" company_dependent="1"
-                                 help="Lo recibe la obra que nace sin gerente de proyecto: desde la venta, a mano o por carga.">
-                            <field name="construction_default_manager_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
+                        <setting id="construction_default_operations_manager" company_dependent="1"
+                                 help="Lo recibe toda obra nueva: desde la venta, a mano o por carga. Da la aprobación final de sus obras.">
+                            <field name="construction_default_operations_manager_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
+                        </setting>
+                        <setting id="construction_default_manager" company_dependent="1" string="Residente y coordinador por defecto"
+                                 help="Vacíos: se asignan en la obra.">
+                            <div class="content-group">
+                                <div class="row mt-2">
+                                    <label for="construction_default_resident_id" string="Residente" class="col-lg-4 o_light_label"/>
+                                    <field name="construction_default_resident_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
+                                </div>
+                                <div class="row">
+                                    <label for="construction_default_manager_id" string="Coordinador" class="col-lg-4 o_light_label"/>
+                                    <field name="construction_default_manager_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
+                                </div>
+                            </div>
+                        </setting>
+                        <setting id="construction_distinct_resident" company_dependent="1"
+                                 help="La obra no guarda a la misma persona como residente y coordinador.">
+                            <field name="construction_distinct_resident"/>
+                        </setting>
+                        <setting id="construction_require_resident" company_dependent="1"
+                                 help="Sin residente, la obra no pide materiales, no compra, no registra avances ni pide aprobaciones. Enciéndalo después de completar las obras vigentes.">
+                            <field name="construction_require_resident"/>
                         </setting>
                         <!-- Paquete 21 de CREVAL, CR-165 y CR-166. -->
                         <setting id="construction_document_code" company_dependent="1"

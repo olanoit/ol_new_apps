@@ -16,11 +16,14 @@ class ResUsers(models.Model):
     # «Ve solo sus obras» (paquete 14 de CREVAL, CR-125)
     # ------------------------------------------------------------------
     def _construction_own_site_criteria(self):
-        """Qué hace suya una obra: es su jefe de proyecto, la sigue o está en
+        """Qué hace suya una obra: es su residente, su
+        coordinador o su gerente de operaciones, la sigue o está en
         su equipo. Hojas de dominio sobre ``project.project``, unidas con «o»;
         el módulo que agrega un equipo a la obra suma las suyas."""
         self.ensure_one()
         return [('user_id', '=', self.id),
+                ('construction_resident_id', '=', self.id),
+                ('construction_operations_manager_id', '=', self.id),
                 ('message_partner_ids', 'in', [self.partner_id.id])]
 
     def construction_sites_domain(self, project='project_id', reviews='', others=(), owner=''):

@@ -48,9 +48,24 @@ class ResCompany(models.Model):
         'construction.vertical.profile', string='Perfil de vertical',
         help='El rubro de la compañía: deja configurado el planificador al aplicarlo.')
     construction_default_manager_id = fields.Many2one(
-        'res.users', string='Gerente de proyecto por defecto', domain=[('share', '=', False)],
-        help='Lo recibe la obra que nace sin gerente de proyecto: desde la venta, a mano o por '
-             'carga.')
+        'res.users', string='Coordinador de obra por defecto', domain=[('share', '=', False)],
+        help='Lo recibe la obra que nace sin coordinador. Vacío: se asigna en la obra.')
+    # Paquete 23 de CREVAL, CR-182.
+    construction_default_operations_manager_id = fields.Many2one(
+        'res.users', string='Gerente de operaciones por defecto',
+        domain=lambda self: self.env['project.project']._construction_operations_manager_domain(),
+        help='Lo recibe toda obra nueva: desde la venta, a mano o por carga. Con este dato, la '
+             'obra sin gerente de operaciones no pide aprobaciones.')
+    construction_default_resident_id = fields.Many2one(
+        'res.users', string='Residente de obra por defecto',
+        help='Lo recibe la obra que nace sin residente. Vacío: se asigna en la obra.')
+    construction_distinct_resident = fields.Boolean(
+        string='Residente y coordinador distintos', default=True,
+        help='La obra no guarda a la misma persona como residente y coordinador.')
+    construction_require_resident = fields.Boolean(
+        string='Exigir residente para operar la obra',
+        help='Sin residente, la obra no pide materiales, no compra, no registra avances ni pide '
+             'aprobaciones. Enciéndalo después de completar las obras vigentes.')
     # Paquete 21 de CREVAL, CR-165 y CR-166.
     construction_document_code = fields.Boolean(
         string='Documentos con el código de la obra',

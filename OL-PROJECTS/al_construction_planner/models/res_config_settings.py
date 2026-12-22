@@ -107,6 +107,14 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.construction_profile_id', readonly=False)
     construction_default_manager_id = fields.Many2one(
         related='company_id.construction_default_manager_id', readonly=False)
+    construction_default_operations_manager_id = fields.Many2one(
+        related='company_id.construction_default_operations_manager_id', readonly=False)
+    construction_default_resident_id = fields.Many2one(
+        related='company_id.construction_default_resident_id', readonly=False)
+    construction_distinct_resident = fields.Boolean(
+        related='company_id.construction_distinct_resident', readonly=False)
+    construction_require_resident = fields.Boolean(
+        related='company_id.construction_require_resident', readonly=False)
     construction_document_code = fields.Boolean(
         related='company_id.construction_document_code', readonly=False)
     construction_level_template_id = fields.Many2one(

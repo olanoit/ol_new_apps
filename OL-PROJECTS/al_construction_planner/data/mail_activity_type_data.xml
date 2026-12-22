@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Paquete 23, CR-182: la recibe el gerente de operaciones de la obra. -->
+    <record id="mail_activity_construction_assign" model="mail.activity.type">
+        <field name="name">Asignar responsables</field>
+        <field name="icon">fa-users</field>
+        <field name="res_model">project.project</field>
+        <field name="delay_count">2</field>
+    </record>
+</odoo>
