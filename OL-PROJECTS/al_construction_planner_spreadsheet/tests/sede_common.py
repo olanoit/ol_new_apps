@@ -181,6 +181,12 @@ class SedeCommon(LevelSheetCommon):
             for index, column in enumerate(columns, start=1):
                 hidden = name == 'PRESUPUESTO' and column[0] in budget_sheet.PRESUPUESTO_UNKEYED
                 claves.append([name, ('x:' if hidden else '') + column[0], index, header])
+        if 'CRONOGRAMA' in sheets:
+            # Como en la hoja: la leyenda de colores y la fila plantilla, debajo.
+            at = [column[0] for column in TABS['CRONOGRAMA'][0]].index('name')
+            last = len(sheets['CRONOGRAMA'])
+            sheets['CRONOGRAMA'] += [[]] + [[''] * at + [budget_sheet.BAR_LABELS[1]]]
+            marks.append(['CRONOGRAMA', 'template:row', last + 10])
         sheets['_CLAVES'] = claves + marks
         return sheets
 

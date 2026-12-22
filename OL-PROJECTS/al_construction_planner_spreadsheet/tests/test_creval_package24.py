@@ -72,8 +72,10 @@ class TestCrevalPackage24(SedeCommon):
         self._sell()
         sheets = self._sede_sheets(schedule=COMPLETE)
         width = len(sheets['CRONOGRAMA'][0])
-        sheets['CRONOGRAMA'].append((['', '', 'Pegada (test)'] + [''] * width)[:width])
-        sheets['CRONOGRAMA'].append(list(sheets['CRONOGRAMA'][3]))
+        # Dentro de la tabla: la leyenda de debajo no es una fila suelta.
+        sheets['CRONOGRAMA'][-2:-2] = [(['', '', 'Pegada (test)'] + [''] * width)[:width],
+                                       list(sheets['CRONOGRAMA'][3])]
+        sheets['_CLAVES'][-1][2] += 2
         result = self._sede_plan().with_user(self.planner).action_construction_validate(sheets)
         errors = [row for row in result['rows'] if row[4] == 'Error']
         self.assertEqual([(row[0], row[1]) for row in errors],

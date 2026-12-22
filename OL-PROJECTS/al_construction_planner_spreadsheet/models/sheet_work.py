@@ -197,11 +197,15 @@ class ProjectProject(models.Model):
             rows = {row['_row']: row for row in keyed_rows(sheets, 'CRONOGRAMA')}
             marked = 'confirmed' in (columns.get('CRONOGRAMA') or {}).values()
             plan = [list(BOOK_PLAN + (BOOK_PLAN_DATA if marked else ()))]
+            # Debajo de la tabla van la leyenda y la fila plantilla: no son filas
+            # que alguien haya insertado sin código.
+            template = key_marks(sheets).get(('CRONOGRAMA', 'template:row'))
+            last = template - 10 if template else float('inf')
             for number in range(2, max(rows or [1]) + 1):
                 row = rows.get(number)
                 if not row or not text_of(row.get('item')):
                     # Con descripción y sin código, el envío lo dice (CR-186).
-                    plan.append(['', text_of(row.get('name'))] if row and marked else [])
+                    plan.append(['', text_of(row.get('name'))] if row and marked and number <= last else [])
                     continue
                 title = text_of(row.get('title')) == '1'
                 # De un título baja el marco que puso presupuestos; las fechas
