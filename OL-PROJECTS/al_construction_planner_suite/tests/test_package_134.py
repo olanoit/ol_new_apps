@@ -600,3 +600,25 @@ class TestPackage134Stages(Package134):
         self.assertTrue(site, 'las etapas de obra salen del catálogo')
         self.assertTrue(site.board_folded)
         self.assertFalse(site.with_context(construction_board_site=1).board_folded)
+
+    def test_delivery_column(self):
+        """La etapa de control del perfil: ejecutado todo y sin entregar."""
+        profile = self.request.project_id.construction_profile_id or self.company.construction_profile_id
+        delivery = self.env['construction.stage'].create({
+            'name': 'Entrega (test)', 'code': 'handover_test', 'kind': 'control', 'sequence': 900})
+        if profile:
+            profile.stage_ids = [Command.link(delivery.id)]
+        row = self.env['construction.request.stage'].search([
+            ('company_id', '=', self.company.id), ('stage_id', '=', delivery.id)])
+        self.assertEqual((row.key, row.kind), ('site', 'control'))
+        self._cut()
+        self.request.unit_ids.state = 'site'
+        spaces = self.request.space_task_ids
+        previous = self.request._board_site_stages()[-2]
+        spaces.with_context(construction_current_stage_refresh=True).write({
+            'construction_unit_state': 'installed', 'construction_current_stage': previous.code,
+            'construction_current_stage_progress': 100})
+        self.assertEqual(self.request.board_stage_id, row)
+        spaces.with_context(construction_current_stage_refresh=True).write(
+            {'construction_unit_state': 'delivered'})
+        self.assertEqual(self.request.board_stage, 'closed')
