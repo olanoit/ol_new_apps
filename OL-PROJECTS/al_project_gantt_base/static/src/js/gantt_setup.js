@@ -109,14 +109,17 @@ export function buildColumns(gantt, options = {}) {
     if (showCritical) {
         extra.push({
             name: "al_slack_hours",
-            label: _t("Holgura (h)"),
+            label: _t("Holgura"),
             align: "right",
             width: 85,
             resize: true,
             template: (task) =>
-                task.al_slack_hours === null || task.al_slack_hours === undefined
-                    ? ""
-                    : Math.round(task.al_slack_hours),
+                // En días hábiles si el proyecto los tiene; si no, en horas.
+                task.al_slack_days !== null && task.al_slack_days !== undefined
+                    ? `${task.al_slack_days} d`
+                    : task.al_slack_hours === null || task.al_slack_hours === undefined
+                      ? ""
+                      : `${Math.round(task.al_slack_hours)} h`,
         });
     }
     if (showBaseline) {
@@ -274,11 +277,16 @@ export function configureGantt(gantt, options = {}) {
         if (showCritical && task.al_critical) {
             classes.push("algantt-critical");
         }
+        if (task.al_moved) {
+            classes.push("algantt-moved");
+        }
         if (task.readonly && !task.al_is_project) {
             classes.push("algantt-locked");
         }
         return classes.join(" ");
     };
+    // Cada tipo de dependencia, con su color (0 FC, 1 CC, 2 FF, 3 CF).
+    gantt.templates.link_class = (link) => `algantt-link-${link.type}`;
     gantt.templates.tooltip_text = (start, end, task) => buildTooltip(gantt, task);
     // El texto de la barra también es dato de usuario (ver columna «Tarea»).
     gantt.templates.task_text = (start, end, task) => escapeText(task.text);

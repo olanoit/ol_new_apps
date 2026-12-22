@@ -36,9 +36,6 @@ from ..tools.schedule_engine import LINK_TYPES
 
 _logger = logging.getLogger(__name__)
 
-#: Tope de tareas desplazadas por una sola reprogramación en cadena.
-MAX_CHAIN_MOVES = 500
-
 #: Campos de tarea que la interfaz puede escribir directamente.
 WRITABLE_TASK_FIELDS = ('name', 'parent_id', 'priority')
 
@@ -130,13 +127,15 @@ class GanttWrite(models.AbstractModel):
         created = self._apply_task_creates(tasks_changes.get('create') or [], field_map, result)
         result['created'] = created
 
-        moved = self._apply_task_updates(tasks_changes.get('update') or [], field_map, result)
+        wanted = self._apply_task_updates(tasks_changes.get('update') or [], field_map, result)
 
         self._apply_task_deletes(tasks_changes.get('delete') or [], result)
         self._apply_link_changes(links_changes, result)
 
-        if changeset.get('reschedule_chain') and moved:
-            self._reschedule_successors(moved, field_map, result)
+        # Las fechas, al final y juntas: lo que se movió y lo que arrastra.
+        if wanted:
+            self._reschedule(
+                wanted, bool(changeset.get('reschedule_chain')), field_map, result)
 
         return result
 
@@ -232,9 +231,10 @@ class GanttWrite(models.AbstractModel):
 
     @api.model
     def _apply_task_updates(self, updates, field_map, result):
-        """Devuelve las tareas cuyas fechas se movieron (para la cadena)."""
+        """Guarda lo que no son fechas y devuelve las fechas pedidas:
+        ``{id: (inicio, fin)}`` (ver ``_reschedule``)."""
         if not updates:
-            return self.env['project.task']
+            return {}
         Task = self.env['project.task']
         task_ids = self._normalize_ids([item['id'] for item in updates if item.get('id')])
         tasks = Task.browse(task_ids).exists()
@@ -242,7 +242,8 @@ class GanttWrite(models.AbstractModel):
         # Una sola consulta de existencia para todo el lote (no una por tarea).
         by_id = {task.id: task for task in tasks}
 
-        moved_ids = []
+        start_field, end_field = field_map['date_start'], field_map['date_end']
+        wanted = {}
         for item in updates:
             if not item.get('id'):
                 continue
@@ -253,11 +254,21 @@ class GanttWrite(models.AbstractModel):
             values = self._values_from_payload(item, field_map)
             if not values:
                 continue
-            task.write(values)
             result['updated'].append(task.id)
-            if field_map['date_end'] in values or (field_map['date_start'] or '') in values:
-                moved_ids.append(task.id)
-        return Task.browse(moved_ids)
+            dates = {name: values[name] for name in (start_field, end_field)
+                     if name and name in values}
+            start = dates.get(start_field, task[start_field]) if start_field else False
+            end = dates.get(end_field, task[end_field]) if end_field else False
+            if dates and start and end and task.project_id:
+                if start > end:
+                    raise UserError(_(
+                        "La fecha de inicio no puede ser posterior a la de fin."))
+                wanted[task.id] = (start, end)
+                values = {name: value for name, value in values.items() if name not in dates}
+            # Sin inicio o sin fin no hay barra que mover: se guarda como llega.
+            if values:
+                task.write(values)
+        return wanted
 
     @api.model
     def _apply_task_deletes(self, deletes, result):
@@ -305,63 +316,3 @@ class GanttWrite(models.AbstractModel):
             self._check_writable(target, 'write')
             target.write({'depend_on_ids': [(3, source_id)]})
             result['links_deleted'].append({'source': source_id, 'target': target_id})
-
-    # ------------------------------------------------------------------
-    # Reprogramación en cadena
-    # ------------------------------------------------------------------
-    @api.model
-    def _reschedule_successors(self, moved_tasks, field_map, result):
-        """Empuja las tareas dependientes para respetar el fin-comienzo.
-
-        Política (documentada, porque la librería MIT no trae *auto-scheduling*):
-        una sucesora nunca empieza antes de que termine su predecesora; si se
-        solapa, se desplaza **manteniendo su duración**. No se adelanta nada:
-        mover una tarea hacia atrás no comprime el plan.
-        """
-        start_field, end_field = field_map['date_start'], field_map['date_end']
-        if not start_field or not end_field:
-            return
-
-        pending = list(moved_tasks)
-        moves = 0
-
-        while pending:
-            task = pending.pop(0)
-            task_end = task[end_field]
-            if not task_end:
-                continue
-            for successor in task.dependent_ids:
-                if moves >= MAX_CHAIN_MOVES:
-                    result['warnings'].append(_(
-                        "La reprogramación en cadena se detuvo tras %s movimientos.",
-                        MAX_CHAIN_MOVES,
-                    ))
-                    return
-                successor_start = successor[start_field]
-                successor_end = successor[end_field]
-                if not successor_start or not successor_end:
-                    continue
-                if successor_start >= task_end:
-                    continue  # no hay solapamiento: nada que empujar
-                if not successor.has_access('write'):
-                    result['warnings'].append(_(
-                        "«%s» se solapa con su predecesora pero no tiene permiso "
-                        "para moverla.", successor.display_name,
-                    ))
-                    continue
-                duration = successor_end - successor_start
-                new_start = task_end
-                new_end = new_start + duration
-                successor.write({start_field: new_start, end_field: new_end})
-                moves += 1
-                result['rescheduled'].append({
-                    'id': successor.id,
-                    'start': self._iso(new_start),
-                    'end': self._iso(new_end),
-                })
-                # Se vuelve a encolar aunque ya se hubiera procesado: si llega
-                # empujada por una segunda predecesora, sus propias sucesoras
-                # tienen que recalcularse con el fin nuevo. No hay bucle posible:
-                # project prohíbe dependencias cíclicas y MAX_CHAIN_MOVES topa.
-                if successor not in pending:
-                    pending.append(successor)

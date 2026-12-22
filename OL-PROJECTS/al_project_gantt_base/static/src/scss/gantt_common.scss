@@ -297,3 +297,25 @@
     height: 30px;
     font-size: 13px;
 }
+
+// Movida por la última acción de «Encadenar» (paquete 20, CR-161).
+.gantt_task_line.algantt-moved {
+    background-color: #f0a030 !important;
+    border-color: #c77700 !important;
+}
+
+// Dependencias por tipo: 0 FC, 1 CC, 2 FF, 3 CF.
+$algantt-links: (0: #6c757d, 1: #2e7d32, 2: #6a1b9a, 3: #ad5a00);
+@each $type, $color in $algantt-links {
+    .gantt_task_link.algantt-link-#{$type} {
+        .gantt_line_wrapper div {
+            background-color: $color;
+        }
+        .gantt_link_arrow {
+            border-color: $color;
+        }
+    }
+    .algantt-key-#{$type} {
+        background-color: $color;
+    }
+}

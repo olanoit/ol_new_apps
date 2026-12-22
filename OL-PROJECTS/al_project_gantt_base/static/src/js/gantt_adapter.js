@@ -151,6 +151,8 @@ export function taskToRow(task, options = {}) {
         al_days: task.days ?? null,
         al_critical: Boolean(task.critical),
         al_slack_hours: task.slack_hours ?? null,
+        al_slack_days: task.slack_days ?? null,
+        al_project_schedule: Boolean(task.project_schedule),
         al_baseline_start: task.baseline_start ? toUserDate(task.baseline_start, timeZone) : null,
         al_baseline_end: task.baseline_end ? toUserDate(task.baseline_end, timeZone) : null,
         al_baseline_variance: task.baseline_variance_days ?? null,

@@ -145,6 +145,15 @@
                     </div>
                 </div>
 
+                <!-- Resultado de «Encadenar» (paquete 20, CR-161). -->
+                <div class="algantt-chain d-flex flex-wrap align-items-center gap-2 px-2 py-1 border-bottom small"
+                     role="status" t-if="state.chain">
+                    <span class="algantt-chain-text" t-if="state.chain.text" t-esc="state.chain.text"/>
+                    <button type="button" class="btn btn-sm btn-link p-0 algantt-undo" t-if="state.chain.undo"
+                            t-att-disabled="state.saving" t-on-click="() => this.undoChain()">Deshacer</button>
+                    <span class="text-danger" t-foreach="state.chain.warnings" t-as="warning" t-key="warning_index" t-esc="warning"/>
+                </div>
+
                 <!-- Barra de selección: casillas marcadas y acciones propias de
                      una pantalla heredada (`extraToolbarButtons`). Con grupos,
                      una fila por grupo con su etiqueta; el contador va en la

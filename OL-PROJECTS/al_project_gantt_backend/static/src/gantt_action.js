@@ -151,6 +151,8 @@ export class GanttAction extends Component {
             expanded: true,
             saving: false,
             lastSavedAt: null,
+            // Mensaje de «Encadenar» con «Deshacer», hasta la acción siguiente.
+            chain: null,
             // Filas marcadas (solo con `selectionEnabled`).
             selectionCount: 0,
         });
@@ -395,8 +397,9 @@ export class GanttAction extends Component {
             this.editor = enableEditing(this.gantt, {
                 timeZone: this.state.meta.tz,
                 save: (changeset) => this.saveChanges(changeset),
-                onSaved: () => {
+                onSaved: (result) => {
                     this.state.lastSavedAt = new Date().toLocaleTimeString();
+                    this.onChanged(result);
                 },
                 onError: (error) => this.onSaveError(error),
                 defaultProjectId: () => this.state.selectedIds[0] || null,
@@ -486,6 +489,33 @@ export class GanttAction extends Component {
         } finally {
             this.state.saving = false;
         }
+    }
+
+    /** Lo que movió la última acción y lo que no se pudo mover. */
+    onChanged(result) {
+        const warnings = result?.warnings || [];
+        this.state.chain =
+            result?.chain || warnings.length
+                ? { text: result.chain?.text || "", undo: result.chain?.undo || null, warnings }
+                : null;
+    }
+
+    /** «Deshacer»: el servidor comprueba que nadie las cambió después. */
+    async undoChain() {
+        const undo = this.state.chain?.undo;
+        if (!undo || this.state.saving) {
+            return;
+        }
+        this.state.saving = true;
+        let result;
+        try {
+            result = await this.orm.call("project.project", "undo_gantt_changes", [undo]);
+        } finally {
+            this.state.saving = false;
+        }
+        this.editor?._applyServerResult(result);
+        this.onChanged(result);
+        this.state.chain = { text: _t("Cambio deshecho."), undo: null, warnings: [] };
     }
 
     /**
@@ -843,6 +873,7 @@ export class GanttAction extends Component {
     }
 
     async reload() {
+        this.state.chain = null;
         await this.fetchData();
         if (this.gantt && this.mountedSignature !== this.configSignature()) {
             this.destroyGantt();

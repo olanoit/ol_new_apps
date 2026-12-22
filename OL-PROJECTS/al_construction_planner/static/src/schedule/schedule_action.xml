@@ -115,7 +115,21 @@
                     <i class="fa fa-bar-chart"/>
                 </button>
             </div>
-            <!-- Paquete 20, CR-162 y CR-163: el fin contractual y el inicio de la obra. -->
+            <!-- Paquete 20, CR-161: «Ver» y el plazo de la obra. -->
+            <label t-if="showProjectColumns" class="d-flex align-items-center gap-1 mb-0 small">Ver
+                <select class="form-select form-select-sm w-auto o_cp_view" t-on-change="onViewChange">
+                    <option t-foreach="viewOptions" t-as="option" t-key="option.key" t-att-value="option.key"
+                            t-att-selected="option.selected" t-esc="option.label"/>
+                </select>
+            </label>
+            <div class="d-flex flex-wrap gap-1 ms-auto small o_cp_term" t-if="schedule.term.start or schedule.term.finish">
+                <span class="o_cp_term_item" t-if="schedule.term.start">Inicio <t t-esc="schedule.term.start"/></span>
+                <span class="o_cp_term_item" t-if="schedule.term.contract_end">Fin contractual <t t-esc="schedule.term.contract_end"/> · <t t-esc="schedule.term.contract_days"/> días calendario</span>
+                <span class="o_cp_term_item o_cp_term_finish" t-if="schedule.term.finish"
+                      t-att-class="schedule.term.contract_end ? (schedule.term.excess ? 'o_cp_term_late' : 'o_cp_term_ok') : ''">Fin programado <t t-esc="schedule.term.finish"/></span>
+                <span class="o_cp_term_item o_cp_term_late" t-if="schedule.term.excess">Supera el plazo contractual en <t t-esc="schedule.term.excess"/> días calendario</span>
+            </div>
+            <!-- Paquete 20, CR-163: el cronograma y la obra empiezan otro día. -->
             <span t-if="schedule.contractNotice" class="o_cp_contract_notice small" role="status">
                 <i class="fa fa-exclamation-triangle me-1"/><t t-esc="schedule.contractNotice"/>
             </span>
@@ -258,6 +272,18 @@
     </t>
 
     <t t-name="al_construction_planner.ScheduleLoad">
+        <div class="o_cp_legend d-flex flex-wrap gap-3 px-2 py-1 border-top small" t-if="showProjectColumns">
+            <span><i class="o_cp_key o_cp_key_task"/>Tarea de Project</span>
+            <span><i class="o_cp_key o_cp_key_title"/>Título</span>
+            <span><i class="o_cp_key o_cp_key_milestone"/>Hito</span>
+            <span><i class="o_cp_key o_cp_key_moved"/>Movida por la última acción</span>
+            <span><i class="o_cp_key o_cp_key_critical"/>Ruta crítica</span>
+            <span><i class="o_cp_key o_cp_key_off"/>Día no laborable</span>
+            <span><i class="o_cp_key o_cp_key_link algantt-key-0"/>FC</span>
+            <span><i class="o_cp_key o_cp_key_link algantt-key-1"/>CC</span>
+            <span><i class="o_cp_key o_cp_key_link algantt-key-2"/>FF</span>
+            <span><i class="o_cp_key o_cp_key_link algantt-key-3"/>CF</span>
+        </div>
         <!-- Carga semanal (paquete 1.15, M115-06, con M116-07): semanas de la
              obra, días hábiles de la compañía y plan frente a ejecutado. -->
         <div class="o_cp_schedule_load border-top" t-if="schedule.showLoad and schedule.load">

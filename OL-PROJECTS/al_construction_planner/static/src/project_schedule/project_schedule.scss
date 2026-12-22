@@ -49,3 +49,39 @@
     border-radius: 4px;
     padding: 2px 8px;
 }
+
+// Plazo y leyenda del cronograma (CR-161).
+.o_cp_term_item {
+    border: 1px solid var(--border-color, #dee2e6);
+    border-radius: 4px;
+    padding: 1px 6px;
+}
+.o_cp_term_ok {
+    color: #1e6b34;
+    border-color: #1e6b34;
+}
+.o_cp_term_late {
+    color: #b02a37;
+    border-color: #b02a37;
+    font-weight: 600;
+}
+.o_cp_key {
+    display: inline-block;
+    width: 16px;
+    height: 10px;
+    margin-right: 4px;
+    border-radius: 2px;
+}
+.o_cp_key_task { background-color: #3d85c6; }
+.o_cp_key_title { background-color: #44546a; height: 6px; }
+.o_cp_key_milestone { background-color: #6f42c1; width: 9px; height: 9px; transform: rotate(45deg); }
+.o_cp_key_moved { background-color: #f0a030; }
+.o_cp_key_critical { background-color: #c62828; }
+.o_cp_key_off { background-color: #d9d9d9; }
+.o_cp_key_link { height: 2px; vertical-align: middle; }
+
+.o_algantt_action {
+    .gantt_task_line.o_cp_project_title:not(.algantt-critical, .algantt-moved) {
+        background-color: #44546a !important;
+    }
+}

@@ -41,6 +41,12 @@ class ProjectProject(models.Model):
         """Punto de entrada RPC de escritura. Ver ``al.gantt.data.apply_changes``."""
         return self.env['al.gantt.data'].apply_changes(changeset=changeset)
 
+    @api.model
+    def undo_gantt_changes(self, changes):
+        """«Deshacer» del último cambio de fechas. Ver
+        ``al.gantt.data.undo_changes``."""
+        return self.env['al.gantt.data'].undo_changes(changes)
+
     # ------------------------------------------------------------------
     # Proyectos con que abre el Gantt (común a backend y sitio web)
     # ------------------------------------------------------------------

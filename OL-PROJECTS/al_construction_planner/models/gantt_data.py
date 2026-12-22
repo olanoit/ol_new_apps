@@ -103,7 +103,10 @@ class GanttData(models.AbstractModel):
         # muestra fechas, contratas y avance, sin el monto planificado.
         show_amounts = can_see_amounts(self.env)
         payload['construction']['show_amounts'] = show_amounts
-        payload['construction']['contract_notice'] = self._construction_contract_notice(payload)
+        project = self.env['project.project'].browse([p['id'] for p in payload['projects']])[:1]
+        payload['construction']['contract_notice'] = self._construction_start_notice(project)
+        payload['construction']['term'] = self._construction_term(project)
+        self._construction_project_rows(payload, project, schedule)
         if not show_amounts:
             for item in payload['tasks']:
                 if item.get('construction'):
@@ -142,19 +145,10 @@ class GanttData(models.AbstractModel):
     # Enriquecido
     # ------------------------------------------------------------------
     @api.model
-    def _construction_contract_notice(self, payload):
-        """El aviso de la hoja (paquete 20, CR-162), con las mismas palabras:
-        el cronograma termina después del fin contractual."""
-        project = self.env['project.project'].browse([p['id'] for p in payload['projects']])[:1]
-        notices = [self._construction_start_notice(project)] if project else []
-        if project.construction_contract_end:
-            notices.append(self._construction_end_notice(project, payload))
-        return ' · '.join(notice for notice in notices if notice)
-
-    @api.model
     def _construction_start_notice(self, project):
         """El cronograma de Project empieza otro día que la obra (CR-163)."""
-        root = project._construction_schedule_load().root_task_id
+        root = project._construction_schedule_load().root_task_id if project else \
+            self.env['project.task']
         start_field, _end_field = root._gantt_date_fields()
         if not project.date_start or not root or not start_field or not root[start_field]:
             return ''
@@ -166,14 +160,97 @@ class GanttData(models.AbstractModel):
             schedule=start.strftime('%d/%m/%Y'), site=project.date_start.strftime('%d/%m/%Y'))
 
     @api.model
-    def _construction_end_notice(self, project, payload):
-        company = project._construction_calendar_company()
-        days = [company._construction_site_date(self._from_iso(task['end']))
-                for task in payload['tasks'] if task.get('end')]
-        days += [fields.Date.to_date(stage['end']) for stage in payload['construction_stages']]
-        excess = project._construction_contract_excess(max(days)) if days else 0
-        return self.env._('Fin de la obra posterior al fin contractual en %s días calendario',
-                          excess) if excess else ''
+    def _construction_term(self, project):
+        """Plazo de la obra en el encabezado (CR-161, punto 9): inicio, fin
+        contractual y fin programado, que es lo más tarde que termina el
+        cronograma de Project o, sin él, las partidas y sus etapas."""
+        if not project:
+            return {}
+        Task = self.env['project.task']
+        _start_field, end_field = Task._gantt_date_fields()
+        load = project._construction_schedule_load()
+        days = []
+        if end_field:
+            domain = [('construction_schedule_load_id', '=', load.id)] if load else [
+                ('project_id', '=', project.id), ('construction_level', '!=', False)]
+            last = Task.search(domain + [(end_field, '!=', False)],
+                               order='%s desc' % end_field, limit=1)
+            if last:
+                days.append(project._construction_calendar_company()._construction_site_date(
+                    last[end_field]))
+        if not load:
+            stage = self.env['construction.space.stage'].search(
+                [('project_id', '=', project.id), ('date_end', '!=', False)],
+                order='date_end desc', limit=1)
+            days += stage.mapped('date_end')
+        finish = max(days) if days else False
+        text = lambda day: day.strftime('%d/%m/%Y') if day else ''  # noqa: E731
+        return {
+            'start': text(project.date_start), 'finish': text(finish),
+            'contract_end': text(project.construction_contract_end),
+            'contract_days': project.construction_contract_days,
+            'excess': project._construction_contract_excess(finish) if finish else 0,
+        }
+
+    @api.model
+    def _construction_project_rows(self, payload, project, schedule):
+        """Modo «Tareas»: qué filas son del cronograma de Project (las únicas
+        que se arrastran: las fechas de los niveles de obra salen de sus etapas y
+        las de un título, de sus tareas)."""
+        payload['construction']['has_project_schedule'] = bool(
+            project and project._construction_schedule_load())
+        if schedule['rows'] == 'stages':
+            return
+        records = self.env['project.task'].browse([task['id'] for task in payload['tasks']])
+        loaded = set(records.filtered('construction_schedule_load_id').ids)
+        levels = set(records.filtered('construction_level').ids)
+        titles = {task['parent_id'] for task in payload['tasks']}
+        for task in payload['tasks']:
+            task['project_schedule'] = task['id'] in loaded
+            if task['id'] in levels or (task['id'] in loaded and task['id'] in titles):
+                task['editable'] = False
+
+    # ------------------------------------------------------------------
+    # «Encadenar» (paquete 20, CR-161)
+    # ------------------------------------------------------------------
+    @api.model
+    def _reschedule_locked(self, tasks):
+        """Las fechas de un nivel de obra salen de sus etapas."""
+        return super()._reschedule_locked(tasks) | tasks.filtered('construction_level')
+
+    @api.model
+    def _reschedule_conflict_text(self, task, predecessor):
+        if task.construction_level:
+            return self.env._(
+                'La partida «%(task)s» depende de «%(before)s» y no se movió: sus fechas salen de '
+                'sus etapas.', task=task.name, before=predecessor.name)
+        return super()._reschedule_conflict_text(task, predecessor)
+
+    @api.model
+    def _reschedule_log(self, project, text):
+        super()._reschedule_log(project, text)
+        if project.is_construction_site:
+            # sudo: el historial de la obra, que el planificador puede no
+            # administrar; va a su nombre y como nota (sin correos).
+            project.sudo().message_post(
+                body=text, author_id=self.env.user.partner_id.id, subtype_xmlid='mail.mt_note')
+
+    @api.model
+    def _construction_result_term(self, result):
+        """El plazo del encabezado después de mover."""
+        tasks = self.env['project.task'].browse([row['id'] for row in result['rescheduled']])
+        project = tasks.project_id.filtered('is_construction_site')[:1]
+        if project:
+            result['construction_term'] = self._construction_term(project)
+        return result
+
+    @api.model
+    def apply_changes(self, changeset=None):
+        return self._construction_result_term(super().apply_changes(changeset))
+
+    @api.model
+    def undo_changes(self, changes):
+        return self._construction_result_term(super().undo_changes(changes))
 
     @api.model
     def _construction_plan(self, payload, schedule):

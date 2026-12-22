@@ -156,6 +156,12 @@ export class GanttEditor {
                     this.gantt.changeTaskId(tempId, realId);
                 }
             }
+            if (result.rescheduled) {
+                // Resaltadas hasta la acción siguiente.
+                this.gantt.eachTask((task) => {
+                    task.al_moved = false;
+                });
+            }
             for (const moved of result.rescheduled || []) {
                 if (!this.gantt.isTaskExists(moved.id)) {
                     continue;
@@ -164,6 +170,8 @@ export class GanttEditor {
                 // Hora de pared del usuario de Odoo, igual que en la carga.
                 task.start_date = toUserDate(moved.start, this.options.timeZone);
                 task.end_date = toUserDate(moved.end, this.options.timeZone);
+                task.al_days = moved.days ?? task.al_days;
+                task.al_moved = Boolean(moved.pushed);
                 this.gantt.updateTask(moved.id);
                 this._remember(task);
             }

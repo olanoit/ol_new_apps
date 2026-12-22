@@ -297,6 +297,8 @@ class Network:
         for node_id, node in tasks.items():
             last[node.group] = max(last.get(node.group, finish[node_id]), finish[node_id]) \
                 if self._comparable(last.get(node.group), finish[node_id]) else finish[node_id]
+        #: Fin de cada grupo, en la unidad del cálculo.
+        self.last = last
         result = {}
         for node_id in reversed(order):
             if node_id not in tasks:
