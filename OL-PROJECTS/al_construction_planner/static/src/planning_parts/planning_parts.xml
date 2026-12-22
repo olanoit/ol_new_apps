@@ -5,17 +5,146 @@
     <t t-name="al_construction_planner.PlanningStrip">
         <span class="o_cp_strip d-inline-flex gap-1 align-middle">
             <span t-foreach="props.strip" t-as="part" t-key="part.code"
-                  t-attf-class="o_cp_strip_cell o_cp_part_{{part.state}} {{part.missing ? 'o_cp_part_missing' : ''}}"
-                  t-att-data-part="part.code" t-att-data-state="part.state"
+                  t-attf-class="o_cp_strip_cell o_cp_part_{{cellClass(part)}} {{part.missing ? 'o_cp_part_missing' : ''}}"
+                  t-att-data-part="part.code" t-att-data-state="part.content or part.state"
                   t-att-title="title(part)">
                 <i t-attf-class="fa {{part.icon}}"/>
             </span>
         </span>
     </t>
 
+    <!-- Paquete 24 de CREVAL, CR-184: tarjetas con lo que falta. -->
+    <t t-name="al_construction_planner.PlanningCards">
+        <t t-set="content" t-value="props.content"/>
+        <div class="o_cp_cards mb-3">
+            <div class="o_cp_cards_head d-flex align-items-center gap-2 flex-wrap mb-2">
+                <span t-attf-class="o_cp_plan_state o_cp_plan_{{content.plan_state}}" t-esc="content.plan_label"/>
+                <span class="o_cp_cards_summary text-muted" t-esc="summary"/>
+                <span t-if="content.sheet_changed" class="o_cp_sheet_changed text-warning-emphasis">
+                    <i class="fa fa-exclamation-triangle me-1"/>La hoja tiene cambios sin enviar
+                </span>
+                <span class="ms-auto"/>
+                <t t-slot="operation"/>
+                <Dropdown t-if="content.groups.length > 1">
+                    <button type="button" class="btn btn-secondary o_cp_group_filter">
+                        Especialidad: <t t-esc="group ? group.name : 'todas'"/> <i class="fa fa-caret-down ms-1"/>
+                    </button>
+                    <t t-set-slot="content">
+                        <DropdownItem onSelected="() => this.state.group = false">Todas</DropdownItem>
+                        <DropdownItem t-foreach="content.groups" t-as="item" t-key="item.id"
+                                      onSelected="() => this.state.group = item.id"><t t-esc="item.name"/></DropdownItem>
+                    </t>
+                </Dropdown>
+            </div>
+            <div class="o_cp_cards_grid">
+                <button t-foreach="cards" t-as="card" t-key="card.code" type="button"
+                        t-attf-class="o_cp_card o_cp_card_{{card.state}} {{card.code === selected.code ? 'o_cp_card_on' : ''}}"
+                        t-att-data-part="card.code" t-att-data-state="card.state"
+                        t-att-aria-pressed="card.code === selected.code" t-on-click="() => this.select(card)">
+                    <span class="o_cp_card_name"><i t-attf-class="fa fa-fw me-2 {{card.icon}}"/><t t-esc="card.name"/></span>
+                    <span class="o_cp_card_text" t-esc="card.text"/>
+                    <span class="o_cp_card_count text-muted" t-esc="countLabel(card)"/>
+                    <span class="o_cp_card_bar">
+                        <span class="o_cp_bar_ok" t-attf-style="width: {{width(card, 'done')}}%"/>
+                        <span class="o_cp_bar_pending" t-attf-style="width: {{width(card, 'pending')}}%"/>
+                        <span class="o_cp_bar_missing" t-attf-style="width: {{width(card, 'missing')}}%"/>
+                    </span>
+                </button>
+            </div>
+            <div class="o_cp_cards_list" t-att-data-part="selected.code">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span class="fw-bold o_cp_list_title" t-esc="listTitle"/>
+                    <button t-if="canConfirm" type="button" class="btn btn-primary ms-auto o_cp_confirm_dates"
+                            t-on-click="confirmDates">
+                        <t t-if="pendingRows.length === 1">Confirmar la fecha</t>
+                        <t t-else="">Confirmar las <t t-esc="pendingRows.length"/> fechas</t>
+                    </button>
+                </div>
+                <div t-if="!rows.length" class="text-muted o_cp_list_empty">No falta nada</div>
+                <div t-else="" class="o_cp_list_scroll">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Ítem</th><th>Partida</th>
+                                <t t-if="selected.code === 'time'"><th>Inicio</th><th>Fin</th></t>
+                                <th t-if="selected.code === 'labor'">Modalidad final</th>
+                                <th><t t-if="selected.code === 'time'">Estado</t><t t-else="">Qué falta</t></th>
+                                <th t-if="content.can_edit"/>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="rows" t-as="row" t-key="row.key" t-att-data-item="row.item">
+                                <td class="text-nowrap" t-esc="row.item"/>
+                                <td t-esc="row.name"/>
+                                <t t-if="selected.code === 'time'"><td t-esc="row.start"/><td t-esc="row.end"/></t>
+                                <td t-if="selected.code === 'labor'" t-esc="row.mode_label"/>
+                                <td><span t-attf-class="o_cp_issue o_cp_issue_{{row.state}}" t-esc="row.text"/></td>
+                                <td t-if="content.can_edit" class="text-end text-nowrap">
+                                    <a href="#" class="o_cp_go_cell" t-on-click.prevent="() => this.goToCell(row)">Ir a la celda <i class="fa fa-external-link"/></a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </t>
+
+    <!-- CR-185, punto 7: lo que ve quien aprueba el plan. -->
+    <t t-name="al_construction_planner.PlanContent">
+        <t t-if="state.data">
+            <PlanningCards content="state.data" projectId="projectId" reload="() => this.load()"/>
+            <div class="row g-3 mb-3" t-if="state.data.outside or state.data.steps.length">
+                <div class="col-lg-6" t-if="state.data.outside">
+                    <div class="o_cp_outside h-100">
+                        <div class="fw-bold mb-2 o_cp_outside_title" t-esc="state.data.outside.title"/>
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th>Ítem</th><th>Partida</th><th class="text-end">Metrado</th>
+                                <t t-if="state.data.outside.amounts"><th class="text-end">Costo unit.</th><th class="text-end">Costo</th></t></tr></thead>
+                            <tbody>
+                                <tr t-foreach="state.data.outside.rows" t-as="row" t-key="row.key">
+                                    <td t-esc="row.item"/><td t-esc="row.name"/><td class="text-end" t-esc="row.qty"/>
+                                    <t t-if="state.data.outside.amounts"><td class="text-end" t-esc="row.unit"/><td class="text-end" t-esc="row.cost"/></t>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="col-lg-6" t-if="state.data.steps.length">
+                    <div class="o_cp_steps h-100">
+                        <div class="fw-bold mb-2">Aprobación</div>
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th>Tramo</th><th>Revisor</th><th>Estado</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="state.data.steps" t-as="step" t-key="step_index">
+                                    <td t-esc="step.name"/><td t-esc="step.user"/>
+                                    <td t-attf-class="o_cp_step_{{step.state}}" t-esc="step.label"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </t>
+
     <!-- M130-01: matriz de planificación de la ficha de la obra. -->
     <t t-name="al_construction_planner.PlanningMatrix">
-        <div class="o_cp_matrix mb-3" t-if="state.data">
+        <t t-if="state.data and state.data.content">
+            <t t-set="verdict" t-value="state.data.verdict"/>
+            <PlanningCards content="state.data.content" projectId="projectId" reload="() => this.load()">
+                <t t-set-slot="operation">
+                    <span t-attf-class="o_cp_verdict o_cp_verdict_{{verdict.tone}}" t-att-title="verdict.cause">
+                        <i t-attf-class="fa me-1 {{verdict.code === 'authorized' ? 'fa-lock' : verdict.code === 'ok' ? 'fa-check' : verdict.code === 'pending' ? 'fa-hourglass-half' : 'fa-ban'}}"/>
+                        <t t-esc="verdict.label"/>
+                    </span>
+                </t>
+            </PlanningCards>
+            <a href="#" class="o_cp_by_group small" t-on-click.prevent="() => this.state.byGroup = !this.state.byGroup">
+                <t t-if="state.byGroup">Ocultar por especialidad</t><t t-else="">Ver por especialidad</t>
+            </a>
+        </t>
+        <div class="o_cp_matrix mb-3" t-if="state.data and (!state.data.content or state.byGroup or state.data.can_request or state.data.can_restore)">
             <t t-set="data" t-value="state.data"/>
             <div class="o_cp_matrix_head d-flex align-items-center gap-2 flex-wrap">
                 <span t-attf-class="o_cp_verdict o_cp_verdict_{{data.verdict.tone}}">
@@ -28,7 +157,7 @@
                         t-on-click="request">Solicitar operar con lo cargado</button>
                 <a t-if="data.can_restore" href="#" class="o_cp_restore_parts" t-on-click.prevent="restore">Volver a lo que exige la empresa</a>
             </div>
-            <table class="o_cp_matrix_table">
+            <table class="o_cp_matrix_table" t-if="!data.content or state.byGroup">
                 <thead>
                     <tr class="o_cp_matrix_all">
                         <th class="o_cp_matrix_label">Toda la obra</th>
@@ -72,9 +201,9 @@
                     </tr>
                 </tbody>
             </table>
-            <a t-if="data.rows.length > 5 and !state.showAll" href="#" class="o_cp_matrix_more small"
+            <a t-if="data.rows.length > 5 and !state.showAll and (!data.content or state.byGroup)" href="#" class="o_cp_matrix_more small"
                t-on-click.prevent="() => this.state.showAll = true">Ver <t t-esc="data.rows.length"/> <t t-esc="data.rows_label or ''"/></a>
-            <div class="o_cp_matrix_legend d-flex gap-3 small text-muted mt-2">
+            <div t-if="!data.content or state.byGroup" class="o_cp_matrix_legend d-flex gap-3 small text-muted mt-2">
                 <span><span class="o_cp_dot o_cp_part_approved"/> Aprobado</span>
                 <span><span class="o_cp_dot o_cp_part_loaded"/> Cargado</span>
                 <span><span class="o_cp_dot o_cp_part_none"/> Sin cargar</span>

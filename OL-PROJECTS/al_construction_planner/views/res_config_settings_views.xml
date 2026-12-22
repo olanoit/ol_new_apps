@@ -229,6 +229,11 @@
                                 <button name="action_construction_operation_route" type="object" string="Cambiar la ruta de aprobación" class="btn-link p-0" groups="al_construction_planner.group_planner_manager"/>
                             </div>
                         </setting>
+                        <!-- Paquete 24 de CREVAL, CR-185 -->
+                        <setting company_dependent="1" id="construction_send_parts" string="Partes que detienen el envío del plan"
+                                 help="Lo que debe estar completo en todas las partidas para enviar el plan. Lo demás sale como aviso. Vale para las obras cuya plantilla de niveles mide la planificación por su contenido.">
+                            <field name="construction_send_parts" widget="construction_send_parts"/>
+                        </setting>
                         <setting company_dependent="1" id="construction_week_days" string="Semana de liquidación"
                                  help="Valores por defecto de las obras nuevas; cada obra puede cambiarlos. Si el día de liquidación o de pago es feriado del calendario de la compañía, se corre al día hábil anterior.">
                             <div class="content-group">

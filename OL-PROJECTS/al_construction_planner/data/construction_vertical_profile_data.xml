@@ -50,6 +50,8 @@
         <field name="sequence">30</field>
         <field name="purchase_destination">project</field>
         <field name="apu_any_level" eval="True"/>
+        <!-- Paquete 24 de CREVAL, CR-184. -->
+        <field name="planning_by_content" eval="True"/>
     </record>
     <record id="level_template_works_discipline" model="construction.level.template.line">
         <field name="template_id" ref="level_template_works"/>

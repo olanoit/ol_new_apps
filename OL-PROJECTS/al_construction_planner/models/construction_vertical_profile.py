@@ -370,7 +370,7 @@ class ConstructionVerticalProfile(models.Model):
             if not template:
                 template = Template.create({
                     'name': name, 'sequence': 30 + depth, 'purchase_destination': 'project',
-                    'apu_any_level': True,
+                    'apu_any_level': True, 'planning_by_content': True,
                     'line_ids': [Command.create({
                         'sequence': 10 * index, 'name': level_name, 'role': role,
                         'is_billable': role == 'space',
