@@ -20,18 +20,18 @@
                     <list editable="bottom" decoration-warning="include and missing" decoration-muted="not include" limit="200">
                         <field name="unreadable" column_invisible="1"/>
                         <field name="document_model" column_invisible="1"/>
-                        <field name="definition_id" options="{'no_open': True}" readonly="1" force_save="1"/>
-                        <field name="include" widget="boolean_toggle"/>
-                        <field name="document_type"/>
-                        <field name="sequence"/>
-                        <field name="name"/>
-                        <field name="approver_type"/>
-                        <field name="document_role" invisible="approver_type != 'document'"/>
-                        <field name="user_id" invisible="approver_type != 'user'" options="{'no_create': True}"/>
-                        <field name="group_id" invisible="approver_type != 'group'" options="{'no_create': True}"/>
+                        <field name="definition_id" width="190px" options="{'no_open': True}" readonly="1" force_save="1"/>
+                        <field name="include" widget="boolean_toggle" width="55px"/>
+                        <field name="document_type" width="180px"/>
+                        <field name="sequence" width="60px"/>
+                        <field name="name" optional="hide"/>
+                        <field name="approver_type" width="175px"/>
+                        <field name="document_role" width="165px" invisible="approver_type != 'document'"/>
+                        <field name="user_id" optional="hide" invisible="approver_type != 'user'" options="{'no_create': True}"/>
+                        <field name="group_id" optional="show" invisible="approver_type != 'group'" options="{'no_create': True}"/>
                         <field name="apply_domain" optional="show"/>
                         <field name="threshold" optional="hide"/>
-                        <field name="missing"/>
+                        <field name="missing" width="150px"/>
                     </list>
                 </field>
                 <field name="replace_routes"/>

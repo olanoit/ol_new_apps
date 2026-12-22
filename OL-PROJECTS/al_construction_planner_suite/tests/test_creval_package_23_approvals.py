@@ -397,6 +397,18 @@ class TestCrevalPackage23Approvals(RouteHelpers, Package23Common):
             'coordinator', 'operations_manager', 'operations_manager'])
         self.assertEqual([bool(line.apply_domain) for line in lines], [False, True, False])
 
+    def test_wizard_route_domain(self):
+        """«Aplica a» queda sin lo que la ruta ya resuelve."""
+        clean = self.env['construction.approvals.switch.wizard']._construction_route_domain
+        role = {'approver_type': 'document', 'document_role': 'coordinator'}
+        rule = [('request_type', '=', 'site'), ('construction_without_rule', '=', True),
+                ('project_manager_id', '!=', False), ('company_id', '=', self.company.id)]
+        self.assertEqual(clean(rule, role, self.company), "[('request_type', '=', 'site')]")
+        self.assertIn('project_manager_id', clean(rule, {'approver_type': 'user'}, self.company))
+        self.assertFalse(clean(rule[1:], role, self.company))
+        either = ['|', ('project_manager_id', '!=', False), ('request_type', '=', 'site')]
+        self.assertEqual(clean(either, role, self.company), repr(either))
+
     def test_switch_wizard(self):
         """Criterio 12 y punto 16."""
         self.company.construction_approval_engine = 'tier'

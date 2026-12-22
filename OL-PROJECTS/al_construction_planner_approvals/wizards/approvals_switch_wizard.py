@@ -47,6 +47,8 @@ PLAIN_CONDITIONS = {
     'construction_coordinator_id', 'construction_department_manager_id',
     'construction_without_rule', 'construction_is_service_order',
 }
+# Los campos del responsable en los documentos: que exista lo exige la ruta.
+ROLE_FIELDS = {'project_manager_id', 'construction_coordinator_id', 'user_id'}
 
 
 class TierDefinition(models.Model):
@@ -171,7 +173,8 @@ class ConstructionApprovalsSwitchWizard(models.TransientModel):
                 proposals.append({
                     'definition_id': definition.id, 'name': definition.name,
                     'document_type': document, 'sequence': 10 * len(rank),
-                    'apply_domain': repr(domain) if domain else False,
+                    'apply_domain': self._construction_route_domain(
+                        domain, approver, company),
                     'unreadable': domain is None, 'include': True, **approver})
         labels = dict(Route._fields['document_type']._description_selection(self.env))
         for document in labels:
@@ -201,6 +204,29 @@ class ConstructionApprovalsSwitchWizard(models.TransientModel):
     def _construction_initial_steps(self, document, company):
         """Gancho: los tramos iniciales de un documento."""
         return INITIAL_STEPS.get(document, ())
+
+    @api.model
+    def _construction_route_domain(self, domain, approver, company):
+        """«Aplica a» de la ruta: el dominio de la regla sin lo que la ruta ya
+        resuelve. Son la compañía, «sin otra regla» (las reglas se archivan)
+        y que haya responsable: si falta, el envío se detiene y lo dice."""
+        if not domain:
+            return False
+        if any(isinstance(leaf, str) and leaf != '&' for leaf in domain):
+            return repr(domain)
+        leaves = []
+        for leaf in domain:
+            if leaf == '&':
+                continue
+            field, operator, value = leaf
+            if field == 'company_id' and operator in ('=', 'in') \
+                    and value in (company.id, [company.id], (company.id,)) \
+                    or field == 'construction_without_rule' and operator == '=' and value is True \
+                    or field in ROLE_FIELDS and operator == '!=' and not value \
+                    and approver.get('approver_type') == 'document':
+                continue
+            leaves.append(tuple(leaf))
+        return repr(leaves) if leaves else False
 
     @api.model
     def _construction_step_values(self, step):
