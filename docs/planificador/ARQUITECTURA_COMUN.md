@@ -226,13 +226,15 @@ esa misma regla.
    por pieza (`al_mrp_piece_costing`) está activo.
 5. **Aprobaciones.** Conviven dos motores y cada compañía elige el suyo en
    `construction_approval_engine`. Todo cambio en aprobaciones se prueba con los
-   dos.
+   dos. Un documento de obra nuevo hereda `construction.responsibles.mixin` (sus tres
+   responsables) y `construction.approval.mixin`, y suma sus tramos iniciales al asistente
+   «Pasar a Aprobaciones» (`INITIAL_STEPS` o `_construction_initial_steps`).
 
 ### 7.1. «Ve solo sus obras»: qué cubre
 
 El grupo `al_construction_planner.group_planner_own_sites` limita al usuario a
-sus obras: es jefe de proyecto, sigue la obra o está en su equipo (personal del
-portal con usuario). Sin el grupo no cambia nada. Siempre quedan a la vista los
+sus obras: es residente, coordinador o gerente de operaciones, sigue la obra o está en
+su equipo (personal del portal con usuario). Sin el grupo no cambia nada. Siempre quedan a la vista los
 registros sin obra, los de proyectos que no son obras y lo que el usuario debe
 revisar ahora. Las reglas son globales: se suman a las de multicompañía y a las
 de cada rol, no las amplían.
@@ -368,6 +370,10 @@ si son los que revisa: su regla lleva el camino a sus revisiones,
 | 22-dic-2026 | Paquete 20 de CREVAL: el tipo y el desfase de una dependencia viven en `al.gantt.link`, del Gantt de la suite; `depend_on_ids` no cambia. «Encadenar» y «Ruta crítica» trabajan en los días hábiles que cada proyecto da con `_gantt_work_calendar()`; el núcleo lo extiende con el calendario de la obra (`construction.site.calendar.mixin`: plazo contractual, semana laboral y días no laborables; vacío = compañía) y un proyecto que no es obra sigue en tiempo natural. Las tareas de Project se reconocen por `gantt_number`, no por su nivel; los niveles de obra no se mueven en la cadena porque sus fechas salen de sus etapas | Común | Gantt base, núcleo, Ventas, hoja |
 | 22-dic-2026 | Paquete 21 de CREVAL: el código de la obra que nace de una venta sale de un formato por compañía (`construction_code_auto`, `construction_code_format`); quien necesite el código de una venta llama a `sale.order._construction_code_for_site()`, no a `client_order_ref`. Con `construction_document_code` el plan se numera «‹obra›-PL-v‹n›» y la orden de contrata, el requerimiento, la valorización y el cambio, «‹obra›-‹tipo›-‹correlativo›» (`_construction_number_vals`). Para nombrar un plan se usa `_construction_short_name()`: nunca se arma «número · vN» aparte. Los dos interruptores nacen apagados | Común | Núcleo, Ventas, contratas, requerimiento de obra, hoja |
 | 22-dic-2026 | Paquetes 1.33 y 1.34: el requerimiento en bloque se trabaja en una tabla por parte y pasa por etapas con comportamiento fijo y nombre configurable; las de obra salen del catálogo `construction.stage`. Los bultos son `stock.package` nativos, por tipo de pieza o por mueble según la compañía. La pieza que falta guarda el mueble que espera y su reposición es un pedido complementario. El despacho a obra crea una entrega y una recepción por departamento. La regla del jefe de departamento queda en `res.users._construction_department_head` | Mobiliario | Vertical (`al_construction_planner_mrp_furniture`); la regla del jefe, común |
+| 22-dic-2026 | Paquete 23 de CREVAL, CR-182: la obra tiene tres responsables: residente (`construction_resident_id`), coordinador (`user_id`, mismo nombre técnico) y gerente de operaciones (`construction_operations_manager_id`). Los documentos los guardan con `construction.responsibles.mixin`; quien avisa o pide aprobación pregunta por la función, no por un grupo. Reemplaza CR-126 en la venta: la cotización no los pide y la obra nace con el gerente por defecto. Lo que hace falta para operar se comprueba en un solo punto, `_construction_check_manager()` | Las dos | Núcleo, puentes, requerimiento de obra, portal |
+| 22-dic-2026 | Paquete 23 de CREVAL, CR-183: con el motor «Aprobaciones» todos los documentos de la obra usan la tabla de rutas, incluidos los de `construction.tier.document.mixin` (reemplaza lo dicho en CR-121). El tramo admite «Responsable del documento», «Aplica a» y respaldo, que son del módulo genérico `al_approval_route`. Las rutas iniciales las crea el asistente; instalar un puente nunca pide aprobaciones nuevas. Los fondos y gastos de Contabilidad solo cambian si tienen obra | Las dos | `al_approval_route` y puentes de Aprobaciones |
+| 22-dic-2026 | Paquete 23 de CREVAL, CR-175 a CR-177: Obras es una tabla con una fila por obra; las señales y los colores los calcula el servidor (`_construction_work_status`) y los usan la cartera y la ficha. La ficha se lee con sudo y quita los montos a quien no los ve | Las dos | Núcleo (pantalla) y puente de Ventas (indicadores) |
+<!-- CRONOGRAMA_23 -->
 
 ## 9. Conflictos abiertos
 

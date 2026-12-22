@@ -1,0 +1,93 @@
+# Paquete 23 de CREVAL: responsables, Aprobaciones, Obras y Cronograma
+
+Requerimiento: «Planificación paquete 23» (22-dic-2026), CR-175 a CR-183. La rama
+`19.0-paquete-23` nace de la del paquete 21, que contiene el 20.
+
+## Entregas
+
+| CR | Qué se hizo | Dónde |
+|---|---|---|
+| CR-182 | La obra tiene residente (`construction_resident_id`), coordinador (`user_id`) y gerente de operaciones (`construction_operations_manager_id`). Los documentos los guardan en solo lectura, la venta no los pide y la obra nace con el gerente por defecto. Cambiar un responsable traslada lo pendiente | `al_construction_planner/models/construction_responsibles.py`; `construction.responsibles.mixin` en los documentos |
+| CR-183 | La ruta admite «Responsable del documento», «Aplica a» y respaldo. Todos los documentos de la obra tienen ruta. Asistente «Pasar a Aprobaciones», con regreso | `al_approval_route`; `al_construction_planner_approvals` y sus puentes |
+| CR-175 | Cartera en una tabla: «Total cartera» fija, una fila por obra, periodo por bloque y menú «⋯» | `al_construction_planner/static/src/home` |
+| CR-176 | Pendientes en una franja, con los tipos sin casos agrupados | `home/pending_strip.js` |
+| CR-177 | Señales y colores calculados en el servidor, iguales en la cartera y en la ficha | `al_construction_planner_sale/models/construction_portfolio.py` |
+<!-- CRONOGRAMA -->
+
+## Módulos nuevos
+
+Se instalan de forma explícita: `auto_install` no actúa si las dependencias ya estaban
+instaladas.
+
+| Módulo | Documentos |
+|---|---|
+| `al_approval_route_purchase` (ya existía, sin instalar) | Orden de compra |
+| `al_construction_planner_approvals_purchase` | Orden de contrata, requerimiento de compra masiva |
+| `al_construction_planner_approvals_cash_fund` | Caja chica y entrega a rendir de una obra |
+| `al_construction_planner_approvals_expense` | Gasto de una obra |
+| `al_construction_planner_approvals_account_hr` | Tareo |
+| `al_construction_planner_approvals_account_stock` | Reporte de consumo |
+
+## Decisiones de diseño
+
+- `project_manager_id` y `user_id` conservan su nombre técnico: las reglas y los filtros
+  guardados siguen funcionando. Solo cambia la etiqueta.
+- El aprobador se resuelve al enviar y se guarda por tramo en la solicitud. Quien
+  aprueba ve todos los tramos (`rule_approval_approver_same_request`); Odoo muestra a
+  cada uno solo el suyo.
+- El monto de la solicitud es el exceso sobre el plan y, sin exceso, el valor estimado.
+  Los tramos se eligen con el exceso, como antes.
+- «Aplica a» se prueba en memoria, así que admite campos calculados sin guardar. Desde la
+  pantalla, un campo sin búsqueda sale como «Dominio no válido»; el asistente no los
+  escribe.
+- El asistente quita de «Aplica a» lo que la ruta ya resuelve: la compañía, «sin otra
+  regla» y que exista el responsable. Si falta el responsable, el envío se detiene y lo
+  nombra.
+- La ficha de la obra se lee con permisos del sistema y oculta los montos aparte: la
+  gerencia no necesita permiso sobre las valorizaciones para abrirla.
+<!-- DECISIONES_CRONOGRAMA -->
+
+## Diferencias frente al requerimiento
+
+- **CR-182, gerente obligatorio:** la falta de gerente detiene las aprobaciones solo si la
+  compañía tiene «Gerente de operaciones por defecto». Sin ese dato, una base que no usa
+  la función quedaría detenida al actualizar.
+- **CR-182, «Exigir residente»:** nace apagado, como pide el documento.
+- **CR-183, rutas iniciales:** las crea el asistente, no la instalación. Instalarlas solas
+  pediría aprobación donde hoy no se pide.
+- **CR-183, orden de materiales:** tomar la aprobación del requerimiento es una opción de
+  la compañía. La enciende el asistente.
+- **CR-183, regla de grupo:** pasa a «Gerente de operaciones» solo si el gerente por
+  defecto pertenece a ese grupo; si no, conserva el grupo.
+- **CR-183, coordinador ausente en la regla:** una regla que hoy se salta cuando la obra no
+  tiene coordinador pasa a exigirlo.
+- **CR-183, compra de postventa:** su ruta va solo a «Orden de compra».
+- **CR-175, ancho:** la columna «Obra» mide 280 px y crece con la pantalla.
+- **CR-175, sin «Ve montos»:** los márgenes en porcentaje salen «—» cuando no se pueden
+  calcular sin mostrar el monto.
+- **CR-176:** la franja reserva el alto de la última visita.
+- **CR-177, criterio 6:** un costo presupuestado de 0.0 en el mes no lleva color.
+- **CR-177, «Plan aprobado, sin avance»:** sale solo con el plan en estado «Aprobado», no
+  en «En ejecución».
+<!-- DIFERENCIAS_CRONOGRAMA -->
+
+## Fallas anteriores al paquete
+
+Estas pruebas ya fallaban en la rama del paquete 21 y no se tocaron:
+
+- `TestIncome.test_invoice_guarantee_line` y `test_valuation_flow_and_invoice`:
+  desactualizadas desde el paquete 16.
+- `TestCrevalPackage19.test_cr149_first_installment_after_the_issue_date` y
+  `test_cr150_terms_are_rebuilt_from_the_data`: la cuota del fondo de garantía toma la
+  fecha de hoy y no la fecha de factura escrita a mano. Puede ser un error real; está por
+  decidir.
+
+## Pruebas
+
+| Archivo | Cubre |
+|---|---|
+| `al_construction_planner_suite/tests/test_creval_package_23.py` y `al_construction_portal/tests/test_package_23_resident.py` | CR-182 |
+| `al_construction_planner_suite/tests/test_creval_package_23_approvals.py` | CR-183 y apertura de la obra por la gerencia |
+| `al_construction_planner_approvals_account_hr/tests/test_route.py` y `_account_stock/tests/test_route.py` | Tareo y consumo |
+| `al_construction_planner_sale/tests/test_package_23_portfolio.py` y `static/tests/home_portfolio.test.js` | CR-175 a CR-177 |
+<!-- PRUEBAS_CRONOGRAMA -->
