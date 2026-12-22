@@ -16,6 +16,7 @@ import { Component, onMounted, onWillStart, onWillUnmount, status, useRef, useSt
 import { browser } from "@web/core/browser/browser";
 import { registry } from "@web/core/registry";
 import { user } from "@web/core/user";
+import { useSetupAction } from "@web/search/action_hook";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
 import { Dropdown } from "@web/core/dropdown/dropdown";
@@ -109,12 +110,20 @@ export class ConstructionPlannerHome extends Component {
             favorites: false,
             mine: false,
             red: false,
+            // Al volver desde una obra o un pendiente queda como estaba.
+            ...this.props.state?.home,
             sort,
             month: false,
             menuYear: new Date().getFullYear(),
             pendingLoading: false,
         });
         this.root = useRef("root");
+        useSetupAction({
+            getLocalState: () => {
+                const { tab, favorites, mine, red } = this.state;
+                return { home: { tab, favorites, mine, red } };
+            },
+        });
         const observer = new ResizeObserver(() => {
             const el = this.root.el;
             el?.style.setProperty("--o-cp-home-width", `${el.clientWidth}px`);
