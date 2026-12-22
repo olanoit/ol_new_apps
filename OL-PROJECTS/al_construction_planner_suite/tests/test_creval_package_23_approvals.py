@@ -4,7 +4,7 @@ Usuarios sin derechos de administrador; datos ficticios."""
 from datetime import date
 
 from odoo import Command
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import Form, new_test_user, tagged
 
 from odoo.addons.al_construction_planner_subcontract.tests.test_contract_terms_creval import (
@@ -181,7 +181,10 @@ class TestCrevalPackage23Approvals(RouteHelpers, Package23Common):
         self.assertEqual(request.state, 'approved')
         self.assertEqual(self._turn(self._sent(self.coordinator_a)), self.boss_a)
         self.assertEqual(first.document_model, 'construction.material.request')
-        with self.assertRaises(Exception):
+        # Un campo calculado sin guardar también vale, como en las reglas.
+        first.apply_domain = "[('construction_without_rule', '=', True)]"
+        self.assertEqual(self._turn(self._sent()), self.coordinator_a)
+        with self.assertRaises(ValidationError):
             first.apply_domain = "[('no_existe', '=', 1)]"
 
     def test_responsible_changes(self):

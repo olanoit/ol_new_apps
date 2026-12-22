@@ -119,7 +119,9 @@ class ConstructionApprovalRoute(models.Model):
             model = self._approval_document_models().get(route.document_type)
             try:
                 domain = safe_eval(route.apply_domain, {'uid': self.env.uid, 'user': self.env.user})
-                self.env[model].sudo().search(domain, limit=1)
+                # Se evalúa como en el envío, sobre un registro: así valen
+                # también los campos calculados que no se pueden buscar.
+                self.env[model].sudo().new({}).filtered_domain(domain)
             except Exception as error:
                 raise ValidationError(self.env._(
                     '«Aplica a» del tramo «%(route)s» no es un filtro válido: %(error)s',
