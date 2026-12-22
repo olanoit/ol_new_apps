@@ -22,6 +22,11 @@ class ConstructionProjectScheduleWizard(models.TransientModel):
     previous_note = fields.Text(compute='_compute_previous')
     blocked_note = fields.Text(compute='_compute_previous')
     replace = fields.Boolean(string='Reemplazar el cronograma cargado')
+    # Paquete 23, CR-180: la línea base ante una segunda carga.
+    baseline_note = fields.Char(compute='_compute_previous')
+    baseline_choice = fields.Selection([
+        ('keep', 'Conservarla'), ('replace', 'Reemplazarla por este cronograma'),
+    ], string='Línea base', default='keep', required=True)
 
     def _construction_target(self):
         """De quién es el calendario: la obra (o, con Ventas, la cotización)."""
@@ -77,8 +82,12 @@ class ConstructionProjectScheduleWizard(models.TransientModel):
     @api.depends('project_id', 'data')
     def _compute_previous(self):
         for wizard in self:
-            wizard.previous_note = wizard.blocked_note = False
+            wizard.previous_note = wizard.blocked_note = wizard.baseline_note = False
             load = wizard.project_id._construction_schedule_load() if wizard.project_id else False
+            reference = wizard.project_id and wizard.project_id._construction_reference('tasks')
+            if reference:
+                wizard.baseline_note = self.env._(
+                    'La obra ya tiene la línea base «%s».', reference.name)
             if not load:
                 continue
             note = self.env._(
@@ -120,7 +129,8 @@ class ConstructionProjectScheduleWizard(models.TransientModel):
         }
 
     def action_change_file(self):
-        self.write({'file': False, 'filename': False, 'replace': False})
+        self.write({'file': False, 'filename': False, 'replace': False,
+                    'baseline_choice': 'keep'})
         return self._reopen()
 
     def action_calendar(self):
@@ -141,11 +151,18 @@ class ConstructionProjectScheduleWizard(models.TransientModel):
             raise UserError(self.env._('Elija un archivo de Project sin errores.'))
         if self.previous_note and not self.replace:
             raise UserError(self.env._('Confirme que reemplaza el cronograma cargado.'))
+        propose = self.baseline_note and self.baseline_choice == 'replace'
+        if propose:
+            # Antes de cargar: si no se puede proponer, se conserva o se corrige.
+            self.env['construction.baseline.change']._construction_check_propose(
+                self.project_id, 'tasks')
         load = self.env['construction.schedule.load']._load(
             self.project_id, self.data, self.filename,
             self.with_context(bin_size=False).file)
+        change = load._construction_propose_baseline() if propose else False
         return {'type': 'ir.actions.act_window_close', 'infos': {
-            'construction_loaded': True, 'tasks': len(load.task_ids),
+            'construction_loaded': True, 'baseline_change': change.name if change else '',
+            'tasks': len(load.task_ids),
             'links': sum(len(row['links']) for row in self.data['rows'])}}
 
 

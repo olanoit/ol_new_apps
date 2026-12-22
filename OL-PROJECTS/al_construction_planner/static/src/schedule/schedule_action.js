@@ -32,14 +32,16 @@ import { _t } from "@web/core/l10n/translation";
 import { formatFloat } from "@web/core/utils/numbers";
 import { GanttAction } from "@al_project_gantt_backend/gantt_action";
 import { toPlainDate } from "@al_project_gantt_base/js/gantt_adapter";
-import { escapeText, scrollableGridLayout } from "@al_project_gantt_base/js/gantt_setup";
 import {
-    stageFilterLabel,
+    applyZoom, escapeText, scrollableGridLayout, ZOOM_LEVELS,
+} from "@al_project_gantt_base/js/gantt_setup";
+import { countWorkDays, markToday, shadeDaysOff } from "@al_project_gantt_base/js/gantt_tools";
+import { baselineBarDates, baselineFields, ScheduleBaseline } from "./schedule_baseline";
+import { ScheduleCells } from "./schedule_cells";
+import {
     stageNodeState,
     toggleStageNode,
 } from "../stage_filter/stage_filter";
-
-const { DateTime } = luxon;
 
 const PLAN = "construction.resource.plan";
 const STAGE = "construction.space.stage";
@@ -47,37 +49,32 @@ const STAGE = "construction.space.stage";
 /** Color de la barra si la etapa del catálogo no tiene uno propio. */
 const DEFAULT_STAGE_COLOR = "#3d85c6";
 
-/** Panel «Recursos de la selección» (paquete 1.15, M115-03): ancho inicial,
- * límites del borde arrastrable, ancho de «Ampliar» y desde cuándo se ven las
- * columnas completas. El ancho se guarda en el navegador. */
-export const PANEL_WIDTH = 320;
-export const PANEL_MIN_WIDTH = 280;
-export const PANEL_MAX_WIDTH = 720;
-export const PANEL_EXPANDED_WIDTH = 640;
-export const PANEL_WIDE_FROM = 480;
-const PANEL_WIDTH_KEY = "al_construction_planner.schedule_panel_width";
+/** Paneles de abajo (paquete 23, CR-178): alto al abrir y sus límites. */
+const PANEL_HEIGHT = 240;
+const PANEL_MIN_HEIGHT = 120;
+/** Parte del ancho que siempre queda para el diagrama. */
+const MIN_CHART_SHARE = 0.4;
+/** El usuario cerró «Recursos de la selección» en esta sesión del navegador. */
+const CLOSED_KEY = "al_construction_planner.schedule_resources_closed";
 
-export function clampPanelWidth(width) {
-    const value = Math.round(Number(width) || PANEL_WIDTH);
-    return Math.min(PANEL_MAX_WIDTH, Math.max(PANEL_MIN_WIDTH, value));
-}
+/** Columnas de cada modo: encendidas al abrir (true) o en «Mostrar» (false). */
+const COLUMNS = {
+    stages: { dates: true, amount: true, progress: true, who: true, current: false, term: false },
+    tasks: { dates: true, numbers: true, progress: true, amount: false, who: false, users: false, activity: false },
+};
+/** Dónde se guardan las preferencias de esta pantalla. */
+const VIEW_KEY = "construction_schedule";
+const DEFAULT_VIEW = {
+    columns: {}, gridWidth: {}, resources: false, load: false, panelHeight: PANEL_HEIGHT,
+    showWbs: false,
+};
 
-function readPanelWidth() {
-    try {
-        const saved = window.localStorage.getItem(PANEL_WIDTH_KEY);
-        return saved ? clampPanelWidth(saved) : PANEL_WIDTH;
-    } catch {
-        return PANEL_WIDTH;
-    }
-}
-
-function savePanelWidth(width) {
-    try {
-        window.localStorage.setItem(PANEL_WIDTH_KEY, String(width));
-    } catch {
-        // Sin almacenamiento del navegador: el ancho dura lo que la pantalla.
-    }
-}
+/** Textos cortos de la barra de acciones; el nombre completo va en la ayuda. */
+const SHORT_LABELS = {
+    "al_construction_planner_purchase.action_plan_purchase_wizard": _t("Compra masiva"),
+    "al_construction_planner_purchase.action_plan_request_wizard": _t("Requerimiento de materiales"),
+    "al_construction_planner.action_plan_reschedule_wizard": _t("Desplazar fechas"),
+};
 
 export function isStageRow(id) {
     return /^s\d+$/.test(String(id));
@@ -107,6 +104,15 @@ function addDays(date, days) {
     return result;
 }
 
+/** «14–20/12» o «28/12–3/1». */
+export function weekText(start, days = 6) {
+    const end = addDays(start, days);
+    const month = (date) => `/${date.getMonth() + 1}`;
+    return start.getMonth() === end.getMonth()
+        ? `${start.getDate()}–${end.getDate()}${month(end)}`
+        : `${start.getDate()}${month(start)}–${end.getDate()}${month(end)}`;
+}
+
 /** Monto con los separadores del idioma del usuario. */
 export function formatAmount(value) {
     return formatFloat(value || 0, { digits: [16, 2] });
@@ -122,6 +128,8 @@ export function buildStageRows(ganttData, payload) {
     const stages = payload.construction_stages || [];
     const info = new Map(tasks.map((task) => [task.id, task.construction || {}]));
     const parentOf = new Map(tasks.map((task) => [task.id, task.parent_id]));
+    const byId = new Map(tasks.map((task) => [task.id, task]));
+    const baseline = (item) => ({ ...baselineFields(item), ...baselineBarDates(item) });
     const covered = new Set();
     for (const stage of stages) {
         let node = stage.space_task_id;
@@ -140,6 +148,7 @@ export function buildStageRows(ganttData, payload) {
         const newRow = {
             ...row,
             ...infoFields(info.get(row.id)),
+            ...baseline(byId.get(row.id)),
             id: `t${row.id}`,
             parent: taskId(row.parent),
             readonly: true,
@@ -156,6 +165,7 @@ export function buildStageRows(ganttData, payload) {
     // Etapas padre: barras resumen bajo el ambiente (o bajo otra etapa padre).
     for (const group of payload.construction_stage_groups || []) {
         rows.push({
+            ...baseline(group),
             id: group.key,
             text: group.name,
             parent: group.parent_key || `t${group.space_task_id}`,
@@ -177,6 +187,7 @@ export function buildStageRows(ganttData, payload) {
     for (const stage of stages) {
         const resource = stage.partner_name || stage.role_name || "";
         rows.push({
+            ...baseline(stage),
             id: `s${stage.id}`,
             text: stage.name,
             parent: stage.group_key || `t${stage.space_task_id}`,
@@ -191,6 +202,9 @@ export function buildStageRows(ganttData, payload) {
             al_users: resource,
             cp_stage: true,
             cp_stage_id: stage.id,
+            al_days: stage.days,
+            cp_start: stage.start,
+            cp_end: stage.end,
             cp_stage_key: stage.stage,
             cp_space_task_id: stage.space_task_id,
             cp_amount: stage.amount,
@@ -303,18 +317,6 @@ export function scheduleHtml(task) {
     return "";
 }
 
-/** Siglas de MS Project en español. */
-const LINK_LABELS = { FS: "FC", SS: "CC", FF: "FF", SF: "CF" };
-
-/** Una predecesora como la escribe Project: «8», «20FC-1», «5CC». */
-export function predecessorText(number, type, lag) {
-    const label = LINK_LABELS[type] || "FC";
-    if (label === "FC" && !lag) {
-        return String(number);
-    }
-    return `${number}${label}${lag ? (lag > 0 ? `+${lag}` : lag) : ""}`;
-}
-
 /** Filas del selector «Ver»: el cronograma de Project, las partidas o todas. */
 export function filterRows(ganttData, view) {
     // Las de Project, en el orden de su N°.
@@ -334,7 +336,7 @@ export function filterRows(ganttData, view) {
     };
 }
 
-export class ConstructionScheduleAction extends GanttAction {
+class ScheduleAction extends ScheduleCells(GanttAction) {
     setup() {
         super.setup();
         const context = this.props.action?.context || {};
@@ -345,6 +347,7 @@ export class ConstructionScheduleAction extends GanttAction {
             planId: context.construction_plan_id || null,
             // Paquete 20, CR-160: una obra sin plan abre con sus tareas.
             siteId: context.construction_schedule_project_id || null,
+            siteName: "",
             canLoadProject: false,
             contractNotice: "",
             // CR-161: «Ver» del modo «Tareas» y plazo del encabezado.
@@ -358,10 +361,12 @@ export class ConstructionScheduleAction extends GanttAction {
             buttons: [],
             summary: null,
             load: null,
-            showPanel: true,
-            showLoad: true,
+            // Columnas, anchos y paneles que dejó el usuario (CR-178).
+            view_prefs: { ...DEFAULT_VIEW },
+            showPanel: false,
+            showLoad: false,
             panelByStage: false,
-            panelWidth: readPanelWidth(),
+            weeks: {},
             // Etapa actual de los ambientes (paquete 1.15, M115-04).
             spaceStates: [],
             currentStages: [],
@@ -389,13 +394,18 @@ export class ConstructionScheduleAction extends GanttAction {
     // Datos
     // ------------------------------------------------------------------
     async loadPlans() {
-        const [result, buttons] = await Promise.all([
+        const [result, buttons, , prefs] = await Promise.all([
             this.orm.call(PLAN, "get_schedule_plans", [this.schedule.planId || false]),
             this.orm.call(PLAN, "get_tree_actions", []),
             user.hasGroup("al_construction_planner.group_planner_plan_planner").then((allowed) => {
                 this.schedule.canLoadProject = allowed;
             }),
+            this.orm.call("project.project", "get_gantt_view", [VIEW_KEY]),
         ]);
+        this.schedule.view_prefs = { ...DEFAULT_VIEW, ...prefs };
+        this.schedule.showPanel = this.schedule.view_prefs.resources;
+        this.schedule.showLoad = this.schedule.view_prefs.load;
+        this.state.showWbs = this.schedule.view_prefs.showWbs;
         // CR-21: agrupados por obra, con versión y estado.
         this.schedule.planGroups = result.groups;
         this.schedule.projectLabel = result.project_label || this.schedule.projectLabel;
@@ -424,7 +434,11 @@ export class ConstructionScheduleAction extends GanttAction {
                     return;
                 }
                 this.notification.add(
-                    _t("Cronograma cargado: %(tasks)s tareas y %(links)s dependencias.", infos),
+                    [
+                        _t("Cronograma cargado: %(tasks)s tareas y %(links)s dependencias.", infos),
+                        infos.baseline_change &&
+                            _t("Se envió el cambio de línea base %s.", infos.baseline_change),
+                    ].filter(Boolean).join(" "),
                     { type: "success" }
                 );
                 this.schedule.rows = "tasks";
@@ -474,11 +488,13 @@ export class ConstructionScheduleAction extends GanttAction {
 
     transformGanttData(ganttData, payload) {
         this.construction = payload.construction || {};
+        this.schedule.siteName = (payload.projects || []).find((site) => site.id === this.siteId)?.name || "";
         this.schedule.stageLabels = this.construction.stage_labels || {};
         this.schedule.stageTree = this.construction.stage_tree || [];
         this.schedule.spaceStates = this.construction.space_states || [];
         this.schedule.contractNotice = this.construction.contract_notice || "";
         this.schedule.term = this.construction.term || {};
+        this.schedule.weeks = this.construction.weeks || {};
         const hasSchedule = Boolean(this.construction.has_project_schedule);
         if (hasSchedule !== this.schedule.hasProjectSchedule || this.viewSite !== this.siteId) {
             // Con un cronograma cargado, se abre en él.
@@ -489,27 +505,20 @@ export class ConstructionScheduleAction extends GanttAction {
         if (this.construction.rows === "stages") {
             return buildStageRows(ganttData, payload);
         }
-        const info = new Map((payload.tasks || []).map((task) => [task.id, task.construction]));
+        const tasks = new Map((payload.tasks || []).map((task) => [task.id, task]));
         for (const row of ganttData.data) {
-            Object.assign(row, infoFields(info.get(row.id)));
-        }
-        const numbers = new Map(ganttData.data.map((row) => [row.id, row.al_number]));
-        const preds = new Map();
-        for (const link of payload.links || []) {
-            const source = numbers.get(link.source);
-            if (source) {
-                const text = predecessorText(source, link.type, link.lag);
-                preds.set(link.target, [...(preds.get(link.target) || []), text]);
-            }
-        }
-        for (const row of ganttData.data) {
-            row.cp_preds = (preds.get(row.id) || []).join(";");
+            const task = tasks.get(row.id);
+            Object.assign(row, infoFields(task?.construction), baselineFields(task), task && {
+                cp_preds: task.preds || "", cp_lock: task.cell_lock, cp_required: task.required_start,
+                cp_start: task.start_is_inferred ? undefined : task.start, cp_end: task.end,
+            });
         }
         return filterRows(ganttData, this.schedule.view);
     }
 
     async loadWeeklyLoad() {
-        if (!this.schedule.planId || !this.schedule.showLoad || !this.showAmounts) {
+        // También con el panel cerrado: es el resumen de la barra inferior.
+        if (!this.schedule.planId || !this.showAmounts) {
             this.schedule.load = null;
             return;
         }
@@ -525,6 +534,8 @@ export class ConstructionScheduleAction extends GanttAction {
             super.configSignature(),
             this.schedule.rows,
             this.schedule.hasProjectSchedule,
+            this.schedule.weeks,
+            this.schedule.view_prefs.columns,
         ]);
     }
 
@@ -539,8 +550,21 @@ export class ConstructionScheduleAction extends GanttAction {
         return true;
     }
 
-    get toolbarTemplate() {
-        return "al_construction_planner.ScheduleToolbar";
+    /** El título va en la primera línea, con el plan y el plazo. */
+    get display() {
+        return { controlPanel: false };
+    }
+
+    get menuToolbar() {
+        return true;
+    }
+
+    get headerTemplate() {
+        return "al_construction_planner.ScheduleHeader";
+    }
+
+    get filterMenuTemplate() {
+        return "al_construction_planner.ScheduleFilterMenu";
     }
 
     /** Después de «+ Tarea». */
@@ -548,12 +572,19 @@ export class ConstructionScheduleAction extends GanttAction {
         return "al_construction_planner.ScheduleLoadButton";
     }
 
-    get sidePanelTemplate() {
-        return "al_construction_planner.SchedulePanel";
+    get bottomPanelTemplate() {
+        return "al_construction_planner.ScheduleBottom";
     }
 
-    get bottomPanelTemplate() {
-        return "al_construction_planner.ScheduleLoad";
+    /** Las acciones aparecen con filas marcadas y un plan de recursos. */
+    get showActionBar() {
+        return Boolean(this.schedule.planId && this.state.selectionCount);
+    }
+
+    /** Volver a la pantalla de la que se vino (el título ya no tiene línea). */
+    get previousScreen() {
+        const crumbs = this.env.config.breadcrumbs || [];
+        return crumbs.length > 1 ? crumbs[crumbs.length - 2] : null;
     }
 
     /** Sin el grupo de montos (v1.8, M18-10) no hay columnas ni totales en soles. */
@@ -561,111 +592,233 @@ export class ConstructionScheduleAction extends GanttAction {
         return this.construction?.show_amounts !== false;
     }
 
-    extraColumns() {
-        const columns = [
-            {
-                name: "cp_amount",
-                label: _t("Plan S/"),
-                align: "right",
-                width: 90,
-                resize: true,
-                template: (task) =>
-                    task.cp_amount === undefined || task.cp_amount === null
-                        ? ""
-                        : formatAmount(task.cp_amount),
+    // ------------------------------------------------------------------
+    // Columnas (paquete 23, CR-178)
+    // ------------------------------------------------------------------
+    get columnPrefs() {
+        const rows = this.schedule.rows;
+        return { ...COLUMNS[rows], ...(this.schedule.view_prefs.columns[rows] || {}) };
+    }
+
+    get columnMenu() {
+        const labels = {
+            dates: _t("Días, Inicio y Fin"), numbers: _t("N° y Predecesoras"), amount: _t("Plan S/"),
+            progress: _t("Avance"), who: _t("Quién"), current: _t("Etapa actual"), term: _t("Plazo"),
+            users: _t("Asignadas a"), activity: _t("Actividades"),
+        };
+        const titles = { stages: _t("Columnas · Etapas"), tasks: _t("Columnas · Tareas") };
+        return Object.keys(COLUMNS).map((rows) => {
+            const prefs = { ...COLUMNS[rows], ...(this.schedule.view_prefs.columns[rows] || {}) };
+            return {
+                key: rows, label: titles[rows],
+                items: Object.keys(COLUMNS[rows])
+                    .filter((key) => key !== "amount" || this.showAmounts)
+                    .map((key) => ({ key, label: labels[key], checked: prefs[key] })),
+            };
+        });
+    }
+
+    savePrefs(values) {
+        this.schedule.view_prefs = { ...this.schedule.view_prefs, ...values };
+        return this.orm.silent.call("project.project", "set_gantt_view", [VIEW_KEY, values]);
+    }
+
+    async toggleColumn(rows, column) {
+        const columns = this.schedule.view_prefs.columns;
+        const prefs = { ...COLUMNS[rows], ...(columns[rows] || {}) };
+        // El ancho vuelve a ser el de las columnas que se ven.
+        const gridWidth = { ...this.schedule.view_prefs.gridWidth };
+        delete gridWidth[rows];
+        await this.savePrefs({
+            columns: { ...columns, [rows]: { ...prefs, [column]: !prefs[column] } }, gridWidth,
+        });
+        if (rows === this.schedule.rows) {
+            this.rebuildGantt();
+        }
+    }
+
+    /** Rehace el diagrama con los datos que ya están. */
+    rebuildGantt() {
+        this.destroyGantt();
+        this.mountGantt();
+    }
+
+    async resetView() {
+        await this.orm.silent.call("project.project", "set_gantt_view", [VIEW_KEY, null]);
+        this.schedule.view_prefs = { ...DEFAULT_VIEW };
+        this.schedule.showPanel = false;
+        this.schedule.showLoad = false;
+        await super.resetView();
+    }
+
+    async onToggleWbs() {
+        this.savePrefs({ showWbs: !this.state.showWbs });
+        await super.onToggleWbs();
+    }
+
+    planColumns() {
+        const text = (value) => (value === undefined || value === null || value === false ? "" : value);
+        return {
+            cp_number: {
+                name: "cp_number", label: _t("N°"), align: "right", width: 38, resize: true,
+                template: (task) => `<span class="o_cp_calculated">${task.al_number || ""}</span>`,
             },
-            {
-                name: "cp_progress",
-                label: _t("Avance"),
-                align: "right",
-                width: 62,
-                resize: true,
-                template: (task) =>
-                    task.cp_progress === undefined || task.cp_progress === null
-                        ? ""
-                        : `${task.cp_progress} %`,
+            cp_days: {
+                name: "cp_days", label: _t("Días"), align: "right", width: 42, resize: true,
+                template: (task) => this.cellHtml(task, "days", text(this.rowDays(task))),
             },
-            {
-                name: "cp_partner",
-                label: _t("Contrata"),
-                align: "left",
-                width: 130,
-                resize: true,
+            cp_preds: {
+                name: "cp_preds", label: _t("Predecesoras"), align: "left", width: 92, resize: true,
+                template: (task) => this.cellHtml(task, "preds", task.cp_preds || ""),
+            },
+            cp_amount: {
+                name: "cp_amount", label: _t("Plan S/"), align: "right", width: 68, resize: true,
+                template: (task) => task.cp_amount === undefined || task.cp_amount === null || task.cp_amount === false
+                    ? "" : this.fmt0(task.cp_amount),
+            },
+            cp_progress: {
+                name: "cp_progress", label: _t("Avance"), align: "right", width: 54, resize: true,
+                template: (task) => `${text(task.cp_progress) === "" ? task.al_progress_pct || 0 : task.cp_progress} %`,
+            },
+            cp_partner: {
+                name: "cp_partner", label: _t("Quién"), align: "left", width: 112, resize: true,
                 template: (task) => {
                     const alerts = task.cp_alerts || [];
                     const icon = alerts.length
                         ? `<i class="fa fa-exclamation-triangle text-warning me-1" title="${escapeText(alerts.join(" · "))}"></i>`
                         : "";
                     if (task.cp_stage && task.cp_unassigned) {
-                        return `${icon}<span class="text-muted">${escapeText(_t("Sin asignar"))}</span>`;
+                        return `${icon}<span class="o_cp_unassigned">${escapeText(_t("Por asignar"))}</span>`;
                     }
                     const extra = task.cp_unit_state ? ` · ${task.cp_unit_state}` : "";
-                    return icon + escapeText((task.cp_partner || "") + extra);
+                    const who = escapeText((task.cp_partner || "") + extra);
+                    return `${icon}<span title="${who}">${who}</span>`;
                 },
             },
-        ];
-        if (this.schedule.rows === "stages") {
-            columns.push(
-                {
-                    name: "cp_current",
-                    label: _t("Etapa actual"),
-                    align: "left",
-                    width: 190,
-                    resize: true,
-                    template: (task) => currentStageHtml(task, this.schedule.spaceStates),
-                },
-                {
-                    name: "cp_schedule",
-                    label: _t("Plazo"),
-                    align: "left",
-                    width: 130,
-                    resize: true,
-                    template: (task) => scheduleHtml(task),
-                }
-            );
+            cp_current: {
+                name: "cp_current", label: _t("Etapa actual"), align: "left", width: 170, resize: true,
+                template: (task) => currentStageHtml(task, this.schedule.spaceStates),
+            },
+            cp_schedule: {
+                name: "cp_schedule", label: _t("Plazo"), align: "left", width: 120, resize: true,
+                template: (task) => scheduleHtml(task),
+            },
+        };
+    }
+
+    /** Días hábiles de la fila; los de un resumen, los de sus fechas. */
+    rowDays(task) {
+        if (task.unscheduled || !task.start_date || !task.end_date) {
+            return "";
         }
-        return this.showAmounts ? columns : columns.filter((col) => col.name !== "cp_amount");
+        if (this.schedule.rows === "tasks") {
+            return task.al_days ?? "";
+        }
+        return task.al_days ?? countWorkDays(this.gantt, task.start_date, addDays(task.end_date, -1));
+    }
+
+    /** Columnas visibles, en su orden, con su ancho de lectura. */
+    gridColumns() {
+        const gantt = this.gantt;
+        const prefs = this.columnPrefs;
+        const base = Object.fromEntries(gantt.config.columns.map((column) => [column.name, column]));
+        const own = this.planColumns();
+        const stages = this.schedule.rows === "stages";
+        const shortDate = gantt.date.date_to_str("%d/%m/%Y");
+        // Las etapas son de días enteros y la librería guarda el fin como
+        // exclusivo: la columna «Fin» muestra el último día de trabajo.
+        const endText = (task) => task.end_date ? shortDate(stages ? addDays(task.end_date, -1) : task.end_date) : "";
+        const fields = { start_date: "start", end_date: "end" };
+        for (const [name, field] of Object.entries(fields)) {
+            Object.assign(base[name], {
+                align: "left", width: 84, min_width: 60,
+                template: (task) => this.cellHtml(task, field, name === "end_date" ? endText(task)
+                    : task.start_date ? shortDate(task.start_date) : ""),
+            });
+        }
+        Object.assign(base.text, { width: stages ? 236 : 214, min_width: 120,
+            template: (task) => `<span title="${escapeText(task.text)}">${escapeText(task.text)}</span>` });
+        const numbers = this.showProjectColumns && prefs.numbers;
+        const names = [
+            "al_select", "wbs", numbers && "cp_number", "text",
+            ...(prefs.dates ? ["cp_days", "start_date", "end_date", ...this.baselineColumns] : []),
+            "al_slack_hours", numbers && "cp_preds", this.showAmounts && prefs.amount && "cp_amount",
+            prefs.progress && "cp_progress", prefs.who && "cp_partner", stages && prefs.current && "cp_current",
+            stages && prefs.term && "cp_schedule", !stages && prefs.users && "al_users",
+            !stages && prefs.activity && "al_activity",
+        ];
+        return names.map((name) => name && (own[name] || base[name])).filter(Boolean);
+    }
+
+    /** «Fin base» y «Desvío» (ver schedule_baseline.js). */
+    get baselineColumns() {
+        return [];
+    }
+
+    /** Ancho de la grilla: el de sus columnas o el que dejó el usuario, sin
+     * quitarle al diagrama su parte. */
+    gridWidth(columns) {
+        const total = columns.reduce((sum, column) => sum + column.width, 0) + 1;
+        const available = this.containerRef.el?.clientWidth || 1280;
+        const saved = this.schedule.view_prefs.gridWidth[this.schedule.rows];
+        const limit = Math.floor(available * (1 - MIN_CHART_SHARE));
+        return Math.min(saved || total, total, Math.max(limit, 200));
+    }
+
+    // ------------------------------------------------------------------
+    // Semanas con número
+    // ------------------------------------------------------------------
+    /** Unidad «semana de la obra»: empieza el día de liquidación. */
+    setupWeeks(gantt) {
+        const first = toPlainDate(this.schedule.weeks.first);
+        if (!first) {
+            return;
+        }
+        const current = this.schedule.weeks.current;
+        gantt.date.algantt_week_start = (date) => {
+            const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            return addDays(day, -((day.getDay() - first.getDay() + 7) % 7));
+        };
+        gantt.date.add_algantt_week = (date, count) => addDays(date, 7 * count);
+        const week = {
+            unit: "algantt_week", step: 1,
+            format: (date) => {
+                const number = this.weekNumber(date);
+                return `<div class="o_cp_week_text">${
+                    number > 0 ? `<b>${escapeText(_t("Sem %s", number))}</b><br/>` : ""}${weekText(date)}</div>`;
+            },
+            css: (date) => "o_cp_week" + (dateKey(date) === current ? " o_cp_week_current" : ""),
+        };
+        gantt.$algantt_levels = {
+            week: { scales: [week], cellWidth: 76, scaleHeight: 36 },
+            day: { ...ZOOM_LEVELS.day, scales: [{ ...week, format: (date) =>
+                `<b>${escapeText(_t("Sem %s", this.weekNumber(date)))}</b> <span>${weekText(date)}</span>` },
+                ZOOM_LEVELS.day.scales[1]], cellWidth: 26, scaleHeight: 36 },
+            month: { ...ZOOM_LEVELS.month, scaleHeight: 36 },
+            quarter: { ...ZOOM_LEVELS.quarter, scaleHeight: 36 },
+        };
+    }
+
+    weekNumber(date) {
+        const first = toPlainDate(this.schedule.weeks.first);
+        return Math.round((date - first) / 604800000) + 1;
     }
 
     setupGantt() {
         super.setupGantt();
         const gantt = this.gantt;
-        if (this.schedule.rows === "stages") {
-            // Las filas no son tareas que se editen aquí: fuera «+» y
-            // responsables (la contrata va en su propia columna).
-            gantt.config.columns = gantt.config.columns.filter(
-                (column) => !["add", "al_users", "al_activity"].includes(column.name)
-            );
-        }
         // La barra se suelta en el día, no en el inicio de la semana o del mes
         // de la escala; el servidor la lleva a días hábiles completos.
         gantt.config.round_dnd_dates = !this.showProjectColumns;
-        if (this.showProjectColumns) {
-            this.projectColumns(gantt);
-        }
-        gantt.config.grid_width = 720;
-        // Con nueve columnas en 720 px la tarea («*») quedaba de pocos píxeles
-        // y las fechas cortadas: cada columna lleva su ancho de lectura y la
-        // rejilla se desplaza a lo ancho, con su propia barra; el borde entre
-        // la rejilla y el diagrama se arrastra.
-        const widths = { text: 260, start_date: 106, end_date: 106 };
-        for (const column of gantt.config.columns) {
-            if (widths[column.name]) {
-                column.width = widths[column.name];
-                column.min_width = Math.min(widths[column.name], 120);
-            }
-        }
-        gantt.config.layout = scrollableGridLayout(720);
-        if (this.schedule.rows === "stages") {
-            // Las etapas son de días enteros y la librería guarda el fin como
-            // exclusivo: la columna «Fin» muestra el último día de trabajo.
-            const shortDate = gantt.date.date_to_str("%d/%m/%Y");
-            const endColumn = gantt.config.columns.find((column) => column.name === "end_date");
-            if (endColumn) {
-                endColumn.template = (task) =>
-                    task.end_date ? shortDate(addDays(task.end_date, -1)) : "";
-            }
-        }
+        gantt.config.row_height = 28;
+        gantt.config.bar_height = 16;
+        gantt.config.columns = this.gridColumns();
+        const width = this.gridWidth(gantt.config.columns);
+        gantt.config.grid_width = width;
+        gantt.config.layout = scrollableGridLayout(width);
+        gantt.config.layout.cols[0].min_width = 200;
+        this.setupWeeks(gantt);
+        applyZoom(gantt, this.state.zoom, false);
         const taskClass = gantt.templates.task_class;
         gantt.templates.task_class = (start, end, task) => {
             const classes = [taskClass ? taskClass(start, end, task) : ""];
@@ -687,7 +840,7 @@ export class ConstructionScheduleAction extends GanttAction {
             if (!task.cp_stage) {
                 return taskText(start, end, task);
             }
-            const parts = [task.cp_partner || (task.cp_unassigned ? _t("Sin asignar") : "")];
+            const parts = [task.cp_partner || ""];
             if (task.cp_progress) {
                 parts.push(`${task.cp_progress} %`);
             }
@@ -703,7 +856,7 @@ export class ConstructionScheduleAction extends GanttAction {
                 `<b>${escapeText(task.text)}</b>`,
                 `${_t("Inicio")}: ${format(start)}`,
                 `${_t("Fin")}: ${format(addDays(end, -1))}`,
-                `${_t("Contrata")}: ${escapeText(task.cp_partner || (task.cp_unassigned ? _t("Sin asignar") : "—"))}`,
+                `${_t("Quién")}: ${escapeText(task.cp_partner || (task.cp_unassigned ? _t("Por asignar") : "—"))}`,
                 ...(this.showAmounts ? [`${_t("Plan S/")}: ${formatAmount(task.cp_amount)}`] : []),
                 `${_t("Avance")}: ${task.cp_progress || 0} %`,
                 ...(task.cp_alerts || []).map((alert) => `<b>${escapeText(alert)}</b>`),
@@ -715,23 +868,6 @@ export class ConstructionScheduleAction extends GanttAction {
     /** N°, Tarea, Días, Inicio, Fin y Predecesoras (CR-161, punto 7). */
     get showProjectColumns() {
         return this.schedule.rows === "tasks" && this.schedule.hasProjectSchedule;
-    }
-
-    projectColumns(gantt) {
-        const columns = gantt.config.columns;
-        const at = (name) => columns.findIndex((column) => column.name === name);
-        columns.splice(at("text"), 0, {
-            name: "cp_number", label: _t("N°"), align: "right", width: 42, resize: true,
-            template: (task) => task.al_number || "",
-        });
-        columns.splice(at("text") + 1, 0, {
-            name: "cp_days", label: _t("Días"), align: "right", width: 48, resize: true,
-            template: (task) => task.al_days ?? "",
-        });
-        columns.splice(at("end_date") + 1, 0, {
-            name: "cp_preds", label: _t("Predecesoras"), align: "left", width: 110, resize: true,
-            template: (task) => escapeText(task.cp_preds || ""),
-        });
     }
 
     get viewOptions() {
@@ -763,6 +899,21 @@ export class ConstructionScheduleAction extends GanttAction {
     }
 
     onGanttReady(gantt) {
+        super.onGanttReady(gantt);
+        const shade = () => {
+            if (this.state.zoom !== "day") {
+                shadeDaysOff(gantt);
+            }
+            markToday(gantt);
+        };
+        gantt.attachEvent("onGanttRender", shade);
+        gantt.attachEvent("onGridResizeEnd", (before, after) => {
+            this.savePrefs({ gridWidth: {
+                ...this.schedule.view_prefs.gridWidth, [this.schedule.rows]: Math.round(after),
+            } });
+            return true;
+        });
+        gantt.render();
         gantt.attachEvent("onAfterTaskUpdate", (id, task) => {
             if (isStageRow(id)) {
                 this.saveStage(id, task);
@@ -794,17 +945,7 @@ export class ConstructionScheduleAction extends GanttAction {
                 [[rowNumber(id)], start, end],
                 { chain: this.state.rescheduleChain }
             );
-            const notified = result.notified || [];
-            this.notification.add(
-                notified.length
-                    ? _t(
-                          "Etapa movida: %s línea(s) con nueva fecha de necesidad. Aviso a Logística: %s.",
-                          result.lines,
-                          notified.join(", ")
-                      )
-                    : _t("Etapa movida: %s línea(s) con nueva fecha de necesidad.", result.lines),
-                { type: notified.length ? "warning" : "success" }
-            );
+            this.notifyStage(result);
             this.state.lastSavedAt = new Date().toLocaleTimeString();
         } catch (error) {
             this.notification.add(
@@ -815,6 +956,20 @@ export class ConstructionScheduleAction extends GanttAction {
             this.state.saving = false;
         }
         await this.reload();
+    }
+
+    notifyStage(result) {
+        const notified = result.notified || [];
+        const text = notified.length
+            ? _t(
+                  "Etapa movida: %s línea(s) con nueva fecha de necesidad. Aviso a Logística: %s.",
+                  result.lines,
+                  notified.join(", ")
+              )
+            : _t("Etapa movida: %s línea(s) con nueva fecha de necesidad.", result.lines);
+        this.notification.add([result.notice, text].filter(Boolean).join(" "), {
+            type: notified.length ? "warning" : "success",
+        });
     }
 
     openRow(id) {
@@ -915,6 +1070,19 @@ export class ConstructionScheduleAction extends GanttAction {
     }
 
     onSelectionChange() {
+        const count = this.selection.size;
+        // Con la primera fila se abren sus recursos, salvo que el usuario los
+        // haya cerrado en esta sesión.
+        if (count && !this.lastCount && !this.schedule.showPanel && this.schedule.planId) {
+            let closed = false;
+            try {
+                closed = Boolean(window.sessionStorage.getItem(CLOSED_KEY));
+            } catch {
+                // Sin almacenamiento del navegador.
+            }
+            this.schedule.showPanel = !closed;
+        }
+        this.lastCount = count;
         this.refreshSummary();
     }
 
@@ -936,27 +1104,15 @@ export class ConstructionScheduleAction extends GanttAction {
     }
 
     get extraToolbarButtons() {
-        const disabled = !this.schedule.planId || !this.state.selectionCount;
-        const matrix = {
-            key: "io_matrix",
-            label: _t("Insumo-producto"),
-            icon: "fa-table",
-            group: "consult",
-            groupLabel: _t("Consultar"),
-            disabled: !this.schedule.planId,
-            title: _t("Recursos de la selección (o de la obra) como tabla insumo-producto"),
-            run: () => this.openIoMatrix(),
-        };
-        return [matrix, ...this.schedule.buttons.map((button) => ({
+        // «Insumo-producto» va en la barra inferior: también sirve sin filas.
+        return this.schedule.buttons.map((button) => ({
             key: button.xmlid,
-            label: button.name,
-            icon: button.icon,
+            label: SHORT_LABELS[button.xmlid] ? String(SHORT_LABELS[button.xmlid]) : button.name,
             group: button.group,
             groupLabel: button.group_label,
-            disabled,
-            title: disabled ? _t("Marque filas para abrir el asistente con ellas") : button.name,
+            title: button.name,
             run: () => this.runPlanAction(button.xmlid),
-        }))];
+        }));
     }
 
     /** Matriz insumo-producto (M18-04) con la selección y el filtro de etapas. */
@@ -979,54 +1135,52 @@ export class ConstructionScheduleAction extends GanttAction {
     }
 
     // ------------------------------------------------------------------
-    // Panel ampliable (paquete 1.15, M115-03)
+    // Paneles de abajo (paquete 23, CR-178)
     // ------------------------------------------------------------------
-    /** Columnas completas: contrata, cantidad, ejecutado y saldo. */
+    /** Columnas completas (contrata, cantidad, ejecutado y saldo): cuando
+     * «Recursos de la selección» tiene toda la pantalla o todo el ancho. */
     get panelWide() {
-        return this.schedule.panelFull || this.schedule.panelWidth >= PANEL_WIDE_FROM;
+        return this.schedule.panelFull || !this.loadVisible;
     }
 
-    get panelExpanded() {
-        return this.schedule.panelWidth > PANEL_WIDTH;
+    get loadVisible() {
+        return this.schedule.showLoad && this.showAmounts && Boolean(this.schedule.planId);
     }
 
-    setPanelWidth(width) {
-        this.schedule.panelWidth = clampPanelWidth(width);
-        savePanelWidth(this.schedule.panelWidth);
-        this.gantt?.setSizes?.();
+    get panelVisible() {
+        return this.schedule.showPanel && Boolean(this.schedule.planId);
     }
 
-    resetPanelWidth() {
-        this.setPanelWidth(PANEL_WIDTH);
-    }
-
-    /** «Ampliar / Reducir»: del ancho inicial al ampliado y de vuelta. */
-    togglePanelWide() {
-        this.setPanelWidth(this.panelExpanded ? PANEL_WIDTH : PANEL_EXPANDED_WIDTH);
+    get selectionTitle() {
+        const ids = this.selection?.topIds || [];
+        return ids.length === 1 && this.gantt?.isTaskExists(ids[0])
+            ? this.gantt.getTask(ids[0]).text
+            : _t("%s filas marcadas", ids.length);
     }
 
     togglePanelFull() {
         this.schedule.panelFull = !this.schedule.panelFull;
     }
 
-    /** Borde izquierdo arrastrable: el panel crece hacia la izquierda. */
+    /** Borde de arriba arrastrable: los paneles crecen hacia el diagrama. */
     onPanelResizeStart(event) {
         if (event.button !== 0) {
             return;
         }
         event.preventDefault();
-        const startX = event.clientX;
-        const startWidth = this.schedule.panelWidth;
+        const startY = event.clientY;
+        const startHeight = this.schedule.view_prefs.panelHeight;
+        const limit = Math.max(PANEL_MIN_HEIGHT, Math.round(window.innerHeight * 0.6));
+        const height = (moveEvent) =>
+            Math.min(limit, Math.max(PANEL_MIN_HEIGHT, Math.round(startHeight + startY - moveEvent.clientY)));
         const onMove = (moveEvent) => {
-            this.schedule.panelWidth = clampPanelWidth(startWidth + startX - moveEvent.clientX);
+            this.schedule.view_prefs.panelHeight = height(moveEvent);
         };
-        const onUp = () => {
+        const onUp = (upEvent) => {
             window.removeEventListener("mousemove", onMove);
             window.removeEventListener("mouseup", onUp);
-            document.body.classList.remove("o_cp_panel_resizing");
-            this.setPanelWidth(this.schedule.panelWidth);
+            this.savePrefs({ panelHeight: height(upEvent) });
         };
-        document.body.classList.add("o_cp_panel_resizing");
         window.addEventListener("mousemove", onMove);
         window.addEventListener("mouseup", onUp);
     }
@@ -1054,10 +1208,6 @@ export class ConstructionScheduleAction extends GanttAction {
     // ------------------------------------------------------------------
     // Barra propia
     // ------------------------------------------------------------------
-    get stageFilterLabel() {
-        return stageFilterLabel(this.schedule.stageTree, this.schedule.stages, _t("Todas las etapas"));
-    }
-
     stageState(node) {
         return stageNodeState(node, this.schedule.stages);
     }
@@ -1067,8 +1217,35 @@ export class ConstructionScheduleAction extends GanttAction {
     }
 
     get currentPlanTitle() {
-        return this.currentPlan?.title || this.currentPlan?.label ||
-            (this.schedule.siteId ? _t("Sin plan de recursos") : "");
+        return this.currentPlan?.title || this.currentPlan?.label || (this.schedule.siteId
+            ? [this.schedule.siteName, _t("Sin plan de recursos")].filter(Boolean).join(" · ") : "");
+    }
+
+    /** Ayuda de «Fin programado»: el texto completo del plazo. */
+    get termFinishTitle() {
+        const { finish, excess } = this.schedule.term;
+        const text = _t("Fin programado %s", finish);
+        if (!excess) {
+            return text;
+        }
+        return `${text}. ${excess === 1
+            ? _t("Supera el plazo contractual en 1 día calendario")
+            : _t("Supera el plazo contractual en %s días calendario", excess)}`;
+    }
+
+    get currentStageSummary() {
+        const names = this.schedule.spaceStates
+            .filter((state) => this.schedule.currentStages.includes(state.code))
+            .map((state) => state.label);
+        return !names.length ? _t("Todas") : names.length === 1 ? names[0] : String(names.length);
+    }
+
+    get loadHelp() {
+        const { green, amber } = this.schedule.load.thresholds;
+        return _t(
+            "Planificado: el monto de cada etapa repartido entre sus días hábiles. Ejecutado: los avances validados, por su fecha. Plan a hoy: los días hábiles hasta hoy, incluido. En «Plan vs ejecutado», lo ejecutado arriba y «de» lo planificado de la semana abajo: verde desde %(green)s %, ámbar desde %(amber)s % y rojo debajo. Las semanas futuras muestran solo lo planificado.",
+            { green, amber }
+        );
     }
 
     get planSearchPlaceholder() {
@@ -1115,12 +1292,6 @@ export class ConstructionScheduleAction extends GanttAction {
         await this.reload();
     }
 
-    async onPlanChange(event) {
-        const plan = this.schedule.plans.find((item) => item.id === Number(event.target.value));
-        this.selectPlan(plan);
-        await this.reload();
-    }
-
     async onRowsChange(rows) {
         if (rows === this.schedule.rows) {
             return;
@@ -1144,9 +1315,22 @@ export class ConstructionScheduleAction extends GanttAction {
     // ------------------------------------------------------------------
     // Filtros de la etapa actual (paquete 1.15, M115-04)
     // ------------------------------------------------------------------
-    get currentFilterLabel() {
-        const count = this.schedule.currentStages.length + (this.schedule.onlyLate ? 1 : 0);
-        return count ? _t("Etapa actual (%s)", count) : _t("Etapa actual");
+    /** Cuántos filtros hay puestos (el botón «Filtros» lo muestra). */
+    get activeFilterCount() {
+        return super.activeFilterCount + (this.schedule.stages.length ? 1 : 0) +
+            (this.schedule.currentStages.length ? 1 : 0) + (this.schedule.onlyLate ? 1 : 0);
+    }
+
+    /** El filtro de etapas no oculta filas de una selección: la acota. */
+    get hasHiddenRows() {
+        return Boolean(super.activeFilterCount || this.schedule.currentStages.length || this.schedule.onlyLate);
+    }
+
+    async clearFilters() {
+        this.schedule.stages = [];
+        this.schedule.currentStages = [];
+        this.schedule.onlyLate = false;
+        await super.clearFilters();
     }
 
     async toggleCurrentStage(code) {
@@ -1165,19 +1349,20 @@ export class ConstructionScheduleAction extends GanttAction {
         await this.reload();
     }
 
-    async clearCurrentFilters() {
-        this.schedule.currentStages = [];
-        this.schedule.onlyLate = false;
-        await this.reload();
-    }
-
     togglePanel() {
         this.schedule.showPanel = !this.schedule.showPanel;
+        this.schedule.panelFull = false;
+        try {
+            window.sessionStorage.setItem(CLOSED_KEY, this.schedule.showPanel ? "" : "1");
+        } catch {
+            // Sin almacenamiento del navegador: se abrirá con la próxima fila.
+        }
+        this.savePrefs({ resources: this.schedule.showPanel });
     }
 
-    async toggleLoad() {
+    toggleLoad() {
         this.schedule.showLoad = !this.schedule.showLoad;
-        await this.loadWeeklyLoad();
+        this.savePrefs({ load: this.schedule.showLoad });
     }
 
     // ------------------------------------------------------------------
@@ -1206,13 +1391,50 @@ export class ConstructionScheduleAction extends GanttAction {
         return formatFloat(Math.round(value || 0), { digits: [16, 0] });
     }
 
-    /** Rango de la semana de la obra: «jue 5 – mié 11 nov». */
+    /** «Sem 3» y su rango: los mismos del diagrama. */
+    weekLabel(index) {
+        const number = this.schedule.load.week_numbers[index];
+        return number > 0 ? _t("Sem %s", number) : "";
+    }
+
     weekRange(index) {
-        const load = this.schedule.load;
-        const start = DateTime.fromISO(load.weeks[index]);
-        const end = DateTime.fromISO(load.week_ends[index]);
-        const startFormat = start.month === end.month ? "ccc d" : "ccc d LLL";
-        return `${start.toFormat(startFormat)} – ${end.toFormat("ccc d LLL")}`;
+        return weekText(toPlainDate(this.schedule.load.weeks[index]));
+    }
+
+    /** Filas de la carga: una por etapa y por quién la hace; con varios en la
+     * misma etapa, antes su subtotal. */
+    get loadRows() {
+        const rows = [];
+        for (const group of this.schedule.load.groups) {
+            const many = group.rows.length > 1;
+            if (many) {
+                rows.push({ key: `g${group.stage}`, item: group, stage: group.stage, title: group.stage_label, group: true });
+            }
+            group.rows.forEach((row, index) => rows.push({
+                key: `${group.stage}-${index}`, item: row, stage: group.stage,
+                title: many ? "" : group.stage_label, who: row.label, unassigned: row.unassigned, child: many,
+            }));
+        }
+        return rows;
+    }
+
+    /** Lo planificado con que se compara la semana: la actual, hasta hoy. */
+    weekTarget(item, index) {
+        return index === this.schedule.load.current_week ? item.plan_this_week : item.values[index];
+    }
+
+    cellTitle(item, index) {
+        const planned = this.weekTarget(item, index);
+        const done = item.executed[index];
+        const text = _t("Ejecutado S/ %(done)s de S/ %(planned)s planificado", {
+            done: this.fmt(done), planned: this.fmt(planned) });
+        const pct = planned ? ` · ${this.loadPct(done, planned)}` : "";
+        return index === this.schedule.load.current_week ? `${text} ${_t("hasta hoy")}${pct}` : text + pct;
+    }
+
+    /** Ayuda de cada total: la diferencia entre lo ejecutado y el plan. */
+    diffTitle(value) {
+        return value === false ? "" : _t("Diferencia ejecutado − plan: S/ %s", this.fmt(value));
     }
 
     loadPct(done, planned) {
@@ -1238,6 +1460,7 @@ export class ConstructionScheduleAction extends GanttAction {
             plan_to_date: load.plan_to_date,
             executed_total: load.executed_total,
             pct: load.pct,
+            plan_this_week: load.plan_this_week,
         };
     }
 
@@ -1245,5 +1468,8 @@ export class ConstructionScheduleAction extends GanttAction {
         this.schedule.loadMode = mode;
     }
 }
+
+/** La línea base se apoya en todo lo anterior (ver schedule_baseline.js). */
+export class ConstructionScheduleAction extends ScheduleBaseline(ScheduleAction) {}
 
 registry.category("actions").add("al_construction_planner.schedule", ConstructionScheduleAction);

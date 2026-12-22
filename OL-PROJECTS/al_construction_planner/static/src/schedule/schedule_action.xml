@@ -2,12 +2,17 @@
 <templates xml:space="preserve">
 
     <!-- Plantillas que el Gantt de proyectos pinta en sus puntos de extensión
-         (`toolbarTemplate`, `sidePanelTemplate`, `bottomPanelTemplate`), con
+         (`headerTemplate`, `filterMenuTemplate`, `bottomPanelTemplate`), con
          ConstructionScheduleAction como contexto. -->
 
-    <t t-name="al_construction_planner.ScheduleToolbar">
-        <div class="o_cp_schedule_toolbar d-flex flex-wrap align-items-center gap-2">
-            <label class="fw-bold mb-0" for="o_cp_schedule_plan">Plan:</label>
+    <!-- Primera línea (paquete 23, CR-178): plan, modo de filas y plazo. -->
+    <t t-name="al_construction_planner.ScheduleHeader">
+        <div class="o_cp_schedule_header d-flex flex-wrap align-items-center border-bottom">
+            <t t-set="back" t-value="previousScreen"/>
+            <button t-if="back" type="button" class="btn btn-sm btn-link p-0 o_cp_schedule_back"
+                    t-att-title="'Volver a ' + back.name" t-att-aria-label="'Volver a ' + back.name"
+                    t-on-click="() => back.onSelected()"><i class="fa fa-arrow-left"/></button>
+            <h1 class="o_cp_schedule_title mb-0">Cronograma</h1>
             <!-- Paquete 1.29, M129-06: la obra en el selector cerrado y una
                  búsqueda por obra o número de plan. -->
             <div class="o_cp_plan_picker position-relative" t-ref="planPicker">
@@ -17,7 +22,7 @@
                         t-att-aria-expanded="schedule.pickerOpen ? 'true' : 'false'"
                         t-on-click="togglePlanPicker">
                     <span class="text-truncate" t-esc="currentPlanTitle or 'Sin planes'"/>
-                    <i class="fa fa-caret-down"/>
+                    <i class="fa fa-caret-down" aria-hidden="true"/>
                 </button>
                 <div t-if="schedule.pickerOpen" class="dropdown-menu show o_cp_plan_menu p-2" role="listbox">
                     <input type="search" class="form-control form-control-sm mb-2 o_cp_plan_search"
@@ -48,86 +53,20 @@
                         title="Las tareas de la obra"
                         t-on-click="() => this.onRowsChange('tasks')">Tareas</button>
             </div>
-            <div class="dropdown o_cp_stage_filter">
-                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle"
-                        data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
-                        title="Solo esas etapas: las filas, la selección y la carga semanal">
-                    <i class="fa fa-filter me-1"/><t t-esc="stageFilterLabel"/>
-                </button>
-                <div class="dropdown-menu p-2 o_cp_stage_tree">
-                    <div class="dropdown-item o_cp_stage_all" t-on-click.stop="() => this.clearStages()">
-                        <span t-att-class="'o_cp_check o_cp_' + (schedule.stages.length ? 'off' : 'on')"/>
-                        Todas las etapas
-                    </div>
-                    <t t-foreach="schedule.stageTree" t-as="node" t-key="node.code">
-                        <t t-set="ss" t-value="stageState(node)"/>
-                        <div class="dropdown-item d-flex align-items-center o_cp_stage_node"
-                             t-att-data-code="node.code"
-                             t-att-style="'padding-left:' + (16 + node.depth * 16) + 'px'"
-                             t-on-click.stop="() => this.toggleStage(node)">
-                            <span t-att-class="'o_cp_check o_cp_' + ss" role="checkbox"
-                                  t-att-aria-checked="ss === 'on' ? 'true' : (ss === 'part' ? 'mixed' : 'false')"/>
-                            <span t-att-class="node.leaf ? '' : 'fw-bold'" t-esc="node.label"/>
-                        </div>
-                    </t>
-                </div>
-            </div>
-            <!-- Etapa actual de los ambientes (paquete 1.15, M115-04). -->
-            <div class="dropdown o_cp_current_filter" t-if="schedule.rows === 'stages' and schedule.spaceStates.length">
-                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle"
-                        t-att-class="schedule.currentStages.length or schedule.onlyLate ? 'active' : ''"
-                        data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"
-                        title="Filas por su etapa actual y su plazo">
-                    <i class="fa fa-flag me-1"/><t t-esc="currentFilterLabel"/>
-                </button>
-                <div class="dropdown-menu p-2">
-                    <div class="dropdown-item o_cp_current_all" t-on-click.stop="() => this.clearCurrentFilters()">
-                        <span t-att-class="'o_cp_check o_cp_' + (schedule.currentStages.length or schedule.onlyLate ? 'off' : 'on')"/>
-                        Sin filtro de etapa
-                    </div>
-                    <div class="dropdown-item o_cp_only_late" t-on-click.stop="() => this.toggleOnlyLate()">
-                        <span t-att-class="'o_cp_check o_cp_' + (schedule.onlyLate ? 'on' : 'off')"/>
-                        Solo atrasados o en riesgo
-                    </div>
-                    <div class="dropdown-divider"/>
-                    <t t-foreach="schedule.spaceStates" t-as="state" t-key="state.code">
-                        <div class="dropdown-item d-flex align-items-center o_cp_current_node"
-                             t-att-data-code="state.code"
-                             t-on-click.stop="() => this.toggleCurrentStage(state.code)">
-                            <span t-att-class="'o_cp_check o_cp_' + (schedule.currentStages.includes(state.code) ? 'on' : 'off')"/>
-                            <span class="o_cp_dot" t-att-style="'background-color:' + state.color"/>
-                            <t t-esc="state.label"/>
-                        </div>
-                    </t>
-                </div>
-            </div>
-            <div class="btn-group btn-group-sm">
-                <button type="button" class="btn btn-outline-secondary"
-                        t-att-class="schedule.showPanel ? 'active' : ''"
-                        title="Recursos de la selección"
-                        t-on-click="() => this.togglePanel()">
-                    <i class="fa fa-columns"/>
-                </button>
-                <button t-if="showAmounts" type="button" class="btn btn-outline-secondary"
-                        t-att-class="schedule.showLoad ? 'active' : ''"
-                        title="Carga semanal por contrata y etapa"
-                        t-on-click="() => this.toggleLoad()">
-                    <i class="fa fa-bar-chart"/>
-                </button>
-            </div>
-            <!-- Paquete 20, CR-161: «Ver» y el plazo de la obra. -->
             <label t-if="showProjectColumns" class="d-flex align-items-center gap-1 mb-0 small">Ver
                 <select class="form-select form-select-sm w-auto o_cp_view" t-on-change="onViewChange">
                     <option t-foreach="viewOptions" t-as="option" t-key="option.key" t-att-value="option.key"
                             t-att-selected="option.selected" t-esc="option.label"/>
                 </select>
             </label>
-            <div class="d-flex flex-wrap gap-1 ms-auto small o_cp_term" t-if="schedule.term.start or schedule.term.finish">
-                <span class="o_cp_term_item" t-if="schedule.term.start">Inicio <t t-esc="schedule.term.start"/></span>
-                <span class="o_cp_term_item" t-if="schedule.term.contract_end">Fin contractual <t t-esc="schedule.term.contract_end"/> · <t t-esc="schedule.term.contract_days"/> días calendario</span>
+            <div class="d-flex flex-wrap ms-auto o_cp_term" t-if="schedule.term.start or schedule.term.finish">
+                <span class="o_cp_term_item" t-if="schedule.term.start"
+                      t-att-title="'Inicio de la obra: ' + schedule.term.start">Inicio <t t-esc="schedule.term.start"/></span>
+                <span class="o_cp_term_item" t-if="schedule.term.contract_end"
+                      t-att-title="'Fin contractual ' + schedule.term.contract_end + ' · ' + schedule.term.contract_days + ' días calendario'">Fin contractual <t t-esc="schedule.term.contract_end"/> · <t t-esc="schedule.term.contract_days"/> días</span>
                 <span class="o_cp_term_item o_cp_term_finish" t-if="schedule.term.finish"
-                      t-att-class="schedule.term.contract_end ? (schedule.term.excess ? 'o_cp_term_late' : 'o_cp_term_ok') : ''">Fin programado <t t-esc="schedule.term.finish"/></span>
-                <span class="o_cp_term_item o_cp_term_late" t-if="schedule.term.excess">Supera el plazo contractual en <t t-esc="schedule.term.excess"/> <t t-if="schedule.term.excess === 1">día</t><t t-else="">días</t> calendario</span>
+                      t-att-title="termFinishTitle"
+                      t-att-class="schedule.term.contract_end ? (schedule.term.excess ? 'o_cp_term_late' : 'o_cp_term_ok') : ''">Fin programado <t t-esc="schedule.term.finish"/><t t-if="schedule.term.excess"> · +<t t-esc="schedule.term.excess"/> <t t-if="schedule.term.excess === 1">día</t><t t-else="">días</t></t></span>
             </div>
             <!-- Paquete 20, CR-163: el cronograma y la obra empiezan otro día. -->
             <span t-if="schedule.contractNotice" class="o_cp_contract_notice small" role="status">
@@ -136,41 +75,144 @@
         </div>
     </t>
 
+    <!-- «Filtros»: lo propio del plan, antes de los filtros de las tareas. -->
+    <t t-name="al_construction_planner.ScheduleFilterMenu">
+        <t t-if="schedule.stageTree.length">
+            <h6 class="dropdown-header">Etapas del plan</h6>
+            <button type="button" class="dropdown-item algantt-check-item o_cp_stage_all" role="menuitemcheckbox"
+                    t-att-aria-checked="schedule.stages.length ? 'false' : 'true'"
+                    t-on-click="() => this.clearStages()">
+                <i t-att-class="'fa ' + (schedule.stages.length ? 'fa-square-o' : 'fa-check-square')"/>Todas las etapas
+            </button>
+            <div class="o_cp_stage_tree">
+                <t t-foreach="schedule.stageTree" t-as="node" t-key="node.code">
+                    <t t-set="ss" t-value="stageState(node)"/>
+                    <button type="button" class="dropdown-item algantt-check-item o_cp_stage_node" role="menuitemcheckbox"
+                            t-att-data-code="node.code"
+                            t-att-aria-checked="ss === 'on' ? 'true' : (ss === 'part' ? 'mixed' : 'false')"
+                            t-att-style="'padding-left:' + (16 + node.depth * 16) + 'px'"
+                            t-on-click="() => this.toggleStage(node)">
+                        <i t-att-class="'fa ' + (ss === 'on' ? 'fa-check-square' : (ss === 'part' ? 'fa-minus-square' : 'fa-square-o'))"/>
+                        <span t-att-class="node.leaf ? '' : 'fw-bold'" t-esc="node.label"/>
+                    </button>
+                </t>
+            </div>
+        </t>
+        <!-- Etapa actual de los ambientes (paquete 1.15, M115-04). -->
+        <t t-if="schedule.rows === 'stages' and schedule.spaceStates.length">
+            <h6 class="dropdown-header">Etapa actual y plazo</h6>
+            <button type="button" class="dropdown-item algantt-check-item o_cp_only_late" role="menuitemcheckbox"
+                    t-att-aria-checked="schedule.onlyLate ? 'true' : 'false'"
+                    t-on-click="() => this.toggleOnlyLate()">
+                <i t-att-class="'fa ' + (schedule.onlyLate ? 'fa-check-square' : 'fa-square-o')"/>Solo atrasados o en riesgo
+            </button>
+            <details class="algantt-menu-list o_cp_current_filter">
+                <summary>Etapa actual: <b t-esc="currentStageSummary"/></summary>
+                <button type="button" class="dropdown-item algantt-check-item o_cp_current_node" role="menuitemcheckbox"
+                        t-foreach="schedule.spaceStates" t-as="state_item" t-key="state_item.code"
+                        t-att-data-code="state_item.code"
+                        t-att-aria-checked="schedule.currentStages.includes(state_item.code) ? 'true' : 'false'"
+                        t-on-click="() => this.toggleCurrentStage(state_item.code)">
+                    <i t-att-class="'fa ' + (schedule.currentStages.includes(state_item.code) ? 'fa-check-square' : 'fa-square-o')"/>
+                    <span class="o_cp_dot" t-att-style="'background-color:' + state_item.color"/><t t-esc="state_item.label"/>
+                </button>
+            </details>
+        </t>
+    </t>
+
     <!-- Paquete 20, CR-160: carga del Excel de Project. -->
     <t t-name="al_construction_planner.ScheduleLoadButton">
         <button t-if="schedule.canLoadProject and siteId" type="button"
                 class="btn btn-sm btn-outline-primary o_cp_load_project"
-                t-on-click="() => this.loadProjectSchedule()">
-            <i class="fa fa-upload me-1"/>Cargar cronograma de Project
-        </button>
+                t-on-click="() => this.loadProjectSchedule()">Cargar cronograma de Project</button>
+    </t>
+
+    <!-- Debajo del diagrama: leyenda, paneles y barra inferior. -->
+    <t t-name="al_construction_planner.ScheduleBottom">
+        <t t-if="editing.cell" t-call="al_construction_planner.ScheduleCellEditor"/>
+        <div class="o_cp_legend d-flex flex-wrap border-top" t-if="schedule.rows === 'tasks'">
+            <t t-if="schedule.hasProjectSchedule">
+                <span><i class="o_cp_key o_cp_key_task"/>Tarea de Project</span>
+                <span><i class="o_cp_key o_cp_key_title"/>Título</span>
+                <span><i class="o_cp_key o_cp_key_milestone"/>Hito</span>
+            </t>
+            <span><i class="o_cp_key o_cp_key_moved"/>Movida por la última acción</span>
+            <span><i class="o_cp_key o_cp_key_critical"/>Ruta crítica</span>
+            <span><i class="o_cp_key o_cp_key_baseline"/>Línea base</span>
+            <span><i class="o_cp_key o_cp_key_off"/>Día no laborable</span>
+            <span title="Fin a comienzo"><i class="o_cp_key o_cp_key_link algantt-key-0"/>FC</span>
+            <span title="Comienzo a comienzo"><i class="o_cp_key o_cp_key_link algantt-key-1"/>CC</span>
+            <span title="Fin a fin"><i class="o_cp_key o_cp_key_link algantt-key-2"/>FF</span>
+            <span title="Comienzo a fin"><i class="o_cp_key o_cp_key_link algantt-key-3"/>CF</span>
+        </div>
+        <div class="o_cp_panels d-flex border-top" t-if="panelVisible or loadVisible"
+             t-att-style="'height:' + schedule.view_prefs.panelHeight + 'px'">
+            <div class="o_cp_panel_resizer" title="Arrastre para cambiar el alto"
+                 t-on-mousedown="onPanelResizeStart"/>
+            <t t-if="panelVisible" t-call="al_construction_planner.SchedulePanel"/>
+            <t t-if="loadVisible" t-call="al_construction_planner.ScheduleLoad"/>
+        </div>
+        <div class="o_cp_bottombar d-flex flex-wrap align-items-center border-top" role="toolbar" aria-label="Recursos y carga de la obra">
+            <button type="button" class="btn btn-sm btn-outline-secondary o_cp_toggle_resources"
+                    t-att-disabled="!schedule.planId" t-att-aria-expanded="panelVisible ? 'true' : 'false'"
+                    t-att-class="panelVisible ? 'active' : ''"
+                    t-on-click="() => this.togglePanel()"><i t-att-class="'fa me-1 ' + (panelVisible ? 'fa-caret-down' : 'fa-caret-right')"/>Recursos de la selección</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary o_cp_toggle_load" t-if="showAmounts"
+                    t-att-disabled="!schedule.planId" t-att-aria-expanded="loadVisible ? 'true' : 'false'"
+                    t-att-class="loadVisible ? 'active' : ''"
+                    t-on-click="() => this.toggleLoad()"><i t-att-class="'fa me-1 ' + (loadVisible ? 'fa-caret-down' : 'fa-caret-right')"/>Carga semanal</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary o_cp_open_io"
+                    t-att-disabled="!schedule.planId"
+                    t-on-click="() => this.openIoMatrix()">Insumo-producto</button>
+            <span class="o_cp_cells_hint text-muted" t-if="canEditCells"><span class="o_cp_cell">Subrayado</span>: se edita con un clic · Gris: calculado</span>
+            <span class="o_cp_bottom_hint text-muted" t-if="!schedule.planId">La obra no tiene plan de recursos: sin recursos ni carga semanal</span>
+            <span class="o_cp_bottom_summary ms-auto" t-if="schedule.load and showAmounts and !panelVisible and !loadVisible">Plan S/ <b t-esc="fmt0(schedule.load.total)"/> · Plan a hoy S/ <b t-esc="fmt0(schedule.load.plan_to_date)"/> · Ejecutado S/ <b t-esc="fmt0(schedule.load.executed_total)"/></span>
+        </div>
+    </t>
+
+    <!-- Celda de la grilla en edición y su ayuda (paquete 23, CR-179). -->
+    <t t-name="al_construction_planner.ScheduleCellEditor">
+        <t t-set="cell" t-value="editing.cell"/>
+        <input t-if="!cell.reason" class="o_cp_cell_input" t-ref="cellInput" t-key="cell.id + cell.field"
+               t-att-data-cell="cell.id + '-' + cell.field"
+               t-att-type="cell.field === 'start' or cell.field === 'end' ? 'date' : 'text'"
+               t-att-inputmode="cell.field === 'days' ? 'numeric' : null" autocomplete="off"
+               t-att-class="{'o_cp_cell_number': cell.field === 'days', 'o_cp_cell_wrong': cell.error or cell.conflict}"
+               t-att-style="cellStyle" t-att-value="cell.value" t-att-readonly="cell.saving"
+               t-att-aria-label="{days: 'Días', start: 'Inicio', end: 'Fin', preds: 'Predecesoras'}[cell.field]"
+               aria-describedby="o_cp_cell_help" t-att-aria-invalid="cell.error ? 'true' : 'false'"
+               t-on-input="onCellInput" t-on-keydown="onCellKeydown" t-on-blur="onCellBlur"/>
+        <div id="o_cp_cell_help" class="o_cp_cell_help" role="status" t-att-style="cellHelpStyle"
+             t-on-mousedown.prevent="() => {}">
+            <div t-if="cell.reason" t-esc="cell.reason"/>
+            <t t-else="">
+                <div t-if="cell.error" class="o_cp_cell_error" t-esc="cell.error"/>
+                <div t-elif="cell.conflict" class="o_cp_cell_error"><t t-esc="cell.conflict"/>
+                    <button type="button" class="btn btn-sm btn-link p-0 ms-1 o_cp_cell_update"
+                            t-on-click="() => this.updateCell()">Actualizar</button>
+                </div>
+                <t t-elif="cell.field === 'preds'">
+                    <div t-foreach="cellTranslation" t-as="item" t-key="item.key"><b t-esc="item.code"/> <t t-esc="item.text"/></div>
+                </t>
+                <div class="text-muted" t-esc="cellHint"/>
+            </t>
+        </div>
     </t>
 
     <t t-name="al_construction_planner.SchedulePanel">
-        <!-- Panel ampliable (paquete 1.15, M115-03): borde que se arrastra,
-             «Ampliar / Reducir» y «Pantalla completa». -->
-        <div class="o_cp_panel_backdrop" t-if="schedule.showPanel and schedule.panelFull"
-             t-on-click="() => this.togglePanelFull()"/>
-        <aside class="o_cp_schedule_panel border-start p-2" t-if="schedule.showPanel"
-               t-att-class="{'o_cp_panel_wide': panelWide, 'o_cp_panel_full': schedule.panelFull}"
-               t-att-style="schedule.panelFull ? '' : 'width:' + schedule.panelWidth + 'px;flex-basis:' + schedule.panelWidth + 'px'">
-            <div class="o_cp_panel_resizer" t-if="!schedule.panelFull"
-                 title="Arrastre para cambiar el ancho; doble clic vuelve al ancho inicial"
-                 t-on-mousedown="onPanelResizeStart" t-on-dblclick="() => this.resetPanelWidth()"/>
-            <div class="o_cp_panel_body">
-            <div class="d-flex align-items-center gap-1 mb-2">
-                <h6 class="mb-0 me-auto">Recursos de la selección</h6>
-                <button type="button" class="btn btn-sm btn-link p-0 o_cp_panel_expand" t-if="!schedule.panelFull"
-                        t-on-click="() => this.togglePanelWide()">
-                    <i t-att-class="'fa me-1 ' + (panelExpanded ? 'fa-compress' : 'fa-expand')"/>
-                    <t t-if="panelExpanded">Reducir</t><t t-else="">Ampliar</t>
-                </button>
-                <button type="button" class="btn btn-sm btn-link p-0 ms-2 o_cp_panel_fullscreen"
-                        t-att-title="schedule.panelFull ? 'Cerrar' : 'Pantalla completa'"
+        <div class="o_cp_panel_backdrop" t-if="schedule.panelFull" t-on-click="() => this.togglePanelFull()"/>
+        <aside class="o_cp_schedule_panel" aria-label="Recursos de la selección"
+               t-att-class="{'o_cp_panel_wide': panelWide, 'o_cp_panel_full': schedule.panelFull, 'o_cp_panel_alone': !loadVisible}">
+            <div class="o_cp_panel_head d-flex align-items-center">
+                <b class="me-auto text-truncate">Recursos de la selección</b>
+                <button type="button" class="btn btn-sm btn-link p-0 o_cp_panel_fullscreen"
                         t-on-click="() => this.togglePanelFull()">
-                    <i t-att-class="'fa ' + (schedule.panelFull ? 'fa-times' : 'fa-window-maximize')"/>
-                    <span class="ms-1" t-if="schedule.panelFull">Cerrar</span>
+                    <t t-if="schedule.panelFull">Reducir</t><t t-else="">Ampliar</t>
                 </button>
+                <button type="button" class="btn btn-sm btn-link p-0 o_cp_panel_close" title="Cerrar" aria-label="Cerrar"
+                        t-on-click="() => this.togglePanel()">×</button>
             </div>
+            <div class="o_cp_panel_body">
             <p class="text-muted small" t-if="!schedule.planId">
                 La obra no tiene plan de recursos: genérelo para ver sus etapas.
             </p>
@@ -178,7 +220,8 @@
                 Marque filas o etapas en la primera columna.
             </p>
             <t t-else="">
-                <div class="o_cp_schedule_summary small mb-2">
+                <div class="o_cp_selection_title fw-bold" t-esc="selectionTitle"/>
+                <div class="o_cp_schedule_summary small mb-1">
                     <div><span class="o_cp_summary_modules" t-esc="schedule.summary.modules"/>&#160;<t t-esc="(schedule.summary.modules === 1 ? schedule.terms.detail : schedule.terms.details).toLowerCase()"/>
                         <t t-if="schedule.terms.show_ml"> · <t t-esc="schedule.summary.ml"/> ML</t></div>
                     <!-- CR-37: el total de cada tipo de recurso de la selección. -->
@@ -271,25 +314,16 @@
         </tr>
     </t>
 
+    <!-- Carga semanal (paquetes 1.15 y 23): semanas de la obra con número, días
+         hábiles y plan frente a ejecutado. -->
     <t t-name="al_construction_planner.ScheduleLoad">
-        <div class="o_cp_legend d-flex flex-wrap gap-3 px-2 py-1 border-top small" t-if="showProjectColumns">
-            <span><i class="o_cp_key o_cp_key_task"/>Tarea de Project</span>
-            <span><i class="o_cp_key o_cp_key_title"/>Título</span>
-            <span><i class="o_cp_key o_cp_key_milestone"/>Hito</span>
-            <span><i class="o_cp_key o_cp_key_moved"/>Movida por la última acción</span>
-            <span><i class="o_cp_key o_cp_key_critical"/>Ruta crítica</span>
-            <span><i class="o_cp_key o_cp_key_off"/>Día no laborable</span>
-            <span><i class="o_cp_key o_cp_key_link algantt-key-0"/>FC</span>
-            <span><i class="o_cp_key o_cp_key_link algantt-key-1"/>CC</span>
-            <span><i class="o_cp_key o_cp_key_link algantt-key-2"/>FF</span>
-            <span><i class="o_cp_key o_cp_key_link algantt-key-3"/>CF</span>
-        </div>
-        <!-- Carga semanal (paquete 1.15, M115-06, con M116-07): semanas de la
-             obra, días hábiles de la compañía y plan frente a ejecutado. -->
-        <div class="o_cp_schedule_load border-top" t-if="schedule.showLoad and schedule.load">
+        <section class="o_cp_schedule_load" t-if="schedule.load" aria-label="Carga semanal">
             <t t-set="load" t-value="schedule.load"/>
-            <div class="d-flex flex-wrap align-items-baseline gap-2 px-2 pt-1">
-                <span class="fw-bold o_cp_load_title">¿Cuánto hay que pagar cada semana a contratas y personal propio, y cuánto se ejecutó?</span>
+            <div class="o_cp_panel_head d-flex align-items-center">
+                <b class="o_cp_load_title">Carga semanal</b>
+                <span class="text-muted small text-truncate">Pago a contratas y personal propio, sin materiales</span>
+                <button type="button" class="btn btn-sm btn-link p-0 o_cp_load_help" aria-label="Ayuda de la carga semanal"
+                        t-att-data-tooltip="loadHelp" t-att-title="loadHelp"><i class="fa fa-info-circle"/></button>
                 <div class="btn-group btn-group-sm ms-auto o_cp_load_modes" role="group">
                     <button type="button" class="btn btn-outline-secondary" data-mode="planned"
                             t-att-class="schedule.loadMode === 'planned' ? 'active' : ''"
@@ -301,76 +335,56 @@
                             t-att-class="schedule.loadMode === 'compare' ? 'active' : ''"
                             t-on-click="() => this.setLoadMode('compare')">Plan vs ejecutado</button>
                 </div>
-            </div>
-            <div class="text-muted small px-2 mb-1">
-                Soles por etapa y por quién la hace. Planificado: el monto de cada etapa repartido
-                entre sus días hábiles. Ejecutado: los avances validados por su fecha. En «Plan vs
-                ejecutado», hasta la semana actual: ejecutado arriba y «de» lo planificado abajo, en
-                <span class="o_cp_load_good">verde</span> desde <t t-esc="load.thresholds.green"/> %,
-                <span class="o_cp_load_warn">ámbar</span> desde <t t-esc="load.thresholds.amber"/> % y
-                <span class="o_cp_load_bad">rojo</span> debajo; las semanas futuras, solo lo planificado.
+                <button type="button" class="btn btn-sm btn-link p-0 o_cp_load_close" title="Cerrar" aria-label="Cerrar"
+                        t-on-click="() => this.toggleLoad()">×</button>
             </div>
             <p class="text-muted small px-2 mb-1" t-if="!load.rows.length">
                 Sin montos de contratas ni personal propio en las etapas del cronograma.
             </p>
-            <div class="table-responsive" t-else="">
+            <div class="o_cp_load_scroll" t-else="">
                 <table class="table table-sm mb-0 o_cp_load_table">
                     <thead>
                         <tr>
-                            <th>Etapa · quién la hace</th>
+                            <th rowspan="2" class="o_cp_load_who">Etapa y quién la hace</th>
+                            <th class="o_cp_load_weeks" t-att-colspan="load.weeks.length">Por semana · soles</th>
+                            <th class="o_cp_load_sum" colspan="4">Acumulado · soles</th>
+                        </tr>
+                        <tr>
                             <t t-foreach="load.weeks" t-as="week" t-key="week">
-                                <th class="text-end" t-att-class="week_index === load.current_week ? 'o_cp_load_current' : ''"
-                                    t-esc="weekRange(week_index)"/>
+                                <th class="text-end o_cp_load_week" t-att-class="week_index === load.current_week ? 'o_cp_load_current' : ''">
+                                    <div t-esc="weekLabel(week_index)"/>
+                                    <div class="o_cp_load_range" t-esc="weekRange(week_index)"/>
+                                </th>
                             </t>
-                            <th class="text-end">Plan total</th>
-                            <th class="text-end">Plan a la fecha</th>
-                            <th class="text-end">Ejecutado</th>
-                            <th class="text-end">% a la fecha</th>
+                            <th class="text-end o_cp_load_acc o_cp_load_acc_first">Plan</th>
+                            <th class="text-end o_cp_load_acc">Plan a hoy</th>
+                            <th class="text-end o_cp_load_acc">Ejecutado</th>
+                            <th class="text-end o_cp_load_acc">% a hoy</th>
                         </tr>
                     </thead>
-                    <t t-foreach="load.groups" t-as="group" t-key="group.stage">
-                        <tbody class="o_cp_load_group" t-att-data-stage="group.stage">
-                            <tr class="fw-bold o_cp_load_group_row">
-                                <td>
-                                    <span class="o_cp_dot" t-att-style="'background-color:' + group.color"/>
-                                    <t t-esc="group.stage_label"/>
-                                </td>
-                                <t t-set="item" t-value="group"/>
-                                <t t-call="al_construction_planner.ScheduleLoadCells"/>
-                            </tr>
-                            <t t-foreach="group.rows" t-as="row" t-key="row_index">
-                                <tr class="o_cp_load_row">
-                                    <td class="ps-3">
-                                        <span t-if="row.unassigned" class="badge text-bg-warning o_cp_load_unassigned" t-esc="row.label"/>
-                                        <t t-else="" t-esc="row.label"/>
-                                    </td>
-                                    <t t-set="item" t-value="row"/>
-                                    <t t-call="al_construction_planner.ScheduleLoadCells"/>
-                                </tr>
-                            </t>
-                        </tbody>
-                    </t>
-                    <tfoot>
-                        <tr class="fw-bold">
-                            <th>Total</th>
-                            <t t-set="item" t-value="loadTotals"/>
+                    <tbody>
+                        <tr t-foreach="loadRows" t-as="row" t-key="row.key" t-att-data-stage="row.stage"
+                            t-att-class="row.group ? 'fw-bold o_cp_load_group_row' : 'o_cp_load_row'">
+                            <td class="o_cp_load_who" t-att-class="row.child ? 'ps-3' : ''">
+                                <div t-if="row.title" class="text-truncate" t-att-title="row.title" t-esc="row.title"/>
+                                <div t-if="row.unassigned" class="o_cp_unassigned small">Por asignar</div>
+                                <div t-elif="row.who" class="text-muted small text-truncate" t-att-title="row.who" t-esc="row.who"/>
+                            </td>
+                            <t t-set="item" t-value="row.item"/>
                             <t t-call="al_construction_planner.ScheduleLoadCells"/>
                         </tr>
-                        <tr class="o_cp_load_diff">
-                            <th>Diferencia ejecutado − plan</th>
-                            <t t-foreach="load.diff" t-as="value" t-key="value_index">
-                                <td class="text-end" t-att-class="value === false ? '' : (value &lt; 0 ? 'o_cp_load_bad' : 'o_cp_load_good')"
-                                    t-esc="value === false ? '' : fmt0(value)"/>
-                            </t>
-                            <td/>
-                            <td/>
-                            <td class="text-end" t-esc="fmt0(load.executed_total - load.plan_to_date)"/>
-                            <td/>
+                    </tbody>
+                    <tfoot>
+                        <tr class="fw-bold o_cp_load_total">
+                            <td class="o_cp_load_who">Total</td>
+                            <t t-set="item" t-value="loadTotals"/>
+                            <t t-set="totals" t-value="true"/>
+                            <t t-call="al_construction_planner.ScheduleLoadCells"/>
                         </tr>
                     </tfoot>
                 </table>
             </div>
-        </div>
+        </section>
     </t>
 
     <t t-name="al_construction_planner.ScheduleLoadCells">
@@ -378,20 +392,21 @@
             <t t-set="past" t-value="load.diff[week_index] !== false"/>
             <t t-set="planned" t-value="item.values[week_index]"/>
             <t t-set="done" t-value="item.executed[week_index]"/>
-            <td class="text-end" t-att-class="week_index === load.current_week ? 'o_cp_load_current' : ''">
+            <td class="text-end o_cp_load_week" t-att-class="week_index === load.current_week ? 'o_cp_load_current' : ''"
+                t-att-title="totals ? diffTitle(load.diff[week_index]) : (past and (planned or done) ? cellTitle(item, week_index) : '')">
                 <t t-if="schedule.loadMode === 'planned'"><t t-esc="planned ? fmt0(planned) : '—'"/></t>
                 <t t-elif="schedule.loadMode === 'executed'"><t t-esc="done ? fmt0(done) : '—'"/></t>
                 <t t-elif="past">
-                    <div t-att-class="loadClass(done, planned)" t-esc="done ? fmt0(done) : (planned ? '0' : '—')"/>
-                    <div class="text-muted small" t-if="planned">de <t t-esc="fmt0(planned)"/> · <t t-esc="loadPct(done, planned)"/></div>
+                    <div t-att-class="loadClass(done, weekTarget(item, week_index))" t-esc="done ? fmt0(done) : (planned ? '0' : '—')"/>
+                    <div class="text-muted small" t-if="planned">de <t t-esc="fmt0(planned)"/></div>
                 </t>
                 <t t-else=""><span class="text-muted" t-esc="planned ? fmt0(planned) : '—'"/></t>
             </td>
         </t>
-        <td class="text-end" t-esc="fmt0(item.total)"/>
-        <td class="text-end" t-esc="fmt0(item.plan_to_date)"/>
-        <td class="text-end" t-esc="fmt0(item.executed_total)"/>
-        <td class="text-end" t-att-class="item.pct === false ? '' : loadClass(item.executed_total, item.plan_to_date)"
+        <td class="text-end o_cp_load_acc o_cp_load_acc_first" t-esc="fmt0(item.total)"/>
+        <td class="text-end o_cp_load_acc" t-esc="fmt0(item.plan_to_date)"/>
+        <td class="text-end o_cp_load_acc" t-att-title="diffTitle(item.executed_total - item.plan_to_date)" t-esc="fmt0(item.executed_total)"/>
+        <td class="text-end o_cp_load_acc" t-att-class="item.pct === false ? '' : loadClass(item.executed_total, item.plan_to_date)"
             t-esc="item.pct === false ? '—' : Math.round(item.pct) + ' %'"/>
     </t>
 

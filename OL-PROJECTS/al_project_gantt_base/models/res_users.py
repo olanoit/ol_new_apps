@@ -10,3 +10,6 @@ class ResUsers(models.Model):
         'project.project', 'al_gantt_user_project_rel', 'user_id', 'project_id',
         string='Proyectos del Gantt', copy=False,
         help='Los proyectos que el usuario eligió la última vez en el Gantt de proyectos.')
+    # {pantalla: {clave: valor}}: columnas, anchos y paneles que cada uno dejó
+    # puestos (paquete 23, CR-178).
+    al_gantt_view = fields.Json(string='Vista del Gantt', copy=False)

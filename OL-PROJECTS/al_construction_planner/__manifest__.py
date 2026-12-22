@@ -293,6 +293,7 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
         'data/construction_vertical_profile_data.xml',
         'data/construction_depth_profile_data.xml',
         'data/tier_definition_data.xml',
+        'data/baseline_change_data.xml',
         'data/mail_activity_type_data.xml',
         'data/ir_cron_data.xml',
         'wizards/plan_replan_wizard_views.xml',
@@ -313,6 +314,7 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
         'views/construction_allocation_views.xml',
         'views/construction_planner_home_views.xml',
         'views/construction_operation_request_views.xml',
+        'views/construction_baseline_views.xml',
         'views/project_views.xml',
         'views/res_config_settings_views.xml',
         'views/construction_plan_tree_views.xml',
@@ -352,6 +354,11 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
         ],
         'web.assets_tests': [
             'al_construction_planner/static/tests/tours/*',
+        ],
+        # Pruebas de pantalla sin cliente web: montan el Cronograma con datos
+        # de prueba.
+        'web.assets_unit_tests': [
+            'al_construction_planner/static/tests/schedule/*',
         ],
     },
     'installable': True,

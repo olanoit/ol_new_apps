@@ -29,4 +29,17 @@
 
     </t>
 
+    <!-- El mismo botón en la barra en menús (paquete 23, CR-178). -->
+    <t t-name="al_project_gantt_ai.GanttMenuToolbarAI"
+       t-inherit="al_project_gantt_backend.GanttMenuToolbar"
+       t-inherit-mode="extension">
+        <xpath expr="//select[hasclass('algantt-zoom')]" position="before">
+            <button type="button" class="btn btn-sm algantt-ai-toggle"
+                    t-if="state.aiStatus.enabled"
+                    t-att-class="state.showAi ? 'btn-primary' : 'btn-outline-primary'"
+                    title="Consultar el cronograma con el asistente de IA"
+                    t-on-click="() => this.toggleAiPanel()">Asistente</button>
+        </xpath>
+    </t>
+
 </templates>

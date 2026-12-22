@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Barra de herramientas en menús (paquete 23, CR-178). La usa una
+         pantalla heredada con `menuToolbar`; el Gantt de proyectos conserva la
+         suya. Cada menú tiene su punto de extensión (`filterMenuTemplate`,
+         `columnMenu`, `baselineMenuTemplate`). -->
+    <t t-name="al_project_gantt_backend.GanttMenuToolbar">
+        <t t-if="headerTemplate" t-call="{{ headerTemplate }}"/>
+        <div class="algantt-toolbar algantt-menubar d-flex flex-wrap align-items-center border-bottom" role="toolbar" aria-label="Herramientas">
+            <div class="algantt-search position-relative">
+                <input type="text" class="form-control form-control-sm"
+                       placeholder="Buscar tarea…" aria-label="Buscar tarea"
+                       t-att-title="searchLabel"
+                       t-att-value="state.search"
+                       t-on-input="onSearchInput"/>
+                <button type="button" class="btn btn-sm algantt-search-clear" title="Quitar la búsqueda"
+                        t-if="state.search" t-on-click="() => this.clearSearch()">×</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-primary algantt-add-task"
+                    t-if="state.meta.can_create"
+                    t-on-click="() => this.onAddTask()">+ Tarea</button>
+            <t t-if="createToolbarTemplate" t-call="{{ createToolbarTemplate }}"/>
+
+            <div class="dropdown algantt-menu-filters">
+                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                        data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                        data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"
+                        t-att-class="activeFilterCount ? 'active' : ''">Filtros<span
+                    t-if="activeFilterCount" class="algantt-filter-count"> (<t t-esc="activeFilterCount"/>)</span></button>
+                <div class="dropdown-menu algantt-menu">
+                    <t t-if="filterMenuTemplate" t-call="{{ filterMenuTemplate }}"/>
+                    <h6 class="dropdown-header">Tareas</h6>
+                    <button type="button" class="dropdown-item algantt-check-item" role="menuitemcheckbox" data-key="hide_done"
+                            t-att-aria-checked="state.hideDone ? 'true' : 'false'"
+                            t-on-click="() => this.onToggleHideDone()">
+                        <i t-att-class="'fa ' + (state.hideDone ? 'fa-check-square' : 'fa-square-o')"/>Ocultar terminadas y canceladas
+                    </button>
+                    <button type="button" class="dropdown-item algantt-check-item" role="menuitemcheckbox" data-key="undated"
+                            t-att-aria-checked="state.filters.includeUndated ? 'true' : 'false'"
+                            t-on-click="() => this.setFilter('includeUndated', !this.state.filters.includeUndated)">
+                        <i t-att-class="'fa ' + (state.filters.includeUndated ? 'fa-check-square' : 'fa-square-o')"/>Incluir sin fecha
+                    </button>
+                    <details class="algantt-menu-list" data-key="users">
+                        <summary>Personas: <b t-esc="filterSummary('userIds', userOptions)"/></summary>
+                        <button type="button" class="dropdown-item algantt-check-item" role="menuitemcheckbox"
+                                t-foreach="userOptions" t-as="option" t-key="option.id"
+                                t-att-aria-checked="option.selected ? 'true' : 'false'"
+                                t-on-click="() => this.toggleFilterValue('userIds', option.id)">
+                            <i t-att-class="'fa ' + (option.selected ? 'fa-check-square' : 'fa-square-o')"/><t t-esc="option.name"/> (<t t-esc="option.task_count"/>)
+                        </button>
+                    </details>
+                    <details class="algantt-menu-list" data-key="states">
+                        <summary>Estado: <b t-esc="filterSummary('states', stateOptions)"/></summary>
+                        <button type="button" class="dropdown-item algantt-check-item" role="menuitemcheckbox"
+                                t-foreach="stateOptions" t-as="option" t-key="option.value"
+                                t-att-aria-checked="option.selected ? 'true' : 'false'"
+                                t-on-click="() => this.toggleFilterValue('states', option.value)">
+                            <i t-att-class="'fa ' + (option.selected ? 'fa-check-square' : 'fa-square-o')"/><t t-esc="option.label"/>
+                        </button>
+                    </details>
+                    <div class="algantt-menu-dates">
+                        <label>Desde <input type="date" class="form-control form-control-sm" data-key="date_from"
+                                            t-att-value="state.draft.dateFrom"
+                                            t-on-change="(ev) => this.setDateFilter('dateFrom', ev)"/></label>
+                        <label>Hasta <input type="date" class="form-control form-control-sm" data-key="date_to"
+                                            t-att-value="state.draft.dateTo"
+                                            t-on-change="(ev) => this.setDateFilter('dateTo', ev)"/></label>
+                        <div class="text-danger small" t-if="invalidRange">La fecha «desde» no puede ser posterior a la fecha «hasta».</div>
+                    </div>
+                    <div class="dropdown-divider"/>
+                    <button type="button" class="dropdown-item algantt-filters-clear"
+                            t-on-click="() => this.clearFilters()">Limpiar filtros</button>
+                </div>
+            </div>
+
+            <div class="dropdown algantt-menu-show">
+                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                        data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                        data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">Mostrar</button>
+                <div class="dropdown-menu algantt-menu">
+                    <t t-foreach="columnMenu" t-as="section" t-key="section.key">
+                        <h6 class="dropdown-header" t-esc="section.label"/>
+                        <button type="button" class="dropdown-item algantt-check-item" role="menuitemcheckbox"
+                                t-foreach="section.items" t-as="item" t-key="item.key"
+                                t-att-data-key="section.key + '.' + item.key"
+                                t-att-aria-checked="item.checked ? 'true' : 'false'"
+                                t-on-click="() => this.toggleColumn(section.key, item.key)">
+                            <i t-att-class="'fa ' + (item.checked ? 'fa-check-square' : 'fa-square-o')"/><t t-esc="item.label"/>
+                        </button>
+                    </t>
+                    <h6 class="dropdown-header">Árbol</h6>
+                    <button type="button" class="dropdown-item algantt-check-item" role="menuitemcheckbox" data-key="wbs"
+                            t-att-aria-checked="state.showWbs ? 'true' : 'false'"
+                            t-on-click="() => this.onToggleWbs()">
+                        <i t-att-class="'fa ' + (state.showWbs ? 'fa-check-square' : 'fa-square-o')"/>Código EDT
+                    </button>
+                    <button type="button" class="dropdown-item" data-key="expand" t-on-click="() => this.toggleExpand()">
+                        <t t-if="state.expanded">Contraer todo</t><t t-else="">Expandir todo</t>
+                    </button>
+                    <div class="dropdown-divider"/>
+                    <button type="button" class="dropdown-item" data-key="reset" t-on-click="() => this.resetView()">Restablecer la vista</button>
+                </div>
+            </div>
+
+            <button type="button" class="btn btn-sm algantt-critical-toggle"
+                    t-att-class="state.criticalPath ? 'btn-danger' : 'btn-outline-secondary'"
+                    t-att-aria-pressed="state.criticalPath ? 'true' : 'false'"
+                    t-on-click="() => this.onToggleCriticalPath()"
+                    title="Resalta las tareas sin holgura">Ruta crítica<t
+                t-if="criticalLabel !== null"> (<t t-esc="criticalLabel"/>)</t></button>
+
+            <label class="form-check mb-0 algantt-chain-toggle" t-if="state.meta.can_reschedule_chain and state.meta.editable"
+                   title="Al mover una tarea, empuja las que dependen de ella">
+                <input type="checkbox" class="form-check-input" t-att-checked="state.rescheduleChain"
+                       t-on-change="() => this.onToggleRescheduleChain()"/>Encadenar
+            </label>
+
+            <div class="dropdown algantt-menu-baseline">
+                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                        data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"
+                        t-att-class="currentBaseline ? 'algantt-baseline-on' : ''"
+                        t-att-title="currentBaseline ? currentBaseline.name : ''"><span
+                    class="algantt-baseline-name">Línea base: <t t-esc="currentBaseline ? currentBaseline.name : 'ninguna'"/></span></button>
+                <div class="dropdown-menu algantt-menu">
+                    <h6 class="dropdown-header">Comparar con</h6>
+                    <button type="button" class="dropdown-item algantt-baseline-item" role="menuitemradio"
+                            t-foreach="baselineOptions" t-as="baseline" t-key="baseline.id"
+                            t-att-data-id="baseline.id"
+                            t-att-aria-checked="baseline.selected ? 'true' : 'false'"
+                            t-on-click="() => this.setBaseline(baseline.id)">
+                        <div><i class="fa fa-check me-1" t-if="baseline.selected"/><t t-esc="baseline.name"/></div>
+                        <div class="text-muted small" t-esc="baselineDetail(baseline)"/>
+                    </button>
+                    <button type="button" class="dropdown-item algantt-baseline-none" role="menuitemradio"
+                            t-att-aria-checked="currentBaseline ? 'false' : 'true'"
+                            t-on-click="() => this.setBaseline(null)">
+                        <i class="fa fa-check me-1" t-if="!currentBaseline"/>Ninguna
+                    </button>
+                    <t t-if="canSaveBaseline">
+                        <div class="dropdown-divider"/>
+                        <button type="button" class="dropdown-item algantt-baseline-save"
+                                t-on-click="() => this.onCaptureBaseline()">Guardar la planificación de hoy…</button>
+                    </t>
+                    <t t-if="baselineMenuTemplate" t-call="{{ baselineMenuTemplate }}"/>
+                </div>
+            </div>
+
+            <div class="dropdown algantt-menu-export">
+                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                        data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">Exportar</button>
+                <div class="dropdown-menu algantt-menu">
+                    <button type="button" class="dropdown-item" data-key="xlsx" t-on-click="() => this.onExportXlsx()">
+                        <div>Excel</div><div class="text-muted small">Tareas y diagrama</div>
+                    </button>
+                    <button type="button" class="dropdown-item" data-key="pdf" t-on-click="() => this.onExportPdf()">
+                        <div>PDF</div><div class="text-muted small">A3 apaisado</div>
+                    </button>
+                </div>
+            </div>
+
+            <div class="algantt-menubar-end d-flex align-items-center ms-auto">
+                <span class="small text-muted" t-if="state.saving" role="status">Guardando…</span>
+                <select class="form-select form-select-sm w-auto algantt-zoom" aria-label="Escala" title="Escala"
+                        t-on-change="onZoomChange">
+                    <option t-foreach="zoomLevels" t-as="level" t-key="level.key" t-att-value="level.key"
+                            t-att-selected="level.key === state.zoom" t-esc="level.label"/>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-secondary algantt-fullscreen"
+                        title="Pantalla completa" aria-label="Pantalla completa"
+                        t-on-click="() => this.onToggleFullscreen()"><i class="fa fa-expand"/></button>
+            </div>
+        </div>
+    </t>
+
+    <!-- Acciones de las filas marcadas: una línea, con sus grupos. -->
+    <t t-name="al_project_gantt_backend.GanttMenuActions">
+        <div class="algantt-actionbar algantt-menu-actions d-flex flex-wrap align-items-center border-bottom" role="toolbar" aria-label="Acciones de las filas marcadas">
+            <button type="button" class="btn btn-sm btn-outline-secondary fw-bold algantt-selection-clear"
+                    title="Quitar la selección" t-on-click="() => this.clearSelection()">
+                <span class="algantt-selection-count" t-esc="state.selectionCount"/>
+                <t t-if="state.selectionCount === 1"> fila marcada ×</t><t t-else=""> filas marcadas ×</t>
+            </button>
+            <div t-foreach="toolbarButtonRows || []" t-as="row" t-key="row.key"
+                 class="algantt-actionbar-row d-flex flex-wrap align-items-center" t-att-data-group="row.key">
+                <span class="algantt-actionbar-label fw-bold small" t-esc="row.label"/>
+                <button type="button" class="btn btn-sm btn-outline-secondary algantt-extra-button"
+                        t-foreach="row.buttons" t-as="button" t-key="button.key"
+                        t-att-data-key="button.key" t-att-disabled="button.disabled"
+                        t-att-title="button.title or button.label" t-on-click="() => button.run()"
+                        t-esc="button.label"/>
+            </div>
+        </div>
+    </t>
+
+</templates>

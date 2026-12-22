@@ -118,3 +118,106 @@
         }
     }
 }
+
+// Barra en menús (paquete 23, CR-178): una línea a 1280 px.
+.o_algantt_action {
+    .algantt-menubar {
+        gap: 4px 6px;
+        min-height: 40px;
+        padding: 4px 10px;
+
+        .btn,
+        .form-control,
+        .form-select {
+            font-size: 0.8rem;
+        }
+
+        .algantt-search {
+            flex: 0 0 130px;
+
+            .algantt-search-clear {
+                position: absolute;
+                top: 0;
+                right: 0;
+            }
+        }
+
+        .algantt-chain-toggle {
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        .algantt-baseline-on {
+            color: #0b7285;
+            border-color: #0b7285;
+        }
+
+        .algantt-baseline-name {
+            display: inline-block;
+            max-width: 190px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: bottom;
+        }
+
+        .algantt-menubar-end {
+            gap: 6px;
+        }
+    }
+
+    .algantt-menu {
+        min-width: 240px;
+        max-width: 340px;
+        max-height: 70vh;
+        overflow-y: auto;
+        font-size: 0.85rem;
+        z-index: 1060;
+
+        .dropdown-header {
+            padding: 6px 12px 2px;
+            font-weight: 600;
+        }
+
+        .dropdown-item {
+            padding: 3px 12px;
+            white-space: normal;
+        }
+
+        .algantt-check-item > .fa {
+            width: 18px;
+            color: $o-gray-600;
+
+            &.fa-check-square,
+            &.fa-minus-square {
+                color: $o-action;
+            }
+        }
+    }
+
+    .algantt-menu-list > summary {
+        padding: 3px 12px;
+        cursor: pointer;
+    }
+
+    .algantt-menu-dates {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        padding: 4px 12px;
+    }
+
+    .algantt-menu-actions {
+        gap: 4px 10px;
+        min-height: 40px;
+        padding: 4px 10px;
+        background-color: mix($o-action, $o-view-background-color, 8%);
+
+        .btn {
+            font-size: 0.8rem;
+        }
+
+        .algantt-actionbar-row {
+            gap: 4px;
+        }
+    }
+}

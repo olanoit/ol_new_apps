@@ -51,10 +51,100 @@ export function applyWorkingCalendar(gantt, calendar, timeZone = null) {
     // Odoo numera los días 0 = lunes; JavaScript, 0 = domingo.
     const odooDay = (date) => (date.getDay() + 6) % 7;
 
+    gantt.$algantt_isWorkDay = (date) => workingDays.has(odooDay(date)) && !isHoliday(date);
     gantt.templates.timeline_cell_class = (task, date) =>
         !workingDays.has(odooDay(date)) || isHoliday(date) ? "algantt-nonworking" : "";
     gantt.templates.scale_cell_class = (date) =>
         !workingDays.has(odooDay(date)) || isHoliday(date) ? "algantt-nonworking-scale" : "";
+}
+
+/** Días hábiles entre dos fechas locales, las dos incluidas. */
+export function countWorkDays(gantt, start, end) {
+    let total = 0;
+    const day = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 12);
+    while (day <= end || day.toDateString() === end.toDateString()) {
+        total += gantt.$algantt_isWorkDay?.(day) ? 1 : 0;
+        day.setDate(day.getDate() + 1);
+    }
+    return total;
+}
+
+/** Capa propia detrás de las barras: el fondo del diagrama solo mide lo que se
+ * ve, y sus franjas se cortarían al desplazarse. */
+function backLayer(gantt) {
+    const background = gantt.$task_bg;
+    if (!background?.parentNode) {
+        return null;
+    }
+    let layer = background.parentNode.querySelector(":scope > .algantt-back-layer");
+    if (!layer) {
+        layer = document.createElement("div");
+        layer.className = "algantt-back-layer";
+        background.after(layer);
+    }
+    return layer;
+}
+
+function rowsHeight(gantt) {
+    return `${Math.max(gantt.getVisibleTaskCount() * gantt.config.row_height, gantt.$task_data?.offsetHeight || 0)}px`;
+}
+
+/**
+ * Franjas de los días no laborables detrás de las barras, para las escalas en
+ * que una celda junta varios días. Se rehacen con cada dibujo.
+ */
+export function shadeDaysOff(gantt) {
+    const layer = backLayer(gantt);
+    if (!layer) {
+        return;
+    }
+    layer.querySelectorAll(":scope > .algantt-day-off").forEach((node) => node.remove());
+    const { min_date: min, max_date: max } = gantt.getState();
+    if (!min || !max || !gantt.$algantt_isWorkDay || (max - min) / 86400000 > 800) {
+        return;
+    }
+    const day = new Date(min.getFullYear(), min.getMonth(), min.getDate());
+    let from = null;
+    const close = (until) => {
+        const node = document.createElement("div");
+        const left = gantt.posFromDate(from);
+        node.className = "algantt-day-off";
+        node.style.left = `${left}px`;
+        node.style.width = `${gantt.posFromDate(until) - left}px`;
+        node.style.height = rowsHeight(gantt);
+        layer.appendChild(node);
+        from = null;
+    };
+    while (day < max) {
+        const work = gantt.$algantt_isWorkDay(new Date(day.getTime() + 43200000));
+        if (!work && !from) {
+            from = new Date(day);
+        } else if (work && from) {
+            close(new Date(day));
+        }
+        day.setDate(day.getDate() + 1);
+    }
+    if (from) {
+        close(max);
+    }
+}
+
+/** Línea vertical del día de hoy, sin el plugin `marker`. */
+export function markToday(gantt) {
+    const layer = backLayer(gantt);
+    layer?.querySelectorAll(":scope > .algantt-today").forEach((node) => node.remove());
+    const { min_date: min, max_date: max } = gantt.getState();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (!layer || !min || today < min || today >= max) {
+        return;
+    }
+    const node = document.createElement("div");
+    node.className = "algantt-today";
+    node.title = _t("Hoy");
+    node.style.left = `${gantt.posFromDate(today)}px`;
+    node.style.height = rowsHeight(gantt);
+    layer.appendChild(node);
 }
 
 /**
@@ -122,6 +212,7 @@ export function applySearch(gantt, term) {
     }
 
     const matches = new Set();
+    const found = [];
     let hits = 0;
     gantt.eachTask((task) => {
         const haystack = `${task.text || ""} ${task.al_users || ""} ${task.al_stage || ""}`;
@@ -129,6 +220,7 @@ export function applySearch(gantt, term) {
             return;
         }
         hits += 1;
+        found.push(task.id);
         matches.add(task.id);
         // Los ancestros se mantienen para conservar el árbol.
         let parent = gantt.getParent(task.id);
@@ -138,6 +230,8 @@ export function applySearch(gantt, term) {
         }
     });
     gantt.$algantt_matches = matches;
+    // Las que coinciden, sin los ancestros que solo dan contexto.
+    gantt.$algantt_found = found;
     gantt.render();
     return hits;
 }

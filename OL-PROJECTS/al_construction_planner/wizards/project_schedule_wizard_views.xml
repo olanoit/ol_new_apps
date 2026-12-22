@@ -130,6 +130,11 @@
                         <field name="previous_note" nolabel="1"/>
                         <div invisible="not can_load"><field name="replace" class="d-inline-block me-1"/><label for="replace"/></div>
                     </div>
+                    <!-- Paquete 23, CR-180: qué hacer con la línea base. -->
+                    <div class="o_cp_ps_baseline mt-3" invisible="not baseline_note or blocked_note or not can_load">
+                        <field name="baseline_note" class="fw-bold"/>
+                        <field name="baseline_choice" widget="construction_baseline_choice" nolabel="1"/>
+                    </div>
                 </div>
                 <field name="report_html" nolabel="1" readonly="1" invisible="not file and not can_load"/>
                 <button name="action_calendar" type="object" string="Cambiar calendario" icon="fa-calendar" class="btn-link ps-0" invisible="not can_load"/>

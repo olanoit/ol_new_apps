@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Al final de «Línea base ▾» (paquete 23, CR-180). -->
+    <t t-name="al_construction_planner.ScheduleBaselineMenu">
+        <button t-if="schedule.baseline.change" type="button" class="dropdown-item o_cp_baseline_change"
+                t-on-click="() => this.openBaselineChange()">
+            <div>Cambio en curso: <t t-esc="schedule.baseline.change.name"/></div>
+            <div class="text-muted small">Hasta su aprobación rige la referencia de hoy</div>
+        </button>
+        <button t-elif="canSaveBaseline" type="button" class="dropdown-item o_cp_baseline_propose"
+                t-att-disabled="!proposableBaselines.length"
+                t-att-title="proposableBaselines.length ? '' : 'Primero guarde una línea base distinta de la referencia'"
+                t-on-click="() => this.onProposeBaseline()">
+            <div>Proponer como referencia…</div>
+            <div class="text-muted small">Con ella se mide el aviso de desvío</div>
+        </button>
+    </t>
+
+    <t t-name="al_construction_planner.SaveBaselineDialog">
+        <Dialog title="'Guardar la planificación de hoy'" size="'md'">
+            <label class="form-label" for="o_cp_baseline_name">Nombre de la línea base</label>
+            <input id="o_cp_baseline_name" type="text" class="form-control" t-ref="name" t-model="state.name"
+                   t-on-keydown="(ev) => ev.key === 'Enter' and this.save()"/>
+            <p class="text-muted small mt-2 mb-0">Guarda las fechas de todas las filas de este cronograma. No cambia la referencia.</p>
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-primary o_cp_baseline_save" t-att-disabled="!state.name.trim() or state.saving"
+                        t-on-click="() => this.save()">Guardar</button>
+                <button type="button" class="btn btn-secondary" t-on-click="() => this.props.close()">Cancelar</button>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="al_construction_planner.ProposeBaselineDialog">
+        <Dialog title="'Proponer como referencia'" size="'md'">
+            <p t-if="props.reference" class="mb-2">Referencia de hoy: <b t-esc="props.reference"/></p>
+            <label class="form-label" for="o_cp_baseline_new">Nueva referencia</label>
+            <select id="o_cp_baseline_new" class="form-select mb-3"
+                    t-on-change="(ev) => this.state.baselineId = Number(ev.target.value)">
+                <option t-foreach="props.baselines" t-as="item" t-key="item.id" t-att-value="item.id"
+                        t-att-selected="item.id === state.baselineId" t-esc="item.name"/>
+            </select>
+            <label class="form-label" for="o_cp_baseline_reason">Motivo</label>
+            <textarea id="o_cp_baseline_reason" class="form-control" rows="3" t-ref="reason" t-model="state.reason"
+                      placeholder="Por ejemplo: entrega del terreno con retraso"/>
+            <p class="text-muted small mt-2 mb-0">Da el visto bueno el coordinador de obra y aprueba el gerente de operaciones. Hasta entonces rige la referencia de hoy.</p>
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-primary o_cp_baseline_send" t-att-disabled="!canSend"
+                        t-on-click="() => this.send()">Enviar a aprobación</button>
+                <button type="button" class="btn btn-secondary" t-on-click="() => this.props.close()">Cancelar</button>
+            </t>
+        </Dialog>
+    </t>
+
+    <!-- «Conservarla» o «Reemplazarla» en la segunda carga de Project. -->
+    <t t-name="al_construction_planner.BaselineChoice">
+        <div role="radiogroup" aria-label="Línea base">
+            <div class="form-check mt-2" t-foreach="items" t-as="item" t-key="item[0]">
+                <input type="radio" class="form-check-input o_radio_input" t-att-name="id" t-att-id="id + item[0]"
+                       t-att-data-value="item[0]" t-att-checked="item[0] === value" t-att-disabled="props.readonly"
+                       t-on-change="() => this.onChange(item)"/>
+                <label class="form-check-label" t-att-for="id + item[0]">
+                    <b class="d-block" t-esc="item[1]"/>
+                    <span class="text-muted" t-esc="help[item[0]]"/>
+                </label>
+            </div>
+        </div>
+    </t>
+</templates>

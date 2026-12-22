@@ -70,6 +70,7 @@ class TestPackage116Stage3a(PlannerCommon):
     # ------------------------------------------------------------------
     def test_panel_executed_and_balance(self):
         self.space_501.construction_typology_id = self.typology
+        self.plan.project_id.user_id = self.env.user
         self._generate_and_approve()
         line = self.plan.line_ids.filtered(
             lambda l: l.resource_type == 'contract' and l.activity_id == self.act_screw)[:1]

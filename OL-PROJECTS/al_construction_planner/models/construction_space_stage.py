@@ -446,6 +446,36 @@ class ConstructionSpaceStage(models.Model):
                             for stage in moved]
         return result
 
+    def action_gantt_edit_cell(self, field, value, seen=None, chain=False):
+        """Días, inicio o fin escritos en la grilla (paquete 23, CR-179): se
+        calculan en días hábiles y se guardan como el arrastre de la barra."""
+        self.ensure_one()
+        self.check_access('write')
+        if seen and (seen.get('start'), seen.get('end')) != (
+                fields.Date.to_string(self.date_start), fields.Date.to_string(self.date_end)):
+            return {'conflict': self.env._(
+                'Otra persona cambió esta etapa después de abrir la pantalla.')}
+        calendar = self._company_for_days()._construction_work_days()
+        if field not in ('days', 'start', 'end'):
+            raise UserError(self.env._('Esa columna no se edita en las etapas.'))
+        days = max(calendar.count(self.date_start, self.date_end), 1)
+        start, end, days, notice, error = self.env['al.gantt.data']._cell_dates(
+            calendar, self.date_start, self.date_end, days, field, value)
+        if not error and not days:
+            error = self.env._('Una etapa tiene al menos un día.')
+        if error:
+            return {'error': error}
+        before = (self.date_start, self.date_end)
+        if (start, end) == before:
+            return {'lines': 0, 'notified': [], 'stages': []}
+        result = self.action_gantt_reschedule(start, end, chain=chain)
+        text = lambda day: day.strftime('%d/%m/%Y')  # noqa: E731
+        self.env['al.gantt.data']._reschedule_log(self.project_id, self.env._(
+            '%(stage)s: %(start)s–%(end)s → %(new_start)s–%(new_end)s.', stage=self.display_name,
+            start=text(before[0]), end=text(before[1]), new_start=text(start), new_end=text(end)))
+        result['notice'] = notice
+        return result
+
     # ------------------------------------------------------------------
     # Creación desde el plan
     # ------------------------------------------------------------------

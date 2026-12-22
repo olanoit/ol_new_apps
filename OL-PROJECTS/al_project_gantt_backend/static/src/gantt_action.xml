@@ -8,7 +8,9 @@
         <Layout display="display" className="'o_algantt_action'">
             <div class="algantt-wrapper d-flex flex-column h-100">
 
-                <div class="algantt-toolbar d-flex flex-wrap align-items-center gap-3 p-2 border-bottom">
+                <!-- Punto de extensión: la misma barra, en menús con texto. -->
+                <t t-if="menuToolbar" t-call="al_project_gantt_backend.GanttMenuToolbar"/>
+                <div t-else="" class="algantt-toolbar d-flex flex-wrap align-items-center gap-3 p-2 border-bottom">
                     <!-- Proyectos como un campo many2many_tags: uno por defecto
                          (la última selección del usuario) y los que agregue. -->
                     <div class="algantt-projects d-flex align-items-center gap-2" t-if="showProjectBar">
@@ -158,9 +160,10 @@
                      una pantalla heredada (`extraToolbarButtons`). Con grupos,
                      una fila por grupo con su etiqueta; el contador va en la
                      primera. -->
-                <t t-set="buttonRows" t-value="toolbarButtonRows"/>
+                <t t-if="menuToolbar and showActionBar" t-call="al_project_gantt_backend.GanttMenuActions"/>
+                <t t-set="buttonRows" t-value="menuToolbar ? null : toolbarButtonRows"/>
                 <div class="algantt-actionbar d-flex flex-wrap align-items-center gap-2 px-2 py-1 border-bottom"
-                     t-if="showActionBar and !buttonRows">
+                     t-if="showActionBar and !buttonRows and !menuToolbar">
                     <t t-call="al_project_gantt_backend.GanttSelectionCount"/>
                     <div class="d-flex flex-wrap gap-1 ms-auto">
                         <t t-foreach="extraToolbarButtons" t-as="button" t-key="button.key">

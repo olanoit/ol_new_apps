@@ -132,9 +132,15 @@ class GanttReschedule(models.AbstractModel):
     # Guardar
     # ------------------------------------------------------------------
     @api.model
-    def _reschedule(self, wanted, chain, field_map, result):
+    def _reschedule(self, wanted, chain, field_map, result, placed=None, notice='', title=''):
         """Mueve las tareas de ``wanted`` (``{id: (inicio, fin)}``, instantes)
-        y lo que arrastran."""
+        y lo que arrastran.
+
+        :param placed: ``{id: (primer día, último día, días)}`` ya calculados,
+            de lo que se escribió en la grilla (CR-179).
+        :param notice: aviso que va antes del resultado.
+        :param title: qué cambió, si no fueron solo las fechas.
+        """
         start_field, end_field = field_map['date_start'], field_map['date_end']
         tasks = self.env['project.task'].browse(list(wanted))
         network, by_id = self._reschedule_network(tasks, field_map)
@@ -152,6 +158,10 @@ class GanttReschedule(models.AbstractModel):
         finish = self._reschedule_finish(network, groups)
         for task_id in changed:
             task = by_id[task_id]
+            if task_id in (placed or {}):
+                node = nodes[task_id]
+                node.start, node.end, node.days = placed[task_id]
+                continue
             self._reschedule_place(
                 nodes[task_id], (task[start_field], task[end_field]), wanted[task_id])
         moved, summaries, conflicts = network.push(changed, chain)
@@ -202,7 +212,7 @@ class GanttReschedule(models.AbstractModel):
         titles_moved = [node_id for node_id in summaries if node_id in written]
         self._reschedule_message(
             result, chain, [by_id[task_id] for task_id in changed], len(moved),
-            len(titles_moved), finish, finish_after, undo)
+            len(titles_moved), finish, finish_after, undo, notice=notice, title=title)
 
     @api.model
     def _reschedule_values(self, node, task, field_map):
@@ -217,7 +227,8 @@ class GanttReschedule(models.AbstractModel):
         return values
 
     @api.model
-    def _reschedule_message(self, result, chain, tasks, moved, titles, finish, finish_after, undo):
+    def _reschedule_message(self, result, chain, tasks, moved, titles, finish, finish_after, undo,
+                            notice='', title=''):
         """Texto de la barra de «Encadenar» y lo que necesita «Deshacer»."""
         if not undo:
             return
@@ -237,12 +248,13 @@ class GanttReschedule(models.AbstractModel):
             text += ' ' + _("Fin programado: %(before)s → %(after)s.",
                             before=self._reschedule_day_text(finish),
                             after=self._reschedule_day_text(finish_after))
+        text = ' '.join(filter(None, [notice, text]))
         result['chain'] = {'text': text, 'tasks': moved, 'titles': titles, 'undo': undo}
         names = ', '.join('«%s»' % task.name for task in tasks[:3])
         for project in self.env['project.project'].browse(
                 list({task.project_id.id for task in tasks})):
-            self._reschedule_log(project, _("Cambio de fechas de %(names)s. %(text)s",
-                                            names=names, text=text))
+            self._reschedule_log(project, '%s %s' % (title, text) if title else _(
+                "Cambio de fechas de %(names)s. %(text)s", names=names, text=text))
 
     @api.model
     def _reschedule_day_text(self, value):
@@ -255,8 +267,8 @@ class GanttReschedule(models.AbstractModel):
     # ------------------------------------------------------------------
     @api.model
     def undo_changes(self, changes):
-        """Devuelve las tareas a sus fechas y días anteriores, en una sola
-        operación. Si otra persona cambió alguna después, no deshace."""
+        """Devuelve las tareas a sus fechas y días anteriores, y a sus
+        dependencias si cambiaron en la grilla, en una sola operación. Si otra persona cambió alguna después, no deshace."""
         self._check_gantt_access()
         field_map = self.env['al.gantt.field.map'].get_map()
         start_field, end_field = field_map['date_start'], field_map['date_end']
@@ -268,7 +280,9 @@ class GanttReschedule(models.AbstractModel):
         tasks.lock_for_update()
         other = tasks.filtered(lambda task: (
             self._iso(task[start_field]), self._iso(task[end_field])) != (
-                by_id[task.id]['after']['start'], by_id[task.id]['after']['end']))
+                by_id[task.id]['after']['start'], by_id[task.id]['after']['end'])
+            or 'links' in by_id[task.id]
+            and sorted(self._links_snapshot(task)) != sorted(by_id[task.id]['links']['after']))
         if other or len(tasks) != len(by_id):
             raise UserError(_(
                 "No se puede deshacer: alguien cambió después estas tareas: %s.",
@@ -276,6 +290,11 @@ class GanttReschedule(models.AbstractModel):
         rescheduled = []
         for task in tasks:
             before = by_id[task.id]['before']
+            if 'links' in by_id[task.id]:
+                self._write_links(
+                    task, self.env['al.gantt.link'].search([('successor_id', '=', task.id)]),
+                    {int(source): (kind, int(lag))
+                     for source, kind, lag in by_id[task.id]['links']['before']})
             calendar = task.project_id._gantt_work_calendar() if task.project_id else None
             values = {
                 start_field: self._parse_datetime(before['start'], _("fecha de inicio")),
