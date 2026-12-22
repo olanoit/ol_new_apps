@@ -183,7 +183,8 @@ export class MergePanel extends BasePanel {
         this.state.data = await this.orm.call(REQUEST, "get_merge_panel", [this.props.requestId]);
         this.state.chosen = this.state.data.options[0]?.id || false;
     }
-    get option() {
+    // Con el nombre de la variable del bucle, OWL pintaría siempre este.
+    get chosen() {
         return this.state.data.options.find((option) => option.id === this.state.chosen);
     }
     confirm() {

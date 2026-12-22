@@ -30,6 +30,36 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261222.17'
+  fecha: 22/12/2026
+  cambios:
+    - "El aviso «Falta recibir en obra» termina solo cuando llega lo que faltaba."
+- version: '20261222.16'
+  fecha: 22/12/2026
+  cambios:
+    - "Al recibir todo en obra, el requerimiento pasa a Instalación si la obra tiene etapas programadas; antes se cerraba."
+    - "La etapa de obra avanza con los módulos instalados y entregados."
+- version: '20261222.15'
+  fecha: 22/12/2026
+  cambios:
+    - "El botón principal abre la pantalla de la etapa en que está el requerimiento: packing, recepción, armado o despacho"
+- version: '20261222.14'
+  fecha: 22/12/2026
+  cambios:
+    - "El buscador de material no pierde letras al teclear rápido o usar un lector de códigos"
+- version: '20261222.13'
+  fecha: 22/12/2026
+  cambios:
+    - "Una etapa de obra agregada al perfil aparece de inmediato como columna del tablero"
+- version: '20261222.12'
+  fecha: 22/12/2026
+  cambios:
+    - "La unidad del material se lee completa en la pantalla de trabajo"
+- version: '20261222.11'
+  fecha: 22/12/2026
+  cambios:
+    - "«Fusionar con otro» muestra todos los requerimientos que se pueden elegir"
+    - "El filtro «Excede el plan» carga más rápido y la lista muestra el número completo"
 - version: '20261222.10'
   fecha: 22/12/2026
   cambios:

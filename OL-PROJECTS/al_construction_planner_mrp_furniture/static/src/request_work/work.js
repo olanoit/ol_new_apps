@@ -42,6 +42,13 @@ export class RwAddMaterial extends Component {
         this.keepLast = new KeepLast();
         this.state = useState({ term: "", found: null, index: 0, product: null, qty: "" });
     }
+    /** Los campos guardan lo que se teclea: si los pintara el estado, un lector
+     * de códigos o un tecleo rápido perdería letras. */
+    setInputs(term, qty) {
+        Object.assign(this.state, { term, qty });
+        this.search.el.value = term;
+        this.qty.el.value = qty;
+    }
     get options() {
         return (this.state.found?.groups || []).flatMap((group) => group.rows);
     }
@@ -84,7 +91,8 @@ export class RwAddMaterial extends Component {
         }
     }
     choose(product) {
-        Object.assign(this.state, { product, term: product.name, found: null });
+        Object.assign(this.state, { product, found: null });
+        this.setInputs(product.name, this.state.qty);
         this.qty.el.focus();
     }
     onQtyKey(ev) {
@@ -105,7 +113,8 @@ export class RwAddMaterial extends Component {
             this.qty.el.focus();
             return;
         }
-        Object.assign(this.state, { term: "", found: null, index: 0, product: null, qty: "" });
+        Object.assign(this.state, { found: null, index: 0, product: null });
+        this.setInputs("", "");
         await this.props.onAdd(product, qty);
         this.search.el?.focus();
     }

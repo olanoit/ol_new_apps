@@ -7,6 +7,36 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.17 — 22/12/2026
+
+- El aviso «Falta recibir en obra» termina solo cuando llega lo que faltaba.
+
+## 20261222.16 — 22/12/2026
+
+- Al recibir todo en obra, el requerimiento pasa a Instalación si la obra tiene etapas programadas; antes se cerraba.
+- La etapa de obra avanza con los módulos instalados y entregados.
+
+## 20261222.15 — 22/12/2026
+
+- El botón principal abre la pantalla de la etapa en que está el requerimiento: packing, recepción, armado o despacho
+
+## 20261222.14 — 22/12/2026
+
+- El buscador de material no pierde letras al teclear rápido o usar un lector de códigos
+
+## 20261222.13 — 22/12/2026
+
+- Una etapa de obra agregada al perfil aparece de inmediato como columna del tablero
+
+## 20261222.12 — 22/12/2026
+
+- La unidad del material se lee completa en la pantalla de trabajo
+
+## 20261222.11 — 22/12/2026
+
+- «Fusionar con otro» muestra todos los requerimientos que se pueden elegir
+- El filtro «Excede el plan» carga más rápido y la lista muestra el número completo
+
 ## 20261222.10 — 22/12/2026
 
 - El número del requerimiento se lee en una línea en el tablero

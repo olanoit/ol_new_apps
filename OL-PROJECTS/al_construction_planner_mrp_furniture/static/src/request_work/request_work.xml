@@ -456,7 +456,7 @@
                             </button>
                             <div t-if="state.opened === row.code" class="o_rw_sug">
                                 <button t-foreach="row.options" t-as="option" t-key="option.id" type="button" t-on-click="() => this.pick(row, option)"><span class="o_rw_sw" t-attf-style="background: {{option.color}}"/><span><t t-esc="option.name"/><small><t t-esc="option.detail"/> · <t t-esc="option.score"/> %</small></span></button>
-                                <input class="form-control" placeholder="Buscar producto…" aria-label="Buscar producto" t-att-value="state.term" t-on-input="(ev) => this.search(row, ev)"/>
+                                <input class="form-control" placeholder="Buscar producto…" aria-label="Buscar producto" t-on-input="(ev) => this.search(row, ev)"/>
                                 <button t-foreach="state.found" t-as="option" t-key="'f' + option.id" type="button" class="o_rw_found" t-on-click="() => this.pick(row, option)"><span class="o_rw_sw" t-attf-style="background: {{option.color}}"/><span t-esc="option.name"/></button>
                             </div>
                         </span>
@@ -510,7 +510,7 @@
             </div>
             <div class="o_rw_search mb-3">
                 <button t-if="!state.adding and state.data.can_search" type="button" class="o_rw_add border-0 px-0 o_rw_add_complement" t-on-click="() => state.adding = true">+ Agregar material</button>
-                <input t-if="state.adding" class="form-control" placeholder="Buscar material" aria-label="Buscar material" t-att-value="state.term" t-on-input="search"/>
+                <input t-if="state.adding" class="form-control" placeholder="Buscar material" aria-label="Buscar material" t-on-input="search"/>
                 <div t-if="state.found.length" class="o_rw_sug"><button t-foreach="state.found" t-as="product" t-key="product.product_id" type="button" t-on-click="() => this.addMaterial(product)"><span class="o_rw_sw" t-attf-style="background: {{product.color}}"/><span><t t-esc="product.name"/><small t-esc="product.stock"/></span></button></div>
             </div>
             <div class="o_rw_two"><div><label class="o_rw_cap" for="o_rw_note">Nota para el almacén</label><input id="o_rw_note" class="form-control" t-model="state.note"/></div>

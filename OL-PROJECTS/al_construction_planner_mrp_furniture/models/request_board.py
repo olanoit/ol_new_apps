@@ -17,6 +17,7 @@ from odoo.tools.misc import format_date
 from odoo.addons.al_construction_planner.models.common import can_see_amounts
 
 from .global_order_config import MODULE
+from .request_site import ON_SITE
 from .request_stage import STAGE_KEYS
 
 #: Las reglas de la etapa; el nombre y el orden, en «Etapas del requerimiento».
@@ -119,6 +120,7 @@ class ConstructionManufacturingRequest(models.Model):
     @api.depends('state', 'is_global', 'analysis_state', 'global_cut_id.state',
                  'unit_ids.state', 'unit_ids.needs_assembly', 'production_ids.state',
                  'space_task_ids.construction_unit_state',
+                 'space_task_ids.construction_stage_ids.stage',
                  'space_task_ids.construction_current_stage',
                  'space_task_ids.construction_current_stage_progress')
     def _compute_board_stage(self):
@@ -169,32 +171,53 @@ class ConstructionManufacturingRequest(models.Model):
     def _board_site_stages(self):
         return self.env['construction.request.stage']._site_stages(self.project_id)
 
-    def _board_space_stage(self, space, stages):
-        """Cuántas etapas de obra ya pasó un mueble, según el avance validado
-        en el planificador."""
-        if space.construction_unit_state == 'delivered' \
-                or space.construction_current_stage == 'delivered':
-            return len(stages)
-        codes = stages.mapped('code')
-        passed = codes.index(space.construction_current_stage) \
-            if space.construction_current_stage in codes else 0
-        if space.construction_current_stage in codes \
-                and space.construction_current_stage_progress >= 100:
-            passed += 1
-        # El módulo instalado cierra la primera etapa de obra.
-        return max(passed, 1 if space.construction_unit_state in INSTALLED else 0)
+    def _board_space_stages(self, stages):
+        """{mueble: cuántas etapas de obra ya pasó}, según el avance validado
+        en el planificador. Solo los muebles cuya obra registra ese avance:
+        con etapas de obra programadas o con el estado de sus módulos."""
+        self.ensure_one()
+        # sudo: la planta no lee las tareas ni las etapas de la obra.
+        spaces_sudo = self.sudo().space_task_ids
+        module_states = defaultdict(set)
+        for space, state in self.env['project.task'].sudo()._read_group([
+                ('construction_space_task_id', 'in', spaces_sudo.ids),
+                ('construction_level', '=', 'module')],
+                ['construction_space_task_id', 'construction_unit_state']):
+            module_states[space.id].add(state)
+        codes, result = stages.mapped('code'), {}
+        for space in spaces_sudo:
+            current = space.construction_current_stage
+            planned = set(space.construction_stage_ids.mapped('stage')) & set(codes)
+            own, states = space.construction_unit_state, module_states[space.id]
+            if not (planned or own or current in codes or current == 'delivered'
+                    or states & set(ON_SITE)):
+                continue
+            if 'delivered' in (own, current) or states == {'delivered'}:
+                result[space.id] = len(stages)
+                continue
+            passed = codes.index(current) if current in codes else 0
+            if current in codes and space.construction_current_stage_progress >= 100:
+                passed += 1
+            # Instalados todos sus módulos se cierra la primera etapa de obra.
+            if own in INSTALLED or states and states <= set(INSTALLED):
+                passed = max(passed, 1)
+            # La ejecución que la obra no programó no detiene al mueble; la
+            # etapa de control (la entrega) no se programa y sí se espera.
+            while planned and passed < len(stages) and stages[passed].kind == 'field' \
+                    and codes[passed] not in planned:
+                passed += 1
+            result[space.id] = passed
+        return result
 
     def _board_site_stage(self):
         """La etapa de obra más atrasada; vacía si terminó o si la obra no
         registra su avance: el requerimiento se cierra al recibir."""
-        stages, spaces = self._board_site_stages(), self.space_task_ids
-        codes = stages.mapped('code')
-        if not stages or not any(
-                space.construction_unit_state or space.construction_current_stage in codes
-                for space in spaces):
+        stages = self._board_site_stages()
+        passed = self._board_space_stages(stages) if stages else {}
+        if not passed:
             return stages.browse()
-        passed = min((self._board_space_stage(space, stages) for space in spaces), default=0)
-        return stages[passed:passed + 1]
+        first = min(passed.values())
+        return stages[first:first + 1]
 
     def _board_passed(self):
         """«11 de 14 muebles recibidos»: lo que ya pasó la etapa."""
@@ -207,10 +230,10 @@ class ConstructionManufacturingRequest(models.Model):
             stages = self._board_site_stages()
             current = self.board_stage_id.stage_id
             index = stages.ids.index(current.id) if current in stages else 0
-            total, verb = len(self.space_task_ids), self.env._('con %s', (
+            passed = self._board_space_stages(stages).values()
+            total, verb = len(passed), self.env._('con %s', (
                 self.board_stage_id.name or '').lower())
-            done = len(self.space_task_ids.filtered(
-                lambda s: self._board_space_stage(s, stages) > index))
+            done = sum(count > index for count in passed)
         elif stage in verbs:
             own = units.filtered('needs_assembly') if stage == 'assembly' else units
             total, verb = len(own), verbs[stage]
@@ -448,10 +471,29 @@ class ConstructionManufacturingRequest(models.Model):
     def _search_board_over(self, operator, value):
         if operator not in ('=', '!=') or not isinstance(value, bool):
             return NotImplemented
-        candidates = self.search([('is_global', '=', True), ('board_stage', '!=', 'closed')])
-        over = [r.id for r in candidates._board_reader() if r.sudo()._board_is_over()]
+        memo = self.env.context.get('construction_over_memo')
+        over = memo.values.get('over') if memo else None
+        if over is None:
+            candidates = self.search([('is_global', '=', True), ('board_stage', '!=', 'closed')])
+            over = [r.id for r in candidates._board_reader() if r.sudo()._board_is_over()]
+            if memo:
+                memo.values['over'] = over
         positive = (operator == '=') == value
         return [('id', 'in' if positive else 'not in', over)]
+
+    # Una carga del tablero evalúa el filtro varias veces (grupos y registros):
+    # se calcula una sola vez por llamada.
+    @api.model
+    @api.readonly
+    def web_read_group(self, *args, **kwargs):
+        return super(ConstructionManufacturingRequest, self.with_context(
+            construction_over_memo=BoardMemo())).web_read_group(*args, **kwargs)
+
+    @api.model
+    @api.readonly
+    def web_search_read(self, *args, **kwargs):
+        return super(ConstructionManufacturingRequest, self.with_context(
+            construction_over_memo=BoardMemo())).web_search_read(*args, **kwargs)
 
     def _board_is_over(self):
         """La misma regla de la etiqueta «Excede el plan» (M133-01)."""

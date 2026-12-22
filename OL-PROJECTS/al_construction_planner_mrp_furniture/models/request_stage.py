@@ -229,6 +229,17 @@ class ConstructionStage(models.Model):
         Stage._sync(Stage.sudo().search([]).company_id)
 
 
+class ConstructionVerticalProfile(models.Model):
+    _inherit = 'construction.vertical.profile'
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'stage_ids' in vals:
+            # Una etapa agregada al perfil tiene su columna desde ese momento.
+            self.env['construction.stage']._sync_request_stages()
+        return res
+
+
 class ResCompany(models.Model):
     _inherit = 'res.company'
 

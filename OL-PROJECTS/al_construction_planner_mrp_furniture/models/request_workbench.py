@@ -423,12 +423,23 @@ class ConstructionManufacturingRequest(models.Model):
             return button(self.env._('Ver entrega'), 'delivery',
                           delivery_id=delivery.id) if delivery else False
         started = self.sudo().global_cut_id.construction_cut_started
+        if step == 2:
+            return button(self.env._('Terminar corte') if started else self.env._('Iniciar corte'),
+                          'screen', tag='al_construction_request_cut')
+        label, screen = self._stage_screen()
+        return button(label, 'screen', tag='al_construction_request_%s' % screen) if screen \
+            else False
+
+    def _stage_screen(self):
+        """(botón, pantalla) de lo que toca después del corte, según la etapa."""
+        self.ensure_one()
         return {
-            2: button(self.env._('Terminar corte') if started else self.env._('Iniciar corte'),
-                      'screen', tag='al_construction_request_cut'),
-            3: button(self.env._('Ver piezas'), 'screen', tag='al_construction_request_pieces'),
-            4: button(self.env._('Ver armado'), 'screen', tag='al_construction_request_assembly'),
-        }.get(step, False)
+            'cut_packing': (self.env._('Ver packing'), 'pieces'),
+            'transfer': (self.env._('Recibir piezas'), 'arrival'),
+            'assembly': (self.env._('Ver armado'), 'assembly'),
+            'assembly_packing': (self.env._('Ver packing'), 'finished'),
+            'site_dispatch': (self.env._('Ver despacho'), 'finished'),
+        }.get(self.board_stage, ('', False))
 
     def _work_main_cut(self, button):
         totals = self._stage_totals('cut')

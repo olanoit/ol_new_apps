@@ -286,14 +286,13 @@ class ConstructionManufacturingRequest(models.Model):
             0: self.env._('Pedir para corte') if self._stage_lines('cut')
             else self.env._('Cargar material'),
             1: self.env._('Ver pedido'),
-            2: self.env._('Terminar corte') if started else self.env._('Iniciar corte'),
-            3: self.env._('Ver piezas'), 4: self.env._('Ver armado')}
-        packing = self.board_stage == 'assembly_packing'
+            2: self.env._('Terminar corte') if started else self.env._('Iniciar corte')}
+        label, screen = self._stage_screen() if step > 2 else ('', False)
         return {
             'id': self.id, 'number': self.name, 'title': self._title(),
             'detail': ' · '.join(detail), 'alerts': alerts,
-            'screen': 'finished' if packing else {2: 'cut', 4: 'assembly'}.get(step, 'work'),
-            'button': self.env._('Ver packing') if packing else labels.get(step, ''),
+            'screen': screen or {2: 'cut'}.get(step, 'work'),
+            'button': label or labels.get(step, ''),
             'progress': round(100 * done / len(units)) if step == 4 and units else None,
         }
 

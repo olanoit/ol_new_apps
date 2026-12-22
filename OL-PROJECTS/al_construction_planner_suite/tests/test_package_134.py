@@ -4,7 +4,7 @@
 Cadena de dos plantas de test_package_126_stage2 con despiece: 4 laterales
 iguales (dos por cocina), una base y la puerta del closet, que es de solo
 corte. Cada paso con su usuario; ningún administrador."""
-from odoo import Command
+from odoo import Command, fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import Form, tagged
 
@@ -538,6 +538,10 @@ class TestPackage134Site(Package134):
                 'al_construction_planner_mrp_furniture.mail_activity_site_shortage')))
         self._receipt(picking).filtered(lambda p: p.state != 'done').button_validate()
         self.assertEqual(missing.state, 'site')
+        self.assertFalse(self.request.activity_ids.filtered(
+            lambda a: a.activity_type_id == self.env.ref(
+                'al_construction_planner_mrp_furniture.mail_activity_site_shortage')),
+            'llegó todo: el aviso termina')
 
 
 @tagged('post_install', '-at_install')
@@ -600,3 +604,71 @@ class TestPackage134Stages(Package134):
         self.assertTrue(site, 'las etapas de obra salen del catálogo')
         self.assertTrue(site.board_folded)
         self.assertFalse(site.with_context(construction_board_site=1).board_folded)
+
+    def test_main_button_follows_the_stage(self):
+        """El botón principal abre la pantalla de la etapa en que está."""
+        self._cut()
+        self.assertEqual(self.request._stage_screen(), ('Ver packing', 'pieces'))
+        for state, label, screen in [
+                ('dispatched', 'Recibir piezas', 'arrival'), ('arrived', 'Ver armado', 'assembly'),
+                ('assembled', 'Ver packing', 'finished'), ('to_site', 'Ver despacho', 'finished')]:
+            self.request.unit_ids.state = state
+            main = self.as_manager.get_work_data()['work']['stages']['cut']['main']
+            if state != 'to_site':
+                self.assertEqual((main['label'], main['tag']),
+                                 (label, 'al_construction_request_%s' % screen), state)
+            card = self.request.with_user(self.manager)._home_card(self.request._step())
+            self.assertEqual((card['button'], card['screen']), (label, screen), state)
+
+    def test_received_request_waits_for_the_scheduled_stages(self):
+        """Obra con etapas programadas: al recibir pasa a la primera de obra,
+        no se cierra; sin programar, se cierra (M134-06, regla 4)."""
+        self._cut()
+        self.request.unit_ids.state = 'site'
+        spaces, stages = self.request.space_task_ids, self.request._board_site_stages()
+        spaces.construction_stage_ids.unlink()
+        self.assertEqual(self.request.board_stage, 'closed')
+        first, second = stages[0], stages[1]
+        today = fields.Date.today()
+        self.env['construction.space.stage'].create([{
+            'space_task_id': space.id, 'stage': stage.code, 'date_start': today,
+            'date_end': today} for space in spaces for stage in first | second])
+        self.assertEqual(self.request.board_stage_id.stage_id, first)
+        modules = self.env['project.task'].create([{
+            'name': 'Módulo', 'project_id': self.request.project_id.id, 'parent_id': space.id,
+            'construction_level': 'module', 'construction_unit_state': 'on_site'}
+            for space in spaces])
+        self.assertEqual(modules.construction_space_task_id, spaces)
+        modules = modules.search([('construction_space_task_id', 'in', spaces.ids),
+                                  ('construction_level', '=', 'module')])
+        modules.filtered(lambda m: m.construction_space_task_id == spaces[0]) \
+            .construction_unit_state = 'installed'
+        self.assertEqual(self.request.board_stage_id.stage_id, first, 'falta instalar otros')
+        text, done, total = self.request._board_passed()
+        self.assertEqual((done, total), (1, len(spaces)), text)
+        modules.construction_unit_state = 'installed'
+        self.assertEqual(self.request.board_stage_id.stage_id, second)
+        modules.construction_unit_state = 'delivered'
+        self.assertEqual(self.request.board_stage, 'closed')
+
+    def test_delivery_column(self):
+        """La etapa de control del perfil: ejecutado todo y sin entregar."""
+        profile = self.request.project_id.construction_profile_id or self.company.construction_profile_id
+        delivery = self.env['construction.stage'].create({
+            'name': 'Entrega (test)', 'code': 'handover_test', 'kind': 'control', 'sequence': 900})
+        if profile:
+            profile.stage_ids = [Command.link(delivery.id)]
+        row = self.env['construction.request.stage'].search([
+            ('company_id', '=', self.company.id), ('stage_id', '=', delivery.id)])
+        self.assertEqual((row.key, row.kind), ('site', 'control'))
+        self._cut()
+        self.request.unit_ids.state = 'site'
+        spaces = self.request.space_task_ids
+        previous = self.request._board_site_stages()[-2]
+        spaces.with_context(construction_current_stage_refresh=True).write({
+            'construction_unit_state': 'installed', 'construction_current_stage': previous.code,
+            'construction_current_stage_progress': 100})
+        self.assertEqual(self.request.board_stage_id, row)
+        spaces.with_context(construction_current_stage_refresh=True).write(
+            {'construction_unit_state': 'delivered'})
+        self.assertEqual(self.request.board_stage, 'closed')

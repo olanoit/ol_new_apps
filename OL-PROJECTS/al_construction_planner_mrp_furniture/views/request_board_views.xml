@@ -49,7 +49,7 @@
             <list js_class="construction_request_board_list" string="Requerimientos de fabricación"
                   default_order="priority desc, date desc, id desc"
                   create="0" action="action_open_board_work" type="object" class="o_cr_board_list">
-                <field name="name" string="Número" class="fw-bold text-nowrap"/>
+                <field name="name" string="Número" class="fw-bold text-nowrap" width="140px"/>
                 <field name="priority" widget="construction_board_priority"/>
                 <field name="board_title" string="Obra · piso" class="o_cr_list_title"/>
                 <field name="board_stage_id"/>

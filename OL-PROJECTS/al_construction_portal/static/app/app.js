@@ -1625,7 +1625,7 @@
             ${
                 saved
                     ? `<div class="card saved"><span class="saved-icon ${sent ? "ok" : ""}">${svg(sent ? "check" : "clock", 28)}</span>
-                       <b>${esc(what)} ${sent ? "enviado" : "guardado en el celular"}</b>
+                       <b>${esc(what)} ${sent ? "enviad" : "guardad"}${/(ción|tud)$/.test(what) ? "a" : "o"}${sent ? "" : " en el celular"}</b>
                        <small>${sent ? `Ya está en Odoo: ${esc(next)}.` : state.online ? `Se está enviando; ${esc(next)}.` : `No hay señal. Se envía solo cuando vuelva la conexión y ${esc(next)}.`}</small></div>`
                     : `<p class="muted">${state.online ? "Con señal: se envía solo." : "Sin señal: se envía solo cuando vuelva la conexión."}</p>`
             }
