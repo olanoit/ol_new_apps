@@ -25,6 +25,10 @@ configuracion:
 requisitos_nota: Requiere Enterprise (`project_forecast`) y Hojas de horas. Licencia LGPL-3
   porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261223.1'
+  fecha: 23/12/2026
+  cambios:
+    - "Una partida de personal propio con cuadrilla asignada tiene completa su mano de obra."
 - version: '20261214.1'
   fecha: 14/12/2026
   cambios:

@@ -1220,6 +1220,13 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261223.3'
+  fecha: 23/12/2026
+  cambios:
+    - "Tarjetas de planificación con lo que falta en cada parte, su lista, filtro por especialidad, «Ir a la celda» y «Confirmar las fechas» (construcción)."
+    - "Una regla de «completo» para las tarjetas, «Validar», el envío y la solicitud de aprobación, con el ajuste «Partes que detienen el envío del plan»."
+    - "El plan muestra las tarjetas, las partidas fuera de la venta y los tramos de su aprobación."
+    - "Cada partida guarda de dónde salen sus fechas y si están confirmadas."
 - version: '20261222.12'
   fecha: 22/12/2026
   cambios:
