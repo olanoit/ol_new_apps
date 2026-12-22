@@ -162,10 +162,16 @@ class ProjectProject(models.Model):
                 project.construction_collection_days or company.construction_collection_days
 
     def _compute_construction_income_counts(self):
-        deliveries = dict(self.env['construction.weekly.delivery']._read_group(
-            [('project_id', 'in', self.ids)], ['project_id'], ['__count']))
-        valuations = dict(self.env['construction.valuation']._read_group(
-            [('project_id', 'in', self.ids)], ['project_id'], ['__count']))
+        # Quien ve la obra puede no ver sus valorizaciones (la gerencia de
+        # operaciones, por ejemplo): para él no hay contador.
+        def count(model):
+            if not self.env[model].has_access('read'):
+                return {}
+            return dict(self.env[model]._read_group(
+                [('project_id', 'in', self.ids)], ['project_id'], ['__count']))
+
+        deliveries = count('construction.weekly.delivery')
+        valuations = count('construction.valuation')
         for project in self:
             project.construction_delivery_count = deliveries.get(project, 0)
             project.construction_valuation_count = valuations.get(project, 0)

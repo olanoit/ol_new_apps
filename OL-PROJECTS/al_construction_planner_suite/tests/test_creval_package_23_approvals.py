@@ -117,6 +117,15 @@ class TestCrevalPackage23Approvals(RouteHelpers, Package23Common):
         self.assertIn(second.state, ('draft', 'rejected'))
         self.assertIn('Muy caro', ' '.join(second.message_ids.mapped('body')))
 
+    def test_manager_opens_the_site(self):
+        """La gerencia sin permiso de valorizaciones abre la ficha de su obra."""
+        boss = new_test_user(self.env, 'p23_gerencia', name='Gerencia (test)', groups=(
+            'project.group_project_manager,' + PLANNER + 'group_planner_operations_manager'))
+        self.assertFalse(self.env['construction.valuation'].with_user(boss).has_access('read'))
+        site = self.site_a.with_user(boss)
+        self.assertEqual(site.construction_valuation_count, 0)
+        self.assertTrue(site._construction_stat_buttons())
+
     def test_requester_is_the_coordinator(self):
         """Criterio 3."""
         self._route('material_request', 'coordinator', 'operations_manager')
