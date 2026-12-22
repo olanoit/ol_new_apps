@@ -1353,6 +1353,42 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 task.with_context(construction_plan_force=PLAN_FORCE).depend_on_ids = wanted
         return len(links)
 
+    @api.model
+    def _committed_lines(self, plan, task):
+        """Líneas de la tarea con pedidos o avance, en esta versión del plan o
+        en la que reemplaza: no se regeneran."""
+        return plan.line_ids.filtered(lambda l: l.task_id == task and any(
+            one.qty_requested or one.qty_executed for one in (l | l.previous_line_id)))
+
+    def _drop_removed_rows(self, book, plan):
+        """Paquete 24 de CREVAL, CR-186 y CR-187: la subpartida o la partida
+        fuera de la venta que se quitó de la hoja sale también de la obra. Una
+        con pedidos, avance o líneas puestas a mano se conserva.
+
+        :return: los nombres de las que se conservan."""
+        Task = self.env['project.task'].with_context(construction_plan_force=PLAN_FORCE)
+        written = set(book.get('plan') or {})
+        gone = Task.search([
+            ('project_id', '=', self.project_id.id), ('construction_item', '!=', False),
+            ('construction_item', 'not in', list(written))]).filtered(
+            lambda t: t.construction_out_of_sale or (
+                t.sale_line_id and not t._construction_is_own_partida()
+                and any(t.construction_item.startswith(item + '.') for item in written)))
+        kept = []
+        # De abajo hacia arriba: una fila con otra adentro espera a la suya.
+        for task in gone.sorted(lambda t: -len(t.construction_item)):
+            lines = plan.line_ids.filtered(lambda l, t=task: l.task_id == t)
+            if not self._committed_lines(plan, task):
+                generated = lines._construction_recipe_generated()
+                lines -= generated
+                generated.with_context(construction_plan_force=PLAN_FORCE).unlink()
+            if lines or task.child_ids:
+                kept.append(task.display_name)
+                continue
+            task.write({'construction_execution_template_id': False,
+                        'construction_has_apu': False, 'active': False})
+        return kept
+
     def _check_sublevels(self, book):
         """Paquete 24, CR-186: una subpartida más abajo que el último nivel de
         la plantilla de la obra no tiene dónde crearse."""
@@ -2013,16 +2049,17 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         blocked = []
         task_dates = {}
         tasks = Task
+        template = project.construction_level_template_id
         subpartidas = self._plan_subpartidas(book)
         subpartida_count = 0
         services = {}
+        if book.get('has_confirmed'):
+            blocked += self._drop_removed_rows(book, plan)
         for line, task in by_line.items():
             partida = partida_by_line.get(line)
             recipe = recipes.get(partida['apu']) if partida else False
-            committed = plan.line_ids.filtered(
-                lambda l, t=task: l.task_id == t and l.previous_line_id
-                and (l.previous_line_id.qty_requested or l.previous_line_id.qty_executed))
-            if committed:
+            children = subpartidas.get(line.construction_budget_item)
+            if self._committed_lines(plan, task):
                 # Con compromisos o avance no se regenera: se resuelve con un
                 # cambio de obra (6.7).
                 blocked.append(task.display_name)
@@ -2032,8 +2069,11 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             # CR-45: el plan toma el metrado de obra; la cotización no cambia.
             values = {'construction_qty': planned_site if planned_site else (
                 line.construction_qty_real or line.product_uom_qty)}
-            if recipe:
+            if recipe and not children:
                 values['construction_execution_template_id'] = recipe.id
+            if not children and template.apu_any_level:
+                # Dejó de estar dividida: el APU vuelve a ser suyo.
+                values['construction_has_apu'] = True
             task.with_context(construction_plan_force=PLAN_FORCE).write(values)
             planned = book.get('plan', {}).get(line.construction_budget_item) or {}
             mode = planned.get('mode') or (partida or {}).get('mode') or (
@@ -2049,17 +2089,24 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     'labor_contract', 'full_contract'):
                 activity = self._contract_activity(partida, contract)
                 services[task.id] = (activity.id, contract['cost'])
-            children = subpartidas.get(line.construction_budget_item)
             if children:
                 # CR-84, punto 11: la partida se detalla en subpartidas.
+                own = recipe or task.construction_execution_template_id
                 child_tasks, child_dates = self._apply_subpartidas(
-                    book, plan, task, recipe or task.construction_execution_template_id,
-                    children)
+                    book, plan, task, own, children)
+                held = child_tasks.filtered(lambda t: self._committed_lines(plan, t))
+                blocked += held.mapped('display_name')
+                child_tasks -= held
+                child_dates = {t: dates for t, dates in child_dates.items() if t not in held}
                 task_dates.update(child_dates)
                 if activity:
                     services.update((child.id, services[task.id]) for child in child_tasks)
-                if recipe or task.construction_execution_template_id:
+                if own:
                     tasks |= child_tasks
+                elif activity:
+                    for child in child_tasks:
+                        self._apply_contract_line(plan, child, activity, contract['cost']
+                                                  or partida['cost_no_apu'] or 0.0)
                 subpartida_count += len(child_tasks)
                 continue
             if recipe:

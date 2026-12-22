@@ -586,7 +586,7 @@ class DocumentsDocument(models.Model):
         CONTROL de mobiliario (M113-09). El plan es el último en preparación
         (el que dejó el envío) o, si no hay, el vigente; el costo de cada
         partida es la suma del monto planificado de sus líneas y las de sus
-        sub-niveles.
+        sub-niveles; el de cada subpartida, el suyo (paquete 24, CR-187).
 
         :return: ``{'plan': nombre del plan, 'items': {ítem: costo}}``
         """
@@ -602,11 +602,7 @@ class DocumentsDocument(models.Model):
             project._construction_current_plan() if project else Plan)
         items = {}
         for line in plan.line_ids:
-            task = line.task_id
-            while task and not task.sale_line_id:
-                task = task.parent_id
-            item = task.sale_line_id.construction_budget_item if task else False
-            if item:
+            for item in line.task_id._construction_control_items():
                 items[item] = items.get(item, 0.0) + line.amount_planned
         self.construction_control_date = fields.Datetime.now()
         # M125-05: la hoja es de la obra; el plan va con su nombre corto.

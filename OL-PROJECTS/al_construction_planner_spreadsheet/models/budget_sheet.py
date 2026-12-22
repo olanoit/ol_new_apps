@@ -21,7 +21,7 @@ from .project_project import (
     LISTS, OBRA_LABELS,
     PRODUCT_LIST_ROWS, ROW_KEYS, SHEET_LAYOUT, TITLE_STYLE, YES_NO, _col, sheet_digits,
 )
-from .sheet_keys import keys_sheet, sheet_ref
+from .sheet_keys import col_letter, keys_sheet, sheet_ref
 from .sheet_tab import Tab, in_range
 
 WEEK_STYLE = 6
@@ -191,6 +191,11 @@ CONTROL = [
     ('title', 'Título', 'hidden', 0), ('mother', 'Partida madre', 'hidden', 0),
     ('qty', 'Metrado', 'hidden', 0), ('uom', 'Und', 'hidden', 0),
     ('issue', 'Por revisar', 'hidden', 0),
+    # Paquete 24, CR-187: el costo de cada fila y el de las que no se dividen.
+    ('kids', 'Tiene subpartidas', 'hidden', 0), ('unit', 'Costo unitario', 'hidden', 0),
+    ('sub_qty', 'Suma de sus subpartidas', 'hidden', 0), ('origin', 'Origen', 'hidden', 0),
+    ('rounded', 'Metrado por costo unitario', 'hidden', 0), ('share', 'Costo que le toca', 'hidden', 0),
+    ('leaf', 'Costo sin subpartidas', 'hidden', 0), ('sold_cost', 'Costo vendido (calc.)', 'hidden', 0),
 ]
 # Listas de LISTAS desde la plantilla 6, después de las equivalencias.
 RESOURCE_LIST = [('pick', 'Recurso (tipo · nombre · und · código)'), ('kind', 'Tipo'),
@@ -1212,8 +1217,8 @@ class ProjectProject(models.Model):
         ]
         return self._construction_route_sheet('Hoja de planificación de obra', steps, [
             ('Partidas', '=%s' % rows, ''), ('Por corregir', '=%s+%s' % (dates, who), ''),
-            ('Costo vendido', compiled('=SUM([T.sold])'), MONEY),
-            ('Costo planificado', compiled('=SUM([T.planned])'), MONEY),
+            ('Costo vendido', compiled('=SUM([T.sold_cost])'), MONEY),
+            ('Costo planificado', compiled('=SUM([T.leaf])'), MONEY),
             ('Títulos', compiled('=SUM([K.title])'), ''),
             ('Plazo', '=IF(OR({s}="",{e}=""),"OBRA sin plazo",TEXT({s},"dd/mm/yyyy")&" a "&'
                       'TEXT({e},"dd/mm/yyyy")&" · "&NETWORKDAYS.INTL({s},{e},{m},{h})&'
@@ -1483,36 +1488,48 @@ class ProjectProject(models.Model):
         for key, text in {
             'item': '=IF([K.item]="","",[K.item])', 'name': '=IF([K.name]="","",[K.name])',
             'title': '=[K.title]', 'mother': '=[K.mother]',
-            'qty': '=IF([K.site_qty]="",IF([K.sold_qty]="",0,[K.sold_qty]),[K.site_qty])',
-            'uom': '=[K.uom]',
+            'qty': '=[K.qty]', 'uom': '=[K.uom]', 'kids': '=[K.kids]', 'unit': '=[K.unit_cost]',
+            'sub_qty': '=[K.sub_qty]', 'origin': '=[K.origin]',
         }.items():
             tab.cells['%s%s' % (tab.letters[key], row)] = tab.formula(text, row, tabs)
         sold = lambda key: number('XLOOKUP([item],[P.item],[P.%s])' % key)  # noqa: E731
-        total = 'SUMIF([$mother],[item],[$qty])'
+        threshold_label = '%s2' % col_letter(len(CONTROL))
+        threshold_ref = '$%s$2' % col_letter(len(CONTROL) + 1)
         for key, text in {
-            'sold': '=IF(OR([item]="",[title]=1),"",%s)' % sold('cost_real'),
-            'planned': '=IF(OR([item]="",[title]=1),"",ROUND([qty]*%s,2))' % sold('unit_cost'),
+            'sold_cost': '=IF(OR([item]="",[title]=1,[mother]<>""),0,%s)' % sold('cost_real'),
+            'sold': '=IF(OR([item]="",[title]=1,[mother]<>""),"",[sold_cost])',
+            'rounded': '=IF(OR([item]="",[title]=1),0,ROUND([qty]*%s,2))' % number('[unit]'),
+            # La última subpartida toma la diferencia de redondeo cuando los
+            # metrados suman el de su partida.
+            'share': '=IF([mother]="",[rounded],IF(AND(COUNTIF([$mother],[mother]&"")='
+                     'COUNTIF([^mother],[mother]&"")+1,ABS(IFERROR(XLOOKUP([mother],[^item],[^sub_qty])'
+                     '-XLOOKUP([mother],[^item],[^qty]),1))<=0.005),ROUND(XLOOKUP([mother],[^item],'
+                     '[^share])-SUMIF([^mother],[mother]&"",[^rounded]),2),[rounded]))',
+            'leaf': '=IF(OR([item]="",[title]=1,[kids]=1),0,[share])',
+            'planned': '=IF(OR([item]="",[title]=1),"",IF([kids]=1,SUMIF([$item],[item]&".*",'
+                       '[$leaf]),[share]))',
             'diff': '=IF(OR([item]="",[sold]=""),"",[planned]-[sold])',
             'pct': '=IF(OR([item]="",%s=0),"",[diff]/[sold])' % number('[sold]'),
-            'state': '=IF([item]="","",IF([title]=1,"Título",IF([mother]<>"","Subpartida",IF(AND('
-                     'COUNTIF([$mother],[item])>0,ABS({t}-[qty])>0.005),"Las subpartidas suman "&'
-                     'TEXT({t},"0.00")&" de "&TEXT([qty],"0.00")&" "&[uom],IF(ABS({p})<0.005,'
-                     '"Igual",IF({p}<=$P$2,"Más de lo vendido","Supera el umbral"))))))'.replace(
-                         '{t}', total).replace('{p}', number('[pct]')),
+            'state': '=IF([item]="","",IF([title]=1,"Título",IF(AND([kids]=1,'
+                     'ABS([sub_qty]-[qty])>0.005),"Las subpartidas suman "&TEXT([sub_qty],'
+                     '"#,##0.00")&" de "&TEXT([qty],"#,##0.00")&" "&[uom],IF([mother]<>"",'
+                     '"Subpartida",IF(ABS({p})<0.005,"Igual",IF({p}<={u},"Más de lo vendido",'
+                     '"Supera el umbral"))))))'.replace('{u}', threshold_ref).replace(
+                         '{p}', number('[pct]')),
             'odoo_diff': '=IF(OR([item]="",[odoo]=""),"",[planned]-[odoo])',
             'issue': '=IF(OR([state]="Supera el umbral",LEFT([state],15)="Las subpartidas"),'
                      '[item]&": "&[state],"")',
         }.items():
             tab.fill(key, text, tabs)
         tab.cells.update({'A1': 'Vendido frente a planificado',
-                          '%s1' % tab.letters['odoo']: 'Plan de Odoo', 'O2': 'Umbral',
-                          'P2': str(threshold)})
+                          '%s1' % tab.letters['odoo']: 'Plan de Odoo',
+                          threshold_label: 'Umbral', threshold_ref.replace('$', ''): str(threshold)})
         tab.styles.update({'A1': TITLE_STYLE, '%s1' % tab.letters['odoo']: TITLE_STYLE,
-                           'O2': HEADER_STYLE})
+                           threshold_label: HEADER_STYLE})
         tab.format(MONEY, 'sold', 'planned', 'diff', 'odoo', 'odoo_diff')
         tab.format('0.0%', 'pct')
-        tab.formats['P2'] = '0%'
-        return tab.data(colNumber=18, panes={'xSplit': 2, 'ySplit': 2}, conditionalFormats=[
+        tab.formats[threshold_ref.replace('$', '')] = '0%'
+        return tab.data(panes={'xSplit': 2, 'ySplit': 2}, conditionalFormats=[
             tab.rule('title', [key for key, _h, kind, _w in tab.columns if kind != 'hidden'],
                      '[title]=1', LEVEL2),
             tab.rule('over', ['state'], 'OR([state]="Supera el umbral",LEFT([state],15)='
