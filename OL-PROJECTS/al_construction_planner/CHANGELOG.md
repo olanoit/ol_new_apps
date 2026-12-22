@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.7 — 22/12/2026
+
+- CR-161: el cronograma de Project va en el orden de su N°, con los colores de la leyenda y las fechas completas en la rejilla; la barra se suelta en el día.
+
 ## 20261222.5 — 22/12/2026
 
 - Paquete 21 de CREVAL, CR-165: con «Documentos con el código de la obra», el plan nuevo se numera «‹obra›-PL-v‹versión›».

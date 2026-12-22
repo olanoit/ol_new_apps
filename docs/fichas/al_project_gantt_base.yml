@@ -182,6 +182,10 @@ faq:
       bloqueada en el diagrama y el servidor rechaza cualquier cambio sobre ella.
 
 novedades:
+  - version: '20261222.3'
+    fecha: 22/12/2026
+    cambios:
+      - "CR-161: la punta de cada flecha lleva el color de su tipo de dependencia."
   - version: '20261222.2'
     fecha: 22/12/2026
     cambios:

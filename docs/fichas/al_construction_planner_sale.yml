@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261222.5'
+  fecha: 22/12/2026
+  cambios:
+    - "CR-164: la «Abreviatura» del contacto muestra su etiqueta también con la localización peruana."
 - version: '20261222.4'
   fecha: 22/12/2026
   cambios:

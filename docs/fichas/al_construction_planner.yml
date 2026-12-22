@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261222.7'
+  fecha: 22/12/2026
+  cambios:
+    - "CR-161: el cronograma de Project va en el orden de su N°, con los colores de la leyenda y las fechas completas en la rejilla; la barra se suelta en el día."
 - version: '20261222.5'
   fecha: 22/12/2026
   cambios:
