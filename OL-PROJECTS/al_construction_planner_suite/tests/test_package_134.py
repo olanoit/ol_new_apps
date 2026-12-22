@@ -538,6 +538,10 @@ class TestPackage134Site(Package134):
                 'al_construction_planner_mrp_furniture.mail_activity_site_shortage')))
         self._receipt(picking).filtered(lambda p: p.state != 'done').button_validate()
         self.assertEqual(missing.state, 'site')
+        self.assertFalse(self.request.activity_ids.filtered(
+            lambda a: a.activity_type_id == self.env.ref(
+                'al_construction_planner_mrp_furniture.mail_activity_site_shortage')),
+            'llegó todo: el aviso termina')
 
 
 @tagged('post_install', '-at_install')

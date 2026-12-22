@@ -9,6 +9,7 @@ from odoo import Command, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Domain
 
+SITE_SHORTAGE = 'al_construction_planner_mrp_furniture.mail_activity_site_shortage'
 ON_SITE = ('on_site', 'installed', 'delivered')
 
 
@@ -83,6 +84,10 @@ class ConstructionManufacturingRequestUnit(models.Model):
                 request._add_event(self.env._('Falta recibir en obra'), names)
                 request._schedule('site_shortage', user or request.user_id, note=self.env._(
                     'La obra no recibió: %s. Sigue en la entrega pendiente.', names))
+            if 'to_site' not in request.unit_ids.mapped('state'):
+                # Llegó todo lo despachado: el aviso de lo que faltaba termina.
+                # sudo: la obra que recibe no gestiona las actividades de la planta.
+                request.sudo().activity_feedback([SITE_SHORTAGE])
 
 
 

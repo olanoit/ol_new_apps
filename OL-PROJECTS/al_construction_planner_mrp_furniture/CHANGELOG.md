@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261222.17 — 22/12/2026
+
+- El aviso «Falta recibir en obra» termina solo cuando llega lo que faltaba.
+
 ## 20261222.16 — 22/12/2026
 
 - Al recibir todo en obra, el requerimiento pasa a Instalación si la obra tiene etapas programadas; antes se cerraba.
