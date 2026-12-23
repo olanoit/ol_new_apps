@@ -111,7 +111,7 @@ class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
 
     construction_invoice_text_example = fields.Char(
-        string='Ejemplo', compute='_compute_construction_invoice_text_example')
+        string='Ejemplo del texto', compute='_compute_construction_invoice_text_example')
 
     @api.depends('construction_invoice_text')
     def _compute_construction_invoice_text_example(self):
