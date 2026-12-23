@@ -183,7 +183,10 @@ class PurchaseOrder(models.Model):
                     'Deductivo %(amount)s: %(text)s · pendiente',
                     amount=format_amount(self.env, deduction.signed_amount, order.currency_id),
                     text=deduction.type_id.name or deduction.description or ''))
-        for move in invoices.filtered(lambda m: m.state == 'posted'):
+        posted = invoices.filtered(lambda m: m.state == 'posted')
+        paid = posted._construction_paid_amounts()
+        for move in posted:
+            pending = paid[move]
             for partial in move._get_all_reconciled_invoice_partials():
                 line = self.env['account.move.line'].sudo().browse(partial['aml_id'])
                 payment_move = line.move_id
@@ -194,6 +197,22 @@ class PurchaseOrder(models.Model):
                     'Pago de %(invoice)s · %(ref)s', invoice=move.name,
                     ref=payment_move.ref or payment_move.name),
                     paid=sign.get(move.move_type, 1) * partial['amount'])
+                pending -= sign.get(move.move_type, 1) * partial['amount']
+            # CR-194: el pago registrado que el banco aún no concilia no tiene
+            # asiento; con él la tarjeta «Pagado» da lo mismo que el resumen.
+            payments = move.matched_payment_ids.filtered(
+                lambda p: not p.move_id and p.state in ('in_process', 'paid')).sorted(
+                lambda p: (p.date, p.id))
+            for payment in payments:
+                if order.currency_id.is_zero(pending):
+                    break
+                amount = pending
+                if payment != payments[-1] and payment.currency_id == move.currency_id:
+                    amount = max(min(pending, payment.amount), -payment.amount)
+                add(payment.date, payment, self.env._(
+                    'Pago de %(invoice)s · %(ref)s (en proceso)', invoice=move.name,
+                    ref=payment.memo or payment.name or payment.display_name), paid=amount)
+                pending -= amount
         for fund in order.construction_guarantee_fund_ids:
             # La cuota del fondo puede ser la de toda la factura (cargas antiguas):
             # lo devuelto nunca pasa del monto retenido ni baja de cero.

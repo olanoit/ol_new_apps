@@ -15,6 +15,7 @@ from . import construction_contract_valuation
 from . import construction_contract_liquidation
 from . import construction_contract_report
 from . import account_move
+from . import account_move_paid
 from . import project_project
 from . import construction_planner_home
 from . import construction_amounts

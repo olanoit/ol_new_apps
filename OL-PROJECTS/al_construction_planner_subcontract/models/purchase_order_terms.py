@@ -79,6 +79,13 @@ class PurchaseOrder(models.Model):
         'construction.contract.deduction', 'purchase_order_id', string='Deductivos')
     construction_guarantee_fund_ids = fields.One2many(
         'construction.guarantee.fund', 'purchase_order_id', string='Fondos de garantía')
+    # Paquete 25 de CREVAL, CR-194: el «P. base» del resumen de valorizaciones.
+    # Se guarda porque el resumen es una consulta y suma en la base.
+    construction_amount_contract = fields.Monetary(
+        string='Total contractual', compute='_compute_construction_amount_contract', store=True,
+        currency_field='currency_id',
+        help='Total con IGV de la orden de contrata después de su esquema de cálculo; sin '
+             'condiciones, el total de la orden.')
     # Saldos de la orden (con IGV).
     construction_amount_valued = fields.Monetary(
         string='Valorizado', compute='_compute_construction_balances', currency_field='currency_id')
@@ -130,6 +137,23 @@ class PurchaseOrder(models.Model):
     def _compute_construction_uses_terms(self):
         for order in self:
             order.construction_uses_terms = bool(order.construction_terms_id)
+
+    @api.depends('construction_is_service_order', 'amount_total', 'currency_id',
+                 'order_line.price_subtotal', 'order_line.construction_is_additional',
+                 'construction_terms_id', 'construction_terms_id.scheme_line_ids.kind',
+                 'construction_terms_id.scheme_line_ids.base',
+                 'construction_terms_id.scheme_line_ids.percent',
+                 'construction_terms_id.scheme_line_ids.sign',
+                 'construction_terms_id.scheme_line_ids.invoice_mode')
+    def _compute_construction_amount_contract(self):
+        for order in self:
+            if not order.construction_is_service_order:
+                order.construction_amount_contract = 0.0
+            elif order.construction_terms_id:
+                _rows, totals = order.construction_contract_cascade()
+                order.construction_amount_contract = totals['total']
+            else:
+                order.construction_amount_contract = order.amount_total
 
     def _compute_construction_counts(self):
         # Paquete 1.29, M129-05: los contadores se muestran a todo el que abre
@@ -189,7 +213,7 @@ class PurchaseOrder(models.Model):
                 order_sudo.construction_opening_invoiced + sum(
                 (invoices | advances).mapped('amount_total'))
             order_sudo.construction_amount_paid = order_sudo.construction_opening_paid + sum(
-                (invoices | advances).mapped(lambda m: m.amount_total - m.amount_residual))
+                (invoices | advances)._construction_paid_amounts().values())
             order_sudo.construction_amount_balance = order_sudo.amount_total \
                 - order_sudo.construction_amount_valued
             order_sudo.construction_advance_granted = granted
