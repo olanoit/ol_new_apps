@@ -6,6 +6,8 @@ import json
 from base64 import b64encode
 from datetime import date
 
+from lxml import etree
+
 from odoo import Command
 from odoo.tests import HttpCase, no_retry, tagged
 
@@ -137,6 +139,8 @@ class TestCrevalPackage24(SedeCommon):
     def test_cr187_two_contractors_two_orders(self):
         """Criterio 7: un contratista en cada tramo, dos órdenes de 300 m²,
         aunque la actividad tenga una etapa que no es del perfil de la obra."""
+        if 'construction.plan.contract.wizard' not in self.env:
+            self.skipTest('Sin el módulo de contratas')
         self._sell()
         Stage = self.env['construction.stage']
         Stage.create({'name': 'Trazo (test)', 'code': 'p24_other_stage', 'sequence': 1,
@@ -181,6 +185,12 @@ class TestCrevalPackage24(SedeCommon):
         self.assertEqual([(order.partner_id, sum(order.order_line.mapped('product_qty')))
                           for order in orders], [(partners[0], 300.0), (partners[1], 300.0)])
         self.assertEqual(self.project.construction_week_start_day, '5')
+        # Quien lee órdenes sin leer facturas abre la que acaba de crear.
+        resident.group_ids += self.env.ref('stock.group_stock_user')
+        self.assertFalse(self.env['account.move'].with_user(resident).has_access('read'))
+        arch = etree.fromstring(orders.with_user(resident).get_view(
+            self.env.ref('purchase.purchase_order_form').id, 'form')['arch'])
+        self.assertFalse(arch.xpath("//field[@name='invoice_ids']"))
 
     def test_cr187_half_done(self):
         """Criterio 8: terminar el primer tramo deja la partida en 50 %."""

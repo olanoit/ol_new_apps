@@ -7,6 +7,11 @@
         <field name="model">purchase.order</field>
         <field name="inherit_id" ref="purchase.purchase_order_form"/>
         <field name="arch" type="xml">
+            <!-- Campo oculto y sin uso: sin acceso a facturas, impedía al
+                 residente abrir la orden de contrata que acaba de crear. -->
+            <xpath expr="//field[@name='invoice_ids']" position="attributes">
+                <attribute name="groups">purchase.group_purchase_user,account.group_account_readonly,account.group_account_invoice</attribute>
+            </xpath>
             <xpath expr="//header" position="inside">
                 <field name="construction_can_register_advance" invisible="1"/>
                 <field name="construction_needs_reapproval" invisible="1"/>
