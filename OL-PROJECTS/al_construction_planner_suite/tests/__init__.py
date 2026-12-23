@@ -129,3 +129,4 @@ from . import test_creval_package_17
 from . import test_creval_package_19
 from . import test_package_133_e1
 from . import test_package_134
+from . import test_creval_package_27_print

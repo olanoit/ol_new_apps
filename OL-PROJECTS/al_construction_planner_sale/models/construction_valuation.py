@@ -481,7 +481,8 @@ class ConstructionValuation(models.Model):
     def _construction_stage_progress(self):
         """Filas del avance por etapa y sub etapa del plan vigente de la obra
         (valorización impresa, M18-14): en el orden del árbol de etapas, con
-        lo planificado y el avance valorizado."""
+        lo planificado y el avance valorizado. «planned» es costo: es de uso
+        interno y no se imprime (CR-204)."""
         self.ensure_one()
         plan = self.project_id._construction_current_plan()
         if not plan:
