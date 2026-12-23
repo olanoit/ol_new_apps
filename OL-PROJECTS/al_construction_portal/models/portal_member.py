@@ -135,6 +135,11 @@ class ProjectProject(models.Model):
                 lambda m: m.active and m.role == 'resident' and m.is_default_approver)[:1]
             project.construction_portal_resident_id = member.user_id
 
+    def _construction_site_resident(self):
+        """Con portal de obra, el residente es su aprobador por defecto
+        (paquete 25 de CREVAL, CR-193)."""
+        return self.construction_portal_resident_id or super()._construction_site_resident()
+
     def _compute_construction_portal_url(self):
         base = self.get_base_url()
         for project in self:

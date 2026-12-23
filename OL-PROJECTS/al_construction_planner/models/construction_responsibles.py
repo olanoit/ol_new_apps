@@ -112,6 +112,13 @@ class ProjectProject(models.Model):
             project.construction_coordination_id = project.construction_operations_manager_id \
                 if form == 'no_coordinator' else project.user_id
 
+    def _construction_site_resident(self):
+        """Residente de la obra para los impresos (paquete 25 de CREVAL,
+        CR-193): quien la ejecuta o, si no hay, su responsable. El portal de
+        obra lo extiende con el residente que aprueba en obra."""
+        self.ensure_one()
+        return self.construction_executor_id or self.user_id
+
     def _construction_supervisor(self):
         """Quien supervisa la obra y recibe sus avisos: el coordinador o, si
         no hay o es quien la ejecuta, el gerente."""
