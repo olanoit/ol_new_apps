@@ -190,7 +190,8 @@ class TestCrevalPackage24(SedeCommon):
         self.assertFalse(self.env['account.move'].with_user(resident).has_access('read'))
         arch = etree.fromstring(orders.with_user(resident).get_view(
             self.env.ref('purchase.purchase_order_form').id, 'form')['arch'])
-        self.assertFalse(arch.xpath("//field[@name='invoice_ids']"))
+        self.assertFalse(arch.xpath(
+            "//field[@name='invoice_ids' or @name='invoice_lines']"))
 
     def test_cr187_half_done(self):
         """Criterio 8: terminar el primer tramo deja la partida en 50 %."""

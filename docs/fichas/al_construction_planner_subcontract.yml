@@ -25,7 +25,7 @@ configuracion:
 requisitos_nota: Requiere Compras y Portal. Licencia LGPL-3 porque el planificador depende
   de `base_tier_validation` (AGPL-3).
 novedades:
-- version: '20261223.3'
+- version: '20261223.4'
   fecha: 23/12/2026
   cambios:
     - "Quien no tiene acceso a facturas puede abrir la orden de contrata."
