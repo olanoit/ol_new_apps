@@ -252,9 +252,10 @@ class ConstructionContractCondition(models.Model):
                     project=project.display_name, current=weekdays[current].lower(),
                     cutoff=weekdays[terms.cutoff_weekday].lower()))
             # sudo: quien asigna la contrata no siempre edita los ajustes de
-            # la obra; solo se mueve el día de inicio de su semana.
-            project.sudo().construction_week_start_day = start_day
-            project.message_post(body=self.env._(
+            # la obra; solo se mueve el día de inicio de su semana y se anota.
+            project_sudo = project.sudo()
+            project_sudo.construction_week_start_day = start_day
+            project_sudo.message_post(body=self.env._(
                 'La semana de la obra cierra el %(day)s, el corte de la orden %(order)s: el '
                 'avance y la valorización usan la misma semana.',
                 day=weekdays[terms.cutoff_weekday].lower(), order=terms.order_id.name))

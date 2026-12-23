@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_subcontract.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261223.2 — 23/12/2026
+
+- El residente puede asignar una contrata cuyas condiciones cambian el cierre de la semana de la obra.
+
 ## 20261223.1 — 23/12/2026
 
 - Una línea del plan con orden de contrata emitida conserva su contratista al enviar la hoja.

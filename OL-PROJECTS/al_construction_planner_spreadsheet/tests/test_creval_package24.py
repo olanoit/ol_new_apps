@@ -164,6 +164,11 @@ class TestCrevalPackage24(SedeCommon):
         self.assertNotIn('p24_other_stage', stages)
         self.assertLessEqual(set(plan.line_ids.mapped('stage')), set(stages))
         plan.sudo().write({'state': 'approved'})
+        # Condiciones con otro corte semanal: mueven la semana de la obra, que
+        # el residente no edita.
+        partners.construction_condition_id = self.env['construction.contract.condition'].create({
+            'name': 'Semanal (test)', 'frequency': 'weekly', 'cutoff_weekday': '4'})
+        self.assertNotEqual(self.project.construction_week_start_day, '5')
         tasks, orders = self._tasks(), self.env['purchase.order'].sudo()
         resident = self._resident()
         for item, partner in zip(items, partners):
@@ -175,6 +180,7 @@ class TestCrevalPackage24(SedeCommon):
             orders |= orders.search([('partner_id', '=', partner.id)])
         self.assertEqual([(order.partner_id, sum(order.order_line.mapped('product_qty')))
                           for order in orders], [(partners[0], 300.0), (partners[1], 300.0)])
+        self.assertEqual(self.project.construction_week_start_day, '5')
 
     def test_cr187_half_done(self):
         """Criterio 8: terminar el primer tramo deja la partida en 50 %."""
