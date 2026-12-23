@@ -377,3 +377,10 @@ button.card.plain { border: 1px solid var(--line); padding: 12px 14px; }
 .group > .row b:last-child { white-space: nowrap; padding-left: 8px; }
 .group-body { display: grid; gap: 8px; margin: 0 0 4px 10px; padding-left: 8px; border-left: 2px solid #DEE2E6; }
 .partida .eyebrow { display: block; margin-bottom: 2px; color: var(--brand); font-weight: 600; }
+
+/* Paquete 26 de CREVAL: contrata y orden (CR-196) y avance propio (CR-201). */
+.executor { display: flex; min-width: 0; font-size: 14px; color: var(--ink); }
+.executor b { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.executor span { flex: none; max-width: 75%; white-space: pre-wrap; }
+.own-note { margin: 0; padding: 14px 16px; border: 1px solid #b7dcd0; border-radius: 12px; background: #e7f3ef; color: var(--ink); }
+.own-count { text-align: left; }

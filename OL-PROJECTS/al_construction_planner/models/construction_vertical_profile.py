@@ -396,6 +396,9 @@ class ConstructionVerticalProfile(models.Model):
                     **{'feature_%s' % feature: base['feature_%s' % feature]
                        for feature in FEATURES if base},
                     'feature_measurement': False,
+                    # Paquete 26, CR-201: quien registra no valida, como el perfil base.
+                    'feature_progress_other_validator':
+                        base.feature_progress_other_validator if base else True,
                     'parameter_ids': [Command.create({'name': param.name, 'value': param.value})
                                       for param in base.parameter_ids] if base else [],
                 })
@@ -482,7 +485,8 @@ class ConstructionVerticalProfile(models.Model):
             } for rtype in self.resource_type_ids],
             'modules': self.module_ids.mapped('name'),
             'features': {'control': self.feature_control, 'progress': self.feature_progress,
-                         'measurement': self.feature_measurement},
+                         'measurement': self.feature_measurement,
+                         'progress_other_validator': self.feature_progress_other_validator},
             'parameters': {param.name: param.value for param in self.parameter_ids},
             'analytic_plans': self.analytic_plan_names or '',
             'rework_reasons': [name.strip() for name in
@@ -569,6 +573,10 @@ class ConstructionVerticalProfile(models.Model):
                 Command.create({'name': name, 'value': value})
                 for name, value in data.get('parameters', {}).items()],
         }
+        # Paquete 26, CR-201: un archivo anterior no la trae y no la cambia.
+        if 'progress_other_validator' in data.get('features', {}):
+            values['feature_progress_other_validator'] = \
+                data['features']['progress_other_validator']
         profile = self.with_context(active_test=False).search([('code', '=', data['code'])])
         if profile:
             profile.write(values)

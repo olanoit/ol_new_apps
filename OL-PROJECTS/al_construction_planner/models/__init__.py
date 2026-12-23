@@ -60,3 +60,5 @@ from . import construction_baseline_change
 from . import construction_baseline_data
 from . import construction_deviation
 from . import plan_line_contractor
+from . import construction_progress_line
+from . import construction_progress_validation

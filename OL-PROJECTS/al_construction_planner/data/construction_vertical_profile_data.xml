@@ -81,6 +81,8 @@
         <field name="analytic_plan_names">Especialidad (N1), Sub-especialidad (N2), Partida (N3)</field>
         <!-- El metrado es de mobiliario (M18-01): la partida avanza por su driver. -->
         <field name="feature_measurement" eval="False"/>
+        <!-- Paquete 26 de CREVAL, CR-201: el avance lo valida otra persona. -->
+        <field name="feature_progress_other_validator" eval="True"/>
         <!-- Paquete 1.20, M120-07: sin las funciones de mobiliario. -->
         <field name="feature_milestones" eval="False"/>
         <field name="feature_installation_board" eval="False"/>

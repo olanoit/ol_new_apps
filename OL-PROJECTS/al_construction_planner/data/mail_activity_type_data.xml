@@ -14,4 +14,11 @@
         <field name="res_model">project.project</field>
         <field name="delay_count">0</field>
     </record>
+    <!-- Paquete 26, CR-201: una por obra para quien valida sus avances. -->
+    <record id="mail_activity_construction_validate_progress" model="mail.activity.type">
+        <field name="name">Validar avances</field>
+        <field name="icon">fa-check-square-o</field>
+        <field name="res_model">project.project</field>
+        <field name="delay_count">0</field>
+    </record>
 </odoo>

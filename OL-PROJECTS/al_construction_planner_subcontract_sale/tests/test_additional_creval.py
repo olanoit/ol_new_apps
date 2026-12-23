@@ -45,6 +45,9 @@ class TestAdditional(ContractTermsCommon):
         self.assertTrue(line.construction_additional_pending)
         progress = self.env['construction.task.progress'].create({
             'task_id': self.extra_task.id, 'activity_id': self.act_seal.id,
+            # La partida ya tiene dos líneas del plan: se indica cuál (CR-202).
+            'plan_line_id': self.plan.line_ids.filtered(
+                lambda l: l.activity_id == self.act_seal)[:1].id,
             'date': date(2026, 11, 4), 'qty': 40.0,
             'attachment_ids': [(0, 0, {'name': 'foto.jpg', 'datas': b'iVBORw0KGgo='})]})
         progress.action_validate()

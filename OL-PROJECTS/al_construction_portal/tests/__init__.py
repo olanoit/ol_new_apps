@@ -9,3 +9,4 @@ from . import test_package_121_reception
 from . import test_package_122
 from . import test_package_23_resident
 from . import test_creval_package_25_resident
+from . import test_creval_package_26

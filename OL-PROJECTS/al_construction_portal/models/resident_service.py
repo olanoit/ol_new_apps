@@ -57,16 +57,19 @@ class ConstructionPortalService(models.AbstractModel):
         # M122-01: sin «Avance» en el perfil de la obra, no hay bandeja de avances.
         progress = self._resident_progress_rows(project) \
             if 'progress' in data.get('features', ['progress']) else []
+        # CR-201: los suyos los valida otra persona; no son trabajo suyo.
+        pending = [row for row in progress if not row['own']]
         requests = self._resident_request_rows(project)
         daily = self._resident_daily_count(project, today)
         data['resident'] = {
             'progress': progress,
             'requests': requests,
             'reasons': self.env['construction.portal.reason']._portal_list(company),
-            'agenda': self._resident_agenda(project, data, progress, requests, today),
+            'agenda': self._resident_agenda(project, data, pending, requests, today),
         }
         data['counters'].update({
-            'inbox_progress': len(progress),
+            'inbox_progress': len(pending),
+            'own_progress': len(progress) - len(pending),
             'inbox_requests': len(requests),
             'daily_to_review': daily,
         })
@@ -160,6 +163,8 @@ class ConstructionPortalService(models.AbstractModel):
         closed = self._closed_weeks(project, progresses)
         last_photos = self._last_validated_photos(progresses.plan_line_id)
         reported = self._reported_qty_map(progresses.plan_line_id)
+        # CR-201: lo que registró la persona de la sesión lo valida otra.
+        own = progresses._construction_own_progress()
         periods = {}
         rows = []
         for progress in progresses:
@@ -176,6 +181,9 @@ class ConstructionPortalService(models.AbstractModel):
                 'reported_by': progress.reported_by_id.name or '',
                 'reported_by_id': progress.reported_by_id.id,
                 'partner': progress.partner_id.commercial_partner_id.name or '',
+                'executor': line._construction_executor_parts(progress.partner_id),
+                'own': progress in own, 'own_note': self._own_progress_note(project, progress)
+                if progress in own else '',
                 'qty': progress.qty, 'uom': progress.uom_id.name or '',
                 'planned': line.qty_planned, 'validated': line.qty_executed,
                 'balance': line.qty_planned - line.qty_executed - pending_others,
@@ -195,6 +203,14 @@ class ConstructionPortalService(models.AbstractModel):
         # «Por corte» (U5): primero los de contrata con el corte más cercano.
         rows.sort(key=lambda r: (not r['cutoff'], r['cutoff'] or '', r['date'], r['id']))
         return rows
+
+    def _own_progress_note(self, project, progress):
+        """«Lo valida el coordinador de obra: ‹nombre›.» (CR-201, punto 5)."""
+        user, label = project._construction_progress_validator(
+            progress._construction_reporters())
+        # sudo: solo el nombre de quien valida.
+        return self.env._('Lo valida %(position)s: %(name)s.', position=label,
+                          name=user.sudo().name) if user else self.env._('Lo valida otra persona con permiso de validar avances.')
 
     def _check_seen_progress(self, progress, seen_qty):
         """Lo que vio el residente sigue igual: reportado y con la misma
@@ -245,6 +261,8 @@ class ConstructionPortalService(models.AbstractModel):
                 raise AccessError(self.env._('Ese avance no es de su obra.'))
             self._check_seen_progress(progress, item.get('seen_qty'))
             progresses |= progress
+        # CR-201: antes de corregir la cantidad o marcar el re-trabajo.
+        progresses._check_other_validator()
         comment = (values.get('comment') or '').strip()
         partner = self.env.user.partner_id
         if action == 'validate' and len(progresses) > 1:

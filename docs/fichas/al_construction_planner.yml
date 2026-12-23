@@ -1220,6 +1220,11 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261225.2'
+  fecha: 23/12/2026
+  cambios:
+    - "Un avance lo valida una persona distinta de quien lo registró: función del perfil, encendida en construcción por partidas. Quien debe validar recibe una sola actividad por obra, que se actualiza y se cierra sola."
+    - "Si la partida tiene más de una línea del plan, el avance pide a cuál se carga y muestra la contrata, la orden y el saldo de cada una."
 - version: '20261224.2'
   fecha: 23/12/2026
   cambios:

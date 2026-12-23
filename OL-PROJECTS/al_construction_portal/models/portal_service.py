@@ -273,7 +273,12 @@ class ConstructionPortalService(models.AbstractModel):
             # M122-04: niveles superiores de las líneas, para agrupar sin señal.
             'groups': tree['groups'],
             'crew_civil': self._crew_civil(company),
+            # Paquete 26, CR-201: a quién le toca validar lo que registra esta
+            # persona; vacío, el residente, como siempre.
+            'own_validator': self._own_progress_validator(project),
             'project': {'id': project.id, 'name': project.display_name,
+                        # CR-198: las horas del portal son las de la obra.
+                        'tz': company._construction_site_tz().zone,
                         'week_start': fields.Date.to_string(week_start),
                         'week_end': fields.Date.to_string(week_end),
                         'location': project.construction_location_id.complete_name or '',
@@ -311,6 +316,16 @@ class ConstructionPortalService(models.AbstractModel):
             data['contract_partner'] = contract['partner']
         data['counters'] = self._counters(project, members, lines, data, today)
         return data
+
+    def _own_progress_validator(self, project):
+        """Puesto de quien valida los avances que registra la persona de la
+        sesión, si el perfil de la obra no le deja validar los suyos; vacío si
+        la regla no le toca (CR-201)."""
+        if not project._construction_progress_other_validator() \
+                or not project._construction_can_validate_progress(self.env.user):
+            return ''
+        return project._construction_progress_validator(self.env.user)[1] \
+            or self.env._('otra persona')
 
     def _reported_qty_map(self, lines):
         """{línea: avance reportado y aún no validado}, como
@@ -419,6 +434,8 @@ class ConstructionPortalService(models.AbstractModel):
             'exceed_policy': line.plan_id._exceed_policy_for(line.resource_type),
             'last_validated': fields.Date.to_string(last_validation) if last_validation else '',
             'partner': line.partner_id.name or '',
+            # CR-196: contrata y orden, o personal propio.
+            'executor': line._construction_executor_parts(),
         }, **((tree or {}).get('line', {}).get(line.id) or {}))
 
     def _last_validation(self, lines):
