@@ -64,6 +64,16 @@ class TestCrevalPackage27Changes(FmcCommon):
         self.assertEqual(lines[change.sale_line_id].previous_line_id, change.plan_line_ids.filtered(
             lambda l: l.plan_id == self.fmc_plan))
 
+    def test_cr207_label_when_registering(self):
+        change = self._change()
+        number = change._construction_short_number()
+        line = change.plan_line_ids.filtered('activity_id')
+        self.assertEqual(line._construction_executor_parts()['details'][0], 'Adicional %s' % number)
+        self.assertIn('Adicional %s' % number, line.with_context(
+            construction_progress_executor=True).display_name)
+        for detail in self.plan_lines['02.01.01']._construction_executor_parts()['details']:
+            self.assertNotIn('Adicional', detail)
+
     def _deductive(self, qty=-20, price=50.0):
         return self._change(kind='deductive', reason='Se quitan tabiques', line_ids=[
             Command.create({

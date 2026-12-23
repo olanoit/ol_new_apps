@@ -50,6 +50,8 @@ Requerimiento: «Planificación paquete 27», versión 3 (22-dic-2026), CR-204 a
   la resta se pueda seguir: confirmado, menos amortización, más IGV, igual a total.
 - **CR-205.** Con cuatro columnas, el detalle abrevia «Ant.» en el porcentaje.
 - **CR-206.** El número corto del cambio empieza en «CAM»; con otra numeración sale completo.
+- **CR-207.** El rótulo del avance dice «Adicional», «Deductivo» o, en los demás cambios,
+  «Cambio», con su número. Sale de `_construction_executor_parts` (paquete 26).
 - **CR-207.** El total negativo se detiene en la misma ventana «Crear factura» y al crearla.
 - **CR-207.** La entrega semanal mide lo valorizado, no la cantidad: en ella el avance del adicional
   pesa también sus materiales. Con «Cantidad validada», la valorización y el avance físico dicen lo

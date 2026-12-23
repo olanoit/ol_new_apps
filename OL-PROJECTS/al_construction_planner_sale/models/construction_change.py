@@ -128,6 +128,13 @@ class ConstructionChangeOrder(models.Model):
                                      copy=False)
     date_approved = fields.Datetime(string='Aprobado el', readonly=True, copy=False)
 
+    def _construction_short_number(self):
+        """El número sin el prefijo de la compañía: desde «CAM»; con otra
+        numeración, completo."""
+        self.ensure_one()
+        name = self.name or ''
+        return name[name.find('CAM'):] if 'CAM' in name else name
+
     @api.depends('project_id.company_id')
     def _compute_company_id(self):
         for change in self:
@@ -497,6 +504,20 @@ class ConstructionResourcePlanLine(models.Model):
                               ondelete={'change': 'set default'})
     change_id = fields.Many2one('construction.change.order', string='Cambio', readonly=True,
                                 index='btree_not_null', copy=False, check_company=True)
+
+    def _construction_executor_parts(self, partner=None):
+        """CR-207, punto 9: quien registra distingue la línea de un cambio de
+        la del contrato. Va primero, para que se vea en 360 px."""
+        parts = super()._construction_executor_parts(partner)
+        # sudo: quien registra el avance puede no leer los cambios; solo el número.
+        change_sudo = self.sudo().change_id
+        if change_sudo:
+            number = change_sudo._construction_short_number()
+            label = {'additional': self.env._('Adicional %s', number),
+                     'deductive': self.env._('Deductivo %s', number)}.get(
+                         change_sudo.kind) or self.env._('Cambio %s', number)
+            parts['details'].insert(0, label)
+        return parts
 
     def copy_data(self, default=None):
         # CR-207, punto 8: la versión nueva del plan conserva el cambio del

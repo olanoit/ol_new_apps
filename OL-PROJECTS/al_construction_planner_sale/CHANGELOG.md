@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261225.5 — 23/12/2026
+
+- Paquete 27 de CREVAL, CR-207: al registrar o validar un avance, la línea de un cambio dice «Adicional», «Deductivo» o «Cambio» con su número.
+
 ## 20261225.4 — 23/12/2026
 
 - Paquete 27 de CREVAL, CR-205 y CR-206: la valorización de una obra por partidas se imprime con resumen por especialidad, adicionales, valorizaciones con IGV y detalle por partida. La ficha tiene el botón «Imprimir» y avisa antes de enviar.

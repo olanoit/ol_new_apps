@@ -365,7 +365,7 @@ class ConstructionValuation(models.Model):
         cliente, con el avance del cambio; sin costo ni contrata."""
         currency = self.currency_id
         change = sale_line.construction_change_ids[:1]
-        code = change.name[change.name.find('CAM'):] if 'CAM' in change.name else change.name
+        code = change._construction_short_number()
         parts = []
         for line in change.line_ids:
             name = line.client_description or line.product_id.name or line.activity_id.name or ''

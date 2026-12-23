@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261225.5'
+  fecha: 23/12/2026
+  cambios:
+    - "Paquete 27 de CREVAL, CR-207: al registrar o validar un avance, la línea de un cambio dice «Adicional», «Deductivo» o «Cambio» con su número."
 - version: '20261225.4'
   fecha: 23/12/2026
   cambios:
