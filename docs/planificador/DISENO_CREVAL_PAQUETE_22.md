@@ -69,8 +69,10 @@ Hojas:
 
 Factura y APU:
 
-- **CR-173.** `{avance}` y `{avance_acumulado}` se dividen entre toda la venta del contrato:
-  partidas, adicionales y pie. **Por confirmar con el consultor.**
+- **CR-173.** `{avance}` y `{avance_acumulado}`: lo confirmado de las partidas del contrato
+  entre el precio total de esas partidas. No cuentan los cambios de obra (adicionales y
+  deductivos) ni el pie del presupuesto, ni arriba ni abajo de la división (decisión del
+  23-dic-2026). La definición final del texto llega con el paquete 27.
 - **CR-173.** El acumulado suma las valorizaciones confirmadas o facturadas con corte
   anterior. Reimprimir una antigua no incluye las posteriores.
 - **CR-173.** `{os}` se toma también del contrato de obra de las valorizaciones por partidas.

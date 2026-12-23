@@ -128,12 +128,29 @@ class TestCrevalPackage22Sale(IncomeCommon):
         # La anterior no cuenta lo confirmado después.
         self.assertEqual(self._text(first, '{avance}|{avance_acumulado}'), '45.00 %|45.00 %')
 
-    def test_cr173_change_orders_enter_the_total(self):
+    def _sale_line(self, name, price, **vals):
+        return self.env['sale.order.line'].create(dict({
+            'order_id': self.order.id, 'product_id': self.partida_product.id, 'name': name,
+            'product_uom_qty': 1, 'price_unit': price,
+            'tax_ids': [Command.set(self.tax.ids)]}, **vals))
+
+    def test_cr173_only_the_partidas_of_the_contract(self):
+        """Ni los adicionales ni el pie entran al avance, aunque se valoricen."""
         _first, second = self._two_valuations()
-        self.env['sale.order.line'].create({
-            'order_id': self.order.id, 'product_id': self.partida_product.id,
-            'name': 'Adicional 1 (test)', 'product_uom_qty': 1, 'price_unit': 10000.0,
-            'tax_ids': [Command.set(self.tax.ids)]})
+        added = self._sale_line('Adicional 1 (test)', 10000.0)
+        self.env['construction.change.order'].create({
+            'project_id': self.project.id, 'kind': 'additional', 'reason': 'Pedido (test)',
+        }).sale_line_id = added
+        footer = self._sale_line('Gastos generales 10 %', 4000.0,
+                                 construction_line_role='overhead')
+        second.sudo().line_ids = [
+            Command.create({'sale_line_id': line.id, 'price': line.price_subtotal,
+                            'amount_delivered': amount, 'amount_confirmed': amount})
+            for line, amount in ((added, 5000.0), (footer, 1200.0))]
+        self.assertAlmostEqual(second.amount_confirmed, 18200.0, 2)
+        self.assertEqual(self._text(second, '{avance}|{avance_acumulado}'), '30.00 %|75.00 %')
+        # Otra partida del contrato sí.
+        self._sale_line('Partida 2 (test)', 10000.0)
         self.assertEqual(self._text(second, '{avance}|{avance_acumulado}'), '24.00 %|60.00 %')
 
     def test_cr173_valuation_by_scope(self):
