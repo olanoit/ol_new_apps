@@ -251,6 +251,16 @@ class ConstructionPlanContractWizard(models.TransientModel):
                 '%(count)s líneas ya tienen otra contrata (%(partners)s) y no se reasignan.',
                 count=len(others), partners=', '.join(others.partner_id.mapped('display_name'))))
             lines -= others
+        # Con «Toda la obra», lo que el plan ya da a otra contrata no entra,
+        # aunque aún no tenga orden (paquete 24 de CREVAL, CR-187); marcado en
+        # «Selección», sí se puede reasignar (CR-33).
+        planned = lines.filtered(lambda l: l.partner_id and l.partner_id != self.partner_id)
+        if planned and self.partner_id and self._get_selected_tasks() is None:
+            notes.append(self.env._(
+                '%(count)s líneas son de otra contrata en el plan (%(partners)s) y no se incluyen. '
+                'Para dárselas a esta, márquelas en «Selección».', count=len(planned),
+                partners=', '.join(planned.partner_id.mapped('display_name'))))
+            lines -= planned
         # CR-24 b): también lo omitido por no tener saldo, por contrata.
         exhausted = self._contract_lines().filtered(lambda l: not self._has_balance(l))
         if self.activity_ids:

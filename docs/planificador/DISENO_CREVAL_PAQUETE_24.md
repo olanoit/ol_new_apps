@@ -56,6 +56,9 @@ Tarjetas y envío (CR-184 y CR-185):
 - La línea de contrata tomaba la etapa de su actividad aunque no fuera del perfil de la obra, y
   «Asignar contrata» no la ofrecía. Ahora toma la de la receta o la de defecto del perfil. Los
   planes ya enviados se corrigen al reenviar la hoja en una nueva versión.
+- «Asignar contrata» con «Toda la obra» deja fuera, con un aviso, las líneas que el plan ya da a
+  otra contrata. Marcadas en «Selección» se pueden reasignar, como en CR-33 (decisión de Vicente,
+  23-dic).
 - «Ir a la celda» necesita una hoja de la plantilla 7. En una anterior abre la hoja y pide
   actualizarla.
 - INICIO cambia en las hojas nuevas y en las que se actualizan a la plantilla vigente.

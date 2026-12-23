@@ -175,6 +175,12 @@ class TestCrevalPackage24(SedeCommon):
         self.assertNotEqual(self.project.construction_week_start_day, '5')
         tasks, orders = self._tasks(), self.env['purchase.order'].sudo()
         resident = self._resident()
+        # Con «Toda la obra», el tramo del otro no entra y se avisa.
+        wizard = self.env['construction.plan.contract.wizard'].with_user(resident).create(
+            {'plan_id': plan.id, 'partner_id': partners[0].id, 'whole_project': True})
+        self.assertNotIn(tasks[items[1]], wizard.line_ids.plan_line_ids.task_id)
+        self.assertIn(tasks[items[0]], wizard.line_ids.plan_line_ids.task_id)
+        self.assertIn(partners[1].name, wizard.note)
         for item, partner in zip(items, partners):
             wizard = self.env['construction.plan.contract.wizard'].with_user(
                 resident).create({

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_subcontract.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261223.5 — 23/12/2026
+
+- «Asignar contrata» con «Toda la obra» deja fuera, con un aviso, lo que el plan ya da a otra contrata.
+
 ## 20261223.4 — 23/12/2026
 
 - Quien no tiene acceso a facturas puede abrir la orden de contrata.

@@ -25,6 +25,10 @@ configuracion:
 requisitos_nota: Requiere Compras y Portal. Licencia LGPL-3 porque el planificador depende
   de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261223.5'
+  fecha: 23/12/2026
+  cambios:
+    - "«Asignar contrata» con «Toda la obra» deja fuera, con un aviso, lo que el plan ya da a otra contrata."
 - version: '20261223.4'
   fecha: 23/12/2026
   cambios:
