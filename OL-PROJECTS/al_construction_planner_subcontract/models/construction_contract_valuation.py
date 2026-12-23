@@ -9,6 +9,7 @@ ajustes de precio, deductivos, impuestos, adelanto y fondo de garantía).
 Sin condiciones, todo sigue como antes: por contrata y semana, con la
 retención de la tarifa."""
 import calendar
+import re
 from collections import defaultdict
 from datetime import timedelta
 
@@ -730,64 +731,133 @@ class ConstructionContractSettlement(models.Model):
                                         self.date_validated),
         ]
         boxes += self._construction_review_boxes()
-        representative = self.purchase_order_id.construction_representative_id
+        # sudo: solo el nombre del representante, que firma el impreso.
+        representative = self.sudo().purchase_order_id.construction_representative_id
         boxes.append(self._construction_sign_box(
             self.env._('Conformidad del contratista'),
             name=self.partner_id.commercial_partner_id.name,
             job=representative.name or ''))
         return boxes
 
-    def _report_groups(self, additional=False):
-        """Líneas del impreso agrupadas por el nivel 1 del plan (con los
-        rótulos de la plantilla de la obra)."""
+    def _report_all_titles(self):
+        """¿El valorizado lleva los títulos de todos los niveles? Manda la
+        condición de la que se copió la de la orden: se corrige ahí y vale
+        para el siguiente impreso (CR-191)."""
         self.ensure_one()
+        # sudo: quien imprime no siempre lee la configuración de las condiciones.
+        terms_sudo = self.terms_id.sudo()
+        return (terms_sudo.template_id or terms_sudo).valuation_titles == 'all'
+
+    def _report_groups(self, additional=False):
+        """Líneas del impreso con su título: ``[(nivel, líneas, sangría)]``.
+
+        Con «Primer nivel» hay un grupo por nivel 1 del plan. Con «Todos los
+        niveles» cada nivel sobre la partida sale una vez, en el orden del
+        árbol; los que solo dan título no llevan líneas."""
+        self.ensure_one()
+        Line = self.env['construction.contract.settlement.line']
         lines = self.line_ids.filtered(lambda l: l.is_additional == additional)
-        groups = {}
-        for line in lines.sorted(lambda l: (l.level_1_id.construction_path or '',
-                                            l.task_id.construction_path or '', l.id)):
-            groups.setdefault(line.level_1_id, self.env['construction.contract.settlement.line'])
-            groups[line.level_1_id] |= line
-        return list(groups.items())
+        if not self._report_all_titles():
+            groups = {}
+            for line in lines.sorted(lambda l: (l.level_1_id.construction_path or '',
+                                                l.task_id.construction_path or '', l.id)):
+                groups.setdefault(line.level_1_id, Line)
+                groups[line.level_1_id] |= line
+            return [(level, group, 0) for level, group in groups.items()]
+
+        def path(line):
+            return [int(i) for i in (line.task_id.construction_path or '').split('/') if i]
+
+        result, shown = [], set()
+        for line in lines.sorted(lambda l: (path(l), l.id)):
+            # sudo: son los títulos de la obra de esta valorización.
+            levels = self.env['project.task'].sudo().browse(path(line)[:-1]) or line.level_1_id
+            parent = levels[-1:]
+            for depth, level in enumerate(levels):
+                if level.id not in shown:
+                    shown.add(level.id)
+                    result.append((level, Line, depth))
+            if not result or result[-1][0] != parent:
+                # Una partida que cuelga de un nivel ya titulado, después de
+                # otra rama: sigue sin repetir el título.
+                result.append((self.env['project.task'], Line, 0))
+            level, group, depth = result[-1]
+            result[-1] = (level, group | line, depth)
+        return result
+
+    def _construction_amount_due(self):
+        """Lo que se paga por la valorización: su «Total a pagar» con
+        condiciones de contrata y su neto sin ellas."""
+        self.ensure_one()
+        return self.amount_to_pay if self.uses_terms else self.amount_net
 
     def _report_payments(self):
-        """Pagos de la orden: el adelanto y cada valorizado con su factura."""
+        """Pagos de la orden (CR-192): el adelanto y cada valorizado con lo
+        solicitado, lo pagado, su factura y su saldo. Lo pagado sobre el neto
+        de un valorizado es su fondo de garantía devuelto y va en su fila, para
+        que el total sea el «Pagado» de la orden."""
         self.ensure_one()
-        order = self.purchase_order_id
-        rows = []
+        # sudo: quien imprime (residente) no lee facturas; solo salen el número,
+        # el estado y los importes de las de esta orden.
+        order = self.sudo().purchase_order_id
+        currency, contract = order.currency_id, order.construction_amount_contract \
+            or order.amount_total
         state_labels = dict(self.env['account.move']._fields['payment_state']._description_selection(
             self.env))
-        for move in order.construction_advance_move_ids.filtered(lambda m: m.state != 'cancel'):
-            rows.append({'name': self.env._('Adelanto'), 'amount': move.amount_total,
-                         'pct': move.amount_total / order.amount_total if order.amount_total else 0,
-                         'invoice': move.name, 'state': state_labels.get(move.payment_state, '')})
-        for settlement in order._construction_valued_settlements().sorted(
-                lambda s: (s.period_end or s.period_start, s.id)):
-            invoice = settlement.invoice_id
+        settlements = order._construction_valued_settlements().sorted(
+            lambda s: (s.period_end or s.period_start, s.id))
+        advances = order.construction_advance_move_ids.filtered(lambda m: m.state != 'cancel')
+        paid = (advances | settlements.invoice_id)._construction_paid_amounts()
+        rows = []
+
+        def add(name, amount, amount_paid, invoice='', state=''):
             rows.append({
-                'name': settlement.title or settlement.name, 'amount': settlement.amount_to_pay,
-                'pct': settlement.amount_total / order.amount_total if order.amount_total else 0,
-                'invoice': invoice.name or (self.env._('Apertura') if settlement.settlement_type
-                                            == 'opening' else ''),
-                'state': state_labels.get(invoice.payment_state, '') if invoice else '',
-            })
+                'name': name, 'amount': amount, 'paid': amount_paid,
+                'pct': amount / contract if contract else 0.0,
+                'invoice': invoice, 'state': state, 'balance': currency.round(amount - amount_paid)})
+
+        def move_labels(move):
+            if move.state != 'posted':
+                return {'invoice': '', 'state': self.env._('Factura en borrador')}
+            return {'invoice': move.name, 'state': state_labels.get(move.payment_state, '')}
+
+        opening_paid = order.construction_opening_paid
+        granted = order.construction_opening_advance_granted
+        if not currency.is_zero(granted):
+            covered = min(granted, opening_paid)
+            opening_paid -= covered
+            add(self.env._('Adelanto'), granted, covered, invoice=self.env._('Apertura'))
+        for move in advances.sorted(lambda m: (m.invoice_date or m.date or fields.Date.today(),
+                                               m.id)):
+            sign = -1 if move.move_type == 'in_refund' else 1
+            add(self.env._('Adelanto'), sign * move.amount_total, paid.get(move, 0.0),
+                **move_labels(move))
+        if not rows and order.construction_advance_pct > 0:
+            _rows, totals = order.construction_contract_cascade()
+            add(self.env._('Adelanto'), totals['advance'], 0.0, state=self.env._('Por solicitar'))
+        for settlement in settlements:
+            amount, invoice = settlement._construction_amount_due(), settlement.invoice_id
+            title = settlement.title or settlement.name
+            if settlement.settlement_type == 'opening':
+                amount_paid, labels = opening_paid, {'invoice': self.env._('Apertura')}
+            else:
+                amount_paid = paid.get(invoice, 0.0)
+                labels = move_labels(invoice) if invoice else {}
+            returned = max(currency.round(amount_paid - amount), 0.0) \
+                if settlement.uses_terms and settlement.amount_retention else 0.0
+            add(title, amount, amount_paid - returned, **labels)
+            if returned:
+                add(self.env._('Fondo de garantía devuelto · %s', title), returned, returned,
+                    **labels)
         return rows
 
+    def _report_payments_total(self, rows):
+        """Fila «Total» de los pagos de la orden."""
+        return {key: sum(row[key] for row in rows) for key in ('amount', 'paid', 'pct', 'balance')}
+
     def _report_site_address(self):
-        """Dirección y distrito de la sede de la obra (o del contacto de la
-        obra si no tiene sede)."""
         self.ensure_one()
-        project = self.project_id
-        partner = self.env['res.partner']
-        if 'construction_hr_site_ids' in project._fields:
-            # sudo: las sedes son de Nómina; solo se imprime su dirección.
-            site = project.sudo().construction_hr_site_ids[:1]
-            for name in ('address_id', 'partner_id'):
-                if name in site._fields and site[name]:
-                    partner = site[name]
-                    break
-        partner = partner or project.partner_id
-        district = 'l10n_pe_district' in partner._fields and partner.l10n_pe_district.name
-        return ', '.join(p for p in (partner.street, district, partner.city) if p)
+        return self.project_id._construction_site_address()
 
     def _report_level_label(self, depth):
         """Rótulo del nivel ``depth`` en la plantilla de la obra."""
@@ -1232,6 +1302,20 @@ class ConstructionContractSettlementLine(models.Model):
     over_contract = fields.Boolean(
         string='Sobre lo contratado', compute='_compute_over_contract', store=True,
         help='El acumulado pasa lo contratado más la tolerancia de las condiciones.')
+
+    def _report_item(self):
+        """(ítem, descripción) de la línea en el valorizado (CR-191): el
+        código de la partida en el árbol de la obra y su nombre sin él."""
+        self.ensure_one()
+        # sudo: la partida es de la obra de la valorización que se imprime.
+        task_sudo = self.task_id.sudo()
+        item = (task_sudo.construction_item or '').strip()
+        name = (task_sudo.name or self.activity_id.name or '').strip()
+        rest = name[len(item):]
+        # «01.01» no es el código de «01.010 Muro» ni de «01.01.02 Muro».
+        if item and name.startswith(item) and not re.match(r'\.?\w', rest):
+            name = rest.lstrip(' .-–—:·').strip() or name
+        return item, name
 
     @api.depends('purchase_line_id.construction_allocation_ids.plan_line_id.level_1_id',
                  'purchase_line_id.construction_allocation_ids.plan_line_id.level_2_id')

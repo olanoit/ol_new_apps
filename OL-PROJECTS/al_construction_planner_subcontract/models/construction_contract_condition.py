@@ -39,6 +39,10 @@ LINE_DETAILS = [
     ('task', 'Por partida'),
     ('activity', 'Por actividad'),
 ]
+VALUATION_TITLES = [
+    ('first', 'Primer nivel'),
+    ('all', 'Todos los niveles'),
+]
 SCHEME_KINDS = [
     ('price_adjustment', 'Ajuste de precio'),
     ('deduction', 'Deductivo'),
@@ -170,6 +174,10 @@ class ConstructionContractCondition(models.Model):
         LINE_DETAILS, string='Líneas de la orden', required=True, default='task',
         help='Por partida: una línea de la orden por actividad y partida, con su analítica. '
              'Por actividad: una línea por actividad para toda la obra.')
+    valuation_titles = fields.Selection(
+        VALUATION_TITLES, string='Títulos del valorizado', required=True, default='first',
+        help='Los niveles de la obra que el valorizado impreso muestra como título sobre las '
+             'partidas. El cambio vale también para las órdenes que ya usan estas condiciones.')
     document_type_ids = fields.Many2many(
         'construction.contract.document.type', 'construction_condition_document_type_rel',
         'condition_id', 'document_type_id', string='Documentos requeridos',

@@ -50,13 +50,14 @@
             <tbody>
                 <t t-foreach="groups" t-as="group">
                     <tr class="pe-doc-subheader" t-if="group[0]">
-                        <td colspan="18"><strong t-out="group[0].display_name"/></td>
+                        <td colspan="18" t-attf-style="padding-left: #{6 + 14 * group[2]}px; background-color: #{'#ffffff' if group[2] else '#e8e8e8'};"><strong t-out="group[0].display_name"/></td>
                     </tr>
                     <tr t-foreach="group[1]" t-as="line">
                         <t t-set="contracted" t-value="line.qty_contracted or 0.0"/>
                         <t t-set="current" t-value="0.0 if line.is_rework else line.qty_settle"/>
-                        <td t-out="(line.task_id.name or '').split(' ')[0]"/>
-                        <td><t t-out="line.task_id.name or line.activity_id.name"/><t t-if="line.is_rework"> (re-trabajo)</t></td>
+                        <t t-set="item_name" t-value="line._report_item()"/>
+                        <td t-out="item_name[0]"/>
+                        <td><t t-out="item_name[1]"/><t t-if="line.is_rework"> (re-trabajo)</t></td>
                         <td t-out="line.uom_id.name"/>
                         <td class="text-end" t-out="'%.2f' % contracted"/>
                         <td class="text-end"><t t-out="line.price_unit" t-options="{'widget': 'monetary', 'display_currency': cur}"/></td>
@@ -82,7 +83,8 @@
     <template id="report_contract_valuation_document">
         <t t-set="company" t-value="o.company_id"/>
         <t t-set="cur" t-value="o.currency_id"/>
-        <t t-set="order" t-value="o.purchase_order_id"/>
+        <!-- sudo: solo el número de la orden; el residente no la lee en Compras -->
+        <t t-set="order" t-value="o.sudo().purchase_order_id"/>
         <t t-set="project" t-value="o.project_id"/>
         <t t-set="date_fmt" t-value="{'widget': 'date', 'format': 'dd/MM/yyyy'}"/>
         <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': cur}"/>
@@ -171,23 +173,37 @@
 
             <!-- Pagos de la orden -->
             <t t-set="payments" t-value="o._report_payments()"/>
-            <table t-if="payments" class="pe-doc-table pe-doc-lines pe-doc-fs-11 mb-3 pe-doc-keep">
+            <table t-if="payments or o.uses_terms" class="pe-doc-table pe-doc-lines pe-doc-fs-11 mb-3 pe-doc-keep">
                 <thead>
                     <tr class="pe-doc-thead">
                         <td>Pagos de la orden</td>
-                        <td class="text-end">Monto</td>
+                        <td class="text-end">Solicitado</td>
+                        <td class="text-end">Total pagado</td>
                         <td class="text-end">% de la orden</td>
                         <td>Factura</td>
                         <td>Estado</td>
+                        <td class="text-end">Saldo</td>
                     </tr>
                 </thead>
                 <tbody>
                     <tr t-foreach="payments" t-as="payment">
                         <td t-out="payment['name']"/>
                         <td class="text-end"><t t-out="payment['amount']" t-options="money"/></td>
+                        <td class="text-end"><t t-out="payment['paid']" t-options="money"/></td>
                         <td class="text-end"><t t-out="'%.2f' % (payment['pct'] * 100)"/> %</td>
                         <td t-out="payment['invoice']"/>
                         <td t-out="payment['state']"/>
+                        <td class="text-end"><t t-out="payment['balance']" t-options="money"/></td>
+                    </tr>
+                    <t t-set="payments_total" t-value="o._report_payments_total(payments)"/>
+                    <tr class="pe-doc-total">
+                        <td>Total</td>
+                        <td class="text-end"><t t-out="payments_total['amount']" t-options="money"/></td>
+                        <td class="text-end"><t t-out="payments_total['paid']" t-options="money"/></td>
+                        <td class="text-end"><t t-out="'%.2f' % (payments_total['pct'] * 100)"/> %</td>
+                        <td/>
+                        <td/>
+                        <td class="text-end"><t t-out="payments_total['balance']" t-options="money"/></td>
                     </tr>
                 </tbody>
             </table>

@@ -53,6 +53,7 @@
                             <field name="cutoff_day" invisible="frequency != 'monthly' or monthly_cutoff != 'day'"/>
                             <field name="progress_tolerance_pct"/>
                             <field name="line_detail"/>
+                            <field name="valuation_titles" invisible="template_id"/>
                         </group>
                         <group string="Liquidación">
                             <field name="document_type_ids" widget="many2many_tags" options="{'no_create': True}"/>
