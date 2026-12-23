@@ -306,7 +306,7 @@ la **Forma de la factura por defecto** de los ajustes de la compañía:
 |---|---|
 | Por partida | Una línea por partida de la orden de venta |
 | Una línea por valorización | Una sola línea con el **Producto de la factura de valorización** y su texto, y el detalle en un anexo adjunto |
-| Un concepto escrito a mano | Una sola línea con el texto que escriba, hasta 500 caracteres |
+| Una línea con concepto escrito a mano | Una sola línea con el texto que escriba, hasta 500 caracteres |
 
 El **Texto de la factura de valorización** admite `{numero}`, `{obra}`, `{os}`,
 `{fondo}`, `{amortizacion}`, `{avance}`, `{avance_acumulado}`, `{corte}` y
