@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="al_construction_planner.RatioBar">
+        <div class="o_progressbar o_cp_ratio_bar w-100 d-flex align-items-center">
+            <div class="o_progress align-middle overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                 t-att-aria-valuenow="percent" t-att-aria-valuetext="label">
+                <div class="bg-primary h-100" t-attf-style="width: {{ width }}%"/>
+            </div>
+            <span class="o_cp_ratio_bar_value ms-2 text-nowrap" t-esc="label"/>
+        </div>
+    </t>
+
+</templates>

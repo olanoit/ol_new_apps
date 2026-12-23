@@ -39,3 +39,24 @@ class TestPortalChange(ResidentCommon):
         self.assertEqual(message.attachment_ids.mimetype, 'application/pdf')
         # Envío repetido sin señal: no duplica.
         self.assertTrue(service.change_order(values)['duplicate'])
+
+    def test_overview_shows_the_physical_progress(self):
+        """Paquete 29, CR-214: el resumen lleva el avance físico, sin montos;
+        una obra sin venta muestra solo el de contratas y personal propio."""
+        service = self._service(self.resident_user)
+        self.project.construction_sale_order_id = False
+        summary = service.sync(self.project.id)['site']['summary']
+        self.assertNotIn('physical', summary)
+        self.assertIn('real', summary)
+        order = self.env['sale.order'].create({
+            'partner_id': self.env['res.partner'].create({'name': 'Cliente (p29)'}).id,
+            'company_id': (self.project.company_id or self.env.company).id,
+            'order_line': [(0, 0, {'name': 'Partida (p29)', 'price_unit': 100.0,
+                                   'product_id': self.env['product.product'].create({
+                                       'name': 'Partida (p29)', 'type': 'service'}).id})]})
+        self.project.construction_sale_order_id = order
+        self.project.invalidate_recordset()
+        summary = service.sync(self.project.id)['site']['summary']
+        self.assertEqual(summary['physical'],
+                         round(self.project.sudo().construction_physical_progress, 4))
+        self.assertFalse(summary['amounts'])

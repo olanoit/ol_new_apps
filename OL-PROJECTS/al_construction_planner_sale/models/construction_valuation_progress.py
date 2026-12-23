@@ -145,12 +145,14 @@ class ProjectProject(models.Model):
              'partida queda debajo del 100 % mientras falte el material.')
     construction_physical_progress = fields.Float(
         string='Avance físico', compute='_compute_construction_physical_progress',
-        digits=(16, 4),
-        help='Σ (avance de cada partida × su precio de venta) ÷ Σ precio de las partidas, con la '
-             'regla de «Avance de la partida» de la obra, la misma de la valorización, a hoy. '
-             'Gastos generales, imprevistos, utilidad y descuento no son partidas.')
+        compute_sudo=True, digits=(16, 4),
+        help='Todas las partidas de la venta, según su precio. Es el avance de la ficha y de la '
+             'valorización.')
+    construction_has_sale = fields.Boolean(
+        string='Con orden de venta', compute='_compute_construction_physical_progress',
+        compute_sudo=True)
     construction_earned_value = fields.Monetary(
-        string='Valor ganado', compute='_compute_construction_physical_progress',
+        string='Valor ganado', compute='_compute_construction_earned_value',
         currency_field='construction_accounting_currency_id',
         help='Σ (avance de cada partida × su costo meta).')
     construction_proportional_scope = fields.Selection(
@@ -196,11 +198,20 @@ class ProjectProject(models.Model):
                 'lines': result}
 
     def _compute_construction_physical_progress(self):
+        """Paquete 29, CR-214: con permisos del sistema (lee los precios de la
+        venta) y con el plan de la ficha y la cartera; sale solo el
+        porcentaje."""
         for project in self:
-            values = project._construction_physical_values() if project.id and \
-                project.is_construction_site else {'progress': 0.0, 'earned_value': 0.0}
-            project.construction_physical_progress = values['progress']
-            project.construction_earned_value = values['earned_value']
+            project.construction_has_sale = bool(project.construction_sale_order_id)
+            project.construction_physical_progress = project._construction_physical_values(
+                plan=project._construction_portfolio_plan())['progress'] \
+                if project.id and project.is_construction_site else 0.0
+
+    def _compute_construction_earned_value(self):
+        for project in self:
+            project.construction_earned_value = \
+                project._construction_physical_values()['earned_value'] \
+                if project.id and project.is_construction_site else 0.0
 
     def _construction_partida_lines(self):
         return super()._construction_partida_lines().filtered(

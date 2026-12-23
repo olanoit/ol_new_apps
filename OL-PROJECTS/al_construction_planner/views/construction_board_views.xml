@@ -37,7 +37,7 @@
                                 <span>—</span>
                                 <field name="date" readonly="1"/>
                             </div>
-                            <field name="construction_board_progress" string="Avance físico" widget="progressbar"/>
+                            <field name="construction_board_progress" widget="construction_ratio_bar"/>
                         </group>
                     </group>
                     <group string="Indicadores" name="board_indicators" groups="al_construction_planner.group_planner_amounts">

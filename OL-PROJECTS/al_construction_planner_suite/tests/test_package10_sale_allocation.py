@@ -32,6 +32,8 @@ class TestPackage10SaleAllocation(TestPackage10CatalogSale, HttpCase):
             'name': 'Servicio de obra ZZ10 (test)', 'type': 'service',
             'service_tracking': 'no', 'uom_id': cls.und.id})
         cls.estimator.password = 'zz10_presupuestador'
+        # Presupuestos «ve montos»: con ese grupo abre la ficha del contrato.
+        cls.estimator.group_ids |= env.ref('al_construction_planner.group_planner_amounts')
 
     def _contract(self):
         return self.env['construction.contract'].search(

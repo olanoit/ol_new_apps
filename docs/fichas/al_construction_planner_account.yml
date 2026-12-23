@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Depende de `al_construction_planner_sale`, `account` y `hr`. Licencia LGPL-3
   como el planificador. No cambia ningún módulo existente.
 novedades:
+- version: '20261225.12'
+  fecha: 23/12/2026
+  cambios:
+    - "El costo devengado del cierre se conserva en la curva S y en el costo ejecutado hasta el cierre del mes siguiente, sin la caída del primer día del mes."
 - version: '20261225.11'
   fecha: 23/12/2026
   cambios:

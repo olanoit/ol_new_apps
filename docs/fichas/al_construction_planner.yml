@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261225.14'
+  fecha: 23/12/2026
+  cambios:
+    - "El tablero de la obra llama «Avance de contratas y personal propio» al avance que se mide con el plan y explica qué partidas cuenta."
 - version: '20261225.13'
   fecha: 23/12/2026
   cambios:

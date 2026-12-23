@@ -25,6 +25,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_portal` y `al_construction_planner_sale`.
   Licencia LGPL-3 como el portal y el planificador.
 novedades:
+- version: '20261225.1'
+  fecha: 23/12/2026
+  cambios:
+    - "El resumen de la obra en el portal incluye el avance físico, sin montos."
 - version: '20261107.1'
   fecha: 07/11/2026
   cambios:

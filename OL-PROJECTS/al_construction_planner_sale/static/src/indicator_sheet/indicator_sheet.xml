@@ -131,7 +131,11 @@
                         <div class="o_cp_is_legend small">
                             <span><i class="o_cp_key o_cp_key_planned_cost"/>Costo programado</span>
                             <span><i class="o_cp_key o_cp_key_earned"/>Valor ganado</span>
-                            <span><i class="o_cp_key o_cp_key_actual"/>Costo ejecutado</span>
+                            <span class="o_cp_is_cost_legend" title="Costo contable de la obra, sin la pérdida estimada del contrato. Es el del CPI.">
+                                <i class="o_cp_key o_cp_key_actual"/>
+                                <a t-if="data.can_open_cost" href="#" t-on-click.prevent="() => this.open('cost')">Costo ejecutado</a>
+                                <t t-else="">Costo ejecutado</t>
+                            </span>
                             <span><i class="o_cp_key o_cp_key_today"/>Hoy</span>
                         </div>
                     </div>

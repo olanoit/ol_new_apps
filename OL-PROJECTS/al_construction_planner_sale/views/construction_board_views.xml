@@ -6,6 +6,12 @@
         <field name="model">project.project</field>
         <field name="inherit_id" ref="al_construction_planner.project_project_view_form_construction_board"/>
         <field name="arch" type="xml">
+            <!-- Paquete 29, CR-214: los dos avances, cada uno con su nombre. -->
+            <xpath expr="//field[@name='construction_board_progress']" position="before">
+                <field name="construction_has_sale" invisible="1"/>
+                <field name="construction_physical_progress" widget="construction_ratio_bar"
+                       invisible="not construction_has_sale"/>
+            </xpath>
             <xpath expr="//div[@name='board_execute']" position="inside">
                 <button name="action_construction_view_changes" type="object" class="oe_stat_button"
                         icon="fa-exchange" groups="al_construction_planner.group_planner_progress">

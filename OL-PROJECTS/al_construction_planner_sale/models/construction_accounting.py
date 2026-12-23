@@ -84,6 +84,44 @@ class ProjectProject(models.Model):
         # El gasto va en negativo en la analítica.
         return {'cost': -cost, 'income': income}
 
+    def _construction_cost_points(self, dates):
+        """Costo ejecutado acumulado a cada fecha de ``dates`` (paquete 29,
+        CR-213), con la regla de ``_construction_accounting_amounts``. Los
+        apuntes se leen una vez y se acumulan."""
+        self.ensure_one()
+        if not dates or not self.account_id:
+            return [0.0] * len(dates)
+        # sudo: solo importes de los apuntes de la obra, como el costo a hoy.
+        return self._construction_accumulate(self.env['account.analytic.line'].sudo()._read_group(
+            self._construction_analytic_domain(EXPENSE_TYPES, date_to=max(dates)),
+            ['date:day'], ['amount:sum']), dates)
+
+    @api.model
+    def _construction_accumulate(self, groups, dates):
+        """De ``[(día, importe analítico)]``, el gasto acumulado (en positivo)
+        a cada fecha."""
+        amounts = [(fields.Date.to_date(day), -(amount or 0.0)) for day, amount in groups]
+        return [sum(amount for day, amount in amounts if day <= date) for date in dates]
+
+    def _construction_cost_entries_domain(self):
+        """Apuntes que forman el costo ejecutado; los puentes quitan los que
+        no son costo de la obra."""
+        self.ensure_one()
+        return self._construction_analytic_domain(EXPENSE_TYPES)
+
+    def _construction_can_open_cost_entries(self):
+        """Si el usuario puede abrir todos los apuntes del costo ejecutado:
+        quien solo ve los suyos (sus horas) no tiene el detalle del costo."""
+        self.ensure_one()
+        env = self.sudo(False).env
+        if not self.account_id or not all(env[model].has_access('read') for model in (
+                'account.analytic.line', 'account.account', 'account.move')):
+            return False
+        # sudo: se compara cuántos apuntes hay con los que el usuario ve.
+        domain = self.sudo()._construction_cost_entries_domain()
+        Line = env['account.analytic.line']
+        return Line.search_count(domain) == Line.sudo().search_count(domain)
+
     @api.depends_context('company')
     def _compute_construction_accounting(self):
         for project in self:
@@ -101,6 +139,6 @@ class ProjectProject(models.Model):
             'name': self.env._('Costo ejecutado · %s', self.display_name),
             'res_model': 'account.analytic.line',
             'view_mode': 'list,pivot,form',
-            'domain': list(self._construction_analytic_domain(EXPENSE_TYPES)),
+            'domain': list(self._construction_cost_entries_domain()),
             'context': {'group_by': ['general_account_id'], 'create': False},
         }

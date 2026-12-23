@@ -1381,8 +1381,8 @@
             const s = site.summary;
             const behind = s.programmed - s.real;
             const stat = (n, label, cls) => `<div class="card stat"><b class="${cls || ""}">${n}</b><small>${label}</small></div>`;
-            body = `<div class="card hero">
-                    <div class="row between"><span><small class="eyebrow">Avance físico real</small><b class="hero-num">${pct(s.real)}</b></span>
+            body = `${s.physical === undefined ? "" : `<div class="card hero"><small class="eyebrow">Avance físico</small><b class="hero-num">${pct(s.physical)}</b></div>`}<div class="card hero">
+                    <div class="row between"><span><small class="eyebrow">Contratas y personal propio</small><b class="hero-num">${pct(s.real)}</b></span>
                     <span class="right"><small class="eyebrow">Programado a hoy</small><b class="hero-num muted-num">${pct(s.programmed)}</b></span></div>
                     ${pairBar(s.real, s.programmed)}
                     <small class="${behind > 0.05 ? "warn strong" : ""}">${behind > 0.005 ? `${Math.round(100 * behind)} puntos por debajo de lo programado` : behind < -0.005 ? `${Math.round(-100 * behind)} puntos por encima de lo programado` : "Al día con lo programado"}</small></div>
@@ -1390,8 +1390,8 @@
                 ${s.amounts ? `<div class="card"><small class="eyebrow">Montos del plan</small>
                     <div class="kv"><span>Planificado</span><b>${money(s.amounts.planned)}</b></div><div class="kv"><span>Comprometido</span><b>${money(s.amounts.committed)}</b></div>
                     <div class="kv"><span>Real</span><b>${money(s.amounts.actual)}</b></div><div class="kv"><span>Saldo del plan</span><b>${money(s.amounts.remaining)}</b></div></div>` : ""}
-                <div class="card"><b>Curva de avance</b>${siteCurve(site.curve)}</div>
-                <div class="card"><b>Avance por especialidad</b>${site.specialties
+                <div class="card"><b>Curva de avance de contratas y personal propio</b>${siteCurve(site.curve)}</div>
+                <div class="card"><b>Contratas y personal propio por especialidad</b>${site.specialties
                     .map((g) => `<div class="spec"><div class="row between"><span class="clamp1">${esc(g.name)}</span><small class="strong">${pct(g.real)} <span class="muted">/ ${pct(g.programmed)}</span></small></div>${pairBar(g.real, g.programmed)}</div>`)
                     .join("")}
                     <div class="legend"><span><i class="swatch" style="background:${SERIES.real}"></i>Real</span><span><i class="swatch" style="background:${SERIES.programmed}"></i>Programado a hoy</span></div></div>`;

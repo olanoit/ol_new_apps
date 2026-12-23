@@ -15,6 +15,14 @@ class ConstructionPortalService(models.AbstractModel):
         features['change_order'] = True
         return features
 
+    def _site_overview(self, project, today, data):
+        """Paquete 29, CR-214: el avance físico de la obra (todas las partidas
+        de la venta); solo el porcentaje, sin montos."""
+        result = super()._site_overview(project, today, data)
+        if result.get('has_plan') and project.construction_has_sale:
+            result['summary']['physical'] = round(project.construction_physical_progress, 4)
+        return result
+
     @api.model
     def change_order(self, values):
         """El cambio que pide el cliente en obra: queda en «Borrador» con las

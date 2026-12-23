@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261225.12 — 23/12/2026
+
+- El costo devengado del cierre se conserva en la curva S y en el costo ejecutado hasta el cierre del mes siguiente, sin la caída del primer día del mes.
+
 ## 20261225.11 — 23/12/2026
 
 - Paquete 27 de CREVAL, CR-207: el devengado mide el adicional por su lado y el deductivo con la partida que reduce.

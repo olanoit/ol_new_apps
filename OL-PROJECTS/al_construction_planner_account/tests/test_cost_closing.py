@@ -2,6 +2,7 @@
 """Paquete 9, entrega 2, CR-87: cierre de costos del mes con un contador sin
 derechos de administrador. Datos ficticios."""
 from datetime import date
+from unittest.mock import patch
 
 from freezegun import freeze_time
 
@@ -114,6 +115,42 @@ class TestCostClosing(AccrualCommon):
         reversal._post(soft=False)
         cost = self.site._construction_accounting_amounts(date_to=date(2026, 12, 5))['cost']
         self.assertAlmostEqual(cost, 1000.0)
+
+    @freeze_time('2026-12-22')
+    def test_cr213_curve_keeps_the_accrual(self):
+        """Paquete 29, CR-213: la curva S usa el costo del CPI; el devengado de
+        noviembre se conserva hasta el devengado de diciembre, también con
+        diciembre cerrado, y la pérdida del contrato no cuenta."""
+        key = {str(self.site.account_id.id): 100}
+        self._entry(date(2026, 11, 26), 1000.0, key)
+        loss = self._entry(date(2026, 11, 28), 9000.0, key)
+        loss.sudo().construction_accrual_source = 'income'
+        closing = self.period._accrual_cost_closing()
+        closing.with_user(self.accountant).write({'other_ids': [Command.create({
+            'kind': 'add', 'name': 'Estimado (test)', 'project_id': self.site.id,
+            'account_id': self.expense.id, 'amount': 500.0})]})
+        closing.with_user(self.accountant).action_bring_costs()
+        closing.with_user(self.accountant).action_generate()
+        dates = [date(2026, 11, 25), date(2026, 12, 2), date(2026, 12, 9), date(2026, 12, 22)]
+        self.assertEqual(self.site._construction_cost_points(dates), [0.0, 1500.0, 1500.0, 1500.0])
+        cost = lambda day: self.site._construction_accounting_amounts(date_to=day)['cost']
+        self.assertAlmostEqual(cost(dates[-1]), 1500.0)
+        entries = self.env['account.analytic.line'].search(
+            self.site.action_construction_cost_entries()['domain'])
+        self.assertNotIn(loss, entries.move_line_id.move_id)
+        self.assertAlmostEqual(sum(entries.mapped('amount')), -1000.0)
+        # Cierre de diciembre hecho: la curva y el costo a hoy cambian juntos
+        # desde su devengado; los puntos anteriores quedan.
+        following = self.env['construction.accrual.period']._accrual_new(
+            self.company, date(2026, 12, 1))
+        following._accrual_cost_closing().sudo().state = 'closed'
+        after = following.cutoff_date
+        self.assertEqual(self.site._construction_cost_points(dates + [after]),
+                         [0.0, 1500.0, 1500.0, 1500.0, 1000.0])
+        self.assertAlmostEqual(cost(after), 1000.0)
+        # Sin la función del cierre, los apuntes tal cual.
+        with patch.object(type(self.site), '_construction_accrual_active', return_value=False):
+            self.assertEqual(self.site._construction_cost_points(dates[1:2]), [10000.0])
 
     def test_cr97_equipment_and_postsale(self):
         """Paquete 10, CR-97 (criterios 1 y 5 del CR-87): el uso de equipos

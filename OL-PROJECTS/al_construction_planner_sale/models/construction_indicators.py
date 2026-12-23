@@ -35,7 +35,6 @@ from odoo.tools.misc import format_date
 
 from odoo.addons.al_construction_planner.models.common import can_see_amounts
 
-from .construction_accounting import EXPENSE_TYPES
 from .construction_schedule_report import CONFIRMED_VALUATION_STATES
 
 #: Indicadores con dos filas (presupuestado y ejecutado), por bloque.
@@ -422,6 +421,7 @@ class ConstructionProjectIndicators(models.AbstractModel):
             'specialties': self._construction_specialty_rows(project_sudo, data, today),
             'changes': self._construction_change_rows(project_sudo),
             'show_amounts': can_see_amounts(self.env),
+            'can_open_cost': project._construction_can_open_cost_entries(),
         }
         # Días y umbrales no son montos: se agregan después de quitarlos.
         return dict(self._construction_strip(sheet), **work_status)
@@ -543,16 +543,11 @@ class ConstructionProjectIndicators(models.AbstractModel):
         planned_cost = []
         for day in cost_dates:
             planned_cost.append(sum(v for d, v in by_day if d <= day))
+        # Paquete 29, CR-213: el costo del CPI a cada fecha; el último punto es
+        # el «Costo · A hoy» de la ficha.
         actual = []
         if project.account_id and dates:
-            # sudo: solo importes de los apuntes de la obra (ver
-            # _construction_accounting_amounts).
-            groups = self.env['account.analytic.line'].sudo()._read_group(
-                project._construction_analytic_domain(EXPENSE_TYPES, date_to=today),
-                ['date:day'], ['amount:sum'])
-            amounts = sorted((fields.Date.to_date(day), -amount) for day, amount in groups)
-            for day in dates:
-                actual.append(sum(a for d, a in amounts if d <= day))
+            actual = project._construction_cost_points(dates[:-1]) + [data['executed']['cost']]
         to_date = fields.Date.to_string
         return {
             'progress': {
@@ -683,6 +678,10 @@ class ConstructionProjectIndicators(models.AbstractModel):
             if not plan:
                 raise UserError(self.env._('La obra no tiene plan.'))
             return plan.action_open_control_analysis()
+        if kind == 'cost':
+            if not can_see_amounts(self.env) or not project._construction_can_open_cost_entries():
+                raise UserError(self.env._('Su usuario no tiene acceso a los apuntes del costo.'))
+            return project.action_construction_cost_entries()
         models_by_kind = {
             'valuation': ('construction.valuation',
                           'al_construction_planner_sale.action_construction_valuation'),
