@@ -8,18 +8,20 @@
         <field name="arch" type="xml">
             <list string="Resumen de valorizaciones" create="0" delete="0"
                   action="action_open_order" type="object">
-                <field name="project_id"/>
+                <field name="project_id" optional="hide"/>
                 <field name="partner_id"/>
                 <field name="order_id"/>
-                <field name="specialty" optional="show"/>
+                <field name="specialty" optional="hide"/>
                 <field name="amount_contract" sum="Total"/>
                 <field name="amount_valued" sum="Total"/>
                 <field name="valued_pct" widget="percentage"/>
                 <field name="amount_paid" sum="Total"/>
-                <field name="advance_to_amortize" sum="Total"/>
+                <field name="advance_granted" sum="Total"/>
                 <field name="guarantee_amount" sum="Total"/>
                 <field name="amount_deductions" sum="Total"/>
+                <field name="amount_balance" sum="Total"/>
                 <field name="amount_to_pay" sum="Total"/>
+                <field name="advance_to_amortize" sum="Total" optional="hide"/>
                 <field name="next_payment_date" optional="show"/>
                 <field name="progress_pct" widget="percentage" optional="hide"/>
                 <field name="time_pct" widget="percentage" optional="hide"/>
@@ -41,7 +43,7 @@
                 <field name="order_id"/>
                 <filter string="Despacho semanal" name="weekly_dispatch"
                         domain="[('payment_this_week', '=', True)]"/>
-                <filter string="Con saldo por pagar" name="to_pay" domain="[('amount_to_pay', '>', 0)]"/>
+                <filter string="Con pagos aprobados" name="to_pay" domain="[('amount_to_pay', '>', 0)]"/>
                 <filter string="Con adelanto por amortizar" name="advance" domain="[('advance_to_amortize', '>', 0)]"/>
                 <group>
                     <filter string="Obra" name="group_project" context="{'group_by': 'project_id'}"/>
@@ -165,97 +167,110 @@
                 <t t-set="rows" t-value="docs.filtered(lambda r: r.project_id == project)"/>
                 <t t-set="o" t-value="rows[:1]"/>
                 <t t-set="company" t-value="o.company_id"/>
-                <t t-set="cur" t-value="o.currency_id"/>
-                <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': cur}"/>
                 <t t-call="al_report_base.report_pe_page">
                     <t t-set="doc_title" t-value="'Resumen de valorizaciones de contratas'"/>
-                    <t t-set="doc_number" t-value="project.display_name"/>
+                    <t t-set="doc_number" t-value="o._report_number(project)"/>
+                    <t t-set="doc_extra" t-value="project.display_name"/>
                     <t t-set="rate" t-value="o._report_usd_rate()"/>
                     <table class="pe-doc-table mb-3">
                         <tr>
                             <td class="pe-doc-label" style="width: 12%;">Obra</td>
                             <td class="pe-doc-value" style="width: 38%;" t-out="project.display_name"/>
                             <td class="pe-doc-label" style="width: 12%;">Cliente</td>
-                            <td class="pe-doc-value" style="width: 38%;" t-out="project.partner_id.commercial_partner_id.name or ''"/>
+                            <td class="pe-doc-value" style="width: 38%;" t-out="project.sudo().partner_id.commercial_partner_id.name or ''"/>
+                        </tr>
+                        <tr>
+                            <td class="pe-doc-label">Dirección</td>
+                            <td class="pe-doc-value" t-out="project._construction_site_address()"/>
+                            <td class="pe-doc-label">Residente de obra</td>
+                            <!-- sudo: solo el nombre del residente -->
+                            <td class="pe-doc-value" t-out="project.sudo()._construction_site_resident().name or ''"/>
                         </tr>
                         <tr>
                             <td class="pe-doc-label">Presupuesto</td>
-                            <td class="pe-doc-value" t-out="o._report_sale_order_name(project)"/>
-                            <td class="pe-doc-label">Residente</td>
-                            <td class="pe-doc-value" t-out="(project.construction_executor_id or project.user_id).name or ''"/>
+                            <td class="pe-doc-value" colspan="3" t-out="o._report_sale_order_name(project)"/>
                         </tr>
                         <tr>
                             <td class="pe-doc-label">Fecha</td>
-                            <td class="pe-doc-value" t-out="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"/>
+                            <td class="pe-doc-value" t-out="o._report_date().strftime('%d/%m/%Y')"/>
                             <td class="pe-doc-label">Tipo de cambio</td>
                             <td class="pe-doc-value" t-out="rate and ('%.3f' % rate) or '—'"/>
                         </tr>
                     </table>
+                    <t t-set="blocks" t-value="rows._report_blocks()"/>
+                    <t t-set="amount_keys" t-value="['amount_paid', 'advance_granted', 'guarantee_amount', 'amount_deductions', 'amount_balance']"/>
                     <table class="pe-doc-table pe-doc-lines pe-doc-fs-11 mb-3">
                         <thead>
                             <tr class="pe-doc-thead">
                                 <td>Contratista</td>
                                 <td>Orden</td>
-                                <td class="text-end">Contractual</td>
+                                <td class="text-end">P. base</td>
                                 <td class="text-end">Valorizado</td>
                                 <td class="text-end">%</td>
                                 <td class="text-end">Pagado</td>
-                                <td class="text-end">Adelanto por amortizar</td>
+                                <td class="text-end">Adelanto otorgado</td>
                                 <td class="text-end">Fondo de garantía</td>
                                 <td class="text-end">Deductivos</td>
                                 <td class="text-end">Saldo por pagar</td>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr t-foreach="rows" t-as="row">
-                                <td t-out="row.partner_id.name"/>
-                                <td><t t-out="row.order_id.name"/><t t-if="row.specialty"> · <t t-out="row.specialty"/></t></td>
-                                <td class="text-end"><t t-out="row.amount_contract" t-options="money"/></td>
-                                <td class="text-end"><t t-out="row.amount_valued" t-options="money"/></td>
-                                <td class="text-end"><t t-out="'%.2f' % (row.valued_pct * 100)"/> %</td>
-                                <td class="text-end"><t t-out="row.amount_paid" t-options="money"/></td>
-                                <td class="text-end"><t t-out="row.advance_to_amortize" t-options="money"/></td>
-                                <td class="text-end"><t t-out="row.guarantee_amount" t-options="money"/></td>
-                                <td class="text-end"><t t-out="row.amount_deductions" t-options="money"/></td>
-                                <td class="text-end"><t t-out="row.amount_to_pay" t-options="money"/></td>
-                            </tr>
+                            <t t-foreach="blocks" t-as="block">
+                                <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': block[0]}"/>
+                                <tr t-foreach="block[1]" t-as="row">
+                                    <td t-out="row.partner_id.name"/>
+                                    <!-- sudo: solo el número de la orden -->
+                                    <td><t t-out="row.sudo().order_id.name"/><t t-if="row.specialty"> · <t t-out="row.specialty"/></t></td>
+                                    <td class="text-end"><t t-out="row.amount_contract" t-options="money"/></td>
+                                    <td class="text-end"><t t-out="row.amount_valued" t-options="money"/></td>
+                                    <td class="text-end"><t t-out="'%.2f' % (row.valued_pct * 100)"/> %</td>
+                                    <td t-foreach="amount_keys" t-as="key" class="text-end"><t t-out="row[key]" t-options="money"/></td>
+                                </tr>
+                                <tr class="pe-doc-total">
+                                    <td colspan="2">Total<t t-if="len(blocks) &gt; 1"> <t t-out="block[0].name"/></t></td>
+                                    <td class="text-end"><t t-out="block[2]['amount_contract']" t-options="money"/></td>
+                                    <td class="text-end"><t t-out="block[2]['amount_valued']" t-options="money"/></td>
+                                    <td class="text-end"><t t-out="'%.2f' % (block[2]['valued_pct'] * 100)"/> %</td>
+                                    <td t-foreach="amount_keys" t-as="key" class="text-end"><t t-out="block[2][key]" t-options="money"/></td>
+                                </tr>
+                            </t>
                         </tbody>
-                        <tfoot>
-                            <tr class="pe-doc-total">
-                                <td colspan="2">Total</td>
-                                <td class="text-end"><t t-out="sum(rows.mapped('amount_contract'))" t-options="money"/></td>
-                                <td class="text-end"><t t-out="sum(rows.mapped('amount_valued'))" t-options="money"/></td>
-                                <td/>
-                                <td class="text-end"><t t-out="sum(rows.mapped('amount_paid'))" t-options="money"/></td>
-                                <td class="text-end"><t t-out="sum(rows.mapped('advance_to_amortize'))" t-options="money"/></td>
-                                <td class="text-end"><t t-out="sum(rows.mapped('guarantee_amount'))" t-options="money"/></td>
-                                <td class="text-end"><t t-out="sum(rows.mapped('amount_deductions'))" t-options="money"/></td>
-                                <td class="text-end"><t t-out="sum(rows.mapped('amount_to_pay'))" t-options="money"/></td>
-                            </tr>
-                        </tfoot>
                     </table>
+                    <t t-set="week" t-value="o._report_week(project)"/>
                     <t t-set="dispatch" t-value="o._report_weekly_dispatch(project)"/>
-                    <t t-if="dispatch">
-                        <div class="pe-doc-section">Despacho semanal</div>
-                        <table class="pe-doc-table pe-doc-lines pe-doc-fs-11 mb-3 pe-doc-keep">
-                            <thead>
-                                <tr class="pe-doc-thead">
-                                    <td>Contratista</td>
-                                    <td>Valorización</td>
-                                    <td>Fecha de pago</td>
-                                    <td class="text-end">Monto</td>
+                    <div class="pe-doc-section">Despacho semanal del <t t-out="week[0].strftime('%d/%m/%Y')"/> al <t t-out="week[1].strftime('%d/%m/%Y')"/></div>
+                    <p t-if="not dispatch">Sin pagos programados en la semana</p>
+                    <table t-if="dispatch" class="pe-doc-table pe-doc-lines pe-doc-fs-11 mb-3 pe-doc-keep" style="width: 74%;">
+                        <thead>
+                            <tr class="pe-doc-thead">
+                                <td>Contratista</td>
+                                <td>Orden</td>
+                                <td>Valorización</td>
+                                <td>Fecha de pago</td>
+                                <td class="text-end">Monto</td>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="dispatch" t-as="block">
+                                <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': block[0]}"/>
+                                <tr t-foreach="block[1]" t-as="line">
+                                    <td t-out="line['settlement'].partner_id.name"/>
+                                    <td t-out="line['order']"/>
+                                    <td t-out="line['settlement'].title or line['settlement'].name"/>
+                                    <td t-out="line['settlement'].payment_date.strftime('%d/%m/%Y')"/>
+                                    <td class="text-end"><t t-out="line['amount']" t-options="money"/></td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                <tr t-foreach="dispatch" t-as="settlement">
-                                    <td t-out="settlement.partner_id.name"/>
-                                    <td t-out="settlement.title or settlement.name"/>
-                                    <td t-out="settlement.payment_date.strftime('%d/%m/%Y')"/>
-                                    <td class="text-end"><t t-out="settlement.amount_net" t-options="money"/></td>
+                                <tr class="pe-doc-total">
+                                    <td colspan="4">Total con IGV<t t-if="len(dispatch) &gt; 1"> (<t t-out="block[0].name"/>)</t></td>
+                                    <td class="text-end"><t t-out="block[2]" t-options="money"/></td>
                                 </tr>
-                            </tbody>
-                        </table>
-                    </t>
+                                <tr>
+                                    <td colspan="4"><strong>Total sin IGV<t t-if="len(dispatch) &gt; 1"> (<t t-out="block[0].name"/>)</t></strong></td>
+                                    <td class="text-end"><strong><t t-out="block[3]" t-options="money"/></strong></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
                     <t t-call="al_report_base.report_pe_sign_boxes">
                         <t t-set="sign_boxes" t-value="o._report_sign_boxes()"/>
                     </t>
