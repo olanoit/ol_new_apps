@@ -67,3 +67,23 @@ Requerimiento: «Planificación paquete 26» (22-dic-2026), CR-196 a CR-202. La 
 - `al_construction_portal/tests/test_creval_package_26.py`: servicio con residente y
   capataz del portal, sin permisos de administrador, y recorrido de pantalla en
   360 × 800 (sin señal, con señal, bandeja y validación).
+
+## Comprobado en la base de desarrollo
+
+En `creval_dev_1`, con la obra ZZ-FMT y a 360 × 800:
+
+- Residente: contrata y orden en la tarjeta, equivalencia del porcentaje, un solo toque en «Guardar
+  avance», contadores al día y nota en lugar de los botones en su propio avance.
+- Capataz: solo ve «Personal propio».
+- Coordinador: recibe la actividad, valida, el avance toma su orden y la actividad se cierra.
+- Formulario del avance: «Línea del plan» con las dos opciones.
+
+La comprobación encontró dos fallos, corregidos:
+
+- La migración no reconocía los perfiles cuyas plantillas de niveles se crearon a mano, y la regla
+  quedaba apagada en ellos.
+- En un avance nuevo de la aplicación, la lista de actividades salía vacía porque el avance aún no
+  tenía compañía. El fallo era anterior a este paquete.
+
+**Antes de instalar:** el coordinador y el gerente de operaciones de cada obra necesitan el permiso
+«Ejecución: Valida». Sin él reciben la actividad y no ven el botón «Validar».

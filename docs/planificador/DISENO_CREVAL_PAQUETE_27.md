@@ -74,3 +74,15 @@ y sale en 12 hojas, con el encabezado repetido.
 | CR-209 | `test_creval_package_27_invoice.py` |
 
 La obra ZZ-FMC del documento está en `fmc_common.py`.
+
+## Comprobado en la base de desarrollo
+
+En `creval_dev_1`: el PDF de la valorización 1 de ZZ-FMC, sus avisos y el botón «Imprimir»; «Atención»
+en el contrato; el rótulo del adicional en el portal; y la ventana «Crear factura» con concepto a mano.
+Las valorizaciones que ya existían conservaron sus importes al actualizar.
+
+La valorización 2 de ZZ-FMC no está en esa base: la 1 espera la aprobación de un administrador real.
+Sus cifras se comprueban en las pruebas del servidor.
+
+Sin comprobar: envío de la factura al entorno de prueba del OSE y mobiliario en `newallcenter-dev1`,
+que corre con la rama `19.0`.
