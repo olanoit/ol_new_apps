@@ -231,11 +231,39 @@
                                     <field name="performance_bond_pct"/>
                                     <field name="detraction_pct"/>
                                 </group>
-                                <group string="Valorización y penalidades">
-                                    <field name="collection_days" required="1"/>
-                                    <field name="valuation_frequency"/>
-                                    <field name="penalty_daily_pct"/>
-                                    <field name="penalty_cap_pct"/>
+                                <group>
+                                    <!-- Paquete 29, CR-211. -->
+                                    <group string="Valorización y cobro" name="valuation_terms" colspan="2">
+                                        <field name="valuation_frequency"/>
+                                        <field name="valuation_weeks" invisible="valuation_frequency != 'weeks'"/>
+                                        <field name="valuation_first_day" invisible="valuation_frequency != 'biweekly'"/>
+                                        <label for="valuation_second_day" invisible="valuation_frequency != 'biweekly'"/>
+                                        <div class="o_row" invisible="valuation_frequency != 'biweekly'">
+                                            <field name="valuation_second_day" class="oe_inline"/>
+                                            <span class="text-muted small ms-2">31 es el último día de cada mes</span>
+                                        </div>
+                                        <label for="valuation_day" invisible="valuation_frequency != 'monthly'"/>
+                                        <div class="o_row" invisible="valuation_frequency != 'monthly'">
+                                            <field name="valuation_day" class="oe_inline"/>
+                                            <span class="text-muted small ms-2">31 es el último día de cada mes</span>
+                                        </div>
+                                        <field name="valuation_date_ids" invisible="valuation_frequency != 'dates'">
+                                            <list editable="bottom">
+                                                <field name="date"/>
+                                            </list>
+                                        </field>
+                                        <field name="collection_days" required="1"/>
+                                        <div class="alert alert-info mb-2 o_construction_next_cutoffs" role="status" colspan="2">
+                                            Próximos cortes: <field name="next_cutoffs" nolabel="1" class="d-inline"/>
+                                        </div>
+                                        <div class="alert alert-warning mb-2" role="alert" colspan="2" invisible="not cutoff_warning">
+                                            <field name="cutoff_warning" nolabel="1"/>
+                                        </div>
+                                    </group>
+                                    <group string="Penalidades" name="penalties" colspan="2">
+                                        <field name="penalty_daily_pct"/>
+                                        <field name="penalty_cap_pct"/>
+                                    </group>
                                 </group>
                             </group>
                             <field name="term_conflicts" placeholder="Lo que dicen distinto la cotización, la orden y el contrato…"/>

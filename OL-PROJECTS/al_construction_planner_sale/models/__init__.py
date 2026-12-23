@@ -15,6 +15,7 @@ from . import construction_invoice_text
 from . import construction_invoice_concept
 from . import construction_change_valuation
 from . import construction_client_report
+from . import construction_contract_terms
 from . import sale_order_layers
 from . import construction_schedule_report
 from . import project_planning

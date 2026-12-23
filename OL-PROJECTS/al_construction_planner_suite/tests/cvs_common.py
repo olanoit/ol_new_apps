@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Obra ZZ-CVS del paquete 29 de CREVAL: cotización, plan y condiciones del
 documento. Datos ficticios."""
-from datetime import date
+from datetime import date, datetime
 
 from odoo import Command
 from odoo.tests import TransactionCase, new_test_user
@@ -42,6 +42,11 @@ class CvsCommon(TransactionCase):
             'construction_valuation_submit_days': 2, 'construction_client_confirm_days': 5,
             'construction_invoice_days': 2, 'construction_collection_days': 30,
             'construction_advance_pct': 0.0, 'construction_guarantee_pct': 5.0})
+        # Semana Santa de 2027.
+        env['resource.calendar.leaves'].create([{
+            'name': 'Feriado (test 29)', 'company_id': cls.company.id, 'calendar_id': False,
+            'date_from': datetime(2027, 3, day, 5), 'date_to': datetime(2027, 3, day, 22)}
+            for day in (25, 26)])
         cls.customer = env['res.partner'].create({'name': 'ZZ BANCO S.A. (test)',
                                                   'is_company': True})
         cls.product = env['product.product'].create({
@@ -64,6 +69,9 @@ class CvsCommon(TransactionCase):
                                              construction_line_role=role)
         cls.site.construction_sale_order_id = cls.order
         cls._cvs_plan()
+        # Al confirmarse la venta nace un contrato en borrador: cada prueba crea
+        # el suyo.
+        env['construction.contract'].search([('project_id', '=', cls.site.id)]).unlink()
 
     @classmethod
     def _sale_line(cls, name, price, **vals):

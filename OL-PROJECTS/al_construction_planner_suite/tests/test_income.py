@@ -109,7 +109,10 @@ class IncomeCommon(TransactionCase):
         cls.tax = cls.env['account.tax'].search([
             *cls.env['account.tax']._check_company_domain(cls.company),
             ('type_tax_use', '=', 'sale'), ('amount_type', '=', 'percent'),
-            ('amount', '=', 18.0), ('price_include', '=', False)], limit=1)
+            ('amount', '=', 18.0), ('price_include', '=', False)], limit=1) \
+            or cls.env['account.tax'].create({
+                'name': 'IGV 18% (test)', 'amount': 18.0, 'amount_type': 'percent',
+                'type_tax_use': 'sale', 'company_id': cls.company.id})
         cls.partida_product = cls.env['product.product'].create({
             'name': 'Cocinas (test)', 'type': 'service', 'invoice_policy': 'delivery'})
         if 'service_type' in cls.partida_product._fields:

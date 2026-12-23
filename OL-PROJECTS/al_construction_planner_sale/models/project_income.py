@@ -276,20 +276,28 @@ class ProjectProject(models.Model):
                 self.date or plan.date_end or False)
 
     def _construction_valuation_cutoffs(self):
-        """Cortes de valorización de la obra, ordenados. Por semanas: el
-        primer bloque empieza en el primer inicio de semana desde el inicio
-        de la obra (los días anteriores entran en la primera valorización) y
-        cada corte es el último día del bloque; el último bloque cubre el fin
-        de la obra."""
+        """Cortes de valorización de la obra, ordenados: los de su contrato
+        (paquete 29, CR-211) o, sin él, los de la obra."""
         self.ensure_one()
+        contract_sudo = self._construction_collection_contract()[0]
+        if contract_sudo:
+            return contract_sudo._construction_cutoffs()
         if self.construction_valuation_unit == 'dates':
             return sorted(self.construction_valuation_cutoff_ids.mapped('date'))
+        return self._construction_week_cutoffs(self.construction_valuation_every)
+
+    def _construction_week_cutoffs(self, weeks):
+        """Cortes cada ``weeks`` semanas: el primer bloque empieza en el
+        primer inicio de semana desde el inicio de la obra (los días
+        anteriores entran en la primera valorización) y cada corte es el
+        último día del bloque; el último bloque cubre el fin de la obra."""
+        self.ensure_one()
         start, end = self._construction_income_period()
         if not start or not end or end < start:
             return []
         week_start = int(self.construction_week_start_day or '3')
         anchor = start + timedelta(days=(week_start - start.weekday()) % 7)
-        step = timedelta(days=7 * max(self.construction_valuation_every, 1))
+        step = timedelta(days=7 * max(weeks, 1))
         cutoffs = []
         cutoff = anchor + step - timedelta(days=1)
         while True:
@@ -299,12 +307,15 @@ class ProjectProject(models.Model):
             cutoff += step
         return cutoffs
 
-    def _construction_income_dates(self, cutoff, cache=None):
+    def _construction_income_dates(self, cutoff, cache=None, collection_days=None):
         """Fechas previstas desde un corte: presentación = corte + días para
         presentar; confirmación = presentación + días del cliente; factura =
         confirmación + días para facturar; cobro = factura + plazo de cobro.
-        Cada una pasa al siguiente día hábil y la siguiente cuenta desde ella."""
+        Cada una pasa al siguiente día hábil y la siguiente cuenta desde ella.
+        El plazo de cobro, si no se indica, es el de las condiciones de la obra."""
         self.ensure_one()
+        if collection_days is None:
+            collection_days = self._construction_collection_terms()['collection_days']
         company = self.company_id or self.env.company
         cache = {} if cache is None else cache
         submit = company._construction_next_working_day(
@@ -314,7 +325,7 @@ class ProjectProject(models.Model):
         invoice = company._construction_next_working_day(
             confirm + timedelta(days=self.construction_invoice_days), cache)
         collection = company._construction_next_working_day(
-            invoice + timedelta(days=self.construction_collection_days), cache)
+            invoice + timedelta(days=collection_days), cache)
         return {'submit': submit, 'confirm': confirm, 'invoice': invoice,
                 'collection': collection}
 
@@ -327,7 +338,8 @@ class ProjectProject(models.Model):
             day = self.construction_guarantee_release_date
         else:
             end = self._construction_income_period()[1]
-            day = end and end + timedelta(days=self.construction_collection_days)
+            day = end and end + timedelta(
+                days=self._construction_collection_terms()['collection_days'])
         return day and company._construction_next_working_day(day, cache)
 
     def _construction_planned_by_day(self, lines_by_partida, cache=None):
@@ -372,12 +384,14 @@ class ProjectProject(models.Model):
         garantía y el neto a cobrar. La última absorbe el redondeo para
         cerrar en el precio."""
         self.ensure_one()
-        currency = (self.company_id or self.env.company).currency_id
+        company = self.company_id or self.env.company
+        currency = company.currency_id
         cache = {}
+        terms = self._construction_collection_terms()
         cutoffs = self._construction_valuation_cutoffs()
         rows = []
         if not cutoffs:
-            return {'rows': rows, 'total': {}, 'currency': currency}
+            return {'rows': rows, 'total': {}, 'currency': currency, 'terms': terms}
         lines_by_partida = self._construction_lines_by_partida()
         planned = self._construction_planned_by_day(
             self._construction_progress_lines(lines_by_partida), cache)
@@ -394,16 +408,23 @@ class ProjectProject(models.Model):
                     amount += prices[sale_line] * done / total
             cumulative.append(currency.round(amount))
         cumulative[-1] = total_price
-        advance_left = currency.round(total_price * self.construction_advance_pct / 100.0)
+        advance_left = currency.round(total_price * terms['advance_pct'] / 100.0)
         previous = 0.0
         for index, cutoff in enumerate(cutoffs):
             amount = currency.round(cumulative[index] - previous)
             previous = cumulative[index]
-            guarantee = currency.round(amount * self.construction_guarantee_pct / 100.0)
+            guarantee = currency.round(amount * terms['guarantee_pct'] / 100.0)
             amortization = min(currency.round(
-                amount * self.construction_advance_amortization_pct / 100.0), advance_left)
+                amount * terms['amortization_pct'] / 100.0), advance_left)
+            if terms['contract'] and index == len(cutoffs) - 1:
+                # Se amortiza el % del adelanto: la última absorbe el redondeo.
+                amortization = currency.round(advance_left)
             advance_left -= amortization
-            dates = self._construction_income_dates(cutoff, cache)
+            dates = self._construction_income_dates(cutoff, cache, terms['collection_days'])
+            # CR-210, punto 5: cada fondo, a los días de su factura.
+            dates['guarantee_date'] = company._construction_next_working_day(
+                dates['invoice'] + timedelta(days=terms['guarantee_days']), cache) \
+                if terms['guarantee_days'] else False
             rows.append(dict(dates, number=index + 1, cutoff=cutoff, amount=amount,
                              amortization=amortization, guarantee=guarantee,
                              net=amount - guarantee - amortization))
@@ -412,9 +433,10 @@ class ProjectProject(models.Model):
             'amortization': sum(r['amortization'] for r in rows),
             'guarantee': sum(r['guarantee'] for r in rows),
             'net': sum(r['net'] for r in rows),
-            'guarantee_date': self._construction_guarantee_collection_date(cache),
+            'guarantee_date': False if terms['guarantee_days']
+            else self._construction_guarantee_collection_date(cache),
         }
-        return {'rows': rows, 'total': total, 'currency': currency}
+        return {'rows': rows, 'total': total, 'currency': currency, 'terms': terms}
 
     @api.depends('construction_valuation_every', 'construction_valuation_unit',
                  'construction_valuation_cutoff_ids.date', 'construction_valuation_submit_days',
@@ -448,6 +470,8 @@ class ProjectProject(models.Model):
                 'fechas fijas de corte.')
         currency = forecast['currency']
         with_advance = any(r['amortization'] for r in rows)
+        with_return = any(r['guarantee_date'] and r['guarantee'] for r in rows)
+        guarantee_pct = forecast['terms']['guarantee_pct']
 
         def money(value):
             return formatLang(self.env, value, currency_obj=currency)
@@ -455,39 +479,53 @@ class ProjectProject(models.Model):
         def day(value):
             return format_date(self.env, value) if value else ''
 
-        headers = [self.env._('Val.'), self.env._('Corte'), self.env._('Presentación'),
-                   self.env._('Confirmación'), self.env._('Factura'), self.env._('Cobro'),
-                   self.env._('Monto previsto')]
-        if with_advance:
-            headers.append(self.env._('Amortización del adelanto'))
-        headers += [self.env._('Fondo de garantía %s %%') % formatLang(
-            self.env, self.construction_guarantee_pct, digits=2), self.env._('Neto a cobrar')]
-        numeric = len(headers) - (4 if with_advance else 3)
-        html = Markup('<table class="table table-sm table-hover o_construction_forecast mb-1">'
-                      '<thead><tr>')
-        for index, header in enumerate(headers):
-            css = ' class="text-end"' if index >= numeric else ''
-            html += Markup('<th%s>%s</th>') % (Markup(css), header)
-        html += Markup('</tr></thead><tbody>')
-        for row in rows:
-            cells = [str(row['number']), day(row['cutoff']), day(row['submit']),
-                     day(row['confirm']), day(row['invoice']), day(row['collection'])]
-            amounts = [row['amount']] + ([row['amortization']] if with_advance else []) + [
-                row['guarantee'], row['net']]
-            html += Markup('<tr>') + Markup('').join(
-                Markup('<td>%s</td>') % c for c in cells) + Markup('').join(
-                Markup('<td class="text-end">%s</td>') % money(a) for a in amounts) + \
-                Markup('</tr>')
+        # Paquete 29, CR-210: (título, derecha, valor de la fila, total).
         total = forecast['total']
+        columns = [
+            (self.env._('Val.'), False, lambda r: str(r['number']), None),
+            (self.env._('Corte'), False, lambda r: day(r['cutoff']), None),
+            (self.env._('Presentación'), False, lambda r: day(r['submit']), None),
+            (self.env._('Confirmación'), False, lambda r: day(r['confirm']), None),
+            (self.env._('Factura'), False, lambda r: day(r['invoice']), None),
+            (self.env._('Cobro'), False, lambda r: day(r['collection']), None),
+            (self.env._('Monto previsto'), True, lambda r: money(r['amount']), total['amount'])]
+        if with_advance:
+            columns.append((self.env._('Amortización'), True, lambda r: money(r['amortization']),
+                            total['amortization']))
+        columns.append((self.env._('Fondo %s %%') % formatLang(self.env, guarantee_pct, digits=2),
+                        True, lambda r: money(r['guarantee']), total['guarantee']))
+        if with_return:
+            columns.append((self.env._('Devolución del fondo'), False,
+                            lambda r: day(r['guarantee_date']), None))
+        columns.append((self.env._('Neto a cobrar'), True, lambda r: money(r['net']),
+                        total['net']))
+
+        def cell(tag, value, right):
+            css = Markup(' class="text-end"') if right else ''
+            return Markup('<%s%s>%s</%s>') % (Markup(tag), css, value, Markup(tag))
+
+        html = Markup('<div class="table-responsive"><table class="table table-sm table-hover '
+                      'o_construction_forecast mb-1"><thead><tr>%s</tr></thead><tbody>') % \
+            Markup('').join(cell('th', title, right) for title, right, _value, _total in columns)
+        for row in rows:
+            html += Markup('<tr>%s</tr>') % Markup('').join(
+                cell('td', value(row), right) for _title, right, value, _total in columns)
         label = self.env._('Total · el fondo de garantía se cobra el %s',
                            day(total['guarantee_date'])) \
-            if total.get('guarantee_date') else self.env._('Total')
-        amounts = [total['amount']] + ([total['amortization']] if with_advance else []) + [
-            total['guarantee'], total['net']]
-        html += Markup('</tbody><tfoot><tr class="fw-bold"><td colspan="6">%s</td>') % label
-        html += Markup('').join(
-            Markup('<td class="text-end">%s</td>') % money(a) for a in amounts)
-        html += Markup('</tr></tfoot></table>')
+            if total.get('guarantee_date') and total['guarantee'] else self.env._('Total')
+        html += Markup('</tbody><tfoot><tr class="fw-bold"><td colspan="6">%s</td>%s</tr></tfoot>'
+                       '</table></div>') % (label, Markup('').join(
+                           cell('td', '' if amount is None else money(amount), right)
+                           for _title, right, _value, amount in columns[6:]))
+        start = self._construction_income_period()[0]
+        if with_advance:
+            html += Markup('<p class="mb-1 o_construction_forecast_advance"><strong>%s</strong> %s'
+                           '</p>') % (self.env._('Adelanto:'), self.env._(
+                               '%(amount)s, se factura y se cobra al inicio de la obra (%(date)s). '
+                               'Adelanto + neto + fondo = %(total)s, igual a la venta sin IGV.',
+                               amount=money(total['amortization']), date=day(start),
+                               total=money(total['amortization'] + total['net']
+                                           + total['guarantee'])))
         return html + Markup('<p class="text-muted small mb-0">%s</p>') % escape(self.env._(
             'Una fecha que cae en día no hábil (sin horario en el calendario de la compañía o '
             'feriado) pasa al siguiente día hábil. Monto previsto: precio de cada partida × su '

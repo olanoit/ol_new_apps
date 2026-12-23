@@ -151,3 +151,4 @@ from . import test_creval_package_27_invoice
 from . import test_creval_package_27_changes
 from . import test_creval_package_27_report
 from . import test_creval_package_29_curve
+from . import test_creval_package_29_terms

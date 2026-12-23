@@ -435,17 +435,37 @@
                 <page string="Calendario e ingresos" name="construction_income"
                       invisible="not is_construction_site"
                       groups="al_construction_planner.group_planner_user">
+                    <!-- Paquete 29, CR-210: con contrato, sus condiciones en solo lectura. -->
+                    <field name="construction_terms_from_contract" invisible="1"/>
+                    <field name="construction_terms_can_open" invisible="1"/>
+                    <field name="construction_terms_guarantee_days" invisible="1"/>
+                    <field name="construction_terms_notice_html" nolabel="1" readonly="1"
+                           class="o_construction_terms_notice"
+                           invisible="not construction_terms_notice_html"/>
                     <group>
                         <group string="Contrato">
                             <field name="construction_sale_order_id" options="{'no_create': True}"
                                    context="{'default_partner_id': partner_id}"/>
+                            <label for="construction_terms_contract_name"
+                                   invisible="not construction_terms_from_contract"/>
+                            <div class="o_row" invisible="not construction_terms_from_contract">
+                                <field name="construction_terms_contract_name" class="oe_inline"/>
+                                <button name="action_construction_open_terms_contract" type="object"
+                                        class="btn-link p-0 ms-2" icon="fa-external-link"
+                                        title="Abrir el contrato" aria-label="Abrir el contrato"
+                                        invisible="not construction_terms_can_open"/>
+                            </div>
+                            <field name="construction_terms_frequency" string="Frecuencia de valorización"
+                                   invisible="not construction_terms_from_contract"/>
                             <label for="construction_valuation_every" string="Valorizar cada"
-                                   invisible="construction_valuation_unit != 'week'"/>
-                            <div class="o_row" invisible="construction_valuation_unit != 'week'">
+                                   invisible="construction_terms_from_contract or construction_valuation_unit != 'week'"/>
+                            <div class="o_row"
+                                 invisible="construction_terms_from_contract or construction_valuation_unit != 'week'">
                                 <field name="construction_valuation_every" class="oe_inline"/>
                                 <span>semanas</span>
                             </div>
-                            <field name="construction_valuation_unit"/>
+                            <field name="construction_valuation_unit"
+                                   invisible="construction_terms_from_contract"/>
                             <field name="construction_valuation_basis"/>
                             <field name="construction_progress_source"
                                    invisible="construction_valuation_basis != 'progress'"/>
@@ -456,25 +476,44 @@
                             <field name="construction_valuation_submit_days"/>
                             <field name="construction_client_confirm_days"/>
                             <field name="construction_invoice_days"/>
-                            <field name="construction_collection_days"/>
+                            <field name="construction_terms_collection_days" string="Plazo de cobro (días)"
+                                   invisible="not construction_terms_from_contract"/>
+                            <field name="construction_collection_days"
+                                   invisible="construction_terms_from_contract"/>
                         </group>
-                        <group string="Adelanto y fondo de garantía">
-                            <field name="construction_advance_pct"/>
-                            <field name="construction_advance_amortization_pct"/>
-                            <field name="construction_guarantee_pct"/>
-                            <field name="construction_guarantee_release"/>
+                    </group>
+                    <group string="Adelanto y fondo de garantía">
+                        <group>
+                            <field name="construction_terms_advance_pct" string="Adelanto (%)"
+                                   invisible="not construction_terms_from_contract"/>
+                            <field name="construction_advance_pct"
+                                   invisible="construction_terms_from_contract"/>
+                            <field name="construction_terms_amortization_pct" string="Amortización por valorización (%)"
+                                   invisible="not construction_terms_from_contract"/>
+                            <field name="construction_advance_amortization_pct"
+                                   invisible="construction_terms_from_contract"/>
+                        </group>
+                        <group>
+                            <field name="construction_terms_guarantee_pct" string="Fondo de garantía (%)"
+                                   invisible="not construction_terms_from_contract"/>
+                            <field name="construction_guarantee_pct"
+                                   invisible="construction_terms_from_contract"/>
+                            <field name="construction_terms_guarantee_return"
+                                   invisible="not construction_terms_guarantee_days"/>
+                            <field name="construction_guarantee_release"
+                                   invisible="construction_terms_guarantee_days"/>
                             <field name="construction_guarantee_release_date"
-                                   invisible="construction_guarantee_release != 'date'"
-                                   required="construction_guarantee_release == 'date'"/>
+                                   invisible="construction_terms_guarantee_days or construction_guarantee_release != 'date'"
+                                   required="not construction_terms_guarantee_days and construction_guarantee_release == 'date'"/>
                         </group>
-                        <group string="Cortes de valorización"
-                               invisible="construction_valuation_unit != 'dates'">
-                            <field name="construction_valuation_cutoff_ids" nolabel="1" colspan="2">
-                                <list editable="bottom">
-                                    <field name="date"/>
-                                </list>
-                            </field>
-                        </group>
+                    </group>
+                    <group string="Cortes de valorización"
+                           invisible="construction_terms_from_contract or construction_valuation_unit != 'dates'">
+                        <field name="construction_valuation_cutoff_ids" nolabel="1" colspan="2">
+                            <list editable="bottom">
+                                <field name="date"/>
+                            </list>
+                        </field>
                     </group>
                     <div class="d-flex align-items-center gap-2 mb-2">
                         <h5 class="mb-0">Valorizaciones previstas</h5>

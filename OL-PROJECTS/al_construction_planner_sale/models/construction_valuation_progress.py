@@ -234,8 +234,10 @@ class ProjectProject(models.Model):
         «include_draft», si no hay vigente, el que está en borrador (CR-153)."""
         self.ensure_one()
         Contract = self.env['construction.contract']
-        contract = Contract.search([('project_id', '=', self.id), ('state', '=', 'active')],
-                                   limit=1)
+        contract = Contract.search([('project_id', '=', self.id), ('state', '=', 'active')])
+        # Paquete 29, CR-210: con varios, primero el de la venta de la obra.
+        contract = (contract.filtered(
+            lambda c: c.sale_order_id == self.construction_sale_order_id) or contract)[:1]
         if not contract and include_draft:
             contract = Contract.search([('project_id', '=', self.id), ('state', '=', 'draft')],
                                        order='id desc', limit=1)

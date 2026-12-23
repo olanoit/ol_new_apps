@@ -239,14 +239,22 @@ class ConstructionValuation(models.Model):
     @api.depends('cutoff_date', 'project_id.construction_valuation_submit_days',
                  'project_id.construction_client_confirm_days',
                  'project_id.construction_invoice_days',
-                 'project_id.construction_collection_days')
+                 'project_id.construction_collection_days', 'contract_id.collection_days',
+                 'works_contract_id.collection_days')
     def _compute_planned_dates(self):
         for valuation in self:
+            if valuation.state in DONE_STATES and valuation.planned_collection_date:
+                # Paquete 29, CR-210, punto 9: lo confirmado conserva sus fechas.
+                for name in ('planned_submit_date', 'planned_confirm_date',
+                             'planned_invoice_date', 'planned_collection_date'):
+                    valuation[name] = valuation[name]
+                continue
             if not valuation.cutoff_date or not valuation.project_id:
                 valuation.planned_submit_date = valuation.planned_confirm_date = False
                 valuation.planned_invoice_date = valuation.planned_collection_date = False
                 continue
-            dates = valuation.project_id._construction_income_dates(valuation.cutoff_date)
+            dates = valuation.project_id._construction_income_dates(
+                valuation.cutoff_date, collection_days=valuation._construction_collection_days())
             valuation.planned_submit_date = dates['submit']
             valuation.planned_confirm_date = dates['confirm']
             valuation.planned_invoice_date = dates['invoice']

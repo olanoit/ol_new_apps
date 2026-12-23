@@ -151,6 +151,11 @@ class TestScheduleReport(IncomeCommon):
         """Real: costo ejecutado por semana, entregas confirmadas,
         valorización confirmada, factura publicada y cobro conciliado en sus
         semanas."""
+        # La cuota del fondo necesita los días de devolución del contrato.
+        self.env['construction.contract'].create({
+            'name': 'Contrato cronograma (test)', 'project_id': self.project.id,
+            'partner_id': self.customer.id, 'sale_order_id': self.order.id,
+            'guarantee_return_days': 180, 'collection_days': 30}).action_activate()
         first = self._execute_until_week()
         second = self.env['construction.weekly.delivery']._prepare_deliveries(
             today=date(2026, 11, 5), projects=self.project)

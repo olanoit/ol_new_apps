@@ -39,8 +39,10 @@ CONTRACT_SCOPES = [
 ]
 VALUATION_FREQUENCIES = [
     ('weekly', 'Semanal'),
+    ('weeks', 'Cada varias semanas'),
     ('biweekly', 'Quincenal'),
     ('monthly', 'Mensual'),
+    ('dates', 'Fechas fijas'),
 ]
 MILESTONE_TRIGGERS = [
     ('stage_done', 'Etapa terminada'),
@@ -183,9 +185,15 @@ class ConstructionContract(models.Model):
         'construction.unit.milestone', 'contract_id', string='Hitos por unidad')
     milestone_count = fields.Integer(string='Hitos', compute='_compute_unit_count')
     # Condiciones (M15-07).
-    advance_pct = fields.Float(string='Adelanto %', digits=(16, 2), tracking=True)
+    # Paquete 29, CR-210, punto 6: el contrato nuevo nace con los valores de la
+    # compañía (ver «_construction_company_terms»).
+    advance_pct = fields.Float(
+        string='Adelanto %', digits=(16, 2), tracking=True,
+        default=lambda self: self.env.company.construction_advance_pct)
     advance_bond = fields.Boolean(string='Carta fianza del adelanto', tracking=True)
-    guarantee_pct = fields.Float(string='Fondo de garantía %', digits=(16, 2), tracking=True)
+    guarantee_pct = fields.Float(
+        string='Fondo de garantía %', digits=(16, 2), tracking=True,
+        default=lambda self: self.env.company.construction_guarantee_pct)
     guarantee_base = fields.Selection(
         [('with_tax', 'Con IGV'), ('without_tax', 'Sin IGV')], string='Base del fondo',
         default='without_tax', tracking=True)
@@ -199,15 +207,19 @@ class ConstructionContract(models.Model):
     # factura de cada valorización (SUNAT rechaza una cuota que vence el día
     # de emisión).
     collection_days = fields.Integer(
-        string='Plazo de cobro (días)', default=1, tracking=True,
+        string='Plazo de cobro (días)', tracking=True,
+        default=lambda self: max(self.env.company.construction_collection_days, 1),
         help='Días desde la fecha de la factura de la valorización hasta el vencimiento de la '
              'cuota que se cobra; mínimo 1. Al crear el contrato se toma de las condiciones de '
-             'pago de la orden de venta.')
+             'pago de la orden de venta o, si no tiene, de la compañía.')
     performance_bond_pct = fields.Float(string='Fiel cumplimiento %', digits=(16, 2), tracking=True)
     detraction_pct = fields.Float(string='Detracción %', digits=(16, 2), tracking=True)
     valuation_frequency = fields.Selection(
-        VALUATION_FREQUENCIES, string='Valorización', default='weekly', required=True,
-        tracking=True)
+        VALUATION_FREQUENCIES, string='Frecuencia de valorización', required=True, tracking=True,
+        default=lambda self: 'dates' if self.env.company.construction_valuation_unit == 'dates'
+        else 'weeks',
+        help='Fechas de corte de las valorizaciones previstas y de la que propone «Preparar '
+             'valorización».')
     penalty_daily_pct = fields.Float(
         string='Penalidad diaria %', digits=(16, 3), tracking=True,
         help='Por día de atraso sobre el monto del contrato (p. ej. 0.5).')
@@ -258,12 +270,8 @@ class ConstructionContract(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        for vals in vals_list:
-            if 'collection_days' not in vals and vals.get('sale_order_id'):
-                order = self.env['sale.order'].browse(vals['sale_order_id'])
-                vals['collection_days'] = self._construction_payment_term_days(
-                    order.payment_term_id)
-        return super().create(vals_list)
+        return super().create([
+            dict(self._construction_company_terms(vals), **vals) for vals in vals_list])
 
     @api.constrains('collection_days')
     def _check_collection_days(self):

@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261225.7 — 23/12/2026
+
+- El contrato de obra manda en la previsión: adelanto, amortización, fondo de garantía, su devolución, plazo de cobro y cortes. La pestaña «Calendario e ingresos» los muestra en solo lectura, con el contrato del que salen.
+- La frecuencia de valorización del contrato fija los cortes: semanal, cada varias semanas, quincenal, mensual con el día que se pacte o fechas fijas; «Próximos cortes» los muestra antes de activarlo.
+- El contrato nuevo nace con el adelanto, el fondo y la frecuencia de la compañía, y con el plazo de cobro de la venta o de la compañía.
+- El «Cobro previsto» de cada valorización sale de su contrato; las confirmadas conservan sus fechas.
+
 ## 20261225.6 — 23/12/2026
 
 - La curva S de costo usa el mismo costo ejecutado del CPI: el último punto es el «Costo ejecutado» de la ficha, y la leyenda abre sus apuntes.
