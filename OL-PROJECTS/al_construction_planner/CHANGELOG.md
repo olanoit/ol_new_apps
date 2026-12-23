@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261224.1 — 23/12/2026
+
+- El ítem que Excel guarda como número se lee como se ve en el archivo: sin residuo decimal y con el cero final de 2.10.
+
 ## 20261223.6 — 23/12/2026
 
 - Una contrata cuya actividad tiene una etapa ajena al perfil de la obra entra al plan con una etapa de la obra, y se puede asignar.

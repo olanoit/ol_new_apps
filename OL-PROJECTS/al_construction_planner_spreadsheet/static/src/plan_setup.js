@@ -34,8 +34,8 @@ patch(SpreadsheetAction.prototype, {
     },
 
     async constructionPlanSetupRun() {
-        const action = await this.orm.call("documents.document", "construction_plan_sheet_setup", [
-            [this.resId],
+        const action = await this.constructionReplace(
+            "construction_plan_sheet_setup",
             this.model.exportData(),
             collectSheets(
                 this.model,
@@ -43,8 +43,8 @@ patch(SpreadsheetAction.prototype, {
                 this.data.construction_sheet_layout >= 6
                     ? this.data.construction_send_sheets
                     : ["PRESUPUESTO", "PLAN", "APU"]
-            ),
-        ]);
+            )
+        );
         if (this.params?.construction_cell) {
             action.params = { ...action.params, construction_cell: this.params.construction_cell };
         }

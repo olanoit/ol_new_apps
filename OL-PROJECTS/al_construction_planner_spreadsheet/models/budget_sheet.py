@@ -236,10 +236,11 @@ def obra(label):
 PARENT = ('IFERROR(LEFT([item]&"",FIND("§",SUBSTITUTE([item]&"",".","§",'
           'LEN([item]&"")-LEN(SUBSTITUTE([item]&"",".",""))))-1),"")')
 # Nivel: los puntos del ítem; en el estilo compacto («01.0102»), además los
-# pares de dígitos del último tramo.
-LEVEL = ('=IF([item]="","",LEN([item]&"")-LEN(SUBSTITUTE([item]&"",".",""))+1+IF(AND('
-         'ISNUMBER(FIND(".",[item]&"")),MOD(LEN(TEXTAFTER("."&[item],".",-1)),2)=0),'
-         'LEN(TEXTAFTER("."&[item],".",-1))/2-1,0))')
+# pares de dígitos de cada tramo de 4 o de 6. TEXTAFTER no sirve: la hoja
+# convierte «0201» en 201 y pierde el cero (paquete 22, CR-168).
+LEVEL = '=IF([item]="","",LEN([item]&"")-LEN(SUBSTITUTE([item]&"",".",""))+1' + ''.join(
+    '+SUMPRODUCT((MID([item]&"",SEQUENCE(20),1)=".")*(LEN(SUBSTITUTE('
+    'MID([item]&"",SEQUENCE(20)+1,%s),".",""))=%s))' % (size, size) for size in (4, 6)) + ')'
 
 
 def text_of(value):
@@ -1613,6 +1614,7 @@ class ProjectProject(models.Model):
                           threshold_label: 'Umbral', threshold_ref.replace('$', ''): str(threshold)})
         tab.styles.update({'A1': TITLE_STYLE, '%s1' % tab.letters['odoo']: TITLE_STYLE,
                            threshold_label: HEADER_STYLE})
+        tab.format('@', 'item')
         tab.format(MONEY, 'sold', 'planned', 'diff', 'odoo', 'odoo_diff')
         tab.format('0.0%', 'pct')
         tab.formats[threshold_ref.replace('$', '')] = '0%'

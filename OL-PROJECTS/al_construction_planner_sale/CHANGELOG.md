@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261224.1 — 23/12/2026
+
+- «Importar presupuesto» y el libro de APU conservan el ítem del Excel y avisan cuántos traían residuo decimal.
+
 ## 20261223.5 — 23/12/2026
 
 - Una contrata cuya actividad tiene una etapa ajena al perfil de la obra entra al plan con una etapa de la obra, y se puede asignar.

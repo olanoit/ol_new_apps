@@ -333,6 +333,7 @@ patch(SpreadsheetAction.prototype, {
             constructionSendSheets: () => this.data?.construction_send_sheets || null,
             constructionCall: (method, ...args) =>
                 this.orm.call("documents.document", method, [[this.resId], ...args]),
+            constructionReplace: (method, ...args) => this.constructionReplace(method, ...args),
             constructionDoAction: (action, options = {}) =>
                 this.actionService.doAction(action, options),
             constructionResId: () => this.resId,
@@ -717,12 +718,12 @@ async function newVersion(env) {
 }
 
 async function upgradeBudget(env) {
-    const action = await env.constructionCall(
+    const action = await env.constructionReplace(
         "construction_budget_upgrade",
         collectForSend(env),
         env.model.exportData()
     );
-    await env.constructionDoAction(action);
+    await env.constructionDoAction(action, { stackPosition: "replaceCurrentAction" });
 }
 
 async function downloadTemplate(env) {

@@ -38,6 +38,12 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261224.1'
+  fecha: 23/12/2026
+  cambios:
+    - "Una sesión que quedó abierta desde antes de rearmar la hoja ya no puede escribir su copia encima; «Volver a armar la hoja» repone las pestañas que falten sin perder lo planificado."
+    - "La columna «Nivel» cuenta bien los ítems compactos (2.0201, 2.10, 2.1001) y sus subpartidas."
+    - "La hoja de planificación recién creada abre en CRONOGRAMA."
 - version: '20261223.7'
   fecha: 23/12/2026
   cambios:

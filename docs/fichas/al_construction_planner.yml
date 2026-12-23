@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261224.1'
+  fecha: 23/12/2026
+  cambios:
+    - "El ítem que Excel guarda como número se lee como se ve en el archivo: sin residuo decimal y con el cero final de 2.10."
 - version: '20261223.6'
   fecha: 23/12/2026
   cambios:

@@ -31,7 +31,9 @@ from odoo import Command, api, fields, models
 from odoo.tools import float_round
 from odoo.exceptions import UserError
 
-from odoo.addons.al_construction_planner.models.common import budget_code_levels, norm
+from odoo.addons.al_construction_planner.models.common import (
+    budget_code_levels, budget_item_texts, norm,
+)
 
 from .budget_import_wizard import _number, _text
 from odoo.addons.al_construction_planner.models.common import PLAN_FORCE
@@ -268,8 +270,26 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         sheets = {}
         for sheet in book.worksheets:
             name = norm(sheet.title).upper().replace(' ', '_')
-            sheets[name] = list(sheet.iter_rows(values_only=True))
+            rows = [list(row) for row in sheet.iter_rows(values_only=True)]
+            self._clean_items(sheet, rows)
+            sheets[name] = rows
         return sheets
+
+    @api.model
+    def _clean_items(self, sheet, rows):
+        """El ítem de cada fila, como se lee en el archivo (paquete 22, CR-168)."""
+        names = {norm('Ítem'), 'item'}
+        header = next(((number, column) for number, row in enumerate(rows[:10])
+                       for column, value in enumerate(row) if norm(_text(value)) in names), None)
+        if not header:
+            return
+        first, column = header[0] + 1, header[1]
+        texts, _adjusted = budget_item_texts([
+            (row[column], sheet.cell(number + 1, column + 1).number_format)
+            for number, row in enumerate(rows[first:], start=first)])
+        for row, text in zip(rows[first:], texts):
+            if row[column] is not None:
+                row[column] = text
 
     @api.model
     def _sheet_rows(self, rows, sheet, errors, broken=None):

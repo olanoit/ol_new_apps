@@ -289,6 +289,13 @@ class ProjectProject(models.Model):
         values = self._construction_sheet_read(sheets, layout)
         current = self.with_context(construction_with_library=True)._construction_budget_rows(
             order, project, sold=role == 'sale')
+        if role == 'plan' and (layout or 0) >= LEVELS_LAYOUT:
+            # Paquete 22, CR-167: una hoja a la que le faltan pestañas las toma
+            # de la venta; las fechas y contratistas, del plan si lo hay.
+            for name in ('OBRA', 'PRESUPUESTO'):
+                values[name] = values[name] or current[name]
+            if not sheets.get('CRONOGRAMA') and project:
+                values['CRONOGRAMA'] = project._construction_schedule_from_plan(order)
         # La biblioteca de hoy, además de lo que la hoja ya tenía.
         for name, key in (('INSUMOS', 'code'), ('APU', 'code')):
             known = {text_of(row.get(key)) for row in values[name]}
@@ -357,6 +364,7 @@ class ProjectProject(models.Model):
         """Paquete 14, CR-110 y CR-113: la hoja de planificación de la obra es
         la copia de la de presupuesto (con las pestañas, columnas y fórmulas
         de la persona) más CRONOGRAMA, CONTROL, su CONTRATAS y su INICIO."""
+        from . import budget_sheet as template
         values = self._construction_sheet_values(
             self._construction_sheet_read(sheets, SHEET_LAYOUT))
         values['site'] = self
@@ -364,6 +372,13 @@ class ProjectProject(models.Model):
             self.construction_sale_order_id)
         company = self.company_id or self.env.company
         book, tabs = self._construction_sheet_copied_tabs(data)
+        # Una hoja de venta anterior a la plantilla 8 trae el nivel mal contado
+        # (paquete 22, CR-168).
+        sold, letter = book.sheet('PRESUPUESTO')['cells'], tabs['P'].letters['level']
+        for ref in list(sold):
+            match = re.fullmatch(letter + r'(\d+)', ref)
+            if match and int(match[1]) >= tabs['P'].first:
+                sold[ref] = tabs['P'].formula(template.LEVEL, int(match[1]))
         lists = self._construction_sheet_list_ranges(book)
         given = {text_of(row[0]): row[1] for row in values['OBRA']}
         start, end = (_sheet_date(given.get(label))

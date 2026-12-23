@@ -603,8 +603,8 @@ patch(SpreadsheetAction.prototype, {
     setup() {
         super.setup(...arguments);
         onMounted(() => {
-            if (this.model && this.data?.construction_budget_role === "plan" &&
-                this.model.getters.getSheetIdByName("CRONOGRAMA")) {
+            // Paquete 22, CR-167: por ser de planificación, tenga o no CRONOGRAMA.
+            if (this.model && this.data?.construction_budget_role === "plan") {
                 lockSoldSheet(this.model, () =>
                     this.env.services.notification.add(
                         _t("PRESUPUESTO es lo vendido, solo de consulta: planifique en CRONOGRAMA y ARMAR APU."),

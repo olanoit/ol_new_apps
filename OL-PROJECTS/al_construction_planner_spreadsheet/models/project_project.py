@@ -167,9 +167,11 @@ BUDGET_LAYOUT = 5
 # niveles, con ARMAR APU y CRONOGRAMA (budget_sheet.py).
 # Desde la 6, hojas por niveles con las filas plantilla y _CLAVES; la 7
 # (paquete 24 de CREVAL) agrega a CRONOGRAMA «Confirmada», «Origen» y «Costo
-# unitario».
+# unitario»; la 8 (paquete 22, CR-168) corrige la columna «Nivel».
 LEVELS_LAYOUT = 6
-SHEET_LAYOUT = 7
+SHEET_LAYOUT = 8
+# Primera plantilla que se carga desde Excel (paquete 24, CR-190).
+EXCEL_LAYOUT = 7
 # Primera plantilla con las columnas del catálogo de partidas.
 CATALOG_LAYOUT = 5
 # Primera plantilla con el producto del maestro por nombre en INSUMOS.
@@ -686,6 +688,10 @@ class ProjectProject(models.Model):
             document = Document.create(vals)
             if pending:
                 source_sudo._copy_revisions_to(document.sudo())
+            # Paquete 22, CR-167: recién creada, abre donde se planifica.
+            action = document.action_open_spreadsheet()
+            action['params'] = dict(action.get('params') or {}, construction_sheet='CRONOGRAMA')
+            return action
         return document.action_open_spreadsheet()
 
     def action_construction_open_spreadsheet(self):

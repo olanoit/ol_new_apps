@@ -16,7 +16,9 @@ from markupsafe import Markup
 from odoo import Command, fields, models
 from odoo.exceptions import UserError
 
-from odoo.addons.al_construction_planner.models.common import norm
+from odoo.addons.al_construction_planner.models.common import (
+    budget_code_levels, budget_item_texts, norm,
+)
 from odoo.addons.al_construction_planner.models.construction_level_analytic import TASK_CODE
 
 COLUMNS = [
@@ -113,7 +115,14 @@ class ConstructionBudgetImportWizard(models.TransientModel):
                 continue
             values['_row'] = number
             result.append(values)
-        return result
+        # Paquete 22, CR-168: el ítem, como se lee en el archivo.
+        column = index.get('item')
+        texts, adjusted = budget_item_texts([] if column is None else [
+            (values['item'], sheet.cell(values['_row'], column + 1).number_format)
+            for values in result])
+        for values, text in zip(result, texts):
+            values['item'] = text
+        return result, adjusted
 
     def _uom(self, text):
         text = _text(text)
@@ -126,14 +135,18 @@ class ConstructionBudgetImportWizard(models.TransientModel):
         """Filas → [{kind: section|subsection|line, depth, item, name, qty,
         uom, price, amount}] y avisos."""
         entries, warnings = [], []
-        for row in self._rows():
+        rows, adjusted = self._rows()
+        if adjusted:
+            warnings.append(self.env._(
+                'Se ajustaron %(count)s ítems con residuo decimal; p. ej. %(old)s → %(new)s.',
+                count=len(adjusted), old=adjusted[0][0], new=adjusted[0][1]))
+        for row in rows:
             item = _text(row.get('item'))
             name = _text(row.get('name'))
             qty = _number(row.get('qty'))
             price = _number(row.get('price'))
             amount = _number(row.get('amount'))
-            depth = len([part for part in item.replace(' ', '').split('.') if part]) if item \
-                else 0
+            depth = len(budget_code_levels(item.replace(' ', '')))
             if qty is None and price is None:
                 kind = 'section' if depth <= 1 else 'subsection'
                 entries.append({'kind': kind, 'depth': depth or 1, 'item': item, 'name': name,

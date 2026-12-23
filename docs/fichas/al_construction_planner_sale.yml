@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261224.1'
+  fecha: 23/12/2026
+  cambios:
+    - "«Importar presupuesto» y el libro de APU conservan el ítem del Excel y avisan cuántos traían residuo decimal."
 - version: '20261223.5'
   fecha: 23/12/2026
   cambios:
