@@ -138,10 +138,24 @@ export class ConstructionScheduleReport extends Component {
         const realUntil = this.state.data?.real_until;
         return SERIES.map((serie) => {
             // La serie real llega hasta hoy o hasta lo último registrado.
-            const points = rows
-                .filter((row) => serie.scenario === "plan" || !realUntil || row.week_start <= realUntil)
-                .map((row) => `${this.x(this.weekOffset(row))},${this.y(row[serie.scenario][serie.key])}`);
-            return { ...serie, points: points.join(" ") };
+            const points = [];
+            let previous = null;
+            for (const row of rows) {
+                if (serie.scenario === "real" && realUntil && row.week_start > realUntil) {
+                    break;
+                }
+                const current = { offset: this.weekOffset(row), value: row[serie.scenario][serie.key] };
+                if (previous && current.offset - previous.offset > 1) {
+                    // Semanas sin movimiento que la tabla omite: el acumulado no cambia.
+                    points.push({ offset: current.offset - 1, value: previous.value });
+                }
+                points.push(current);
+                previous = current;
+            }
+            return {
+                ...serie,
+                points: points.map((p) => `${this.x(p.offset)},${this.y(p.value)}`).join(" "),
+            };
         });
     }
 

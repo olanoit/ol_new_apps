@@ -448,8 +448,8 @@
                                    context="{'default_partner_id': partner_id}"/>
                             <label for="construction_terms_contract_name"
                                    invisible="not construction_terms_from_contract"/>
-                            <div class="o_row" invisible="not construction_terms_from_contract">
-                                <field name="construction_terms_contract_name" class="oe_inline"/>
+                            <div class="d-flex align-items-baseline" invisible="not construction_terms_from_contract">
+                                <field name="construction_terms_contract_name" class="w-auto flex-grow-0"/>
                                 <button name="action_construction_open_terms_contract" type="object"
                                         class="btn-link p-0 ms-2" icon="fa-external-link"
                                         title="Abrir el contrato" aria-label="Abrir el contrato"

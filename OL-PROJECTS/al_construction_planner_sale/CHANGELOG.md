@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261225.9 — 23/12/2026
+
+- La curva del Cronograma valorizado mantiene plano el cobrado hasta cada devolución del fondo, y las cinco tarjetas quedan en una fila.
+
 ## 20261225.8 — 23/12/2026
 
 - La previsión de valorizaciones, la factura y el cobro cierran en la venta sin IGV, con gastos generales, utilidad, descuento y cambios de obra; la ficha y las metas usan la misma cifra.

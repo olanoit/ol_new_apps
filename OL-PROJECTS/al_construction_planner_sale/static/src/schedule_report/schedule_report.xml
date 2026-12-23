@@ -67,10 +67,6 @@
                             <div class="o_cp_sr_kpi_value" t-esc="moneyAlways(totals.max_gap)"/>
                             <div class="o_cp_sr_kpi_label">Mayor brecha costo − cobrado</div>
                         </div>
-                        <div class="o_cp_sr_kpi text-muted small align-self-center">
-                            Símbolo: <t t-esc="state.data.currency_symbol"/>. La brecha usa el costo devengado,
-                            que no es lo pagado.
-                        </div>
                     </div>
 
                     <div t-if="state.data.undated and state.scenario === 'plan'"
@@ -151,6 +147,8 @@
                         </tfoot>
                     </table>
                     <p class="text-muted small">
+                        Montos en <t t-esc="state.data.currency_symbol"/>. La brecha usa el costo devengado, que no
+                        es lo pagado.
                         Plan: cada línea del plan repartida en los días hábiles de su etapa; ingreso = precio de la
                         partida, con su parte de gastos generales, utilidad y descuento, × su avance previsto;
                         valorización, factura y cobro según el contrato y los plazos de la obra. La factura
