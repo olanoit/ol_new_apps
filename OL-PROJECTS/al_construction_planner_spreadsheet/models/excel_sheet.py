@@ -14,16 +14,19 @@ from io import BytesIO
 from odoo import fields, models
 from odoo.exceptions import UserError
 
-from odoo.addons.al_construction_planner.models.common import budget_code_levels, norm
+from odoo.addons.al_construction_planner.models.common import (
+    budget_code_levels, budget_item_texts, norm,
+)
 
 from .budget_sheet import (
     CRONOGRAMA, FROM_PLANNER, FULL, GREY, LABOR, LEVEL1, LEVEL2, LEVEL3, OUT_OF_SALE, OUTSIDE, OWN,
-    PRESUPUESTO, SHEET_LAYOUT, YELLOW, _sheet_date, text_of,
+    PRESUPUESTO, YELLOW, _sheet_date, text_of,
 )
 from .excel_cells import (
     CellError, is_blank, item_key, next_item, parent_item, read_date, read_flag, read_item,
     read_number,
 )
+from .project_project import EXCEL_LAYOUT
 from .sheet_keys import keys_by_sheet
 from .sheet_work import keyed_rows
 
@@ -94,7 +97,7 @@ class DocumentsDocument(models.Model):
     def _construction_excel_role(self):
         self.ensure_one()
         role = self.construction_budget_role
-        if role not in ROLES or (self.construction_sheet_layout or 0) < SHEET_LAYOUT:
+        if role not in ROLES or (self.construction_sheet_layout or 0) < EXCEL_LAYOUT:
             raise UserError(self.env._('Actualice antes la hoja a la plantilla vigente.'))
         return role
 
@@ -515,7 +518,7 @@ class ExcelComparison:
         if key in DATES:
             return read_date(value).isoformat()
         if key == 'item' or key == 'pred':
-            return read_item(value)
+            return self.read_code(value)
         if key in NUMBERS:
             number = read_number(value)
             if key in ('days', 'level') and (number != int(number) or number < 1):
@@ -524,6 +527,19 @@ class ExcelComparison:
                 raise CellError(self.env._('No puede ser negativo.'))
             return number
         return ' '.join(str(value).replace('\xa0', ' ').split())
+
+    def read_code(self, value):
+        """El ítem, escrito como los de la hoja (paquete 22, CR-168): si ella
+        escribe «2.10» y no «02.10», el nuevo tampoco lleva el cero; y el 1.1 que
+        Excel guarda como número es el 1.1 de la hoja, si no hay 1.10."""
+        item = read_item(value)
+        if item_key(item) in self.by_key or not self.current or any(
+                row['item'].startswith('0') for row in self.current):
+            return item
+        if isinstance(value, (int, float)):
+            short = budget_item_texts([(value, '')])[0][0]
+            return short if item_key(short) in self.by_key else item.lstrip('0') or item
+        return ''.join(str(value).replace('\xa0', ' ').split()).strip('.')
 
     def check(self, key, value):
         """El valor de una lista, como está en la lista."""

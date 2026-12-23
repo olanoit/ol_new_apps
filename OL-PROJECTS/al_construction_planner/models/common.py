@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Valores compartidos del planificador (especificación v1.4, «Modelo de datos»)."""
+import re
 import unicodedata
 
 
@@ -330,6 +331,44 @@ def budget_code_levels(code):
     return levels
 
 
+_FIXED_DECIMALS = re.compile(r'^[#,0]*0\.(0+)(_.|\\.|\s)*(;.*)?$')
+
+
+def budget_item_texts(cells):
+    """Ítems de una columna de Excel como los lee quien abre el archivo
+    (paquete 22 de CREVAL, CR-168).
+
+    Un ítem escrito como texto queda igual. Uno que Excel guarda como número
+    llega con el residuo de su fórmula (2.0199999999999996): con un formato de
+    decimales fijos se toma como se ve en la celda; si no, con seis decimales y
+    sin ceros finales. En un archivo que usa pares de dígitos (algún ítem con 2
+    o 4 decimales), al que tiene un número impar le falta el cero que Excel no
+    guarda: 2.1 es 2.10.
+
+    :param cells: ``[(valor, formato de número)]``.
+    :return: (textos, ``[(como estaba, como queda)]`` de los que tenían residuo)
+    """
+    texts, numeric, adjusted = [], [], []
+    for index, (value, number_format) in enumerate(cells):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            texts.append('' if value is None else str(value).strip())
+            continue
+        fixed = _FIXED_DECIMALS.match(number_format or '')
+        if fixed:
+            texts.append('%.*f' % (len(fixed.group(1)), value))
+        else:
+            texts.append(('%.6f' % value).rstrip('0').rstrip('.'))
+            numeric.append(index)
+        if abs(value - round(value, 6)) > 0 and len(repr(float(value)).partition('.')[2]) > 6:
+            adjusted.append(index)
+    decimals = {index: len(texts[index].partition('.')[2]) for index in numeric}
+    if any(count in (2, 4) for count in decimals.values()):
+        for index, count in decimals.items():
+            if count % 2:
+                texts[index] += '0'
+    return texts, [(repr(float(cells[index][0])), texts[index]) for index in adjusted]
+
+
 # ---------------------------------------------------------------------------
 # Marcas del servidor (auditoría del 16-nov-2026)
 # ---------------------------------------------------------------------------
@@ -381,3 +420,12 @@ def plural_label(label):
         else:
             words.append(word + 's')
     return ' '.join(words)
+
+
+class Collector(list):
+    """Lista que viaja en el contexto para que un método anote lo que encontró.
+
+    Odoo reutiliza el entorno cuando dos contextos son iguales, y dos listas
+    vacías lo son: cada una de estas solo es igual a sí misma."""
+    __eq__ = object.__eq__
+    __hash__ = object.__hash__

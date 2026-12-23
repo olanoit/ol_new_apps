@@ -7,6 +7,17 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261224.1 — 23/12/2026
+
+- CR-171: la modalidad o el contratista de un título pasa a sus partidas vacías, y CONTRATAS muestra y cambia el contratista.
+- CR-172: al validar la hoja, «Elegir unidades» resuelve las que no tienen equivalencia.
+- CR-169: «Elegir cuentas» abre la ventana con la cuenta de catálogo de cada título, también en la hoja de planificación.
+- CR-170: la cotización muestra si su hoja de presupuesto tiene cambios sin pasar; al solicitar la aprobación o confirmar, avisa o se detiene según el ajuste de la compañía.
+- CR-170: en la hoja de planificación, los porcentajes del pie de OBRA son de consulta.
+- Una sesión que quedó abierta desde antes de rearmar la hoja ya no puede escribir su copia encima; «Volver a armar la hoja» repone las pestañas que falten sin perder lo planificado.
+- La columna «Nivel» cuenta bien los ítems compactos (2.0201, 2.10, 2.1001) y sus subpartidas.
+- La hoja de planificación recién creada abre en CRONOGRAMA.
+
 ## 20261223.7 — 23/12/2026
 
 - «Ir a la celda» deja la celda a la vista; antes podía quedar tapada por las filas y columnas fijas.

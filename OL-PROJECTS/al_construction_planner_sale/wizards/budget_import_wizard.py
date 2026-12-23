@@ -16,7 +16,10 @@ from markupsafe import Markup
 from odoo import Command, fields, models
 from odoo.exceptions import UserError
 
-from odoo.addons.al_construction_planner.models.common import norm
+from odoo.addons.al_construction_planner.models.common import (
+    budget_code_levels, budget_item_texts, norm,
+)
+from odoo.addons.al_construction_planner.models.construction_recipe_calc import uom_key
 from odoo.addons.al_construction_planner.models.construction_level_analytic import TASK_CODE
 
 COLUMNS = [
@@ -61,6 +64,7 @@ def _task_code(name):
 
 class ConstructionBudgetImportWizard(models.TransientModel):
     _name = 'construction.budget.import.wizard'
+    _inherit = 'construction.uom.match.mixin'
     _description = 'Importar el presupuesto de la obra a la cotización'
 
     sale_order_id = fields.Many2one('sale.order', string='Cotización', required=True,
@@ -76,6 +80,10 @@ class ConstructionBudgetImportWizard(models.TransientModel):
     state = fields.Selection([('upload', 'Archivo'), ('preview', 'Revisión'), ('done', 'Hecho')],
                              default='upload')
     preview_html = fields.Html(string='Revisión', readonly=True, sanitize=False)
+    warnings_html = fields.Html(readonly=True, sanitize=False)
+    uom_line_ids = fields.One2many('construction.uom.match.line', 'import_id',
+                                   string='Unidades sin equivalencia')
+    uom_note = fields.Char(readonly=True)
     amount_file = fields.Monetary(string='Costo directo del archivo', readonly=True,
                                   currency_field='currency_id')
 
@@ -113,43 +121,53 @@ class ConstructionBudgetImportWizard(models.TransientModel):
                 continue
             values['_row'] = number
             result.append(values)
-        return result
+        # Paquete 22, CR-168: el ítem, como se lee en el archivo.
+        column = index.get('item')
+        texts, adjusted = budget_item_texts([] if column is None else [
+            (values['item'], sheet.cell(values['_row'], column + 1).number_format)
+            for values in result])
+        for values, text in zip(result, texts):
+            values['item'] = text
+        return result, adjusted
 
     def _uom(self, text):
         text = _text(text)
         if not text:
             return self.env['uom.uom']
         uom = self.env['construction.uom.alias']._find(text, self.company_id)
-        return uom or self.env['uom.uom'].search([('name', '=ilike', text)], limit=1)
+        Uom = self.env['uom.uom']
+        return uom or Uom.search([('name', '=ilike', text)], limit=1) or (
+            uom_key(text) and Uom.search([('name', '=ilike', uom_key(text))], limit=1)) or Uom
 
     def _parse(self):
         """Filas → [{kind: section|subsection|line, depth, item, name, qty,
         uom, price, amount}] y avisos."""
         entries, warnings = [], []
-        for row in self._rows():
+        rows, adjusted = self._rows()
+        if adjusted:
+            warnings.append(self.env._(
+                'Se ajustaron %(count)s ítems con residuo decimal; p. ej. %(old)s → %(new)s.',
+                count=len(adjusted), old=adjusted[0][0], new=adjusted[0][1]))
+        for row in rows:
             item = _text(row.get('item'))
             name = _text(row.get('name'))
             qty = _number(row.get('qty'))
             price = _number(row.get('price'))
             amount = _number(row.get('amount'))
-            depth = len([part for part in item.replace(' ', '').split('.') if part]) if item \
-                else 0
+            depth = len(budget_code_levels(item.replace(' ', '')))
             if qty is None and price is None:
                 kind = 'section' if depth <= 1 else 'subsection'
                 entries.append({'kind': kind, 'depth': depth or 1, 'item': item, 'name': name,
                                 'row': row['_row']})
                 continue
             uom = self._uom(row.get('uom'))
-            if row.get('uom') and not uom:
-                warnings.append(self.env._('Fila %(row)s: la unidad «%(uom)s» no tiene '
-                                           'equivalencia; queda en unidades.',
-                                           row=row['_row'], uom=_text(row.get('uom'))))
             qty = qty or 0.0
             price = price if price is not None else ((amount or 0.0) / qty if qty else 0.0)
             entries.append({'kind': 'line', 'depth': depth, 'item': item, 'name': name,
                             'qty': qty, 'price': price,
                             'amount': amount if amount is not None else qty * price,
-                            'uom': uom, 'row': row['_row']})
+                            'uom': uom, 'uom_text': _text(row.get('uom')),
+                            'row': row['_row']})
         items = Counter(e['item'] for e in entries if e['item'])
         for item, count in items.items():
             if count > 1:
@@ -180,11 +198,18 @@ class ConstructionBudgetImportWizard(models.TransientModel):
             'directo %(amount)s.', sections=len([e for e in entries if e['kind'] == 'section']),
             subsections=len([e for e in entries if e['kind'] == 'subsection']), lines=len(lines),
             amount=self.currency_id.format(total))
+        # Paquete 22, CR-172: las unidades desconocidas, en su tabla.
+        self._uom_set_lines([
+            (e['uom_text'], ' '.join(filter(None, [e['item'], e['name']])))
+            for e in lines if e['uom_text'] and not e['uom']])
+        notes = False
         if warnings:
-            body += Markup('<p class="text-warning mb-1">%s</p><ul>%s</ul>') % (
+            notes = Markup('<p class="text-warning mb-1">%s</p><ul>%s</ul>') % (
                 self.env._('Revise antes de crear:'),
                 Markup('').join(Markup('<li>%s</li>') % w for w in warnings))
-        self.write({'state': 'preview', 'preview_html': body, 'amount_file': total})
+        self.write({
+            'state': 'preview', 'preview_html': body, 'warnings_html': notes, 'amount_file': total,
+            'uom_note': self._uom_recognized([e['uom_text'] for e in lines], self.company_id)})
         return self._reopen()
 
     def _reopen(self):
@@ -211,6 +236,7 @@ class ConstructionBudgetImportWizard(models.TransientModel):
         order = self.sale_order_id
         if order.state not in ('draft', 'sent'):
             raise UserError(self.env._('El presupuesto entra a una cotización en borrador.'))
+        self._uom_remember()
         entries, _warnings = self._parse()
         product = self._partida_product()
         sequence = max(order.order_line.mapped('sequence') or [0])
@@ -231,12 +257,18 @@ class ConstructionBudgetImportWizard(models.TransientModel):
                 values['product_uom_id'] = entry['uom'].id
             commands.append(Command.create(values))
         order.write({'order_line': commands})
-        order.message_post(body=self.env._(
+        # Paquete 22, CR-170, punto 6: dónde se definen los porcentajes del pie.
+        message = '%s %s' % (self.env._(
             'Presupuesto importado de %(file)s: costo directo %(amount)s.',
-            file=self.filename or '', amount=self.currency_id.format(self.amount_file)))
+            file=self.filename or '', amount=self.currency_id.format(self.amount_file)), self.env._(
+            'Los gastos generales, la utilidad y el descuento se definen en la pestaña OBRA de '
+            'la hoja de presupuesto.'))
+        order.message_post(body=message)
         self.state = 'done'
-        return {'type': 'ir.actions.act_window', 'res_model': 'sale.order', 'res_id': order.id,
-                'view_mode': 'form'}
+        return {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
+            'type': 'success', 'message': message, 'sticky': True, 'next': {
+                'type': 'ir.actions.act_window', 'res_model': 'sale.order', 'res_id': order.id,
+                'view_mode': 'form', 'views': [(False, 'form')]}}}
 
 
 class SaleOrderLine(models.Model):
@@ -326,6 +358,9 @@ class SaleOrder(models.Model):
                 project=project.display_name, levels=len(levels),
                 names=' › '.join(levels.mapped('name'))))
         own_recipes = self._construction_copy_quote_recipes(project)
+        # Paquete 22, CR-169: las cuentas elegidas en la hoja de planificación, que
+        # no cambian la venta.
+        site_catalog = self.env.context.get('construction_site_catalog') or {}
         cache = {}
 
         def node(code, name, level, parent, catalog=None):
@@ -366,7 +401,9 @@ class SaleOrder(models.Model):
                     'construction_level_line_id': level.id, 'user_ids': False,
                     'construction_analytic_account_id': account.id})
             task = cache[key]
-            if account and not task.construction_analytic_account_id:
+            if account and task.construction_analytic_account_id != account and (
+                    not task.construction_analytic_account_id
+                    or site_catalog and catalog and not task.construction_analytic_own):
                 task.construction_analytic_account_id = account
             task._construction_clear_level_sale_line()
             return task
@@ -375,7 +412,8 @@ class SaleOrder(models.Model):
         unknown = set()
         for path, line in groups:
             parent = Task
-            catalog = line.construction_budget_catalog or []
+            catalog = site_catalog.get(line.construction_budget_item) \
+                or line.construction_budget_catalog or []
             for depth, (code, name) in enumerate(path):
                 value = catalog[depth] if depth < len(catalog) else None
                 parent = node(code, name, levels[depth], parent, value)

@@ -248,12 +248,8 @@ class DocumentsDocument(models.Model):
                 'cells': {ref: str(content) for ref, content in (spec.get('cells') or {}).items()
                           if content not in (None, '', False)},
             })
-        self.write({
-            'datas': base64.b64encode(json.dumps(data).encode()),
-            'construction_sheet_rows': rows,
-            'construction_sheet_layout': FURNITURE_LAYOUT,
-        })
-        self._delete_collaborative_data()
+        self._construction_restart_sheet(
+            data, construction_sheet_rows=rows, construction_sheet_layout=FURNITURE_LAYOUT)
         self.construction_project_id.sudo().message_post(
             author_id=self.env.user.partner_id.id, body=self.env._(
                 'Hoja de trabajo actualizada a la plantilla vigente (versión anterior guardada).'))
@@ -1043,9 +1039,7 @@ class DocumentsDocument(models.Model):
                 obra[ref] = str(content)
         self._construction_upgrade_parameters(by_name[PARAMETERS_SHEET],
                                               others.get(PARAMETERS_SHEET))
-        self.write({'datas': base64.b64encode(json.dumps(data).encode()),
-                    'construction_sheet_rows': rows})
-        self._delete_collaborative_data()
+        self._construction_restart_sheet(data, construction_sheet_rows=rows)
         return self.action_open_spreadsheet()
 
     def _construction_validate_sale(self, sheets):

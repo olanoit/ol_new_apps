@@ -11,6 +11,8 @@
 * 6.4 Tabla de equivalencias de unidades para las importaciones.
 * 6.5 Partidas en otra moneda: precio en dólares (por ejemplo) con su
   conversión a la moneda de la obra al tipo de cambio de la fecha del plan."""
+from difflib import SequenceMatcher
+
 from odoo import api, fields, models
 from odoo.exceptions import ValidationError
 
@@ -36,6 +38,15 @@ APU_SOURCES = [
 ]
 
 
+# Parecido mínimo para proponer una unidad.
+SUGGEST_FROM = 0.6
+
+
+def uom_key(text):
+    """La unidad para comparar, sin puntos ni barras en los extremos."""
+    return norm(text).strip(' ./')
+
+
 class ConstructionUomAlias(models.Model):
     """Cómo escribe un presupuesto o un APU cada unidad: «UND», «Und», «und»;
     «GLB», «glb»; «M» y «ML» (6.4)."""
@@ -56,15 +67,55 @@ class ConstructionUomAlias(models.Model):
     def _find(self, text, company=None):
         """Unidad equivalente a ``text`` (sin mayúsculas, tildes ni espacios
         de más), primero en la tabla y luego por nombre."""
-        key = norm(text)
-        if not key:
-            return self.env['uom.uom']
+        return self._construction_match(text, company).uom_id
+
+    @api.model
+    def _construction_visible(self, company=None):
+        """Las equivalencias de la compañía y, después, las comunes."""
         company = company or self.env.company
-        for alias in self.search(['|', ('company_id', '=', False),
-                                  ('company_id', '=', company.id)], order='company_id'):
-            if norm(alias.name) == key:
-                return alias.uom_id
-        return self.env['uom.uom']
+        return self.search(['|', ('company_id', '=', False), ('company_id', '=', company.id)],
+                           order='company_id, name, id')
+
+    @api.model
+    def _construction_match(self, text, company=None):
+        """La equivalencia de ``text``: escrita igual o, si no hay, sin contar
+        los puntos y barras del inicio y del final (paquete 22 de CREVAL,
+        CR-172): «MTS» es «MTS.» y «GLB/» es «GLB»; «m3/km» no es «m3»."""
+        aliases = self._construction_visible(company) if norm(text) else self.browse()
+        for key_of in (norm, uom_key):
+            key = key_of(text)
+            found = key and aliases.filtered(lambda alias: key_of(alias.name) == key)[:1]
+            if found:
+                return found
+        return self.browse()
+
+    @api.model
+    def _construction_same_text(self, one, other):
+        """¿Son iguales sin contar mayúsculas, tildes ni espacios?"""
+        return norm(one) == norm(other)
+
+    @api.model
+    def _construction_suggest(self, text, company=None):
+        """La unidad de la equivalencia de nombre más parecido; una cifra
+        distinta («m2» y «m3») no se parece."""
+        key = uom_key(text)
+        digits = [char for char in key if char.isdigit()]
+        best, score = self.env['uom.uom'], SUGGEST_FROM
+        for alias in self._construction_visible(company):
+            name = uom_key(alias.name)
+            ratio = SequenceMatcher(None, key, name).ratio()
+            if ratio > score and [char for char in name if char.isdigit()] == digits:
+                best, score = alias.uom_id, ratio
+        return best
+
+    @api.model
+    def _construction_remember(self, text, uom, company):
+        """Guarda ``text`` como equivalencia de la compañía, si no la tiene."""
+        text = (text or '').strip()
+        if text and uom and not self._construction_match(text, company):
+            # sudo: quien importa un presupuesto deja la unidad que eligió sin
+            # administrar la configuración; solo agrega, no cambia las que hay.
+            self.sudo().create({'name': text, 'uom_id': uom.id, 'company_id': company.id})
 
 
 class ResCompany(models.Model):

@@ -12,6 +12,7 @@ from odoo import api, fields, models
 from odoo.addons.al_construction_planner.models.common import budget_code_levels
 
 from odoo.addons.al_construction_planner_sale.wizards.budget_book_wizard import (
+    FOOTER_LINES,
     CATALOG_KEYS, COLUMNS, PRESUPUESTO_FORMULAS,
 )
 
@@ -167,9 +168,11 @@ BUDGET_LAYOUT = 5
 # niveles, con ARMAR APU y CRONOGRAMA (budget_sheet.py).
 # Desde la 6, hojas por niveles con las filas plantilla y _CLAVES; la 7
 # (paquete 24 de CREVAL) agrega a CRONOGRAMA «Confirmada», «Origen» y «Costo
-# unitario».
+# unitario»; la 8 (paquete 22, CR-168) corrige la columna «Nivel».
 LEVELS_LAYOUT = 6
-SHEET_LAYOUT = 7
+SHEET_LAYOUT = 8
+# Primera plantilla que se carga desde Excel (paquete 24, CR-190).
+EXCEL_LAYOUT = 7
 # Primera plantilla con las columnas del catálogo de partidas.
 CATALOG_LAYOUT = 5
 # Primera plantilla con el producto del maestro por nombre en INSUMOS.
@@ -346,6 +349,9 @@ OBRA_NOTES = {
     'Feriados': 'Vacío: no se trabaja',
 }
 assert OBRA_LABELS.index('Margen por defecto %') + 1 == OBRA_MARGIN_ROW
+# Los porcentajes que «Pasar a la cotización» convierte en líneas del pie.
+FOOTER_LABELS = {'%s %%' % label: key[:-len('_pct')] for key, label, _sign in FOOTER_LINES}
+FOOTER_NOTE = 'Se definen en la hoja de presupuesto de la venta.'
 
 
 def _col(index):
@@ -686,6 +692,10 @@ class ProjectProject(models.Model):
             document = Document.create(vals)
             if pending:
                 source_sudo._copy_revisions_to(document.sudo())
+            # Paquete 22, CR-167: recién creada, abre donde se planifica.
+            action = document.action_open_spreadsheet()
+            action['params'] = dict(action.get('params') or {}, construction_sheet='CRONOGRAMA')
+            return action
         return document.action_open_spreadsheet()
 
     def action_construction_open_spreadsheet(self):
@@ -1672,8 +1682,10 @@ class ProjectProject(models.Model):
                 for product in products]
 
     @api.model
-    def _construction_obra_sheet(self, rows, days_off=()):
-        """OBRA: campo y valor y, debajo, los días no laborables de la obra."""
+    def _construction_obra_sheet(self, rows, days_off=(), role='sale'):
+        """OBRA: campo y valor y, debajo, los días no laborables de la obra. En la
+        hoja de planificación los porcentajes del pie son de consulta (paquete
+        22, CR-170)."""
         obra_cells, obra_styles = {}, {}
         given = {row[0]: row[1] for row in rows}
         for index, label in enumerate(OBRA_LABELS, start=1):
@@ -1687,6 +1699,9 @@ class ProjectProject(models.Model):
                 obra_cells['B%s' % index] = cell_text(given[label])
             if label in OBRA_NOTES:
                 obra_cells['C%s' % index] = OBRA_NOTES[label]
+            if role == 'plan' and label in FOOTER_LABELS:
+                obra_styles['B%s' % index] = CALC_STYLE
+                obra_cells['C%s' % index] = FOOTER_NOTE
         obra_cells['A%s' % DAYS_OFF_ROW] = DAYS_OFF_LABEL
         obra_cells['A%s' % (DAYS_OFF_ROW + 1)] = 'Fecha'
         obra_cells['B%s' % (DAYS_OFF_ROW + 1)] = 'Motivo'

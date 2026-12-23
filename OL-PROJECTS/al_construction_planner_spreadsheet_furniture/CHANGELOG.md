@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261224.1 — 23/12/2026
+
+- La hoja de mobiliario que se vuelve a armar no recibe cambios de sesiones anteriores.
+
 ## 20261222.1 — 22/12/2026
 
 - Con el código de obra automático, la hoja de venta muestra el «Código de obra» de la venta en lugar de la «Referencia del cliente»

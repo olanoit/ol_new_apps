@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-inherit="documents_spreadsheet.SpreadsheetAction" t-inherit-mode="extension">
+        <xpath expr="//SpreadsheetComponent" position="before">
+            <div t-if="state.constructionMissing" role="alert"
+                 class="o_cp_sheet_missing alert alert-warning d-flex align-items-center gap-3 mb-0 rounded-0 py-2">
+                <span>A esta hoja le faltan pestañas: <t t-esc="state.constructionMissing"/>.</span>
+                <button t-if="!isReadonly" class="btn btn-primary btn-sm" t-on-click="constructionRebuild">
+                    Volver a armar la hoja
+                </button>
+            </div>
+        </xpath>
+    </t>
+</templates>

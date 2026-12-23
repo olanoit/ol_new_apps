@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 22 de CREVAL, CR-174: elección al imprimir el APU. -->
+    <record id="construction_apu_print_wizard_view_form" model="ir.ui.view">
+        <field name="name">construction.apu.print.wizard.form</field>
+        <field name="model">construction.apu.print.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Análisis de precios unitarios">
+                <div class="alert alert-warning" role="alert" invisible="not warning">
+                    <field name="warning" nolabel="1"/>
+                </div>
+                <group>
+                    <field name="template_ids" invisible="1"/>
+                    <field name="layout" widget="radio"/>
+                    <field name="summary"/>
+                </group>
+                <footer>
+                    <button name="action_print" type="object" string="Imprimir" class="btn-primary" data-hotkey="q"/>
+                    <button string="Descartar" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- En el menú «Imprimir» de la receta y de la lista, para quien ve montos. -->
+    <record id="action_construction_apu_print_template" model="ir.actions.act_window">
+        <field name="name">Análisis de precios unitarios</field>
+        <field name="res_model">construction.apu.print.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="model_construction_execution_template"/>
+        <field name="binding_type">report</field>
+        <field name="binding_view_types">list,form</field>
+        <field name="group_ids" eval="[Command.link(ref('al_construction_planner.group_planner_amounts'))]"/>
+    </record>
+</odoo>

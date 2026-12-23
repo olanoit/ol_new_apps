@@ -217,6 +217,14 @@ class ProjectProject(models.Model):
             document.sudo().construction_confirm_items = ','.join(sorted(
                 set(filter(None, items + (document.construction_confirm_items or '').split(',')))))
 
+    def _construction_ordered_items(self):
+        """Ítems de las partidas cuya contrata ya tiene orden o avance."""
+        self.ensure_one()
+        lines = self._construction_current_plan().line_ids.filtered(lambda line: line.resource_type == 'contract' and any(
+            one.qty_requested or one.qty_executed for one in line | line.previous_line_id))
+        return sorted({task.construction_item or task.sale_line_id.construction_budget_item
+                       for task in lines.task_id} - {False})
+
 
 class DocumentsDocument(models.Model):
     _inherit = 'documents.document'
@@ -238,17 +246,3 @@ class DocumentsDocument(models.Model):
         self.check_access('write')
         self.construction_confirm_items = False
         return True
-
-    def _construction_changed_since_send(self):
-        """¿Se escribió en las pestañas del plan después del último envío?"""
-        self.ensure_one()
-        # sudo: las revisiones de la hoja solo las lee el sistema; aquí se mira
-        # en qué pestaña se escribió.
-        document_sudo = self.sudo()
-        since = document_sudo.construction_send_date
-        for revision in document_sudo.spreadsheet_revision_ids:
-            if since and revision.create_date <= since:
-                continue
-            if any(('"%s"' % sheet) in (revision.commands or '') for sheet in DATA_SHEETS):
-                return True
-        return False

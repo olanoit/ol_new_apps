@@ -31,7 +31,10 @@ from odoo import Command, api, fields, models
 from odoo.tools import float_round
 from odoo.exceptions import UserError
 
-from odoo.addons.al_construction_planner.models.common import budget_code_levels, norm
+from odoo.addons.al_construction_planner.models.common import (
+    Collector, budget_code_levels, budget_item_texts, norm,
+)
+from odoo.addons.al_construction_planner.models.construction_recipe_calc import uom_key
 
 from .budget_import_wizard import _number, _text
 from odoo.addons.al_construction_planner.models.common import PLAN_FORCE
@@ -210,6 +213,7 @@ def _column_letter(index):
 
 class ConstructionBudgetBookWizard(models.TransientModel):
     _name = 'construction.budget.book.wizard'
+    _inherit = 'construction.uom.match.mixin'
     _description = 'Importar el libro de APU y presupuesto'
 
     sale_order_id = fields.Many2one('sale.order', string='Cotización', required=True,
@@ -244,6 +248,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
     # una antes de enviar.
     similar_ids = fields.One2many('construction.budget.book.similar', 'wizard_id',
                                   string='Partidas parecidas')
+    uom_line_ids = fields.One2many('construction.uom.match.line', 'book_id',
+                                   string='Unidades sin equivalencia')
     accept_warnings = fields.Boolean(string='Acepto los avisos')
     can_send = fields.Boolean(readonly=True, help='La revisión no encontró errores.')
     has_warnings = fields.Boolean(readonly=True)
@@ -268,8 +274,26 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         sheets = {}
         for sheet in book.worksheets:
             name = norm(sheet.title).upper().replace(' ', '_')
-            sheets[name] = list(sheet.iter_rows(values_only=True))
+            rows = [list(row) for row in sheet.iter_rows(values_only=True)]
+            self._clean_items(sheet, rows)
+            sheets[name] = rows
         return sheets
+
+    @api.model
+    def _clean_items(self, sheet, rows):
+        """El ítem de cada fila, como se lee en el archivo (paquete 22, CR-168)."""
+        names = {norm('Ítem'), 'item'}
+        header = next(((number, column) for number, row in enumerate(rows[:10])
+                       for column, value in enumerate(row) if norm(_text(value)) in names), None)
+        if not header:
+            return
+        first, column = header[0] + 1, header[1]
+        texts, _adjusted = budget_item_texts([
+            (row[column], sheet.cell(number + 1, column + 1).number_format)
+            for number, row in enumerate(rows[first:], start=first)])
+        for row, text in zip(rows[first:], texts):
+            if row[column] is not None:
+                row[column] = text
 
     @api.model
     def _sheet_rows(self, rows, sheet, errors, broken=None):
@@ -343,7 +367,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 for record in UoM.with_context(lang=lang).search([]):
                     names.setdefault(norm(record.name), record.id)
             self.env.cr.cache['construction_uom_names'] = names
-        return self.env['uom.uom'].browse(names.get(norm(text), []))
+        return self.env['uom.uom'].browse(names.get(norm(text)) or names.get(uom_key(text)) or [])
 
     def _parse(self, content=None):
         """El libro como datos y la lista de errores y avisos:
@@ -385,11 +409,16 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 break
         alias_by_text = {norm(text): target for text, target, _row in book['aliases']}
 
-        def uom_of(text, sheet, row, required=True):
+        # Paquete 22, CR-172: (hoja, texto, partida) de cada unidad desconocida.
+        unknown_uoms = self.env.context.get('construction_unknown_uoms')
+        unknown_uoms = [] if unknown_uoms is None else unknown_uoms
+
+        def uom_of(text, sheet, row, label=''):
             text = _text(text)
             target = alias_by_text.get(norm(text), text)
             uom = self._uom(target) or self._uom(text)
-            if text and not uom and required:
+            if text and not uom:
+                unknown_uoms.append((sheet, text, label))
                 errors.append((sheet, row, 'uom', self.env._(
                     'La unidad «%s» no tiene equivalencia (hoja LISTAS).', text)))
             return uom
@@ -414,7 +443,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     'La moneda «%s» no existe.', currency_text)))
             book['insumos'][code] = {
                 'code': code, 'name': _text(row.get('name')), 'kind': kind,
-                'uom': uom_of(row.get('uom'), 'INSUMOS', row['_row']) if kind != 'equipment_pct'
+                'uom': uom_of(
+                    row.get('uom'), 'INSUMOS', row['_row'], _text(row.get('name'))) if kind != 'equipment_pct'
                 else self.env['uom.uom'],
                 'price': _number(row.get('price')) or 0.0, 'currency': currency,
                 'row': row['_row']}
@@ -440,7 +470,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     'La modalidad «%s» no es válida.', _text(row.get('mode')))))
             book['apus'][code] = {
                 'code': code, 'name': _text(row.get('name')),
-                'uom': uom_of(row.get('uom'), 'APU', row['_row']),
+                'uom': uom_of(row.get('uom'), 'APU', row['_row'], _text(row.get('name'))),
                 'productivity': _number(row.get('productivity')) or 0.0,
                 'hours': _number(row.get('hours')) or 0.0,
                 'mode': MODES.get(mode_text, 'own'), 'stage': _text(row.get('stage')),
@@ -501,7 +531,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                             _text(row.get('subspecialty_catalog'))],
                 'item': item, 'specialty': _text(row.get('specialty')),
                 'subspecialty': _text(row.get('subspecialty')), 'name': _text(row.get('name')),
-                'apu': apu, 'uom': uom_of(row.get('uom'), 'PRESUPUESTO', row['_row'], False),
+                'apu': apu, 'uom': uom_of(row.get('uom'), 'PRESUPUESTO', row['_row'],
+                                          ' '.join(filter(None, [item, _text(row.get('name'))]))),
                 'mode': MODES.get(mode_text) if mode_text else False,
                 'qty_real': _number(row.get('qty_real')) or 0.0,
                 'qty_slack_pct': _number(row.get('qty_slack_pct')) or 0.0,
@@ -585,6 +616,9 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     'outside': bool(_text(cell(row, 'outside'))),
                     'row': number,
                 }
+                if book['plan'][item]['outside'] and book['plan'][item]['uom']:
+                    uom_of(book['plan'][item]['uom'], 'PLAN', number,
+                           ' '.join([item, book['plan'][item]['name']]))
         start, end = (_date(book['obra'].get(key)) for key in ('site_start', 'site_end'))
         book['site_dates'] = (start, end)
         if start and end and end < start:
@@ -613,7 +647,9 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         # Paquete 4 de CREVAL, CR-29 y CR-30: lo que hoy solo detectaba el
         # envío.
         errors += self._check_contract_activities(book)
-        errors += self._check_catalog_accounts(book)
+        found, notes = self._check_catalog_accounts(book)
+        errors += found
+        warnings += notes
         warnings += self._check_level_names(book)
         warnings += self._resolve_catalog(book)
         errors += self._check_sublevels(book)
@@ -731,7 +767,9 @@ class ConstructionBudgetBookWizard(models.TransientModel):
     # ------------------------------------------------------------------
     def action_preview(self):
         self.ensure_one()
-        book, errors, warnings = self._parse()
+        unknown = Collector()
+        book, errors, warnings = self.with_context(construction_unknown_uoms=unknown)._parse()
+        self._uom_set_lines(self._uom_partida_rows(unknown))
         self.can_send = not errors
         if errors:
             body = Markup('<p class="text-danger">%s</p>') % self.env._(
@@ -752,6 +790,23 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         self.write({'state': 'preview', 'preview_html': body, 'has_warnings': bool(warnings),
                     'accept_warnings': False})
         return self._reopen()
+
+    @api.model
+    def _uom_partida_rows(self, unknown):
+        """Las partidas de cada unidad desconocida; si solo la usan recursos o
+        APU, ellos."""
+        order = ('PRESUPUESTO', 'PLAN', 'APU', 'INSUMOS')
+        result = []
+        for text in dict.fromkeys(uom_key(row[1]) for row in unknown):
+            rows = [row for row in unknown if uom_key(row[1]) == text]
+            first = min((row[0] for row in rows), key=order.index)
+            result += [(rows[0][1], label) for sheet, _text, label in rows if sheet == first]
+        return result
+
+    def action_uom_review(self):
+        """«Guardar unidades y revisar»: las equivalencias y otra lectura."""
+        self._uom_remember()
+        return self.action_preview()
 
     @api.model
     def _split_days_off(self, rows):
@@ -946,25 +1001,23 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         return errors
 
     def _catalog_levels(self):
-        """Niveles de la plantilla de la obra en modo Catálogo con plan
-        analítico, por profundidad (solo los dos primeros tienen columna de
-        catálogo en la hoja)."""
-        template = self.project_id.construction_level_template_id
+        """Niveles en modo Catálogo con plan analítico, por profundidad (solo los
+        dos primeros tienen columna de catálogo en la hoja). Sin obra, los de la
+        plantilla de la compañía, la que recibirá la obra (paquete 22, CR-169)."""
+        template = self.project_id.construction_level_template_id if self.project_id else \
+            (self.company_id or self.env.company).construction_level_template_id
         levels = template.line_ids.sorted(lambda l: (l.sequence, l.id)) if template else []
         return {depth: level for depth, level in enumerate(levels[:2])
                 if level.analytic_mode == 'catalog' and level.analytic_plan_id}
 
-    def _check_catalog_accounts(self, book):
-        """CR-29 b): con un nivel en modo Catálogo, cada partida necesita la
-        cuenta del catálogo de ese nivel, escrita en la columna de catálogo o
-        por el nombre del título."""
+    def _catalog_titles(self, book):
+        """Los títulos de los niveles en modo Catálogo, con su cuenta: la de la
+        columna de catálogo o la que se llama como el título."""
         levels = self._catalog_levels()
         if not levels:
             return []
         Task = self.env['project.task']
-        columns = {0: COLUMN_LABELS['specialty_catalog'],
-                   1: COLUMN_LABELS['subspecialty_catalog']}
-        errors, seen = [], set()
+        titles = {}
         for partida in book['partidas']:
             path = self._partida_path(book, partida)
             catalog = self._partida_catalog(book, partida) or [False, False]
@@ -972,25 +1025,57 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 if depth >= len(path):
                     continue
                 code, name = path[depth]
-                key = (depth, code or name)
-                if key in seen:
-                    continue
-                if Task._construction_catalog_account(level, catalog[depth]) or \
-                        Task._construction_catalog_account(level, name):
-                    continue
-                seen.add(key)
-                examples = self.env['account.analytic.account'].search(
-                    [('plan_id', 'child_of', level.analytic_plan_id.id)], limit=3)
-                row = book.get('title_rows', {}).get(code) or partida['row']
-                errors.append(('PRESUPUESTO', row, columns[depth], self.env._(
-                    '%(level)s %(title)s: no tiene cuenta del catálogo «%(plan)s». Escriba en '
-                    '«%(column)s» el código o el nombre de una cuenta del plan%(examples)s.',
-                    level=level.name, title=' '.join(filter(None, [code, name])) if name != code
-                    else code, plan=level.analytic_plan_id.name, column=columns[depth],
-                    examples=(' (%s)' % ', '.join(
-                        ' · '.join(filter(None, [a.name, a.code])) for a in examples))
-                    if examples else '')))
-        return errors
+                account = Task._construction_catalog_account(level, catalog[depth]) \
+                    or Task._construction_catalog_account(level, name)
+                title = titles.setdefault((depth, code or name), {
+                    'depth': depth, 'level': level, 'code': code or '', 'name': name,
+                    'account': account, 'items': [code] if code in book.get(
+                        'title_rows', {}) else [],
+                    'row': book.get('title_rows', {}).get(code) or partida['row']})
+                # La cuenta se escribe en la fila del título; también en las
+                # partidas que repiten la suya, que manda sobre la del título.
+                own = (partida.get('catalog') or [None, None])[depth]
+                if partida['item'] and (code not in book.get('title_rows', {}) or (
+                        own and Task._construction_catalog_account(level, own)
+                        in (title['account'], Task.env['account.analytic.account']))):
+                    title['items'].append(partida['item'])
+                if not account and title['account']:
+                    title.update(account=account, row=book.get('title_rows', {}).get(
+                        code) or partida['row'])
+        return list(titles.values())
+
+    def _check_catalog_accounts(self, book):
+        """CR-29 b): con un nivel en modo Catálogo, cada partida necesita la
+        cuenta del catálogo de ese nivel. En la hoja de venta es un aviso: se
+        puede corregir antes de confirmar; en la de planificación, un error
+        (paquete 22, CR-169). Devuelve (errores, avisos)."""
+        columns = {0: COLUMN_LABELS['specialty_catalog'],
+                   1: COLUMN_LABELS['subspecialty_catalog']}
+        errors, warnings = [], []
+        pending = self.env.context.get('construction_catalog_pending')
+        for title in self._catalog_titles(book):
+            if title['account']:
+                continue
+            if pending is not None and title['items']:
+                pending.append(title['code'] or title['name'])
+            code, name, level = title['code'], title['name'], title['level']
+            message = self.env._(
+                '%(level)s %(title)s: no tiene cuenta del catálogo «%(plan)s». %(how)s',
+                level=level.name, title=' '.join(filter(None, [code, name])) if name != code
+                # sudo: el nombre del plan, para quien no tiene Contabilidad.
+                else code, plan=level.sudo().analytic_plan_id.name, how=self.env._(
+                    'Elija la cuenta con «Elegir cuentas».') if self._from_worksheet()
+                else self.env._('Escriba en «%s» el código o el nombre de una cuenta del plan.',
+                                columns[title['depth']]))
+            if self.site_plan or self.target == 'plan':
+                errors.append(('PRESUPUESTO', title['row'], columns[title['depth']], message))
+            else:
+                warnings.append(message)
+        return errors, warnings
+
+    def _from_worksheet(self):
+        """Si el libro sale de una hoja de trabajo (la reemplaza su módulo)."""
+        return False
 
     # ------------------------------------------------------------------
     # Catálogo de partidas (paquete 10 de CREVAL, CR-84, puntos 8 y 9)
@@ -1958,7 +2043,10 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             project.sudo().write({'date_start': start, 'date': end})
         # Paquete 20, CR-162: con su calendario antes de repartir fechas.
         calendar_messages = self._apply_calendar(book, project)
-        order.action_construction_create_levels()
+        order.with_context(construction_site_catalog={
+            partida['item']: self._partida_catalog(book, partida)
+            for partida in book['partidas'] if partida['item']} if self.site_plan else {}
+        ).action_construction_create_levels()
         Task = self.env['project.task']
         by_line = Task._construction_partida_by_line(project, lines)
         partida_by_line = {}

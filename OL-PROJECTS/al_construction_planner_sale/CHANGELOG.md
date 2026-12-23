@@ -7,6 +7,27 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261224.4 — 23/12/2026
+
+- CR-172: «Importar presupuesto» y el libro de Excel listan cada unidad sin equivalencia una vez; la elegida se guarda para la compañía.
+- CR-169: una cotización sin obra avisa de los títulos sin cuenta de catálogo; el error queda para el plan.
+- CR-170: al importar un presupuesto, la cotización dice dónde se definen los gastos generales, la utilidad y el descuento.
+- «Importar presupuesto» y el libro de APU conservan el ítem del Excel y avisan cuántos traían residuo decimal.
+
+## 20261224.3 — 23/12/2026
+
+- Paquete 22 de CREVAL, CR-174: «Imprimir › Análisis de precios unitarios» en la cotización, con el costo unitario de cada línea y, al final, las partidas sin análisis.
+
+## 20261224.2 — 23/12/2026
+
+- Paquete 22 de CREVAL, CR-173: el texto de la factura de la valorización admite {avance}, {avance_acumulado}, {corte} y {valorizado}.
+- Ajustes muestra las nueve variables y un ejemplo del texto; cada contrato de obra puede llevar el suyo.
+- La O.S. del cliente se toma también del contrato de obra de las valorizaciones por partidas.
+
+## 20261224.1 — 23/12/2026
+
+- Paquete 22 de CREVAL, CR-203: al cambiar la fecha de una factura de valorización en borrador, el vencimiento del fondo de garantía y sus cuotas se guardan al día.
+
 ## 20261223.5 — 23/12/2026
 
 - Una contrata cuya actividad tiene una etapa ajena al perfil de la obra entra al plan con una etapa de la obra, y se puede asignar.

@@ -159,6 +159,11 @@ class DocumentsDocument(models.Model):
             document_sudo.construction_project_id.construction_sale_order_id
         # D3: con la cotización confirmada no se envía el presupuesto.
         data['construction_offer_locked'] = bool(order) and order._construction_offer_locked()
+        # Paquete 22, CR-171: las partidas con orden de contrata conservan su
+        # contratista.
+        project_sudo = document_sudo.construction_project_id
+        data['construction_ordered_items'] = project_sudo._construction_ordered_items() \
+            if project_sudo and data['construction_budget_role'] == 'plan' else []
         # M113-02: el envío recoge solo estas pestañas.
         data['construction_send_sheets'] = document_sudo._construction_send_sheet_names() \
             if data['construction_sheet_kind'] else []
@@ -447,10 +452,11 @@ class DocumentsDocument(models.Model):
             data = project._construction_plan_from_sale(data, sheets) \
                 if self._construction_by_levels() else \
                 self.env['project.project']._construction_plan_sheet_data(data, project, sheets)
-            self._delete_collaborative_data()
-            self.write({'datas': base64.b64encode(json.dumps(data).encode()),
-                        'construction_plan_setup': False})
-        return self.action_open_spreadsheet()
+            self._construction_restart_sheet(data, construction_plan_setup=False)
+        # Paquete 22, CR-167: la hoja recién armada abre donde se planifica.
+        action = self.action_open_spreadsheet()
+        action['params'] = dict(action.get('params') or {}, construction_sheet='CRONOGRAMA')
+        return action
 
     def construction_plan_bring(self):
         """CREVAL, paquete 5, CR-45, punto 2: «Traer la venta» de la hoja de
@@ -628,6 +634,13 @@ class DocumentsDocument(models.Model):
             salen las pestañas agregadas.
         :return: la acción que abre la hoja actualizada.
         """
+        return self._construction_remake_budget(
+            sheets, data, self.env._('Antes de actualizar a la plantilla vigente'), self.env._(
+                'Hoja «%s» actualizada a la plantilla vigente (versión anterior guardada).',
+                self.name))
+
+    def _construction_remake_budget(self, sheets, data, reason, body):
+        """Guarda una versión y rehace la hoja con la plantilla de hoy."""
         self.ensure_one()
         if self.construction_sheet_kind != 'budget':
             raise UserError(self.env._(
@@ -641,12 +654,11 @@ class DocumentsDocument(models.Model):
             order.check_access('read')
             # sudo: la biblioteca de recetas, que el presupuestador no administra.
             Project = Project.sudo()
-        self._construction_copy_version(self.env._('Antes de actualizar a la plantilla vigente'))
+        self._construction_copy_version(reason)
         result = Project._construction_sheet_upgrade(
             order.with_env(Project.env), project.with_env(Project.env), role, data, sheets,
             self.construction_sheet_layout)
         values = {
-            'datas': base64.b64encode(json.dumps(result).encode()),
             'construction_sale_order_id': order.id,
             'construction_budget_role': role,
             'construction_sheet_layout': SHEET_LAYOUT,
@@ -655,10 +667,7 @@ class DocumentsDocument(models.Model):
             values['name'] = self.env._(
                 'Presupuesto de venta · %(order)s · %(partner)s', order=order.name,
                 partner=order.partner_id.commercial_partner_id.name or '')
-        self.write(values)
-        self._delete_collaborative_data()
-        body = self.env._(
-            'Hoja «%s» actualizada a la plantilla vigente (versión anterior guardada).', self.name)
+        self._construction_restart_sheet(result, **values)
         if role == 'sale' or not project:
             order.message_post(body=body)
         else:

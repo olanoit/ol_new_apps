@@ -65,8 +65,9 @@ Tarjetas y envío (CR-184 y CR-185):
 
 Hojas (CR-186 a CR-189):
 
-- El paquete 22 no está en el repositorio: lo que pedía de CR-170 y CR-171 se resolvió
-  con lo que hay.
+- Lo que dependía de CR-170 y CR-171 quedó resuelto con el paquete 22: «cambió después del
+  último envío» usa una sola función para las dos hojas y ya no pierde las ediciones que Odoo
+  archiva, y el contratista elegido en un título llega a sus subpartidas de último nivel.
 - «Insertar dentro» mueve a la primera subpartida el contratista, las fechas, su
   confirmación y su origen. Con varias filas elegidas se inserta una.
 - Dos personas que insertan a la vez en la misma fila pueden dejar una fila en blanco.

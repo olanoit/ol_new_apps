@@ -25,6 +25,7 @@ import { KEYS_SHEET, normText } from "@al_construction_planner_spreadsheet/send_
 const { coreViewsPluginRegistry, featurePluginRegistry, iconsOnCellRegistry } = registries;
 
 export const ARMAR = "ARMAR APU";
+const OWN_MODE = "Personal propio";
 const REFERENCE = /!\$?([A-Z]+)\$?(\d+)\)$/;
 const RESOURCE_KEYS = ["kind", "name", "uom", "code", "current", "currency", "date", "source"];
 const PARTIDA_KEYS = [
@@ -70,12 +71,40 @@ export function sheetMarks(getters) {
 
 /** Nivel de un ítem, como la columna «Nivel»: «01.0102» es 01 › 01 › 02. */
 export function itemLevel(item) {
-    const parts = String(item).split(".");
-    const last = parts[parts.length - 1].length;
-    return parts.length + (parts.length > 1 && last % 2 === 0 ? Math.max(0, last / 2 - 1) : 0);
+    const [first, ...parts] = String(item).split(".");
+    return parts.reduce(
+        (level, { length }) => level + (length > 2 && length % 2 === 0 ? length / 2 : 1), first ? 1 : 0
+    );
+}
+
+/** Código del que cuelga ``item``: «01.02» de «01.02.03» y «01.01» de «01.0102». */
+export function parentOf(item) {
+    const parts = item.split(".");
+    const last = parts[parts.length - 1];
+    if (parts.length > 1 && last.length > 2 && last.length % 2 === 0) {
+        return item.slice(0, -2);
+    }
+    return parts.slice(0, -1).join(".");
+}
+
+/** ¿``item`` cuelga de ``parent``, en cualquier nivel? */
+export function isUnder(item, parent) {
+    for (let code = parentOf(item); code; code = parentOf(code)) {
+        if (code === parent) {
+            return true;
+        }
+    }
+    return false;
 }
 
 const muted = new WeakSet();
+
+/** Paquete 22, CR-171: lo que la hoja sabe de Odoo: {notify, ordered}. */
+const assignments = new WeakMap();
+
+export function setAssignments(model, { notify, ordered = [] }) {
+    assignments.set(model.getters, { notify, ordered: new Set(ordered) });
+}
 
 /** ¿Escribe ahora «Traer…» o la carga, y no la persona? */
 export const isMuted = (model) => muted.has(model.getters);
@@ -299,6 +328,8 @@ export class ConstructionRowsPlugin extends UIPlugin {
                 }
             } else if (cmd.type === "DELETE_CONTENT" && !muted.has(this.getters)) {
                 this.deleted(cmd.sheetId, cmd.target);
+            } else if (cmd.type === "ACTIVATE_SHEET") {
+                this.apuColumn(cmd.sheetIdTo);
             } else if (cmd.type === "ADD_COLUMNS_ROWS" && rows) {
                 this.inserted(cmd);
             } else if (cmd.type === "REMOVE_COLUMNS_ROWS" && rows) {
@@ -365,12 +396,18 @@ export class ConstructionRowsPlugin extends UIPlugin {
             this.redirect(writer, sheetId, marks, row, col, content, "item",
                 ["PRESUPUESTO", "item", "contract_pick"]);
             return;
+        } else if (name === "CONTRATAS" && col === columns.partner) {
+            this.partnerWritten(writer, sheetId, marks, row, col, content);
+            return;
         } else if (["PRESUPUESTO", "CRONOGRAMA"].includes(name) && col === columns.item) {
             writer.indent(sheetId, marks, row, content);
         } else if (name === "PRESUPUESTO" && col === columns.name && typed) {
             this.partidaPicked(writer, sheetId, marks, row, content);
         } else if (name === "CRONOGRAMA" && col === columns.name && typed && this.isOutside(sheetId, row)) {
             this.outsidePicked(writer, sheetId, marks, row, content);
+        }
+        if (name === "CRONOGRAMA" && [columns.mode, columns.partner].includes(col) && typed) {
+            this.titleAssigned(writer, sheetId, marks, row, col === columns.mode ? "mode" : "partner", content);
         }
         if (name === "CRONOGRAMA" && columns.confirmed !== undefined) {
             content = this.scheduleWritten(writer, sheetId, marks, row, col, content);
@@ -416,6 +453,91 @@ export class ConstructionRowsPlugin extends UIPlugin {
                 content ? "" : writer.formula(sheetId, marks, "row", columns.apu, row) || "");
         }
         return content;
+    }
+
+    /** El contratista de CONTRATAS es el de CRONOGRAMA; con tramos, se elige allá (CR-171). */
+    partnerWritten(writer, sheetId, marks, row, col, content) {
+        const split = this.getters.getEvaluatedCell({ sheetId, col: marks.columns.split, row }).value === 1;
+        if (split && !content.startsWith("=")) {
+            writer.write(sheetId, col, row, writer.formula(sheetId, marks, "row", col, row) || "");
+            assignments.get(this.getters)?.notify(
+                _t("La partida tiene tramos: el contratista de cada uno se elige en CRONOGRAMA."));
+            return;
+        }
+        this.redirect(writer, sheetId, marks, row, col, content, "item", ["CRONOGRAMA", "item", "partner"]);
+    }
+
+    /**
+     * Paquete 22, CR-171: la modalidad o el contratista elegidos en un título van a
+     * las partidas de último nivel que cuelgan de él y tienen esa celda vacía. El
+     * contratista, solo a las que van por contrata.
+     */
+    titleAssigned(writer, sheetId, marks, row, key, content) {
+        const { columns } = marks;
+        const value = (name, at) => this.getters.getEvaluatedCell({ sheetId, col: columns[name], row: at }).value;
+        if (value("title", row) !== 1) {
+            return;
+        }
+        const { notify, ordered } = assignments.get(this.getters) || { ordered: new Set() };
+        const title = String(value("item", row)).trim();
+        const text = (name, at) => writer.content(sheetId, columns[name], at).trim();
+        const own = normText(OWN_MODE);
+        const mode = key === "mode" ? content : text("mode", row);
+        const partner = key === "partner" ? content : text("partner", row);
+        const end = marks.templates.row ?? this.getters.getNumberRows(sheetId);
+        const took = new Set();
+        const kept = new Set();
+        const give = (name, at, wanted) => {
+            const current = text(name, at);
+            if (!current && !(name === "partner" && ordered.has(String(value("item", at)).trim()))) {
+                writer.write(sheetId, columns[name], at, wanted);
+                took.add(at);
+            } else if (name === key && normText(current) !== normText(wanted)) {
+                kept.add(at);
+            }
+        };
+        for (let at = marks.header + 1; at < end; at++) {
+            const item = String(value("item", at) ?? "").trim();
+            if (!item || value("title", at) === 1 || value("kids", at) === 1 || !isUnder(item, title)) {
+                continue;
+            }
+            if (key === "mode") {
+                give("mode", at, mode);
+            }
+            const goes = text("mode", at);
+            if (partner && goes && normText(goes) !== own) {
+                give("partner", at, partner);
+            }
+        }
+        const name = String(value("name", row) || title).trim();
+        const what = [mode, partner].filter(Boolean).join(" · ");
+        const parts = [
+            took.size === 0
+                ? _t("Ninguna partida de «%s» cambió.", name)
+                : took.size === 1
+                    ? _t("1 partida de «%(name)s» tomó %(what)s.", { name, what })
+                    : _t("%(count)s partidas de «%(name)s» tomaron %(what)s.", { count: took.size, name, what }),
+        ];
+        const others = [...kept].filter((at) => !took.has(at)).length;
+        if (others) {
+            parts.push(others === 1 ? _t("1 conservó el suyo.") : _t("%s conservaron el suyo.", others));
+        }
+        notify?.(parts.map(String).join(" "));
+    }
+
+    /** «Código del APU» de CONTRATAS, a la vista solo si alguna partida tiene APU. */
+    apuColumn(sheetId) {
+        const col = this.writer().marks.CONTRATAS?.columns.apu;
+        if (col === undefined || this.getters.getSheetName(sheetId) !== "CONTRATAS" || this.getters.isReadonly()) {
+            return;
+        }
+        let used = false;
+        for (let row = 1; row < this.getters.getNumberRows(sheetId) && !used; row++) {
+            used = Boolean(this.getters.getEvaluatedCell({ sheetId, col, row }).value);
+        }
+        if (used === this.getters.isColHidden(sheetId, col)) {
+            this.dispatch(used ? "UNHIDE_COLUMNS_ROWS" : "HIDE_COLUMNS_ROWS", { sheetId, dimension: "COL", elements: [col] });
+        }
     }
 
     /** ¿Es la fila de una partida fuera de la venta (CR-188)? */
@@ -587,9 +709,33 @@ const EDITS = new Set([
     "REPLACE_SEARCH", "SPLIT_TEXT_INTO_COLUMNS", "REMOVE_DUPLICATES",
 ]);
 
+/** Porcentajes del pie en OBRA: en la hoja de planificación son de consulta (paquete 22, CR-170). */
+const FOOTER_LABELS = ["Gastos generales %", "Imprevistos %", "Utilidad %", "Descuento %"];
+
+function touchesFooter(getters, type, payload) {
+    const sheetId = getters.getSheetIdByName("OBRA");
+    if (!sheetId || (payload?.sheetId || getters.getActiveSheetId()) !== sheetId || isMuted({ getters })) {
+        return false;
+    }
+    const zones = type === "UPDATE_CELL" || type === "CLEAR_CELL"
+        ? [{ top: payload.row, bottom: payload.row, right: payload.col }]
+        : payload?.target || getters.getSelectedZones();
+    for (let row = 0; row < getters.getNumberRows(sheetId); row++) {
+        if (FOOTER_LABELS.includes(getters.getCell({ sheetId, col: 0, row })?.content) &&
+            zones.some((zone) => zone.top <= row && row <= zone.bottom && zone.right < 3)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 export function lockSoldSheet(model, notify) {
     const dispatch = model.dispatch;
     model.dispatch = (type, payload) => {
+        if (EDITS.has(type) && touchesFooter(model.getters, type, payload)) {
+            notify(_t("Los porcentajes del pie se definen en la hoja de presupuesto de la venta."));
+            return new DispatchResult("Readonly");
+        }
         const locked = model.getters.getSheetIdByName("PRESUPUESTO");
         if (EDITS.has(type) && locked && (payload?.sheetId || model.getters.getActiveSheetId()) === locked) {
             notify();
@@ -603,11 +749,15 @@ patch(SpreadsheetAction.prototype, {
     setup() {
         super.setup(...arguments);
         onMounted(() => {
-            if (this.model && this.data?.construction_budget_role === "plan" &&
-                this.model.getters.getSheetIdByName("CRONOGRAMA")) {
-                lockSoldSheet(this.model, () =>
+            // Paquete 22, CR-167: por ser de planificación, tenga o no CRONOGRAMA.
+            if (this.model && this.data?.construction_budget_role === "plan") {
+                setAssignments(this.model, {
+                    notify: (message) => this.env.services.notification.add(message, { type: "info" }),
+                    ordered: this.data.construction_ordered_items,
+                });
+                lockSoldSheet(this.model, (message) =>
                     this.env.services.notification.add(
-                        _t("PRESUPUESTO es lo vendido, solo de consulta: planifique en CRONOGRAMA y ARMAR APU."),
+                        message || _t("PRESUPUESTO es lo vendido, solo de consulta: planifique en CRONOGRAMA y ARMAR APU."),
                         { type: "warning" }
                     )
                 );
