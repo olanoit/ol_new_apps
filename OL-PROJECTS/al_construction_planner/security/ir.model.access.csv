@@ -166,3 +166,4 @@ access_construction_baseline_stage_line_manager,construction.baseline.stage.line
 access_construction_baseline_change_user,construction.baseline.change revisores (sin edición a mano),model_construction_baseline_change,base.group_user,1,1,0,0
 access_construction_site_function_user,construction.site.function user,model_construction_site_function,base.group_user,1,0,0,0
 access_construction_site_function_manager,construction.site.function manager,model_construction_site_function,group_planner_manager,1,1,0,0
+access_construction_apu_print_wizard,construction.apu.print.wizard,model_construction_apu_print_wizard,group_planner_amounts,1,1,1,1

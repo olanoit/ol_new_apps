@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261224.3 — 23/12/2026
+
+- Pruebas del CR-174 del paquete 22 de CREVAL.
+
 ## 20261224.2 — 23/12/2026
 
 - Pruebas del CR-173 del paquete 22 de CREVAL.

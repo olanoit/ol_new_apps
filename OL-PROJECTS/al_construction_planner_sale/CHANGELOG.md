@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261224.3 — 23/12/2026
+
+- Paquete 22 de CREVAL, CR-174: «Imprimir › Análisis de precios unitarios» en la cotización, con el costo unitario de cada línea y, al final, las partidas sin análisis.
+
 ## 20261224.2 — 23/12/2026
 
 - Paquete 22 de CREVAL, CR-173: el texto de la factura de la valorización admite {avance}, {avance_acumulado}, {corte} y {valorizado}.
