@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261223.5'
+  fecha: 23/12/2026
+  cambios:
+    - "Quien solo consulta el plan ve en la obra la pestaña Planificación con las tarjetas, el árbol y el cronograma."
 - version: '20261223.4'
   fecha: 23/12/2026
   cambios:

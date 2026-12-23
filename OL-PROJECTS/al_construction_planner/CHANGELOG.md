@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261223.5 — 23/12/2026
+
+- Quien solo consulta el plan ve en la obra la pestaña Planificación con las tarjetas, el árbol y el cronograma.
+
 ## 20261223.4 — 23/12/2026
 
 - En la lista de las tarjetas, lo que falta se lee en una línea.

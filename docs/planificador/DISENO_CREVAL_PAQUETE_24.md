@@ -51,6 +51,8 @@ Tarjetas y envío (CR-184 y CR-185):
 - Una partida vendida por contrata, con costo unitario y sin servicio en CONTRATAS, entra al
   plan como servicio, con su costo y un aviso. Antes no llegaba y el plan sumaba menos que la
   hoja.
+- Quien solo consulta el plan, o planifica sin ejecutar, no veía la pestaña Planificación. Ahora
+  ve una versión con las tarjetas, el árbol y el cronograma, sin márgenes ni ajustes.
 - «Ir a la celda» necesita una hoja de la plantilla 7. En una anterior abre la hoja y pide
   actualizarla.
 - INICIO cambia en las hojas nuevas y en las que se actualizan a la plantilla vigente.

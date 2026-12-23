@@ -128,6 +128,16 @@
                         </group>
                     </group>
                 </page>
+                <!-- Paquete 24 de CREVAL, CR-184: quien consulta o planifica sin
+                     ejecutar ve las tarjetas; lo demás de la pestaña no es suyo. -->
+                <page string="Planificación" name="construction_planning_viewer" invisible="not is_construction_site" groups="al_construction_planner.group_planner_plan_viewer,!al_construction_planner.group_planner_user">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <field name="construction_current_plan_id" invisible="1"/>
+                        <button name="action_construction_open_tree" type="object" string="Árbol de recursos" icon="fa-sitemap" class="btn-secondary" invisible="not construction_current_plan_id"/>
+                        <button name="action_construction_open_schedule" type="object" string="Cronograma" icon="fa-tasks" class="btn-secondary"/>
+                    </div>
+                    <widget name="construction_planning_matrix"/>
+                </page>
             </xpath>
             <xpath expr="//page[@name='settings']" position="inside">
                 <group string="Supervisión de obra" name="construction_supervision" invisible="not is_construction_site or not construction_uses_supervisors" groups="al_construction_planner.group_planner_manager">

@@ -2,6 +2,8 @@
 """Paquete 24 de CREVAL, CR-184 y CR-185: regla única de «completo», tarjetas
 y solicitud de aprobación. Usuarios sin derechos de administrador; obra
 ficticia de construcción por partidas."""
+from lxml import etree
+
 from odoo import Command
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import new_test_user, tagged
@@ -175,6 +177,21 @@ class TestCrevalPackage24Content(PlannerCommon):
         site.action_construction_confirm_dates()
         self.assertEqual(self._cards()[0]['time']['text'], 'Completo')
         self.assertIn('Fechas de presupuestos confirmadas', self.site.message_ids[0].body)
+
+    def test_viewer_has_the_tab(self):
+        """Quien consulta ve las tarjetas en la ficha, sin márgenes ni ajustes;
+        quien ejecuta, la pestaña de siempre y una sola vez."""
+        reader = new_test_user(self.env, 'p24_solo_consulta', groups=f'{GRP}plan_viewer')
+        form = self.env.ref('project.edit_project')
+        for user, name in ((reader, 'construction_planning_viewer'),
+                           (self.viewer, 'construction_planning')):
+            arch = etree.fromstring(self.site.with_user(user).get_view(form.id, 'form')['arch'])
+            pages = arch.xpath("//page[starts-with(@name, 'construction_planning')]")
+            self.assertEqual([page.get('name') for page in pages], [name])
+            self.assertTrue(pages[0].xpath(".//widget[@name='construction_planning_matrix']"))
+        self.assertFalse(etree.fromstring(self.site.with_user(reader).get_view(
+            form.id, 'form')['arch']).xpath("//field[@name='construction_work_week']"))
+        self.assertTrue(self.site.with_user(reader).get_construction_planning_matrix()['content'])
 
     def test_viewer_sees_the_list_only(self):
         cards, data = self._cards(self.viewer)
