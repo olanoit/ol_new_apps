@@ -116,7 +116,18 @@ patch(SpreadsheetAction.prototype, {
                 await this.orm.call("documents.document", "construction_confirmed_in_sheet", [[this.resId]]);
             }
             const cell = this.params?.construction_cell;
-            if (cell && !goToCell(this.model, cell)) {
+            if (!cell) {
+                return;
+            }
+            // La cuadrícula aún no tiene su tamaño: elegida antes, la celda
+            // quedaría tapada por las filas y columnas fijas.
+            await new Promise((resolve) =>
+                requestAnimationFrame(() => requestAnimationFrame(resolve))
+            );
+            if (goToCell(this.model, cell)) {
+                const { col, row } = this.model.getters.getActivePosition();
+                this.model.dispatch("SCROLL_TO_CELL", { col, row });
+            } else {
                 // Una hoja anterior no tiene con qué ubicar la celda: se dice.
                 this.env.services.notification.add(
                     (this.data?.construction_sheet_layout || 0) < 7

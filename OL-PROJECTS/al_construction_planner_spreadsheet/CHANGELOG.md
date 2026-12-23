@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261223.7 — 23/12/2026
+
+- «Ir a la celda» deja la celda a la vista; antes podía quedar tapada por las filas y columnas fijas.
+
 ## 20261223.6 — 23/12/2026
 
 - «Ir a la celda» avisa si la hoja usa una plantilla anterior o si la partida no está en ella.
