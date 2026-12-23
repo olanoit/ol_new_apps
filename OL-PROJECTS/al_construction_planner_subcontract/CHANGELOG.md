@@ -7,6 +7,15 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_subcontract.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261224.1 — 23/12/2026
+
+- «Pagado» tiene una sola regla y cuenta el pago desde que se registra, también «En proceso de pago»: resumen de valorizaciones, «Pagos de la orden», saldos de la orden y estado de cuenta.
+- Valorizado: la ubicación sale de la dirección de entrega de la venta; «Títulos del valorizado» en las condiciones muestra todos los niveles de la obra; «Ítem» lleva el código de la partida y la descripción no lo repite.
+- Valorizado: «Pagos de la orden» con solicitado, total pagado y saldo, la fila «Adelanto» aunque no se haya pedido y la fila «Total».
+- Resumen de valorizaciones: número por semana de la obra («código-RV-0001»), dirección y residente de obra.
+- Resumen de valorizaciones: «P. base» con el esquema de la contrata, «Adelanto otorgado», «Saldo por pagar» del contrato y «Por pagar aprobado»; total por moneda.
+- Despacho semanal con la semana de cada obra, la orden de cada pago y sus totales con IGV y sin IGV.
+
 ## 20261223.5 — 23/12/2026
 
 - «Asignar contrata» con «Toda la obra» deja fuera, con un aviso, lo que el plan ya da a otra contrata.

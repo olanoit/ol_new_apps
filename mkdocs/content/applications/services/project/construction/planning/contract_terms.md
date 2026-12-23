@@ -27,6 +27,10 @@ semanal](contractors.md).
       historial). Si la obra ya tiene valorizaciones con otra semana, el corte
       no se cambia. **Tolerancia de avance** y **Líneas de la orden** (por partida o
       por actividad).
+    - **Títulos del valorizado**: el impreso agrupa las partidas por el **primer
+      nivel** de la obra (por defecto) o muestra **todos los niveles** que están
+      sobre la partida. El cambio vale también para las órdenes que ya usan esas
+      condiciones.
     - **Documentos requeridos** para la liquidación.
     - **Esquema de cálculo**: una fila por concepto, con su tipo (ajuste de
       precio, deductivo, impuesto, amortización, retención), base, porcentaje,
@@ -86,7 +90,11 @@ niveles; al aprobar se recibe en la orden y se crea la factura:
 
 **Imprimir valorizado** y **Enviar por correo** dan el documento A4 horizontal
 con las partidas agrupadas, los adicionales, el resumen, los pagos de la orden
-y las casillas de firma.
+y las casillas de firma. La **Ubicación** es la dirección de entrega de la venta de
+la obra cuando es otro contacto que el cliente; si no, la de su sede o la del
+contacto de la obra. **Pagos de la orden** lleva, por cada pago, lo solicitado, lo
+pagado, su porcentaje del total contractual, la factura y el saldo; si las
+condiciones tienen adelanto y aún no se pidió, su fila dice «Por solicitar».
 
 ## Deductivos y adicionales
 
@@ -115,6 +123,15 @@ se corren a la fecha de la liquidación más el plazo.
 - **Resumen de valorizaciones**: por obra, contratista y orden (con IGV), con el
   filtro **Despacho semanal**, los indicadores (avance frente al plazo,
   deductivos sobre valorizado, días de aprobación) y su impreso.
+    - **P. base** es el total contractual según el esquema de la orden.
+    - **Pagado** suma los pagos registrados del adelanto y de las valorizaciones,
+      también los que están «En proceso de pago».
+    - **Saldo por pagar** = P. base − Pagado − Fondo de garantía − Deductivos.
+      **Por pagar aprobado** es lo aprobado que aún no se paga.
+    - El impreso lleva el número de la semana de la obra («código-RV-0001»), la
+      dirección, el residente y el **despacho semanal**: los pagos de la semana de
+      la obra con su orden y los totales con IGV y sin IGV. En una semana sin pagos
+      sale sin número.
 - **Análisis de valorizaciones**: tabla dinámica y gráfico por obra,
   contratista, partida, especialidad, mes y estado.
 

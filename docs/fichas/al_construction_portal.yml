@@ -73,6 +73,10 @@ pasos:
     imagen: screenshots/06-valorizacion.png
 
 novedades:
+  - version: '20261224.1'
+    fecha: 23/12/2026
+    cambios:
+      - "El resumen de valorizaciones de contratas imprime como residente al aprobador por defecto del portal de la obra."
   - version: '20261222.5'
     fecha: 22/12/2026
     cambios:

@@ -5,7 +5,8 @@ ejemplo de demostración de 3.5 y 3.6: subtotal costo directo 38,200.00 y
 adicionales 1,800.00 dan un total a pagar de 35,532.75 y una factura de
 37,901.60. Datos ficticios."""
 from datetime import date, timedelta
-from unittest.mock import patch
+
+from freezegun import freeze_time
 
 from odoo import Command
 from odoo.exceptions import UserError, ValidationError
@@ -595,7 +596,8 @@ class TestContractReports(ContractTermsCommon):
         row = self.env['construction.contract.summary.report'].search(
             [('order_id', '=', order.id)])
         self.assertAlmostEqual(row.amount_valued, 47377.0)
-        self.assertAlmostEqual(row.amount_contract, order.amount_total)
+        _rows, totals = order.construction_contract_cascade()
+        self.assertAlmostEqual(row.amount_contract, totals['total'])
         self.assertAlmostEqual(row.amount_deductions, 650.0)
         self.assertAlmostEqual(row.amount_to_pay, 35532.75)
         self.assertAlmostEqual(row.progress_pct, 38200.0 / 76400.0)
@@ -605,9 +607,8 @@ class TestContractReports(ContractTermsCommon):
         self.assertIn('Resumen de valorizaciones de contratas', html)
         # Despacho semanal: aprobadas con pago en la semana en curso.
         Settlement = self.env['construction.contract.settlement']
-        Summary = type(self.env['construction.contract.summary.report'])
         day = settlement.payment_date
-        with patch.object(Summary, '_week_bounds', lambda self: (day, day)):
+        with freeze_time(day):
             self.assertIn(settlement, Settlement.search([('payment_this_week', '=', True)]))
             self.assertNotIn(settlement, Settlement.search([('payment_this_week', '=', False)]))
             self.assertIn(row, row.search([('payment_this_week', '=', True)]))

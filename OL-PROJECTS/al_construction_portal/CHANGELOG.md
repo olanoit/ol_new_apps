@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_portal.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261224.1 — 23/12/2026
+
+- El resumen de valorizaciones de contratas imprime como residente al aprobador por defecto del portal de la obra.
+
 ## 20261222.5 — 22/12/2026
 
 - El coordinador y el residente del documento siguen la forma de trabajo de la obra.

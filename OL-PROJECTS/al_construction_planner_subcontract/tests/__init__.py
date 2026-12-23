@@ -11,3 +11,4 @@ from . import test_package129_purchase_access
 from . import test_creval_package_14_tiers
 from . import test_creval_package_18
 from . import test_creval_package_19
+from . import test_creval_package_25
