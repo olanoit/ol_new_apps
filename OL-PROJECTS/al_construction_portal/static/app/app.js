@@ -59,7 +59,30 @@
         const same = asDate(start).getMonth() === asDate(end).getMonth();
         return `del ${same ? asDate(start).getDate() : dayMonth(start)} al ${dayMonth(end)}`;
     };
-    const clock = (iso) => (iso ? new Date(iso).toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false }) : "");
+    // Paquete 26, CR-198: toda fecha y hora pasa por aquí. La del servidor llega
+    // en UTC y sin zona («2027-01-13 22:04:00»); la del celular trae la suya
+    // («…Z»). Se muestra en la zona de la compañía de la obra, sea cual sea la
+    // del celular.
+    function siteTime(value) {
+        if (!value) return null;
+        let text = String(value).trim().replace(" ", "T");
+        if (!/(Z|[+-]\d{2}:?\d{2})$/i.test(text)) text += "Z";
+        const date = new Date(text);
+        if (isNaN(date)) return null;
+        const options = { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+        const tz = state.data && state.data.project && state.data.project.tz;
+        let format;
+        try {
+            format = new Intl.DateTimeFormat("es-PE", tz ? { ...options, timeZone: tz } : options);
+        } catch {
+            format = new Intl.DateTimeFormat("es-PE", options); // zona que el celular no conoce
+        }
+        return Object.fromEntries(format.formatToParts(date).map((part) => [part.type, part.value]));
+    }
+    // «17:04», «13/01/2027 17:04» y «2027-01-13».
+    const clock = (value) => { const t = siteTime(value); return t ? `${t.hour}:${t.minute}` : ""; };
+    const stamp = (value) => { const t = siteTime(value); return t ? `${t.day}/${t.month}/${t.year} ${t.hour}:${t.minute}` : ""; };
+    const siteDay = (value) => { const t = siteTime(value); return t ? `${t.year}-${t.month}-${t.day}` : ""; };
     const initials = (name) =>
         String(name || "")
             .split(/[^\p{L}\p{N}]+/u)
@@ -218,6 +241,8 @@
         if (!state.session) {
             return;
         }
+        // Lo enviado antes de pedir los datos ya viene contado en ellos.
+        const sent = (await queueAll().catch(() => [])).filter((q) => q.status === "done" && q.local && !q.counted);
         try {
             state.me = await call("/me");
             await cachePut("me", state.me);
@@ -227,6 +252,10 @@
             if (state.projectId) {
                 state.data = await call("/sync/" + state.projectId);
                 await cachePut("sync:" + state.projectId, state.data);
+                for (const item of sent.filter((q) => q.payload.project_id === state.projectId)) {
+                    await queuePut(Object.assign(item, { counted: true }));
+                }
+                state.queue = await queueAll();
             }
             saveSession();
         } catch (error) {
@@ -244,33 +273,63 @@
     }
 
     // Cola de envíos.
-    async function enqueue(kind, path, payload, label) {
+    // ``local`` (opcional): lo que el registro suma a una partida mientras los
+    // datos de la obra no lo traen (CR-197) y a quién se carga (CR-196).
+    // Devuelve el registro como quedó: enviado, rechazado o en la cola.
+    async function enqueue(kind, path, payload, label, local) {
         const item = {
             uuid: payload.uuid,
             kind,
             path,
             payload,
             label,
+            local: local || null,
             status: "pending",
             error: "",
             created: new Date().toISOString(),
         };
         await queuePut(item);
         state.queue = await queueAll();
-        flush();
+        const sending = flush();
         if (navigator.serviceWorker && navigator.serviceWorker.ready) {
             navigator.serviceWorker.ready
                 .then((reg) => reg.sync && reg.sync.register("obra-queue"))
                 .catch(() => {});
         }
-    }
-    let flushing = false;
-    async function flush() {
-        if (flushing || !navigator.onLine || !state.session) {
-            return;
+        // CR-197: con señal, la pantalla siguiente se abre con los datos al día;
+        // si la red demora, se abre igual y se actualiza sola al terminar.
+        if (navigator.onLine && REFRESH_KINDS.includes(kind)) {
+            await Promise.race([sending, new Promise((resolve) => setTimeout(resolve, SEND_WAIT))]);
         }
-        flushing = true;
-        let stockChanged = false;
+        return state.queue.find((q) => q.uuid === item.uuid) || item;
+    }
+    // Registros que cambian las cifras de la obra: al enviarse, se piden de nuevo.
+    const REFRESH_KINDS = ["progress", "resident_progress", "reception", "return"];
+    const SEND_WAIT = 12000;
+    let flushing = null;
+    let flushAgain = false;
+    // Lo que se guarda durante un envío sale en la vuelta siguiente.
+    function flush() {
+        if (flushing) {
+            flushAgain = true;
+            return flushing;
+        }
+        if (!navigator.onLine || !state.session) {
+            return Promise.resolve();
+        }
+        flushing = (async () => {
+            do {
+                flushAgain = false;
+                await flushQueue();
+            } while (flushAgain && navigator.onLine && state.session);
+        })().finally(() => {
+            flushing = null;
+            render();
+        });
+        return flushing;
+    }
+    async function flushQueue() {
+        let changed = false;
         try {
             for (const item of await queueAll()) {
                 if (item.status !== "pending") {
@@ -282,7 +341,7 @@
                     item.result = result;
                     item.sent = new Date().toISOString();
                     await queuePut(item);
-                    stockChanged = stockChanged || item.kind === "reception" || item.kind === "return" || portal.afterFlush.some((fn) => fn(item));
+                    changed = changed || REFRESH_KINDS.includes(item.kind) || portal.afterFlush.some((fn) => fn(item));
                 } catch (error) {
                     if (error.status === 401) {
                         break;
@@ -291,19 +350,20 @@
                         item.status = "rejected";
                         item.error = error.message;
                         await queuePut(item);
+                        // Lo que Odoo rechazó no se aplicó: vuelve lo que había.
+                        changed = changed || REFRESH_KINDS.includes(item.kind);
                     } else {
                         break; // sin señal o servidor caído: se reintenta después
                     }
                 }
             }
         } finally {
-            flushing = false;
             state.queue = await queueAll();
-            // Lo recibido o devuelto cambia el material de la obra: sin esperar a «Actualizar».
-            if (stockChanged) {
+            // Lo registrado, validado, recibido o devuelto cambia la obra: sin
+            // esperar a «Actualizar».
+            if (changed) {
                 await refresh();
             }
-            render();
         }
     }
 
@@ -473,14 +533,14 @@
         return { code, description: rest.join(" - ") };
     };
     const member = (roleName) => ((state.data && state.data.members) || []).find((m) => m.role === roleName);
+    // CR-199: cada papel con su nombre. El residente tiene también los papeles
+    // del capataz y de la oficina técnica: va primero.
     function scopeText() {
-        if (role("contractor")) {
-            const m = member("contractor");
-            return m && m.partner ? m.partner : "";
-        }
-        if (role("foreman")) {
-            return "cuadrilla de " + ((member("foreman") || {}).name || (state.me && state.me.user.name) || "");
-        }
+        const name = (roleName) => (member(roleName) || {}).name || (state.me && state.me.user.name) || "";
+        if (role("resident")) return "residente: " + name("resident");
+        if (role("contractor")) return (member("contractor") || {}).partner || "";
+        if (role("office")) return "oficina técnica: " + name("office");
+        if (role("foreman")) return "cuadrilla de " + name("foreman");
         return "";
     }
     const join = (...parts) => parts.filter(Boolean).join(" · ");
@@ -490,6 +550,14 @@
     const taskCode = (p) => (p.task_code !== undefined ? p.task_code : p.item) || "";
     const taskName = (p) => p.task_name || p.name || "";
     const taskSub = (p) => join(p.parent_label, p.role_label || (p.activity !== p.name ? p.activity : ""));
+    // Paquete 26, CR-196: a quién se carga el avance. El servidor arma el nombre y
+    // sus detalles (la orden); si no entra, se corta el nombre, nunca la orden.
+    const executorOf = (p) => p.executor || (p.partner ? { name: p.partner, details: [] } : null);
+    const executorText = (p) => { const e = executorOf(p); return e ? join(e.name, ...e.details) : ""; };
+    const executorLine = (p) => {
+        const e = executorOf(p);
+        return e ? `<span class="executor" title="${esc(executorText(p))}"><b>${esc(e.name)}</b>${e.details.length ? `<span> · ${esc(e.details.join(" · "))}</span>` : ""}</span>` : "";
+    };
     const matches = (q, ...parts) => !q || parts.filter(Boolean).join(" ").toLowerCase().includes(q);
     const pill = (text, kind) => `<span class="pill ${kind || ""}">${esc(text)}</span>`;
     const stepper = (attr, value, label, small) =>
@@ -633,7 +701,7 @@
                                    ? `<button class="card row-link" data-go="valuations"><span class="teal">${svg("doc", 26)}</span><span><b>Valorizaciones y pagos</b><small>${feature("deductions") ? "Su orden, fondo de garantía y deductivos" : "Su orden y sus pagos"}</small></span>${svg("next", 20)}</button>`
                                    : ""
                            }
-                           <p class="hint">Datos de la obra del ${esc((data.synced_at || "").replace("T", " ").slice(0, 16))}.
+                           <p class="hint">Datos de la obra del ${esc(stamp(data.synced_at))}.
                            <button class="link" data-action="sync">Actualizar</button></p>`
                         : `<p class="muted">${projects.length ? "Sin datos de la obra: conéctese para descargarlos." : "No está en el portal de ninguna obra."}</p>`
                 }
@@ -765,6 +833,7 @@
         return `<div class="stats">${feature("progress") ? stat(c.inbox_progress, "por validar", "por validar", "inbox", "progress", true) : ""}
             ${stat(c.inbox_requests, "por aprobar", "por aprobar", "inbox", "requests", true)}
             ${feature("daily_report") ? stat(c.daily_to_review, "parte por revisar", "partes por revisar", "parts", null, true) : ""}</div>
+            ${c.own_progress ? `<button class="link own-count" data-go="inbox" data-tab-go="progress">${c.own_progress} ${c.own_progress === 1 ? "registrado" : "registrados"} por usted, en validación</button>` : ""}
             ${quickActions()}
             <h2>Hoy</h2>
             <div class="card list">${agenda || '<small class="muted">Nada urgente para hoy.</small>'}</div>`;
@@ -777,29 +846,33 @@
         state.online ? "" : `<p class="notice box">Sin señal: su decisión queda en «Por enviar» y Odoo la confirma al volver la conexión. Si el registro cambió, la rechaza con el motivo.</p>`;
 
     function progressCard(row, selected, picked) {
-        const free = !(row.warnings || []).length;
+        const free = !row.own && !(row.warnings || []).length;
         return `<div class="card inbox-card ${selected ? "on" : ""}">
             <div class="row top">${free ? `<input type="checkbox" class="pick-box" data-pick="${row.id}" ${picked ? "checked" : ""} aria-label="Elegir para validar en lote">` : ""}
             <button class="grow plain" data-go="inbox" data-tab-go="progress" data-id="${row.id}">
                 <b class="clamp2">${esc(taskName(row))}${taskCode(row) ? ` · ${esc(taskCode(row))}` : ""}</b>
                 <small>${esc(join(row.partner || row.reported_by, row.role_label))}</small>
+                ${row.own ? "<small>Registrado por usted, en validación</small>" : ""}
                 <small class="strong">${qtyText(row.qty)} ${esc(row.uom)} · ${esc(dayMonth(row.date))}${row.cutoff ? ` · corte ${esc(dayMonth(row.cutoff))}` : ""}${row.is_rework ? " · re-trabajo" : ""}</small>
                 ${warningPills(row)}
             </button></div></div>`;
     }
 
+    const reasonOptions = (list, value) => `<option value="">Elija el motivo</option>${(list || []).map(([id, name]) => `<option value="${id}" ${String(value) === String(id) ? "selected" : ""}>${esc(name)}</option>`).join("")}`;
+    const correctionField = (row, d) =>
+        Number(d.qty) < row.qty - 1e-6 && !d.mode
+            ? `<label>Motivo de la corrección<select data-bind="val${row.id}.reason">${reasonOptions(((state.data.resident || {}).reasons || {}).progress_correct, d.reason)}</select></label>`
+            : "";
     function progressDetail(row) {
         const d = (state.draft["val" + row.id] = state.draft["val" + row.id] || { qty: row.qty, reason: "", comment: "", mode: "" });
-        const reasons = (state.data.resident.reasons || {});
-        const corrected = d.qty < row.qty - 1e-6;
-        const blocking = (row.warnings || []).some((w) => w.blocking);
-        const options = (list, value) => `<option value="">Elija el motivo</option>${(list || []).map(([id, name]) => `<option value="${id}" ${String(value) === String(id) ? "selected" : ""}>${esc(name)}</option>`).join("")}`;
         const radius = state.data.project.radius_m;
         return `<div class="card detail">
             <div class="row between"><small class="eyebrow">${esc(row.name)}</small>${row.is_rework ? pill("Re-trabajo", "warn") : ""}</div>
             <b class="title">${esc(taskName(row))}${taskCode(row) ? ` · ${esc(taskCode(row))}` : ""}</b>
             <small>${esc(join(row.parent_label, row.role_label))}</small>
-            <small>${esc(join("Reportó " + row.reported_by, row.partner, longDay(row.date)))}</small>
+            <small>${esc("Reportó " + row.reported_by)}</small>
+            ${executorLine(row)}
+            <small>${esc(longDay(row.date))}</small>
             <div class="grid4"><span>Plan<b>${qtyText(row.planned)}</b></span><span>Validado<b>${qtyText(row.validated)}</b></span>
             <span>Reportado<b class="warn">${qtyText(row.qty)}</b></span><span>Saldo ${esc(row.uom)}<b class="accent">${qtyText(row.balance)}</b></span></div>
             ${warningPills(row)}
@@ -810,13 +883,22 @@
                 row.has_gps ? `A ${row.distance_m} m de la obra${radius ? ` (radio ${radius} m)` : ""}` : "Sin ubicación GPS"
             }</small>
         </div>
-        <div class="card form">
+        ${
+            // CR-201: quien registró no valida; en el lugar de los botones, quién lo hace.
+            row.own ? `<p class="own-note" role="note"><b>Usted registró este avance.</b> ${esc(row.own_note)}</p>` : decisionForm(row, d)
+        }`;
+    }
+    function decisionForm(row, d) {
+        const reasons = (state.data.resident || {}).reasons || {};
+        const blocking = (row.warnings || []).some((w) => w.blocking);
+        const options = reasonOptions;
+        return `<div class="card form">
             <b>Cantidad a validar</b>
             <div class="stepper"><button data-valqty="${row.id}" data-delta="-1" aria-label="Restar">−</button>
             <input type="number" step="0.01" min="0" max="${row.qty}" inputmode="decimal" data-bind="val${row.id}.qty" value="${d.qty}" aria-label="Cantidad a validar">
             <button data-valqty="${row.id}" data-delta="1" aria-label="Sumar">+</button></div>
             <small>Solo se corrige a la baja; reportado ${qtyText(row.qty)} ${esc(row.uom)}.</small>
-            ${corrected ? `<label>Motivo de la corrección<select data-bind="val${row.id}.reason">${options(reasons.progress_correct, d.reason)}</select></label>` : ""}
+            <div data-live="val${row.id}">${correctionField(row, d)}</div>
             ${
                 d.mode === "reject"
                     ? `<label>Motivo del rechazo<select data-bind="val${row.id}.reason">${options(reasons.progress_reject, d.reason)}</select></label>`
@@ -920,7 +1002,7 @@
             detail = row ? requestDetail(row) : "";
         }
         const back = detail ? `<button class="link only-phone" data-go="inbox" data-tab-go="${tab}">‹ Volver a la lista</button>` : "";
-        return `${header("Bandejas", join(projectParts().code, state.data ? "datos del " + clock(String(state.data.synced_at).replace(" ", "T") + "Z") : ""), "home")}
+        return `${header("Bandejas", join(projectParts().code, state.data ? "datos del " + clock(state.data.synced_at) : ""), "home")}
             <div class="tabs" role="tablist">${tabs.map(([key, label]) => `<button role="tab" aria-selected="${tab === key}" class="${tab === key ? "on" : ""}" data-go="inbox" data-tab-go="${key}">${label}</button>`).join("")}</div>
             <main class="page split ${detail ? "has-detail" : ""}">
                 <section class="split-list">${state.params.flash ? `<p class="hint">${esc(state.params.flash)}</p>` : ""}${list}</section>
@@ -940,7 +1022,7 @@
         const r = state.data.resident;
         r[kind] = r[kind].filter((x) => !ids.includes(x.id));
         const c = state.data.counters;
-        c.inbox_progress = r.progress.length;
+        c.inbox_progress = r.progress.filter((x) => !x.own).length;
         c.inbox_requests = r.requests.length;
         cachePut("sync:" + state.projectId, state.data);
     }
@@ -998,7 +1080,7 @@
         const closed = p.site && p.site.state === "closed";
         const card = (r) => `<button class="card inbox-card plain ${r.id === id ? "on" : ""}" data-go="parts" data-id="${r.id}">
             <div class="row between"><b>${esc(r.name)}</b>${pill(r.state === "sent" ? "Por revisar" : "Revisado", r.state === "sent" ? "warn" : "ok")}</div>
-            <small>${esc(join(r.role, r.partner, "a las " + clock(String(r.sent_at).replace(" ", "T") + "Z")))}</small>
+            <small>${esc(join(r.role, r.partner, "a las " + clock(r.sent_at)))}</small>
             <small>${esc(join(`${r.staff_total} personas`, r.restrictions.join(", ")))}</small></button>`;
         const row = p.reports.find((r) => r.id === id);
         const detail = row
@@ -1286,7 +1368,7 @@
         const site = state.data && state.data.site;
         const view = state.params.view || "summary";
         const tabs = [["summary", "Resumen"], ["week", "Semana"], ["tasks", "Tareas"], ["gantt", "Gantt"]];
-        const head = `${header("Obra", join(projectParts().code, site ? "datos del " + clock(String(site.as_of || "").replace(" ", "T") + "Z") : ""), "home")}
+        const head = `${header("Obra", join(projectParts().code, site ? "datos del " + clock(site.as_of) : ""), "home")}
             <div class="tabs" role="tablist">${tabs.map(([key, label]) => `<button role="tab" aria-selected="${view === key}" class="${view === key ? "on" : ""}" data-view="${key}">${label}</button>`).join("")}</div>`;
         if (!site) {
             return `${head}<main class="page"><p class="muted">Sin datos de la obra: conéctese para descargarlos.</p></main>${nav("site")}`;
@@ -1336,13 +1418,29 @@
     };
 
     // 4. Avance, agrupado por los niveles de la obra (paquete 1.22, M122-04).
+    // CR-197: lo que este celular registró y los datos de la obra aún no traen.
+    // «queued»: en la cola; «sent»: Odoo lo recibió y falta actualizar.
+    function lineLocal(p) {
+        const sum = { queued: 0, sent: 0 };
+        state.queue.forEach((q) => {
+            if (!q.local || q.local.line !== p.id || q.counted || q.status === "rejected") return;
+            sum[q.status === "done" ? "sent" : "queued"] += q.local.qty || 0;
+        });
+        return sum;
+    }
+    // Por validar en Odoo, y el saldo sin todo lo ya registrado.
+    const linePending = (p) => (p.pending || 0) + lineLocal(p).sent;
+    const lineBalance = (p) => { const l = lineLocal(p); return p.balance - l.sent - l.queued; };
     function partidaState(p) {
-        if (p.pending > 0) return [`${qtyText(p.pending)} ${p.uom} por validar`, "warn"];
+        const queued = lineLocal(p).queued;
+        const pending = linePending(p);
+        if (queued > 0) return [join(`${qtyText(queued)} ${p.uom} por enviar`, pending > 0 ? `${qtyText(pending)} por validar` : ""), "warn"];
+        if (pending > 0) return [`${qtyText(pending)} ${p.uom} por validar`, "warn"];
         if (!p.validated) return ["Sin avance", "muted"];
         if (p.last_validated) return [`Validado al ${dayMonth(p.last_validated)}`, "ok"];
         return [`Saldo ${qtyText(p.balance)} ${p.uom}`, "muted"];
     }
-    const lineDone = (p) => (p.validated || 0) + (p.pending || 0);
+    const lineDone = (p) => (p.validated || 0) + linePending(p) + lineLocal(p).queued;
     const lineKind = (p) => (lineDone(p) <= 1e-6 ? "none" : lineDone(p) >= p.planned - 1e-6 ? "done" : "part");
     const byName = (a, b) => String(a).localeCompare(String(b), "es", { numeric: true });
     // Grupos abiertos: el celular los recuerda por obra.
@@ -1421,6 +1519,7 @@
             ${eyebrow ? `<small class="eyebrow">${esc(eyebrow)}</small>` : ""}
             <div class="row top"><b class="grow clamp2">${esc(title)}</b>${svg("next", 18)}</div>
             ${sub ? `<small class="muted">${esc(sub)}</small>` : ""}
+            ${executorLine(p)}
             <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
             <div class="row between"><small>${qtyText(done)} de ${qtyText(p.planned)} ${esc(p.uom)}</small>
             <small class="strong ${cls}">${esc(stateText)}</small></div>
@@ -1451,12 +1550,12 @@
         };
         const pass = {
             all: () => true,
-            pending: (p) => p.pending > 0,
-            balance: (p) => p.balance > 1e-6,
-            late: (p) => p.late && p.balance > 1e-6,
+            pending: (p) => linePending(p) > 0,
+            balance: (p) => lineBalance(p) > 1e-6,
+            late: (p) => p.late && lineBalance(p) > 1e-6,
         };
         const rows = data.partidas.filter(
-            (p) => (pass[filter] || pass.all)(p) && matches(q, taskCode(p), taskName(p), p.parent_label, p.activity, p.space, p.stage_label, groupNames(p))
+            (p) => (pass[filter] || pass.all)(p) && matches(q, taskCode(p), taskName(p), p.parent_label, p.activity, p.space, p.stage_label, executorText(p), groupNames(p))
         );
         const chip = (key, label) =>
             `<button class="chip ${filter === key ? "on" : ""}" data-filter="${key}" aria-pressed="${filter === key}">${label}</button>`;
@@ -1478,13 +1577,61 @@
         // plan. Más allá, según la política del plan: se bloquea, solo alerta o
         // lo aprueba la jefatura (el re-trabajo no cuenta).
         const qty = d.mode === "pct"
-            ? (line.planned * Number(d.pct || 0)) / 100 - line.validated - line.pending
+            ? (line.planned * Number(d.pct || 0)) / 100 - lineDone(line)
             : Number(d.qty || 0);
         if (d.rework) return { qty, over: false, blocked: false };
         const tolerance = line.tolerance || 0;
-        const exceeds = qty > line.balance + tolerance + 1e-6;
+        const balance = lineBalance(line);
+        const exceeds = qty > balance + tolerance + 1e-6;
         const policy = line.exceed_policy || "block";
-        return { qty, over: qty > line.balance + 1e-6, exceeds, policy, blocked: exceeds && policy === "block" };
+        return { qty, over: qty > balance + 1e-6, exceeds, policy, blocked: exceeds && policy === "block" };
+    }
+    const TOO_LOW = "El avance debe ser mayor que lo ya registrado.";
+    // CR-200: cuánto suma hoy y en cuánto queda, con la fórmula del servidor.
+    function progressHint(line, d, check) {
+        const typed = Number((d.mode === "pct" ? d.pct : d.qty) || 0);
+        if (!typed && !d.touched) return "";
+        if (check.qty <= 1e-6) return `<p class="alert box" role="status">${TOO_LOW}</p>`;
+        const total = lineDone(line) + check.qty;
+        // El re-trabajo no suma al acumulado de la partida.
+        if (d.mode === "pct") {
+            return `<p class="hint" role="status">Equivale a <b>${num(check.qty)} ${esc(line.uom)}</b> hoy${d.rework ? "" : ` · quedará en ${qtyText(total)} de ${qtyText(line.planned)} ${esc(line.uom)}`}</p>`;
+        }
+        return d.rework || !line.planned ? "" : `<p class="hint" role="status">Quedará en <b>${num((100 * total) / line.planned)} %</b> acumulado</p>`;
+    }
+    function progressLive(line, d) {
+        const check = progressCheck(line, d);
+        const tolerance = line.tolerance || 0;
+        const beyond = tolerance ? ` y la tolerancia del plan (${qtyText(tolerance)} ${esc(line.uom)})` : "";
+        const notice = check.blocked
+            ? `<p class="alert box">Supera el saldo${beyond}: Odoo no lo acepta. Si es trabajo adicional, pida al residente el adicional; si se rehace, márquelo como re-trabajo.</p>`
+            : check.exceeds && check.policy === "approval"
+            ? `<p class="alert box">Supera el saldo${beyond}: se envía como exceso y lo aprueba la jefatura antes de validarse.</p>`
+            : check.exceeds
+            ? `<p class="notice box">Supera el saldo${tolerance ? " y la tolerancia del plan" : ""}: se envía con una alerta para el residente.</p>`
+            : check.over
+            ? `<p class="notice box">Supera el saldo; entra en la tolerancia del plan (${qtyText(tolerance)} ${esc(line.uom)}) y lo revisa el residente al validarlo.</p>`
+            : "";
+        return progressHint(line, d, check) + notice;
+    }
+    // Al escribir cambia solo lo que depende de la cantidad. Pintar toda la
+    // pantalla cambiaba el botón mientras se lo tocaba y el primer toque de
+    // «Guardar avance» se perdía (paquete 26, consulta 1).
+    function refreshLive(path) {
+        const area = (name) => document.querySelector(`[data-live="${name}"]`);
+        if (path === "progress.qty" || path === "progress.pct") {
+            const line = ((state.data && state.data.partidas) || []).find((p) => p.id === Number(state.params.id));
+            const d = state.draft.progress;
+            if (!line || !d || !area("progress")) return;
+            d.touched = true;
+            area("progress").innerHTML = progressLive(line, d);
+            const save = document.querySelector('[data-action="save-progress"]');
+            if (save) save.disabled = !!progressCheck(line, d).blocked;
+        } else if (/^val\d+\.qty$/.test(path)) {
+            const id = path.slice(3, path.indexOf("."));
+            const row = (resident().progress || []).find((r) => r.id === Number(id));
+            if (row && area("val" + id)) area("val" + id).innerHTML = correctionField(row, state.draft["val" + id]);
+        }
     }
     screens.progress = () => {
         const line = ((state.data && state.data.partidas) || []).find((p) => p.id === Number(state.params.id));
@@ -1496,14 +1643,14 @@
         });
         const value = d.mode === "pct" ? d.pct : d.qty;
         const check = progressCheck(line, d);
-        const tolerance = line.tolerance || 0;
         return `${header("Registrar avance", "", "partidas")}
             <main class="page">
                 <div class="card">
                     <div class="row">${taskCode(line) ? `<span class="tag">${esc(taskCode(line))}</span>` : ""}<small>${esc(join(line.level_name, line.parent_label))}</small></div>
                     <b class="title">${esc(taskName(line))}</b>${line.role_label || (line.activity && line.activity !== line.name) ? `<small>${esc(line.role_label || line.activity)}</small>` : ""}
+                    ${executorLine(line)}
                     <div class="grid4"><span>Plan<b>${qtyText(line.planned)}</b></span><span>Validado<b>${qtyText(line.validated)}</b></span>
-                    <span>Por validar<b class="warn">${qtyText(line.pending)}</b></span><span>Saldo ${esc(line.uom)}<b class="accent">${qtyText(line.balance)}</b></span></div>
+                    <span>Por validar<b class="warn">${qtyText(linePending(line))}</b></span><span>Saldo ${esc(line.uom)}<b class="accent">${qtyText(lineBalance(line))}</b></span></div>
                 </div>
                 <div class="card form">
                     <label>Fecha de ejecución<input type="date" data-bind="progress.date" value="${esc(d.date)}" max="${today()}"></label>
@@ -1512,17 +1659,7 @@
                     <div class="stepper big"><button data-step="-1" aria-label="Restar">−</button>
                     <span class="value"><input type="number" step="0.01" min="0" inputmode="decimal" data-bind="progress.${d.mode}" value="${value}" aria-label="Cantidad"><small>${d.mode === "pct" ? "% acumulado" : esc(line.uom) + " hoy"}</small></span>
                     <button data-step="1" aria-label="Sumar">+</button></div>
-                    ${
-                        check.blocked
-                            ? `<p class="alert box">Supera el saldo${tolerance ? ` y la tolerancia del plan (${qtyText(tolerance)} ${esc(line.uom)})` : ""}: Odoo no lo acepta. Si es trabajo adicional, pida al residente el adicional; si se rehace, márquelo como re-trabajo.</p>`
-                            : check.exceeds && check.policy === "approval"
-                            ? `<p class="alert box">Supera el saldo${tolerance ? ` y la tolerancia del plan (${qtyText(tolerance)} ${esc(line.uom)})` : ""}: se envía como exceso y lo aprueba la jefatura antes de validarse.</p>`
-                            : check.exceeds
-                            ? `<p class="notice box">Supera el saldo${tolerance ? ` y la tolerancia del plan` : ""}: se envía con una alerta para el residente.</p>`
-                            : check.over
-                            ? `<p class="notice box">Supera el saldo; entra en la tolerancia del plan (${qtyText(tolerance)} ${esc(line.uom)}) y lo revisa el residente al validarlo.</p>`
-                            : ""
-                    }
+                    <div data-live="progress">${progressLive(line, d)}</div>
                 </div>
                 ${photosCard("progress", d, true)}
                 <div class="card form">
@@ -1604,7 +1741,7 @@
                 ? "en cola, enviándose"
                 : "en cola, sin señal";
         return `<div class="queue-row ${item.status}"><span class="dot" aria-hidden="true"></span>
-            <div class="grow"><b>${esc(item.label)}</b><small>${esc(join(photos ? `${photos} ${photos === 1 ? "foto" : "fotos"}` : "", status))}</small>
+            <div class="grow"><b>${esc(item.label)}</b><small>${esc(join(item.local && item.local.executor, photos ? `${photos} ${photos === 1 ? "foto" : "fotos"}` : "", status))}</small>
             ${item.error ? `<p class="error">${esc(item.error)}</p>` : ""}
             ${
                 item.status === "rejected"
@@ -1615,15 +1752,21 @@
     screens.queue = () => {
         const saved = state.params.saved;
         const items = state.queue.slice().reverse();
-        const todays = items.filter((q) => q.created.slice(0, 10) === new Date().toISOString().slice(0, 10));
+        const todays = items.filter((q) => siteDay(q.created) === siteDay(new Date().toISOString()));
         const older = items.filter((q) => !todays.includes(q));
-        const [what, next] = SAVED_TEXT[saved] || [];
+        const [what, usual] = SAVED_TEXT[saved] || [];
+        // CR-201: lo que registra quien también valida lo valida otra persona.
+        const validator = saved === "progress" && state.data && state.data.own_validator;
+        const next = validator ? `lo valida ${validator}` : usual;
         const lastSaved = saved && state.queue.slice().reverse().find((q) => q.kind === saved);
         const sent = lastSaved && lastSaved.status === "done";
+        const refused = saved === "progress" && lastSaved && lastSaved.status === "rejected";
         return `${header("Por enviar", "", "home")}
         <main class="page">
             ${
-                saved
+                refused
+                    ? `<div class="card saved"><span class="saved-icon">${svg("alert", 28)}</span><b>Odoo no aceptó el avance</b><small>El motivo está en «Registros de hoy».</small></div>`
+                    : saved
                     ? `<div class="card saved"><span class="saved-icon ${sent ? "ok" : ""}">${svg(sent ? "check" : "clock", 28)}</span>
                        <b>${esc(what)} ${sent ? "enviad" : "guardad"}${/(ción|tud)$/.test(what) ? "a" : "o"}${sent ? "" : " en el celular"}</b>
                        <small>${sent ? `Ya está en Odoo: ${esc(next)}.` : state.online ? `Se está enviando; ${esc(next)}.` : `No hay señal. Se envía solo cuando vuelva la conexión y ${esc(next)}.`}</small></div>`
@@ -1633,7 +1776,7 @@
             <div class="card list">${todays.map(queueRow).join("") || '<small class="muted">Aún no registra nada hoy.</small>'}</div>
             ${older.length ? `<h2>Anteriores</h2><div class="card list">${older.map(queueRow).join("")}</div>` : ""}
             ${state.params.error ? `<p class="notice box">${esc(state.params.error)}</p>` : ""}
-            <button class="secondary" data-action="flush">Reintentar el envío ahora</button>
+            ${state.queue.some((q) => q.status !== "done") ? '<button class="secondary" data-action="flush">Reintentar el envío ahora</button>' : ""}
             ${saved === "progress" ? '<button class="primary" data-go="partidas">Registrar otro avance</button>' : ""}
             <button class="link center" data-go="home">Volver al inicio</button>
         </main>${nav("queue")}`;
@@ -2006,6 +2149,30 @@
     // ------------------------------------------------------------------
     // Pintado y eventos
     // ------------------------------------------------------------------
+    let pressing = false;
+    let renderLate = false;
+    let released = null;
+    const press = (event) => {
+        // Solo los botones: una lista desplegable no avisa de que se soltó.
+        if (!(event.target.closest && event.target.closest("button"))) return;
+        clearTimeout(released);
+        pressing = true;
+        released = setTimeout(release, 3000);
+    };
+    const release = () => {
+        clearTimeout(released);
+        released = setTimeout(() => {
+            pressing = false;
+            if (renderLate) render();
+        }, 0);
+    };
+    ["pointerdown", "mousedown"].forEach((name) => document.addEventListener(name, press, true));
+    ["pointerup", "pointercancel", "mouseup", "dragend"].forEach((name) => document.addEventListener(name, release, true));
+    // El clic ya llegó: lo que haga puede pintar.
+    document.addEventListener("click", () => {
+        pressing = false;
+    }, true);
+    window.addEventListener("blur", release);
     function render() {
         // M122-01: la pantalla de una función apagada no se abre.
         const needs = portal.routeFeature[state.route];
@@ -2013,6 +2180,13 @@
             state.route = "home";
             state.params = {};
         }
+        // Con un toque en curso, se pinta al soltarlo: si el botón cambia entre
+        // que se aprieta y se suelta, el navegador no avisa del toque.
+        if (pressing) {
+            renderLate = true;
+            return;
+        }
+        renderLate = false;
         const screen = screens[state.route] || screens.home;
         $app().innerHTML = screen();
         if (state.route === "daily" || state.route === "change") {
@@ -2106,6 +2280,7 @@
             }
         } else if (el.dataset.bind) {
             setPath(el.dataset.bind, el.type === "checkbox" ? el.checked : el.value);
+            refreshLive(el.dataset.bind);
             if (el.dataset.edited) {
                 state.draft[el.dataset.edited].edited = true;
             }
@@ -2149,8 +2324,6 @@
             if (el.checked && !picked.includes(id)) picked.push(id);
             if (!el.checked) picked.splice(picked.indexOf(id), 1);
             render();
-        } else if (el.dataset.bind && /^val\d+\.qty$/.test(el.dataset.bind)) {
-            render();
         } else if (el.tagName === "SELECT" && el.dataset.bind && /^(val|apr)\d+\./.test(el.dataset.bind)) {
             setPath(el.dataset.bind, el.value);
         } else if (el.dataset.return) {
@@ -2176,8 +2349,6 @@
             if (el.dataset.bind === "progress.rework") {
                 render();
             }
-        } else if (el.dataset.bind === "progress.qty" || el.dataset.bind === "progress.pct") {
-            render();
         } else if (el.dataset.toggle) {
             const [path, value] = el.dataset.toggle.split("=");
             const list = path.split(".").reduce((o, k) => o[k], state.draft);
@@ -2196,6 +2367,8 @@
                     // La foto que no se puede leer se omite.
                 }
             }
+            // CR-199: el aviso de la foto que faltaba se retira al agregarla.
+            if (draft.photos.length && /^Tome /.test(state.params.error || "")) state.params.error = "";
             locate().then((pos) => {
                 if (!state.data) return;
                 if (!pos) {
@@ -2233,6 +2406,30 @@
             render();
         }
     });
+
+    // Mientras un registro se guarda (toma la ubicación, espera a Odoo), un
+    // segundo toque no lo repite.
+    let busy = false;
+    async function runAction(name, el) {
+        const action = actions[name];
+        if (!action) return;
+        if (!SAVING.test(name)) return action(el);
+        if (busy) return;
+        busy = true;
+        const label = el.textContent;
+        el.disabled = true;
+        el.textContent = "Guardando…";
+        try {
+            await action(el);
+        } finally {
+            busy = false;
+            if (el.isConnected) {
+                el.disabled = false;
+                el.textContent = label;
+            }
+        }
+    }
+    const SAVING = /^(save-|resident-)/;
 
     function bump(value, delta, min, max) {
         return Math.min(max === undefined ? Infinity : max, Math.max(min || 0, Number(value || 0) + delta));
@@ -2418,7 +2615,7 @@
             return flush();
         }
         if (data.action) {
-            return actions[data.action] && actions[data.action](el);
+            return runAction(data.action, el);
         }
     });
 
@@ -2493,18 +2690,28 @@
                 payload.rework_reason_id = d.rework;
                 label = `Re-trabajo ${row.name}`;
             }
-            await enqueue("resident_progress", "/resident/progress", payload, `${label} · ${taskName(row)}`);
+            const item = await enqueue("resident_progress", "/resident/progress", payload, `${label} · ${taskName(row)}`);
+            if (item.status === "rejected") {
+                // Sigue en la bandeja: se vuelve a su detalle con el motivo.
+                const still = resident().progress.some((x) => x.id === id);
+                return go("inbox", still
+                    ? { tab: "progress", order: state.params.order, id, error: item.error }
+                    : { tab: "progress", order: state.params.order, flash: `${label}: Odoo no lo aceptó. ${item.error}` });
+            }
             state.draft["val" + id] = null;
             dropFromInbox("progress", [id]);
             go("inbox", { tab: "progress", order: state.params.order, flash: `${label}: ${state.online ? "enviado a Odoo." : "en «Por enviar»; Odoo lo confirma al volver la señal."}` });
         },
         "resident-batch": async () => {
             const picked = state.draft.picked || [];
-            const rows = state.data.resident.progress.filter((x) => picked.includes(x.id) && !(x.warnings || []).length);
+            const rows = state.data.resident.progress.filter((x) => picked.includes(x.id) && !x.own && !(x.warnings || []).length);
             if (!rows.length) return;
             const payload = { uuid: uuid(), project_id: state.projectId, action: "validate", items: rows.map((x) => ({ id: x.id, seen_qty: x.qty })) };
-            await enqueue("resident_progress", "/resident/progress", payload, `Validar ${rows.length} ${rows.length === 1 ? "avance" : "avances"} sin aviso`);
+            const item = await enqueue("resident_progress", "/resident/progress", payload, `Validar ${rows.length} ${rows.length === 1 ? "avance" : "avances"} sin aviso`);
             state.draft.picked = [];
+            if (item.status === "rejected") {
+                return go("inbox", { tab: "progress", flash: `Odoo no aceptó la validación. ${item.error}` });
+            }
             dropFromInbox("progress", rows.map((x) => x.id));
             go("inbox", { tab: "progress", flash: `${rows.length} ${rows.length === 1 ? "avance validado" : "avances validados"}${state.online ? "." : "; quedan en «Por enviar»."}` });
         },
@@ -2640,8 +2847,12 @@
         "save-progress": async () => {
             const d = state.draft.progress;
             const line = state.data.partidas.find((p) => p.id === Number(state.params.id));
-            if (progressCheck(line, d).blocked) {
+            const check = progressCheck(line, d);
+            if (check.blocked) {
                 return alertInline("El avance supera el saldo y la tolerancia del plan.");
+            }
+            if (check.qty <= 1e-6) {
+                return alertInline(TOO_LOW);
             }
             if (!d.photos.length) {
                 return alertInline("Tome al menos una foto del avance.");
@@ -2656,15 +2867,10 @@
                 is_rework: !!d.rework, rework_reason_id: d.reason || false, note: d.note,
                 latitude: pos.latitude || 0, longitude: pos.longitude || 0, photos: d.photos,
             };
-            const amount = d.mode === "pct" ? d.pct + " %" : qtyText(d.qty) + " " + line.uom;
-            await enqueue("progress", "/progress", payload, `Avance ${line.item} ${line.name}: ${amount}`);
-            // M122-04: los contadores del grupo se actualizan al guardar.
-            if (!d.rework) {
-                const added = Math.max(0, progressCheck(line, d).qty);
-                line.pending += added;
-                line.balance -= added;
-                cachePut("sync:" + state.projectId, state.data).catch(() => {});
-            }
+            // CR-197: lo que suma a la partida hasta que los datos lo traigan.
+            const label = [taskCode(line), taskName(line)].filter(Boolean).join(" ");
+            await enqueue("progress", "/progress", payload, `Avance ${label}: ${qtyText(check.qty)} ${line.uom}`,
+                { line: line.id, qty: d.rework ? 0 : check.qty, executor: executorText(line) });
             state.draft.progress = null;
             go("queue", { saved: "progress" });
         },
@@ -2805,8 +3011,7 @@
     // ------------------------------------------------------------------
     window.addEventListener("online", () => {
         state.online = true;
-        flush();
-        refresh().then(render);
+        flush().then(refresh).then(render);
     });
     window.addEventListener("offline", () => {
         state.online = false;
@@ -2855,7 +3060,7 @@
     // Lo que usan los puentes del portal (cargan después de este archivo).
     window.ObraPortal = Object.assign(portal, {
         state, screens, actions, icon, SAVED_TEXT, MAX_PHOTOS,
-        h: { esc, num, qtyText, money, today, dayMonth, longDay, range, join, matches, pill, svg, header, nav, role, feature, levelName,
+        h: { esc, num, qtyText, money, today, dayMonth, longDay, range, clock, stamp, executorText, executorLine, join, matches, pill, svg, header, nav, role, feature, levelName,
              itemLabel, itemTerm, go, render, call, enqueue, uuid, refresh, cachePut, photosCard, alertInline, projectParts, projectName,
              taskCode, taskName, lineDone, lineKind, lineCard, byName, groupTree, toggleGroup, openGroups, locate },
     });

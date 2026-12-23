@@ -73,6 +73,14 @@ pasos:
     imagen: screenshots/06-valorizacion.png
 
 novedades:
+  - version: '20261225.1'
+    fecha: 23/12/2026
+    cambios:
+      - "Cada partida y cada avance muestran la contrata y su orden, o «Personal propio»."
+      - "Las cifras se actualizan apenas se envía el avance; sin señal se ve lo que está por enviar."
+      - "El residente ve sus propios avances con el nombre de quien los valida, sin botones para validarlos."
+      - "Las horas se muestran en la zona de la obra y el metrado o porcentaje equivalente aparece mientras se escribe."
+      - "Corregido: «Guardar avance» podía no responder al primer toque."
   - version: '20261224.1'
     fecha: 23/12/2026
     cambios:

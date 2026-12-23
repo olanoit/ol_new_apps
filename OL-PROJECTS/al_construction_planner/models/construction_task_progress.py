@@ -186,18 +186,16 @@ class ConstructionTaskProgress(models.Model):
 
     @api.depends('task_id', 'activity_id')
     def _compute_plan_line_id(self):
-        Line = self.env['construction.resource.plan.line']
+        """Con una sola línea se toma esa; con más de una no se elige por la
+        persona (paquete 26 de CREVAL, CR-202)."""
         for progress in self:
-            if progress.plan_line_id and progress.plan_line_id.task_id == progress.task_id \
-                    and progress.plan_line_id.activity_id == progress.activity_id:
+            line = progress.plan_line_id
+            if line and line.task_id == progress.task_id \
+                    and line.activity_id == progress.activity_id:
                 continue
-            if not progress.task_id or not progress.activity_id:
-                progress.plan_line_id = False
-                continue
-            progress.plan_line_id = Line.search([
-                ('task_id', '=', progress.task_id.id),
-                ('activity_id', '=', progress.activity_id.id),
-                ('plan_id.state', 'in', OPEN_STATES)], limit=1)
+            lines = self._construction_open_lines(
+                progress.task_id._origin, progress.activity_id._origin)
+            progress.plan_line_id = lines if len(lines) == 1 else False
 
     @api.depends('qty', 'tranche_id.pct')
     def _compute_qty_weighted(self):
@@ -239,7 +237,12 @@ class ConstructionTaskProgress(models.Model):
     @api.depends('plan_line_id.partner_id')
     def _compute_partner_id(self):
         for progress in self:
-            progress.partner_id = progress.partner_id or progress.plan_line_id.partner_id
+            # En el formulario, al elegir otra línea la contrata es la de esa
+            # línea (paquete 26 de CREVAL, CR-202).
+            chosen = not progress.id \
+                and progress.plan_line_id._origin != progress._origin.plan_line_id
+            progress.partner_id = progress.plan_line_id.partner_id if chosen \
+                else progress.partner_id or progress.plan_line_id.partner_id
 
     def _duplicate_groups(self, domain=None):
         """Grupos (nivel, actividad, tramo, fecha) con más de un avance
@@ -469,7 +472,11 @@ class ConstructionTaskProgress(models.Model):
 
     def write(self, vals):
         if VALIDATION_FIELDS & set(vals) and not self.env.su:
-            self._check_validator()
+            # Volver a reportado no valida nada: basta el permiso.
+            if vals.get('state') == 'draft':
+                self._check_validator_permission()
+            else:
+                self._check_validator()
         if LOCKED_FIELDS & set(vals) and self.env.context.get('construction_progress_force') is not PROGRESS_FORCE:
             locked = self.filtered(lambda p: p.state != 'draft')
             if locked:
@@ -512,6 +519,12 @@ class ConstructionTaskProgress(models.Model):
     # Acciones
     # ------------------------------------------------------------------
     def _check_validator(self):
+        """Quien valida o rechaza: con permiso y, si el perfil de la obra lo
+        pide, distinto de quien registró (paquete 26, CR-201)."""
+        self._check_validator_permission()
+        self._check_other_validator()
+
+    def _check_validator_permission(self):
         if not self.env.user.has_group(EXEC_VALIDATOR_GROUP):
             raise UserError(self.env._(
                 'Valida, rechaza o revierte avances quien valida la ejecución (grupo Ejecución: '
@@ -590,7 +603,7 @@ class ConstructionTaskProgress(models.Model):
     def action_reset(self):
         """Vuelve a reportado: el rechazado para corregirlo y el validado si no
         está liquidado. Si estaba en una liquidación en borrador, sale de ella."""
-        self._check_validator()
+        self._check_validator_permission()
         settled = self.filtered('settled')
         if settled:
             raise UserError(self.env._(

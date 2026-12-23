@@ -123,6 +123,30 @@ class PurchaseOrderLine(models.Model):
 class ConstructionResourcePlanLine(models.Model):
     _inherit = 'construction.resource.plan.line'
 
+    def _construction_service_order_line(self, partner=None):
+        """Línea de la orden de servicio que paga los avances de la línea del
+        plan: la primera asignación no cancelada a esa contrata. La usan la
+        validación y la liquidación para fijar la orden del avance y, antes de
+        validar, el rótulo del portal (paquete 26 de CREVAL, CR-196)."""
+        self.ensure_one()
+        partner = (partner or self.partner_id).commercial_partner_id
+        return self.allocation_ids.filtered(
+            lambda a: a.kind == 'service_order' and a.state != 'cancel'
+            and a.purchase_line_id.partner_id.commercial_partner_id == partner
+        )[:1].purchase_line_id
+
+    def _construction_executor_parts(self, partner=None):
+        """CR-196: la contrata lleva su orden o «sin orden»."""
+        parts = super()._construction_executor_parts(partner)
+        contractor = partner or self.partner_id
+        if contractor:
+            # sudo: quien registra el avance no lee las compras; solo el número.
+            order_sudo = self.sudo()._construction_service_order_line(contractor.sudo()).order_id
+            parts['details'].append(
+                self.env._('orden %s', order_sudo.name)
+                if order_sudo and order_sudo.state != 'cancel' else self.env._('sin orden'))
+        return parts
+
     def _construction_active_contract_allocations(self):
         """Asignaciones de la línea a una orden de contrata vigente."""
         return self.sudo().allocation_ids.filtered(

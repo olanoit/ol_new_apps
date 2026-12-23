@@ -11,6 +11,10 @@ Generado desde `docs/fichas/al_construction_planner_subcontract.yml` (sección `
 
 - Paquete 27 de CREVAL, CR-208: el valorizado de contrata usa la dirección de la obra del núcleo.
 
+## 20261225.1 — 23/12/2026
+
+- La línea del plan dice con qué orden se ejecuta, o «sin orden», al registrar y validar avances.
+
 ## 20261224.1 — 23/12/2026
 
 - «Pagado» tiene una sola regla y cuenta el pago desde que se registra, también «En proceso de pago»: resumen de valorizaciones, «Pagos de la orden», saldos de la orden y estado de cuenta.

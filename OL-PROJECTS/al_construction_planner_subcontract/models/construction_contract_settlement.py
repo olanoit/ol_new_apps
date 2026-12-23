@@ -282,11 +282,7 @@ class ConstructionContractSettlement(models.Model):
     def _get_service_line(progress):
         """Línea de la OC de servicio de la contrata para el avance: la de la
         asignación de su línea del plan."""
-        allocations = progress.plan_line_id.allocation_ids.filtered(
-            lambda a: a.kind == 'service_order' and a.state != 'cancel'
-            and a.purchase_line_id.partner_id.commercial_partner_id
-            == progress.partner_id.commercial_partner_id)
-        return allocations[:1].purchase_line_id
+        return progress.plan_line_id._construction_service_order_line(progress.partner_id)
 
     def _refresh_lines(self):
         """Toma los avances del periodo (más rezagados) y rehace las líneas:

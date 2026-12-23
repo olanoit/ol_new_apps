@@ -11,6 +11,11 @@ Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) 
 
 - Paquete 27 de CREVAL, CR-208: la dirección de la obra de los impresos sale de un solo método.
 
+## 20261225.2 — 23/12/2026
+
+- Un avance lo valida una persona distinta de quien lo registró: función del perfil, encendida en construcción por partidas. Quien debe validar recibe una sola actividad por obra, que se actualiza y se cierra sola.
+- Si la partida tiene más de una línea del plan, el avance pide a cuál se carga y muestra la contrata, la orden y el saldo de cada una.
+
 ## 20261224.2 — 23/12/2026
 
 - Quien planifica la obra, también el residente, puede crear actividades de contrata; editarlas y archivarlas sigue siendo del administrador.

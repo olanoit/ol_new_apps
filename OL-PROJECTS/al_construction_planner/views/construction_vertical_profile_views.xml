@@ -42,6 +42,8 @@
                         <group string="Funciones">
                             <field name="feature_control"/>
                             <field name="feature_progress"/>
+                            <!-- Paquete 26 de CREVAL, CR-201 -->
+                            <field name="feature_progress_other_validator"/>
                             <field name="feature_measurement"/>
                             <!-- Paquete 1.20, M120-07 -->
                             <field name="feature_milestones"/>
