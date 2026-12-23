@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261225.13 — 23/12/2026
+
+- Al registrar un avance en la aplicación, la lista de actividades ya no sale vacía.
+
 ## 20261225.12 — 23/12/2026
 
 - Al actualizar, «Quien registra un avance no lo valida» se enciende también en los perfiles de construcción con plantillas de niveles antiguas.
