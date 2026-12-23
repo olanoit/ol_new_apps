@@ -248,6 +248,8 @@
                             <field name="partner_id"/>
                             <field name="invoicing_status" invisible="not invoicing_status"/>
                             <field name="invoice_id" invisible="not invoice_id"/>
+                            <field name="invoice_form_used" invisible="not invoice_id or not invoice_form_used"/>
+                            <field name="invoice_concept" invisible="not invoice_id or not invoice_concept"/>
                             <field name="invoice_state" invisible="not invoice_id"/>
                             <field name="invoice_payment_state" invisible="not invoice_id"/>
                             <field name="invoice_user_id" invisible="not invoice_user_id"/>

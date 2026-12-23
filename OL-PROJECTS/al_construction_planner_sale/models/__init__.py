@@ -12,6 +12,7 @@ from . import construction_weekly_delivery
 from . import construction_valuation
 from . import construction_valuation_progress
 from . import construction_invoice_text
+from . import construction_invoice_concept
 from . import sale_order_layers
 from . import construction_schedule_report
 from . import project_planning

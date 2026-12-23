@@ -203,8 +203,7 @@ class ConstructionValuation(models.Model):
                 valuation.state, False)
 
     def _compute_invoice_form_label(self):
-        labels = dict(self.env['construction.contract']._fields['invoice_form']._description_selection(
-            self.env))
+        labels = dict(self._fields['invoice_form_used']._description_selection(self.env))
         for valuation in self:
             valuation.invoice_form_label = labels.get(valuation._construction_invoice_form(), '')
 
@@ -970,7 +969,7 @@ class ConstructionValuation(models.Model):
             if unit:
                 vals['product_uom_id'] = unit.id
             vals_list.append(vals)
-        if self._construction_invoice_form() == 'single':
+        if self._construction_invoice_form() != 'by_partida':
             vals_list = self._construction_single_lines(recorded, invoice_date)
         advance_vals, advance_rows = self._construction_advance_deduction(invoice_date)
         vals_list += advance_vals
@@ -1065,10 +1064,9 @@ class ConstructionValuation(models.Model):
         se llena."""
         self.ensure_one()
         company = self.company_id
-        symbol = company.currency_id.symbol or ''
-        template, where = self._construction_invoice_template()
-        text = self._construction_fill_invoice_text(
-            template, self._construction_invoice_text_values(), where)
+        # CR-209, punto 11: los importes son de la valorización, en su moneda.
+        symbol = (self.currency_id or company.currency_id).symbol or ''
+        text = self._construction_template_text()
         # Sin cuentas, los dos montos van en el texto.
         extras = []
         for field, account, label in (
@@ -1080,6 +1078,10 @@ class ConstructionValuation(models.Model):
                 extras.append('%s %s %s' % (label, symbol, formatLang(self.env, self[field])))
         return ' · '.join([text] + extras)
 
+    def _construction_single_line_text(self):
+        """Gancho (CR-209): el texto de la línea única."""
+        return self._construction_invoice_text()
+
     def _construction_single_lines(self, recorded, invoice_date):
         """Una línea por valorización (una por impuesto si las partidas tienen
         distintos). La analítica de cada partida se reparte en proporción a lo
@@ -1090,7 +1092,7 @@ class ConstructionValuation(models.Model):
             raise UserError(self.env._(
                 'Indique el producto de la factura de valorización en Ajustes › Planificación '
                 'de obra.'))
-        text = self._construction_invoice_text()
+        text = self._construction_single_line_text()
         unit = self.env.ref('uom.product_uom_unit', raise_if_not_found=False)
         groups = {}
         for row in recorded:
@@ -1124,7 +1126,8 @@ class ConstructionValuation(models.Model):
                  'amount': line.amount} for line in self.milestone_line_ids]
 
     def _construction_attach_annex(self, invoice):
-        """El anexo de la valorización, junto a la factura, en las dos formas."""
+        """El anexo de la valorización, junto a la factura, en cualquiera de sus
+        formas."""
         report = self.env.ref('al_construction_planner_sale.action_report_construction_valuation')
         pdf, _kind = self.env['ir.actions.report'].sudo()._render_qweb_pdf(report, self.ids)
         self.env['ir.attachment'].create({
@@ -1137,6 +1140,9 @@ class ConstructionValuation(models.Model):
         self.ensure_one()
         self._construction_check_invoice_group()
         wizard = self.env['construction.valuation.invoice.wizard'].create({'valuation_id': self.id})
+        return self._construction_invoice_window(wizard)
+
+    def _construction_invoice_window(self, wizard):
         return {'type': 'ir.actions.act_window', 'res_model': wizard._name, 'res_id': wizard.id,
                 'name': self.env._('Crear factura'), 'view_mode': 'form',
                 'views': [(False, 'form')], 'target': 'new'}
@@ -1327,8 +1333,7 @@ class ConstructionValuation(models.Model):
                 sale_line.qty_delivered = qty
         # sudo: la traza la escribe el sistema; contabilidad no edita la
         # valorización (CR-134, punto 4).
-        self.sudo().write({'invoice_id': invoice.id, 'invoice_user_id': self.env.uid,
-                           'invoice_datetime': fields.Datetime.now()})
+        self.sudo().write(self._construction_invoice_trace(invoice))
         self.env['construction.valuation.invoiced'].sudo().create([{
             'valuation_id': self.id, 'invoice_id': invoice.id,
             'sale_line_id': row['sale_line'].id, 'qty': row['qty'], 'amount': row['amount'],
@@ -1339,6 +1344,11 @@ class ConstructionValuation(models.Model):
         self._construction_after_invoice(invoice)
         self.message_post(body=Markup(self.env._('Factura creada: %s')) % invoice._get_html_link())
         return self.action_view_invoice()
+
+    def _construction_invoice_trace(self, invoice):
+        """Lo que la valorización guarda de su factura."""
+        return {'invoice_id': invoice.id, 'invoice_user_id': self.env.uid,
+                'invoice_datetime': fields.Datetime.now()}
 
     def _construction_after_invoice(self, invoice):
         """Gancho: lo que la valorización registra al crear su factura."""

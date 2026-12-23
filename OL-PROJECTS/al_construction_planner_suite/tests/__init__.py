@@ -146,3 +146,4 @@ from . import test_creval_package_24_content
 from . import test_creval_package_22_sale
 from . import test_creval_package_22_apu
 from . import test_creval_package_27_print
+from . import test_creval_package_27_invoice

@@ -17,6 +17,10 @@ class TestPackage117Invoice(IncomeCommon):
         super().setUpClass()
         cls.company.construction_invoice_product_id = cls.env['product.product'].create(
             {'name': 'SERVICIO POR VALORIZACION (test)', 'type': 'service'})
+        if not cls.partida.tax_ids:
+            cls.partida.tax_ids = cls.env['account.tax'].create({
+                'name': 'IGV 18% (test 117)', 'amount': 18.0, 'amount_type': 'percent',
+                'type_tax_use': 'sale', 'company_id': cls.company.id})
         cls.company.construction_invoice_text = (
             'Valorización N° {numero} del proyecto {obra} según O.S. {os} F.G S/ {fondo}')
 
@@ -31,7 +35,8 @@ class TestPackage117Invoice(IncomeCommon):
                 'name': 'Contrato 1.17 (test)', 'project_id': self.project.id,
                 'partner_id': valuation.sale_order_id.partner_id.id,
                 'sale_order_id': valuation.sale_order_id.id})
-        valuation.contract_id.sudo().write(dict({'invoice_form': form, 'client_order_ref': 'OS-99'},
+        valuation.contract_id.sudo().write(dict({'invoice_form': form, 'client_order_ref': 'OS-99',
+                                                 'collection_days': 15},
                                                 **contract))
         return valuation
 
@@ -45,7 +50,8 @@ class TestPackage117Invoice(IncomeCommon):
         self.assertIn('OS-99', lines.name)
         self.assertIn('Valorización N° %s' % valuation.sequence_number, lines.name)
         self.assertAlmostEqual(lines.price_subtotal, valuation.amount_confirmed, delta=0.01)
-        self.assertFalse(lines.sale_line_ids)
+        # Paquete 17 de CREVAL: la venta registra también la línea única.
+        self.assertEqual(lines.sale_line_ids, valuation.line_ids.sale_line_id)
         rows = self.env['construction.valuation.invoiced'].sudo().search(
             [('valuation_id', '=', valuation.id)])
         self.assertEqual(rows.sale_line_id, valuation.line_ids.sale_line_id)

@@ -111,6 +111,13 @@ class ConstructionValuation(models.Model):
             text = text.replace('{%s}' % field, value)
         return text
 
+    def _construction_template_text(self):
+        """La plantilla del contrato o de la compañía con sus datos."""
+        self.ensure_one()
+        template, where = self._construction_invoice_template()
+        return self._construction_fill_invoice_text(
+            template, self._construction_invoice_text_values(), where)
+
     def _construction_invoice_template(self):
         """(plantilla, dónde se corrige): la del contrato de obra o la de la
         compañía."""
