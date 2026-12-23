@@ -139,6 +139,8 @@ class ProjectProject(models.Model):
             'name': self.env._('Costo ejecutado · %s', self.display_name),
             'res_model': 'account.analytic.line',
             'view_mode': 'list,pivot,form',
+            # La ficha abre la acción desde el navegador, que exige las vistas.
+            'views': [(False, 'list'), (False, 'pivot'), (False, 'form')],
             'domain': list(self._construction_cost_entries_domain()),
             'context': {'group_by': ['general_account_id'], 'create': False},
         }

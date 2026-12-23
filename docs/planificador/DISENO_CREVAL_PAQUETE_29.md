@@ -14,7 +14,8 @@ Requerimiento: «Planificación paquete 29» (22-dic-2026), CR-210 a CR-214. La 
 | CR-212 | La previsión, el Cronograma, la ficha y las metas cierran en la venta | `models/construction_forecast_prices.py`, `project_income.py`, `construction_schedule_report.py` |
 
 Además, la ficha del contrato la abre quien ve montos y el gerente de operaciones (lectura de
-`construction.contract.account.line`); quien solo consulta el plan, no.
+`construction.contract.account.line`); quien solo consulta el plan o ejecuta la obra sin ver montos, no.
+El menú «Contratos de obra» sigue la misma regla.
 
 ## Decisiones de diseño
 

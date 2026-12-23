@@ -3,7 +3,7 @@
     <menuitem id="menu_planner_change_orders" name="Adicionales y deductivos" parent="al_construction_planner.menu_planner_changes" action="action_construction_change_order" sequence="10"/>
 
     <menuitem id="menu_planner_income" name="Ingresos" parent="al_construction_planner.menu_planner_root" sequence="40" groups="al_construction_planner.group_planner_user">
-        <menuitem id="menu_planner_contracts_income" name="Contratos de obra" action="action_construction_contract" sequence="5"/>
+        <menuitem id="menu_planner_contracts_income" name="Contratos de obra" action="action_construction_contract" sequence="5" groups="al_construction_planner.group_planner_amounts"/>
         <menuitem id="menu_planner_unit_milestones" name="Hitos por unidad" action="action_construction_unit_milestone" sequence="7"/>
         <menuitem id="menu_planner_deliveries" name="Entregas semanales" action="action_construction_weekly_delivery" sequence="10"/>
         <menuitem id="menu_planner_valuation_prepare" name="Preparar valorización" action="action_construction_valuation_prepare_wizard" sequence="20"/>

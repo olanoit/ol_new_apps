@@ -40,6 +40,7 @@ class TestCrevalPackage29Curve(CvsCommon):
         self.assertTrue(sheet['can_open_cost'])
         action = Sheet.action_open_document(self.site.id, 'cost')
         self.assertEqual(self.env['account.analytic.line'].search_count(action['domain']), 2)
+        self.assertEqual([view[1] for view in action['views']], ['list', 'pivot', 'form'])
         # La gerencia sin Contabilidad ve la curva, pero la leyenda no enlaza.
         head = self._user('p29_gerente', ['group_planner_operations_manager'])
         sheet = Sheet.with_user(head).get_indicator_sheet(self.site.id)

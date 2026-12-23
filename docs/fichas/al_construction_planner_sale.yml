@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261225.10'
+  fecha: 23/12/2026
+  cambios:
+    - "La ficha del contrato la abre solo quien ve montos; quien ejecuta la obra sin ver montos ya no la abre ni ve su menú. La leyenda «Costo ejecutado» de la curva abre sus apuntes."
 - version: '20261225.9'
   fecha: 23/12/2026
   cambios:

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261225.10 — 23/12/2026
+
+- La ficha del contrato la abre solo quien ve montos; quien ejecuta la obra sin ver montos ya no la abre ni ve su menú. La leyenda «Costo ejecutado» de la curva abre sus apuntes.
+
 ## 20261225.9 — 23/12/2026
 
 - La curva del Cronograma valorizado mantiene plano el cobrado hasta cada devolución del fondo, y las cinco tarjetas quedan en una fila.
