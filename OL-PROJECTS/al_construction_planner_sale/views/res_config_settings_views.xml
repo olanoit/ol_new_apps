@@ -136,7 +136,7 @@
                             </div>
                         </setting>
                         <setting company_dependent="1" id="construction_invoice_form" string="Factura de la valorización"
-                                 help="Por partida o una línea por valorización; cada contrato puede tener la suya. El texto admite {numero}, {obra}, {os}, {fondo} y {amortizacion}.">
+                                 help="Por partida o una línea por valorización; cada contrato puede tener la suya.">
                             <div class="content-group">
                                 <div class="row"><label for="construction_invoice_form" class="col-lg-5 o_light_label"/>
                                     <field name="construction_invoice_form"/></div>
@@ -144,6 +144,11 @@
                                     <field name="construction_invoice_product_id" options="{'no_create': True}"/></div>
                                 <div class="row"><label for="construction_invoice_text" class="col-lg-5 o_light_label"/>
                                     <field name="construction_invoice_text"/></div>
+                                <!-- Paquete 22, CR-173. -->
+                                <div class="text-muted small" name="construction_invoice_text_help">
+                                    <div>Variables: {numero} {obra} {os} {fondo} {amortizacion} {avance} {avance_acumulado} {corte} {valorizado}</div>
+                                    <div>Ejemplo: <field name="construction_invoice_text_example" class="oe_inline"/></div>
+                                </div>
                                 <!-- Paquete 16, CR-134: espera de la orden de facturación. -->
                                 <div class="row"><label for="construction_invoice_wait_warning_days" class="col-lg-5 o_light_label"/>
                                     <field name="construction_invoice_wait_warning_days"/></div>

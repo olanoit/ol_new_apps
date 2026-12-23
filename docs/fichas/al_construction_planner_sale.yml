@@ -31,6 +31,12 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261224.2'
+  fecha: 23/12/2026
+  cambios:
+    - "Paquete 22 de CREVAL, CR-173: el texto de la factura de la valorización admite {avance}, {avance_acumulado}, {corte} y {valorizado}."
+    - "Ajustes muestra las nueve variables y un ejemplo del texto; cada contrato de obra puede llevar el suyo."
+    - "La O.S. del cliente se toma también del contrato de obra de las valorizaciones por partidas."
 - version: '20261224.1'
   fecha: 23/12/2026
   cambios:
