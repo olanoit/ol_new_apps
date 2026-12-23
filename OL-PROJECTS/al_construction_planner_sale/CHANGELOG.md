@@ -7,6 +7,14 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261225.4 — 23/12/2026
+
+- Paquete 27 de CREVAL, CR-205 y CR-206: la valorización de una obra por partidas se imprime con resumen por especialidad, adicionales, valorizaciones con IGV y detalle por partida. La ficha tiene el botón «Imprimir» y avisa antes de enviar.
+- Paquete 27 de CREVAL, CR-205: «Total del comprobante» resta la amortización con su IGV; {avance} y {avance_acumulado} son lo cerrado antes de amortizar, entre el contrato más los adicionales.
+- Paquete 27 de CREVAL, CR-207: un adicional o deductivo avanza por separado del contrato, sin amortizar adelanto ni mover el pie; su precio va en la moneda de la venta.
+- Paquete 27 de CREVAL, CR-208: «Atención» en el contrato de obra.
+- Paquete 27 de CREVAL, CR-209: la forma y el concepto de la factura se eligen al facturar.
+
 ## 20261225.1 — 23/12/2026
 
 - La valorización que recibe el cliente ya no imprime el costo planificado por etapa, los porcentajes manuales ni sus motivos; sus porcentajes corresponden al importe valorizado y el neto dice «Neto sin IGV».

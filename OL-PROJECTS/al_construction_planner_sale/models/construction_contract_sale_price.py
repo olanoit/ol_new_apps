@@ -239,12 +239,16 @@ class ConstructionContractSaleAllocation(models.Model):
                 amounts[key(allocation_sudo)] += allocation_sudo.amount
             # CR-105: el pie se reparte en proporción al costo directo, con
             # la regla de prorrateo de la obra (toda la venta o su sección;
-            # sin partidas en la sección, toda la venta).
+            # sin partidas en la sección, toda la venta). Paquete 27: los
+            # cambios de obra no llevan pie, ya va en su precio.
+            changed_sudo = direct_sudo.price_line_id.sale_line_id._construction_from_change()
+            contract_direct_sudo = direct_sudo.filtered(
+                lambda a, c=changed_sudo: a.price_line_id.sale_line_id not in c) or direct_sudo
             for footer_sudo in contract_sudo.sale_price_line_ids.filtered('is_footer'):
                 section = sections.get(footer_sudo.sale_line_id)
-                base_sudo = direct_sudo.filtered(
+                base_sudo = contract_direct_sudo.filtered(
                     lambda a, s=section: s and sections.get(a.price_line_id.sale_line_id) == s) \
-                    or direct_sudo
+                    or contract_direct_sudo
                 base_total = sum(base_sudo.mapped('amount'))
                 if not base_total:
                     continue

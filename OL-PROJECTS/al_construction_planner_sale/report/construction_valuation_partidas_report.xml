@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 27 de CREVAL, CR-205 y CR-206: impreso de la valorización de
+         una obra por partidas, en A4 horizontal. Primera parte, el resumen con
+         el monto de la factura; en hoja nueva, el detalle por partida. Los
+         datos salen de _construction_client_report_data. -->
+    <record id="action_report_construction_valuation_partidas" model="ir.actions.report">
+        <field name="name">Valorización</field>
+        <field name="model">construction.valuation</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">al_construction_planner_sale.report_construction_valuation_partidas</field>
+        <field name="report_file">al_construction_planner_sale.report_construction_valuation_partidas</field>
+        <field name="print_report_name">'Valorización %s - %s' % (object.sequence_number, object.name)</field>
+        <field name="paperformat_id" ref="al_report_base.paperformat_pe_a4_landscape"/>
+        <field name="binding_model_id" ref="model_construction_valuation"/>
+        <field name="binding_type">report</field>
+        <field name="domain">[('client_format', '=', True)]</field>
+    </record>
+
+    <template id="report_construction_valuation_partidas">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_document"
+                   t-lang="o.partner_id.lang or o.env.lang"/>
+            </t>
+        </t>
+    </template>
+
+    <template id="report_construction_valuation_partidas_style">
+        <style>
+            .cp-val { border-collapse: collapse; width: 100%; font-size: 11px; line-height: 1.25; color: #000; }
+            .cp-val-detail { font-size: 11px; }
+            .cp-val thead { display: table-header-group; }
+            .cp-val tfoot { display: table-row-group; }
+            .cp-val tr { page-break-inside: avoid; }
+            .cp-val th { background-color: #595959; color: #fff; border: 1px solid #7a7a7a; font-weight: bold; padding: 3px 5px; text-align: center; vertical-align: middle; }
+            .cp-val th.cp-now { background-color: #2f6050; }
+            .cp-val td { border: none; border-bottom: 1px solid #d9d9d9; padding: 2px 5px; vertical-align: middle; }
+            .cp-val.cp-val-wide th, .cp-val.cp-val-wide td { padding: 2px 3px; }
+            .cp-val td.cp-num { text-align: right; white-space: nowrap; }
+            .cp-val td.cp-now { background-color: #e8f2ed; }
+            .cp-val tr.cp-block td { background-color: #d9d9d9; font-weight: bold; }
+            .cp-val tr.cp-title td { background-color: #e6e6e6; font-weight: bold; }
+            .cp-val tr.cp-subtitle td { background-color: #f3f3f3; font-weight: bold; }
+            .cp-val tr.cp-strong td { font-weight: bold; }
+            .cp-val tr.cp-total td { background-color: #f1f1f1; font-weight: bold; }
+            .cp-val tr.cp-total td.cp-now { background-color: #dfe9e3; }
+            .cp-val tr.cp-minus td { color: #b3261e; }
+            .cp-val-note { font-size: 10px; margin-top: 3px; }
+        </style>
+    </template>
+
+    <!-- Celdas de una fila: parcial, columnas, acumulado y por valorizar. -->
+    <template id="report_construction_valuation_partidas_cells">
+        <td class="cp-num" t-out="o._construction_report_amount(row['contracted'])"/>
+        <t t-foreach="row['values']" t-as="value">
+            <td t-attf-class="cp-num #{'cp-now' if data['columns'][value_index]['current'] else ''}"
+                t-out="o._construction_report_amount(value)"/>
+        </t>
+        <td class="cp-num" t-out="o._construction_report_amount(row['done'])"/>
+        <td class="cp-num" t-out="o._construction_report_amount(row['pending'])"/>
+    </template>
+
+    <template id="report_construction_valuation_partidas_pcts">
+        <tr>
+            <td colspan="3" class="cp-num">% de avance</td>
+            <td class="cp-num">100.00 %</td>
+            <t t-foreach="row['pcts']" t-as="value">
+                <td t-attf-class="cp-num #{'cp-now' if data['columns'][value_index]['current'] else ''}"><t t-out="'%.2f' % value"/> %</td>
+            </t>
+            <td class="cp-num"><t t-out="'%.2f' % row['done_pct']"/> %</td>
+            <td class="cp-num"><t t-out="'%.2f' % row['pending_pct']"/> %</td>
+        </tr>
+    </template>
+
+    <template id="report_construction_valuation_partidas_detail_head">
+        <t t-set="wide" t-value="len(data['columns']) &gt; 2"/>
+        <thead>
+            <tr>
+                <th rowspan="2" t-attf-style="width: #{6.5 if wide else 7}%;">Ítem</th>
+                <th rowspan="2">Descripción</th>
+                <th rowspan="2" t-attf-style="width: #{3 if wide else 4}%;">Und</th>
+                <th rowspan="2" t-attf-style="width: #{5 if wide else 6}%;">Metrado</th>
+                <th rowspan="2" t-attf-style="width: #{5 if wide else 6}%;">P. unit.</th>
+                <th rowspan="2" t-attf-style="width: #{6 if wide else 7.5}%;">Parcial</th>
+                <th t-att-colspan="len(data['columns'])">% de avance</th>
+                <th t-att-colspan="len(data['columns'])">Valorizado</th>
+                <th colspan="2">Acumulado</th>
+                <th rowspan="2" t-attf-style="width: #{6 if wide else 7.5}%;">Por valorizar</th>
+            </tr>
+            <tr>
+                <th t-foreach="data['columns']" t-as="column" t-attf-style="width: #{3.7 if wide else 4.6}%;"
+                    t-att-class="'cp-now' if column['current'] else ''" t-out="column['tiny']"/>
+                <th t-foreach="data['columns']" t-as="column" t-attf-style="width: #{6 if wide else 7.2}%;"
+                    t-att-class="'cp-now' if column['current'] else ''" t-out="column['short']"/>
+                <th t-attf-style="width: #{3.7 if wide else 4.6}%;">%</th>
+                <th t-attf-style="width: #{6 if wide else 7.5}%;">Importe</th>
+            </tr>
+        </thead>
+    </template>
+
+    <!-- Parcial, % y valorizado de cada columna, acumulado y por valorizar. -->
+    <template id="report_construction_valuation_partidas_detail_cells">
+        <td class="cp-num" t-out="o._construction_report_amount(row['contracted'])"/>
+        <t t-foreach="row['pcts']" t-as="value">
+            <td t-attf-class="cp-num #{'cp-now' if data['columns'][value_index]['current'] else ''}" t-out="'%.2f' % value"/>
+        </t>
+        <t t-foreach="row['values']" t-as="value">
+            <td t-attf-class="cp-num #{'cp-now' if data['columns'][value_index]['current'] else ''}"
+                t-out="o._construction_report_amount(value)"/>
+        </t>
+        <td class="cp-num" t-out="'%.2f' % row['done_pct']"/>
+        <td class="cp-num" t-out="o._construction_report_amount(row['done'])"/>
+        <td class="cp-num" t-out="o._construction_report_amount(row['pending'])"/>
+    </template>
+
+    <template id="report_construction_valuation_partidas_detail_row">
+        <tr t-att-class="'cp-minus' if row['contracted'] &lt; 0 else ''">
+            <td t-out="row['item']"/>
+            <td t-out="row['label']"/>
+            <td class="text-center" t-out="row['uom']"/>
+            <td class="cp-num" t-out="o._construction_report_number(row['qty'])"/>
+            <td class="cp-num" t-out="o._construction_report_number(row['price'])"/>
+            <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_detail_cells"/>
+        </tr>
+    </template>
+
+    <template id="report_construction_valuation_partidas_document">
+        <t t-set="company" t-value="o.company_id"/>
+        <t t-set="data" t-value="o._construction_client_report_data()"/>
+        <t t-set="columns_count" t-value="len(data['columns'])"/>
+        <t t-set="state_label" t-value="dict(o._fields['state']._description_selection(o.env)).get(o.state)"/>
+        <t t-set="date_fmt" t-value="{'widget': 'date', 'format': 'dd/MM/yyyy'}"/>
+        <t t-call="al_report_base.report_pe_page">
+            <t t-set="doc_title" t-value="'Valorización de obra %s' % data['number']"/>
+            <t t-set="doc_number" t-value="o.name"/>
+            <t t-set="doc_extra" t-value="'Estado: %s' % state_label"/>
+            <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_style"/>
+
+            <!-- Datos: una fila sin dato no se imprime. -->
+            <t t-set="left" t-value="[r for r in [('Cliente', data['client']), ('Atención', data['attention']), ('Obra', data['project']), ('Dirección', data['address'])] if r[1]]"/>
+            <t t-set="right" t-value="[r for r in [('Corte', o.cutoff_date.strftime('%d/%m/%Y')), ('Adelanto', data['advance_label']), ('Contrato', data['contract']), ('Moneda', data['currency'])] if r[1]]"/>
+            <table class="pe-doc-table mb-2 pe-doc-fs-11">
+                <tr t-foreach="range(max(len(left), len(right)))" t-as="index">
+                    <td class="pe-doc-label" style="width: 11%;"><t t-if="index &lt; len(left)" t-out="left[index][0]"/></td>
+                    <td class="pe-doc-value" style="width: 43%;"><t t-if="index &lt; len(left)" t-out="left[index][1]"/></td>
+                    <td class="pe-doc-label" style="width: 11%;"><t t-if="index &lt; len(right)" t-out="right[index][0]"/></td>
+                    <td class="pe-doc-value" style="width: 35%;"><t t-if="index &lt; len(right)" t-out="right[index][1]"/></td>
+                </tr>
+            </table>
+
+            <table class="cp-val mb-2" name="summary">
+                <thead>
+                    <tr>
+                        <th rowspan="2" style="width: 6%;">Ítem</th>
+                        <th rowspan="2">Descripción</th>
+                        <th rowspan="2" style="width: 5%;">%</th>
+                        <th rowspan="2" style="width: 11%;">Monto contratado</th>
+                        <th t-foreach="data['columns']" t-as="column" style="width: 10.5%;"
+                            t-att-class="'cp-now' if column['current'] else ''" t-out="column['title']"/>
+                        <th rowspan="2" style="width: 11%;">Acumulado</th>
+                        <th rowspan="2" style="width: 11%;">Por valorizar</th>
+                    </tr>
+                    <tr>
+                        <th t-foreach="data['columns']" t-as="column"
+                            t-att-class="'cp-now' if column['current'] else ''" t-out="column['subtitle']"/>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="cp-block"><td>1</td><td t-att-colspan="columns_count + 5">CONTRATO <t t-out="data['order']"/></td></tr>
+                    <tr t-foreach="data['summary']" t-as="row">
+                        <td t-out="row['item']"/><td t-out="row['label']"/><td/>
+                        <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_cells"/>
+                    </tr>
+                    <tr class="cp-strong">
+                        <t t-set="row" t-value="data['direct']"/>
+                        <td colspan="3" class="cp-num" t-out="row['label']"/>
+                        <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_cells"/>
+                    </tr>
+                    <tr t-foreach="data['footer']" t-as="row" t-att-class="'cp-minus' if row['contracted'] &lt; 0 else ''">
+                        <td colspan="2" class="cp-num" t-out="row['label']"/>
+                        <td class="cp-num"><t t-if="row['pct']" t-out="o._construction_report_pct(row['pct'])"/></td>
+                        <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_cells"/>
+                    </tr>
+                    <tr class="cp-total">
+                        <t t-set="row" t-value="data['subtotal']"/>
+                        <td colspan="3" class="cp-num" t-out="row['label']"/>
+                        <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_cells"/>
+                    </tr>
+                    <tr t-if="data['amortization']">
+                        <t t-set="row" t-value="data['amortization']"/>
+                        <td colspan="2" class="cp-num" t-out="row['label']"/>
+                        <td class="cp-num"><t t-if="row['pct']" t-out="o._construction_report_pct(row['pct'])"/></td>
+                        <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_cells"/>
+                    </tr>
+                    <tr class="cp-total">
+                        <t t-set="row" t-value="data['total']"/>
+                        <td colspan="3" class="cp-num">Total por facturar sin IGV (A)</td>
+                        <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_cells"/>
+                    </tr>
+                    <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_pcts">
+                        <t t-set="row" t-value="data['subtotal']"/>
+                    </t>
+                    <t t-if="data['changes']">
+                        <tr class="cp-block"><td>2</td><td t-att-colspan="columns_count + 5">ADICIONALES Y DEDUCTIVOS</td></tr>
+                        <tr t-foreach="data['changes']" t-as="row" t-att-class="'cp-minus' if row['contracted'] &lt; 0 else ''">
+                            <td t-out="row['item']"/><td t-out="row['label']"/><td/>
+                            <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_cells"/>
+                        </tr>
+                        <tr class="cp-total">
+                            <t t-set="row" t-value="data['changes_total']"/>
+                            <td colspan="3" class="cp-num">Total por facturar sin IGV (B)</td>
+                            <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_cells"/>
+                        </tr>
+                        <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_pcts">
+                            <t t-set="row" t-value="data['changes_total']"/>
+                        </t>
+                    </t>
+                </tbody>
+            </table>
+
+            <div class="pe-doc-keep" style="width: 88%; margin-left: 12%;">
+                <table class="cp-val" name="history">
+                    <thead>
+                        <tr>
+                            <th style="text-align: left;">Valorizaciones<t t-if="data['changes']"> (A + B)</t></th>
+                            <th style="width: 10%;">Corte</th>
+                            <th style="width: 10%;">% de avance</th>
+                            <th style="width: 13%;">Monto sin IGV</th>
+                            <th style="width: 11%;">IGV</th>
+                            <th style="width: 13%;">Total con IGV</th>
+                            <t t-if="data['has_guarantee']">
+                                <th style="width: 14%;">Fondo de garantía<t t-if="data['guarantee_pct']"> <t t-out="o._construction_report_pct(data['guarantee_pct'])"/></t></th>
+                                <th style="width: 13%;">Neto a cobrar</th>
+                            </t>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="data['history']" t-as="row" t-att-class="'cp-total' if row.get('is_total') else ''">
+                            <t t-set="now" t-value="'cp-now' if row['current'] else ''"/>
+                            <td t-att-class="now"><t t-out="row['label']"/><t t-if="row['current']"> · actual</t></td>
+                            <td t-attf-class="cp-num #{now}"><span t-if="row['cutoff']" t-out="row['cutoff']" t-options="date_fmt"/></td>
+                            <td t-attf-class="cp-num #{now}"><t t-out="'%.2f' % row['pct']"/> %</td>
+                            <td t-attf-class="cp-num #{now}" t-out="o._construction_report_amount(row['net'])"/>
+                            <td t-attf-class="cp-num #{now}" t-out="o._construction_report_amount(row['tax'])"/>
+                            <td t-attf-class="cp-num #{now}" t-out="o._construction_report_amount(row['total'])"/>
+                            <t t-if="data['has_guarantee']">
+                                <td t-attf-class="cp-num #{now}" t-out="o._construction_report_amount(row['guarantee'])"/>
+                                <td t-attf-class="cp-num #{now}" t-out="o._construction_report_amount(row['collect'])"/>
+                            </t>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="cp-val-note">El % de avance de esta tabla es la valorización cerrada antes de amortizar el adelanto, entre el contrato más los adicionales.</div>
+            </div>
+
+            <!-- Conformidad del cliente y firmas -->
+            <table class="pe-doc-table mt-2 pe-doc-keep pe-doc-fs-11" t-if="o.confirm_date">
+                <tr>
+                    <td class="pe-doc-label" style="width: 20%;">Conformidad del cliente</td>
+                    <td class="pe-doc-value">
+                        <span t-out="o.confirm_date" t-options="date_fmt"/> ·
+                        <t t-out="o.confirm_name"/><t t-if="o.confirm_role"> (<t t-out="o.confirm_role"/>)</t>
+                    </td>
+                </tr>
+            </table>
+            <table class="pe-doc-plain pe-doc-signatures pe-doc-keep" style="margin-top: 32px;">
+                <tr>
+                    <td><div class="pe-doc-sign-line"><t t-out="company.name"/><br/>Por la empresa</div></td>
+                    <td><div class="pe-doc-sign-line"><t t-out="data['signer']"/><br/>Conformidad del cliente<t t-if="o.confirm_role"> · <t t-out="o.confirm_role"/></t></div></td>
+                </tr>
+            </table>
+
+            <!-- CR-206: el detalle, en hoja nueva. -->
+            <div style="page-break-before: always;"/>
+            <t t-call="al_report_base.report_pe_document_header">
+                <t t-set="doc_extra" t-value="'Detalle por partida'"/>
+            </t>
+            <t t-set="detail_class" t-value="'cp-val cp-val-detail mb-2 %s' % ('cp-val-wide' if columns_count > 2 else '')"/>
+            <t t-set="detail_width" t-value="2 * columns_count + 9"/>
+            <table t-att-class="detail_class" name="detail">
+                <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_detail_head"/>
+                <tbody>
+                    <tr class="cp-block"><td t-att-colspan="detail_width">CONTRATO <t t-out="data['order']"/></td></tr>
+                    <t t-foreach="data['detail'][:-1]" t-as="row">
+                        <tr t-if="row['kind'] != 'partida'" t-att-class="'cp-title' if row['kind'] == 'section' else 'cp-subtitle'">
+                            <td t-out="row['item']"/><td t-att-colspan="detail_width - 1" t-out="row['label']"/>
+                        </tr>
+                        <t t-else="" t-call="al_construction_planner_sale.report_construction_valuation_partidas_detail_row"/>
+                    </t>
+                </tbody>
+                <!-- La última partida va con el cierre para que no se separen. -->
+                <tbody style="page-break-inside: avoid;">
+                    <t t-foreach="data['detail'][-1:]" t-as="row">
+                        <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_detail_row"/>
+                    </t>
+                    <tr t-foreach="[data['direct']] + data['footer'] + [data['subtotal']]" t-as="row"
+                        t-att-class="'cp-minus' if row['contracted'] &lt; 0 else ('' if row['pct'] else 'cp-total')">
+                        <td colspan="5" class="cp-num"><t t-out="row['label']"/><t t-if="row['pct']"> <t t-out="o._construction_report_pct(row['pct'])"/></t><t t-if="row_last"> (A)</t></td>
+                        <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_detail_cells"/>
+                    </tr>
+                </tbody>
+            </table>
+
+            <table t-foreach="data['change_tables']" t-as="change" t-att-class="detail_class" name="change"
+                   t-attf-style="page-break-inside: #{'avoid' if len(change['rows']) &lt; 15 else 'auto'};">
+                <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_detail_head"/>
+                <tbody>
+                    <tr class="cp-block"><td t-att-colspan="detail_width">ADICIONALES Y DEDUCTIVOS · <t t-out="change['title']"/></td></tr>
+                    <t t-foreach="change['rows']" t-as="row">
+                        <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_detail_row"/>
+                    </t>
+                    <tr class="cp-total">
+                        <t t-set="row" t-value="change['total']"/>
+                        <td colspan="5" class="cp-num">Subtotal sin IGV (B)</td>
+                        <t t-call="al_construction_planner_sale.report_construction_valuation_partidas_detail_cells"/>
+                    </tr>
+                </tbody>
+            </table>
+        </t>
+    </template>
+</odoo>

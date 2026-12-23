@@ -110,15 +110,15 @@ class TestCrevalPackage17(IncomeCommon):
         valuation = self._valuation('by_partida')
         valuation.sudo().detraction_pct = 4.0
         total = valuation.amount_invoice_total
-        self.assertAlmostEqual(total, valuation.amount_confirmed + valuation.amount_tax)
+        self.assertAlmostEqual(total, valuation.amount_confirmed - valuation.amount_amortization
+                               + valuation.amount_tax)
         if valuation.currency_id.name == 'PEN':
             self.assertEqual(valuation.amount_detraction, round(total * 0.04))
         else:
             self.assertAlmostEqual(valuation.amount_detraction, total * 0.04, places=2)
         self.assertAlmostEqual(
             valuation.amount_to_collect,
-            total - valuation.amount_detraction - valuation.amount_guarantee
-            - valuation.amount_amortization, places=2)
+            total - valuation.amount_detraction - valuation.amount_guarantee, places=2)
 
     def test_cr138_quote_total_is_the_sum_of_its_lines(self):
         order = self.env['sale.order'].create({

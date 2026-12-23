@@ -36,7 +36,7 @@ class TestPackage117Invoice(IncomeCommon):
                 'partner_id': valuation.sale_order_id.partner_id.id,
                 'sale_order_id': valuation.sale_order_id.id})
         valuation.contract_id.sudo().write(dict({'invoice_form': form, 'client_order_ref': 'OS-99',
-                                                 'collection_days': 15},
+                                                 'collection_days': 15, 'guarantee_return_days': 180},
                                                 **contract))
         return valuation
 

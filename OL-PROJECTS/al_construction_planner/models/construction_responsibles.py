@@ -119,6 +119,27 @@ class ProjectProject(models.Model):
         self.ensure_one()
         return self.construction_executor_id or self.user_id
 
+    def _construction_site_address_partner(self):
+        """Contacto con la dirección de la obra: su sede o su contacto. El
+        puente de Ventas antepone la dirección de entrega de la venta."""
+        self.ensure_one()
+        # sudo: la sede es de Nómina; solo se imprime la dirección.
+        project_sudo = self.sudo()
+        if 'construction_hr_site_ids' in project_sudo._fields:
+            site_sudo = project_sudo.construction_hr_site_ids[:1]
+            for name in ('address_id', 'partner_id'):
+                if name in site_sudo._fields and site_sudo[name]:
+                    return site_sudo[name]
+        return project_sudo.partner_id
+
+    def _construction_site_address(self):
+        """Dirección de la obra en los impresos (CR-191, CR-193 y CR-208):
+        calle, distrito y ciudad; vacía si no hay."""
+        self.ensure_one()
+        partner = self._construction_site_address_partner()
+        district = 'l10n_pe_district' in partner._fields and partner.l10n_pe_district.name
+        return ', '.join(p for p in (partner.street, district, partner.city) if p)
+
     def _construction_supervisor(self):
         """Quien supervisa la obra y recibe sus avisos: el coordinador o, si
         no hay o es quien la ejecuta, el gerente."""

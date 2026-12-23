@@ -142,9 +142,11 @@ class ConstructionAccrualProgress(models.Model):
         factor = sale_total / partidas_total if partidas_total else 0.0
         currency = period.company_id.currency_id
         rows, weighted = [], 0.0
+        # Un deductivo sigue el avance de la partida que reduce (CR-207).
+        measured = project_sudo._construction_progress_lines(lines_by_partida)
         for sale_line, plan_lines in lines_by_partida.items():
             progress = Valuation._construction_partida_progress(
-                qty_rule, plan_lines, execution, validated)
+                qty_rule, measured[sale_line], execution, validated)
             price = prices[sale_line]
             drivers = plan_lines.filtered(lambda l: l.resource_type in DRIVER_TYPES)
             one_uom = len(drivers.product_uom_id) <= 1

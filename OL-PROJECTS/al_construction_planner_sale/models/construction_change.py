@@ -72,6 +72,11 @@ class ConstructionChangeOrder(models.Model):
         'res.company', string='Compañía', compute='_compute_company_id', store=True, index=True,
         precompute=True)
     currency_id = fields.Many2one(related='company_id.currency_id', string='Moneda')
+    # Paquete 27 de CREVAL, CR-207, punto 10: el precio al cliente va en la
+    # moneda de la venta; el costo, en la de la compañía.
+    sale_currency_id = fields.Many2one(
+        'res.currency', string='Moneda de la venta', compute='_compute_sale_currency_id',
+        store=True)
     plan_id = fields.Many2one(
         'construction.resource.plan', string='Plan', compute='_compute_plan_id', store=True,
         readonly=False, check_company=True, domain="[('project_id', '=', project_id)]",
@@ -104,6 +109,7 @@ class ConstructionChangeOrder(models.Model):
         help='Lo que el cambio suma (o resta) al costo planificado.')
     amount_sale = fields.Monetary(
         string='Precio al cliente', compute='_compute_amounts', store=True,
+        currency_field='sale_currency_id',
         help='Lo que se cobra (o se descuenta) al cliente. Rehacer no se cobra.')
     # Paquete 7 de CREVAL, CR-64: el cambio cobrable sube la venta.
     billing = fields.Selection(
@@ -116,7 +122,8 @@ class ConstructionChangeOrder(models.Model):
                                    copy=False, index='btree_not_null')
     amount_margin = fields.Monetary(string='Efecto en el margen', compute='_compute_billing',
                                     store=True, currency_field='currency_id',
-                                    help='Precio al cliente − costo.')
+                                    help='Precio al cliente − costo, en la moneda de la '
+                                         'compañía.')
     approved_by_id = fields.Many2one('res.users', string='Aprobado por', readonly=True,
                                      copy=False)
     date_approved = fields.Datetime(string='Aprobado el', readonly=True, copy=False)
@@ -126,6 +133,29 @@ class ConstructionChangeOrder(models.Model):
         for change in self:
             change.company_id = change.project_id.company_id or change.company_id \
                 or self.env.company
+
+    @api.depends('contract_id.sale_order_id.currency_id', 'company_id',
+                 'project_id.construction_sale_order_id.currency_id')
+    def _compute_sale_currency_id(self):
+        for change in self:
+            # sudo: quien registra el cambio no siempre ve la venta; solo se
+            # lee su moneda.
+            order_sudo = change.sudo()._construction_sale_order()
+            change.sale_currency_id = order_sudo.currency_id or change.company_id.currency_id
+
+    def _construction_sale_order(self):
+        """La venta a la que va el precio del cambio."""
+        self.ensure_one()
+        return self.contract_id.sale_order_id or self.project_id.construction_sale_order_id
+
+    def _construction_sale_company_amount(self):
+        """El precio al cliente en la moneda de la compañía."""
+        self.ensure_one()
+        currency = self.sale_currency_id or self.currency_id
+        if currency == self.currency_id or not self.amount_sale:
+            return self.amount_sale
+        return currency._convert(self.amount_sale, self.currency_id, self.company_id,
+                                 self.date or fields.Date.context_today(self))
 
     @api.depends('line_ids.task_id')
     def _compute_task_ids(self):
@@ -147,10 +177,10 @@ class ConstructionChangeOrder(models.Model):
             change.amount_sale = 0.0 if change.kind == 'rework' else sum(
                 change.line_ids.mapped('amount_sale'))
 
-    @api.depends('state', 'kind', 'amount_sale', 'amount_cost')
+    @api.depends('state', 'kind', 'amount_sale', 'amount_cost', 'sale_currency_id', 'date')
     def _compute_billing(self):
         for change in self:
-            change.amount_margin = change.amount_sale - change.amount_cost
+            change.amount_margin = change._construction_sale_company_amount() - change.amount_cost
             if change.state == 'cancel':
                 change.billing = False
             elif change.kind == 'rework' or change.currency_id.is_zero(change.amount_sale):
@@ -168,8 +198,7 @@ class ConstructionChangeOrder(models.Model):
         if self.kind == 'rework' or self.currency_id.is_zero(self.amount_sale) or \
                 self.sale_line_id:
             return False
-        project = self.project_id
-        order = self.contract_id.sale_order_id or project.construction_sale_order_id
+        order = self._construction_sale_order()
         if not order:
             self.message_post(body=self.env._(
                 'Cambio cobrable sin orden de venta del contrato: el precio no llegó a la venta.'))
@@ -258,7 +287,7 @@ class ConstructionChangeOrder(models.Model):
             if sale_line:
                 change.message_post(body=self.env._(
                     'Cambio cobrable: %(amount)s agregados a la orden %(order)s.',
-                    amount=change.currency_id.format(change.amount_sale),
+                    amount=change.sale_currency_id.format(change.amount_sale),
                     order=sale_line.order_id.name))
             change.message_post(body=self.env._(
                 '%(count)s líneas entraron al plan %(plan)s (costo %(amount)s).',
@@ -333,6 +362,7 @@ class ConstructionChangeOrderLine(models.Model):
     project_id = fields.Many2one(related='change_id.project_id', store=True)
     company_id = fields.Many2one(related='change_id.company_id', store=True, index=True)
     currency_id = fields.Many2one(related='change_id.currency_id')
+    sale_currency_id = fields.Many2one(related='change_id.sale_currency_id')
     task_id = fields.Many2one(
         'project.task', string='Nivel', required=True, check_company=True,
         domain="[('project_id', '=', project_id), ('construction_level', '!=', False)]",
@@ -360,15 +390,21 @@ class ConstructionChangeOrderLine(models.Model):
         PRICE_RULES, string='Regla de precio', compute='_compute_price_rule', store=True,
         readonly=False, help='Propuesta según el estado de la unidad; se puede cambiar.')
     sale_price_unit = fields.Monetary(
-        string='Precio unitario al cliente', currency_field='currency_id',
+        string='Precio unitario al cliente', currency_field='sale_currency_id',
         help='Diferencia de precio: lo que cuesta de más (o de menos) la pieza nueva. Pieza '
              'suelta, reinstalación y precio nuevo: el precio de la pieza.')
     reinstall_amount = fields.Monetary(
-        string='Desmontaje y reinstalación', currency_field='currency_id',
+        string='Desmontaje y reinstalación', currency_field='sale_currency_id',
         help='Solo con la regla «Reinstalación»: lo que se cobra por desmontar y volver a '
              'instalar.')
     amount_sale = fields.Monetary(string='Precio al cliente', compute='_compute_amounts',
-                                  store=True, currency_field='currency_id')
+                                  store=True, currency_field='sale_currency_id')
+    # Paquete 27, CR-206, punto 7: el recurso del plan no siempre se llama
+    # como lo ve el cliente.
+    client_description = fields.Char(
+        string='Descripción para el cliente',
+        help='Sale en el detalle de la valorización que recibe el cliente. Vacía: el producto o '
+             'la actividad.')
 
     @api.depends('task_id', 'task_id.construction_unit_state')
     def _compute_unit_state(self):
@@ -462,6 +498,16 @@ class ConstructionResourcePlanLine(models.Model):
     change_id = fields.Many2one('construction.change.order', string='Cambio', readonly=True,
                                 index='btree_not_null', copy=False, check_company=True)
 
+    def copy_data(self, default=None):
+        # CR-207, punto 8: la versión nueva del plan conserva el cambio del
+        # que nació cada línea.
+        vals_list = super().copy_data(default)
+        previous = (default or {}).get('previous_line_id')
+        for line, vals in zip(self, vals_list):
+            if previous == line.id and line.change_id:
+                vals['change_id'] = line.change_id.id
+        return vals_list
+
 
 class ConstructionContract(models.Model):
     _inherit = 'construction.contract'
@@ -475,8 +521,13 @@ class ConstructionContract(models.Model):
     @api.depends('change_order_ids.state', 'change_order_ids.amount_sale')
     def _compute_amount_changes(self):
         for contract in self:
-            contract.amount_changes = sum(contract.change_order_ids.filtered(
-                lambda c: c.state == 'approved').mapped('amount_sale'))
+            contract.amount_changes = sum(
+                change.sale_currency_id._convert(
+                    change.amount_sale, contract.currency_id, contract.company_id,
+                    change.date or fields.Date.context_today(self))
+                if change.sale_currency_id not in (contract.currency_id, change.env['res.currency'])
+                else change.amount_sale
+                for change in contract.change_order_ids if change.state == 'approved')
 
 
 class ProjectTask(models.Model):

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261225.11 — 23/12/2026
+
+- Paquete 27 de CREVAL, CR-208: la dirección de la obra de los impresos sale de un solo método.
+
 ## 20261224.2 — 23/12/2026
 
 - Quien planifica la obra, también el residente, puede crear actividades de contrata; editarlas y archivarlas sigue siendo del administrador.

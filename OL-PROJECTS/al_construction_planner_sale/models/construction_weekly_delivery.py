@@ -176,6 +176,7 @@ class ConstructionWeeklyDelivery(models.Model):
             execution = all_lines._construction_valued_execution(delivery.period_end)
             previous = {line.sale_line_id: line for line in delivery._get_previous().line_ids}
             commands = [fields.Command.clear()]
+            measured = project._construction_progress_lines(lines_by_partida)
             for sale_line, plan_lines in lines_by_partida.items():
                 prev = previous.get(sale_line)
                 vals = {
@@ -184,6 +185,14 @@ class ConstructionWeeklyDelivery(models.Model):
                     'amount_planned': sum(plan_lines.mapped('amount_planned')),
                     'progress_prev': prev.progress_end if prev else 0.0,
                 }
+                if measured[sale_line] != plan_lines:
+                    # CR-207: un deductivo sigue el avance de la partida que
+                    # reduce; su costo ya está en ella.
+                    followed = measured[sale_line]
+                    planned = sum(followed.mapped('amount_planned'))
+                    vals.update(follows_partida=True, progress_followed=sum(
+                        sum(execution[line].values()) for line in followed) / planned
+                        if planned else 0.0)
                 for kind in EXECUTION_KINDS:
                     vals[f'executed_{kind}_end'] = sum(
                         execution[line][kind] for line in plan_lines)
@@ -334,6 +343,10 @@ class ConstructionWeeklyDeliveryLine(models.Model):
              'del plan) ÷ monto planificado de la partida.')
     progress_period = fields.Float(
         string='Del periodo', compute='_compute_progress', store=True)
+    follows_partida = fields.Boolean(
+        string='Sigue a su partida', readonly=True,
+        help='Deductivo: su avance es el de la partida que reduce.')
+    progress_followed = fields.Float(string='Avance de la partida que reduce', readonly=True)
     executed_contract_prev = fields.Monetary(string='Contratas ejecutadas antes')
     executed_labor_prev = fields.Monetary(string='Personal propio ejecutado antes')
     executed_material_prev = fields.Monetary(string='Material consumido antes')
@@ -357,13 +370,16 @@ class ConstructionWeeklyDeliveryLine(models.Model):
 
     @api.depends('price', 'amount_planned', 'progress_prev', 'executed_contract_prev',
                  'executed_labor_prev', 'executed_material_prev', 'executed_contract_end',
-                 'executed_labor_end', 'executed_material_end')
+                 'executed_labor_end', 'executed_material_end', 'follows_partida',
+                 'progress_followed')
     def _compute_progress(self):
         for line in self:
             executed = line.executed_contract_end + line.executed_labor_end + \
                 line.executed_material_end
             planned = line.amount_planned
             line.progress_end = executed / planned if planned else 0.0
+            if line.follows_partida:
+                line.progress_end = line.progress_followed
             line.progress_period = line.progress_end - line.progress_prev
             currency = line.currency_id
             line.cost_contract = line.executed_contract_end - line.executed_contract_prev

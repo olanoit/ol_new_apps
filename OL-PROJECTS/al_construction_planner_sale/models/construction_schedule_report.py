@@ -149,7 +149,8 @@ class ConstructionScheduleReport(models.Model):
         el cronograma (por semana) y los días de venta (paquete 10, CR-93)."""
         cache = {} if cache is None else cache
         lines_by_partida = project._construction_lines_by_partida(plan)
-        planned = project._construction_planned_by_day(lines_by_partida, cache)
+        planned = project._construction_planned_by_day(
+            project._construction_progress_lines(lines_by_partida), cache)
         end = project._construction_income_period()[1] or fields.Date.context_today(self)
         revenue_by_day = defaultdict(float)
         total_price = 0.0

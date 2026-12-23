@@ -31,6 +31,14 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261225.4'
+  fecha: 23/12/2026
+  cambios:
+    - "Paquete 27 de CREVAL, CR-205 y CR-206: la valorización de una obra por partidas se imprime con resumen por especialidad, adicionales, valorizaciones con IGV y detalle por partida. La ficha tiene el botón «Imprimir» y avisa antes de enviar."
+    - "Paquete 27 de CREVAL, CR-205: «Total del comprobante» resta la amortización con su IGV; {avance} y {avance_acumulado} son lo cerrado antes de amortizar, entre el contrato más los adicionales."
+    - "Paquete 27 de CREVAL, CR-207: un adicional o deductivo avanza por separado del contrato, sin amortizar adelanto ni mover el pie; su precio va en la moneda de la venta."
+    - "Paquete 27 de CREVAL, CR-208: «Atención» en el contrato de obra."
+    - "Paquete 27 de CREVAL, CR-209: la forma y el concepto de la factura se eligen al facturar."
 - version: '20261225.1'
   fecha: 23/12/2026
   cambios:

@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261225.11'
+  fecha: 23/12/2026
+  cambios:
+    - "Paquete 27 de CREVAL, CR-208: la dirección de la obra de los impresos sale de un solo método."
 - version: '20261224.2'
   fecha: 23/12/2026
   cambios:

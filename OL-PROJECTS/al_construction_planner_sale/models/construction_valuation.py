@@ -566,7 +566,8 @@ class ConstructionValuation(models.Model):
                 amount = line.amount_confirmed if line.closed_by == 'amount' else \
                     self.currency_id.round(
                         vals['price'] * line.pct_manual / 100.0 - vals['confirmed_before'])
-                vals = dict(vals, amount_confirmed=max(amount, 0.0))
+                vals = dict(vals, amount_confirmed=self._construction_signed_amount(
+                    amount, vals['price']))
             commands.append(Command.update(line.id, vals))
         # Una línea cerrada a mano sin entregas al corte queda; las demás salen.
         commands += [Command.delete(line.id) for line in existing.values() if not line.is_manual]
@@ -666,8 +667,7 @@ class ConstructionValuation(models.Model):
                 {'state': 'sent', 'submit_date': fields.Date.context_today(self)})
             # sudo: el PDF se adjunta al historial aunque quien envía no
             # administre los reportes.
-            report_sudo = self.env.ref(
-                'al_construction_planner_sale.action_report_construction_valuation').sudo()
+            report_sudo = valuation._construction_client_report().sudo()
             content, _type = report_sudo._render_qweb_pdf(report_sudo.id, valuation.ids)
             valuation.message_post(
                 body=self.env._('Observación levantada y valorización reenviada al cliente.')
@@ -718,6 +718,11 @@ class ConstructionValuation(models.Model):
         for line, amount in confirmed.items():
             line.amount_confirmed = amount
         self.check_access('write')
+        # CR-207: la amortización se calcula con lo que se confirma y queda
+        # fija: editar después el contrato no la cambia.
+        # sudo: importes calculados por el sistema.
+        self.line_ids.sudo()._compute_amounts()
+        self.line_ids.sudo().write({'amortization_locked': True})
         # sudo: «Confirmada» la escribe el sistema con la conformidad que
         # registra el asistente (fecha, nombre, cargo y adjuntos).
         self.sudo().write(dict(values, state='confirmed'))
@@ -776,10 +781,12 @@ class ConstructionValuation(models.Model):
 
     def _construction_inside_targets(self):
         """Partidas de la valorización que reciben el pie «Dentro de las
-        partidas»: las de la factura, con valorización cerrada."""
+        partidas»: las de la factura, con valorización cerrada. Los cambios de
+        obra no: su precio ya incluye el pie (CR-207)."""
         self.ensure_one()
         return self.line_ids.filtered(
-            lambda l: not l.is_footer and not l.currency_id.is_zero(l.amount_confirmed))
+            lambda l: not l.is_footer and not l.currency_id.is_zero(l.amount_confirmed)) \
+            - self._construction_change_valuation_lines()
 
     def _construction_inside_lines(self):
         """Líneas del pie que la factura «por partida» reparte entre las
@@ -1128,7 +1135,7 @@ class ConstructionValuation(models.Model):
     def _construction_attach_annex(self, invoice):
         """El anexo de la valorización, junto a la factura, en cualquiera de sus
         formas."""
-        report = self.env.ref('al_construction_planner_sale.action_report_construction_valuation')
+        report = self._construction_client_report()
         pdf, _kind = self.env['ir.actions.report'].sudo()._render_qweb_pdf(report, self.ids)
         self.env['ir.attachment'].create({
             'name': 'Anexo_%s.pdf' % (self.name or '').replace('/', '_'),
@@ -1271,6 +1278,12 @@ class ConstructionValuation(models.Model):
                 'cuando todas las líneas estén conformes.', count=len(rejected),
                 lines=self.env._('línea no se admite') if len(rejected) == 1
                 else self.env._('líneas no se admiten'), detail='; '.join(rejected)))
+        if currency.compare_amounts(base, 0.0) < 0:
+            # CR-207, punto 12: los deductivos superan lo valorizado.
+            problems.append(self.env._(
+                'El total de la valorización es negativo (%s): los deductivos superan lo '
+                'valorizado del periodo. Descuente el importe en la siguiente valorización o con '
+                'una nota de crédito.', formatLang(self.env, base, currency_obj=currency)))
         equal = currency.compare_amounts(base, expected) == 0
         if not equal:
             problems.append(self.env._(
@@ -1429,6 +1442,7 @@ class ConstructionValuationLine(models.Model):
              'negativo, se valorizó por adelantado.')
     amount_amortization = fields.Monetary(
         string='Amortización del adelanto', compute='_compute_amounts', store=True)
+    amortization_locked = fields.Boolean(string='Amortización fija', readonly=True, copy=False)
     amount_guarantee = fields.Monetary(
         string='Fondo de garantía', compute='_compute_amounts', store=True)
     amount_net = fields.Monetary(string='Neto', compute='_compute_amounts', store=True)
@@ -1606,8 +1620,11 @@ class ConstructionValuationLine(models.Model):
                  'confirmed_before', 'valuation_id.guarantee_pct',
                  'valuation_id.advance_amortization_pct',
                  'valuation_id.project_id.construction_advance_pct',
-                 'valuation_id.contract_id.advance_pct')
+                 'valuation_id.contract_id.advance_pct', 'sale_line_id.construction_change_ids')
     def _compute_amounts(self):
+        # CR-207: el adelanto se entregó sobre el contrato; un cambio de obra
+        # no lo amortiza.
+        change_lines = self.valuation_id._construction_change_valuation_lines()
         for line in self:
             currency = line.currency_id
             valuation = line.valuation_id
@@ -1623,6 +1640,10 @@ class ConstructionValuationLine(models.Model):
                                max(advance - line.amortization_before, 0.0))
             if currency:
                 guarantee, amortization = currency.round(guarantee), currency.round(amortization)
+            if line.amortization_locked:
+                amortization = line.amount_amortization
+            elif line in change_lines:
+                amortization = 0.0
             line.amount_guarantee = guarantee
             line.amount_amortization = amortization
             line.amount_net = confirmed - guarantee - amortization

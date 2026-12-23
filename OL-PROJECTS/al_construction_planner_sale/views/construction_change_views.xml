@@ -64,6 +64,7 @@
                             <field name="client_order_ref" readonly="state != 'draft'"/>
                             <field name="task_ids" widget="many2many_tags"/>
                             <field name="amount_cost"/>
+                            <field name="sale_currency_id" invisible="1"/>
                             <field name="amount_sale" invisible="kind == 'rework'"/>
                             <field name="amount_margin"/>
                             <field name="billing" widget="badge" decoration-success="billing == 'billable'"
@@ -88,6 +89,7 @@
                                     <field name="stage" widget="filterable_selection" options="{'whitelist_fname': 'construction_stage_codes'}"/>
                                     <field name="product_id" options="{'no_create': True}" required="resource_type in ('material', 'service', 'equipment')"/>
                                     <field name="activity_id" options="{'no_create': True}" required="resource_type == 'contract'"/>
+                                    <field name="client_description" optional="hide" placeholder="El producto o la actividad" column_invisible="parent.kind == 'rework'"/>
                                     <field name="partner_id" optional="hide"/>
                                     <field name="qty"/>
                                     <field name="product_uom_id" optional="show"/>
@@ -98,6 +100,7 @@
                                     <field name="reinstall_amount" optional="show" column_invisible="parent.kind == 'rework'" readonly="price_rule != 'reinstall'"/>
                                     <field name="amount_sale" sum="Precio al cliente" column_invisible="parent.kind == 'rework'"/>
                                     <field name="currency_id" column_invisible="True"/>
+                                    <field name="sale_currency_id" column_invisible="True"/>
                                     <field name="company_id" column_invisible="True"/>
                                 </list>
                             </field>

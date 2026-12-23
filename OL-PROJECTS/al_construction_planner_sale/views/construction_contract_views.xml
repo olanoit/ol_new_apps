@@ -109,6 +109,8 @@
                         <group>
                             <field name="project_id" options="{'no_create': True}"/>
                             <field name="partner_id"/>
+                            <field name="commercial_partner_id" invisible="1"/>
+                            <field name="attention_partner_id" options="{'no_create': True}"/>
                             <field name="sale_order_id" options="{'no_create': True}"/>
                             <field name="currency_id" options="{'no_create': True}"/>
                             <field name="scope"/>

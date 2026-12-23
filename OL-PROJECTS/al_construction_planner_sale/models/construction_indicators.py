@@ -234,7 +234,8 @@ class ProjectProject(models.Model):
             else 0.0
         lines_by_partida = self._construction_lines_by_partida(plan) \
             if self.construction_sale_order_id else {}
-        planned = self._construction_planned_by_day(lines_by_partida, cache)
+        planned = self._construction_planned_by_day(
+            self._construction_progress_lines(lines_by_partida), cache)
         price_total = done_price = 0.0
         for sale_line, by_day in planned.items():
             total = sum(by_day.values())
@@ -661,7 +662,7 @@ class ConstructionProjectIndicators(models.AbstractModel):
             'date': format_date(self.env, change.date, date_format='dd/MM/yy'),
             'kind': kinds.get(change.kind, ''),
             'billing': billing.get(change.billing, ''),
-            'sale': change.amount_sale,
+            'sale': change._construction_sale_company_amount(),
             'cost': change.amount_cost,
             'margin': change.amount_margin,
             'state': states.get(change.state, ''),

@@ -11,6 +11,8 @@
         <field name="paperformat_id" ref="al_report_base.paperformat_pe_a4"/>
         <field name="binding_model_id" ref="model_construction_valuation"/>
         <field name="binding_type">report</field>
+        <!-- CR-205: cada valorización ofrece un solo impreso. -->
+        <field name="domain">[('client_format', '=', False)]</field>
     </record>
 
     <!-- Formato común de la suite (al_report_base, el del comprobante A4). -->

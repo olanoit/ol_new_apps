@@ -134,8 +134,9 @@ class TestCrevalPackage22Sale(IncomeCommon):
             'product_uom_qty': 1, 'price_unit': price,
             'tax_ids': [Command.set(self.tax.ids)]}, **vals))
 
-    def test_cr173_only_the_partidas_of_the_contract(self):
-        """Ni los adicionales ni el pie entran al avance, aunque se valoricen."""
+    def test_cr173_the_contract_plus_the_changes(self):
+        """Lo valorizado con su pie y sus adicionales, antes de amortizar, entre
+        el contrato más los adicionales (paquete 27, CR-205, punto 6)."""
         _first, second = self._two_valuations()
         added = self._sale_line('Adicional 1 (test)', 10000.0)
         self.env['construction.change.order'].create({
@@ -148,10 +149,10 @@ class TestCrevalPackage22Sale(IncomeCommon):
                             'amount_delivered': amount, 'amount_confirmed': amount})
             for line, amount in ((added, 5000.0), (footer, 1200.0))]
         self.assertAlmostEqual(second.amount_confirmed, 18200.0, 2)
-        self.assertEqual(self._text(second, '{avance}|{avance_acumulado}'), '30.00 %|75.00 %')
+        self.assertEqual(self._text(second, '{avance}|{avance_acumulado}'), '33.70 %|67.04 %')
         # Otra partida del contrato sí.
         self._sale_line('Partida 2 (test)', 10000.0)
-        self.assertEqual(self._text(second, '{avance}|{avance_acumulado}'), '24.00 %|60.00 %')
+        self.assertEqual(self._text(second, '{avance}|{avance_acumulado}'), '28.44 %|56.56 %')
 
     def test_cr173_valuation_by_scope(self):
         valuation = self._valuation()

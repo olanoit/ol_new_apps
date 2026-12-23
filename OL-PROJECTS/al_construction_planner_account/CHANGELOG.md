@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261225.11 — 23/12/2026
+
+- Paquete 27 de CREVAL, CR-207: el devengado mide el adicional por su lado y el deductivo con la partida que reduce.
+
 ## 20261214.2 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-125: «Ve solo sus obras» en las líneas del cierre de costos.

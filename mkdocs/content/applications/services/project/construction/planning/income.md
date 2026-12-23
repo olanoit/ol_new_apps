@@ -225,9 +225,9 @@ el costo S/ 25,338.96 y el margen −S/ 1,711.31.
     descuento va como línea negativa.
 2. Si hace falta, valorice una partida a otro porcentaje (ver [Porcentaje
    escrito a mano](#porcentaje-escrito-a-mano)).
-3. Haga clic en **Enviar al cliente**: el PDF queda en el historial. Además de
-   las partidas, muestra el avance por etapa y sub etapa de la obra, en el
-   orden del árbol de etapas, y los porcentajes escritos a mano.
+3. Atienda los avisos en amarillo, si los hay, y haga clic en **Imprimir** para
+   revisar el documento. Con **Enviar al cliente** el mismo PDF queda en el
+   historial (ver [Qué recibe el cliente](#que-recibe-el-cliente)).
 4. Si el cliente observa, registre la **Observación del cliente** con fecha y
    autor, levante las observaciones y reenvíe.
 5. Con la conformidad, haga clic en **Confirmar** y registre la fecha, el nombre,
@@ -235,6 +235,35 @@ el costo S/ 25,338.96 y el margen −S/ 1,711.31.
    que el cliente no confirma queda «por valorizar» y vuelve en la siguiente.
 
 ![Confirmación de la valorización con los datos de la conformidad del cliente](income/client-approval.png)
+
+### Qué recibe el cliente
+
+En una obra por partidas, el PDF va en hoja horizontal:
+
+- **Resumen**: el contrato por especialidad, su pie, la amortización del adelanto,
+  los adicionales y deductivos, y la tabla de valorizaciones con IGV, fondo de
+  garantía y neto a cobrar. Con más de tres valorizaciones, las primeras se suman
+  en **Anteriores**.
+- **Detalle por partida**, en hoja nueva: unidad, metrado, precio unitario, avance
+  e importe de cada valorización, y una tabla por cada cambio de obra.
+
+Las obras que valorizan por hitos reciben el formato vertical con el detalle por
+unidad. Ninguno lleva el costo del plan, los motivos ni quién escribió un
+porcentaje.
+
+El **% de avance** de la tabla de valorizaciones es lo cerrado antes de amortizar,
+entre el contrato más los adicionales. El texto de la factura usa el mismo.
+
+### Adicionales y deductivos
+
+Un cambio de obra aprobado tiene su propia línea en la valorización:
+
+- no amortiza el adelanto ni mueve los gastos generales, la utilidad y el descuento
+  del contrato, porque su precio ya los incluye;
+- un adicional avanza con lo que se registra en sus propias líneas del plan;
+- un deductivo avanza con la partida que reduce, en negativo.
+
+Si el cambio no llegó a la venta, la valorización lo avisa con un enlace.
 
 ### Porcentaje escrito a mano
 
@@ -247,8 +276,8 @@ valorización guarda el cambio. El porcentaje no puede quedar por debajo de lo
 ya confirmado al cliente.
 
 Ejemplo: una partida con 42 % de avance calculado se valoriza al 50 % escrito,
-con motivo. La valorización, su PDF y la descripción de la línea de la factura
-muestran el 50 % marcado como manual.
+con motivo. La valorización muestra el 50 % marcado como manual; el PDF del cliente,
+solo el porcentaje y el importe.
 
 ## Facturar y cobrar
 
@@ -270,21 +299,23 @@ fondo de garantía y S/ 387.89 neto.
 
 ### Forma de la factura
 
-Cada contrato elige cómo se factura su valorización; si no lo indica, usa
-**Forma de la factura por defecto** de los ajustes de la compañía:
+La forma se elige en **Crear factura**. Propone la del contrato o, si no la indica,
+la **Forma de la factura por defecto** de los ajustes de la compañía:
 
 | Forma | Qué lleva la factura |
 |---|---|
 | Por partida | Una línea por partida de la orden de venta |
 | Una línea por valorización | Una sola línea con el **Producto de la factura de valorización** y su texto, y el detalle en un anexo adjunto |
+| Un concepto escrito a mano | Una sola línea con el texto que escriba, hasta 500 caracteres |
 
 El **Texto de la factura de valorización** admite `{numero}`, `{obra}`, `{os}`,
-`{fondo}` y `{amortizacion}`. Si falta el dato de una de ellas, por ejemplo la orden de
+`{fondo}`, `{amortizacion}`, `{avance}`, `{avance_acumulado}`, `{corte}` y
+`{valorizado}`. Si falta el dato de una de ellas, por ejemplo la orden de
 servicio del contrato, la factura no se crea y el mensaje dice cuál falta.
 
 **Crear factura** muestra antes una vista previa. Lo facturado queda registrado por
-partida, así que el avance de la siguiente valorización se calcula igual con las dos
-formas.
+partida, así que el avance de la siguiente valorización se calcula igual con las tres
+formas. La valorización guarda la forma y el concepto usados.
 
 ## Casos especiales
 
@@ -295,6 +326,8 @@ formas.
 | «Tiene N partidas sin familia» | Más de una línea de la orden de venta sin familia | Poner la familia de cada partida |
 | «Para confirmar la valorización falta…» | Falta fecha, nombre, cargo o documento del cliente | Completarlos |
 | «No alcanza una unidad facturable» | El % confirmado es menor que la precisión de la cantidad (0.01) | Facturar con la siguiente valorización o subir la precisión de la unidad |
+| «El total de la valorización es negativo» | Los deductivos superan lo valorizado del periodo | Descontarlo en la siguiente valorización o con una nota de crédito |
+| «La valorización … no está confirmada: esta no la descuenta» | Hay una anterior enviada u observada | Confirmarla y pulsar **Actualizar entregas** |
 | «La factura … supera lo confirmado» | Se cambió la cantidad o el precio de la factura | Dejarla en lo confirmado |
 | «Un porcentaje escrito a mano pide su motivo» | Falta el motivo del % escrito | Escribir el motivo |
 | «… el porcentaje es menor que lo ya confirmado al cliente» | El % escrito no cubre lo ya confirmado | Escribir un porcentaje mayor |

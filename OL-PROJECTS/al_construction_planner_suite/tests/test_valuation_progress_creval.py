@@ -166,7 +166,7 @@ class TestValuationProgressQty(TestValuationProgress):
         self.assertAlmostEqual(valuation.amount_amortization,
                                round(valuation.amount_confirmed * 0.10, 2), delta=0.05)
         self.assertAlmostEqual(valuation.amount_detraction,
-                               round((valuation.amount_confirmed + valuation.amount_tax) * 0.04, 2),
+                               round(valuation.amount_invoice_total * 0.04, 2),
                                delta=0.01)
 
     def test_invoiced_outside_valuations(self):

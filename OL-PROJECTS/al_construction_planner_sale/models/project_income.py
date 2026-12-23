@@ -225,7 +225,9 @@ class ProjectProject(models.Model):
             if sale_line:
                 ids[sale_line].append(plan_line.id)
         PlanLine = self.env['construction.resource.plan.line']
-        for sale_line, line_ids in ids.items():
+        # Paquete 27, CR-207: lo que un cambio agrega mide su propia línea de
+        # la venta, no la partida del contrato en la que se ejecuta.
+        for sale_line, line_ids in self._construction_split_change_lines(partidas, ids).items():
             result[sale_line] = PlanLine.browse(line_ids)
         return result
 
@@ -377,7 +379,8 @@ class ProjectProject(models.Model):
         if not cutoffs:
             return {'rows': rows, 'total': {}, 'currency': currency}
         lines_by_partida = self._construction_lines_by_partida()
-        planned = self._construction_planned_by_day(lines_by_partida, cache)
+        planned = self._construction_planned_by_day(
+            self._construction_progress_lines(lines_by_partida), cache)
         prices = {sale_line: sale_line._construction_price(cutoffs[-1])
                   for sale_line in lines_by_partida}
         total_price = currency.round(sum(prices.values()))

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261225.11 — 23/12/2026
+
+- Pruebas del paquete 27 de CREVAL (CR-204 a CR-209), con la obra ZZ-FMC.
+
 ## 20261224.3 — 23/12/2026
 
 - Pruebas del CR-174 del paquete 22 de CREVAL.

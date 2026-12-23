@@ -69,12 +69,11 @@ Hojas:
 
 Factura y APU:
 
-- **CR-173.** `{avance}` y `{avance_acumulado}`: lo confirmado de las partidas del contrato
-  entre el precio total de esas partidas. No cuentan los cambios de obra (adicionales y
-  deductivos) ni el pie del presupuesto, ni arriba ni abajo de la división (decisión del
-  23-dic-2026). La definición final del texto llega con el paquete 27.
-- **CR-173.** El acumulado suma las valorizaciones confirmadas o facturadas con corte
-  anterior. Reimprimir una antigua no incluye las posteriores.
+- **CR-173.** `{avance}` y `{avance_acumulado}`: desde el paquete 27 (CR-205, punto 6) son la
+  valorización cerrada antes de amortizar, entre el contrato con su pie más los adicionales.
+  Reemplaza la primera regla, que solo contaba las partidas del contrato.
+- **CR-173.** El acumulado suma las valorizaciones confirmadas o facturadas de la obra con corte
+  anterior y la que se factura.
 - **CR-173.** `{os}` se toma también del contrato de obra de las valorizaciones por partidas.
 - **CR-174.** El costo impreso es el «Costo del APU» de la línea, sin holguras. Si no coincide
   con la suma de la receta, el asistente avisa antes de imprimir.

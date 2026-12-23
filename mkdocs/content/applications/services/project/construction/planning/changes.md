@@ -28,6 +28,10 @@ unitario.
 
 ### Precio al cliente
 
+El precio va en la moneda de la venta e incluye los gastos generales y la utilidad; el
+costo sigue en soles. **Descripción para el cliente** es el nombre que sale en el
+detalle de la valorización; vacía, sale el producto o la actividad.
+
 La **regla de precio** se propone según el estado de la unidad (el del módulo
 más avanzado del nivel) y se puede cambiar:
 

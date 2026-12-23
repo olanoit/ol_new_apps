@@ -182,9 +182,10 @@ class ProjectProject(models.Model):
         validated = Valuation._construction_validated_qty(all_lines, date) \
             if self.construction_progress_source == 'qty' else {}
         result, weighted, total, earned = {}, 0.0, 0.0, 0.0
+        measured = self._construction_progress_lines(lines_by_partida)
         for sale_line, plan_lines in lines_by_partida.items():
             progress = Valuation._construction_partida_progress(
-                self, plan_lines, execution, validated)
+                self, measured[sale_line], execution, validated)
             price = sale_line._construction_price(date)
             target = sum(line.amount_budgeted or line.amount_planned for line in plan_lines)
             result[sale_line] = (progress, price, target)
@@ -245,20 +246,21 @@ class ConstructionValuation(models.Model):
     detraction_pct = fields.Float(
         string='Detracción (%)', readonly=True,
         help='La del contrato vigente de la obra al preparar la valorización.')
-    amount_tax = fields.Monetary(string='IGV', compute='_compute_collection')
+    amount_tax = fields.Monetary(
+        string='IGV', compute='_compute_collection',
+        help='El del comprobante: sobre lo confirmado menos la amortización del adelanto.')
     # Paquete 17 de CREVAL, CR-140: el resumen anuncia lo que tendrá el
     # comprobante.
     amount_invoice_total = fields.Monetary(
         string='Total del comprobante', compute='_compute_collection',
-        help='Lo confirmado más el IGV.')
+        help='Lo confirmado menos la amortización del adelanto, más el IGV.')
     amount_detraction = fields.Monetary(
         string='Detracción', compute='_compute_collection',
         help='Con el criterio de la localización: sobre el total del comprobante y, en soles, sin '
              'decimales. El cliente la deposita en la cuenta de detracciones.')
     amount_to_collect = fields.Monetary(
         string='Por cobrar ahora', compute='_compute_collection',
-        help='Total del comprobante menos la detracción, el fondo de garantía retenido y la '
-             'amortización del adelanto con su IGV.')
+        help='Total del comprobante menos la detracción y el fondo de garantía retenido.')
 
     # Monto desde el que se aplica la detracción en la localización (soles).
     DETRACTION_MIN_AMOUNT = 700.0
@@ -287,11 +289,14 @@ class ConstructionValuation(models.Model):
             if amortization and confirmed:
                 amortization += amortization * tax / confirmed
             amortization = currency.round(amortization) if currency else amortization
-            valuation.amount_tax = tax
+            # Paquete 27, CR-205, punto 12: el comprobante sale sin la
+            # amortización del adelanto ni su IGV.
+            total -= amortization
             valuation.amount_invoice_total = total
-            valuation.amount_detraction = valuation._construction_detraction(total - amortization)
+            valuation.amount_tax = total - (confirmed - valuation.amount_amortization)
+            valuation.amount_detraction = valuation._construction_detraction(total)
             valuation.amount_to_collect = total - valuation.amount_detraction \
-                - valuation.amount_guarantee - amortization
+                - valuation.amount_guarantee
 
     def _construction_detraction(self, total):
         """La detracción como la calcula la localización
@@ -336,13 +341,15 @@ class ConstructionValuation(models.Model):
         validated = self._construction_validated_qty(all_lines, cutoff) \
             if project.construction_progress_source == 'qty' else {}
         values = []
-        for sale_line, plan_lines in lines_by_partida.items():
+        measured = project._construction_progress_lines(lines_by_partida)
+        for sale_line, plan_lines in measured.items():
             progress = self._construction_partida_progress(
                 project, plan_lines, execution, validated)
             price = sale_line._construction_price(cutoff, currency)
             before = previous.filtered(lambda l, s=sale_line: l.sale_line_id == s)
             confirmed_before = sum(before.mapped('amount_confirmed')) + outside[sale_line][0]
-            amount = max(currency.round(price * progress - confirmed_before), 0.0)
+            amount = self._construction_signed_amount(
+                currency.round(price * progress - confirmed_before), price)
             values.append({
                 'sale_line_id': sale_line.id, 'price': price,
                 'progress_delivered': progress, 'pct_rule': round(progress * 100, 2),
@@ -464,7 +471,10 @@ class ConstructionValuation(models.Model):
                 continue
             cutoff = valuation.cutoff_date
             currency = valuation.currency_id
+            # CR-207: los cambios de obra ya llevan su pie en el precio; no
+            # mueven el avance del pie del contrato.
             all_partidas = project._construction_partida_lines()
+            all_partidas -= all_partidas._construction_from_change()
             previous = Line.search([
                 ('valuation_id.project_id', '=', project.id),
                 ('valuation_id.state', 'in', DONE_STATES),
@@ -577,7 +587,8 @@ class ConstructionValuation(models.Model):
                 else:
                     amount = self.currency_id.round(
                         vals['price'] * line.pct_manual / 100.0 - vals['confirmed_before'])
-                vals = dict(vals, amount_confirmed=max(amount, 0.0))
+                vals = dict(vals, amount_confirmed=self._construction_signed_amount(
+                    amount, vals['price']))
             commands.append(Command.update(line.id, vals))
         # Las partidas que ya no están (sin plan) salen; las de prorrateo las
         # rehace _construction_sync_proportional.

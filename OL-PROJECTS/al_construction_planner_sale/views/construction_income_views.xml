@@ -196,6 +196,8 @@
                             invisible="state != 'draft' or not id"/>
                     <button name="action_send" type="object" string="Enviar al cliente"
                             class="btn-primary" invisible="state != 'draft' or not id"/>
+                    <button name="action_print_client_report" type="object" string="Imprimir"
+                            invisible="not id"/>
                     <button name="action_open_observe_wizard" type="object"
                             string="Observación del cliente" invisible="state != 'sent'"/>
                     <button name="action_send" type="object" string="Levantar y reenviar"
@@ -231,6 +233,8 @@
                     <div class="alert alert-warning" role="alert" invisible="not contract_warning">
                         <field name="contract_warning" readonly="1"/>
                     </div>
+                    <!-- Paquete 27: un aviso por fila (CR-205 y CR-207). -->
+                    <field name="client_warning_html" nolabel="1" invisible="not client_warning_html"/>
                     <div class="oe_title">
                         <h1>
                             <field name="name" readonly="1"/>
@@ -322,11 +326,11 @@
                                     <field name="amount_delivered"/>
                                     <field name="amount_confirmed"/>
                                     <field name="amount_pending"/>
+                                    <field name="amount_amortization" string="Amortización del adelanto"/>
                                     <field name="amount_tax"/>
                                     <field name="amount_invoice_total" class="fw-bold"/>
                                     <field name="amount_detraction" invisible="not detraction_pct"/>
                                     <field name="amount_guarantee" string="Fondo de garantía retenido"/>
-                                    <field name="amount_amortization"/>
                                     <field name="amount_to_collect" class="oe_subtotal_footer_separator fw-bold"/>
                                     <field name="currency_id" invisible="1"/>
                                 </group>

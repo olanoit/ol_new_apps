@@ -129,6 +129,15 @@ class ConstructionContract(models.Model):
         default=lambda self: self.env.company)
     partner_id = fields.Many2one(
         'res.partner', string='Cliente', required=True, check_company=True, tracking=True)
+    # Paquete 27 de CREVAL, CR-208: a quién se dirige la valorización.
+    commercial_partner_id = fields.Many2one(related='partner_id.commercial_partner_id',
+                                            string='Empresa del cliente')
+    attention_partner_id = fields.Many2one(
+        'res.partner', string='Atención', compute='_compute_attention_partner_id', store=True,
+        readonly=False, tracking=True, check_company=True,
+        domain="[('commercial_partner_id', '=', commercial_partner_id), "
+               "('id', '!=', commercial_partner_id)]",
+        help='Contacto del cliente que recibe las valorizaciones. Sale en el impreso.')
     sale_order_id = fields.Many2one(
         'sale.order', string='Orden de venta', check_company=True, tracking=True,
         domain="[('partner_id', 'child_of', partner_id)]",
