@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261224.1 — 23/12/2026
+
+- Paquete 22 de CREVAL, CR-203: al cambiar la fecha de una factura de valorización en borrador, el vencimiento del fondo de garantía y sus cuotas se guardan al día.
+
 ## 20261223.5 — 23/12/2026
 
 - Una contrata cuya actividad tiene una etapa ajena al perfil de la obra entra al plan con una etapa de la obra, y se puede asignar.
