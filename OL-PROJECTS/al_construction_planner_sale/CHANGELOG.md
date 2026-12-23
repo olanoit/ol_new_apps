@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261223.5 — 23/12/2026
+
+- Una contrata cuya actividad tiene una etapa ajena al perfil de la obra entra al plan con una etapa de la obra, y se puede asignar.
+
 ## 20261223.4 — 23/12/2026
 
 - Una partida vendida con costo unitario y sin contrata elegida entra al plan con su costo, y el envío lo avisa.

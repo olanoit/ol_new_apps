@@ -134,6 +134,48 @@ class TestCrevalPackage24(SedeCommon):
         material = plan.line_ids.filtered(lambda l: l.product_id.default_code == 'ZM-PLA')
         self.assertEqual(sum(material.mapped('qty_planned')), 600)
 
+    def test_cr187_two_contractors_two_orders(self):
+        """Criterio 7: un contratista en cada tramo, dos órdenes de 300 m²,
+        aunque la actividad tenga una etapa que no es del perfil de la obra."""
+        self._sell()
+        Stage = self.env['construction.stage']
+        Stage.create({'name': 'Trazo (test)', 'code': 'p24_other_stage', 'sequence': 1,
+                      'kind': 'field'})
+        own = Stage._by_code(['p14_sheet_stage'])
+        profile = self.project.construction_profile_id
+        if profile:
+            profile.write({'stage_ids': [Command.set(own.ids)], 'default_stage_id': own.id})
+        else:
+            self.project.construction_profile_id = self.env['construction.vertical.profile'].create({
+                'name': 'Perfil (test)', 'code': 'p24_profile',
+                'level_template_id': self.project.construction_level_template_id.id,
+                'stage_ids': [Command.set(own.ids)],
+                'default_stage_id': own.id})
+        self.env['construction.labor.activity'].search(
+            [('code', '=', 'ZC-DRY')]).stage = 'p24_other_stage'
+        schedule = self._split('01.01.01', 300, 300)
+        partners = self.env['res.partner'].create([
+            {'name': 'CONTRATISTA TRAMO A'}, {'name': 'CONTRATISTA TRAMO B'}])
+        items = ('01.01.01.01', '01.01.01.02')
+        for item, partner in zip(items, partners):
+            schedule[item] = dict(schedule[item], partner=partner.name)
+        _wizard, plan = self._send(schedule)
+        stages = self.env['construction.stage']._field_codes(self.project)
+        self.assertNotIn('p24_other_stage', stages)
+        self.assertLessEqual(set(plan.line_ids.mapped('stage')), set(stages))
+        plan.sudo().write({'state': 'approved'})
+        tasks, orders = self._tasks(), self.env['purchase.order'].sudo()
+        resident = self._resident()
+        for item, partner in zip(items, partners):
+            wizard = self.env['construction.plan.contract.wizard'].with_user(
+                resident).create({
+                    'plan_id': plan.id, 'partner_id': partner.id, 'whole_project': False,
+                    'task_ids': [Command.set(tasks[item].ids)]})
+            wizard.action_assign()
+            orders |= orders.search([('partner_id', '=', partner.id)])
+        self.assertEqual([(order.partner_id, sum(order.order_line.mapped('product_qty')))
+                          for order in orders], [(partners[0], 300.0), (partners[1], 300.0)])
+
     def test_cr187_half_done(self):
         """Criterio 8: terminar el primer tramo deja la partida en 50 %."""
         self._sell()

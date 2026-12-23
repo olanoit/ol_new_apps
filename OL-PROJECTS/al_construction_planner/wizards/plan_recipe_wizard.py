@@ -317,7 +317,8 @@ class ConstructionPlanRecipeWizardMode(models.TransientModel):
             'resource_type': 'contract',
             'resource_type_id': self.env['construction.resource.type']._default_for(
                 'contract').id,
-            'stage': activity.stage or into_contract[:1].stage or False,
+            'stage': activity._construction_stage_for(
+                self.plan_id.project_id, into_contract[:1].stage),
             'product_id': activity.product_id.id,
             'activity_id': activity.id,
             'product_uom_id': activity.uom_id.id or recipe.uom_id.id,

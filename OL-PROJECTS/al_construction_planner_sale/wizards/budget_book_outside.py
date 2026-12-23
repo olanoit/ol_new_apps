@@ -195,7 +195,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             construction_plan_force=PLAN_FORCE).create({
                 'plan_id': plan.id, 'task_id': task.id, 'resource_type': kind,
                 'resource_type_id': self.env['construction.resource.type']._default_for(kind).id,
-                'stage': activity.stage or self._stage_code(False), 'product_id': product.id,
+                'stage': activity._construction_stage_for(plan.project_id) if activity
+                else self._stage_code(False), 'product_id': product.id,
                 'activity_id': activity.id, 'product_uom_id': (uom or product.uom_id).id,
                 'qty_planned': task.construction_qty, 'price_unit_planned': cost,
                 'source': 'recipe', 'source_ref': COST_SOURCE})

@@ -98,6 +98,17 @@ class ConstructionLaborActivity(models.Model):
             activity.write(vals)
         return activity
 
+    def _construction_stage_for(self, project, fallback=False):
+        """Etapa de una línea de esta actividad en la obra: la suya si es del
+        perfil; si no, ``fallback`` o la de defecto. Fuera del perfil, la
+        línea no se podría asignar a una contrata."""
+        self.ensure_one()
+        Stage = self.env['construction.stage']
+        for code in (self.stage, fallback):
+            if code and Stage._in_profile(code, project):
+                return code
+        return Stage._default_code(project) or self.stage
+
     @api.depends('company_id')
     def _compute_currency_id(self):
         for activity in self:

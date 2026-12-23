@@ -53,6 +53,9 @@ Tarjetas y envío (CR-184 y CR-185):
   hoja.
 - Quien solo consulta el plan, o planifica sin ejecutar, no veía la pestaña Planificación. Ahora
   ve una versión con las tarjetas, el árbol y el cronograma, sin márgenes ni ajustes.
+- La línea de contrata tomaba la etapa de su actividad aunque no fuera del perfil de la obra, y
+  «Asignar contrata» no la ofrecía. Ahora toma la de la receta o la de defecto del perfil. Los
+  planes ya enviados se corrigen al reenviar la hoja en una nueva versión.
 - «Ir a la celda» necesita una hoja de la plantilla 7. En una anterior abre la hoja y pide
   actualizarla.
 - INICIO cambia en las hojas nuevas y en las que se actualizan a la plantilla vigente.
