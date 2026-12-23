@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 22 de CREVAL, CR-174: análisis de precios unitarios. Se abre
+         desde el asistente (sin enlace propio en «Imprimir»). -->
+    <record id="action_report_construction_apu" model="ir.actions.report">
+        <field name="name">Análisis de precios unitarios</field>
+        <field name="model">construction.apu.print.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">al_construction_planner.report_construction_apu</field>
+        <field name="report_file">al_construction_planner.report_construction_apu</field>
+        <field name="print_report_name">'Análisis de precios unitarios'</field>
+        <field name="paperformat_id" ref="al_report_base.paperformat_pe_a4"/>
+        <field name="group_ids" eval="[Command.link(ref('al_construction_planner.group_planner_amounts'))]"/>
+    </record>
+
+    <template id="report_construction_apu">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-set="pages" t-value="o._construction_apu_pages()"/>
+                <div class="article" t-att-data-oe-model="o._name" t-att-data-oe-id="o.id"
+                     t-att-data-oe-lang="o.env.context.get('lang')">
+                    <div class="page pe-doc-page">
+                        <div t-foreach="pages" t-as="apu_page"
+                             t-att-style="'page-break-before: always;' if apu_page_index else None">
+                            <t t-call="al_construction_planner.report_construction_apu_header"/>
+                            <t t-foreach="apu_page['sheets']" t-as="sheet"
+                               t-call="al_construction_planner.report_construction_apu_sheet"/>
+                            <t t-if="apu_page['missing']"
+                               t-call="al_construction_planner.report_construction_apu_missing"/>
+                        </div>
+                    </div>
+                </div>
+                <t t-call="al_report_base.report_pe_document_footer">
+                    <t t-set="company" t-value="pages[0]['company']"/>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Título a la izquierda; logo y cotización a la derecha. -->
+    <template id="report_construction_apu_header">
+        <table class="pe-doc-plain" style="border-bottom: 2px solid #000; margin-bottom: 14px;">
+            <tr>
+                <td style="width: 65%; padding-bottom: 8px;">
+                    <div class="pe-doc-fs-20"><strong>Análisis de precios unitarios</strong></div>
+                    <div t-if="apu_page['project']">Obra: <span t-out="apu_page['project']"/></div>
+                    <div t-if="apu_page['partner']">Cliente: <span t-out="apu_page['partner']"/></div>
+                </td>
+                <td class="text-end" style="width: 35%; padding-bottom: 8px;">
+                    <img t-if="apu_page['company'].logo" t-att-src="image_data_uri(apu_page['company'].logo)"
+                         style="max-height: 55px; max-width: 100%;" alt="Logo"/>
+                    <div t-if="apu_page['document']" t-out="apu_page['document']"/>
+                </td>
+            </tr>
+        </table>
+    </template>
+
+    <template id="report_construction_apu_sheet">
+        <t t-set="two" t-value="{'widget': 'float', 'precision': 2}"/>
+        <t t-set="four" t-value="{'widget': 'float', 'precision': 4}"/>
+        <t t-set="symbol" t-value="sheet['currency'].symbol"/>
+        <!-- No se corta entre páginas si entra en una. -->
+        <div class="pe-doc-keep" name="apu_sheet" style="margin-bottom: 26px;">
+            <table class="pe-doc-plain" style="margin-bottom: 8px;">
+                <tr>
+                    <td class="pe-doc-label" style="width: 10%;">Partida</td>
+                    <td style="width: 45%;"><t t-out="sheet['item']"/> <t t-out="sheet['name']"/></td>
+                    <td class="pe-doc-label" style="width: 27%;"><t t-if="sheet['productivity']">Rendimiento</t></td>
+                    <td style="width: 18%;"><t t-if="sheet['productivity']"><span t-out="sheet['productivity']" t-options="two"/> <t t-out="sheet['uom']"/>/día</t></td>
+                </tr>
+                <tr>
+                    <td class="pe-doc-label"><t t-if="sheet['titles']">Título</t></td>
+                    <td t-out="sheet['titles']"/>
+                    <td class="pe-doc-label">Costo unitario por <t t-out="sheet['uom']"/></td>
+                    <td><strong><t t-out="symbol"/> <span t-out="sheet['unit_cost']" t-options="two"/></strong></td>
+                </tr>
+            </table>
+            <table class="pe-doc-table pe-doc-lines pe-doc-fs-11">
+                <thead style="display: table-header-group;">
+                    <tr class="pe-doc-thead">
+                        <td style="width: 40%;">Recurso</td>
+                        <td style="width: 12%;">Und</td>
+                        <td class="text-end" style="width: 11%;">Cuadrilla</td>
+                        <td class="text-end" style="width: 12%;">Cantidad</td>
+                        <td class="text-end" style="width: 12%;">Precio <t t-out="symbol"/></td>
+                        <td class="text-end" style="width: 13%;">Parcial <t t-out="symbol"/></td>
+                    </tr>
+                </thead>
+                <tbody>
+                    <t t-foreach="sheet['groups']" t-as="group">
+                        <tr style="page-break-inside: avoid; page-break-after: avoid;">
+                            <td colspan="6" style="background-color: #ececec;"><strong t-out="group['name']"/></td>
+                        </tr>
+                        <tr t-foreach="group['rows']" t-as="row" style="page-break-inside: avoid;">
+                            <td t-out="row['name']"/>
+                            <td t-out="row['uom']"/>
+                            <td class="text-end"><span t-if="row['crew']" t-out="row['crew']" t-options="two"/></td>
+                            <td class="text-end"><span t-out="row['qty']" t-options="four"/></td>
+                            <td class="text-end"><span t-out="row['price']" t-options="two"/></td>
+                            <td class="text-end"><span t-out="row['amount']" t-options="two"/></td>
+                        </tr>
+                        <tr style="page-break-inside: avoid;">
+                            <td colspan="5" class="text-end"><strong>Subtotal</strong></td>
+                            <td class="text-end"><strong t-out="group['subtotal']" t-options="two"/></td>
+                        </tr>
+                    </t>
+                </tbody>
+            </table>
+            <div class="text-end pe-doc-fs-14" style="margin-top: 8px; page-break-inside: avoid;">
+                <strong>Costo unitario directo: <t t-out="symbol"/> <span t-out="sheet['unit_cost']" t-options="two"/></strong>
+            </div>
+            <div t-if="sheet['note']" class="text-end pe-doc-fs-11" t-out="sheet['note']"/>
+        </div>
+    </template>
+
+    <template id="report_construction_apu_missing">
+        <div name="apu_missing">
+            <div class="pe-doc-fs-14" style="margin-bottom: 6px;"><strong>Partidas sin análisis de precios</strong></div>
+            <table class="pe-doc-table pe-doc-lines pe-doc-fs-11">
+                <thead style="display: table-header-group;">
+                    <tr class="pe-doc-thead">
+                        <td style="width: 15%;">Ítem</td>
+                        <td>Descripción</td>
+                        <td style="width: 15%;">Und</td>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="apu_page['missing']" t-as="row" style="page-break-inside: avoid;">
+                        <td t-out="row['item']"/>
+                        <td t-out="row['name']"/>
+                        <td t-out="row['uom']"/>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </template>
+</odoo>

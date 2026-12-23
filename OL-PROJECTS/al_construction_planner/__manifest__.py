@@ -276,6 +276,8 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
     'depends': [
         'al_project_gantt_base',
         'al_project_gantt_backend',
+        # Formato común de los PDF (ya llegaba por al_project_gantt_base).
+        'al_report_base',
         'base_tier_validation',
         'analytic',
         'product',
@@ -336,6 +338,8 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
         'wizards/construction_catalog_migration_views.xml',
         'views/construction_partida_views.xml',
         'views/responsibles_views.xml',
+        'report/construction_apu_report.xml',
+        'views/apu_print_wizard_views.xml',
     ],
     'assets': {
         'web.assets_backend': [

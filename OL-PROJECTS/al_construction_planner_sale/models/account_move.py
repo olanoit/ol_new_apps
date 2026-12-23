@@ -113,14 +113,24 @@ class AccountMove(models.Model):
 
     @api.onchange('invoice_date')
     def _onchange_construction_invoice_date(self):
-        # CR-149: en el borrador, el fondo sigue a la fecha de la factura.
-        if self.construction_valuation_id and self.construction_guarantee_amount \
-                and self.invoice_date:
+        # CR-149: en el borrador, el fondo sigue a la fecha de la factura (sin
+        # fecha, la de hoy). La pantalla lo muestra; al guardar lo escribe
+        # «write» (CR-203), porque el campo es de solo lectura.
+        if self.construction_valuation_id and self.construction_guarantee_amount:
             # sudo: quien factura puede no ver el planificador; solo se lee el plazo.
             valuation_sudo = self.construction_valuation_id.sudo()
-            contract = valuation_sudo._construction_terms_contract_for_invoice()
-            self.construction_guarantee_date = self.invoice_date + timedelta(
-                days=contract.guarantee_return_days or 0)
+            self.construction_guarantee_date = valuation_sudo._construction_guarantee_due(
+                self.invoice_date or fields.Date.context_today(self))
+
+    def write(self, vals):
+        res = super().write(vals)
+        # Paquete 22 de CREVAL, CR-203: el vencimiento del fondo y sus cuotas
+        # siguen a la fecha del borrador, venga de la pantalla, de una
+        # importación o de otro proceso. El método filtra las facturas de
+        # valorización en borrador; las demás no cambian.
+        if 'invoice_date' in vals:
+            self._construction_sync_guarantee_date()
+        return res
 
     @api.onchange('invoice_payment_term_id')
     def _onchange_construction_payment_term(self):

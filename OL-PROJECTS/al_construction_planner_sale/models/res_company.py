@@ -101,7 +101,8 @@ class ResCompany(models.Model):
         domain="[('type', '=', 'service')]")
     construction_invoice_text = fields.Char(
         string='Texto de la factura de valorización',
-        help='Con {numero}, {obra}, {os}, {fondo} y {amortizacion}.')
+        help='Con {numero}, {obra}, {os}, {fondo}, {amortizacion}, {avance}, {avance_acumulado}, '
+             '{corte} y {valorizado}. Cada contrato de obra puede tener el suyo.')
     construction_guarantee_account_id = fields.Many2one(
         'account.account', string='Cuenta del fondo de garantía', check_company=True,
         domain="[('account_type', 'in', ('asset_receivable', 'asset_current'))]",

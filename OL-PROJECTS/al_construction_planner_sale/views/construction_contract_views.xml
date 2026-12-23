@@ -119,6 +119,8 @@
                             <field name="discount_factor"/>
                             <field name="invoice_form"/>
                             <field name="client_order_ref"/>
+                            <field name="invoice_text" invisible="invoice_form == 'by_partida'"
+                                   placeholder="El de la compañía"/>
                             <field name="unit_count"/>
                             <field name="amount_total"/>
                             <field name="amount_earned"/>

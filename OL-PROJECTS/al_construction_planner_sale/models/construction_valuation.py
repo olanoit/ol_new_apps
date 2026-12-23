@@ -7,7 +7,6 @@ confirmado queda por valorizar para la siguiente."""
 import base64
 from collections import defaultdict
 from datetime import timedelta
-from string import Formatter
 
 from markupsafe import Markup
 
@@ -1060,32 +1059,15 @@ class ConstructionValuation(models.Model):
             or self.company_id.construction_invoice_form or 'by_partida'
 
     def _construction_invoice_text(self):
-        """El texto de la línea, con la plantilla de la compañía. Un dato vacío
-        impide crear la factura y dice dónde se llena."""
+        """El texto de la línea, con la plantilla del contrato de obra o de la
+        compañía (CR-173). Un dato vacío impide crear la factura y dice dónde
+        se llena."""
         self.ensure_one()
         company = self.company_id
-        template = company.construction_invoice_text or DEFAULT_INVOICE_TEXT
         symbol = company.currency_id.symbol or ''
-        values = {
-            'numero': ('%s' % self.sequence_number, False),
-            'obra': (self.project_id.name or '', False),
-            'os': (self.contract_id.client_order_ref or '', self.env._(
-                'Falta la O.S. del cliente: llénela en el contrato %s.',
-                self.contract_id.display_name or '')),
-            'fondo': (formatLang(self.env, self.amount_guarantee), False),
-            'amortizacion': (formatLang(self.env, self.amount_amortization), False),
-        }
-        for _literal, field, _spec, _conv in Formatter().parse(template):
-            if field is None:
-                continue
-            if field not in values:
-                raise UserError(self.env._(
-                    'La plantilla del texto de la factura usa {%(field)s}, que no existe. Se '
-                    'corrige en Ajustes › Planificación de obra.', field=field))
-            value, message = values[field]
-            if not value:
-                raise UserError(message or self.env._('Falta el dato {%s} de la factura.', field))
-            template = template.replace('{%s}' % field, value)
+        template, where = self._construction_invoice_template()
+        text = self._construction_fill_invoice_text(
+            template, self._construction_invoice_text_values(), where)
         # Sin cuentas, los dos montos van en el texto.
         extras = []
         for field, account, label in (
@@ -1095,7 +1077,7 @@ class ConstructionValuation(models.Model):
                  self.env._('Amortización del adelanto'))):
             if not account and not self.currency_id.is_zero(self[field]):
                 extras.append('%s %s %s' % (label, symbol, formatLang(self.env, self[field])))
-        return ' · '.join([template] + extras)
+        return ' · '.join([text] + extras)
 
     def _construction_single_lines(self, recorded, invoice_date):
         """Una línea por valorización (una por impuesto si las partidas tienen

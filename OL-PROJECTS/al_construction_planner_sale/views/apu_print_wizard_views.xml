@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 22 de CREVAL, CR-174: el APU desde «Imprimir» de la cotización. -->
+    <record id="construction_apu_print_wizard_view_form_sale" model="ir.ui.view">
+        <field name="name">construction.apu.print.wizard.form.sale</field>
+        <field name="model">construction.apu.print.wizard</field>
+        <field name="inherit_id" ref="al_construction_planner.construction_apu_print_wizard_view_form"/>
+        <field name="arch" type="xml">
+            <field name="layout" position="before">
+                <field name="sale_order_id" invisible="not sale_order_id"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="action_construction_apu_print_sale" model="ir.actions.act_window">
+        <field name="name">Análisis de precios unitarios</field>
+        <field name="res_model">construction.apu.print.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="sale.model_sale_order"/>
+        <field name="binding_type">report</field>
+        <field name="binding_view_types">form</field>
+        <field name="group_ids" eval="[Command.link(ref('al_construction_planner.group_planner_amounts'))]"/>
+    </record>
+</odoo>
