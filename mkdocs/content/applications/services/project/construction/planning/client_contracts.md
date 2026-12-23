@@ -21,12 +21,32 @@ En **Ingresos ‣ Contratos de obra** cada contrato tiene:
 - **Precios por tipología**: precio por unidad, partida de la orden de venta
   que se cobra y, si cambia, su propia plantilla de hitos.
 - **Condiciones**: adelanto (con o sin carta fianza), fondo de garantía y su
-  base, fiel cumplimiento, detracción, periodicidad de la valorización
-  (semanal, quincenal o mensual) y penalidad diaria con su tope.
+  base, devolución del fondo, fiel cumplimiento, detracción, plazo de cobro,
+  frecuencia de valorización y penalidad diaria con su tope. Un contrato nuevo
+  nace con el adelanto, el fondo y la frecuencia de **Ajustes ‣ Planificación de
+  obra ‣ Ingresos**; revíselos antes de activarlo.
 - **Diferencias entre documentos**: lo que dicen distinto la cotización, la
   orden y el contrato; se ve como aviso en la ficha.
 - **Documentos habilitantes**: dossier de calidad, actas, pólizas… Los
   obligatorios que no se recibieron **bloquean el envío** de la valorización.
+
+### Fechas de corte
+
+La **Frecuencia de valorización** fija los cortes que usan la previsión de la
+obra, **Preparar valorización** y la preparación automática:
+
+| Frecuencia | Dato | Corte |
+|---|---|---|
+| Semanal | — | El último día de cada semana de la obra |
+| Cada varias semanas | Número de semanas | El último día de cada bloque |
+| Quincenal | Primer y segundo corte, día del mes | Esos días de cada mes |
+| Mensual | Día de corte | Ese día de cada mes |
+| Fechas fijas | Lista de fechas | Las escritas |
+
+El día va de 1 a 31; si el mes tiene menos días, se toma el último. **Próximos
+cortes** muestra las fechas antes de activar el contrato. Si se valoriza por
+entregas semanales y el corte cae a mitad de semana, entran las entregas que
+terminaron hasta ese día.
 
 **Marcar unidades** elige las unidades que cubre: todas, pisos pares, pisos
 impares, por agrupador (una torre) o una lista.

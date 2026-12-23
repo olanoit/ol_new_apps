@@ -395,31 +395,42 @@ class ProjectProject(models.Model):
         lines_by_partida = self._construction_lines_by_partida()
         planned = self._construction_planned_by_day(
             self._construction_progress_lines(lines_by_partida), cache)
-        prices = {sale_line: sale_line._construction_price(cutoffs[-1])
-                  for sale_line in lines_by_partida}
-        total_price = currency.round(sum(prices.values()))
-        cumulative = []
+        # Paquete 29, CR-212: cada partida con su parte del pie. Los cambios de
+        # obra, aparte: no entran en la base del adelanto ni lo amortizan.
+        today = fields.Date.context_today(self)
+        prices = self._construction_forecast_prices(today)
+        changed = self.env['sale.order.line'].union(*lines_by_partida)._construction_from_change()
+        total_price = currency.round(self._construction_sale_total(today))
+        changed_price = currency.round(sum(prices[line] for line in changed))
+        cumulative, cumulative_changed = [], []
         for cutoff in cutoffs:
-            amount = 0.0
+            amount = amount_changed = 0.0
             for sale_line, by_day in planned.items():
                 total = sum(by_day.values())
                 if total:
-                    done = sum(v for d, v in by_day.items() if d <= cutoff)
-                    amount += prices[sale_line] * done / total
+                    done = prices[sale_line] * sum(
+                        v for d, v in by_day.items() if d <= cutoff) / total
+                    amount += done
+                    if sale_line in changed:
+                        amount_changed += done
             cumulative.append(currency.round(amount))
-        cumulative[-1] = total_price
-        advance_left = currency.round(total_price * terms['advance_pct'] / 100.0)
-        previous = 0.0
+            cumulative_changed.append(currency.round(amount_changed))
+        # La última cierra en la venta, con las partidas sin fechas en el plan.
+        cumulative[-1], cumulative_changed[-1] = total_price, changed_price
+        advance_left = currency.round(
+            (total_price - changed_price) * terms['advance_pct'] / 100.0)
+        previous = previous_changed = 0.0
         for index, cutoff in enumerate(cutoffs):
             amount = currency.round(cumulative[index] - previous)
-            previous = cumulative[index]
+            base = amount - (cumulative_changed[index] - previous_changed)
+            previous, previous_changed = cumulative[index], cumulative_changed[index]
             guarantee = currency.round(amount * terms['guarantee_pct'] / 100.0)
             amortization = min(currency.round(
-                amount * terms['amortization_pct'] / 100.0), advance_left)
+                base * terms['amortization_pct'] / 100.0), advance_left)
             if terms['contract'] and index == len(cutoffs) - 1:
                 # Se amortiza el % del adelanto: la última absorbe el redondeo.
                 amortization = currency.round(advance_left)
-            advance_left -= amortization
+            advance_left = currency.round(advance_left - amortization)
             dates = self._construction_income_dates(cutoff, cache, terms['collection_days'])
             # CR-210, punto 5: cada fondo, a los días de su factura.
             dates['guarantee_date'] = company._construction_next_working_day(
@@ -526,11 +537,16 @@ class ProjectProject(models.Model):
                                amount=money(total['amortization']), date=day(start),
                                total=money(total['amortization'] + total['net']
                                            + total['guarantee'])))
+        undated = self._construction_undated_partidas()
+        if undated:
+            html += Markup('<p class="mb-1 o_construction_forecast_undated">%s</p>') % \
+                undated['text']
         return html + Markup('<p class="text-muted small mb-0">%s</p>') % escape(self.env._(
             'Una fecha que cae en día no hábil (sin horario en el calendario de la compañía o '
-            'feriado) pasa al siguiente día hábil. Monto previsto: precio de cada partida × su '
-            'avance previsto en el periodo, con las líneas del plan repartidas en los días '
-            'hábiles de su etapa.'))
+            'feriado) pasa al siguiente día hábil. Monto previsto: precio de cada partida, con su '
+            'parte de gastos generales, utilidad y descuento, × su avance previsto en el periodo, '
+            'con las líneas del plan repartidas en los días hábiles de su etapa. Sin IGV ni '
+            'detracción.'))
 
     # ------------------------------------------------------------------
     # Acciones

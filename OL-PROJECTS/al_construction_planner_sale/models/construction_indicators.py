@@ -243,18 +243,15 @@ class ProjectProject(models.Model):
             if total:
                 done_price += price * sum(v for d, v in by_day.items() if d <= today) / total
         progress_planned = done_price / price_total if price_total else 0.0
-        # Valorización prevista: las partidas del calendario (P-21) × (venta ÷
-        # partidas), así cierra en la venta.
+        # Valorización prevista: la del calendario (P-21), que ya cierra en la
+        # venta con el pie del presupuesto (paquete 29, CR-212).
         forecast_rows = []
         if self.construction_sale_order_id:
             try:
                 forecast_rows = self._construction_get_valuation_forecast()['rows']
             except UserError:
                 forecast_rows = []
-        partidas = sum(line._construction_price(today) for line in self._construction_partida_lines()) \
-            if self.construction_sale_order_id else 0.0
-        factor = sale_total / partidas if partidas else 1.0
-        forecast_today = sum(r['amount'] for r in forecast_rows if r['cutoff'] <= today) * factor
+        forecast_today = sum(r['amount'] for r in forecast_rows if r['cutoff'] <= today)
         valued_planned = forecast_today / sale_total if sale_total else 0.0
         target, target_approved = (self._construction_valuation_target(first)
                                    if self.construction_sale_order_id else (0.0, False))
@@ -340,7 +337,6 @@ class ProjectProject(models.Model):
             'plan': plan,
             'physical_lines': physical['lines'],
             'forecast_rows': forecast_rows,
-            'forecast_factor': factor,
             'cost_by_day': cost_by_day,
             'valuations': valuations,
         }
@@ -532,7 +528,7 @@ class ConstructionProjectIndicators(models.AbstractModel):
                           'value': cumulative / sale if sale else 0.0})
         planned_steps, cumulative = [], 0.0
         for row in data['forecast_rows']:
-            cumulative += row['amount'] * data['forecast_factor']
+            cumulative += row['amount']
             planned_steps.append({'date': fields.Date.to_string(row['cutoff']),
                                   'value': cumulative / sale if sale else 0.0})
         # Curva S: costo programado por semana hasta el fin; ejecutado

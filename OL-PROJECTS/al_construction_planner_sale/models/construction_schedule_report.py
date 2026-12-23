@@ -74,6 +74,11 @@ class ConstructionScheduleReport(models.Model):
     is_guarantee = fields.Boolean(
         string='Fondo de garantía', readonly=True,
         help='Cobro del fondo de garantía al cierre de la obra.')
+    # Paquete 29, CR-212: el fondo de cada valorización, a los días de su factura.
+    is_guarantee_return = fields.Boolean(
+        string='Devolución del fondo', readonly=True,
+        help='Fondo de garantía de una valorización, cobrado a los días de devolución que dice '
+             'el contrato.')
     is_advance = fields.Boolean(string='Adelanto', readonly=True)
     amount = fields.Monetary(string='Monto', readonly=True, aggregator='sum')
 
@@ -144,24 +149,32 @@ class ConstructionScheduleReport(models.Model):
 
     @api.model
     def _construction_revenue_by_day(self, project, plan, cache=None):
-        """({día: ingreso devengado previsto}, precio total): el precio de
-        cada partida repartido según su avance previsto en el plan. Lo usan
-        el cronograma (por semana) y los días de venta (paquete 10, CR-93)."""
+        """({día: ingreso devengado previsto}, venta sin IGV): el precio de
+        cada partida, con su parte del pie, repartido según su avance previsto
+        en el plan. Lo que no tiene fechas va el último día con avance
+        (paquete 29, CR-212). Lo usan el cronograma (por semana) y los días de
+        venta (paquete 10, CR-93)."""
         cache = {} if cache is None else cache
         lines_by_partida = project._construction_lines_by_partida(plan)
         planned = project._construction_planned_by_day(
             project._construction_progress_lines(lines_by_partida), cache)
-        end = project._construction_income_period()[1] or fields.Date.context_today(self)
+        today = fields.Date.context_today(self)
+        prices = project._construction_forecast_prices(today)
         revenue_by_day = defaultdict(float)
-        total_price = 0.0
+        dated = 0.0
         for sale_line, by_day in planned.items():
             total = sum(by_day.values())
             if not total:
                 continue
-            price = sale_line._construction_price(end)
-            total_price += price
+            price = prices[sale_line]
+            dated += price
             for day, amount in by_day.items():
                 revenue_by_day[day] += price * amount / total
+        total_price = project._construction_sale_total(today)
+        currency = (project.company_id or self.env.company).currency_id
+        if not currency.is_zero(total_price - dated):
+            last = max(revenue_by_day, default=project._construction_income_period()[1] or today)
+            revenue_by_day[last] += total_price - dated
         return revenue_by_day, total_price
 
     @api.model
@@ -184,8 +197,12 @@ class ConstructionScheduleReport(models.Model):
         valuation, invoice, collection = defaultdict(float), defaultdict(float), defaultdict(float)
         for row in forecast['rows']:
             valuation[week(row['confirm'])] += row['amount']
-            invoice[week(row['invoice'])] += row['amount']
+            # Lo que se factura es lo valorizado menos el adelanto que amortiza.
+            invoice[week(row['invoice'])] += row['amount'] - row['amortization']
             collection[week(row['collection'])] += row['net']
+            if row['guarantee_date'] and not currency.is_zero(row['guarantee']):
+                extra.append(('collection', week(row['guarantee_date']), row['guarantee'],
+                              'is_guarantee_return'))
         weekly.update(valuation=valuation, invoice=invoice, collection=collection)
         total = forecast['total']
         if total and not currency.is_zero(total['guarantee']) and total.get('guarantee_date'):
@@ -193,7 +210,7 @@ class ConstructionScheduleReport(models.Model):
                           'is_guarantee'))
         if total and not currency.is_zero(total['amortization']):
             # Adelanto: se factura y se cobra al inicio; las valorizaciones lo
-            # amortizan, así el cobrado acumulado cierra en el precio.
+            # amortizan, así lo facturado y lo cobrado cierran en la venta.
             start = project._construction_income_period()[0] or plan.date_start
             advance = currency.round(total['amortization'])
             extra.append(('invoice', week(start), advance, 'is_advance'))
@@ -285,19 +302,27 @@ class ConstructionScheduleReport(models.Model):
         real_until = today_week
         guarantee = {s: 0.0 for s, _l in SCENARIOS}
         guarantee_week = False
+        # Semanas con movimiento, sin contar la devolución de los fondos.
+        moved = set()
         for record in records:
             if record.is_guarantee:
                 guarantee[record.scenario] += record.amount
                 guarantee_week = record.week_start
                 continue
             by_week[record.week_start][record.scenario][record.concept] += record.amount
+            if not record.is_guarantee_return:
+                moved.add(record.week_start)
             if record.scenario == 'real':
                 real_until = max(real_until, record.week_start)
         weeks = sorted(by_week)
         if weeks:
-            # Semanas sin movimiento entre la primera y la última, como en P-22.
+            # Semanas sin movimiento entre la primera y la última, como en P-22;
+            # después del último cobro de una valorización, solo las que tienen
+            # movimiento (paquete 29, CR-212).
+            last = max(moved, default=weeks[0])
             weeks = [weeks[0] + timedelta(weeks=i)
-                     for i in range((weeks[-1] - weeks[0]).days // 7 + 1)]
+                     for i in range((last - weeks[0]).days // 7 + 1)] \
+                + [week for week in weeks if week > last]
         cumulative = {s: defaultdict(float) for s, _l in SCENARIOS}
         rows = []
         for week_start in weeks:
@@ -341,6 +366,9 @@ class ConstructionScheduleReport(models.Model):
             'currency_position': currency.position,
             'rows': rows,
             'totals': totals,
+            # Partidas sin fechas en el plan (CR-212, punto 4). sudo: como las
+            # filas del cronograma, resume la venta de una obra que el usuario lee.
+            'undated': project.sudo()._construction_undated_partidas(plan.sudo()) if plan else False,
             'guarantee_week': fields.Date.to_string(guarantee_week) if guarantee_week else False,
             'concepts': [list(c) for c in CONCEPTS],
             'today_week': fields.Date.to_string(today_week),

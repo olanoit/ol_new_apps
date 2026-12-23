@@ -175,17 +175,14 @@ class ProjectProject(models.Model):
         'construction.valuation.target', 'project_id', string='Metas de valorización')
 
     def _construction_month_target_amount(self, month):
-        """Valorizaciones previstas con corte en el mes × (venta ÷ partidas):
-        gastos generales, imprevistos, utilidad y descuento en proporción."""
+        """Valorizaciones previstas con corte en el mes, que ya llevan los
+        gastos generales, los imprevistos, la utilidad y el descuento."""
         self.ensure_one()
         first = month.replace(day=1)
         last = first + relativedelta(day=31)
         forecast = self._construction_get_valuation_forecast()
         amount = sum(row['amount'] for row in forecast['rows'] if first <= row['cutoff'] <= last)
-        partidas = sum(line._construction_price() for line in self._construction_partida_lines())
-        others = sum(line._construction_price() for line in self._construction_proportional_lines())
-        factor = (partidas + others) / partidas if partidas else 1.0
-        return forecast['currency'].round(amount * factor)
+        return forecast['currency'].round(amount)
 
     def _construction_valuation_target(self, month):
         """(monto, aprobada) del mes: la última meta aprobada o, sin ella, el

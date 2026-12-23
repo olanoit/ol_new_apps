@@ -52,7 +52,7 @@
                         </div>
                         <div class="o_cp_sr_kpi">
                             <div class="o_cp_sr_kpi_value" t-esc="moneyAlways(totals.revenue)"/>
-                            <div class="o_cp_sr_kpi_label"><t t-esc="state.scenario === 'plan' ? 'Precio del contrato' : 'Valorización por alcance'"/></div>
+                            <div class="o_cp_sr_kpi_label"><t t-esc="state.scenario === 'plan' ? 'Venta sin IGV' : 'Valorización por alcance'"/></div>
                         </div>
                         <div class="o_cp_sr_kpi">
                             <div class="o_cp_sr_kpi_value" t-att-class="totals.margin &lt; 0 ? 'text-danger' : ''"
@@ -61,7 +61,7 @@
                         </div>
                         <div class="o_cp_sr_kpi">
                             <div class="o_cp_sr_kpi_value" t-esc="moneyAlways(totals.collection_total)"/>
-                            <div class="o_cp_sr_kpi_label">Cobrado con el fondo de garantía</div>
+                            <div class="o_cp_sr_kpi_label">Cobrado con adelanto y fondo</div>
                         </div>
                         <div class="o_cp_sr_kpi" t-if="totals.max_gap_week">
                             <div class="o_cp_sr_kpi_value" t-esc="moneyAlways(totals.max_gap)"/>
@@ -71,6 +71,13 @@
                             Símbolo: <t t-esc="state.data.currency_symbol"/>. La brecha usa el costo devengado,
                             que no es lo pagado.
                         </div>
+                    </div>
+
+                    <div t-if="state.data.undated and state.scenario === 'plan'"
+                         class="alert alert-warning py-2 mb-3 o_cp_sr_undated" role="alert">
+                        <t t-esc="state.data.undated.text"/>
+                        <button type="button" class="btn btn-link p-0 ms-1 align-baseline fw-bold o_cp_sr_undated_open"
+                                t-on-click="openUndated">Ver partidas</button>
                     </div>
 
                     <div t-if="rows.length" class="o_cp_sr_chart mb-3">
@@ -145,8 +152,10 @@
                     </table>
                     <p class="text-muted small">
                         Plan: cada línea del plan repartida en los días hábiles de su etapa; ingreso = precio de la
-                        partida × su avance previsto, con material; valorización, factura y cobro según el calendario
-                        de la obra. Avance valorizado al costo del plan: avances validados, horas y consumos al
+                        partida, con su parte de gastos generales, utilidad y descuento, × su avance previsto;
+                        valorización, factura y cobro según el contrato y los plazos de la obra. La factura
+                        descuenta la amortización del adelanto. No incluye el IGV ni la detracción. Después del
+                        último cobro de una valorización se muestran solo las semanas con movimiento. Avance valorizado al costo del plan: avances validados, horas y consumos al
                         costo del plan (el costo ejecutado contable está en la ficha de la obra), entregas
                         confirmadas, valorizaciones confirmadas, facturas publicadas y cobros conciliados, sin IGV.
                         La última semana del plan absorbe el redondeo.
@@ -154,6 +163,32 @@
                 </t>
             </div>
         </div>
+    </t>
+
+    <t t-name="al_construction_planner.UndatedPartidasDialog">
+        <Dialog title.translate="Partidas sin fechas en el plan" size="'lg'">
+            <p>Su monto se suma en la última valorización prevista. Para que se reparta en su fecha,
+               complete en el plan de recursos sus líneas y las fechas de su etapa.</p>
+            <table class="table table-sm o_cp_sr_undated_table">
+                <thead>
+                    <tr>
+                        <th>Partida</th>
+                        <th class="text-end">Precio</th>
+                        <th t-if="props.undated.footer" class="text-end">Con <t t-esc="props.undated.footer"/></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="props.undated.lines" t-as="line" t-key="line.id">
+                        <td t-esc="line.name"/>
+                        <td class="text-end" t-esc="money(line.amount)"/>
+                        <td t-if="props.undated.footer" class="text-end" t-esc="money(line.amount_full)"/>
+                    </tr>
+                </tbody>
+            </table>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-on-click="props.close">Cerrar</button>
+            </t>
+        </Dialog>
     </t>
 
 </templates>

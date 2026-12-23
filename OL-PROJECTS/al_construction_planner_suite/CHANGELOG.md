@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261225.14 — 23/12/2026
+
+- Pruebas del paquete 29: la previsión cierra en la venta.
+
 ## 20261225.13 — 23/12/2026
 
 - Pruebas del paquete 29: condiciones de cobro y cortes del contrato.

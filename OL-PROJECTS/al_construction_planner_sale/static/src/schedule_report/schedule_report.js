@@ -10,9 +10,12 @@
  * abrirla; el pivote y el gráfico nativos leen las mismas filas.
  */
 import { Component, onWillStart, useState } from "@odoo/owl";
+import { Dialog } from "@web/core/dialog/dialog";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { formatFloat } from "@web/core/utils/numbers";
+
+const { DateTime } = luxon;
 
 const REPORT = "construction.schedule.report";
 const CHART = { width: 900, height: 260, left: 70, right: 16, top: 12, bottom: 28 };
@@ -20,11 +23,22 @@ const CHART = { width: 900, height: 260, left: 70, right: 16, top: 12, bottom: 2
 const SERIES = [
     { scenario: "plan", key: "cost_cum", css: "o_cp_s_cost", dashed: true, label: "Costo previsto" },
     { scenario: "plan", key: "revenue_cum", css: "o_cp_s_revenue", dashed: true, label: "Ingreso previsto" },
-    { scenario: "plan", key: "collection_cum", css: "o_cp_s_collection", dashed: true, label: "Cobrado previsto" },
+    { scenario: "plan", key: "collection_cum", css: "o_cp_s_collection", dashed: true, label: "Cobrado previsto, con adelanto y devolución del fondo" },
     { scenario: "real", key: "cost_cum", css: "o_cp_s_cost", label: "Avance valorizado al costo del plan" },
     { scenario: "real", key: "revenue_cum", css: "o_cp_s_revenue", label: "Ingreso real" },
     { scenario: "real", key: "collection_cum", css: "o_cp_s_collection", label: "Cobrado real" },
 ];
+
+/** Partidas sin fechas en el plan (CR-212). */
+export class UndatedPartidasDialog extends Component {
+    static template = "al_construction_planner.UndatedPartidasDialog";
+    static components = { Dialog };
+    static props = ["undated", "close"];
+
+    money(value) {
+        return formatFloat(value || 0, { digits: [16, 2] });
+    }
+}
 
 export class ConstructionScheduleReport extends Component {
     static template = "al_construction_planner.ScheduleReport";
@@ -33,6 +47,7 @@ export class ConstructionScheduleReport extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
+        this.dialog = useService("dialog");
         this.chart = CHART;
         this.state = useState({
             projects: [],
@@ -100,10 +115,17 @@ export class ConstructionScheduleReport extends Component {
         return max || 1;
     }
 
-    x(index) {
+    /** Semanas desde la primera fila: tras el último cobro faltan semanas. */
+    weekOffset(row) {
+        const first = DateTime.fromISO(this.rows[0].week_start);
+        return Math.round(DateTime.fromISO(row.week_start).diff(first, "days").days / 7);
+    }
+
+    x(offset) {
+        const rows = this.rows;
         const span = CHART.width - CHART.left - CHART.right;
-        const count = Math.max(this.rows.length - 1, 1);
-        return CHART.left + (span * index) / count;
+        const count = Math.max(rows.length ? this.weekOffset(rows[rows.length - 1]) : 1, 1);
+        return CHART.left + (span * offset) / count;
     }
 
     y(value) {
@@ -117,9 +139,8 @@ export class ConstructionScheduleReport extends Component {
         return SERIES.map((serie) => {
             // La serie real llega hasta hoy o hasta lo último registrado.
             const points = rows
-                .map((row, index) => ({ row, index }))
-                .filter(({ row }) => serie.scenario === "plan" || !realUntil || row.week_start <= realUntil)
-                .map(({ row, index }) => `${this.x(index)},${this.y(row[serie.scenario][serie.key])}`);
+                .filter((row) => serie.scenario === "plan" || !realUntil || row.week_start <= realUntil)
+                .map((row) => `${this.x(this.weekOffset(row))},${this.y(row[serie.scenario][serie.key])}`);
             return { ...serie, points: points.join(" ") };
         });
     }
@@ -134,16 +155,26 @@ export class ConstructionScheduleReport extends Component {
 
     get xTicks() {
         const rows = this.rows;
-        const step = Math.max(1, Math.ceil(rows.length / 10));
-        return rows
-            .map((row, index) => ({ index, label: row.label.split(" – ")[0] }))
-            .filter(({ index }) => index % step === 0)
-            .map(({ index, label }) => ({ x: this.x(index), label }));
+        if (!rows.length) {
+            return [];
+        }
+        const weeks = this.weekOffset(rows[rows.length - 1]) + 1;
+        const step = Math.max(1, Math.ceil(weeks / 10));
+        const first = DateTime.fromISO(rows[0].week_start);
+        const ticks = [];
+        for (let offset = 0; offset < weeks; offset += step) {
+            ticks.push({ x: this.x(offset), label: first.plus({ weeks: offset }).toFormat("dd/MM") });
+        }
+        return ticks;
     }
 
     get todayX() {
-        const index = this.rows.findIndex((row) => row.week_start === this.state.data?.today_week);
-        return index >= 0 ? this.x(index) : false;
+        const rows = this.rows;
+        const today = this.state.data?.today_week;
+        if (!rows.length || !today || today < rows[0].week_start || today > rows[rows.length - 1].week_start) {
+            return false;
+        }
+        return this.x(this.weekOffset({ week_start: today }));
     }
 
     // ------------------------------------------------------------------
@@ -152,6 +183,10 @@ export class ConstructionScheduleReport extends Component {
     async exportXlsx() {
         const action = await this.orm.call(REPORT, "action_export_xlsx", [this.state.projectId]);
         await this.action.doAction(action);
+    }
+
+    openUndated() {
+        this.dialog.add(UndatedPartidasDialog, { undated: this.state.data.undated });
     }
 
     async openAnalysis() {

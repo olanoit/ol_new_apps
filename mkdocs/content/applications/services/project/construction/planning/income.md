@@ -167,8 +167,30 @@ no adelantar ingresos. Los feriados son los del calendario de la compañía y,
 con **Feriados de Perú** instalado, también los feriados nacionales de día
 completo (no los de un solo régimen, como el 25 de octubre de construcción
 civil). El cobro previsto es neto del fondo de garantía y de la
-amortización del adelanto; el fondo se cobra al cierre de la obra o en una
-fecha fija.
+amortización del adelanto; el fondo se cobra a los días de devolución que dice
+el contrato o, si no los indica, al cierre de la obra o en una fecha fija.
+
+### Condiciones del contrato
+
+Con [contrato de obra](client_contracts.md), el adelanto, su amortización, el
+fondo de garantía y su devolución, el plazo de cobro y los cortes son los del
+contrato. La pestaña los muestra en solo lectura, con un aviso que dice de qué
+contrato salen; se cambian en el contrato y la previsión se actualiza. En la
+obra siguen los días para presentar, para la confirmación y para facturar.
+
+| Contratos de la obra | De dónde salen las condiciones |
+|---|---|
+| Uno vigente de la orden de venta de la obra | De ese contrato |
+| Solo uno en borrador | Del borrador, con un aviso amarillo |
+| Uno cerrado y ninguno vigente ni en borrador | Del contrato cerrado |
+| Ninguno, o solo anulados | De la obra, donde se editan |
+| Varios vigentes de la misma venta, o con hitos por unidad | De la obra, con un aviso amarillo |
+
+El **Monto previsto** cierra en la venta sin IGV: cada partida lleva su parte de
+los gastos generales, los imprevistos, la utilidad y el descuento. Los
+adicionales y deductivos van con su precio, sin amortizar el adelanto. Una
+partida sin fechas en el plan se suma en la última valorización y la pestaña lo
+dice.
 
 Ejemplo: la obra va del 12/10 al 18/12/2026, con semanas de jueves a miércoles y
 valorización cada 2 semanas: cortes el 28/10, 11/11, 25/11, 09/12 y 23/12. Con 2

@@ -12,7 +12,7 @@ from odoo.exceptions import ValidationError
 from odoo.tests import Form, tagged
 
 from .cvs_common import CvsCommon
-from .test_income import PHOTO
+from .test_income import PHOTO, IncomeCommon
 
 INCOME_FIELDS = ('construction_advance_pct', 'construction_guarantee_pct',
                  'construction_collection_days', 'construction_valuation_every')
@@ -265,3 +265,24 @@ class TestCrevalPackage29Terms(CvsCommon):
         view = contract.with_user(viewer).get_view(view_type='form')['arch']
         for name in ('valuation_day', 'valuation_date_ids', 'next_cutoffs', 'penalties'):
             self.assertIn(name, view)
+
+
+@tagged('post_install', '-at_install')
+class TestCrevalPackage29MidWeek(IncomeCommon):
+
+    def test_cr211_cutoff_in_the_middle_of_a_week(self):
+        """Punto 7: con entregas semanales, un corte a mitad de semana toma
+        las que terminaron hasta ese día."""
+        first = self._execute_until_week()
+        second = self.env['construction.weekly.delivery']._prepare_deliveries(
+            today=date(2026, 11, 5), projects=self.project)
+        self._confirm(first | second)
+        self.env['construction.contract'].create({
+            'name': 'Contrato mensual (test)', 'project_id': self.project.id,
+            'partner_id': self.customer.id, 'sale_order_id': self.order.id,
+            'valuation_frequency': 'monthly'}).action_activate()
+        cutoff = date(2026, 10, 31)
+        self.assertIn(cutoff, self.project._construction_valuation_cutoffs())
+        valuation = self._prepare_valuation(cutoff)
+        self.assertEqual(valuation.delivery_ids, first)
+        self.assertEqual(second.state, 'confirmed')

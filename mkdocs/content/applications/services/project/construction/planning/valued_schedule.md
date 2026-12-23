@@ -33,9 +33,17 @@ atender hoy.
       confirmadas, las facturas publicadas (sin IGV) y los cobros conciliados,
       en proporción a la base imponible.
 3. Revise la curva S (costo, ingreso y cobrado acumulados: la brecha de caja de
-   la obra) y la tabla semanal. **Excel** la exporta; **Análisis del cronograma
+   la obra) y la tabla semanal. Después del último cobro de una valorización, la
+   tabla lleva solo las semanas con movimiento, como las devoluciones del fondo.
+   **Excel** la exporta; **Análisis del cronograma
    valorizado** abre las mismas filas en pivote y gráfico por obra, semana,
    concepto y escenario.
+
+En **Previsto**, la **Venta sin IGV** incluye los gastos generales, la utilidad, el
+descuento y los cambios de obra. Lo facturado es lo valorizado menos la
+amortización; el adelanto se factura y se cobra al inicio. Si hay partidas sin
+fechas en el plan, un aviso dice cuántas y por cuánto: **Ver partidas** las lista.
+El IGV y la detracción no se incluyen.
 
 El cronograma se recalcula al abrirlo (para esa obra) y cada día con la acción
 programada «Planificación de obra: actualizar el cronograma valorizado»; el
@@ -79,6 +87,16 @@ debajo, en gris, lo presupuestado para el mismo periodo, en miles y sin IGV.
   su total. **Mis obras** reúne aquellas donde usted es residente, coordinador o gerente.
 - Sin el grupo **Ve montos** no se muestran las columnas en soles.
 - La ayuda de cada encabezado dice de dónde sale la cifra.
+
+### Avances y costo de la ficha
+
+- **Avance físico**: todas las partidas de la venta, según su precio. Es el de la
+  valorización.
+- **Avance de contratas y personal propio**: lo validado del plan, según su costo. No
+  incluye el material ni las partidas sin líneas en el plan. El tablero y el portal
+  muestran los dos.
+- **Costo ejecutado** de la curva S: el costo contable de la obra, el mismo del CPI, sin
+  la pérdida estimada del contrato. Con acceso a los apuntes, la leyenda los abre.
 
 ### Señales de la obra
 

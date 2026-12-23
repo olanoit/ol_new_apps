@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261225.8 — 23/12/2026
+
+- La previsión de valorizaciones, la factura y el cobro cierran en la venta sin IGV, con gastos generales, utilidad, descuento y cambios de obra; la ficha y las metas usan la misma cifra.
+- El Cronograma valorizado muestra la venta sin IGV, factura lo valorizado menos la amortización, ubica cada devolución del fondo en su semana y avisa de las partidas sin fechas en el plan.
+
 ## 20261225.7 — 23/12/2026
 
 - El contrato de obra manda en la previsión: adelanto, amortización, fondo de garantía, su devolución, plazo de cobro y cortes. La pestaña «Calendario e ingresos» los muestra en solo lectura, con el contrato del que salen.

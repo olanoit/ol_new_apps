@@ -397,6 +397,11 @@ si son los que revisa: su regla lleva el camino a sus revisiones,
 | 23-dic-2026 | El «% de avance» de una valorización sale de `_construction_contract_progress()`: cerrado antes de amortizar, entre el contrato más los adicionales. Lo usan el impreso y el texto de la factura (CREVAL, paquete 27, CR-205) | Común | Puente de Ventas |
 | 23-dic-2026 | La dirección de la obra en los impresos es `project._construction_site_address()`, del núcleo. Un puente antepone otra con `_construction_site_address_partner()` y `super()` (CREVAL, paquete 27, CR-208) | Común | Núcleo; puente de Ventas |
 | 23-dic-2026 | La forma y el concepto de la factura se eligen al facturar y quedan en la valorización (`invoice_form_used`, `invoice_concept`); el contrato solo propone (CREVAL, paquete 27, CR-209) | Común | Puente de Ventas |
+| 23-dic-2026 | Las condiciones de cobro de una obra se leen con `project._construction_collection_terms()`: dice el contrato del que salen o, sin él, las de la obra. No se copian. Los cortes, con `_construction_valuation_cutoffs()`, que pregunta al contrato (`_construction_cutoffs`). Lo guardado en la obra se conserva y rige sin contrato, con varios o con hitos por unidad (CREVAL, paquete 29, CR-210 y CR-211) | Común | Puente de Ventas |
+| 23-dic-2026 | La previsión cierra en la venta sin IGV desde su origen: `_construction_forecast_prices()` da a cada partida su parte del pie, con el alcance de la valorización real, y deja aparte los cambios de obra. Quien use `_construction_get_valuation_forecast` o `_construction_revenue_by_day` no multiplica por ningún factor (CREVAL, paquete 29, CR-212) | Común | Puente de Ventas |
+| 23-dic-2026 | El costo ejecutado a una o varias fechas sale de `_construction_cost_points(dates)`. El puente de Contabilidad retira la pérdida del contrato y conserva el devengado hasta el cierre siguiente; el CPI y la curva S usan esa misma regla (CREVAL, paquete 29, CR-213) | Común | Puente de Ventas; Contabilidad |
+| 23-dic-2026 | «Avance físico» es siempre `construction_physical_progress` (partidas de la venta por su precio) y «Avance de contratas y personal propio», `construction_board_progress` (plan por su costo). No use un nombre por el otro (CREVAL, paquete 29, CR-214) | Común | Núcleo; puente de Ventas; portal de obra |
+
 
 ## 9. Conflictos abiertos
 

@@ -14,6 +14,7 @@
                 <field name="scenario"/>
                 <field name="concept"/>
                 <field name="is_guarantee" optional="hide"/>
+                <field name="is_guarantee_return" optional="hide"/>
                 <field name="is_advance" optional="hide"/>
                 <field name="amount" sum="Total"/>
                 <field name="currency_id" column_invisible="True"/>
