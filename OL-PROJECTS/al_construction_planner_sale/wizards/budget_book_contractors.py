@@ -35,7 +35,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         """Reconoce el contratista de cada fila (``partner_id``) y avisa del que
         no se encuentra, del que se repite y del que ya tiene orden."""
         rows = {item: row for item, row in (book.get('plan') or {}).items() if row.get('partner')}
-        if not rows or not self.project_id or self.target != 'plan':
+        if not self.project_id or self.target != 'plan':
             return []
         Partner = self.env['res.partner']
         known, unknown, repeated, warnings = {}, {}, {}, []
@@ -57,7 +57,12 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             warnings.append(self.env._(
                 'Hay varios proveedores con el nombre «%(name)s» (%(items)s): elija de la lista el '
                 'que lleva su RUC.', name=name, items=', '.join(items[:20])))
+        removed = []
         for item, lines in self._contract_lines(self._contractor_plan()).items():
+            if self._contractor_emptied(book, item):
+                removed += ['%s (%s)' % (item, partner.name) for partner in lines.filtered(
+                    lambda l: l._construction_partner_from_sheet()
+                    and not l._construction_held_partner()).partner_id]
             chosen = rows.get(item, {}).get('partner_id')
             held = {line._construction_held_partner() for line in lines} - {Partner.browse()}
             for partner in held:
@@ -65,24 +70,62 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     warnings.append(self.env._(
                         '%(item)s ya tiene orden con %(partner)s; se conserva.', item=item,
                         partner=partner.name))
+        if removed:
+            warnings.append(self.env._(
+                'Se vació el contratista en la hoja: se quita también del plan en %s.',
+                ', '.join(removed[:20])))
         return warnings
 
+    def _contractor_emptied(self, book, item):
+        """La hoja trae la fila y la columna «Contratista», y está vacía. Un
+        nombre que no se reconoce no la vacía."""
+        row = (book.get('plan') or {}).get(item)
+        return bool(book.get('has_partner')) and row is not None and not row.get('partner')
+
     def _contractors_before(self, plan):
-        """{ítem: contratista} que el plan tiene antes de regenerar sus líneas."""
-        return {item: lines.partner_id[:1] for item, lines in self._contract_lines(plan).items()
-                if lines.partner_id}
+        """{ítem: (contratista, si lo puso la hoja)} que el plan tiene antes de
+        regenerar sus líneas."""
+        result = {}
+        for item, lines in self._contract_lines(plan).items():
+            lines = lines.filtered('partner_id')
+            direct = lines.filtered(lambda l: not l._construction_partner_from_sheet())
+            if lines:
+                result[item] = ((direct or lines)[0].partner_id, not direct)
+        return result
 
     def _apply_contractors(self, book, plan, before):
-        """El contratista de cada fila a sus líneas de contrata. Una fila que no
-        lo dice conserva el que el plan ya tenía."""
-        rows = book.get('plan') or {}
+        """El contratista de cada fila a sus líneas de contrata. Vaciarlo en la
+        hoja lo quita si lo había puesto la hoja; el que se asignó en el plan se
+        conserva, igual que el de una fila que no viene en la hoja.
+
+        :return: avisos para quien envía."""
+        rows, kept = book.get('plan') or {}, []
+        Partner = self.env['res.partner']
         for item, lines in self._contract_lines(plan).items():
-            chosen = self.env['res.partner'].browse(
-                rows.get(item, {}).get('partner_id') or []) or before.get(item)
+            chosen = Partner.browse(rows.get(item, {}).get('partner_id') or [])
+            previous, from_sheet = before.get(item, (Partner, False))
+            emptied = self._contractor_emptied(book, item)
             for line in lines:
-                partner = line._construction_held_partner() or chosen
-                if partner and line.partner_id != partner:
-                    line.with_context(construction_plan_force=PLAN_FORCE).partner_id = partner
+                held = line._construction_held_partner()
+                partner, mark = held or chosen or line.partner_id, line.sheet_partner_id
+                if not held and chosen and line.partner_id != chosen:
+                    # El que ya estaba asignado en el plan sigue siendo del plan.
+                    mark = Partner if previous == chosen and not from_sheet else chosen
+                elif not held and not chosen:
+                    if not partner:
+                        partner, mark = previous, previous if from_sheet else Partner
+                    if emptied and partner and partner == mark:
+                        partner = mark = Partner
+                    elif emptied and partner:
+                        kept.append('%s (%s)' % (item, partner.name))
+                if line.partner_id != partner or line.sheet_partner_id != mark:
+                    line.with_context(construction_plan_force=PLAN_FORCE).write(
+                        {'partner_id': partner.id, 'sheet_partner_id': mark.id})
+        if not kept:
+            return []
+        return [self.env._(
+            'Sin contratista en la hoja, conservan el que se asignó en el plan: %s.',
+            ', '.join(dict.fromkeys(kept)))]
 
     # ------------------------------------------------------------------
     # Fechas

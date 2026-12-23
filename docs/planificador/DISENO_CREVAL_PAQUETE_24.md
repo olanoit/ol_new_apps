@@ -77,8 +77,13 @@ Hojas (CR-186 a CR-189):
   se traen solas. La confirmación hecha en las tarjetas se marca al abrir la hoja.
 - «Estado» no dice «Falta mano de obra o cuadrilla»: la hoja no conoce las cuadrillas de
   Odoo. Lo dice «Validar».
-- El residente no crea actividades de contrata. Una partida fuera de la venta por contrata
-  y sin APU que él envía entra como servicio, con su costo y un aviso.
+- Quien planifica, también el residente, crea actividades de contrata (decisión del
+  23-dic-2026); no las edita ni las borra. Como no da de alta productos, la actividad que
+  crea desde un código de CONTRATAS sin servicio usa el servicio genérico de las partidas.
+- Vaciar el contratista en la hoja y reenviarla lo quita del plan solo si lo puso la hoja
+  (`sheet_partner_id`); el que se asignó en el plan se conserva y se avisa (decisión del
+  23-dic-2026). Una línea con orden emitida no cambia. Los contratistas que el plan tenía
+  antes de esta versión no llevan la marca: se conservan hasta que la hoja los cambie.
 
 Carga de Excel (CR-190):
 

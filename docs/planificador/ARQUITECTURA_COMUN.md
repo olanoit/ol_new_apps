@@ -388,6 +388,7 @@ si son los que revisa: su regla lleva el camino a sus revisiones,
 | 23-dic-2026 | El ítem y su nivel se leen con `budget_item_texts` y `budget_code_levels` (`models/common.py`) en toda carga de Excel. Una unidad escrita se busca con `construction.uom.alias._find`, que no cuenta los puntos y barras de los extremos; un asistente que lea presupuestos hereda `construction.uom.match.mixin` para resolver las desconocidas (CREVAL, paquete 22, CR-168 y CR-172) | Común | Núcleo (lectura); puente de Ventas (tabla) |
 | 23-dic-2026 | La cuenta de catálogo elegida para un título se recuerda por compañía y nivel en `construction.level.account.alias`. En la cotización su falta es un aviso; en el plan, un error. La elegida en la planificación llega a la obra sin cambiar la venta (CREVAL, paquete 22, CR-169) | Construcción | Núcleo (memoria); puentes de Ventas y de hojas |
 | 23-dic-2026 | El análisis de precios unitarios se imprime con el papel y el pie de `al_report_base` y un encabezado propio. El texto de la factura de una valorización sale de `construction_invoice_text.py`: una variable nueva se agrega ahí (CREVAL, paquete 22, CR-173 y CR-174) | Común | Núcleo; puente de Ventas |
+| 23-dic-2026 | El contratista que la hoja pone en una línea del plan queda marcado en `sheet_partner_id`: vaciarlo en la hoja lo quita; el que se asignó en el plan se conserva. «Planificador» crea actividades de contrata, sin editarlas (CREVAL, paquete 24, CR-189) | Común | Núcleo (permiso); puente de Ventas (marca) |
 
 ## 9. Conflictos abiertos
 

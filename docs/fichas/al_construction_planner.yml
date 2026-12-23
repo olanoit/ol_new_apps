@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261224.2'
+  fecha: 23/12/2026
+  cambios:
+    - "Quien planifica la obra, también el residente, puede crear actividades de contrata; editarlas y archivarlas sigue siendo del administrador."
 - version: '20261224.1'
   fecha: 23/12/2026
   cambios:

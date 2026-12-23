@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261224.6'
+  fecha: 23/12/2026
+  cambios:
+    - "Al vaciar el contratista en la hoja y reenviarla, se quita del plan si lo había puesto la hoja; el que se asignó en el plan se conserva, y se avisa."
 - version: '20261224.5'
   fecha: 23/12/2026
   cambios:

@@ -95,7 +95,10 @@ class ConstructionLaborActivity(models.Model):
             vals = {'active': True}
             if project and not Stage._in_profile(activity.stage, project):
                 vals['stage'] = Stage._default_code(project) or activity.stage
-            activity.write(vals)
+            # sudo: quien la usa puede crear actividades, no editarlas; esta es la
+            # que habría creado, con el mismo código.
+            activity_sudo = activity.sudo()
+            activity_sudo.write(vals)
         return activity
 
     def _construction_stage_for(self, project, fallback=False):

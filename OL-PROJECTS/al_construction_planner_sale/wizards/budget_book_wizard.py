@@ -572,6 +572,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             # dependencias de las tareas.
             book['has_pred'] = 'pred' in index
             book['has_confirmed'] = 'confirmed' in index
+            book['has_partner'] = 'partner' in index
 
             def cell(row, key):
                 return row[index[key]] if key in index and index[key] < len(row) else None
@@ -716,7 +717,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
     def _contract_activity(self, partida, contract):
         """La actividad de contrata del código elegido en CONTRATAS; si solo
         existe el servicio en el maestro (o nada), se crea, como la de un
-        insumo de tipo contrata."""
+        insumo de tipo contrata. Quien no puede dar de alta productos (el
+        residente) la crea con el servicio genérico de las partidas."""
         Activity = self.env['construction.labor.activity']
         activity = Activity._construction_get_by_code(
             contract['code'], self.company_id, self.project_id)
@@ -726,13 +728,16 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         uom = self._uom(contract['uom']) or partida['uom']
         product = Product.search([('default_code', '=', contract['code']),
                                   ('company_id', 'in', (self.company_id.id, False))], limit=1)
-        if not product:
+        name = product.name or contract['name']
+        if not product and not Product.has_access('create'):
+            product = self._partida_product()
+        elif not product:
             product = Product.create(dict(
                 {'name': contract['name'], 'default_code': contract['code'], 'type': 'service',
                  'standard_price': contract['cost'], 'purchase_ok': True, 'sale_ok': False},
                 **({'uom_id': uom.id} if uom else {})))
         return Activity.create({
-            'code': contract['code'], 'name': product.name,
+            'code': contract['code'], 'name': name,
             'uom_id': (uom or product.uom_id).id, 'stage': self._stage_code(False),
             'default_price': contract['cost'], 'company_id': self.company_id.id,
             'product_id': product.id})
@@ -2193,7 +2198,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         if outside:
             messages.append(self.env._('%s partidas fuera de la venta.', len(outside)))
         messages.extend(outside_warnings)
-        self._apply_contractors(book, plan, contractors)
+        messages.extend(self._apply_contractors(book, plan, contractors))
         # Paquete 14, CR-113: la predecesora de cada fila.
         by_item = self._plan_title_nodes(by_line)
         by_item.update({line.construction_budget_item: task for line, task in by_line.items()

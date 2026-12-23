@@ -29,6 +29,7 @@ from . import ir_ui_menu
 from . import construction_contract_sale_price
 from . import sale_order_footer
 from . import planning_parts
+from . import plan_line_sheet_contractor
 from . import planning_content
 from . import construction_contract_account
 from . import sale_project_schedule

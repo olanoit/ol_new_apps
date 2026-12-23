@@ -260,7 +260,7 @@ class TestCrevalPackage24(SedeCommon):
 
     def test_cr189_contractor_and_dates_to_the_plan(self):
         """Criterios 4 y 5, con un residente sin derechos de administrador; un
-        reenvío sin el contratista escrito conserva el del plan."""
+        reenvío con el contratista vaciado lo quita, también de su etapa."""
         self._sell()
         schedule = {item: dict(row) for item, row in COMPLETE.items()}
         schedule['01.03.01'].update(confirmed='', date_source='Presupuesto')
@@ -289,7 +289,8 @@ class TestCrevalPackage24(SedeCommon):
         for row in schedule.values():
             row.pop('partner', None)
         _wizard, plan = self._send(schedule, resident)
-        self.assertEqual(self._contractors(plan), wanted)
+        self.assertFalse(any(self._contractors(plan).values()))
+        self.assertFalse(stages.exists().partner_id)
 
     def test_cr189_namesakes(self):
         """Criterio 8, y los avisos del nombre repetido o desconocido."""
@@ -359,6 +360,58 @@ class TestCrevalPackage24(SedeCommon):
             '01.01.01.01': 'new', '01.01.01.02': 'new', '01.02.01': 'change'})
         self.assertFalse(any(item['marked'] for item in items.values()))
         self.assertEqual(items['01.02.01']['differs'], ['partner', 'fixed'])
+
+    def _resend_without(self, item, **kwargs):
+        schedule = {key: dict(row) for key, row in COMPLETE.items()}
+        schedule[item].pop('partner')
+        return self._send(schedule, **kwargs)
+
+    def _contract_line(self, plan, item):
+        return plan.line_ids.filtered(lambda l: l.resource_type == 'contract'
+                                      and l.task_id == self._tasks()[item])
+
+    def test_cr189_emptied_in_the_sheet(self):
+        """Vaciar el contratista en la hoja lo quita del plan si vino de la
+        hoja; el que se asignó en el plan se conserva."""
+        self._sell()
+        one, two = self.contractors
+        _wizard, plan = self._send(COMPLETE)
+        self.assertEqual(self._contract_line(plan, '01.02.01').sheet_partner_id, two)
+        wizard, _plan = self._resend_without('01.02.01', accept=False)
+        self.assertIn('se quita también del plan en 01.02.01 (CONTRATISTA ZZ-2)',
+                      wizard.preview_html)
+        _wizard, plan = self._resend_without('01.02.01')
+        found = self._contractors(plan)
+        self.assertFalse(found['01.02.01'])
+        self.assertEqual(found['01.01.01'], one)
+        # Asignado en el plan: ni vaciarlo ni repetirlo en la hoja lo cambia.
+        self._contract_line(plan, '01.02.01').partner_id = one
+        wizard, plan = self._resend_without('01.02.01')
+        self.assertEqual(self._contractors(plan)['01.02.01'], one)
+        self.assertIn('conservan el que se asignó en el plan: 01.02.01', wizard.preview_html)
+        schedule = {key: dict(row) for key, row in COMPLETE.items()}
+        schedule['01.02.01']['partner'] = 'CONTRATISTA ZZ-1'
+        self._send(schedule)
+        _wizard, plan = self._resend_without('01.02.01')
+        self.assertEqual(self._contractors(plan)['01.02.01'], one)
+        # Un nombre que no se reconoce tampoco lo quita.
+        schedule['01.01.01']['partner'] = 'NADIE CON ESE NOMBRE'
+        _wizard, plan = self._send(schedule)
+        self.assertEqual(self._contractors(plan)['01.01.01'], one)
+
+    def test_cr189_resident_creates_the_activity(self):
+        """El residente crea la actividad de contrata, no la edita ni la borra."""
+        resident = self._resident()
+        wizard = self.env['construction.budget.book.wizard'].with_user(resident).create({
+            'sale_order_id': self.order.id, 'project_id': self.project.id, 'target': 'plan'})
+        activity = wizard._contract_activity(
+            {'uom': self.env.ref('uom.product_uom_unit')},
+            {'code': 'ZC-NUEVA', 'name': 'Contrata nueva (test)', 'uom': '', 'cost': 12})
+        self.assertEqual((activity.name, activity.create_uid, activity.default_price),
+                         ('Contrata nueva (test)', resident, 12))
+        self.assertTrue(activity.product_id)
+        self.assertFalse(activity.has_access('write'))
+        self.assertFalse(activity.has_access('unlink'))
 
     def test_cr189_the_order_keeps_its_contractor(self):
         """Criterio 7: con orden emitida la línea no cambia, y se avisa."""
@@ -477,14 +530,11 @@ class TestCrevalPackage24(SedeCommon):
         _task, lines = self._amounts(plan, '01.02.02')
         self.assertEqual([(line.resource_type, line.amount_planned) for line in lines],
                          [('service', 11000.0)])
-        # El residente no crea actividades: entra con su costo, sin contratista,
-        # y se avisa. Quien lleva el maestro la crea.
+        # El residente crea la actividad de la contrata.
         row.update(mode=FULL, partner='CONTRATISTA ZZ-2')
         schedule = dict(COMPLETE, **{'01.02.02': row})
         wizard, plan = self._send(schedule, resident)
-        self.assertEqual(self._amounts(plan, '01.02.02')[1].resource_type, 'service')
-        self.assertIn('entró como servicio', wizard.preview_html)
-        _wizard, plan = self._send(schedule, self.env.user)
+        self.assertNotIn('entró como servicio', wizard.preview_html)
         _task, lines = self._amounts(plan, '01.02.02')
         self.assertEqual([(line.resource_type, line.partner_id, line.amount_planned)
                           for line in lines], [('contract', self.contractors[1], 11000.0)])

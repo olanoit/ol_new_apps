@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261224.2 — 23/12/2026
+
+- Quien planifica la obra, también el residente, puede crear actividades de contrata; editarlas y archivarlas sigue siendo del administrador.
+
 ## 20261224.1 — 23/12/2026
 
 - El núcleo da el residente de la obra para los impresos: quien la ejecuta o, si no hay, su responsable. El portal de obra lo completa.
