@@ -109,8 +109,11 @@ Resumen (CR-193 a CR-195):
   sin administrador. Pago en proceso, conciliado con el banco, con asiento y de varias
   facturas; deductivo, apertura, dos monedas, valorización exonerada, cinco niveles.
 - `al_construction_portal/tests/test_creval_package_25_resident.py`: residente del portal.
-  Está escrita y sin ejecutar: la base de prueba usada no tiene el portal instalado.
-- Los tres PDF se generaron en una base local de prueba y se compararon con las maquetas.
+  Ejecutada en una base con el portal instalado.
+- Los tres PDF se generaron en `creval_dev_1` con los datos ZZ-FMT y se compararon con las
+  maquetas. Ahí las órdenes se numeran con el código de la obra: P00091 y P00092 son
+  ZZ-FMT-OC-01 y ZZ-FMT-OC-02. El RUC de ejemplo de los contratistas no es válido y no se
+  imprime.
 
 ## Al instalar
 
