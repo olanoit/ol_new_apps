@@ -159,6 +159,11 @@ class DocumentsDocument(models.Model):
             document_sudo.construction_project_id.construction_sale_order_id
         # D3: con la cotización confirmada no se envía el presupuesto.
         data['construction_offer_locked'] = bool(order) and order._construction_offer_locked()
+        # Paquete 22, CR-171: las partidas con orden de contrata conservan su
+        # contratista.
+        project_sudo = document_sudo.construction_project_id
+        data['construction_ordered_items'] = project_sudo._construction_ordered_items() \
+            if project_sudo and data['construction_budget_role'] == 'plan' else []
         # M113-02: el envío recoge solo estas pestañas.
         data['construction_send_sheets'] = document_sudo._construction_send_sheet_names() \
             if data['construction_sheet_kind'] else []

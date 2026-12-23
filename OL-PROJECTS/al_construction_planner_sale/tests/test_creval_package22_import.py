@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Paquete 22 de CREVAL, CR-168: el ítem en Odoo se lee igual que en el Excel."""
-from odoo.tests import new_test_user, tagged
+from odoo.exceptions import UserError
+from odoo.tests import Form, new_test_user, tagged
 from odoo.tests.common import TransactionCase
 
 from odoo.addons.al_construction_planner.models.common import (
@@ -55,7 +56,7 @@ class TestCrevalPackage22Import(TiendaMixin, TransactionCase):
         wizard.action_preview()
         # openpyxl escribe 16 cifras: en el archivo de prueba quedan dos con residuo.
         self.assertIn('Se ajustaron 2 ítems con residuo decimal; p. ej. 2.099999999999998 → 2.10.',
-                      wizard.preview_html)
+                      wizard.warnings_html)
         self.assertIn('3 secciones, 5 subsecciones y 8 partidas', wizard.preview_html)
         self.assertAlmostEqual(wizard.amount_file, TIENDA_COST, 2)
         entries, _warnings = wizard._parse()
@@ -65,3 +66,46 @@ class TestCrevalPackage22Import(TiendaMixin, TransactionCase):
         names = self.order.order_line.sorted('sequence').mapped('name')
         self.assertEqual([name.split(' ')[0] for name in names], TIENDA_ITEMS)
         self.assertAlmostEqual(self.order.amount_untaxed, TIENDA_COST, 2)
+
+    def test_cr172_match(self):
+        """Tabla de casos de la comparación y de lo que se propone."""
+        uoms = self._tienda_uoms()
+        Alias = self.env['construction.uom.alias']
+        cubic = self.env['uom.uom'].create({'name': 'm3 (test)'})
+        Alias.search([('name', 'in', ('m3', 'M3', 'm3/km'))]).unlink()
+        Alias.create({'name': 'm3', 'uom_id': cubic.id})
+        for text, wanted in (('MTS', uoms['MTS.']), ('mts.', uoms['MTS.']), ('GLB/', uoms['GLB']),
+                             ('.GLB.', uoms['GLB']), ('M3.', cubic), ('m3/km', None), ('PLG2', None),
+                             ('.', None), ('', None)):
+            self.assertEqual(Alias._find(text), wanted or self.env['uom.uom'], text)
+        self.assertEqual(Alias._construction_suggest('PLG2'), uoms['pg2'])
+        self.assertNotEqual(Alias._construction_suggest('ml3'), uoms['M2'])
+
+    def test_cr172_window(self):
+        """Criterios 1 a 4, con quien cotiza y sin permiso de configuración."""
+        uoms = self._tienda_uoms()
+        wizard = self._tienda_wizard(self.order, self.seller)
+        wizard.action_preview()
+        line = wizard.uom_line_ids
+        self.assertEqual((line.name, line.first_row, line.line_count, line.uom_id, line.state),
+                         ('PLG2', '2.1001 REJILLA DE VENTILACIÓN', 1, uoms['pg2'], 'suggested'))
+        self.assertEqual(wizard.uom_note, 'Se reconocieron «MTS» como MTS. y «GLB/» como GLB.')
+        self.assertNotIn('equivalencia', str(wizard.warnings_html))
+        with Form(wizard) as form:
+            with form.uom_line_ids.edit(0) as row:
+                row.uom_id = self.env['uom.uom']
+            self.assertTrue(form.uom_pending)
+        with self.assertRaises(UserError):
+            wizard.action_import()
+        self.assertFalse(self.order.order_line)
+        wizard.uom_line_ids.uom_id = uoms['pg2']
+        self.assertFalse(wizard.uom_pending)
+        wizard.action_import()
+        by_item = {one.construction_budget_item: one.product_uom_id for one in self.order.order_line}
+        self.assertEqual([by_item[item] for item in ('2.1001', '2.0103', '3.0102')],
+                         [uoms['pg2'], uoms['MTS.'], uoms['GLB']])
+        alias = self.env['construction.uom.alias'].search([('name', '=', 'PLG2')])
+        self.assertEqual(alias.company_id, self.order.company_id)
+        again = self._tienda_wizard(self.order, self.seller)
+        again.action_preview()
+        self.assertFalse(again.uom_line_ids)

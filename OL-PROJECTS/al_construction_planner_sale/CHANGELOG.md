@@ -9,6 +9,9 @@ Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedad
 
 ## 20261224.1 — 23/12/2026
 
+- CR-172: «Importar presupuesto» y el libro de Excel listan cada unidad sin equivalencia una vez; la elegida se guarda para la compañía.
+- CR-169: una cotización sin obra avisa de los títulos sin cuenta de catálogo; el error queda para el plan.
+- CR-170: al importar un presupuesto, la cotización dice dónde se definen los gastos generales, la utilidad y el descuento.
 - «Importar presupuesto» y el libro de APU conservan el ítem del Excel y avisan cuántos traían residuo decimal.
 
 ## 20261223.5 — 23/12/2026

@@ -16,7 +16,11 @@ import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_d
 import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
 import "@al_construction_planner_spreadsheet/plan_subpartida";
-import { isMuted, itemLevel, sheetMarks, withoutHelp } from "@al_construction_planner_spreadsheet/sheet_rows";
+import {
+    isMuted, isUnder, itemLevel, parentOf, sheetMarks, withoutHelp,
+} from "@al_construction_planner_spreadsheet/sheet_rows";
+
+export { isUnder, parentOf };
 
 const { cellMenuRegistry, colMenuRegistry, coreViewsPluginRegistry, rowMenuRegistry, topbarMenuRegistry } =
     registries;
@@ -30,26 +34,6 @@ const MOVED = ["partner", "fixed", "days", "pred", "confirmed", "date_source"];
 // ---------------------------------------------------------------------------
 // Códigos
 // ---------------------------------------------------------------------------
-
-/** Código del que cuelga ``item``: «01.02» de «01.02.03» y «01.01» de «01.0102». */
-export function parentOf(item) {
-    const parts = item.split(".");
-    const last = parts[parts.length - 1];
-    if (parts.length > 1 && last.length > 2 && last.length % 2 === 0) {
-        return item.slice(0, -2);
-    }
-    return parts.slice(0, -1).join(".");
-}
-
-/** ¿``item`` cuelga de ``parent``, en cualquier nivel? */
-export function isUnder(item, parent) {
-    for (let code = parentOf(item); code; code = parentOf(code)) {
-        if (code === parent) {
-            return true;
-        }
-    }
-    return false;
-}
 
 /** Código siguiente de los que cuelgan de ``parent``; no llena los huecos. */
 export function nextChild(items, parent) {

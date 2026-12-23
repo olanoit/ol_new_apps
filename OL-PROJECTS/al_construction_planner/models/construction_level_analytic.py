@@ -180,10 +180,15 @@ class ProjectTask(models.Model):
     @api.model
     def _construction_catalog_account(self, level, value):
         """Cuenta del catálogo del plan del nivel por su código o su nombre."""
-        Account = self.env['account.analytic.account'].with_context(active_test=False)
+        Account = self.env['account.analytic.account']
         if not value or not level.analytic_plan_id:
             return Account
-        domain = [('plan_id', 'child_of', level.analytic_plan_id.id)]
+        # sudo: quien planifica no tiene Contabilidad; solo se ubica la cuenta de
+        # su título en el catálogo, en las compañías que él ve.
+        Account_sudo = Account.sudo().with_context(active_test=False)
+        domain = [('plan_id', 'child_of', level.analytic_plan_id.id),
+                  ('company_id', 'in', self.env.companies.ids + [False])]
         text = value.strip()
-        return Account.search(domain + [('code', '=ilike', text)], limit=1) \
-            or Account.search(domain + [('name', '=ilike', text)], limit=1)
+        return (Account_sudo.search(domain + [('code', '=ilike', text)], limit=1)
+                or Account_sudo.search(domain + [('name', '=ilike', text)], limit=1)
+                ).sudo(self.env.su).with_context(self.env.context)

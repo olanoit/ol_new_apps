@@ -62,8 +62,8 @@ class TestBudgetImport(TransactionCase):
         wizard.action_preview()
         self.assertEqual(wizard.state, 'preview')
         self.assertAlmostEqual(wizard.amount_file, 4852.5)
-        self.assertIn('02.01.01', wizard.preview_html)  # ítem repetido
-        self.assertIn('sin número', wizard.preview_html)
+        self.assertIn('02.01.01', wizard.warnings_html)  # ítem repetido
+        self.assertIn('sin número', wizard.warnings_html)
         wizard.action_import()
         lines = self.order.order_line
         self.assertEqual(len(lines.filtered(lambda l: l.display_type == 'line_section')), 2)

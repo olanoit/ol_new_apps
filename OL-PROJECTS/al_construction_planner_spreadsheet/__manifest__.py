@@ -40,6 +40,7 @@ planificador y Documentos.
         'security/budget_groups.xml',
         'security/ir.model.access.csv',
         'views/project_views.xml',
+        'views/sheet_pending_views.xml',
         'views/construction_vertical_profile_views.xml',
     ],
     'assets': {

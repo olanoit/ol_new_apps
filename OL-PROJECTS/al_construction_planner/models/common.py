@@ -420,3 +420,12 @@ def plural_label(label):
         else:
             words.append(word + 's')
     return ' '.join(words)
+
+
+class Collector(list):
+    """Lista que viaja en el contexto para que un método anote lo que encontró.
+
+    Odoo reutiliza el entorno cuando dos contextos son iguales, y dos listas
+    vacías lo son: cada una de estas solo es igual a sí misma."""
+    __eq__ = object.__eq__
+    __hash__ = object.__hash__

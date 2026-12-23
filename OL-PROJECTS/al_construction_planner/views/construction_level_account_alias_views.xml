@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 22 de CREVAL, CR-169: cuentas elegidas para los títulos. -->
+    <record id="construction_level_account_alias_view_list" model="ir.ui.view">
+        <field name="name">construction.level.account.alias.list</field>
+        <field name="model">construction.level.account.alias</field>
+        <field name="arch" type="xml">
+            <list string="Cuentas de los títulos" editable="bottom">
+                <field name="name"/>
+                <field name="level_id" options="{'no_create': True}"/>
+                <field name="analytic_plan_id" column_invisible="True"/>
+                <field name="account_id" options="{'no_create': True}"/>
+                <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_construction_level_account_alias" model="ir.actions.act_window">
+        <field name="name">Cuentas de los títulos</field>
+        <field name="res_model">construction.level.account.alias</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">La cuenta del catálogo de cada título del presupuesto</p>
+            <p>Se guardan desde la hoja, con «Cuentas de catálogo de los títulos», y se proponen en el
+               siguiente presupuesto con el mismo título.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_planner_level_account_aliases" name="Cuentas de los títulos"
+              parent="menu_planner_config_plan" action="action_construction_level_account_alias"
+              sequence="47" groups="group_planner_plan_planner"/>
+</odoo>

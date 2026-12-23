@@ -23,11 +23,31 @@
                     <field name="amount_file"/>
                 </group>
                 <field name="preview_html" nolabel="1" invisible="state == 'upload'"/>
+                <field name="uom_pending" invisible="1"/>
+                <div class="o_cp_uom_match mb-3" invisible="state != 'preview' or not uom_line_ids">
+                    <h5>Unidades sin equivalencia</h5>
+                    <p class="text-muted mb-1">Elija la unidad de Odoo de cada una. Se guarda para los próximos archivos.</p>
+                    <field name="uom_line_ids" nolabel="1">
+                        <list editable="bottom" create="0" delete="0" no_open="1">
+                            <field name="name"/>
+                            <field name="first_row"/>
+                            <field name="line_count"/>
+                            <field name="uom_id" width="220px" options="{'no_create': True, 'no_open': True}" placeholder="Elija la unidad"/>
+                            <field name="suggested_id" column_invisible="True"/>
+                            <field name="state" string=" " widget="badge" decoration-warning="state == 'suggested'" decoration-danger="state == 'missing'" decoration-success="state == 'chosen'"/>
+                        </list>
+                    </field>
+                </div>
+                <field name="uom_note" nolabel="1" class="text-muted d-block mb-3" invisible="state != 'preview' or not uom_note"/>
+                <field name="warnings_html" nolabel="1" invisible="state != 'preview' or not warnings_html"/>
                 <footer>
                     <button name="action_preview" type="object" string="Revisar" class="btn-primary"
                             invisible="state != 'upload'" data-hotkey="q"/>
                     <button name="action_import" type="object" string="Crear líneas en la cotización"
-                            class="btn-primary" invisible="state != 'preview'"/>
+                            class="btn-primary" invisible="state != 'preview' or uom_pending"/>
+                    <!-- El mismo botón, inactivo mientras falte una unidad (CR-172). -->
+                    <button name="action_import" type="object" string="Crear líneas en la cotización"
+                            class="btn-primary" disabled="disabled" invisible="state != 'preview' or not uom_pending"/>
                     <button string="Cerrar" special="cancel" data-hotkey="x"/>
                 </footer>
             </form>

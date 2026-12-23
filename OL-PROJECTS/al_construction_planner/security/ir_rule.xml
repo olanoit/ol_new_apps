@@ -27,6 +27,11 @@
             <field name="model_id" ref="model_construction_execution_template_line"/>
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
         </record>
+        <record id="rule_construction_level_account_alias_company" model="ir.rule">
+            <field name="name">Cuenta de un título: compañías del usuario</field>
+            <field name="model_id" ref="model_construction_level_account_alias"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
         <record id="rule_construction_analytic_rule_company" model="ir.rule">
             <field name="name">Regla analítica: compañías del usuario</field>
             <field name="model_id" ref="model_construction_analytic_rule"/>

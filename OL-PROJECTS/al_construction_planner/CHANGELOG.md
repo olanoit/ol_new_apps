@@ -9,6 +9,8 @@ Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) 
 
 ## 20261224.1 — 23/12/2026
 
+- CR-172: las equivalencias de unidades se comparan sin los puntos y barras de los extremos («MTS» es «MTS.»).
+- CR-169: «Cuentas de los títulos» recuerda la cuenta del catálogo que se eligió para un título y la propone en los próximos presupuestos.
 - El ítem que Excel guarda como número se lee como se ve en el archivo: sin residuo decimal y con el cero final de 2.10.
 
 ## 20261223.6 — 23/12/2026

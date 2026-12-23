@@ -154,6 +154,9 @@ CONTRATAS = [
     ('amount', 'Monto por adjudicar', 'calc', 140), ('state', 'Estado', 'calc', 170),
     ('issue', 'Por corregir', 'hidden', 0),
 ]
+# Paquete 22, CR-171: en la planificación, el contratista de CRONOGRAMA.
+CONTRATAS_PLAN = CONTRATAS[:5] + [('partner', 'Contratista', 'data', 240)] + CONTRATAS[5:] + [
+    ('split', 'Con subpartidas (calc.)', 'hidden', 0)]
 CRONOGRAMA = [
     ('item', 'Ítem', 'data', 76), ('level', 'Nivel', 'calc', 46),
     ('name', 'Descripción', 'data', 260), ('mode', 'Modalidad final', 'data', 200),
@@ -414,14 +417,15 @@ class ProjectProject(models.Model):
                      library_lines + armar_rows + 500),
             'I': Tab('INSUMOS DEL PROYECTO', 'sheet_insumos_obra', INSUMOS_OBRA, 2,
                      len(values['insumos']) + 100),
-            'C': Tab('CONTRATAS', 'sheet_contratas', CONTRATAS, 1, default),
+            'C': Tab('CONTRATAS', 'sheet_contratas',
+                     CONTRATAS_PLAN if role == 'plan' else CONTRATAS, 1, default),
         }
         if role == 'plan':
             tabs['K'] = self._construction_schedule_tab(
                 start, end, default, len(values['partidas']) + len(values['plan']) +
                 len(values['schedule']))
         sheets = [
-            self._construction_obra_sheet(values['OBRA'], values.get('DAYS_OFF') or ()),
+            self._construction_obra_sheet(values['OBRA'], values.get('DAYS_OFF') or (), role),
             self._construction_levels_sheet(tabs, values, lists, role),
             self._construction_armar_sheet(tabs, values, lists, project, company),
             self._construction_insumos_sheet(tabs, values),
@@ -1054,21 +1058,39 @@ class ProjectProject(models.Model):
             'issue': '=IF(OR([state]="",[state]="OK"),"",[item]&": "&[state])',
         }.items():
             tab.fill(key, text, tabs)
-        tab.cells.update({'M1': 'Total por adjudicar', 'N1': '=SUM(%s)' % tab.rng('amount')})
-        tab.styles.update({'M1': HEADER_STYLE, 'N1': HEADER_STYLE})
+        if role == 'plan':
+            under = '(LEFT([K.item],LEN([item])+1)=[item]&".")*([K.kids]=0)*([K.partner]<>"")=1'
+            tab.fill('split', '=IF([item]="",0,IFERROR(%s+0,0))' % site('kids'), tabs)
+            # Con tramos, el contratista común o «Varios».
+            tab.fill('partner', '=IF([item]="","",IF([split]=0,IFERROR(%s&"",""),IFERROR(IF(ROWS('
+                                'UNIQUE(FILTER([K.partner],{u})))>1,"Varios",INDEX(FILTER('
+                                '[K.partner],{u}),1)&""),"")))'.replace('{u}', under) % site(
+                                    'partner'), tabs)
+        total = [col_letter(len(tab.columns) + index) for index in (0, 1)]
+        tab.cells.update({total[0] + '1': 'Total por adjudicar',
+                          total[1] + '1': '=SUM(%s)' % tab.rng('amount')})
+        tab.styles.update({letter + '1': HEADER_STYLE for letter in total})
         tab.format('@', 'item')
         tab.format(MONEY, 'qty', 'cost', 'amount')
-        tab.formats['N1'] = MONEY
+        tab.formats[total[1] + '1'] = MONEY
         data = tab.data(
             panes={'xSplit': 2, 'ySplit': 1},
             conditionalFormats=[
                 tab.rule('data', ['service'], '[item]<>""', YELLOW),
+                *([tab.rule('partner', ['partner'], 'AND([item]<>"",[split]=0)', YELLOW),
+                   tab.rule('split', ['partner'], '[split]=1', GREY)] if role == 'plan' else []),
                 tab.rule('ok', ['state'], '[state]="OK"', GOOD),
                 tab.rule('warn', ['state'], 'AND([state]<>"",[state]<>"OK")', WARN)],
             dataValidationRules=[in_range('CONTRATAS_service', tab.zone('service'),
-                                          lists['services'])])
-        data['cols'].update({'12': {'size': 150}, '13': {'size': 110}})
-        data['colNumber'] = 16
+                                          lists['services'])] + ([in_range(
+                                              'CONTRATAS_partner', tab.zone('partner'),
+                                              self._construction_partner_range())]
+                                              if role == 'plan' else []))
+        data['cols'].update({str(len(tab.columns)): {'size': 150},
+                             str(len(tab.columns) + 1): {'size': 110}})
+        data['colNumber'] = len(tab.columns) + 4
+        if not any(text_of(row.get('apu') or row.get('apu_pick')) for row in values['partidas']):
+            data['cols'][str(tab.keys().index('apu'))]['isHidden'] = True
         return data
 
     # ------------------------------------------------------------------
@@ -1344,8 +1366,9 @@ class ProjectProject(models.Model):
             for key in ('item', 'name', 'partner', 'pred', 'site_qty', 'days'):
                 tab.put(key, row, text_of(entry.get(key)))
             fixed = text_of(entry.get('fixed'))
+            # En un título, lo elegido para sus partidas (paquete 22, CR-171).
+            tab.put('mode', row, text_of(entry.get('mode')))
             if not entry.get('is_title'):
-                tab.put('mode', row, text_of(entry.get('mode')))
                 start, end = (_sheet_date(entry.get(key)) for key in ('start', 'end'))
                 if start and not fixed and not entry.get('pred'):
                     # Una hoja con PLAN traía inicio y fin escritos.
@@ -1515,8 +1538,13 @@ class ProjectProject(models.Model):
                 in_range('CRONOGRAMA_mode', tab.zone('mode'), LISTS['Modalidad'], True),
                 {'id': 'CRONOGRAMA_confirmed', 'isBlocking': False, 'ranges': tab.zone('confirmed'),
                  'criterion': {'type': 'isBoolean', 'values': []}},
-                in_range('CRONOGRAMA_partner', tab.zone('partner'), 'REFERENCIAS!$J$3:$J$%s' % (
-                    self._construction_supplier_rows() + 2))])
+                in_range('CRONOGRAMA_partner', tab.zone('partner'),
+                         self._construction_partner_range())])
+
+    @api.model
+    def _construction_partner_range(self):
+        """Los contratistas que ofrecen CRONOGRAMA y CONTRATAS."""
+        return 'REFERENCIAS!$J$3:$J$%s' % (self._construction_supplier_rows() + 2)
 
     @api.model
     def _construction_outside_quantities(self, tabs, *cells):

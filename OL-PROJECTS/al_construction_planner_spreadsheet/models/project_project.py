@@ -12,6 +12,7 @@ from odoo import api, fields, models
 from odoo.addons.al_construction_planner.models.common import budget_code_levels
 
 from odoo.addons.al_construction_planner_sale.wizards.budget_book_wizard import (
+    FOOTER_LINES,
     CATALOG_KEYS, COLUMNS, PRESUPUESTO_FORMULAS,
 )
 
@@ -348,6 +349,9 @@ OBRA_NOTES = {
     'Feriados': 'Vacío: no se trabaja',
 }
 assert OBRA_LABELS.index('Margen por defecto %') + 1 == OBRA_MARGIN_ROW
+# Los porcentajes que «Pasar a la cotización» convierte en líneas del pie.
+FOOTER_LABELS = {'%s %%' % label: key[:-len('_pct')] for key, label, _sign in FOOTER_LINES}
+FOOTER_NOTE = 'Se definen en la hoja de presupuesto de la venta.'
 
 
 def _col(index):
@@ -1678,8 +1682,10 @@ class ProjectProject(models.Model):
                 for product in products]
 
     @api.model
-    def _construction_obra_sheet(self, rows, days_off=()):
-        """OBRA: campo y valor y, debajo, los días no laborables de la obra."""
+    def _construction_obra_sheet(self, rows, days_off=(), role='sale'):
+        """OBRA: campo y valor y, debajo, los días no laborables de la obra. En la
+        hoja de planificación los porcentajes del pie son de consulta (paquete
+        22, CR-170)."""
         obra_cells, obra_styles = {}, {}
         given = {row[0]: row[1] for row in rows}
         for index, label in enumerate(OBRA_LABELS, start=1):
@@ -1693,6 +1699,9 @@ class ProjectProject(models.Model):
                 obra_cells['B%s' % index] = cell_text(given[label])
             if label in OBRA_NOTES:
                 obra_cells['C%s' % index] = OBRA_NOTES[label]
+            if role == 'plan' and label in FOOTER_LABELS:
+                obra_styles['B%s' % index] = CALC_STYLE
+                obra_cells['C%s' % index] = FOOTER_NOTE
         obra_cells['A%s' % DAYS_OFF_ROW] = DAYS_OFF_LABEL
         obra_cells['A%s' % (DAYS_OFF_ROW + 1)] = 'Fecha'
         obra_cells['B%s' % (DAYS_OFF_ROW + 1)] = 'Motivo'

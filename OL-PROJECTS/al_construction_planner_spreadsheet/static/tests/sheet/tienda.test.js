@@ -2,7 +2,9 @@
 /** Paquete 22 de CREVAL, CR-168: ítems y niveles de un presupuesto de Excel. */
 import { expect, test } from "@odoo/hoot";
 import { defineSpreadsheetModels } from "@spreadsheet/../tests/helpers/data";
-import { openSheet } from "./sheet_helpers";
+import { collectSheets } from "@al_construction_planner_spreadsheet/send_to_planner";
+import { lockSoldSheet } from "@al_construction_planner_spreadsheet/sheet_rows";
+import { call, openSheet } from "./sheet_helpers";
 
 defineSpreadsheetModels();
 
@@ -41,4 +43,47 @@ test("CR-168: items and levels as in the file", async () => {
         expect(read(item, "level")).toBe(level, { message: `Nivel de ${item}` });
         current = item;
     }
+});
+
+test("CR-170: the footer goes into the sale", async () => {
+    const sheet = await openSheet("Hoja ZZ-TIENDA (test)");
+    if (!sheet) {
+        expect(sheet).toBe(null);
+        return;
+    }
+    const { getters, model, id, joined } = sheet;
+    const obra = getters.getSheetIdByName("OBRA");
+    const rowOf = (label) => {
+        for (let row = 0; row < 40; row++) {
+            if (getters.getCell({ sheetId: obra, col: 0, row })?.content === label) {
+                return row;
+            }
+        }
+    };
+    for (const [label, content] of [["Gastos generales %", "8"], ["Utilidad %", "7"]]) {
+        model.dispatch("UPDATE_CELL", { sheetId: obra, col: 1, row: rowOf(label), content });
+    }
+    const action = await call("documents.document", "action_construction_send_to_planner",
+        [[id], collectSheets(model, joined.construction_send_sheets), "budget"]);
+    expect(action.res_model).toBe("construction.budget.book.wizard");
+});
+
+test("CR-170: the footer is read-only in the planning sheet", async () => {
+    const sheet = await openSheet("Plan ZZ-TIENDA (test)");
+    if (!sheet) {
+        expect(sheet).toBe(null);
+        return;
+    }
+    const { getters, model } = sheet;
+    const said = [];
+    lockSoldSheet(model, (message) => said.push(String(message)));
+    const sheetId = getters.getSheetIdByName("OBRA");
+    const row = [...Array(40).keys()].find((at) => getters.getCell({ sheetId, col: 0, row: at })?.content === "Utilidad %");
+    model.dispatch("UPDATE_CELL", { sheetId, col: 1, row, content: "9" });
+    expect(getters.getCell({ sheetId, col: 1, row })?.content || "").not.toBe("9");
+    expect(said).toEqual(["Los porcentajes del pie se definen en la hoja de presupuesto de la venta."]);
+    expect(getters.getCell({ sheetId, col: 2, row }).content).toBe("Se definen en la hoja de presupuesto de la venta.");
+    const other = [...Array(40).keys()].find((at) => getters.getCell({ sheetId, col: 0, row: at })?.content === "Fin de la obra");
+    model.dispatch("UPDATE_CELL", { sheetId, col: 1, row: other, content: "2027-03-31" });
+    expect(said.length).toBe(1);
 });

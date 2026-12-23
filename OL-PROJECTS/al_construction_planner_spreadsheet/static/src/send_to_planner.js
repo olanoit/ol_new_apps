@@ -475,6 +475,9 @@ export const afterValidateHooks = [];
  */
 export const planWindow = { open: null };
 
+/** Paquete 22, CR-169: la ventana de cuentas de los títulos (title_accounts.js). */
+export const titleAccounts = { open: null };
+
 export async function validate(env, { quiet = false, inWindow = false } = {}) {
     const result = await env.constructionCall(
         "action_construction_validate",
@@ -488,6 +491,10 @@ export async function validate(env, { quiet = false, inWindow = false } = {}) {
         // Lo que falta se ve en la ventana del envío.
         return result;
     }
+    // Paquete 22, CR-169: con títulos sin cuenta, «Elegir cuentas».
+    const options = result.catalog_titles && titleAccounts.open
+        ? { sticky: true, buttons: [{ name: _t("Elegir cuentas"), primary: true, onClick: () => titleAccounts.open(env) }] }
+        : {};
     if (result.errors) {
         activateSheet(env.model, sheetId);
     }
@@ -496,7 +503,8 @@ export async function validate(env, { quiet = false, inWindow = false } = {}) {
             result.errors
                 ? _t("%s errores: vea la pestaña ERRORES.", result.errors)
                 : _t("La hoja no tiene errores (%s avisos).", result.warnings),
-            result.errors ? "danger" : "success"
+            result.errors ? "danger" : "success",
+            options
         );
     }
     return result;

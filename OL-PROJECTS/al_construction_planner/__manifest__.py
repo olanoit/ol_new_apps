@@ -331,6 +331,7 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
         'views/construction_reason_views.xml',
         'views/construction_board_views.xml',
         'views/construction_recipe_calc_views.xml',
+        'views/construction_level_account_alias_views.xml',
         'wizards/construction_partida_wizard_views.xml',
         'wizards/construction_catalog_migration_views.xml',
         'views/construction_partida_views.xml',
