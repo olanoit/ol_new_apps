@@ -51,8 +51,10 @@ class ConstructionTaskProgress(models.Model):
         related='plan_line_id.plan_id', string='Plan', store=True, index=True)
     project_id = fields.Many2one(
         related='plan_line_id.project_id', string='Obra', store=True, index=True)
+    # Antes de elegir la línea, la de la partida o la de quien registra: sin
+    # compañía, el formulario no ofrecía las actividades (paquete 26, CR-202).
     company_id = fields.Many2one(
-        related='plan_line_id.company_id', string='Compañía', store=True, index=True)
+        'res.company', string='Compañía', compute='_compute_company_id', store=True, index=True)
     currency_id = fields.Many2one(related='plan_line_id.currency_id', string='Moneda')
     # La contrata que ejecutó el avance: sigue a la línea del plan mientras el
     # avance no tenga una. Si la partida se interviene (CREVAL, CR-20), la
@@ -183,6 +185,12 @@ class ConstructionTaskProgress(models.Model):
                 and 'string' in res.get('task_id', {}):
             res['task_id']['string'] = terms['space']
         return res
+
+    @api.depends('plan_line_id.company_id', 'task_id.company_id')
+    def _compute_company_id(self):
+        for progress in self:
+            progress.company_id = progress.plan_line_id.company_id \
+                or progress.task_id.company_id or self.env.company
 
     @api.depends('task_id', 'activity_id')
     def _compute_plan_line_id(self):

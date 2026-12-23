@@ -231,3 +231,11 @@ class TestCrevalPackage26(Package26Common):
             construction_progress_executor=True).name_search(
             self.contractor.name, [('id', 'in', lines.ids)])
         self.assertEqual([row[0] for row in found], self.wall.ids)
+
+    def test_cr202_the_form_offers_the_activities(self):
+        """El formulario nuevo ya tiene compañía: sin ella, la lista de
+        actividades salía vacía."""
+        progress = self.env['construction.task.progress'].new({})
+        self.assertEqual(progress.company_id, self.env.company)
+        progress.task_id = self.partida
+        self.assertEqual(progress.company_id, self.env.company)
