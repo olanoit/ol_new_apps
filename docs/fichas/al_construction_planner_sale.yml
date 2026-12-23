@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261225.1'
+  fecha: 23/12/2026
+  cambios:
+    - "La valorización que recibe el cliente ya no imprime el costo planificado por etapa, los porcentajes manuales ni sus motivos; sus porcentajes corresponden al importe valorizado y el neto dice «Neto sin IGV»."
 - version: '20261224.7'
   fecha: 23/12/2026
   cambios:

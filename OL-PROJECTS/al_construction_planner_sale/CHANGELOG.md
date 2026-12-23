@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261225.1 — 23/12/2026
+
+- La valorización que recibe el cliente ya no imprime el costo planificado por etapa, los porcentajes manuales ni sus motivos; sus porcentajes corresponden al importe valorizado y el neto dice «Neto sin IGV».
+
 ## 20261224.7 — 23/12/2026
 
 - En el texto de la factura, el avance y el avance acumulado se miden sobre las partidas del contrato, sin adicionales ni pie del presupuesto.
