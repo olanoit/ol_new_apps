@@ -48,6 +48,9 @@ Hojas:
   sin cuenta en lugar de dar error. El error queda para el plan.
 - **CR-169.** Una cuenta elegida en la hoja de planificación llega a la obra y no cambia la
   cotización vendida.
+- **CR-169.** Un nivel en modo «Mixto» crea la cuenta que falta y no pide elegirla. En
+  `creval_dev_1` la sub-especialidad es «Mixto»: con ZZ-TIENDA la ventana lista un título (1)
+  y no los tres del ejemplo, que se comprueban en la prueba con los dos niveles en «Catálogo».
 - **CR-170.** «Traer de Odoo» y «Actualizar insumos» cuentan como cambios: escriben datos que
   la cotización no tiene.
 - **CR-170.** Deshacer algo que ya se había pasado también es un cambio.

@@ -213,8 +213,8 @@ class ConstructionBudgetImportWizard(models.TransientModel):
         return self._reopen()
 
     def _reopen(self):
-        return {'type': 'ir.actions.act_window', 'res_model': self._name, 'res_id': self.id,
-                'view_mode': 'form', 'target': 'new'}
+        return {'type': 'ir.actions.act_window', 'name': self.env._('Importar presupuesto'),
+                'res_model': self._name, 'res_id': self.id, 'view_mode': 'form', 'target': 'new'}
 
     def _partida_product(self):
         if self.product_id:
@@ -266,9 +266,9 @@ class ConstructionBudgetImportWizard(models.TransientModel):
         order.message_post(body=message)
         self.state = 'done'
         return {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
-            'type': 'success', 'message': message, 'sticky': True, 'next': {
-                'type': 'ir.actions.act_window', 'res_model': 'sale.order', 'res_id': order.id,
-                'view_mode': 'form', 'views': [(False, 'form')]}}}
+            'type': 'success', 'message': message, 'sticky': True,
+            # Al cerrarse la ventana, la cotización de abajo se vuelve a leer.
+            'next': {'type': 'ir.actions.act_window_close'}}}
 
 
 class SaleOrderLine(models.Model):

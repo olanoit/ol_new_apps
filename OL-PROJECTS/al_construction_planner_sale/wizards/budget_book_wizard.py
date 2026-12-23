@@ -957,8 +957,13 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         return header + Markup('').join(rows) + Markup('</tbody></table>')
 
     def _reopen(self):
-        return {'type': 'ir.actions.act_window', 'res_model': self._name, 'res_id': self.id,
-                'view_mode': 'form', 'target': 'new'}
+        # El título de siempre: sin nombre, la ventana dice «Odoo».
+        name = self.env._('Importar libro de APU y presupuesto')
+        if 'spreadsheet_id' in self._fields and self.spreadsheet_id:
+            name = self.env._('Enviar al planificador') if self.target == 'plan' \
+                else self.env._('Pasar a la cotización')
+        return {'type': 'ir.actions.act_window', 'name': name, 'res_model': self._name,
+                'res_id': self.id, 'view_mode': 'form', 'target': 'new'}
 
     def _partida_mode(self, book, partida):
         """Modalidad efectiva de la partida: la de PLAN, la de la fila o la

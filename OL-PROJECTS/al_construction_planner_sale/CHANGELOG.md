@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261224.5 — 23/12/2026
+
+- La ventana de «Importar presupuesto» y la del libro conservan su título después de «Revisar», y al importar se vuelve a la misma cotización.
+
 ## 20261224.4 — 23/12/2026
 
 - CR-172: «Importar presupuesto» y el libro de Excel listan cada unidad sin equivalencia una vez; la elegida se guarda para la compañía.
