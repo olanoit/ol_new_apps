@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261225.12'
+  fecha: 23/12/2026
+  cambios:
+    - "Al actualizar, «Quien registra un avance no lo valida» se enciende también en los perfiles de construcción con plantillas de niveles antiguas."
 - version: '20261225.11'
   fecha: 23/12/2026
   cambios:

@@ -2,9 +2,9 @@
 """Paquete 26 de CREVAL, CR-201: «Quien registra un avance no lo valida» nace
 encendida en los perfiles de construcción por partidas que ya existen.
 
-Se reconocen por su plantilla de niveles, no por su código: la partida cuelga
-de la especialidad y la obra no se reparte en unidades (departamentos) ni en
-muebles. Algunas plantillas antiguas conservan un nivel de módulo sin uso."""
+Se reconocen por su plantilla de niveles, no por su código: tiene partida y no
+se reparte en unidades (departamentos). Las plantillas creadas a mano antes del
+«Subnivel de obra» usan los roles de mueble y módulo para las subpartidas."""
 from odoo import SUPERUSER_ID, api
 
 
@@ -15,7 +15,7 @@ def migrate(cr, version):
 
     def by_items(profile):
         roles = profile.level_template_id.line_ids.mapped('role')
-        return 'space' in roles and not {'unit', 'furniture'} & set(roles)
+        return 'space' in roles and 'unit' not in roles
 
     # En SQL: escribirlo con el ORM crearía ya las actividades, sin el portal
     # cargado; las crea la migración del portal o el siguiente avance.

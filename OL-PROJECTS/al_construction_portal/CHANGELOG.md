@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_portal.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261225.2 — 23/12/2026
+
+- Al actualizar, crea la actividad «Validar avances» de lo que ya estaba por validar.
+
 ## 20261225.1 — 23/12/2026
 
 - Cada partida y cada avance muestran la contrata y su orden, o «Personal propio».

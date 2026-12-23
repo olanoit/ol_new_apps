@@ -73,6 +73,10 @@ pasos:
     imagen: screenshots/06-valorizacion.png
 
 novedades:
+  - version: '20261225.2'
+    fecha: 23/12/2026
+    cambios:
+      - "Al actualizar, crea la actividad «Validar avances» de lo que ya estaba por validar."
   - version: '20261225.1'
     fecha: 23/12/2026
     cambios:
