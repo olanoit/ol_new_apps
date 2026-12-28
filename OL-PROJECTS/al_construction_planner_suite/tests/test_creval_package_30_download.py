@@ -41,7 +41,7 @@ class DownloadCase(SingleScheduleCase):
         """``(nombre, contenido)``"""
         action = self._wizard(project, user, **vals).action_download()
         attachment = self.env['ir.attachment'].browse(
-            int(action['url'].split('/')[-1].split('?')[0]))
+            int(action['params']['url'].split('/')[-1].split('?')[0]))
         return attachment.name, attachment.raw
 
     def _read(self, content):

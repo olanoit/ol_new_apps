@@ -143,3 +143,40 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
 - La lista de contratas vive en la hoja. Si la categoría se define después de crear la hoja, «Traer de
   Odoo» la renueva; «Asignar contrata…» la aplica de inmediato.
 - «Actualizar insumos» trae el costo del maestro, como antes: un insumo con costo 0 queda «Sin precio».
+
+## Correcciones del 28/12/2026
+
+| N.° | Corrección | Dónde | Prueba |
+|---|---|---|---|
+| 1 | La unidad no se repite | `construction_schedule_xml.py` | `test_c1_unit_once` |
+| 2 | Partida sin sub-especialidad | `construction_partida*.py`, `approval_request.py`, `project_passage.py`, `homologation.js` | `test_c2_first_step`, `test_c2_complete_from_the_sheet`, `test_c2_without_section`, `sheet_sync.test.js` |
+| 3 | Orden de los títulos | `project_rows.py` | `test_c3_order_of_titles` |
+| 4 | Carga semanal | `gantt_data.py` | `test_c4_weekly_load`, `project_download.test.js` |
+| 5 | Cambios de Project arriba | `construction_project_load*.py/.xml` | `test_c5_changes_on_top`, `test_c5_more_than_four` |
+| 6 | Unidad de las filas que entran | `construction_project_load.py`, migración 20261228.13 | `test_c6_units` |
+| 7 | «Se usa en» | `construction_partida.py` | `test_c7_usage` |
+| 8 | Descarga para Project | `project_download.js`, `gantt_menus.xml` | `test_c8_download`, `project_download.test.js` |
+| 9 | La hoja que deja de guardar | `sheet_sync.js`, `sheet_session.py` | `sheet_sync.test.js` |
+
+### Causa de la corrección 9
+
+La hoja envía un cambio cuando el servidor confirma el anterior. Si esa confirmación no llega (red
+cortada, respuesta perdida, error del servidor), la cola espera para siempre y lo escrito después no
+sale. La prueba lo reproduce: sin `SheetSync.recover` la cola se traba en el primer envío cortado; con
+él, 20 vueltas de escritura grande y cambio inmediato quedan guardadas. Además, una descarga dispara
+`beforeunload`: Odoo deja la sesión de la hoja y la página se queda abierta sin guardar. `SheetSync`
+vuelve a entrar.
+
+### Diferencias de las correcciones
+
+- **1.** Un archivo sin clave ni código de partida se reconoce por el nombre: ahí «(global)» y «(glb)»
+  no se igualan. Con clave o código, sí.
+- **2.** Las propuestas sin sub-especialidad no se preguntan al pasar: las completa quien las resuelve,
+  que puede corregirla en cualquier tramo. Tampoco se pregunta si la especialidad no tiene
+  sub-especialidades.
+- **2.** El número de títulos nuevos de la ventana no cuenta los que nacen de lo que se elige ahí.
+- **4.** Los días hábiles son los del calendario de la obra, con sus feriados: el reparto por semana
+  puede diferir del que supone lunes a viernes.
+- **9.** Al ir a otra pantalla de Odoo la hoja espera hasta 10 segundos a guardar y, si no puede,
+  pregunta. El requerimiento solo pedía la pregunta del navegador.
+- **9.** Los 15 segundos del aviso se cuentan desde que el primer cambio de la cola deja de avanzar.

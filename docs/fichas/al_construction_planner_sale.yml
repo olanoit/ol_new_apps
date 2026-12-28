@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261228.8'
+  fecha: 28/12/2026
+  cambios:
+    - "«Homologar partidas» pide la sub-especialidad de las partidas del catálogo que no la tienen"
 - version: '20261228.7'
   fecha: 28/12/2026
   cambios:

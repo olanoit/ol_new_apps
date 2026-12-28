@@ -1220,6 +1220,15 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261228.13'
+  fecha: 28/12/2026
+  cambios:
+    - "La unidad de una partida ya no sale repetida en la lista de Project ni en los avisos de la carga; los archivos anteriores se siguen leyendo"
+    - "Una partida sin sub-especialidad no se puede aprobar"
+    - "«Carga semanal» muestra las contratas y el personal propio de las obras con un solo cronograma"
+    - "«Cambios de Project» va arriba en la versión del plan mientras espera aprobación, con las fechas de antes y de después de cada fila"
+    - "Las filas que entran desde Project guardan su unidad, también las cargadas antes"
+    - "«Se usa en» de la partida ya no muestra etiquetas del código"
 - version: '20261228.12'
   fecha: 28/12/2026
   cambios:

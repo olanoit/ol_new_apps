@@ -230,6 +230,10 @@ faq:
       oficial y elija contra cuál comparar.
 
 novedades:
+  - version: '20261228.3'
+    fecha: 28/12/2026
+    cambios:
+      - "«Project» en «Exportar» ya no se traduce como «Proyecto»"
   - version: '20261228.2'
     fecha: 28/12/2026
     cambios:

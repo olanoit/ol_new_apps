@@ -7,6 +7,15 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.13 — 28/12/2026
+
+- La unidad de una partida ya no sale repetida en la lista de Project ni en los avisos de la carga; los archivos anteriores se siguen leyendo
+- Una partida sin sub-especialidad no se puede aprobar
+- «Carga semanal» muestra las contratas y el personal propio de las obras con un solo cronograma
+- «Cambios de Project» va arriba en la versión del plan mientras espera aprobación, con las fechas de antes y de después de cada fila
+- Las filas que entran desde Project guardan su unidad, también las cargadas antes
+- «Se usa en» de la partida ya no muestra etiquetas del código
+
 ## 20261228.12 — 28/12/2026
 
 - El inicio y el fin de la cabecera del plan siguen a las fechas de la obra cuando esta se mueve; una fecha del plan escrita a mano se respeta

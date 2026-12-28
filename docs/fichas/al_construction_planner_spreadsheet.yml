@@ -38,6 +38,12 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261228.11'
+  fecha: 28/12/2026
+  cambios:
+    - "Los títulos entran a PRESUPUESTO en el orden del cronograma"
+    - "Al pasar a PRESUPUESTO se elige la sub-especialidad que falta y queda en el catálogo"
+    - "La hoja que deja de guardar lo reintenta sola, lo avisa a los 15 segundos y pregunta antes de salir con cambios sin guardar"
 - version: '20261228.10'
   fecha: 28/12/2026
   cambios:
