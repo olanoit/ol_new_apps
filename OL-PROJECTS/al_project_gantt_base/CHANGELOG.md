@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_project_gantt_base.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.4 — 28/12/2026
+
+- Al descargar para Project la ventana se cierra y un aviso dice el nombre del archivo; si falla, queda abierta con el motivo
+
 ## 20261228.3 — 28/12/2026
 
 - El aviso de un movimiento en bloque ya no habla de una sola tarea.

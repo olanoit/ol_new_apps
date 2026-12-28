@@ -116,5 +116,7 @@ class GanttProjectDownload(models.TransientModel):
         attachment = self.env['ir.attachment'].create({
             'name': name, 'raw': content, 'mimetype': mimetype, 'res_model': self._name,
             'res_id': self.id})
-        return {'type': 'ir.actions.act_url', 'target': 'self', 'close': True,
-                'url': '/web/content/%s?download=true' % attachment.id}
+        # El navegador baja el archivo, cierra la ventana y avisa; si falla, la
+        # ventana sigue abierta (``project_download.js``).
+        return {'type': 'ir.actions.client', 'tag': 'al_gantt_project_download',
+                'params': {'url': '/web/content/%s?download=true' % attachment.id, 'name': name}}

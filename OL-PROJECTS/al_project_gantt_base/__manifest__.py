@@ -42,7 +42,7 @@ y PDF.
     'category': 'OL-PROJECTS/Apps',
     # Ícono nativo de la app a la que pertenece (como las l10n de Odoo).
     'icon': '/al_project_gantt_base/static/description/icon.png',
-    'version': '20261228.3',
+    'version': '20261228.4',
     'license': 'OPL-1',
     'depends': [
         'project',
@@ -67,6 +67,7 @@ y PDF.
     'assets': {
         'web.assets_backend': [
             'al_project_gantt_base/static/src/fields/signed_integer_field.js',
+            'al_project_gantt_base/static/src/project_download.js',
         ],
     },
     'post_init_hook': '_post_init_hook',
