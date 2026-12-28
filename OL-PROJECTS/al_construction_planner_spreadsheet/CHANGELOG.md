@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.10 — 28/12/2026
+
+- CR-225: las filas de Project entran a la hoja en una sola escritura: ya no se congela con muchas filas
+
 ## 20261228.9 — 28/12/2026
 
 - CR-225: las filas de una carga deshecha salen de la hoja aunque la nueva use su código

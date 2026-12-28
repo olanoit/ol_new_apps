@@ -7,72 +7,61 @@ import { SpreadsheetAction } from "@documents_spreadsheet/bundle/actions/spreads
 import { onMounted } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
-import { parentOf, withoutHelp } from "@al_construction_planner_spreadsheet/sheet_rows";
+import { parentOf } from "@al_construction_planner_spreadsheet/sheet_rows";
 import {
-    FROM_SCHEDULE, insertScheduleItem, isUnder, removalOf, schedulePlace, scheduleRows, SCHEDULE,
+    FROM_SCHEDULE, isUnder, ScheduleEdit, schedulePlace,
 } from "@al_construction_planner_spreadsheet/schedule_rows";
 
 /** Agrega y quita las filas. Devuelve {added, dropped, taken: [códigos usados], lost}. */
 export function writeProjectRows(model, { add, drop }) {
-    const { getters } = model;
     const result = { added: 0, dropped: 0, taken: [], lost: [] };
-    const read = () => {
-        const place = schedulePlace(getters);
-        return { ...place, rows: place ? scheduleRows(getters, place) : [] };
-    };
-    const text = ({ sheetId, marks }, key, row) =>
-        getters.getCell({ sheetId, col: marks.columns[key], row })?.content || "";
-    const batch = (commands) => withoutHelp(model, () => model.dispatch("AL_CONSTRUCTION_BATCH", { commands }));
-    if (!schedulePlace(getters)) {
+    if (!schedulePlace(model.getters)) {
         return { ...result, lost: add.map((row) => row.item) };
     }
+    const edit = new ScheduleEdit(model);
     for (const item of drop) {
-        const place = read();
-        const own = place.rows.find((entry) => entry.item === item && !entry.sold);
-        if (!own) {
+        const own = edit.find(item);
+        if (!own || own.sold) {
             continue;
         }
-        const parent = place.rows.find((entry) => entry.item === parentOf(item));
-        const alone = place.rows.filter((entry) => parentOf(entry.item) === parentOf(item)).length === 1;
+        const parent = edit.find(parentOf(item));
+        const alone = edit.rows.filter((entry) => parentOf(entry.item) === parentOf(item)).length === 1;
         if (parent && !parent.title && alone) {
             // La partida vuelve a llevar lo que había pasado a su primera subpartida.
-            batch(["mode", "partner"].map((key) => ["UPDATE_CELL", {
-                sheetId: place.sheetId, col: place.marks.columns[key], row: parent.row, content: text(place, key, own.row),
-            }]));
+            for (const key of ["mode", "partner"]) {
+                edit.write(parent, key, edit.text(own, key));
+            }
         }
-        withoutHelp(model, () => model.dispatch("REMOVE_COLUMNS_ROWS", {
-            sheetId: place.sheetId, sheetName: SCHEDULE, dimension: "ROW", elements: removalOf(place.rows, [own.row]).elements,
-        }));
+        edit.remove(own);
         result.dropped++;
     }
     for (const row of add) {
-        const place = read();
-        const known = place.rows.find((entry) => entry.item === row.item);
+        const known = edit.find(row.item);
         if (known) {
-            if (text(place, "name", known.row) !== row.name) {
+            if (edit.text(known, "name") !== row.name) {
                 result.taken.push(row.item);
             }
             continue;
         }
-        const parent = place.rows.find((entry) => entry.item === row.parent);
+        const parent = edit.find(row.parent);
         if (!parent) {
             result.lost.push(row.item);
             continue;
         }
-        const after = Math.max(parent.row, ...place.rows.filter((entry) => isUnder(entry.item, row.parent)).map((entry) => entry.row));
-        insertScheduleItem(model, { kind: parent.title ? "partida" : "inside", item: row.item, parent: row.parent, after });
-        const target = after + 1;
+        const after = Math.max(parent.row, ...edit.rows.filter((entry) => isUnder(entry.item, row.parent)).map((entry) => entry.row));
+        const entry = edit.insert({ kind: parent.title ? "partida" : "inside", item: row.item, parent: row.parent, after });
         const values = {
             name: row.name, site_qty: row.qty || "", fixed: row.start, days: row.days, pred: "",
             date_source: FROM_SCHEDULE, confirmed: "TRUE", ...(parent.title ? { uom: row.uom } : {}),
         };
-        batch(Object.entries(values)
-            .filter(([key]) => place.marks.columns[key] !== undefined)
-            .map(([key, content]) => ["UPDATE_CELL", {
-                sheetId: place.sheetId, col: place.marks.columns[key], row: target, content: String(content),
-            }]));
+        for (const [key, content] of Object.entries(values)) {
+            if (edit.columns[key] !== undefined) {
+                edit.write(entry, key, String(content));
+            }
+        }
         result.added++;
     }
+    edit.commit();
     return result;
 }
 

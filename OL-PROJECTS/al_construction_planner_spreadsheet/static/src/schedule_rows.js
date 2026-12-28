@@ -124,53 +124,107 @@ export function currentChoices(model) {
         : [];
 }
 
-/** Inserta la fila de ``choice`` y deja elegida su descripción. */
-export function insertScheduleItem(model, choice) {
-    const getters = model.getters;
-    const place = schedulePlace(getters);
-    const { sheetId, marks } = place;
-    const { columns } = marks;
-    const rows = scheduleRows(getters, place);
-    const content = (key, row) => getters.getCell({ sheetId, col: columns[key], row })?.content || "";
-    const target = choice.after + 1;
-    const commands = [["ADD_COLUMNS_ROWS", {
-        sheetId, sheetName: SCHEDULE, dimension: "ROW", base: choice.after, quantity: 1, position: "after",
-    }]];
-    const write = (key, row, text) =>
-        commands.push(["UPDATE_CELL", { sheetId, col: columns[key], row, content: text }]);
-    // El código es texto: «01.01.01» no debe leerse como fecha.
-    commands.push(["UPDATE_CELL", {
-        sheetId, col: columns.item, row: target, content: choice.item, format: "@",
-    }]);
-    commands.push(["SET_FORMATTING", {
-        sheetId, target: [{ left: columns.name, right: columns.name, top: target, bottom: target }],
-        format: `"${"   ".repeat(itemLevel(choice.item) - 1)}"@`,
-    }]);
-    const mother = rows.find((entry) => entry.item === choice.parent);
-    const first = choice.kind === "inside" && !rows.some((entry) => parentOf(entry.item) === choice.parent);
-    if (first) {
-        // Lo escrito en la partida pasa a su primera subpartida.
-        write("mode", target, content("mode", mother.row));
-        const sold = getters.getEvaluatedCell({ sheetId, col: columns.sold_qty, row: mother.row }).value;
-        write("site_qty", target, content("site_qty", mother.row) || String(sold ?? ""));
-        for (const key of MOVED) {
-            const text = content(key, mother.row);
-            if (text && !text.startsWith("=")) {
-                // El tramo es nuevo: sus fechas se escriben aquí hasta enviarlo.
-                write(key, target, key === "date_source" && text === FROM_SCHEDULE ? "Planificador" : text);
-                write(key, mother.row, "");
+/**
+ * Varios cambios de filas de CRONOGRAMA en una sola escritura: la hoja se
+ * calcula una vez, y no una por fila. ``rows`` va al día con lo que se pide.
+ */
+export class ScheduleEdit {
+    constructor(model) {
+        this.model = model;
+        this.getters = model.getters;
+        const { sheetId, marks } = schedulePlace(this.getters);
+        Object.assign(this, { sheetId, columns: marks.columns, commands: [] });
+        this.rows = scheduleRows(this.getters, { sheetId, marks }).map((entry) => ({ ...entry, was: entry.row, cells: {} }));
+    }
+
+    find(item) {
+        return this.rows.find((entry) => entry.item === item);
+    }
+
+    text(entry, key) {
+        return entry.cells[key] ?? (entry.was === undefined ? ""
+            : this.getters.getCell({ sheetId: this.sheetId, col: this.columns[key], row: entry.was })?.content || "");
+    }
+
+    write(entry, key, content) {
+        entry.cells[key] = content;
+        this.commands.push(["UPDATE_CELL", { sheetId: this.sheetId, col: this.columns[key], row: entry.row, content }]);
+    }
+
+    /** Agrega la fila de ``choice``, como «Insertar dentro» o «Insertar partida». */
+    insert(choice) {
+        const { sheetId, columns } = this;
+        const row = choice.after + 1;
+        const above = this.rows.find((entry) => entry.row === choice.after);
+        const mother = this.find(choice.parent);
+        const first = choice.kind === "inside" && !this.rows.some((entry) => parentOf(entry.item) === choice.parent);
+        this.commands.push(["ADD_COLUMNS_ROWS", {
+            sheetId, sheetName: SCHEDULE, dimension: "ROW", base: choice.after, quantity: 1, position: "after",
+        }]);
+        for (const entry of this.rows) {
+            entry.row += entry.row > choice.after ? 1 : 0;
+        }
+        const entry = { row, item: choice.item, title: false, kids: false, sold: false, cells: {} };
+        this.rows.push(entry);
+        this.rows.sort((a, b) => a.row - b.row);
+        // El código es texto: «01.01.01» no debe leerse como fecha.
+        this.commands.push(["UPDATE_CELL", { sheetId, col: columns.item, row, content: choice.item, format: "@" }]);
+        this.commands.push(["SET_FORMATTING", {
+            sheetId, target: [{ left: columns.name, right: columns.name, top: row, bottom: row }],
+            format: `"${"   ".repeat(itemLevel(choice.item) - 1)}"@`,
+        }]);
+        if (first) {
+            // Lo escrito en la partida pasa a su primera subpartida.
+            this.write(entry, "mode", this.text(mother, "mode"));
+            const sold = mother.was === undefined ? "" : this.getters.getEvaluatedCell({
+                sheetId, col: columns.sold_qty, row: mother.was,
+            }).value;
+            this.write(entry, "site_qty", this.text(mother, "site_qty") || String(sold ?? ""));
+            for (const key of MOVED) {
+                const text = this.text(mother, key);
+                if (text && !text.startsWith("=")) {
+                    // El tramo es nuevo: sus fechas se escriben aquí hasta enviarlo.
+                    this.write(entry, key, key === "date_source" && text === FROM_SCHEDULE ? "Planificador" : text);
+                    this.write(mother, key, "");
+                }
+            }
+        } else if (mother && !mother.title && above) {
+            for (const key of ["mode", "partner"]) {
+                const text = this.text(above, key);
+                if (text) {
+                    this.write(entry, key, text);
+                }
             }
         }
-    } else if (mother && !mother.title) {
-        for (const key of ["mode", "partner"]) {
-            const text = content(key, choice.after);
-            if (text) {
-                write(key, target, text);
-            }
+        return entry;
+    }
+
+    /** Quita la fila con lo que cuelga de ella. */
+    remove(entry) {
+        const { elements } = removalOf(this.rows, [entry.row]);
+        this.commands.push(["REMOVE_COLUMNS_ROWS", {
+            sheetId: this.sheetId, sheetName: SCHEDULE, dimension: "ROW", elements,
+        }]);
+        this.rows = this.rows.filter((other) => !elements.includes(other.row));
+        for (const other of this.rows) {
+            other.row -= elements.filter((row) => row < other.row).length;
         }
     }
-    const result = withoutHelp(model, () => model.dispatch("AL_CONSTRUCTION_BATCH", { commands }));
-    model.selection.selectCell(columns.name, target);
+
+    commit() {
+        const { commands } = this;
+        this.commands = [];
+        return commands.length
+            ? withoutHelp(this.model, () => this.model.dispatch("AL_CONSTRUCTION_BATCH", { commands })) : null;
+    }
+}
+
+/** Inserta la fila de ``choice`` y deja elegida su descripción. */
+export function insertScheduleItem(model, choice) {
+    const edit = new ScheduleEdit(model);
+    const { row } = edit.insert(choice);
+    const result = edit.commit();
+    model.selection.selectCell(edit.columns.name, row);
     return result;
 }
 

@@ -38,6 +38,18 @@ test("new rows of Project enter the sheet, and leave when undone", async () => {
     same(writeProjectRows(model, rows).added, 0, "No se repiten");
     set("01.03.09", { name: "Otra partida" });
     same(writeProjectRows(model, rows).taken, ["01.03.09"], "Avisa del código usado");
+    // Una carga deshecha y otra aplicada: salen y entran en una sola escritura.
+    let writes = 0;
+    const dispatch = model.dispatch;
+    model.dispatch = (...args) => {
+        writes++;
+        return dispatch(...args);
+    };
+    const both = writeProjectRows(model, { ...rows, drop: rows.add.map((row) => row.item) });
+    model.dispatch = dispatch;
+    same([both.added, both.dropped, both.taken, writes], [3, 3, [], 1], "Una sola escritura");
+    same(items(), now, "En el mismo lugar");
+    same([raw("01.03.09", "name"), raw("01.02.01.01", "partner")], ["Piso vinílico (test)", "CONTRATISTA ZZ-1"], "Con sus datos");
     // «Deshacer la carga»
     const undone = writeProjectRows(model, { add: [], drop: rows.add.map((row) => row.item).reverse() });
     same([undone.dropped, items()], [3, before], "Salen las tres");
