@@ -2,7 +2,7 @@
 /** Paquete 30 de CREVAL, CR-222: las fechas de la obra con un solo cronograma. */
 import { expect, test } from "@odoo/hoot";
 import { defineSpreadsheetModels } from "@spreadsheet/../tests/helpers/data";
-import { lockDates, pourDates, pourSite } from "@al_construction_planner_spreadsheet/schedule_dates";
+import { freeTitles, lockDates, pourDates, pourSite } from "@al_construction_planner_spreadsheet/schedule_dates";
 import { openSheet, pick } from "./sheet_helpers";
 
 defineSpreadsheetModels();
@@ -29,6 +29,16 @@ test("the schedule of the site gives the dates", async () => {
     same(dates("01.03.01"), ["2027-02-08", "2027-02-12"], "Al día al abrir");
     same([raw("01.03.01", "pred"), raw("01.03.01", "date_source")], ["", "Cronograma"], "Sin predecesora");
     same(pourDates(model, wanted), 0, "Una sola vez");
+    // El título va del inicio de su primera partida al fin de la última.
+    const days = getters.getNumberRows(getters.getSheetIdByName("CRONOGRAMA"));
+    freeTitles(model);
+    const rows = Array.from({ length: days - 1 }, (_, row) => row + 1).map((row) => ["item", "start", "end"].map((key) =>
+        getters.getEvaluatedCell({ ...at("CRONOGRAMA", "01.03.01", key), row }).value));
+    const inside = rows.filter(([item, start]) => /^01\.03\../.test(item) && start);
+    const title = rows.find(([item]) => item === "01.03");
+    same(title.slice(1), [Math.min(...inside.map((row) => row[1])), Math.max(...inside.map((row) => row[2]))],
+         "Las fechas del título son las de sus partidas");
+    same(freeTitles(model), 0, "Una sola vez");
     // En gris y sin poder escribirse.
     const fill = (item, key) => getters.getCellComputedStyle(at("CRONOGRAMA", item, key)).fillColor;
     same(fill("01.03.01", "fixed") === fill("01.03.01", "uom"), true, "Gris como lo calculado");

@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261228.8'
+  fecha: 28/12/2026
+  cambios:
+    - "CR-222: en CRONOGRAMA, las fechas de un título son las de sus partidas y no las que traía la venta"
 - version: '20261228.7'
   fecha: 28/12/2026
   cambios:

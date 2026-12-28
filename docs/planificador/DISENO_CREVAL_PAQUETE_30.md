@@ -57,6 +57,8 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
   (`_construction_record_days`: avance, equipo, jornales, horas y consumo).
 - **CR-222.** Una obra tiene un solo cronograma si nació de un presupuesto pasado desde Project. Las
   demás siguen como estaban, con sus fechas en la hoja.
+- **CR-222.** Al abrir la hoja de una obra con un solo cronograma se ponen al día el plazo de OBRA y las
+  fechas de los títulos. El marco de fechas que ponía la venta en cada título deja de valer.
 - **CR-223.** Al descargar para planificar se guarda una foto de cada fila
   (`construction.project.download`). Sin ella no se sabría si un cambio lo hizo Project u Odoo. La fila
   raíz lleva el número de la descarga y cada fila, su clave.
@@ -69,6 +71,8 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
   «Sin cambios» y las filas creadas se reconocen por su identificador de Project.
 - **CR-225.** La versión se aplica en `_construction_after_approve`: ya es la vigente y su línea base de
   etapas aún no se guarda. La del Cronograma no cambia.
+- **CR-225.** La foto guarda también lo que el archivo pedía y no quedó así (`given`): la fila ubicada a
+  mano y la que conservó su inicio no se preguntan otra vez.
 - **CR-225.** Lo que la hoja crea mientras la versión espera lleva `construction_waiting_plan_id` y no
   se ve en el Cronograma. Al aprobarse, la carga usa esa misma tarea.
 

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.8 — 28/12/2026
+
+- CR-222: en CRONOGRAMA, las fechas de un título son las de sus partidas y no las que traía la venta
+
 ## 20261228.7 — 28/12/2026
 
 - CR-222: al abrir la hoja, «Inicio de la obra» y «Fin de la obra» de OBRA se ponen al día con la obra

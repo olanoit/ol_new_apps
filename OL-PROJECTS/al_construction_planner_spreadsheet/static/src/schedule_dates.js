@@ -68,6 +68,27 @@ export function pourSite(model, site) {
     return commands.length;
 }
 
+/** Las fechas de un título salen de sus partidas: el marco que traía la venta
+ * ya no vale. */
+export function freeTitles(model) {
+    const { getters } = model;
+    const place = schedulePlace(getters);
+    const columns = place ? ["frame_start", "frame_end"].map((key) => place.marks.columns[key])
+        .filter((col) => col !== undefined) : [];
+    const commands = [];
+    for (const { row } of columns.length ? scheduleRows(getters, place).filter((entry) => entry.title) : []) {
+        for (const col of columns) {
+            if (getters.getCell({ sheetId: place.sheetId, col, row })?.content) {
+                commands.push(["UPDATE_CELL", { sheetId: place.sheetId, col, row, content: "" }]);
+            }
+        }
+    }
+    if (commands.length) {
+        withoutHelp(model, () => model.dispatch("AL_CONSTRUCTION_BATCH", { commands }));
+    }
+    return commands.length;
+}
+
 /** ¿La orden escribe en una de las tres columnas de una fila del Cronograma? */
 function touchesDates(getters, type, payload, dates) {
     const place = schedulePlace(getters);
@@ -113,6 +134,7 @@ patch(SpreadsheetAction.prototype, {
             }
             if (!this.model.getters.isReadonly()) {
                 pourSite(this.model, this.data.construction_site_dates || {});
+                freeTitles(this.model);
                 pourDates(this.model, dates);
             }
             lockDates(this.model, dates, () => this.env.services.notification.add(
