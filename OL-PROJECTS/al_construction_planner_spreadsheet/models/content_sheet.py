@@ -24,7 +24,9 @@ class DocumentsDocument(models.Model):
             wizard.unlink()
             return super()._construction_validate_budget(sheets)
         book, errors, warnings = wizard.with_context(construction_validate_only=True)._parse()
-        issues = self._construction_book_issues(errors, warnings)
+        # Una partida por homologar o aprobar no impide leer lo demás.
+        pending = self._construction_homologation_issues(wizard, book)
+        issues = self._construction_book_issues(errors + pending, warnings)
         # Con un error en el libro, un APU o un insumo puede no haberse leído.
         if not errors:
             issues += self._construction_content_issues(wizard, book, found)

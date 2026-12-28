@@ -105,7 +105,12 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                       'construction_unit_cost': 0.0 if recipe else row.get('unit_cost') or 0.0}
             if template.apu_any_level and not children:
                 values['construction_has_apu'] = True
-            if catalog:
+            if 'catalog_partida' in row:
+                # Homologada (paquete 30, CR-226); con otra unidad, su variante.
+                partida = Partida.browse(row['catalog_partida'] or [])
+                values['construction_partida_id'] = (
+                    partida._construction_variant(uom) if partida and uom else partida).id
+            elif catalog:
                 partida, match = Partida._construction_match(
                     name, partner=project.partner_id, company=project.company_id)
                 if match in ('exact', 'alias') and partida.state == 'approved':

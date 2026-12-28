@@ -1220,6 +1220,11 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261228.2'
+  fecha: 28/12/2026
+  cambios:
+    - "CR-226: «Jefe de presupuestos» en Ajustes, junto al gerente de operaciones."
+    - "CR-226: una partida propuesta muestra su cotización e ítem, su metrado y costo, y las parecidas del catálogo con «Unir a esta»."
 - version: '20261228.1'
   fecha: 28/12/2026
   cambios:

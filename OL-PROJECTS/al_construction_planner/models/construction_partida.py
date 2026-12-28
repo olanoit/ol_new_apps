@@ -414,7 +414,8 @@ class ConstructionPartida(models.Model):
         return (company.construction_catalog_similarity or DEFAULT_SIMILARITY * 100) / 100.0
 
     @api.model
-    def _construction_match(self, name, uom=None, partner=None, company=None, section=None):
+    def _construction_match(self, name, uom=None, partner=None, company=None, section=None,
+                            similar=True):
         """(partida, coincidencia) para un nombre de presupuesto.
 
         Compara con todas las partidas y sus alias (la partida es
@@ -440,6 +441,9 @@ class ConstructionPartida(models.Model):
                  or a.partner_id == partner.commercial_partner_id))
         if by_alias:
             return self._construction_pick(by_alias.partida_id, uom, section), 'alias'
+        if not similar:
+            # Paquete 30, CR-226: lo parecido lo decide quien cotiza.
+            return self.browse(), 'none'
         threshold = self._construction_threshold(company)
         scored = []
         for partida in candidates:
@@ -503,24 +507,34 @@ class ConstructionPartida(models.Model):
         reutiliza la propuesta del mismo origen, nombre y unidad."""
         company = self.env['res.company'].browse(values.get('company_id')) or self.env.company
         origin_ref = '%s,%s' % (origin._name, origin.id) if origin else False
-        key = normalize_name(values.get('name'))
-        if origin_ref:
-            previous = self.sudo().search([
-                ('proposed_ref', '=', origin_ref), ('normalized_name', '=', key),
-                ('uom_id', '=', values.get('uom_id'))], order='id desc', limit=1)
-            if previous and previous.state != 'archived':
-                return previous.sudo(False)
+        if origin:
+            uom = self.env['uom.uom'].browse(values.get('uom_id'))
+            previous = self._construction_origin_proposals(origin).filtered(
+                lambda p: p.state != 'archived' and p._construction_is_for(
+                    values.get('name'), uom))[:1]
+            if previous:
+                return previous
         approve = company.construction_catalog_approve_new
         vals = dict(values, company_id=company.id, proposed_by_id=self.env.uid,
                     state='proposed' if approve else 'approved',
                     proposed_from=origin.display_name if origin else False,
                     proposed_ref=origin_ref)
         # sudo: quien cotiza propone partidas sin administrar el catálogo.
-        partida_sudo = self.sudo().create(vals)
-        partida_sudo._construction_notify_admins(
-            self.env._('Resolver la partida propuesta %s', partida_sudo.name) if approve
-            else self.env._('Revisar la partida nueva %s (¿repite otra?)', partida_sudo.name))
-        return partida_sudo.sudo(False)
+        partida_sudo = self.sudo().create(dict(vals, proposed_uom_id=vals.get('uom_id')))
+        partida = partida_sudo.sudo(False).with_env(self.env)
+        if approve:
+            partida._construction_submit_proposal()
+        else:
+            partida._construction_notify_admins(
+                self.env._('Revisar la partida nueva %s (¿repite otra?)', partida_sudo.name))
+        return partida
+
+    def _construction_submit_proposal(self):
+        """Gancho (paquete 30, CR-226): se pide resolver la propuesta; aquí, a
+        quien administra el catálogo."""
+        for partida in self:
+            partida._construction_notify_admins(self.env._(
+                'Resolver la partida propuesta %s', partida.name))
 
     def _construction_admin_users(self):
         group = self.env.ref(ADMIN_GROUP)
@@ -539,9 +553,23 @@ class ConstructionPartida(models.Model):
         self.sudo().activity_ids.action_feedback(feedback=feedback)
 
     def action_approve(self):
-        """«Aprobar»: código definitivo siguiente de su especialidad principal
-        y cuenta analítica."""
-        self._construction_check_admin()
+        """«Aprobar», de quien tiene el turno."""
+        self._construction_check_resolver()
+        self._construction_approve()
+        return True
+
+    def _construction_check_resolver(self):
+        """Resuelve una propuesta quien administra el catálogo o, con ruta de
+        aprobación, quien tiene el turno (paquete 30, CR-226)."""
+        for partida in self:
+            if not partida._construction_can_resolve():
+                raise AccessError(self.env._(
+                    'Ahora le toca resolver %(name)s a: %(who)s.', name=partida.name,
+                    who=partida._construction_pending_who()))
+
+    def _construction_approve(self):
+        """Código definitivo siguiente de su especialidad principal y cuenta
+        analítica."""
         for partida in self:
             if partida.state != 'proposed':
                 raise UserError(self.env._('%s no está propuesta.', partida.display_name))
@@ -554,12 +582,14 @@ class ConstructionPartida(models.Model):
             partida._construction_tell_proposer(self.env._(
                 'La partida %(name)s quedó aprobada con el código %(code)s.',
                 name=partida.name, code=partida.code))
-        return True
 
     def action_merge(self, target):
         """«Unir a una partida existente»: la propuesta pasa a ser alias de
         ``target`` y lo que la usa queda apuntando a ``target``."""
-        self._construction_check_admin()
+        proposed = self.filtered(lambda p: p.state == 'proposed')
+        proposed._construction_check_resolver()
+        if self - proposed:
+            self._construction_check_admin()
         target.ensure_one()
         for partida in self:
             if partida == target:
@@ -573,6 +603,10 @@ class ConstructionPartida(models.Model):
             self.env['construction.partida.alias'].sudo().create({
                 'partida_id': destination.id, 'name': partida.name,
                 'partner_id': partner.id if partner else False, 'origin': 'merge'})
+            # Los otros nombres de la propuesta (el que se corrigió) también
+            # siguen reconociéndose (paquete 30, CR-226).
+            for alias in partida.alias_ids:
+                destination._construction_add_alias(alias.name, alias.partner_id, alias.origin)
             previous = partida.state
             log = partida.with_context(construction_merge_log={})._construction_replace_with(
                 destination)
@@ -587,16 +621,19 @@ class ConstructionPartida(models.Model):
 
     def action_reject(self, reason):
         """«Rechazar» con motivo, que llega a quien la propuso."""
-        self._construction_check_admin()
+        self._construction_check_resolver()
         if not (reason or '').strip():
             raise UserError(self.env._('Escriba el motivo del rechazo.'))
+        self._construction_reject(reason)
+        return True
+
+    def _construction_reject(self, reason):
         for partida in self:
             partida.sudo().write({'state': 'archived', 'rejection_reason': reason})
             partida._construction_close_activities(self.env._('Rechazada: %s', reason))
             partida._construction_tell_proposer(self.env._(
                 'La partida %(name)s fue rechazada: %(reason)s', name=partida.name,
                 reason=reason))
-        return True
 
     def action_archive_partida(self):
         self._construction_check_admin()
@@ -718,7 +755,7 @@ class ConstructionPartida(models.Model):
         return self._construction_wizard('reject')
 
     def _construction_wizard(self, kind):
-        self._construction_check_admin()
+        self._construction_check_resolver()
         wizard = self.env['construction.partida.resolve.wizard'].create({
             'kind': kind, 'partida_ids': [(6, 0, self.ids)]})
         return {'type': 'ir.actions.act_window',

@@ -31,6 +31,11 @@
                                  help="Lo recibe toda obra nueva: desde la venta, a mano o por carga. Da la aprobación final de sus obras.">
                             <field name="construction_default_operations_manager_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
                         </setting>
+                        <setting id="construction_budget_chief" company_dependent="1"
+                                 help="Aprueba primero las partidas nuevas del catálogo; después, el gerente de operaciones por defecto."
+                                 invisible="not group_construction_partida_catalog">
+                            <field name="construction_budget_chief_id" widget="many2one_avatar_user" options="{'no_create': True}"/>
+                        </setting>
                         <setting id="construction_default_manager" company_dependent="1" string="Residente y coordinador por defecto"
                                  help="Vacíos: se asignan en la obra.">
                             <div class="content-group">
@@ -138,7 +143,7 @@
                             <div class="mt8" invisible="not group_construction_partida_catalog">
                                 <field name="construction_catalog_approve_new"/>
                                 <label for="construction_catalog_approve_new" string="Aprobar partidas nuevas"/>
-                                <div class="text-muted">Encendido: una partida que no está en el catálogo nace «Propuesta» con un código provisional. Apagado: entra «Aprobada» y quien administra el catálogo recibe un aviso.</div>
+                                <div class="text-muted">Encendido: una partida que no está en el catálogo nace «Propuesta» y la aprueba quien diga la ruta «Partida del catálogo» de Aprobaciones; sin esa aplicación, quien administra el catálogo. Apagado: entra «Aprobada» al homologarla.</div>
                             </div>
                         </setting>
                         <setting id="construction_feature_subcontract" help="OC de servicio de la contrata, liquidación semanal y portal (Compras)." invisible="' module_al_construction_planner_subcontract ' in (construction_other_features or '')">

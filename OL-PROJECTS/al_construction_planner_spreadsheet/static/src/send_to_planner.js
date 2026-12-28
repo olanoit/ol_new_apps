@@ -484,14 +484,68 @@ export const planWindow = { open: null };
 /** Paquete 22, CR-169: la ventana de cuentas de los títulos (title_accounts.js). */
 export const titleAccounts = { open: null };
 
-export async function validate(env, { quiet = false, inWindow = false } = {}) {
+/** Paquete 30, CR-226: las ventanas de homologación (homologation.js). */
+export const homologation = { open: null };
+
+/**
+ * Pone al día una lista de LISTAS escribiendo solo las celdas que cambiaron.
+ * Devuelve cuántas.
+ */
+export function writeListRows(model, list) {
+    const { getters } = model;
+    const sheetId = list && getters.getSheetIdByName("LISTAS");
+    if (!sheetId || getters.isReadonly()) {
+        return 0;
+    }
+    let start = -1;
+    for (let col = 0; col < getters.getNumberCols(sheetId) && start < 0; col++) {
+        start = getters.getCell({ sheetId, col, row: 0 })?.content === list.headers[0] ? col : -1;
+    }
+    if (start < 0) {
+        return 0;
+    }
+    const last = getters.getNumberRows(sheetId) - 1;
+    if (list.rows.length > last) {
+        return writeProducts(model, list);
+    }
+    const commands = [];
+    for (let row = 1; row <= last; row++) {
+        const values = list.rows[row - 1] || [];
+        for (let offset = 0; offset < list.headers.length; offset++) {
+            const content = values[offset] || "";
+            const position = { sheetId, col: start + offset, row };
+            if ((getters.getCell(position)?.content || "") !== content) {
+                commands.push(["UPDATE_CELL", { ...position, content }]);
+            }
+        }
+    }
+    dispatchBatch(model, commands);
+    return commands.length;
+}
+
+/**
+ * ``resolve``: abre lo que falta homologar o aprobar aunque sea ``quiet`` (los
+ * envíos). «Traer…» valida en silencio y no abre nada.
+ */
+export async function validate(env, { quiet = false, inWindow = false, resolve = !quiet } = {}) {
     const result = await env.constructionCall(
         "action_construction_validate",
         collectForSend(env)
     );
+    writeListRows(env.model, result.partidas);
     const sheetId = writeErrors(env.model, result);
     for (const hook of afterValidateHooks) {
         hook(env, result, { quiet });
+    }
+    if (resolve && result.homologation && homologation.open) {
+        const { rows, pending } = result.homologation;
+        const own = pending.length + rows.reduce((total, row) => total + row.places.length, 0);
+        if (result.errors > own) {
+            env.constructionNotify(
+                _t("La hoja tiene otros errores: %s. Vea la pestaña ERRORES.", result.errors - own), "danger");
+        }
+        homologation.open(env, result.homologation);
+        return result;
     }
     if (inWindow && result.content) {
         // Lo que falta se ve en la ventana del envío.
@@ -856,7 +910,7 @@ const roleItems = [
             );
             return;
         }
-        const result = await validate(env, { quiet: true });
+        const result = await validate(env, { quiet: true, resolve: true });
         if (result.errors) {
             return;
         }
@@ -883,7 +937,10 @@ const roleItems = [
     // «Traer la venta» (con vista previa y huella) vive en plan_bring.js.
     [isBudgetPlan, "construction_budget_plan_validate", _t("Validar"), 30, (env) => validate(env)],
     [isBudgetPlan, "construction_budget_plan_send", _t("Enviar al planificador: plan"), 40, async (env) => {
-        const result = await validate(env, { quiet: true, inWindow: true });
+        const result = await validate(env, { quiet: true, inWindow: true, resolve: true });
+        if (result.homologation) {
+            return;
+        }
         if (result.content && planWindow.open) {
             planWindow.open(env, result.content, () => send(env, "plan"));
         } else if (!result.errors) {

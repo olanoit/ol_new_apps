@@ -26,3 +26,4 @@ def post_init_hook(env):
                  approver_ids=[Command.create({'group_id': technical.id}),
                                Command.create({'group_id': project_head.id})]),
         ])
+    Route._construction_create_partida_routes(env['res.company'].search([]))

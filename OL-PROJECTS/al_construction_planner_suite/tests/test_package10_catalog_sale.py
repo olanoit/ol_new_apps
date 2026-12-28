@@ -29,6 +29,8 @@ class TestPackage10CatalogSale(TransactionCase):
         plan = env['account.analytic.plan'].create({'name': 'Especialidad ZZ10 (test)'})
         cls.arq = env['account.analytic.account'].create({
             'name': 'Arquitectura', 'plan_id': plan.id, 'construction_prefix': 'ARQ'})
+        cls.group = env['construction.partida.group'].create({
+            'name': 'Tabiquería', 'specialty_account_id': cls.arq.id})
         Partida = env['construction.partida']
         cls.tipo1 = Partida.create({'name': 'Tabique tipo 1', 'uom_id': cls.m2.id,
                                     'specialty_account_id': cls.arq.id})
@@ -53,7 +55,7 @@ class TestPackage10CatalogSale(TransactionCase):
         cls.estimator = new_test_user(
             env, 'zz10_presupuestador', name='Presupuestador ZZ10 (test)',
             groups='base.group_user,sales_team.group_sale_salesman,'
-                   'al_construction_planner.group_planner_plan_viewer')
+                   'al_construction_planner.group_planner_plan_planner')
         cls.catalog_admin = new_test_user(
             env, 'zz10_admin_catalogo', name='Catálogo ZZ10 (test)',
             groups='base.group_user,al_construction_planner.group_planner_catalog_admin')
@@ -85,11 +87,29 @@ class TestPackage10CatalogSale(TransactionCase):
         book.save(output)
         return base64.b64encode(output.getvalue())
 
-    def _send(self, rows):
+    def _review(self, rows):
         wizard = self.env['construction.budget.book.wizard'].create({
             'sale_order_id': self.order.id, 'target': 'budget', 'file': self._book(rows),
             'filename': 'zz05.xlsx', 'accept_warnings': True})
         wizard.action_preview()
+        return wizard
+
+    def _answer(self, wizard, answers):
+        """Responde la ventana «Homologar partidas»: {nombre: partida o None
+        (nueva)}."""
+        data = wizard.homologation_data()
+        self.assertEqual({row['name'] for row in data['rows']}, set(answers))
+        wizard.homologation_apply([dict(
+            {key: row[key] for key in ('key', 'sheet', 'item', 'name', 'uom_id')},
+            **({'answer': 'catalog', 'partida_id': answers[row['name']].id}
+               if answers[row['name']] else {'answer': 'new', 'values': {
+                   'name': row['name'], 'uom_id': row['uom_id'], 'specialty_id': self.arq.id,
+                   'group_id': self.group.id}})) for row in data['rows']])
+        return data
+
+    def _send(self, rows):
+        wizard = self._review(rows)
+        self.assertTrue(wizard.can_send, wizard.homologation_html or wizard.preview_html)
         wizard.accept_warnings = True
         wizard.action_import()
         return wizard
@@ -116,25 +136,40 @@ class TestPackage10CatalogSale(TransactionCase):
         return rows
 
     def test_book_with_catalog(self):
-        wizard = self._send(self._rows())
+        wizard = self._review(self._rows())
+        # Paquete 30, CR-226: lo que el catálogo no reconoce se pregunta.
+        self.assertFalse(wizard.can_send)
+        self.assertEqual(wizard.homologation_count, 2)
+        data = self._answer(wizard, {'Tabique tipo uno': self.tipo1,
+                                     'Tabique acústico doble placa': None})
+        suggested = {row['name']: row['suggestions'][0]['name'] for row in data['rows']
+                     if row['suggestions']}
+        self.assertIn(suggested['Tabique tipo uno'], ('Tabique tipo 1', 'Tabique tipo 3'))
+        alias = self.tipo1.alias_ids.filtered(lambda a: a.name == 'Tabique tipo uno')
+        self.assertEqual(alias.partner_id, self.customer)
+        proposal = self.env['construction.partida'].search([
+            ('name', '=', 'Tabique acústico doble placa')])
+        self.assertEqual((proposal.state, proposal.code[:5]), ('proposed', 'PROP-'))
+        self.assertEqual(proposal.specialty_account_id, self.arq)
+        # Con la propuesta pendiente, no pasa; la misma al volver a cargarlo.
+        self.assertFalse(wizard.can_send)
+        with self.assertRaises(UserError):
+            wizard.action_import()
+        again = self._review(self._rows())
+        self.assertEqual((again.homologation_count, again.homologation_pending), (0, 1))
+        self.assertEqual(self.env['construction.partida'].search_count([
+            ('name', '=', 'Tabique acústico doble placa')]), 1)
+        # Unida a «Tabique tipo 3», el libro pasa.
+        proposal.with_user(self.catalog_admin).action_merge(self.tipo3)
+        self._send(self._rows())
+        self.assertEqual(self._line('02.03').construction_catalog_partida_id, self.tipo3)
         # Criterio 2 y 6: «Tabique acústico» es alias del cliente → ARQ tipo 3;
         # la descripción para el cliente es el nombre del cliente.
         first = self._line('02.01')
         self.assertEqual(first.construction_catalog_partida_id, self.tipo3)
         self.assertEqual(first.construction_catalog_match, 'alias')
         self.assertEqual(first.name, '02.01 Tabique acústico')
-        # Criterio 6: «Tabique tipo uno» es parecida y queda como alias.
-        second = self._line('02.02')
-        self.assertEqual(second.construction_catalog_partida_id, self.tipo1)
-        self.assertEqual(second.construction_catalog_match, 'similar')
-        alias = self.tipo1.alias_ids.filtered(lambda a: a.name == 'Tabique tipo uno')
-        self.assertEqual(alias.partner_id, self.customer)
-        # Criterio 3: sin coincidencia, partida propuesta con código provisional.
-        proposal = self._line('02.03').construction_catalog_partida_id
-        self.assertEqual(proposal.state, 'proposed')
-        self.assertTrue(proposal.code.startswith('PROP-'))
-        self.assertEqual(proposal.specialty_account_id, self.arq)
-        self.assertEqual(self._line('02.03').construction_catalog_match, 'proposed')
+        self.assertEqual(self._line('02.02').construction_catalog_partida_id, self.tipo1)
         # Criterios 12 y 13: «Tabique tipo 1» en «und» bajo otra sección es
         # la variante de la partida transversal.
         variant = self._line('03.01').construction_catalog_partida_id
@@ -148,23 +183,11 @@ class TestPackage10CatalogSale(TransactionCase):
         self.assertIn('Tabique acústico eje C (color gris)', self.tipo3.alias_ids.mapped('name'))
         # Criterio 14: el campo de texto de mobiliario no cambia.
         self.assertFalse(any(self.order.order_line.mapped('construction_partida')))
-        # Un segundo envío sin cambios no crea otra propuesta.
-        Partida = self.env['construction.partida']
-        before = Partida.search_count([('state', '=', 'proposed')])
-        self._send(self._rows())
-        self.assertEqual(Partida.search_count([('state', '=', 'proposed')]), before)
-        # «Traer la venta» espera a que se resuelva la propuesta.
-        with self.assertRaises(UserError) as error:
-            self.order._construction_check_catalog_pending()
-        self.assertIn('Tabique acústico doble placa', str(error.exception))
-        # Criterio 4: unirla a «Tabique tipo 3» mueve la línea y libera la venta.
-        proposal.with_user(self.catalog_admin).action_merge(self.tipo3)
-        self.assertEqual(self._line('02.03').construction_catalog_partida_id, self.tipo3)
         self.order._construction_check_catalog_pending()
 
     def test_task_gets_catalog_and_item(self):
         """La tarea de la partida hereda la partida del catálogo y el ítem."""
-        self._send(self._rows()[:2])
+        self._send(self._rows()[:1])
         line = self._line('02.01')
         values = self.order._construction_partida_values(line, self.project, {})
         self.assertEqual(values['construction_partida_id'], self.tipo3.id)

@@ -43,6 +43,8 @@ INITIAL_STEPS = {
     'site_timesheet': ('coordinator', 'hr.group_hr_manager'),
     'consumption': SITE_STEPS,
     'valuation': SITE_STEPS + ('account.group_account_manager',),
+    # Paquete 30 de CREVAL, CR-226: los dos de la compañía, no de la obra.
+    'catalog_partida': ('budget_chief', 'operations_manager'),
     'valuation_target': ('al_construction_planner.group_planner_project_head',),
 }
 # Condiciones que solo dicen qué documento es o que el aprobador existe: la

@@ -4,6 +4,7 @@ desde la pestaña PLAN de la hoja de planificación."""
 import base64
 from io import BytesIO
 
+from odoo.exceptions import UserError
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
 
@@ -50,6 +51,15 @@ class TestPackage10Subpartidas(TransactionCase):
         output = BytesIO()
         book.save(output)
         return base64.b64encode(output.getvalue())
+
+    def _written(self, children):
+        """(nombre, unidad) de las partidas del libro que faltan en el
+        catálogo."""
+        wizard = self.env['construction.budget.book.wizard'].create({
+            'sale_order_id': self.order.id, 'target': 'plan', 'file': self._book(children)})
+        issues = wizard._parse()[0]['catalog_issues']
+        unit = self.env.ref('uom.product_uom_unit')
+        return [(issue['name'], issue['uom'] or unit) for issue in issues]
 
     def _send(self, children):
         wizard = self.env['construction.budget.book.wizard'].create({
@@ -113,8 +123,15 @@ class TestPackage10Subpartidas(TransactionCase):
         partida = env['construction.partida'].create({
             'name': 'Cerco perimétrico de obra', 'uom_id': env.ref('uom.product_uom_unit').id,
             'specialty_account_id': specialty.id})
-        self._send([('01.05', 'Cerco perimétrico de obra', 25),
-                    ('07.01', 'Partida sin título vendido', 3)])
+        children = [('01.05', 'Cerco perimétrico de obra', 25),
+                    ('07.01', 'Partida sin título vendido', 3)]
+        # Paquete 30, CR-226: con una partida fuera del catálogo no pasa.
+        with self.assertRaises(UserError):
+            self._send(children)
+        env['construction.partida'].create([{
+            'name': name, 'uom_id': uom.id, 'specialty_account_id': specialty.id}
+            for name, uom in self._written(children)])
+        self._send(children)
         Task = env['project.task']
         outside = Task.search([('project_id', '=', self.project.id),
                                ('construction_out_of_sale', '=', True)])

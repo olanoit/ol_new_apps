@@ -51,6 +51,7 @@ from . import construction_schedule_file
 from . import construction_schedule_load
 from . import construction_labor_budget
 from . import construction_partida
+from . import construction_partida_homologation
 from . import construction_planning_parts
 from . import construction_planning_content
 from . import project_task_dates

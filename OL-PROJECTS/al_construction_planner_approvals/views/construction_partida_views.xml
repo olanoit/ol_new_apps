@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 30 de CREVAL, CR-226: los tramos y la corrección del jefe de presupuestos. -->
+    <record id="construction_partida_view_form_approvals" model="ir.ui.view">
+        <field name="name">construction.partida.form.approvals</field>
+        <field name="model">construction.partida</field>
+        <field name="inherit_id" ref="al_construction_planner.construction_partida_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_open_reject']" position="after">
+                <field name="can_correct" invisible="1"/>
+                <button name="action_open_correct" type="object" string="Corregir datos" invisible="not can_correct"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <field name="construction_approval_count" invisible="1"/>
+                <button name="action_view_construction_approvals" type="object" class="oe_stat_button"
+                        icon="fa-check-square-o" invisible="not construction_approval_count">
+                    <div class="o_field_statinfo">
+                        <span class="o_stat_text">Aprobación</span>
+                        <span class="o_stat_value"><field name="construction_approval_step_label"/></span>
+                    </div>
+                </button>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]" position="before">
+                <field name="approval_steps_html" nolabel="1" class="d-flex justify-content-end mb-2 o_cp_partida_steps" invisible="not approval_steps_html"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

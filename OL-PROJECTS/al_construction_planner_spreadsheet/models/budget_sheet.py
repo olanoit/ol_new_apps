@@ -217,6 +217,9 @@ PARTIDA_PICK_LIST = [('partida_catalog', 'Partida (nombre · und · código)'),
                      ('uom', 'Und del catálogo'), ('client_description', 'Descripción sugerida'),
                      ('state', 'Estado del catálogo'), ('apu_pick', 'APU base'),
                      ('name', 'Partida (escriba el nombre)')]
+# Estado de una propuesta en LISTAS y lo que dice la fila ya completa.
+PROPOSED = 'Propuesta'
+IN_APPROVAL = 'En aprobación'
 SERVICE_HEADER = 'Contrata (servicio · código)'
 HOLIDAY_HEADER = 'Días no laborables de la obra'
 SALE_ORDER = ('INICIO', 'OBRA', 'PRESUPUESTO', 'ARMAR APU', 'INSUMOS DEL PROYECTO', 'CONTRATAS',
@@ -571,6 +574,13 @@ class ProjectProject(models.Model):
             rows = self._construction_partida_rows(company, partner)
             block('partidas', [header for _key, header in PARTIDA_PICK_LIST],
                   self._construction_partida_pick_rows(rows), len(PARTIDA_PICK_LIST) - 1)
+            # Paquete 30, CR-226: el nombre y el estado de cada una.
+            first = col - len(PARTIDA_PICK_LIST) - 1
+            keys = [key for key, _header in PARTIDA_PICK_LIST]
+            for name, key in (('partida_names', 'client_description'),
+                              ('partida_states', 'state')):
+                letter = _col(first + keys.index(key))
+                ranges[name] = 'LISTAS!$%s$2:$%s$%s' % (letter, letter, PRODUCT_LIST_ROWS)
         mask, holidays = self._construction_site_calendar(company, start, end)
         week = obra('Días laborables de la obra')
         cells['%s2' % _col(col + 1)] = '=%s"%s"%s&" días"' % (
@@ -615,6 +625,15 @@ class ProjectProject(models.Model):
         """Lo que cuestan las partidas: la suma de su costo real, redondeado
         como la línea de la cotización (paquete 30, CR-220)."""
         return tabs['P'].formula('=SUM([P.cost_real])', 1, tabs)
+
+    @api.model
+    def _construction_done_state(self, lists):
+        """Lo que dice «Estado» con la fila completa: «En aprobación» si su
+        partida es una propuesta de LISTAS (paquete 30, CR-226)."""
+        if 'partida_states' not in lists:
+            return '"OK"'
+        return 'IF(IFERROR(XLOOKUP([name]&"",%s,%s,""),"")="%s","%s","OK")' % (
+            lists['partida_names'], lists['partida_states'], PROPOSED, IN_APPROVAL)
 
     @api.model
     def _construction_levels_sheet(self, tabs, values, lists, role):
@@ -685,8 +704,9 @@ class ProjectProject(models.Model):
                      '"Ítem repetido",IF([uom]="","Falta unidad",IF(%s=0,"Falta metrado",'
                      'IF(AND([apu]="",[unit_cost]=""),IF([mode]="%s","Falta costo","Falta APU"),'
                      'IF(AND([apu]<>"",COUNTIF([U.code],[apu])=0),"APU no existe",IF(%s=0,'
-                     'IF([apu]="","Falta costo","APU sin costo"),"OK")))))))))' % (
-                         number('[qty_real]'), FULL, number('[unit_cost]')),
+                     'IF([apu]="","Falta costo","APU sin costo"),%s)))))))))' % (
+                         number('[qty_real]'), FULL, number('[unit_cost]'),
+                         self._construction_done_state(lists)),
             'catalog_code': '=IF([partida_catalog]="","",TEXTAFTER(" · "&[partida_catalog]," · ",'
                             '-1))',
             'contract': '=IF(OR([mode_eff]="%s",[mode_eff]="%s"),1,0)' % (LABOR, FULL),
@@ -1363,7 +1383,7 @@ class ProjectProject(models.Model):
         return bool(any(text_of(entry.get(key)) for key in ('fixed', 'days', 'pred', 'start')))
 
     @api.model
-    def _construction_schedule_state(self, out_of_site, out_of_title):
+    def _construction_schedule_state(self, out_of_site, out_of_title, lists):
         """Fórmula de «Estado» de CRONOGRAMA: el primer caso que se cumple."""
         dated = [(out_of_site, '"Fecha fuera de la obra"'),
                  (out_of_title, '"Fecha fuera del título"')]
@@ -1387,7 +1407,7 @@ class ProjectProject(models.Model):
             ('[mode]=""', '"Falta modalidad"'),
             ('AND([mode]<>"%s",[partner]="")' % OWN, '"Falta contratista"'),
             ('[confirmed]<>TRUE', '"Fechas por confirmar"'),
-        ] + dated, '"OK"')
+        ] + dated, self._construction_done_state(lists))
 
     @api.model
     def _construction_schedule_sheet(self, tabs, values, lists):
@@ -1483,7 +1503,7 @@ class ProjectProject(models.Model):
                 LABOR, FULL),
             # Lo primero que falta, en el orden en que se completa la fila.
             'state': self._construction_schedule_state(outside(s, e), outside(
-                '[limit_start]', '[limit_end]')),
+                '[limit_start]', '[limit_end]'), lists),
             'uom': '=IF([item]="","",IF([mother]<>"",IFERROR(XLOOKUP([mother],[^item],[^uom])&"",'
                    '""),IF([origin]="Venta",IFERROR(%s&"",""),IF([apu]="","",IFERROR(XLOOKUP('
                    '[apu],[U.code],[U.uom])&"","")))))' % sold('uom'),
@@ -1558,7 +1578,8 @@ class ProjectProject(models.Model):
             tab.rule('sold', ['item', 'name'], '[origin]="Venta"',
                      {'fillColor': '#F5F5F5', 'textColor': '#555555'}),
             tab.rule('ok', ['state'], '[state]="OK"', DONE),
-            tab.rule('warn', ['state'], 'OR(LEFT([state],5)="Fecha",LEFT([state],5)="Prede")', WARN),
+            tab.rule('warn', ['state'], 'OR(LEFT([state],5)="Fecha",'
+                     'LEFT([state],5)="Prede",[state]="%s")' % IN_APPROVAL, WARN),
             tab.rule('missing', ['state'], '[state]<>""', MISSING),
         ] + [{'id': 'cronograma_bar%s' % code, 'ranges': [bars_zone], 'stopIfTrue': True,
               'rule': {'type': 'CellIsRule', 'operator': 'customFormula',

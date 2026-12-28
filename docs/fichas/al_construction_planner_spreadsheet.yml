@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261228.2'
+  fecha: 28/12/2026
+  cambios:
+    - "CR-226: «Homologar partidas» en el menú y al validar, en las hojas de presupuesto y de planificación. Una partida por aprobar dice «En aprobación» y «Validar» muestra a quién le toca, con «Ir» y «Recordar a quien aprueba»."
 - version: '20261228.1'
   fecha: 28/12/2026
   cambios:

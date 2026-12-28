@@ -357,6 +357,11 @@ class ProjectProject(models.Model):
             return 'LISTAS!$%s$2:$%s$%s' % (letter, letter, rows)
         ranges = {'partidas': rng(PARTIDA_PICK_LIST[-1][1])} \
             if PARTIDA_PICK_LIST[-1][1] in headers else {}
+        # Paquete 30, CR-226: el nombre y el estado de cada partida.
+        columns = dict(PARTIDA_PICK_LIST)
+        for name, key in (('partida_names', 'client_description'), ('partida_states', 'state')):
+            if ranges and columns[key] in headers:
+                ranges[name] = rng(columns[key])
         return {**ranges, 'resources': rng(RESOURCE_LIST[0][1]), 'services': rng(SERVICE_HEADER),
                 'holidays': self._construction_holiday_range(letter, days),
                 'mask': 'LEFT(LISTAS!$%s$2,7)' % col_letter(

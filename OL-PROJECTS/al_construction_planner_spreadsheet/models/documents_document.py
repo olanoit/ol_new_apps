@@ -347,7 +347,8 @@ class DocumentsDocument(models.Model):
         # La cotización confirmada no es un error de la plantilla (D3).
         wizard = self._construction_book_wizard(sheets).with_context(
             construction_validate_only=True)
-        _book, errors, warnings = wizard._parse()
+        book, errors, warnings = wizard._parse()
+        errors += self._construction_homologation_issues(wizard, book)
         wizard.unlink()
         return self._construction_book_issues(errors, warnings)
 

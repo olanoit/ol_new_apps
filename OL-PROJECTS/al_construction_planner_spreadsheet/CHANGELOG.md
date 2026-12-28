@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.2 — 28/12/2026
+
+- CR-226: «Homologar partidas» en el menú y al validar, en las hojas de presupuesto y de planificación. Una partida por aprobar dice «En aprobación» y «Validar» muestra a quién le toca, con «Ir» y «Recordar a quien aprueba».
+
 ## 20261228.1 — 28/12/2026
 
 - CR-217: la hoja abre con la modalidad que guardó la cotización.

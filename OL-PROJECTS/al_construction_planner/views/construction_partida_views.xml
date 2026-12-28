@@ -50,10 +50,11 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-                    <button name="action_approve" type="object" string="Aprobar" class="btn-primary" invisible="state != 'proposed'" groups="al_construction_planner.group_planner_catalog_admin,al_construction_planner.group_planner_manager"/>
-                    <button name="action_open_merge" type="object" string="Unir a una partida existente" invisible="state != 'proposed'" groups="al_construction_planner.group_planner_catalog_admin,al_construction_planner.group_planner_manager"/>
-                    <button name="action_open_reject" type="object" string="Rechazar" invisible="state != 'proposed'" groups="al_construction_planner.group_planner_catalog_admin,al_construction_planner.group_planner_manager"/>
+                    <button name="action_approve" type="object" string="Aprobar" class="btn-primary" invisible="not can_resolve"/>
+                    <button name="action_open_merge" type="object" string="Unir a una partida existente" invisible="not can_resolve"/>
+                    <button name="action_open_reject" type="object" string="Rechazar" invisible="not can_resolve"/>
                     <button name="action_archive_partida" type="object" string="Archivar" invisible="state != 'approved'" groups="al_construction_planner.group_planner_catalog_admin,al_construction_planner.group_planner_manager" confirm="La partida deja de usarse en presupuestos nuevos. ¿Archivar?"/>
+                    <field name="can_resolve" invisible="1"/>
                     <field name="state" widget="statusbar" statusbar_visible="proposed,approved"/>
                 </header>
                 <sheet>
@@ -63,7 +64,7 @@
                         </button>
                     </div>
                     <div class="alert alert-info mb-2" role="alert" invisible="state != 'proposed'">
-                        Partida propuesta, pendiente de aprobación. Se puede usar para cotizar; la obra espera a que se resuelva.
+                        Partida propuesta, pendiente de aprobación. La hoja se sigue trabajando; pasa a la cotización cuando se resuelva.
                     </div>
                     <div class="alert alert-secondary mb-2" role="alert" invisible="not merged_into_id">
                         Unida a <field name="merged_into_id" readonly="1" class="d-inline"/>
@@ -74,20 +75,46 @@
                     </div>
                     <group>
                         <group>
-                            <field name="code" readonly="state == 'proposed'"/>
+                            <label for="code"/>
+                            <div class="o_row">
+                                <field name="code" readonly="state == 'proposed'" class="oe_inline"/>
+                                <span class="text-muted" invisible="state != 'proposed'"> · provisional</span>
+                            </div>
                             <field name="uom_id" options="{'no_create': True}"/>
                             <field name="specialty_account_id" options="{'no_create': True}"/>
                             <field name="group_id" domain="[('specialty_account_id', '=', specialty_account_id)]"/>
-                            <field name="base_id"/>
+                            <field name="base_id" invisible="state == 'proposed'"/>
+                            <label for="proposed_from" invisible="not proposed_from"/>
+                            <div class="o_row" invisible="not proposed_from">
+                                <field name="proposed_from" class="oe_inline"/>
+                                <span invisible="not proposed_item">, ítem <field name="proposed_item" class="oe_inline"/></span>
+                                <button name="action_open_proposed_origin" type="object" string="Abrir" class="btn-link p-0 ms-2 align-baseline"/>
+                            </div>
+                            <field name="proposed_amounts" invisible="not proposed_amounts"/>
+                            <field name="proposed_by_id" invisible="not proposed_by_id"/>
                         </group>
                         <group>
-                            <field name="recipe_id"/>
-                            <field name="analytic_account_id" groups="analytic.group_analytic_accounting"/>
-                            <field name="proposed_by_id" invisible="not proposed_by_id"/>
-                            <field name="proposed_from" invisible="not proposed_from"/>
+                            <field name="recipe_id" invisible="state == 'proposed'"/>
+                            <field name="analytic_account_id" invisible="state == 'proposed'" groups="analytic.group_analytic_accounting"/>
                             <field name="rejection_reason" invisible="not rejection_reason"/>
                             <field name="usage_html" invisible="not usage_html"/>
                             <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}"/>
+                            <!-- Paquete 30, CR-226: quien aprueba decide sin buscar en el catálogo. -->
+                            <div name="similar" colspan="2" invisible="state != 'proposed'">
+                                <separator string="Parecidas en el catálogo"/>
+                                <field name="similar_ids" nolabel="1" readonly="1" invisible="not similar_ids">
+                                    <list no_open="1" create="0" delete="0">
+                                        <field name="name"/>
+        XX
+                                        <field name="uom_id" string="Und"/>
+                                        <button name="action_merge_here" type="object" string="Unir a esta" class="btn-link"
+                                                context="{'construction_merge_from': parent.id}" column_invisible="not parent.can_resolve"
+                                                confirm="La propuesta se cierra y su nombre queda como alias de esta partida. ¿Unir?"/>
+                                    </list>
+                                </field>
+                                <p class="text-muted" invisible="not similar_ids">Al unir, el nombre queda como alias de la partida elegida.</p>
+                                <p class="text-muted" invisible="similar_ids">Ninguna partida del catálogo se parece por sus palabras.</p>
+                            </div>
                         </group>
                     </group>
                     <notebook>

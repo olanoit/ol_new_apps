@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261228.2'
+  fecha: 28/12/2026
+  cambios:
+    - "CR-226: «Homologar partidas»: cada nombre que el catálogo no reconoce se une a una partida, y queda como alias, o se propone como nueva. El libro no pasa a la cotización con una partida sin resolver."
 - version: '20261228.1'
   fecha: 28/12/2026
   cambios:

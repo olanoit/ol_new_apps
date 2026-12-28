@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="construction_partida_correct_wizard_view_form" model="ir.ui.view">
+        <field name="name">construction.partida.correct.wizard.form</field>
+        <field name="model">construction.partida.correct.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Corregir la partida">
+                <field name="partida_id" invisible="1"/>
+                <field name="company_id" invisible="1"/>
+                <group>
+                    <field name="name"/>
+                    <field name="uom_id" options="{'no_create': True, 'no_open': True}"/>
+                    <field name="specialty_account_id" options="{'no_create': True, 'no_open': True}"/>
+                    <field name="group_id" options="{'no_create': True, 'no_open': True}"/>
+                </group>
+                <p class="text-muted">El nombre con que se propuso queda como alias: la fila de la hoja se sigue reconociendo.</p>
+                <footer>
+                    <button name="action_save" type="object" string="Guardar" class="btn-primary" data-hotkey="q"/>
+                    <button string="Cancelar" special="cancel" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

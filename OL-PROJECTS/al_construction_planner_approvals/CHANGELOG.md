@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_approvals.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.1 — 28/12/2026
+
+- CR-226: «Partida del catálogo» es un documento de las rutas de aprobación, con dos tramos: jefe de presupuestos y gerente de operaciones. El jefe puede corregirla en su turno.
+
 ## 20261223.1 — 23/12/2026
 
 - El plan muestra los tramos de su solicitud, con su revisor y su estado.

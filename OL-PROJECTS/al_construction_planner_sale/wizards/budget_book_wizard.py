@@ -264,10 +264,6 @@ class ConstructionBudgetBookWizard(models.TransientModel):
     state = fields.Selection(
         [('upload', 'Archivo'), ('preview', 'Revisión'), ('done', 'Hecho')], default='upload')
     preview_html = fields.Html(string='Revisión', readonly=True, sanitize=False)
-    # Paquete 10, CR-84, punto 9: las partidas parecidas se confirman una por
-    # una antes de enviar.
-    similar_ids = fields.One2many('construction.budget.book.similar', 'wizard_id',
-                                  string='Partidas parecidas')
     uom_line_ids = fields.One2many('construction.uom.match.line', 'book_id',
                                    string='Unidades sin equivalencia')
     accept_warnings = fields.Boolean(string='Revisé los avisos y quiero continuar')
@@ -823,7 +819,10 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         unknown = Collector()
         book, errors, warnings = self.with_context(construction_unknown_uoms=unknown)._parse()
         self._uom_set_lines(self._uom_partida_rows(unknown))
-        self.can_send = not errors
+        if not errors:
+            self._homologation_sync(book)
+        self._homologation_preview({} if errors else book)
+        self.can_send = not errors and not book.get('catalog_issues')
         if errors:
             warnings = []
             body = Markup('<p class="text-danger">%s</p>') % self.env._(
@@ -1330,76 +1329,32 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         return parts[-1] if len(parts) >= 3 else ''
 
     def _resolve_catalog(self, book):
-        """Partida del catálogo de cada fila: la elegida de la lista (por su
-        código) o, si no, la que coincide con el nombre (exacta, por alias del
-        cliente o parecida; la partida es transversal y la sección solo
-        desempata). Sin coincidencia, entra como propuesta. Avisos, nunca
-        errores: una propuesta no bloquea el envío."""
+        """Partida del catálogo de cada fila (paquete 30, CR-226): la elegida
+        de la lista o la que se llama así; las demás esperan en
+        ``book['catalog_issues']``. Una compañía sin catálogo no homologa: sus
+        filas entran como propuestas y la revisión solo avisa."""
         Partida = self.env['construction.partida']
         if not Partida._construction_catalog_active():
             return []
-        from odoo.addons.al_construction_planner.models.construction_partida import same_unit
-        partner = self.sale_order_id.partner_id.commercial_partner_id
         company = self.company_id or self.env.company
+        if Partida._construction_homologation_applies(company):
+            self._homologation_resolve(book)
+            return []
+        partner = self.sale_order_id.partner_id.commercial_partner_id
         warnings = []
         for partida in book['partidas']:
-            record, match = Partida.browse(), 'none'
-            code = partida.get('catalog_code') or self._catalog_code(
-                partida.get('partida_catalog'))
-            if code:
-                record = Partida.search([('company_id', '=', company.id), ('code', '=', code),
-                                         ('state', '!=', 'archived')], limit=1)
-                match = 'alias' if '→' in (partida.get('partida_catalog') or '') else 'exact'
-            if not record:
-                text = partida.get('partida_catalog') or partida['name']
-                record, match = Partida._construction_match(
-                    text, partida['uom'], partner, company, section=partida['specialty'])
-            if record and partida['uom'] and not same_unit(record.uom_id, partida['uom']):
-                record = record._construction_variant(partida['uom'], create=False) or record
-                partida['catalog_variant'] = not same_unit(record.uom_id, partida['uom'])
+            record, match = Partida._construction_match(
+                partida.get('partida_catalog') or partida['name'], partida['uom'], partner,
+                company, section=partida['specialty'])
             partida['catalog_partida'] = record.id or False
             partida['catalog_match'] = match if record else 'none'
-            label = partida['item'] or partida['name']
-            if match == 'similar' and record:
-                warnings.append(LocatedWarning.at(self.env._(
-                    'Partida %(row)s: «%(name)s» se parece a %(partida)s; al enviar queda como '
-                    'alias del cliente.', row=label, name=partida['name'],
-                    partida=record.display_name), 'PRESUPUESTO', partida['row'], 'name'))
-            elif not record:
+            if not record:
                 warnings.append(LocatedWarning.at(self.env._(
                     'Partida %(row)s: «%(name)s» no está en el catálogo; entra como partida '
-                    'propuesta, pendiente de aprobación.', row=label,
+                    'propuesta, pendiente de aprobación.', row=partida['item'] or partida['name'],
                     name=partida.get('partida_catalog') or partida['name']),
                     'PRESUPUESTO', partida['row'], 'name'))
-        self._construction_sync_similar(book)
         return warnings
-
-    def _construction_sync_similar(self, book):
-        """CR-84, punto 9: una fila por partida parecida en «Partidas
-        parecidas». La primera revisión las propone aceptadas; lo que el
-        presupuestador decide (otra partida o proponerla nueva) se aplica al
-        enviar."""
-        Similar = self.env['construction.budget.book.similar']
-        existing = {(line.item or '', line.name): line for line in self.similar_ids}
-        keep = Similar
-        for partida in book['partidas']:
-            if partida.get('catalog_match') != 'similar' or not partida.get('catalog_partida'):
-                continue
-            key = (partida['item'] or '', partida['name'])
-            line = existing.get(key)
-            if not line:
-                line = Similar.create({
-                    'wizard_id': self.id, 'item': partida['item'] or False,
-                    'name': partida['name'],
-                    'uom_name': partida['uom'].name if partida['uom'] else False,
-                    'suggested_id': partida['catalog_partida'],
-                    'partida_id': partida['catalog_partida']})
-            keep |= line
-            if line.decision == 'propose':
-                partida['catalog_partida'], partida['catalog_match'] = False, 'none'
-            elif line.partida_id:
-                partida['catalog_partida'] = line.partida_id.id
-        (self.similar_ids - keep).unlink()
 
     def _catalog_specialty(self, partida):
         """Especialidad principal de una propuesta: la columna del catálogo o
@@ -1427,7 +1382,6 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             ITEM_PREFIX, same_unit)
         order = self.sale_order_id
         partner = order.partner_id.commercial_partner_id
-        Alias = self.env['construction.partida.alias'].sudo()
         origin = 'sheet' if self.env.context.get('construction_from_sheet') else 'import'
         by_item = {line.construction_budget_item: line for line in lines
                    if line.construction_budget_item}
@@ -1458,12 +1412,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             if partida.get('save_alias') and partida.get('client_description'):
                 aliases.append(partida['client_description'])
             for alias in aliases:
-                alias = ITEM_PREFIX.sub('', alias).strip()
-                if alias and not Alias.search_count([
-                        ('partida_id', '=', record.id), ('name', '=ilike', alias),
-                        ('partner_id', '=', partner.id or False)], limit=1):
-                    Alias.create({'partida_id': record.id, 'name': alias,
-                                  'partner_id': partner.id or False, 'origin': origin})
+                record._construction_add_alias(
+                    ITEM_PREFIX.sub('', alias).strip(), partner, origin)
 
     # ------------------------------------------------------------------
     # Subpartidas de la obra (paquete 10 de CREVAL, CR-84, punto 11)
@@ -1859,6 +1809,11 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             raise UserError(self.env._(
                 'El libro tiene errores; revíselos con «Revisar» antes de enviar.\n%s',
                 '\n'.join(message for _sheet, _row, _col, message in errors[:5])))
+        pending = self._homologation_errors(book)
+        if pending:
+            raise UserError(self.env._(
+                'Hay partidas sin homologar o sin aprobar.\n%s',
+                '\n'.join(message for _sheet, _row, _col, message in pending[:5])))
         if warnings and not self.accept_warnings:
             raise UserError(self.env._(
                 'Marque «Revisé los avisos y quiero continuar» para enviar.'))
@@ -2637,25 +2592,3 @@ class SaleOrder(models.Model):
             'Importar libro de APU y presupuesto'),
             'res_model': 'construction.budget.book.wizard', 'view_mode': 'form',
             'target': 'new', 'context': {'default_sale_order_id': self.id}}
-
-
-class ConstructionBudgetBookSimilar(models.TransientModel):
-    """Paquete 10, CR-84, punto 9: una partida del presupuesto del cliente que
-    se parece a una del catálogo. Se acepta (el nombre del cliente queda como
-    alias de la partida para ese cliente), se cambia por otra partida o se
-    propone como nueva."""
-    _name = 'construction.budget.book.similar'
-    _description = 'Partida parecida del presupuesto'
-    _order = 'item, id'
-
-    wizard_id = fields.Many2one('construction.budget.book.wizard', required=True,
-                                ondelete='cascade')
-    item = fields.Char(string='Ítem', readonly=True)
-    name = fields.Char(string='Nombre del cliente', readonly=True)
-    uom_name = fields.Char(string='Unidad', readonly=True)
-    suggested_id = fields.Many2one('construction.partida', string='Parecida a', readonly=True)
-    partida_id = fields.Many2one('construction.partida', string='Partida del catálogo',
-                                 domain="[('state', '=', 'approved')]")
-    decision = fields.Selection(
-        [('accept', 'Aceptar (guardar como alias)'), ('propose', 'Proponer partida nueva')],
-        string='Decisión', default='accept', required=True)

@@ -109,6 +109,9 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.construction_default_manager_id', readonly=False)
     construction_default_operations_manager_id = fields.Many2one(
         related='company_id.construction_default_operations_manager_id', readonly=False)
+    # Paquete 30 de CREVAL, CR-226.
+    construction_budget_chief_id = fields.Many2one(
+        related='company_id.construction_budget_chief_id', readonly=False)
     construction_default_resident_id = fields.Many2one(
         related='company_id.construction_default_resident_id', readonly=False)
     construction_distinct_resident = fields.Boolean(
