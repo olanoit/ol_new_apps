@@ -120,6 +120,11 @@
                                     t-on-click="() => this.onExportPdf()">
                                 <i class="fa fa-file-pdf-o"/>
                             </button>
+                            <button type="button" class="btn btn-outline-secondary"
+                                    title="Descargar para Microsoft Project"
+                                    t-on-click="() => this.onExportProject()">
+                                <i class="fa fa-calendar-check-o"/>
+                            </button>
                         </div>
 
                         <span class="small text-muted" t-if="state.saving">Guardando…</span>

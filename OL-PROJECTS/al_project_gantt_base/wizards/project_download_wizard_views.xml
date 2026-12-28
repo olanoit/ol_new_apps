@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_al_gantt_project_download_form" model="ir.ui.view">
+        <field name="name">al.gantt.project.download.form</field>
+        <field name="model">al.gantt.project.download</field>
+        <field name="arch" type="xml">
+            <form string="Descargar para Project">
+                <field name="has_baseline" invisible="1"/>
+                <group>
+                    <field name="project_id" options="{'no_open': True}"/>
+                    <field name="date"/>
+                    <field name="use" widget="radio" options="{'horizontal': true}"/>
+                    <field name="file_format" widget="radio" options="{'horizontal': true}"/>
+                    <label for="include_progress" string="Incluir" name="include_label"/>
+                    <div name="include" class="d-flex flex-wrap column-gap-3">
+                        <span class="text-nowrap"><field name="include_progress"/><label for="include_progress"/></span>
+                        <span class="text-nowrap" invisible="not has_baseline"><field name="include_baseline"/><label for="include_baseline"/></span>
+                        <span class="text-nowrap" name="milestones"><field name="include_milestones"/><label for="include_milestones"/></span>
+                    </div>
+                </group>
+                <div class="alert alert-info mb-2" role="status" name="content"><field name="summary" class="mb-0"/></div>
+                <div class="text-muted small mb-2" name="note"><field name="note" class="mb-0"/></div>
+                <div class="alert alert-warning mb-0" role="alert" name="warning" invisible="not warning"><field name="warning" class="mb-0"/></div>
+                <footer>
+                    <button name="action_download" type="object" string="Descargar" class="btn-primary" data-hotkey="q"/>
+                    <button special="cancel" string="Cancelar" class="btn-secondary" data-hotkey="x"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -851,6 +851,17 @@ export class GanttAction extends Component {
         });
     }
 
+    /** «Descargar para Project» (paquete 30, CR-223): de un solo proyecto. */
+    async onExportProject() {
+        const { project_ids } = this.exportParams();
+        if (project_ids.length !== 1) {
+            this.notification.add(_t("Elija un solo proyecto para descargarlo."), { type: "warning" });
+            return;
+        }
+        this.action.doAction(
+            await this.orm.call("al.gantt.project.download", "action_open", [project_ids]));
+    }
+
     onExportPdf() {
         const { project_ids, options } = this.exportParams();
         if (!project_ids.length) {

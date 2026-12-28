@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 30 de CREVAL, CR-223: lo propio de una obra en «Descargar para Project». -->
+    <record id="view_al_gantt_project_download_form_site" model="ir.ui.view">
+        <field name="name">al.gantt.project.download.form.site</field>
+        <field name="model">al.gantt.project.download</field>
+        <field name="inherit_id" ref="al_project_gantt_base.view_al_gantt_project_download_form"/>
+        <field name="arch" type="xml">
+            <field name="project_id" position="attributes">
+                <attribute name="invisible">is_site</attribute>
+            </field>
+            <field name="project_id" position="after">
+                <field name="is_site" invisible="1"/>
+                <field name="can_plan" invisible="1"/>
+                <field name="project_id" string="Obra" options="{'no_open': True}" invisible="not is_site"/>
+            </field>
+            <field name="use" position="attributes">
+                <attribute name="invisible">not can_plan</attribute>
+            </field>
+            <field name="use" position="after">
+                <label for="use" invisible="can_plan"/>
+                <div name="use_client" invisible="can_plan">Enviar al cliente</div>
+            </field>
+            <label name="include_label" position="attributes">
+                <attribute name="invisible">use == 'plan'</attribute>
+            </label>
+            <label name="include_label" position="before">
+                <field name="detail" widget="radio" options="{'horizontal': true}" invisible="not is_site or use == 'plan'"/>
+            </label>
+            <div name="include" position="attributes">
+                <attribute name="invisible">use == 'plan'</attribute>
+            </div>
+            <xpath expr="//span[@name='milestones']" position="attributes">
+                <attribute name="invisible">is_site and detail == 'partidas'</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

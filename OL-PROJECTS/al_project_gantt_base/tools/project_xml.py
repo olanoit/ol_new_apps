@@ -125,16 +125,17 @@ def _write_calendar(root, calendar):
 def _write_task(tasks, row, outline, uids, fields):
     task = _add(tasks, 'Task')
     summary, milestone = bool(row.get('summary')), not row.get('summary') and not row['days']
-    end = _moment(row['end'], not milestone)
+    # Un hito va al cierre de su día: lo que le sigue empieza al día siguiente.
+    begin, end = _moment(row['start'], milestone), _moment(row['end'], True)
     duration = 'PT%sH0M0S' % (row['days'] * MINUTES_PER_DAY // 60)
     for tag, value in (
             ('UID', row['uid']), ('ID', row['number']), ('Name', row['name']), ('Active', 1),
             ('Manual', bool(row.get('manual'))), ('Type', 1), ('IsNull', 0), ('WBS', outline),
             ('OutlineNumber', outline), ('OutlineLevel', row['level']),
-            ('Start', _moment(row['start'])), ('Finish', end), ('Duration', duration)):
+            ('Start', begin), ('Finish', end), ('Duration', duration)):
         _add(task, tag, value)
     if row.get('manual'):
-        _add(task, 'ManualStart', _moment(row['start']))
+        _add(task, 'ManualStart', begin)
         _add(task, 'ManualFinish', end)
         _add(task, 'ManualDuration', duration)
     for tag, value in (('DurationFormat', DAY_FORMAT), ('Milestone', milestone),
@@ -148,7 +149,7 @@ def _write_task(tasks, row, outline, uids, fields):
     _add(task, 'CalendarUID', -1)
     if constraint and row.get('constraint_date'):
         _add(task, 'ConstraintDate',
-             _moment(row['constraint_date'], constraint in FINISH_CONSTRAINTS))
+             _moment(row['constraint_date'], milestone or constraint in FINISH_CONSTRAINTS))
     if row.get('notes'):
         _add(task, 'Notes', row['notes'])
     for source, kind, lag in row.get('links') or []:
@@ -167,12 +168,12 @@ def _write_task(tasks, row, outline, uids, fields):
     base = row.get('baseline')
     if base:
         node = _add(task, 'Baseline')
-        for tag, value in (('Number', 0), ('Start', _moment(base['start'])),
-                           ('Finish', _moment(base['end'], not milestone))):
+        for tag, value in (('Number', 0), ('Start', _moment(base['start'], milestone)),
+                           ('Finish', _moment(base['end'], True))):
             _add(node, tag, value)
 
 
-def write_project(name, rows, calendar, fields=(), title=''):
+def write_project(name, rows, calendar, fields=(), title='', category=''):
     """El archivo, en bytes.
 
     :param rows: filas en orden, con ``number, uid, name, level, days, start,
@@ -184,6 +185,8 @@ def write_project(name, rows, calendar, fields=(), title=''):
     :param fields: columnas propias: ``{'key', 'id', 'name' (Text1), 'alias',
         'choices': [{'value', 'description', 'guid'}]}``; con ``choices``, la
         celda solo admite uno de esos textos.
+    :param category: «Categoría» de las propiedades del proyecto; Project la
+        conserva al guardar.
     """
     root = etree.Element('{%s}Project' % NAMESPACE, nsmap={None: NAMESPACE})
     today = date.today()
@@ -191,6 +194,7 @@ def write_project(name, rows, calendar, fields=(), title=''):
     end = max((row['end'] for row in rows), default=today)
     for tag, value in (
             ('SaveVersion', 14), ('Name', name), ('Title', title or name),
+            *([('Category', category)] if category else []),
             ('ScheduleFromStart', 1), ('StartDate', _moment(start)),
             ('FinishDate', _moment(end, True)), ('CalendarUID', 1),
             ('DefaultStartTime', '08:00:00'), ('DefaultFinishTime', '17:00:00'),
@@ -383,7 +387,7 @@ def _read_task(node, columns, minutes_day, calendar_uid):
 def read_project(data):
     """Un XML guardado desde Project.
 
-    :return: ``{'name', 'title', 'columns', 'calendar', 'tasks'}``. La duración
+    :return: ``{'name', 'title', 'category', 'columns', 'calendar', 'tasks'}``. La duración
         y los desfases, en días de las horas del archivo, con su fracción.
     :raises ProjectXmlError: si no es un XML de Project o declara entidades.
     """
@@ -416,5 +420,6 @@ def read_project(data):
         if task['uid'] in assigned:
             task['extra'].add('resource')
         tasks.append(task)
-    return {'name': root.text('Name'), 'title': root.text('Title'), 'columns': columns,
+    return {'name': root.text('Name'), 'title': root.text('Title'),
+            'category': root.text('Category'), 'columns': columns,
             'calendar': _read_calendar(root), 'tasks': tasks}

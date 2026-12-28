@@ -304,6 +304,7 @@ plan por fases: docs/planificador/DISENO_TECNICO.md.
         'wizards/plan_progress_wizard_views.xml',
         'wizards/site_calendar_wizard_views.xml',
         'wizards/project_schedule_wizard_views.xml',
+        'wizards/project_download_wizard_views.xml',
         'wizards/assign_responsibles_wizard_views.xml',
         'wizards/plan_supply_wizard_views.xml',
         'views/construction_labor_views.xml',

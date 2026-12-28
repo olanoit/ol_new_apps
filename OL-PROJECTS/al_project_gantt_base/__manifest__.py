@@ -58,6 +58,7 @@ y PDF.
         'report/gantt_report_templates.xml',
         'views/gantt_state_color_views.xml',
         'views/project_task_views.xml',
+        'wizards/project_download_wizard_views.xml',
     ],
     'external_dependencies': {
         # Exportación a Excel (viene con los requisitos de Odoo).

@@ -45,6 +45,21 @@ class ProjectTask(models.Model):
             node = node.parent_id
         return False
 
+    def _construction_file_partidas(self):
+        """Dividida en subpartidas, la partida vendida ya no lleva el APU
+        (paquete 24, CR-186), y sigue siendo una partida."""
+        # sudo: quien planifica puede no leer ventas; solo se mira si es suya.
+        return super()._construction_file_partidas() | self.filtered(
+            lambda t: t.construction_level and (
+                t.construction_out_of_sale or t.sudo()._construction_is_own_partida()))
+
+    def _construction_schedule_origins(self):
+        result = super()._construction_schedule_origins()
+        for task in self:
+            if result[task.id] == 'sold' and task.construction_out_of_sale:
+                result[task.id] = 'outside'
+        return result
+
     def _construction_clear_level_sale_line(self):
         """CR-101: el nodo de nivel de una obra cargada antes del paquete 12
         suelta la línea de venta que heredó del proyecto."""

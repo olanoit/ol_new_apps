@@ -8,11 +8,11 @@ from odoo.exceptions import UserError
 from odoo.tools import format_date
 
 from odoo.addons.al_project_gantt_base.tools import project_xml
-from odoo.addons.al_project_gantt_base.tools.schedule_engine import FS
+from odoo.addons.al_project_gantt_base.tools.project_xlsx import pred_text
 
 from .construction_partida import normalize_name
 from .construction_schedule_file import (
-    KEY_COLUMN, LINK_LETTERS, MAX_ROWS, PARTIDA_COLUMN, QTY_COLUMN, plain)
+    KEY_COLUMN, MAX_ROWS, PARTIDA_COLUMN, QTY_COLUMN, plain)
 
 #: Lo que cubre el calendario de la plantilla, desde el inicio de la obra.
 TEMPLATE_DAYS = 730
@@ -130,10 +130,7 @@ class ConstructionScheduleFile(models.AbstractModel):
     @api.model
     def _pred_text(self, source, kind, lag):
         """La predecesora como la escribe Project: «23CC+1 día»."""
-        if kind == FS and not lag:
-            return str(source)
-        text = '%s%s' % (source, LINK_LETTERS[kind])
-        return '%s%+d %s' % (text, lag, 'día' if abs(lag) == 1 else 'días') if lag else text
+        return pred_text(source, kind, lag)
 
     @api.model
     def _xml_columns(self, row, task, columns, errors):

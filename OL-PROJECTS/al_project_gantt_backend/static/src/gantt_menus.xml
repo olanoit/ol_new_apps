@@ -156,6 +156,9 @@
                     <button type="button" class="dropdown-item" data-key="pdf" t-on-click="() => this.onExportPdf()">
                         <div>PDF</div><div class="text-muted small">A3 apaisado</div>
                     </button>
+                    <button type="button" class="dropdown-item" data-key="project" t-on-click="() => this.onExportProject()">
+                        <div>Project</div><div class="text-muted small">Para seguir en Project o enviar al cliente</div>
+                    </button>
                 </div>
             </div>
 
