@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.14 — 28/12/2026
+
+- El origen de la carga de Project va sin el punto suelto delante
+
 ## 20261228.13 — 28/12/2026
 
 - La unidad de una partida ya no sale repetida en la lista de Project ni en los avisos de la carga; los archivos anteriores se siguen leyendo

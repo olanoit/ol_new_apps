@@ -42,7 +42,7 @@
         <field name="arch" type="xml">
             <!-- Lo que se decide va arriba, sin desplazarse; aprobada, es historia. -->
             <xpath expr="//div[hasclass('oe_title')]" position="inside">
-                <div class="text-muted" invisible="not construction_project_origin">· <field name="construction_project_origin" class="oe_inline" readonly="1"/></div>
+                <div class="text-muted" invisible="not construction_project_origin"><field name="construction_project_origin" class="oe_inline" readonly="1"/></div>
             </xpath>
             <xpath expr="//div[hasclass('oe_title')]" position="after">
                 <div class="o_cp_project_load" invisible="not construction_project_changes or state not in ('draft', 'to_approve')">

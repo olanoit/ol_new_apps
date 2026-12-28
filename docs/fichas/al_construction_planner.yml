@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261228.14'
+  fecha: 28/12/2026
+  cambios:
+    - "El origen de la carga de Project va sin el punto suelto delante"
 - version: '20261228.13'
   fecha: 28/12/2026
   cambios:
