@@ -177,10 +177,33 @@ class ProjectProject(models.Model):
                            if value and not vals.get(name) and not project[name]}
                 if missing:
                     super(ProjectProject, project).write(missing)
+        moved = self if {'date_start', 'date'} & set(vals) else self.browse()
+        before = {project.id: (project.date_start, project.date) for project in moved}
         res = super().write(vals)
         if vals.get('is_construction_site'):
             self._construction_ensure_account()
+        if before:
+            moved._construction_plans_follow_dates(before)
         return res
+
+    def _construction_plans_follow_dates(self, before):
+        """El plan nace con el inicio y el fin de su obra: si la obra cambia,
+        su cabecera también. Una fecha del plan distinta de la que tenía la
+        obra la escribió alguien y se queda. ``before``: {id: (inicio, fin)}."""
+        # sudo: quien cambia las fechas de la obra puede no escribir en el plan.
+        plans_sudo = self.env['construction.resource.plan'].sudo().search([
+            ('project_id', 'in', list(before)), ('state', 'in', DRAFT_STATES + OPEN_STATES)])
+        for plan_sudo in plans_sudo:
+            project_sudo = plan_sudo.project_id
+            values = {
+                name: new for name, old, new in zip(
+                    ('date_start', 'date_end'), before[project_sudo.id],
+                    (project_sudo.date_start, project_sudo.date))
+                if old and new and old != new and plan_sudo[name] == old}
+            start = values.get('date_start', plan_sudo.date_start)
+            if values and start <= values.get('date_end', plan_sudo.date_end):
+                # Con la aprobación en curso el plan no admite cambios de nadie más.
+                plan_sudo.with_context(skip_validation_check=True).write(values)
 
     def _construction_ensure_account(self):
         """Cuenta analítica de la obra: el control del plan (comprometido y

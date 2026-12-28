@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.12 — 28/12/2026
+
+- El inicio y el fin de la cabecera del plan siguen a las fechas de la obra cuando esta se mueve; una fecha del plan escrita a mano se respeta
+
 ## 20261228.11 — 28/12/2026
 
 - CR-225: una carga deshecha deja libre el código de sus filas; al cargar otra vez se usa el mismo

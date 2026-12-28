@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261228.12'
+  fecha: 28/12/2026
+  cambios:
+    - "El inicio y el fin de la cabecera del plan siguen a las fechas de la obra cuando esta se mueve; una fecha del plan escrita a mano se respeta"
 - version: '20261228.11'
   fecha: 28/12/2026
   cambios:

@@ -173,6 +173,27 @@ class TestCrevalPackage30Single(SingleScheduleCase):
         plan = self.env['construction.resource.plan'].create({'project_id': self.taller.id})
         self.assertEqual(options(), [plan.id])
 
+    def test_the_plan_follows_the_dates_of_the_site(self):
+        """La cabecera del plan lleva las fechas de la obra, salvo la escrita a mano."""
+        site = self.taller
+        plan = self.env['construction.resource.plan'].create({'project_id': site.id})
+        start, end = site.date_start, site.date
+        self.assertEqual((plan.date_start, plan.date_end), (start, end))
+        week = timedelta(days=7)
+        for state in ('draft', 'to_approve', 'approved', 'in_progress'):
+            plan.with_context(skip_validation_check=True).write({'state': state})
+            start, end = start + week, end + week
+            site.write({'date_start': start, 'date': end})
+            self.assertEqual((plan.date_start, plan.date_end), (start, end), state)
+            self.assertEqual(plan.state, state)
+        own = end + week
+        plan.date_end = own
+        site.write({'date_start': start + week, 'date': end + week + week})
+        self.assertEqual((plan.date_start, plan.date_end), (start + week, own))
+        plan.with_context(skip_validation_check=True).write({'state': 'replaced'})
+        site.write({'date_start': start, 'date': end})
+        self.assertEqual(plan.date_start, start + week)
+
     def test_a_failure_leaves_nothing(self):
         """Punto 14."""
         with patch.object(type(self.env['project.project']), '_construction_create_row_links',

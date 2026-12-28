@@ -59,6 +59,9 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
   demás siguen como estaban, con sus fechas en la hoja.
 - **CR-222.** Al abrir la hoja de una obra con un solo cronograma se ponen al día el plazo de OBRA y las
   fechas de los títulos. El marco de fechas que ponía la venta en cada título deja de valer.
+- **CR-222.** La cabecera del plan nace con el inicio y el fin de la obra y los sigue mientras el plan
+  esté en preparación o vigente, con registro en su historial. Si alguien le puso otra fecha, se queda.
+  Un plan cerrado, reemplazado o cancelado no cambia.
 - **CR-223.** Al descargar para planificar se guarda una foto de cada fila
   (`construction.project.download`). Sin ella no se sabría si un cambio lo hizo Project u Odoo. La fila
   raíz lleva el número de la descarga y cada fila, su clave.
