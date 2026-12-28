@@ -12,6 +12,7 @@ from operator import mul
 
 from odoo import api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import SQL
 
 from .construction_partida import normalize_name, same_unit
 
@@ -285,7 +286,40 @@ class ConstructionPartida(models.Model):
             'code': partida.code or '',
             'detail': ' · '.join(filter(None, [
                 partida.code, partida.group_id.name or partida.specialty_account_id.name])),
+            # Solo si le falta: las que se le pueden poner.
+            'groups': [] if partida.group_id else partida._construction_group_choices(),
+            'specialty': partida.specialty_account_id.name or '',
         } for partida in self]
+
+    def _construction_group_choices(self):
+        """Las sub-especialidades de su especialidad."""
+        self.ensure_one()
+        return [{'value': group.id, 'label': group.name}
+                for group in self.env['construction.partida.group'].search([
+                    ('company_id', '=', self.company_id.id),
+                    ('specialty_account_id', '=', self.specialty_account_id.id)])]
+
+    def _construction_complete_group(self, group, source):
+        """Pone la sub-especialidad que falta; la que ya tiene no cambia.
+
+        :param source: desde dónde, para el historial.
+        """
+        self.ensure_one()
+        # sudo: quien presupuesta completa el dato sin administrar el catálogo.
+        partida_sudo = self.sudo()
+        self.env.cr.execute(SQL(
+            'SELECT id FROM construction_partida WHERE id = %s FOR UPDATE', self.id))
+        partida_sudo.invalidate_recordset(['group_id'])
+        if partida_sudo.group_id:
+            return False
+        if group.id not in {choice['value'] for choice in self._construction_group_choices()}:
+            raise UserError(self.env._(
+                '«%s»: elija una sub-especialidad de su especialidad.', self.name))
+        partida_sudo.write({'group_id': group.id})
+        partida_sudo.message_post(body=self.env._(
+            'Sub-especialidad «%(group)s» elegida desde %(origin)s.', group=group.name,
+            origin=source))
+        return True
 
     # ------------------------------------------------------------------
     # Alias

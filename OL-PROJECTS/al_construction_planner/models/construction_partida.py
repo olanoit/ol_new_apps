@@ -291,7 +291,7 @@ class ConstructionPartida(models.Model):
             for task in tasks:
                 section = task._construction_catalog_section() or self.env._('Sin sección')
                 sections.setdefault(section, set()).add(task.project_id.id)
-            rows = ''.join(Markup('<li>%s · %s</li>') % (
+            rows = Markup('').join(Markup('<li>%s · %s</li>') % (
                 name, self.env._('%s obras', len(projects)) if len(projects) != 1
                 else self.env._('1 obra')) for name, projects in sorted(sections.items()))
             partida.usage_html = Markup('<ul class="mb-0">%s</ul>') % rows if rows else False
@@ -552,6 +552,14 @@ class ConstructionPartida(models.Model):
     def _construction_close_activities(self, feedback):
         self.sudo().activity_ids.action_feedback(feedback=feedback)
 
+    def _construction_check_group(self):
+        """Sin sub-especialidad, la partida no tiene título en el presupuesto
+        (paquete 30, correcciones, punto 2)."""
+        for partida in self:
+            if partida.state == 'proposed' and not partida.group_id:
+                raise UserError(self.env._(
+                    'Elija la sub-especialidad de «%s» antes de aprobarla.', partida.name))
+
     def action_approve(self):
         """«Aprobar», de quien tiene el turno."""
         self._construction_check_resolver()
@@ -576,6 +584,7 @@ class ConstructionPartida(models.Model):
             if not partida.specialty_account_id:
                 raise UserError(self.env._(
                     'Elija la especialidad principal de %s antes de aprobarla.', partida.name))
+            partida._construction_check_group()
             partida.sudo().write({'state': 'approved',
                                   'code': partida._construction_next_code()})
             partida._construction_close_activities(self.env._('Aprobada.'))

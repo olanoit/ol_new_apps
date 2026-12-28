@@ -243,6 +243,67 @@ class TestCrevalPackage30Passage(HomologationCommon):
         proposal = self.env['construction.partida'].search([('name', '=', 'Letrero ZZ')])
         self.assertEqual(proposal.state, 'proposed')
 
+    def test_c2_without_section(self):
+        """Correcciones, punto 2: la partida sin sub-especialidad se completa al
+        pasar, queda en el catálogo y no se pregunta otra vez."""
+        self.wall.group_id = False
+        _content, document = self._start()
+        mine = document.with_user(self.budgeter)
+        sheets = self._everything(self._sheet(document), n5={'what': PARTIDA}, n28={'what': PARTIDA})
+        [row] = mine.construction_passage_review(sheets)['ungrouped']
+        self.assertEqual((row['id'], row['name'], row['number'], row['specialty']),
+                         (self.wall.id, WALL, '28', self.specialty.name))
+        self.assertIn({'value': self.group.id, 'label': self.group.name}, row['groups'])
+        with self.assertRaisesRegex(UserError, 'Elija la sub-especialidad de «%s»' % re.escape(WALL)):
+            mine.construction_passage(sheets)
+        with self.assertRaises(UserError):
+            mine.construction_passage(sheets, [], [
+                {'partida_id': self.wall.id, 'group_id': self.pipes.id}])
+        self.assertFalse(self.wall.group_id)
+        result = mine.construction_passage(sheets, [], [
+            {'partida_id': self.wall.id, 'group_id': self.group.id}])
+        self.assertEqual(self.wall.group_id, self.group)
+        by_name = {row['name']: row['item'] for row in self._budget(result)}
+        self.assertEqual(by_name[WALL], '01.01.02', 'Debajo del título elegido.')
+        message = self.wall.message_ids.filtered(lambda m: self.order.name in (m.body or ''))
+        self.assertEqual(message.author_id, self.budgeter.partner_id)
+        self.assertFalse(mine.construction_passage_review(sheets)['ungrouped'])
+
+    def test_c3_order_of_titles(self):
+        """Correcciones, punto 3: los títulos van en el orden del cronograma, no en
+        el del código de la sub-especialidad."""
+        places = [('Arquitectura', 'Obras menores', 'S09'), ('Arquitectura', 'Pisos', 'S05'),
+                  ('Arquitectura', 'Obras menores', 'S09'), ('Provisionales', 'Limpieza', 'S01'),
+                  ('Arquitectura', 'Muros', 'S01')]
+        rows = [{'_row': index + 3, 'number': index + 1, 'name': 'Tarea %s' % index, 'what': PARTIDA,
+                 'partida': 'Partida %s' % index, 'uom': 'm', 'catalog': '', 'parent': '',
+                 'qty': 1, 'item': '', 'start': '2026-07-13', 'end': '2026-07-14'}
+                for index in range(len(places))]
+
+        def catalog(group):
+            index = int(group['partida'].split()[1])
+            specialty, name, code = places[index]
+            return {'name': group['partida'], 'uom': 'm', 'label': 'L%s' % index, 'apu': '',
+                    'specialty': specialty, 'group': name, 'group_code': code, 'whole': False}
+
+        def items(result):
+            return {entry['values']['name']: entry['values']['item'] for entry in result['inserts']}
+        self.assertEqual(items(passage(rows, [], catalog)), {
+            'Arquitectura': '01', 'Obras menores': '01.01', 'Partida 0': '01.01.01',
+            'Partida 2': '01.01.02', 'Pisos': '01.02', 'Partida 1': '01.02.01', 'Muros': '01.03',
+            'Partida 4': '01.03.01', 'Provisionales': '02', 'Limpieza': '02.01',
+            'Partida 3': '02.01.01'})
+        # Con partidas en la hoja, los títulos nuevos van al final de su especialidad.
+        budget = [
+            {'_row': 3, 'item': '01', 'name': 'Arquitectura', 'uom': '', 'title': True, 'catalog': ''},
+            {'_row': 4, 'item': '01.01', 'name': 'Muros', 'uom': '', 'title': True, 'catalog': ''},
+            {'_row': 5, 'item': '01.01.01', 'name': 'Partida 4', 'uom': 'm', 'title': False,
+             'catalog': 'L4'}]
+        found = items(passage(rows, budget, catalog))
+        self.assertEqual((found['Obras menores'], found['Pisos'], found['Partida 0']),
+                         ('01.02', '01.03', '01.02.01'))
+        self.assertNotIn('Partida 4', found)
+
     def test_cr221_guards(self):
         """Filas por revisar, dos personas a la vez, venta confirmada y hoja con
         la plantilla anterior."""
@@ -343,6 +404,7 @@ class TestCrevalPackage30PassageScreen(TestCrevalPackage30Passage, HttpCase):
 
     test_cr221_rows = test_cr221_passage = test_cr221_new_partida = test_cr221_guards = None
     test_cr221_other_books = test_cr221_calendar_note = test_cr221_places_and_apart = test_cr221_template_rows = None
+    test_c2_without_section = test_c3_order_of_titles = None
 
     @no_retry
     def test_cr221_screen(self):
@@ -353,4 +415,16 @@ class TestCrevalPackage30PassageScreen(TestCrevalPackage30Passage, HttpCase):
         self.browser_js(
             '/web/tests?headless&loglevel=2&preset=desktop&timeout=120000'
             '&filter=@al_construction_planner_spreadsheet/sheet/passage',
+            '', '', login='admin', timeout=300, success_signal='[HOOT] Test suite succeeded')
+
+    @no_retry
+    def test_c9_sync(self):
+        """Correcciones, punto 9: con envíos que fallan, la hoja termina guardada."""
+        _content, document = self._start()
+        document.name = 'Hoja que se guarda (test 30)'
+        self.env.ref('base.user_admin').write({
+            'company_ids': [Command.link(self.company.id)], 'company_id': self.company.id})
+        self.browser_js(
+            '/web/tests?headless&loglevel=2&preset=desktop&timeout=120000'
+            '&filter=@al_construction_planner_spreadsheet/sheet/sheet_sync',
             '', '', login='admin', timeout=300, success_signal='[HOOT] Test suite succeeded')

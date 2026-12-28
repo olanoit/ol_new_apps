@@ -102,6 +102,17 @@ class ApprovalRequest(models.Model):
         help='Con un material, la cantidad con su unidad; con varios, cuántos son (no se suman '
              'unidades distintas).')
 
+    def action_approve(self, approver=None):
+        # En cualquier tramo y también desde la lista: una partida sin
+        # sub-especialidad no se aprueba (paquete 30, correcciones, punto 2).
+        partidas = self.filtered(lambda r: r.construction_res_model == 'construction.partida')
+        for request in partidas:
+            # sudo: quien aprueba ya tiene el turno; solo se mira si está completa.
+            origin_sudo = request.sudo()._construction_origin()
+            if origin_sudo:
+                origin_sudo._construction_check_group()
+        return super().action_approve(approver=approver)
+
     @api.model
     def _construction_inbox_action(self):
         """«Por aprobar» según el motor de la compañía; lo que se envió con la

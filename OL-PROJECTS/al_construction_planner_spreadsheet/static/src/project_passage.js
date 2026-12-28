@@ -204,12 +204,13 @@ export async function passToBudget(env) {
     const review = await env.constructionCall("construction_passage_review", sheets);
     env.constructionDialog(HomologationDialog, {
         data: review.homologation,
+        ungrouped: review.ungrouped,
         title: String(_t("Pasar a PRESUPUESTO")),
         applyLabel: String(_t("Pasar")),
         backLabel: String(_t("Volver a la hoja")),
         lines: summary(review),
         search: (term) => env.constructionCall("construction_homologation_search", term),
-        apply: async (answers) => {
+        apply: async (answers, sections) => {
             const before = JSON.stringify([sheets[PROJECT], sheets[BUDGET]]);
             const changed = () => {
                 const now = collectSheets(model, [PROJECT, BUDGET]);
@@ -221,7 +222,7 @@ export async function passToBudget(env) {
                 return told();
             }
             await env.constructionCall("construction_version_before", _t("Antes de pasar el cronograma a PRESUPUESTO"));
-            const result = await env.constructionCall("construction_passage", sheets, answers);
+            const result = await env.constructionCall("construction_passage", sheets, answers, sections);
             if (changed()) {
                 return told();
             }

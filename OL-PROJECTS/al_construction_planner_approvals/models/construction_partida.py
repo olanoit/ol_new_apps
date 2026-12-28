@@ -128,9 +128,12 @@ class ConstructionPartida(models.Model):
                 approvals |= partida
         approvals._construction_set_approval_engine()
         submitted = approvals._construction_submit_approval()
-        (approvals - submitted).with_context(
+        ready = (approvals - submitted).filtered('group_id')
+        ready.with_context(
             construction_approval_granted=APPROVAL_GRANTED)._construction_approve()
-        return super(ConstructionPartida, self - approvals)._construction_submit_proposal()
+        # Sin tramos y sin sub-especialidad, la completa quien administra el catálogo.
+        others = self - submitted - ready
+        return super(ConstructionPartida, others)._construction_submit_proposal()
 
     def _construction_approval_info(self):
         self.ensure_one()
@@ -214,12 +217,14 @@ class ConstructionPartida(models.Model):
     @api.depends_context('uid')
     @api.depends('state')
     def _compute_can_correct(self):
-        """El jefe de presupuestos corrige en su turno; quien administra el
-        catálogo ya edita la ficha."""
+        """El jefe de presupuestos corrige en su turno, y cualquiera a quien le
+        toque una sin sub-especialidad; quien administra el catálogo ya edita la
+        ficha."""
         for partida in self:
             partida.can_correct = bool(partida.id) and partida.can_resolve and \
                 not partida._construction_is_admin() and \
-                partida._construction_role_user('budget_chief') == self.env.user
+                (not partida.group_id
+                 or partida._construction_role_user('budget_chief') == self.env.user)
 
     @api.depends('state')
     def _compute_approval_steps_html(self):
@@ -251,6 +256,7 @@ class ConstructionPartida(models.Model):
         requested = self.filtered(lambda p: p.state == 'proposed'
                                   and p._construction_open_request())
         requested._construction_check_resolver()
+        requested._construction_check_group()
         for partida in requested:
             partida.action_construction_approve()
         return super(ConstructionPartida, self - requested).action_approve() \

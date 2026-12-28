@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.11 — 28/12/2026
+
+- Los títulos entran a PRESUPUESTO en el orden del cronograma
+- Al pasar a PRESUPUESTO se elige la sub-especialidad que falta y queda en el catálogo
+- La hoja que deja de guardar lo reintenta sola, lo avisa a los 15 segundos y pregunta antes de salir con cambios sin guardar
+
 ## 20261228.10 — 28/12/2026
 
 - CR-225: las filas de Project entran a la hoja en una sola escritura: ya no se congela con muchas filas

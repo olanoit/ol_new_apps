@@ -100,6 +100,34 @@ class DocumentsDocument(models.Model):
                 whole=record.uom_id.construction_is_global)
         return catalog
 
+    @api.model
+    def _construction_passage_ungrouped(self, groups):
+        """Las partidas reconocidas que no tienen sub-especialidad, con las que se
+        les puede poner (paquete 30, correcciones, punto 2)."""
+        rows = {}
+        for group in groups:
+            record = group['partida_record']
+            # Una propuesta la completa quien la resuelve.
+            if record.state != 'approved' or record.group_id:
+                continue
+            [option] = record._construction_options()
+            if option['groups']:
+                numbers = rows.setdefault(record.id, dict(option, numbers=[]))['numbers']
+                numbers += [number_text(row['number']) for row in group['rows']]
+        return [dict(row, number=', '.join(row.pop('numbers'))) for row in rows.values()]
+
+    def _construction_passage_complete(self, order, groups, sections):
+        """Guarda en el catálogo las sub-especialidades elegidas en la ventana."""
+        chosen = {section['partida_id']: section['group_id'] for section in sections}
+        Group = self.env['construction.partida.group']
+        for row in self._construction_passage_ungrouped(groups):
+            group = Group.browse(chosen.get(row['id']) or []).exists()
+            if not group:
+                raise UserError(self.env._(
+                    'Elija la sub-especialidad de «%s» antes de pasarla.', row['name']))
+            self.env['construction.partida'].browse(row['id'])._construction_complete_group(
+                group, self.env._('la cotización %s', order.name))
+
     def _construction_passage_wizard(self):
         # sudo: como «Validar», la revisión lee recetas y cuentas que quien
         # presupuesta no administra; el permiso ya se comprobó.
@@ -138,12 +166,15 @@ class DocumentsDocument(models.Model):
                          if text_of(row.get('what')) in ('Control', 'No va')} - charged),
             'orphans': ['%s %s' % (row['item'], row['name']) for row in result['orphans']],
             'homologation': data,
+            'ungrouped': self._construction_passage_ungrouped(groups),
         }
 
-    def construction_passage(self, sheets, answers=()):
+    def construction_passage(self, sheets, answers=(), sections=()):
         """«Pasar»: guarda lo homologado y lo confirmado, y devuelve lo que la
         hoja escribe.
 
+        :param sections: ``[{'partida_id', 'group_id'}]``, la sub-especialidad de
+            las del catálogo que no la tienen.
         :return: ``{'updates', 'inserts', 'rows': [{'row', 'values', 'item'}],
             'done', 'partidas', 'new', 'known'}``
         """
@@ -167,6 +198,7 @@ class DocumentsDocument(models.Model):
         if self._construction_passage_match(wizard, groups):
             raise UserError(self.env._('Falta homologar partidas: responda cada una.'))
         wizard.unlink()
+        self._construction_passage_complete(order, groups, sections or ())
         found = {id(group['rows'][0]): group['partida_record'] for group in groups}
         catalog = self._construction_passage_catalog(sheets)
         result = passage(rows, budget, lambda group: catalog(dict(

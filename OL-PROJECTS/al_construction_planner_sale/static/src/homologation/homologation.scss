@@ -1,3 +1,9 @@
+// Las que no tienen sub-especialidad: tres a la vista y después se desplaza.
+.o_cp_ungrouped_rows {
+    max-height: 32vh;
+    overflow-y: auto;
+}
+
 // Paquete 30 de CREVAL, CR-226: seis filas a la vista y después se desplaza.
 .o_cp_homologate_rows {
     max-height: 58vh;

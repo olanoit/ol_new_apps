@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.8 — 28/12/2026
+
+- «Homologar partidas» pide la sub-especialidad de las partidas del catálogo que no la tienen
+
 ## 20261228.7 — 28/12/2026
 
 - CR-225: «Homologar partidas» muestra el ítem que recibirá la partida nueva

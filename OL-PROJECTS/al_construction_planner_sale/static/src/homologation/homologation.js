@@ -54,6 +54,9 @@ export class HomologationDialog extends Component {
         applyLabel: { type: String, optional: true },
         // Lo que se dice antes de los nombres: [{text, detail}] (CR-221).
         lines: { type: Array, optional: true },
+        // Partidas del catálogo sin sub-especialidad: se elige aquí. Quien la pasa
+        // recibe lo elegido como segundo dato de ``apply``.
+        ungrouped: { type: Array, optional: true },
         apply: Function,
         search: Function,
         close: Function,
@@ -69,6 +72,30 @@ export class HomologationDialog extends Component {
                     </details>
                 </li>
             </ul>
+            <section t-if="ungrouped.length" class="o_cp_ungrouped mb-3">
+                <h5 class="fs-6 fw-bold" t-esc="ungroupedTitle"/>
+                <div class="o_cp_ungrouped_rows">
+                    <div class="o_cp_homologate_head">
+                        <span>N°</span><span>Partida del catálogo</span><span>¿En qué título va?</span>
+                    </div>
+                    <div t-foreach="ungrouped" t-as="partida" t-key="partida.id" class="o_cp_homologate_row">
+                        <span t-esc="partida.number"/>
+                        <div>
+                            <b t-esc="partida.name"/>
+                            <div class="text-muted" t-esc="codeAndUnit(partida)"/>
+                        </div>
+                        <div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-nowrap"><t t-esc="partida.specialty"/> ›</span>
+                                <SelectMenu choices="partida.groups" value="state.sections[partida.id]" required="true"
+                                        placeholder="groupPickLabel" class="'flex-grow-1 o_cp_ungrouped_group'"
+                                        onSelect="(value) => { state.sections[partida.id] = value; }"/>
+                            </div>
+                            <div class="text-muted small">Queda guardada en el catálogo.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
             <div t-if="state.rows.length" class="alert alert-info mb-3" role="status">
                 <b t-esc="summary"/> Revise si ya existen en el catálogo antes de crear una partida nueva.
             </div>
@@ -139,9 +166,10 @@ export class HomologationDialog extends Component {
                 </div>
             </div>
             <t t-set-slot="footer">
-                <button type="button" class="btn btn-primary o_cp_homologate_apply" t-att-disabled="state.busy or missing.length" t-on-click="apply" t-esc="applyLabel"/>
+                <button type="button" class="btn btn-primary o_cp_homologate_apply" t-att-disabled="state.busy or missing.length or withoutSection.length" t-on-click="apply" t-esc="applyLabel"/>
                 <button type="button" class="btn btn-secondary" t-on-click="props.close" t-esc="backLabel"/>
                 <span t-if="missing.length" class="text-muted small" t-esc="missingLabel"/>
+                <span t-if="withoutSection.length" class="text-muted small o_cp_ungrouped_missing" t-esc="withoutSectionLabel"/>
             </t>
         </Dialog>`;
 
@@ -151,8 +179,10 @@ export class HomologationDialog extends Component {
         this.uomLabel = _t("Unidad");
         this.specialtyLabel = _t("Especialidad");
         this.groupLabel = _t("Sub-especialidad");
+        this.groupPickLabel = _t("Elija la sub-especialidad");
         this.state = useState({
             busy: false,
+            sections: {},
             rows: this.props.data.rows.map((row) => {
                 const choices = row.suggestions.map(asChoice);
                 return {
@@ -193,6 +223,43 @@ export class HomologationDialog extends Component {
         return length === 1 ? _t("Falta responder 1.") : _t("Falta responder %s.", length);
     }
 
+    /** Las del cronograma y las que se acaban de elegir como respuesta. */
+    get ungrouped() {
+        if (!this.props.ungrouped) {
+            return [];
+        }
+        const found = new Map(this.props.ungrouped.map((partida) => [partida.id, partida]));
+        for (const row of this.state.rows) {
+            const { partida } = row;
+            if (row.answer === "catalog" && partida?.groups?.length && !found.has(partida.id)) {
+                found.set(partida.id, { ...partida, number: row.number });
+            }
+        }
+        return [...found.values()];
+    }
+
+    get ungroupedTitle() {
+        const { length } = this.ungrouped;
+        return length === 1
+            ? _t("1 partida no tiene sub-especialidad")
+            : _t("%s partidas no tienen sub-especialidad", length);
+    }
+
+    get withoutSection() {
+        return this.ungrouped.filter((partida) => !this.state.sections[partida.id]);
+    }
+
+    get withoutSectionLabel() {
+        const { length } = this.withoutSection;
+        return length === 1
+            ? _t("Falta elegir 1 sub-especialidad.")
+            : _t("Falta elegir %s sub-especialidades.", length);
+    }
+
+    codeAndUnit({ code, uom }) {
+        return [code, uom].filter(Boolean).join(" · ");
+    }
+
     items(row) {
         if (row.number) {
             return row.number;
@@ -231,7 +298,9 @@ export class HomologationDialog extends Component {
     async apply() {
         this.state.busy = true;
         try {
-            await this.props.apply(this.state.rows.map(toAnswer));
+            await this.props.apply(
+                this.state.rows.map(toAnswer),
+                this.ungrouped.map(({ id }) => ({ partida_id: id, group_id: this.state.sections[id] })));
         } finally {
             this.state.busy = false;
         }
