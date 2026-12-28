@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_project_gantt_base.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.1 — 28/12/2026
+
+- Lectura y escritura de archivos XML de Microsoft Project
+
 ## 20261222.5 — 22/12/2026
 
 - Edición de días, fechas y predecesoras por celda; «Deshacer» devuelve también las dependencias.

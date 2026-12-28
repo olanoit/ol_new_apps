@@ -182,10 +182,10 @@ faq:
       bloqueada en el diagrama y el servidor rechaza cualquier cambio sobre ella.
 
 novedades:
-- version: '20261228.1'
-  fecha: 28/12/2026
-  cambios:
-    - "Lectura y escritura de archivos XML de Microsoft Project"
+  - version: '20261228.1'
+    fecha: 28/12/2026
+    cambios:
+      - "Lectura y escritura de archivos XML de Microsoft Project"
   - version: '20261222.5'
     fecha: 22/12/2026
     cambios:
