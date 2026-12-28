@@ -168,9 +168,10 @@ BUDGET_LAYOUT = 5
 # niveles, con ARMAR APU y CRONOGRAMA (budget_sheet.py).
 # Desde la 6, hojas por niveles con las filas plantilla y _CLAVES; la 7
 # (paquete 24 de CREVAL) agrega a CRONOGRAMA «Confirmada», «Origen» y «Costo
-# unitario»; la 8 (paquete 22, CR-168) corrige la columna «Nivel».
+# unitario»; la 8 (paquete 22, CR-168) corrige la columna «Nivel»; la 9
+# (paquete 30, CR-221) pone «Estado» junto a la descripción.
 LEVELS_LAYOUT = 6
-SHEET_LAYOUT = 8
+SHEET_LAYOUT = 9
 # Primera plantilla que se carga desde Excel (paquete 24, CR-190).
 EXCEL_LAYOUT = 7
 # Primera plantilla con las columnas del catálogo de partidas.

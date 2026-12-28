@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.4 — 28/12/2026
+
+- CR-221: la cotización guarda qué partida es cada actividad del cronograma de Project
+- La ventana «Homologar partidas» puede mostrar antes un resumen de lo que va a escribir
+
 ## 20261228.3 — 28/12/2026
 
 - «Cargar cronograma de Project» ofrece la plantilla de Project de la cotización

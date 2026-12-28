@@ -51,18 +51,30 @@ export class HomologationDialog extends Component {
         data: Object,
         title: { type: String, optional: true },
         backLabel: { type: String, optional: true },
+        applyLabel: { type: String, optional: true },
+        // Lo que se dice antes de los nombres: [{text, detail}] (CR-221).
+        lines: { type: Array, optional: true },
         apply: Function,
         search: Function,
         close: Function,
     };
     static template = xml`
         <Dialog title="title" size="'lg'" contentClass="'o_cp_homologate'">
-            <div class="alert alert-info mb-3" role="status">
+            <ul t-if="props.lines" class="o_cp_homologate_lines list-unstyled mb-3">
+                <li t-foreach="props.lines" t-as="line" t-key="line_index" class="py-1">
+                    <span t-att-class="line.warning ? 'text-warning-emphasis' : ''" t-esc="line.text"/>
+                    <details t-if="line.detail" class="d-inline-block ms-2 align-top">
+                        <summary>Ver cuáles</summary>
+                        <div t-foreach="line.detail" t-as="text" t-key="text_index" class="text-muted small" t-esc="text"/>
+                    </details>
+                </li>
+            </ul>
+            <div t-if="state.rows.length" class="alert alert-info mb-3" role="status">
                 <b t-esc="summary"/> Revise si ya existen en el catálogo antes de crear una partida nueva.
             </div>
-            <div class="o_cp_homologate_rows">
+            <div t-if="state.rows.length" class="o_cp_homologate_rows">
                 <div class="o_cp_homologate_head">
-                    <span>Ítem</span><span>Nombre escrito</span><span>¿Qué es?</span>
+                    <span t-esc="props.lines ? 'N°' : 'Ítem'"/><span>Nombre escrito</span><span>¿Qué es?</span>
                 </div>
                 <div t-foreach="state.rows" t-as="row" t-key="row.key" class="o_cp_homologate_row" t-att-data-item="row.item">
                     <span t-esc="items(row)"/>
@@ -127,7 +139,7 @@ export class HomologationDialog extends Component {
                 </div>
             </div>
             <t t-set-slot="footer">
-                <button type="button" class="btn btn-primary o_cp_homologate_apply" t-att-disabled="state.busy or missing.length" t-on-click="apply">Continuar</button>
+                <button type="button" class="btn btn-primary o_cp_homologate_apply" t-att-disabled="state.busy or missing.length" t-on-click="apply" t-esc="applyLabel"/>
                 <button type="button" class="btn btn-secondary" t-on-click="props.close" t-esc="backLabel"/>
                 <span t-if="missing.length" class="text-muted small" t-esc="missingLabel"/>
             </t>
@@ -163,6 +175,10 @@ export class HomologationDialog extends Component {
         return this.props.backLabel || _t("Volver a la hoja");
     }
 
+    get applyLabel() {
+        return this.props.applyLabel || _t("Continuar");
+    }
+
     get summary() {
         const { length } = this.state.rows;
         return length === 1 ? _t("1 nombre no se reconoce.") : _t("%s nombres no se reconocen.", length);
@@ -178,6 +194,9 @@ export class HomologationDialog extends Component {
     }
 
     items(row) {
+        if (row.number) {
+            return row.number;
+        }
         const items = row.places.map((place) => place.item).filter(Boolean);
         return items.length > 3 ? `${items.slice(0, 3).join(", ")}…` : items.join(", ");
     }

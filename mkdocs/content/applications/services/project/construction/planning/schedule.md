@@ -122,7 +122,8 @@ la venta.
 4. Haga clic en **Cargar**. Al volver a cargar, las tareas se actualizan por su N°.
 
 El archivo también se puede cargar en la cotización. Se ve en la pestaña
-**CRONOGRAMA DE PROJECT** de la hoja de presupuesto y la obra nace con él.
+**CRONOGRAMA DE PROJECT** de la hoja de presupuesto y la obra nace con él. Desde esa
+pestaña se [arma el presupuesto](planning_worksheet.md#armar-el-presupuesto-desde-project).
 
 ### Plantilla de Project
 

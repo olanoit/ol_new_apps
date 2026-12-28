@@ -79,22 +79,22 @@ class TestCrevalPackage20Schedule(LevelSheetCommon):
         self._load().action_load()
         _document, data = self._open()
         names = [sheet['name'] for sheet in data['sheets']]
-        self.assertEqual(names.index(PROJECT_SHEET), names.index('PIE DE PRESUPUESTO') + 1)
-        self.assertEqual(names.index(PROJECT_SHEET), names.index('ERRORES') - 1)
+        # Paquete 30, CR-221: es el paso 2, después de OBRA.
+        self.assertEqual(names.index(PROJECT_SHEET), names.index('OBRA') + 1)
         sheet = next(sheet for sheet in data['sheets'] if sheet['name'] == PROJECT_SHEET)
         cells = sheet['cells']
-        self.assertRegex(cells['A1'], r'^Cronograma de Project · taller\.xlsx · cargado el '
+        self.assertRegex(cells['D1'], r'^taller\.xlsx · cargado el '
                                       r'\d\d/\d\d/\d{4} · 98 filas · 79 vínculos$')
         self.assertEqual(sum(1 for ref in cells if ref.startswith('C')), 99)
-        self.assertEqual([cells['%s15' % letter] for letter in 'ABDEFG'],
-                         ['13', 'Actividad', '3', '2026-08-11', '2026-08-13', '12FC-3d'])
-        self.assertEqual(cells['B3'], 'Título')
-        self.assertIn(str(sheet['styles']['A3:G3']), data['styles'])
+        self.assertEqual([cells['%s15' % letter] for letter in 'AJKLMN'],
+                         ['13', '3', '2026-08-11', '2026-08-13', '12FC-3d', 'Partida'])
+        self.assertEqual(cells['N3'], 'Proyecto')
+        self.assertEqual(sheet['panes'], {'xSplit': 3, 'ySplit': 2})
         start = next(s for s in data['sheets'] if s['name'] == 'INICIO')['cells']
         step = next(ref for ref, text in start.items()
                     if ref.startswith('A') and 'CRONOGRAMA DE PROJECT · Opcional' in str(text))
+        self.assertEqual(step, 'A10')
         self.assertIn('Opcional', start['D' + step[1:]])
-        self.assertIn('Sin cronograma de Project', start['E' + step[1:]])
         keys = next(s for s in data['sheets'] if s['name'] == '_CLAVES')['cells']
         self.assertIn(PROJECT_MARK, keys.values())
 

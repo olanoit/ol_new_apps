@@ -25,6 +25,10 @@ class SaleOrder(models.Model):
         string='Archivo del cronograma', readonly=True, copy=True)
     construction_schedule_date = fields.Datetime(
         string='Fecha de carga del cronograma', readonly=True, copy=True)
+    # {'day': instante de la carga, 'items': {N° de Project: [ítem]}}: qué partida
+    # es cada actividad, como pasó de la hoja (paquete 30, CR-221).
+    construction_schedule_items = fields.Json(
+        string='Partidas de las actividades de Project', readonly=True, copy=True)
     construction_schedule_text = fields.Char(
         string='Cronograma de Project', compute='_compute_construction_schedule_text')
     construction_schedule_loadable = fields.Boolean(
@@ -123,6 +127,21 @@ class SaleOrder(models.Model):
             body=Markup('<br/>').join(escape(line) for line in lines),
             author_id=self.env.user.partner_id.id, subtype_xmlid='mail.mt_note',
             attachments=[(filename, base64.b64decode(content))] if content else None)
+
+    def _construction_store_schedule_items(self, items):
+        self.ensure_one()
+        self.construction_schedule_items = {
+            'day': fields.Datetime.to_string(self.construction_schedule_date),
+            'items': items} if items and self.construction_schedule_data else False
+
+    def _construction_schedule_partidas(self):
+        """``{N° de Project: [ítem]}`` del cronograma vigente; vacío si se cargó
+        otro y no se pasó."""
+        self.ensure_one()
+        saved = self.construction_schedule_items or {}
+        return {int(number): items for number, items in saved['items'].items()} if (
+            saved and self.construction_schedule_data and saved['day'] ==
+            fields.Datetime.to_string(self.construction_schedule_date)) else {}
 
     # ------------------------------------------------------------------
     # Pasar a la obra

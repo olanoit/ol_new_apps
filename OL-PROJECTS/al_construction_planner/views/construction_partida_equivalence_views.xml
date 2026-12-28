@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 30, CR-221: lo confirmado en un cronograma de Project. -->
+    <record id="construction_partida_equivalence_view_list" model="ir.ui.view">
+        <field name="name">construction.partida.equivalence.list</field>
+        <field name="model">construction.partida.equivalence</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="partida_id" options="{'no_create': True}"/>
+                <field name="uom_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="construction_partida_equivalence_view_search" model="ir.ui.view">
+        <field name="name">construction.partida.equivalence.search</field>
+        <field name="model">construction.partida.equivalence</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="partida_id"/>
+                <group>
+                    <filter name="group_partida" string="Partida del catálogo" context="{'group_by': 'partida_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_construction_partida_equivalence" model="ir.actions.act_window">
+        <field name="name">Actividades de Project</field>
+        <field name="res_model">construction.partida.equivalence</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aún no hay actividades recordadas</p>
+            <p>Al pasar un cronograma a PRESUPUESTO, cada actividad confirmada se guarda aquí con su
+            partida y llega confirmada en el siguiente. No cambia cómo se leen los libros.</p>
+        </field>
+    </record>
+
+    <record id="uom_uom_view_form_construction" model="ir.ui.view">
+        <field name="name">uom.uom.form.construction</field>
+        <field name="model">uom.uom</field>
+        <field name="inherit_id" ref="uom.product_uom_form_view"/>
+        <field name="arch" type="xml">
+            <group name="uom_details" position="inside">
+                <field name="construction_is_global" groups="al_construction_planner.group_planner_feature_partida_catalog"/>
+            </group>
+        </field>
+    </record>
+
+    <menuitem id="menu_planner_partida_equivalences" name="Actividades de Project"
+              parent="menu_planner_partida_catalog" action="action_construction_partida_equivalence"
+              sequence="4" groups="group_planner_catalog_admin,group_planner_manager"/>
+</odoo>

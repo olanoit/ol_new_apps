@@ -43,8 +43,12 @@ MOVED = ('partner', 'fixed', 'days', 'pred', 'confirmed', 'date_source')
 OFFER_KEYS = ('level', 'item', 'name', 'uom', 'qty_real', 'mode', 'apu_pick', 'unit_cost',
               'price_unit', 'partial', 'start', 'end', 'state', 'qty_slack_pct', 'qty_slack',
               'cost_slack_pct', 'cost_slack', 'margin_pct', 'margin', 'client_description')
+# El orden de las columnas del Excel no cambia con el de la pestaña (CR-221).
+PLAN_KEYS = ('item', 'level', 'name', 'mode', 'partner', 'fixed', 'days', 'pred', 'start', 'end',
+             'confirmed', 'state', 'origin', 'uom', 'sold_qty', 'site_qty', 'unit_cost')
 ROLES = {
-    'plan': ('CRONOGRAMA', list(CRONOGRAMA)),
+    'plan': ('CRONOGRAMA', [next(column for column in CRONOGRAMA if column[0] == key)
+                            for key in PLAN_KEYS]),
     'sale': ('PRESUPUESTO', [next(column for column in PRESUPUESTO if column[0] == key)
                              for key in OFFER_KEYS]),
 }

@@ -7,6 +7,14 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.4 — 28/12/2026
+
+- CR-221: «CRONOGRAMA DE PROJECT» va después de OBRA y se revisa ahí mismo: qué es cada fila, su partida y si está confirmada
+- CR-221: «Pasar a PRESUPUESTO» lleva a las filas que faltan y, con todo revisado, escribe títulos, partidas, unidad, metrado y fechas en una sola acción de «Deshacer»
+- CR-221: la lista de «Partida» abre con las cinco más parecidas a la fila, con su unidad y su sub-especialidad, y busca por todas las palabras escritas
+- CR-221: «Estado» va junto a la descripción en PRESUPUESTO y en CRONOGRAMA
+- CR-221: con la plantilla anterior, la hoja se actualiza antes de cargar el cronograma. El aviso dice cuántas fechas no coinciden con el calendario de la compañía
+
 ## 20261228.3 — 28/12/2026
 
 - El Excel descargado de la hoja, cargado como cronograma, dice dónde se carga

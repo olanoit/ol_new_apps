@@ -31,6 +31,11 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261228.4'
+  fecha: 28/12/2026
+  cambios:
+    - "CR-221: la cotización guarda qué partida es cada actividad del cronograma de Project"
+    - "La ventana «Homologar partidas» puede mostrar antes un resumen de lo que va a escribir"
 - version: '20261228.3'
   fecha: 28/12/2026
   cambios:

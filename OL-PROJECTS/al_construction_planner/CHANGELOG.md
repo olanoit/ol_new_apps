@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.4 — 28/12/2026
+
+- CR-221: «Actividades de Project» en el catálogo de partidas: qué partida es cada actividad que ya se confirmó en un cronograma. No es un alias y no cambia la lectura de los libros
+- CR-221: la unidad de medida dice si es global: una partida global pasa a PRESUPUESTO con metrado 1
+
 ## 20261228.3 — 28/12/2026
 
 - Plantilla de Project con el catálogo de partidas y el calendario de la obra, y carga del cronograma guardado como XML

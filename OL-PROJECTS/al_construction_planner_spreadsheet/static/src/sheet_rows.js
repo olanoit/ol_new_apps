@@ -25,6 +25,7 @@ import { KEYS_SHEET, normText } from "@al_construction_planner_spreadsheet/send_
 const { coreViewsPluginRegistry, featurePluginRegistry, iconsOnCellRegistry } = registries;
 
 export const ARMAR = "ARMAR APU";
+export const PROJECT = "CRONOGRAMA DE PROJECT";
 const OWN_MODE = "Personal propio";
 const REFERENCE = /!\$?([A-Z]+)\$?(\d+)\)$/;
 const RESOURCE_KEYS = ["kind", "name", "uom", "code", "current", "currency", "date", "source"];
@@ -35,6 +36,9 @@ export const RESOURCE_HEADER = "Recurso (tipo · nombre · und · código)";
 export const PARTIDA_HEADER = "Partida (nombre · und · código)";
 const QTY_FORMAT = "#,##0.0000";
 const HOURS_FORMAT = '"Jornada "0';
+
+/** «Demolición · m² · ARQ-0001» → «Demolición». */
+export const partidaName = (label) => label.split(" · ").slice(0, -2).join(" · ") || label;
 
 const letterToCol = (letters) =>
     [...letters].reduce((total, letter) => total * 26 + letter.charCodeAt(0) - 64, 0) - 1;
@@ -403,6 +407,8 @@ export class ConstructionRowsPlugin extends UIPlugin {
             writer.indent(sheetId, marks, row, content);
         } else if (name === "PRESUPUESTO" && col === columns.name && typed) {
             this.partidaPicked(writer, sheetId, marks, row, content);
+        } else if (name === PROJECT && col === columns.partida) {
+            this.projectPicked(writer, sheetId, marks, row, content);
         } else if (name === "CRONOGRAMA" && col === columns.name && typed && this.isOutside(sheetId, row)) {
             this.outsidePicked(writer, sheetId, marks, row, content);
         }
@@ -640,6 +646,20 @@ export class ConstructionRowsPlugin extends UIPlugin {
         }
     }
 
+    /** CR-221: la partida elegida en el cronograma de Project queda confirmada, con su unidad. */
+    projectPicked(writer, sheetId, marks, row, content) {
+        const { columns } = marks;
+        const picked = content && this.partida(writer, content);
+        const label = picked ? picked.partida_catalog.split(" → ").pop() : "";
+        if (picked) {
+            // El nombre va sin la unidad ni el código; un alias, con el de su partida.
+            writer.write(sheetId, columns.partida, row, partidaName(label));
+        }
+        writer.write(sheetId, columns.uom, row, picked ? picked.uom : "");
+        writer.write(sheetId, columns.catalog, row, picked && picked.state !== "Propuesta" ? label : "");
+        writer.write(sheetId, columns.confirmed, row, content ? "TRUE" : "");
+    }
+
     inserted(cmd) {
         const start = cmd.position === "before" ? cmd.base : cmd.base + 1;
         const place = this.place(cmd.sheetId, start);
@@ -680,7 +700,7 @@ patch(coreViewsPluginRegistry.get("data_validation_ui").prototype, {
         const result = super.getValidationResultForCell(position);
         if (
             !result.isValid && this.getters.getSheetIdByName("INSUMOS DEL PROYECTO") &&
-            (["PRESUPUESTO_partida", "CRONOGRAMA_partida"].includes(result.rule.id) || this.getters.getCell(position)?.isFormula)
+            (["PRESUPUESTO_partida", "CRONOGRAMA_partida", "PROJECT_partida"].includes(result.rule.id) || this.getters.getCell(position)?.isFormula)
         ) {
             return { isValid: true };
         }

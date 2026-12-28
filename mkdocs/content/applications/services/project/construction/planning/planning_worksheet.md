@@ -108,6 +108,54 @@ avisos, marque **Revisé los avisos y quiero continuar** para activar **Enviar**
     Si la partida lleva margen y el pie lleva utilidad o gastos generales, el precio
     se recarga dos veces. INICIO lo avisa y **Pasar a la cotización** lo pregunta.
 
+### Armar el presupuesto desde Project
+
+Si la obra tiene un cronograma de Microsoft Project, las partidas y sus fechas salen de
+él. Es opcional: sin Project se empieza en **PRESUPUESTO**.
+
+1. En la cotización, use **Cargar cronograma de Project ‣ Cargar a la hoja de
+   presupuesto**. La hoja se abre en **CRONOGRAMA DE PROJECT**.
+2. Revise **Qué es** cada fila:
+
+    | Valor | Qué hace |
+    |---|---|
+    | Título | No pasa. Si lo cambia a **Partida**, las filas de abajo son sus actividades |
+    | Partida | Pasa. Las filas del mismo título con la misma partida forman una sola |
+    | Partida aparte | Pasa sin juntarse con otra |
+    | Actividad | Lleva solo tiempo |
+    | Control, No va | No se presupuesta |
+
+3. Revise **Partida**. La lista abre con las cinco más parecidas a la tarea. Elegir una
+   la confirma; para aceptar la propuesta, marque **Confirmada**. En el menú
+   **Planificación de obra** están **Confirmar la selección** y **Confirmar todas**.
+4. Si una actividad es de dos partidas, use clic derecho ‣ **Repartir en otra partida**.
+5. Haga clic en **Pasar a PRESUPUESTO**, a la derecha de la barra. Mientras faltan filas,
+   el botón dice cuántas y lo lleva a la primera.
+6. Lea el resumen, homologue los nombres nuevos y haga clic en **Pasar**. Un **Deshacer**
+   lo revierte.
+7. En **PRESUPUESTO**, complete el metrado, la modalidad y el costo.
+
+Al cargar otra versión del archivo se conserva lo elegido. Pulse otra vez el botón: a las
+partidas que ya estaban solo les cambia las fechas. Si **Estado** dice **Cambió: páselo
+otra vez** o **Se borró de PRESUPUESTO**, **Validar** da error hasta que lo corrija.
+
+Lo que confirma se recuerda para el siguiente cronograma. Se administra en **Configuración
+‣ Actividades de Project**.
+
+### Homologar partidas
+
+Un nombre que el catálogo no reconoce se resuelve antes de pasar a la cotización o de
+enviar el plan. **Validar** abre la ventana; también está en **Planificación de obra ‣
+Homologar partidas…**.
+
+- **Es una partida del catálogo**: el nombre queda como alias, para el cliente o para
+  todos.
+- **Es una partida nueva**: indique unidad, especialidad y sub-especialidad. Va a
+  aprobación.
+
+Mientras se aprueba, la fila dice **En aprobación** y puede seguir trabajando en la hoja.
+**Validar** muestra a quién le toca, con **Ir** y **Recordar a quien aprueba**.
+
 ### Hoja de planificación de obra
 
 1. En **CRONOGRAMA**, escriba en cada partida los **Días** hábiles y su **Inicio

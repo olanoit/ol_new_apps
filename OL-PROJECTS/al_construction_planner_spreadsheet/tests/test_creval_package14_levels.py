@@ -172,12 +172,12 @@ class TestCrevalPackage14Levels(LevelSheetCommon):
         self.assertIn('BIB14', tabs['APU']['cells'].values())
         # Punto 8: las fórmulas cubren las 600 filas y su fila plantilla.
         budget = tabs['PRESUPUESTO']['cells']
-        self.assertTrue(budget['M602'].startswith('=IF('))
-        self.assertTrue(budget['M612'].startswith('=IF('))
+        self.assertTrue(budget['D602'].startswith('=IF('))
+        self.assertTrue(budget['D612'].startswith('=IF('))
         # Punto 7: fechas, dinero, porcentaje e ítem con su formato.
         formats = {ref: data['formats'][str(number)]
                    for ref, number in tabs['PRESUPUESTO']['formats'].items()}
-        self.assertEqual([formats[ref] for ref in ('B3:B602', 'J3:J602', 'K3:K602', 'N3:N602')],
+        self.assertEqual([formats[ref] for ref in ('B3:B602', 'K3:K602', 'L3:L602', 'N3:N602')],
                          ['@', '#,##0.00', 'dd/mm/yyyy', '0" %"'])
         self.assertEqual(tabs['PRESUPUESTO']['panes'], {'xSplit': 3, 'ySplit': 2})
 
@@ -369,12 +369,12 @@ class TestCrevalPackage14Levels(LevelSheetCommon):
         self.assertIn('Mis notas', tabs)
         cells = tabs['PRESUPUESTO']['cells']
         # 01.01.01 en la fila 5: ítem, metrado y modalidad; el título, su marco.
-        self.assertEqual([cells.get('%s5' % letter) for letter in 'BCEF'],
+        self.assertEqual([cells.get('%s5' % letter) for letter in 'BCFG'],
                          ['01.01.01', 'Tabique de yeso', '180', LABOR])
-        self.assertEqual((cells['K4'], cells['L4']), ('2026-12-01', '2027-01-15'))
+        self.assertEqual((cells['L4'], cells['M4']), ('2026-12-01', '2027-01-15'))
         # A todo costo, el costo de su contrata y ningún APU.
-        self.assertEqual([cells.get('%s10' % letter) for letter in 'BF'], ['02.01.01', FULL])
-        self.assertEqual(float(cells['H10']), 132.55)
+        self.assertEqual([cells.get('%s10' % letter) for letter in 'BG'], ['02.01.01', FULL])
+        self.assertEqual(float(cells['I10']), 132.55)
         picks = [cells[ref] for ref in cells if ref.startswith('AK') and ' · TC-' in cells[ref]]
         self.assertEqual(len(picks), 4)
         self.assertIn('01.01.01 · Tabique de yeso', tabs['ARMAR APU']['cells'].values())

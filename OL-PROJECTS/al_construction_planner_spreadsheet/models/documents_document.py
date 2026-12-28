@@ -292,6 +292,7 @@ class DocumentsDocument(models.Model):
         marks = key_marks(written)
         wizard.sheet_blocks = {name: marks[(name, 'first:block')] for name in (
             'APU', 'APU_DETALLE') if (name, 'first:block') in marks}
+        wizard.schedule_items = self._construction_passage_items(written)
         return wizard.action_preview()
 
     def _construction_send_furniture(self, sheets):
@@ -771,6 +772,9 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         string='Primera fila de los bloques', readonly=True,
         help='Fila de APU y de APU_DETALLE donde empieza lo armado en ARMAR APU.')
 
+    schedule_items = fields.Json(
+        string='Partidas de cada actividad de Project', readonly=True)
+
     def _warning_place(self, warning):
         """La pestaña y la fila que ve la persona (paquete 30, CR-220)."""
         sheet, row, header = super()._warning_place(warning)
@@ -791,6 +795,10 @@ class ConstructionBudgetBookWizard(models.TransientModel):
 
     def action_import(self):
         res = super().action_import()
+        if self.spreadsheet_id.construction_budget_role == 'sale' and self.state == 'done':
+            # sudo: quien presupuesta puede no escribir en la venta; es la relación
+            # con que nace el cronograma de la obra (paquete 30, CR-221).
+            self.sale_order_id.sudo()._construction_store_schedule_items(self.schedule_items)
         # Cada envío deja una copia numerada de la hoja (6.7).
         if self.spreadsheet_id and self.state == 'done':
             self.spreadsheet_id._construction_sent(self.env._(

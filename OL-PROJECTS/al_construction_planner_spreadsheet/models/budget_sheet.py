@@ -51,12 +51,13 @@ BAR_LABELS = {1: 'Especialidad (nivel 1)', 2: 'Sub-especialidad (nivel 2)',
 
 PRESUPUESTO = [
     ('level', 'Nivel', 'calc', 48), ('item', 'Ítem', 'data', 76),
-    ('name', 'Partida', 'data', 300), ('uom', 'Und', 'data', 72),
+    # Paquete 30, CR-221: lo que falta, junto a la descripción.
+    ('name', 'Partida', 'data', 300), ('state', 'Estado', 'calc', 150),
+    ('uom', 'Und', 'data', 72),
     ('qty_real', 'Metrado', 'data', 84), ('mode', 'Modalidad', 'data', 200),
     ('apu_pick', 'APU', 'data', 120), ('unit_cost', 'Costo unitario', 'data', 100),
     ('price_unit', 'Precio', 'calc', 90), ('partial', 'Parcial', 'calc', 110),
     ('start', 'Inicio', 'data', 90), ('end', 'Fin', 'data', 90),
-    ('state', 'Estado', 'calc', 150),
     # Grupo plegado «Holguras y margen» y los datos del catálogo.
     ('qty_slack_pct', 'Holgura de metrado (%)', 'data', 110),
     ('qty_slack', 'Holgura de metrado (cantidad)', 'data', 110),
@@ -81,6 +82,8 @@ PRESUPUESTO = [
     ('contract_pick', 'Contrata elegida', 'hidden_data', 0),
     ('contract', 'Va por contrata', 'hidden', 0), ('pick', 'Para ARMAR APU', 'hidden', 0),
     ('issue', 'Por corregir', 'hidden', 0), ('unarmed', 'APU por armar', 'hidden', 0),
+    # Paquete 30, CR-221: las actividades de Project que son esta partida.
+    ('project', 'Actividades de Project', 'hidden_data', 0),
 ]
 GROUP_START, GROUP_END = 'qty_slack_pct', 'partida_catalog'
 CATALOG_COLUMNS = ('client_description', 'save_alias', 'specialty_catalog',
@@ -161,14 +164,15 @@ CONTRATAS_PLAN = CONTRATAS[:5] + [('partner', 'Contratista', 'data', 240)] + CON
     ('split', 'Con subpartidas (calc.)', 'hidden', 0)]
 CRONOGRAMA = [
     ('item', 'Ítem', 'data', 76), ('level', 'Nivel', 'calc', 46),
-    ('name', 'Descripción', 'data', 260), ('mode', 'Modalidad final', 'data', 200),
+    ('name', 'Descripción', 'data', 260), ('state', 'Estado', 'calc', 170),
+    ('mode', 'Modalidad final', 'data', 200),
     ('partner', 'Contratista', 'data', 160), ('fixed', 'Inicio fijo', 'data', 90),
     ('days', 'Días', 'data', 50), ('pred', 'Predecesora', 'data', 96),
     ('start', 'Inicio', 'calc', 90), ('end', 'Fin', 'calc', 90),
     # Paquete 24: la casilla de fechas confirmadas (CR-189), el origen a la
     # vista y el costo unitario (CR-186 y CR-188). La hoja con la columna
     # «Confirmada» inserta y elimina filas con schedule_rows.js.
-    ('confirmed', 'Confirmada', 'data', 80), ('state', 'Estado', 'calc', 170),
+    ('confirmed', 'Confirmada', 'data', 80),
     ('origin', 'Origen', 'calc', 120), ('uom', 'Und', 'calc', 72),
     ('sold_qty', 'Metrado vendido', 'calc', 110), ('site_qty', 'Metrado de obra', 'data', 110),
     ('unit_cost', 'Costo unitario', 'calc', 100),
@@ -222,8 +226,8 @@ PROPOSED = 'Propuesta'
 IN_APPROVAL = 'En aprobación'
 SERVICE_HEADER = 'Contrata (servicio · código)'
 HOLIDAY_HEADER = 'Días no laborables de la obra'
-SALE_ORDER = ('INICIO', 'OBRA', 'PRESUPUESTO', 'ARMAR APU', 'INSUMOS DEL PROYECTO', 'CONTRATAS',
-              'PIE DE PRESUPUESTO', 'CRONOGRAMA DE PROJECT', 'ERRORES')
+SALE_ORDER = ('INICIO', 'OBRA', 'CRONOGRAMA DE PROJECT', 'PRESUPUESTO', 'ARMAR APU',
+              'INSUMOS DEL PROYECTO', 'CONTRATAS', 'PIE DE PRESUPUESTO', 'ERRORES')
 PLAN_ORDER = ('INICIO', 'OBRA', 'CRONOGRAMA', 'CONTRATAS', 'ARMAR APU', 'INSUMOS DEL PROYECTO',
               'CONTROL', 'ERRORES', 'PRESUPUESTO', 'PIE DE PRESUPUESTO')
 HIDDEN = BUDGET_HIDDEN_SHEETS + ('INSUMOS', 'APU', 'APU_DETALLE')
@@ -317,7 +321,7 @@ class ProjectProject(models.Model):
                 'insumos': insumos, 'partidas': partidas,
                 'blocks': blocks, 'library': library, 'plan': values.get('PLAN') or [],
                 'contracts': values.get('CONTRATAS') or {}, 'frames': values.get('FRAMES') or {},
-                'schedule': values.get('CRONOGRAMA') or {}}
+                'schedule': values.get('CRONOGRAMA') or {}, 'project': values.get('PROJECT') or []}
 
     @api.model
     def _construction_insumo_label(self, code, insumo, pick=''):
@@ -481,9 +485,13 @@ class ProjectProject(models.Model):
             sheets.append(self._construction_sale_start_sheet(tabs))
             # Paquete 20, CR-163: la cotización ya tiene su cronograma.
             if order and order.construction_schedule_data:
-                sheets.append(order._construction_schedule_sheet())
-                marks.append(('CRONOGRAMA DE PROJECT', 'load:stamp',
-                              str(order._construction_schedule_stamp())))
+                sheet, own = order.with_context(construction_partida_range=lists.get(
+                    'partidas'))._construction_schedule_sheet(values['project'], {
+                        'letter': tabs['P'].letters['item'], 'rows': {
+                            text_of(row.get('item')): at for at, row in enumerate(
+                                values['partidas'], start=tabs['P'].first)}})
+                sheets.append(sheet)
+                marks += own
         references, odoo_lists = self._construction_references_sheet(project, company)
         sheets.append(references)
         sheets.append(keys_sheet({}, header_style=HEADER_STYLE,
@@ -648,7 +656,7 @@ class ProjectProject(models.Model):
             for key in ('item', 'name', 'uom', 'qty_real', 'mode', 'qty_slack_pct', 'qty_slack',
                         'cost_slack_pct', 'cost_slack', 'margin_pct', 'margin',
                         'client_description', 'save_alias', 'specialty_catalog',
-                        'subspecialty_catalog', 'partida_catalog', 'contract_pick'):
+                        'subspecialty_catalog', 'partida_catalog', 'contract_pick', 'project'):
                 tab.put(key, row, text_of(partida.get(key)))
             item = text_of(partida.get('item'))
             tab.put('contract_pick', row, values['contracts'].get(item))
@@ -748,6 +756,8 @@ class ProjectProject(models.Model):
             tab.rule('level3', shown, 'AND(%s,[level]>2)' % title, LEVEL3),
             tab.rule('frame', frame_keys, 'AND(%s,[level]=2)' % title,
                      dict(YELLOW if role == 'sale' else GREY, bold=True)),
+            # Las fechas que trajo el cronograma de Project son de consulta.
+            tab.rule('project', frame_keys, 'AND([project]<>"",[state]<>"Título")', GREY),
             tab.rule('data', ['name', 'qty_real', 'mode'],
                      'AND([item]<>"",[state]<>"Título")', YELLOW if role == 'sale' else GREY),
             # A todo costo, el costo se escribe; con APU, lo calcula la hoja.
@@ -1196,14 +1206,15 @@ class ProjectProject(models.Model):
                 formats['B%s' % row] = style
         zone = 'D%s:D%s' % (first, last)
         colors = (('Listo', {'fillColor': '#D9EAD3'}), ('Falta', {'fillColor': '#FCE5CD'}),
-                  ('Pendiente', {'fillColor': '#EFEFEF'}))
+                  ('Pendiente', {'fillColor': '#EFEFEF'}),
+                  ('Por revisar', {'fillColor': '#FCE5CD'}), ('Por pasar', {'fillColor': '#FCE5CD'}))
         return dict({
             'id': 'sheet_inicio', 'name': 'INICIO', 'colNumber': 8, 'rowNumber': 40,
             'cells': cells, 'styles': styles, 'formats': formats,
             'cols': {'0': {'size': 220}, '1': {'size': 330}, '2': {'size': 190},
                      '3': {'size': 90}, '4': {'size': 460}},
             'conditionalFormats': [
-                {'id': 'inicio_%s' % text.lower(), 'ranges': [zone], 'stopIfTrue': False,
+                {'id': 'inicio_%s' % text.lower().replace(' ', '_'), 'ranges': [zone], 'stopIfTrue': False,
                  'rule': {'type': 'CellIsRule', 'operator': 'customFormula',
                           'values': ['=$D%s="%s"' % (first, text)], 'style': style}}
                 for text, style in colors] + [
@@ -1223,6 +1234,12 @@ class ProjectProject(models.Model):
         return compiled, partidas, validated
 
     @api.model
+    def _construction_project_counters(self):
+        from .project_schedule_sheet import COLUMNS
+        keys = [column[0] for column in COLUMNS]
+        return [col_letter(keys.index(key)) for key in ('proposed', 'key', 'passed')]
+
+    @api.model
     def _construction_sale_start_sheet(self, tabs):
         compiled, partidas, validated = self._construction_route_parts(tabs)
         needed = ('Moneda', 'Tipo de contrato', 'Inicio de la obra', 'Fin de la obra')
@@ -1234,10 +1251,19 @@ class ProjectProject(models.Model):
         unpriced, loose = count('I.issue'), count('C.issue')
         step = lambda ready: 'IF(%s=0,"Pendiente",IF(%s,"Listo","Falta"))' % (  # noqa: E731
             partidas, ready)
-        schedule_state = 'IF(IFERROR(\'CRONOGRAMA DE PROJECT\'!$A$1&"","")="","Opcional","Listo")'
+        # Paquete 30, CR-221: por revisar, por pasar y cuándo se pasó.
+        review, waiting, done = ('IFERROR(\'CRONOGRAMA DE PROJECT\'!$%s$1,"")' % letter
+                                 for letter in self._construction_project_counters())
+        schedule_state = 'IF(%s&""="","Opcional",IF(%s>0,"Por revisar",IF(%s>0,"Por pasar",' \
+            'IF(%s&""="","Opcional","Listo"))))' % (review, review, waiting, done)
+        schedule_gap = 'IF(%s&""="","Sin cronograma de Project",IF(%s>0,%s&" filas por revisar",' \
+            'IF(%s>0,"Use «Pasar a PRESUPUESTO»",%s&"")))' % (review, review, review, waiting, done)
         steps = [
             ('OBRA', 'Moneda, contrato, porcentajes y plazo', 'OBRA', 'sheet_obra',
              'IF(%s="","Listo","Falta")' % gaps, gaps),
+            # Paquete 20, CR-163, y paquete 30, CR-221.
+            ('CRONOGRAMA DE PROJECT · Opcional', 'Qué partida es cada actividad de Project',
+             'CRONOGRAMA DE PROJECT', 'sheet_cronograma_project', schedule_state, schedule_gap),
             ('PRESUPUESTO', 'Títulos, partidas, unidad, metrado y modalidad', 'PRESUPUESTO',
              'sheet_presupuesto', 'IF(AND(%s>0,%s=0),"Listo","Falta")' % (partidas, wrong),
              'IF(%s=0,"Escriba las partidas",%s)' % (partidas, found('P.issue'))),
@@ -1250,11 +1276,6 @@ class ProjectProject(models.Model):
             ('PIE DE PRESUPUESTO', 'Gastos generales, utilidad y total', 'PIE DE PRESUPUESTO',
              'sheet_pie', "IF(AND({before},'PIE DE PRESUPUESTO'!$B$11>0),\"Listo\",\"Pendiente\")",
              '""'),
-            # Paquete 20, CR-163.
-            ('CRONOGRAMA DE PROJECT · Opcional', 'El cronograma de la oferta, desde la cotización',
-             'CRONOGRAMA DE PROJECT', 'sheet_cronograma_project', schedule_state,
-             'IFERROR("Cargado el "&TEXTBEFORE(TEXTAFTER(\'CRONOGRAMA DE PROJECT\'!$A$1,'
-             '" · cargado el ",-1)," · ",-1),"Sin cronograma de Project")'),
             ('Validar', '«Validar» y «Pasar a la cotización»', 'ERRORES', 'sheet_errores',
              'IF({before},IF(%s,"Listo","Falta"),"Pendiente")' % validated,
              'IF(ERRORES!$A$1="","Menú Planificación de obra › Validar",ERRORES!$A$1)'),

@@ -15,7 +15,8 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
 | 1.ª | CR-220 | Mismo total que la cotización, avisos con «Ir», pegado | `budget_sheet.py`, `warning_links.js`, `paste_blocks.js` |
 | 2.ª | CR-226 | Homologar partidas y aprobarlas en dos tramos | `construction_partida_homologation.py`, `budget_book_homologation.py`, `homologation.py`, `homologation.js`; en Aprobaciones, `construction_partida.py` |
 | 2.ª | CR-224 | Plantilla de Project y carga del cronograma en XML | `al_project_gantt_base/tools/project_xml.py`, `construction_schedule_xml.py`, `project_schedule_wizard` |
-| 2.ª | CR-221, CR-222 | Pendiente | |
+| 2.ª | CR-221 | El presupuesto se arma desde el cronograma de Project | `project_rows.py`, `project_schedule_sheet.py`, `project_passage.py`, `project_passage.js`, `partida_suggest.js`; en el núcleo, `construction_partida_equivalence.py` y `uom_uom.py` |
+| 2.ª | CR-222 | Pendiente | |
 | 3.ª | CR-223, CR-225 | Pendiente. Antes hay que abrir la plantilla de Project en Microsoft Project de escritorio | |
 
 ## Decisiones de diseño
@@ -40,6 +41,13 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
 - **CR-224.** El XML y el Excel terminan en el mismo resultado: la revisión, la carga y la hoja no
   preguntan de qué archivo vino. La partida se reconoce por su identificador, después por su código y
   al final por su nombre.
+- **CR-221.** El servidor decide (`project_rows.py`, Python puro) y la hoja escribe: qué fila es
+  partida, cuáles se juntan, qué código toma y dónde entra. La hoja solo calcula «Qué es» y «Estado»
+  con fórmulas, para que cambien sin recargar.
+- **CR-221.** Todo el paso es un lote: un «Deshacer» lo revierte y otra persona lo recibe completo. Si
+  alguien cambió la hoja mientras la ventana estaba abierta, no se escribe y se pide repetir.
+- **CR-221.** «Qué partida es cada actividad» se guarda en la cotización con el instante de la carga:
+  si después se carga otro cronograma y no se pasa, la relación deja de valer.
 
 ## Diferencias frente al requerimiento
 
@@ -61,6 +69,14 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
   desde el paquete 10.
 - **CR-226.** Desde el libro de Excel la unidad de una partida nueva es la de su fila: se corrige en el
   archivo.
+- **CR-221.** «Confirmar la selección», «Confirmar todas» y «Repartir en otra partida» salen en el menú
+  desde que la hoja tiene la pestaña y se activan al abrirla.
+- **CR-221.** Qué unidad es global se marca en la unidad de medida (se propone por su nombre), no en
+  cada partida.
+- **CR-221.** Una actividad que en el mismo cronograma va en dos partidas no se recuerda: la próxima
+  vez se vuelve a elegir.
+- **CR-221.** Con la plantilla llena, una partida que no está en el catálogo llega «Nueva», nunca con
+  una sugerencia.
 - **CR-224.** La plantilla se probó con el lector y con las muestras del paquete. **No se abrió en
   Microsoft Project de escritorio**: falta comprobar ahí la lista de partidas y el calendario.
 

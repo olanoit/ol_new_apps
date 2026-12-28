@@ -89,6 +89,7 @@ class ProjectProject(models.Model):
             values['PRESUPUESTO'].append(dict(
                 row, start=self._construction_sheet_day(row.get('start')),
                 end=self._construction_sheet_day(row.get('end'))))
+        values['PROJECT'] = self._construction_project_previous(sheets)
         values['CRONOGRAMA'] = {
             text_of(row['item']): dict(row, fixed=self._construction_sheet_day(row.get('fixed')),
                                        start='', end='')
