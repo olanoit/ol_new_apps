@@ -49,3 +49,8 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
   27,137.79; partidas con margen 59,520.45. La hoja abre con 21 y 17.
 - Los tours de las hojas no corren en bases locales (suscripción de Enterprise vencida): esas
   pantallas se comprueban en la base de desarrollo.
+- «Instalaciones eléctricas» del libro ZZ-TALLER tiene 11 partidas por contrata, no las 10 del
+  criterio 3 de CR-219: la ventana ofrece las 11.
+- La lista de contratas vive en la hoja. Si la categoría se define después de crear la hoja, «Traer de
+  Odoo» la renueva; «Asignar contrata…» la aplica de inmediato.
+- «Actualizar insumos» trae el costo del maestro, como antes: un insumo con costo 0 queda «Sin precio».
