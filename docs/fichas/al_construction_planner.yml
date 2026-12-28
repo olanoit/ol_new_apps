@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261228.7'
+  fecha: 28/12/2026
+  cambios:
+    - "La ventana «Cambiar el inicio» no repite el código de la partida."
 - version: '20261228.6'
   fecha: 28/12/2026
   cambios:

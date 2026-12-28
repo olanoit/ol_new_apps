@@ -258,20 +258,24 @@ class GanttReschedule(models.AbstractModel):
             text = _("Encadenar movió %(tasks)s %(task_word)s y %(titles)s %(title_word)s.",
                      tasks=moved, task_word=_("tarea") if moved == 1 else _("tareas"),
                      titles=titles, title_word=_("título") if titles == 1 else _("títulos"))
+        elif title:
+            # Se movieron varias a la vez: el título ya dice qué se hizo.
+            text = ''
         else:
             text = _("Se guardó la fecha de la tarea.") if not titles else _(
                 "Se guardó la fecha de la tarea y de %(titles)s %(title_word)s.",
                 titles=titles, title_word=_("título") if titles == 1 else _("títulos"))
         if finish and finish_after and finish != finish_after:
-            text += ' ' + _("Fin programado: %(before)s → %(after)s.",
-                            before=self._reschedule_day_text(finish),
-                            after=self._reschedule_day_text(finish_after))
+            text = ' '.join(filter(None, [text, _(
+                "Fin programado: %(before)s → %(after)s.",
+                before=self._reschedule_day_text(finish),
+                after=self._reschedule_day_text(finish_after))]))
         text = ' '.join(filter(None, [notice, text]))
         result['chain'] = {'text': text, 'tasks': moved, 'titles': titles, 'undo': undo}
         names = ', '.join('«%s»' % task.name for task in tasks[:3])
         for project in self.env['project.project'].browse(
                 list({task.project_id.id for task in tasks})):
-            self._reschedule_log(project, '%s %s' % (title, text) if title else _(
+            self._reschedule_log(project, ('%s %s' % (title, text)).strip() if title else _(
                 "Cambio de fechas de %(names)s. %(text)s", names=names, text=text))
 
     @api.model

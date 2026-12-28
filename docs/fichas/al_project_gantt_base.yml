@@ -182,6 +182,10 @@ faq:
       bloqueada en el diagrama y el servidor rechaza cualquier cambio sobre ella.
 
 novedades:
+  - version: '20261228.3'
+    fecha: 28/12/2026
+    cambios:
+      - "El aviso de un movimiento en bloque ya no habla de una sola tarea."
   - version: '20261228.2'
     fecha: 28/12/2026
     cambios:

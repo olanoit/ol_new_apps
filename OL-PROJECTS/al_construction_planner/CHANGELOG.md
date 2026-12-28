@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.7 — 28/12/2026
+
+- La ventana «Cambiar el inicio» no repite el código de la partida.
+
 ## 20261228.6 — 28/12/2026
 
 - La obra con un solo cronograma y sin plan de recursos sale en el selector del Cronograma.

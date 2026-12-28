@@ -180,7 +180,9 @@ class ProjectTask(models.Model):
         finish = [day_text(day) for day in finish]
         return {
             'task_id': self.id,
-            'name': ' '.join(filter(None, [self.construction_item, self.name])),
+            # La partida que nace de la venta ya lleva su código en el nombre.
+            'name': self.name if self.name.startswith(self.construction_item or '')
+            else '%s %s' % (self.construction_item, self.name),
             'start': [day_text(before[0]), day_text(after[0])],
             'end': [day_text(before[1]), day_text(after[1])],
             'days': self.gantt_work_days,

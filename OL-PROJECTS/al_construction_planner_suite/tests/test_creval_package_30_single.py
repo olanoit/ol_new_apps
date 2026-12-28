@@ -224,7 +224,9 @@ class TestCrevalPackage30Single(SingleScheduleCase):
                 if task.construction_schedule_row != 'group' and not task.child_ids}
         payload = self.env['al.gantt.data'].get_data([site.id], {'construction_schedule': True, 'construction_rows': 'tasks'})
         self.assertEqual(payload['construction']['move_to'], '03/08/2026')
-        self.env['al.gantt.data'].with_user(self.planner).construction_move_schedule(site.id)
+        text = self.env['al.gantt.data'].with_user(self.planner).construction_move_schedule(
+            site.id)['chain']['text']
+        self.assertTrue(text.startswith('El cronograma se movió al 03/08/2026. Fin programado:'), text)
         self.env.invalidate_all()
         self.assertEqual(site._construction_schedule_start(), date(2026, 8, 3))
         self.assertEqual({task: task.gantt_work_days for task in days}, days)
@@ -272,6 +274,9 @@ class TestCrevalPackage30Single(SingleScheduleCase):
             'attachment_ids': [Command.create({'name': 'foto.png', 'raw': b'foto'})]})
         result = self._move(row, date(2026, 8, 13), date(2026, 8, 13))
         self.assertEqual(result['question']['name'], '02.05.01 %s' % shelf.name)
+        shelf.name = '02.05.01 %s' % shelf.name
+        result = self._move(row, date(2026, 8, 13), date(2026, 8, 13))
+        self.assertEqual(result['question']['name'], shelf.name)
         self.assertEqual(result['question']['earlier'], ['12/08/2026'])
         self.assertEqual(result['question']['needs_count'], 1)
         self.assertEqual(result['question']['finish'], ['14/08/2026', '14/08/2026'])
