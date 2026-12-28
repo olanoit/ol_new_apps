@@ -311,7 +311,8 @@ class ConstructionSpaceStage(models.Model):
                 # debajo, también las actividades; la que no tiene filas ni
                 # etapas lleva sus propias fechas.
                 single = node.project_id.construction_single_schedule
-                children = Task.search([('parent_id', '=', node.id), '|',
+                children = Task.search([('parent_id', '=', node.id),
+                                        ('construction_waiting_plan_id', '=', False), '|',
                                         ('construction_level', '!=', False),
                                         ('construction_schedule_row', '!=', False)]) \
                     if single else Task

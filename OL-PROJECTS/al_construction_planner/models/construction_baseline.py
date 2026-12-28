@@ -183,7 +183,7 @@ class ProjectProject(models.Model):
         las de la obra."""
         self.ensure_one()
         load = self._construction_schedule_load()
-        return [('project_id', '=', self.id)] + (
+        return [('project_id', '=', self.id), ('construction_waiting_plan_id', '=', False)] + (
             [('construction_schedule_load_id', '=', load.id)] if load else [])
 
     def _construction_current_rows(self, schedule):

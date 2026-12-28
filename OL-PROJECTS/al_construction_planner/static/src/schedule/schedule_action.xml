@@ -127,6 +127,9 @@
         <button t-if="schedule.canLoadProject and siteId and !schedule.single" type="button"
                 class="btn btn-sm btn-outline-primary o_cp_load_project"
                 t-on-click="() => this.loadProjectSchedule()">Cargar cronograma de Project</button>
+        <button t-if="schedule.canLoadProject and siteId and schedule.single" type="button"
+                class="btn btn-sm btn-outline-primary o_cp_return_project"
+                t-on-click="() => this.returnFromProject()">Cargar desde Project</button>
     </t>
 
     <!-- Debajo del diagrama: leyenda, paneles y barra inferior. -->

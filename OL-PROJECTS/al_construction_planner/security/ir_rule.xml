@@ -144,6 +144,11 @@
             <field name="model_id" ref="model_construction_project_download"/>
             <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
         </record>
+        <record id="rule_construction_project_load_company" model="ir.rule">
+            <field name="name">Carga desde Project: multicompañía</field>
+            <field name="model_id" ref="model_construction_project_load"/>
+            <field name="domain_force">[('company_id', 'in', company_ids + [False])]</field>
+        </record>
         <record id="rule_construction_schedule_load_company" model="ir.rule">
             <field name="name">Carga del cronograma de Project: compañías del usuario</field>
             <field name="model_id" ref="model_construction_schedule_load"/>

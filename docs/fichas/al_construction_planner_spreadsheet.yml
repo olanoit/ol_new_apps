@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261228.6'
+  fecha: 28/12/2026
+  cambios:
+    - "CR-225: las subpartidas y partidas nuevas de Project entran a CRONOGRAMA al abrir la hoja, con su código, metrado y fechas"
 - version: '20261228.5'
   fecha: 28/12/2026
   cambios:

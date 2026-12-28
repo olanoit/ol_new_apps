@@ -39,3 +39,4 @@ from . import planning_content
 from . import construction_contract_account
 from . import sale_project_schedule
 from . import res_partner
+from . import construction_project_load

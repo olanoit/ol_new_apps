@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.8 — 28/12/2026
+
+- CR-225: «Cargar desde Project» en el Cronograma: dice qué cambia, qué es nuevo y qué no se aplica antes de cambiar la obra
+- CR-225: con el plan aprobado, los cambios esperan en la versión nueva y el Cronograma cambia al aprobarla; quien aprueba ve el bloque «Cambios de Project»
+- CR-225: «Guardar y seguir después», «Deshacer la carga» e historial de cargas de la obra
+
 ## 20261228.7 — 28/12/2026
 
 - La ventana «Cambiar el inicio» no repite el código de la partida.

@@ -71,7 +71,7 @@ class ProjectTask(models.Model):
         """{id: filas del cronograma debajo} (niveles, actividades y controles)."""
         # sudo: una fila que el usuario no ve también fija las fechas del título.
         children = self.env['project.task'].sudo().search([
-            ('parent_id', 'in', self.ids),
+            ('parent_id', 'in', self.ids), ('construction_waiting_plan_id', '=', False),
             '|', ('construction_level', '!=', False), ('construction_schedule_row', '!=', False)])
         return children.grouped(lambda task: task.parent_id.id)
 
@@ -264,7 +264,8 @@ class ProjectProject(models.Model):
             # sudo: el N° es del cronograma completo, lo vea o no el usuario.
             tasks_sudo = self.env['project.task'].sudo().with_context(
                 active_test=True, **QUIET, **{ENGINE: True}).search(
-                [('project_id', '=', site.id)], order='sequence, id')
+                [('project_id', '=', site.id), ('construction_waiting_plan_id', '=', False)],
+                order='sequence, id')
             known, children = set(tasks_sudo.ids), {}
             for task in tasks_sudo:
                 parent = task.parent_id.id

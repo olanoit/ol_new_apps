@@ -69,3 +69,4 @@ from . import plan_line_contractor
 from . import construction_progress_line
 from . import construction_progress_validation
 from . import construction_project_file
+from . import construction_project_load

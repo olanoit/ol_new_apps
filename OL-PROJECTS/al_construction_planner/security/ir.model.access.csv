@@ -174,3 +174,4 @@ access_construction_site_function_user,construction.site.function user,model_con
 access_construction_site_function_manager,construction.site.function manager,model_construction_site_function,group_planner_manager,1,1,0,0
 access_construction_apu_print_wizard,construction.apu.print.wizard,model_construction_apu_print_wizard,group_planner_amounts,1,1,1,1
 access_construction_project_download,construction.project.download sin acceso directo,model_construction_project_download,base.group_user,0,0,0,0
+access_construction_project_load_user,construction.project.load lectura,model_construction_project_load,al_construction_planner.group_planner_plan_viewer,1,0,0,0

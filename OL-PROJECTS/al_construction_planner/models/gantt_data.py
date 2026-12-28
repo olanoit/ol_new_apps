@@ -57,7 +57,10 @@ class GanttData(models.AbstractModel):
 
     @api.model
     def _get_task_domain(self, project_ids, field_map, options, with_date_range=True):
-        domain = super()._get_task_domain(project_ids, field_map, options, with_date_range)
+        # Lo que espera la aprobación de una versión aún no está en el Cronograma
+        # (paquete 30, CR-225).
+        domain = super()._get_task_domain(project_ids, field_map, options, with_date_range) \
+            + [('construction_waiting_plan_id', '=', False)]
         schedule = self._construction_options(options)
         if schedule and schedule['rows'] == 'stages':
             # Las barras son las etapas: los módulos no se listan.

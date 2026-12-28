@@ -74,6 +74,12 @@ class ProjectTask(models.Model):
         for task in self:
             if task.construction_schedule_row == 'activity':
                 partidas |= task.parent_id & levels
+        # Lo que cuelga de una partida es una subpartida, aunque su APU aún no
+        # haya bajado desde la hoja.
+        for task in levels - partidas:
+            # sudo: ídem.
+            if task.sudo().parent_id.construction_has_apu:
+                partidas |= task
         return partidas
 
 
@@ -105,6 +111,7 @@ class GanttData(models.AbstractModel):
 
     @api.model
     def _project_file_keep(self, project, tasks, options):
+        tasks = tasks.filtered(lambda t: not t.construction_waiting_plan_id)
         if options['use'] == 'plan':
             return tasks
         if not project.is_construction_site:

@@ -150,6 +150,37 @@ plegadas; despliéguelas para ver qué hacer.
 - Si la obra empieza otro día, use **Mover todo el cronograma al…** en el aviso del
   encabezado. Cada fila conserva sus días hábiles.
 
+### Trabajar en Project y volver
+
+En una obra con un solo cronograma puede ampliar el detalle en Project y
+devolverlo a Odoo. Lo vendido no cambia.
+
+1. En el Cronograma, elija **Exportar › Project**, **Planificar en Project** y el
+   formato **Project (.xml)**.
+2. En Project, agregue actividades, divida una partida en zonas con su metrado o
+   cambie fechas y predecesoras. No borre la columna **Clave Odoo**. Guarde como XML.
+3. En el Cronograma, pulse **Cargar desde Project** y elija el archivo.
+4. Revise las filas. Ubique las que no tienen sub-especialidad, homologue las que
+   el catálogo no reconoce y elija una versión donde también cambió Odoo.
+5. Pulse **Aplicar**.
+
+| En Project | En Odoo |
+|---|---|
+| Fila nueva debajo de una partida, sin metrado | Actividad |
+| Fila nueva debajo de una partida, con metrado | Subpartida |
+| Fila nueva debajo de una sub-especialidad | Partida fuera de la venta |
+| Hito nuevo | Va a **Hitos y controles** |
+| Nombre, unidad o metrado de una partida vendida | No se aplica |
+| Fila borrada | Se conserva; una actividad sin trabajo se puede marcar para eliminar |
+
+Si el plan de recursos está en borrador, el Cronograma cambia al aplicar, y
+**Deshacer la carga** lo devuelve a como estaba mientras nadie cambie esas filas.
+Si el plan está aprobado, se crea una versión nueva: el Cronograma cambia cuando
+se aprueba. Quien aprueba ve el resumen en **Cambios de Project**.
+
+Las partidas y subpartidas nuevas entran a la hoja de planificación la próxima vez
+que la abra, para completar sus recursos y costos.
+
 ### Partidas con orden o ya empezadas
 
 | La partida | Qué pasa al cambiar su inicio |

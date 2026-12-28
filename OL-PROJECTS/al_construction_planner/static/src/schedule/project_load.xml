@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Paquete 30 de CREVAL, CR-225. -->
+    <t t-name="al_construction_planner.ProjectLoadDialog">
+        <Dialog title="title" size="'xl'" contentClass="'o_cp_project_load' + (state.load ? ' o_cp_project_load_wide' : '')">
+            <t t-if="state.load" t-call="al_construction_planner.ProjectLoadCompare"/>
+            <t t-else="" t-call="al_construction_planner.ProjectLoadStart"/>
+            <t t-set-slot="footer">
+                <t t-if="state.load and state.load.editable">
+                    <button type="button" class="btn btn-primary o_cp_load_apply" t-att-disabled="state.busy or !state.load.can_apply"
+                            t-on-click="() => this.apply()">Aplicar</button>
+                    <button type="button" class="btn btn-secondary o_cp_load_save" t-att-disabled="state.busy"
+                            t-on-click="() => this.save()">Guardar y seguir después</button>
+                    <button type="button" class="btn btn-secondary" t-on-click="props.close">Cancelar</button>
+                    <span class="text-muted ms-2 o_cp_load_foot">
+                        <b t-if="state.load.pending_text" class="text-body" t-esc="state.load.pending_text"/>
+                        <b t-if="state.load.blocking" class="text-danger" t-esc="state.load.blocking"/>
+                        <t t-esc="' ' + state.load.plan_text"/>
+                    </span>
+                </t>
+                <button t-else="" type="button" class="btn btn-secondary" t-on-click="props.close">Cerrar</button>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="al_construction_planner.ProjectLoadStart">
+        <div t-if="state.start.saved" class="alert alert-info d-flex flex-wrap align-items-center gap-2 py-2 o_cp_load_saved">
+            <span>Hay una carga sin terminar: <t t-esc="state.start.saved.text"/></span>
+            <button type="button" class="btn btn-sm btn-primary" t-att-disabled="state.busy" t-on-click="() => this.resume()">Seguir</button>
+        </div>
+        <label class="o_cp_load_drop" t-att-class="{ o_cp_load_over: state.dragging, 'opacity-50': state.busy }"
+               t-on-dragover.prevent="() => { this.state.dragging = true; }"
+               t-on-dragleave="() => { this.state.dragging = false; }"
+               t-on-drop.prevent="onDrop">
+            <i class="fa fa-upload fa-2x text-muted" aria-hidden="true"/>
+            <span t-if="state.busy">Leyendo el archivo…</span>
+            <span t-else=""><b>Elija el archivo .xml de Project</b> o arrástrelo aquí</span>
+            <span class="text-muted small">El que descargó en Exportar › Project, trabajado y guardado como XML. Nada cambia hasta que pulse «Aplicar».</span>
+            <input t-ref="file" type="file" accept=".xml,.xlsx" class="visually-hidden" t-att-disabled="state.busy" t-on-change="onFile"/>
+        </label>
+        <t t-if="state.start.history.length">
+            <h5 class="mt-4">Cargas anteriores</h5>
+            <table class="table table-sm o_cp_load_history">
+                <thead><tr><th>Fecha</th><th>Archivo</th><th>Cargado por</th><th class="text-end">Filas</th><th>Estado</th><th/></tr></thead>
+                <tbody>
+                    <tr t-foreach="state.start.history" t-as="load" t-key="load.id">
+                        <td class="text-nowrap" t-esc="load.date"/>
+                        <td class="text-break" t-esc="load.file"/>
+                        <td t-esc="load.user"/>
+                        <td class="text-end" t-esc="load.count or ''"/>
+                        <td t-esc="load.state"/>
+                        <td class="text-end">
+                            <button t-if="load.id === state.start.undo" type="button" class="btn btn-sm btn-outline-secondary o_cp_load_undo"
+                                    t-att-disabled="state.busy" t-on-click="() => this.undo()">Deshacer la carga</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </t>
+    </t>
+
+    <t t-name="al_construction_planner.ProjectLoadCompare">
+        <t t-set="load" t-value="state.load"/>
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+            <span class="text-muted" t-esc="load.file"/>
+            <span class="o_cp_load_finish">Fin de obra:
+                <t t-if="load.finish.before === load.finish.after"><b t-esc="load.finish.after"/>, sin cambio</t>
+                <t t-else=""><t t-esc="load.finish.before"/> → <b t-esc="load.finish.after"/></t>
+                <t t-if="load.finish.contract"> · Plazo contractual: <t t-esc="load.finish.contract"/></t>
+                <b t-if="load.finish.late" class="text-danger"> · pasa el plazo en <t t-esc="load.finish.late"/> <t t-if="load.finish.late === 1">día</t><t t-else="">días</t></b>
+            </span>
+        </div>
+        <div t-if="state.moved" class="alert alert-warning py-2" role="alert" t-esc="state.moved"/>
+        <div t-foreach="load.notes" t-as="note" t-key="note_index" class="alert alert-warning py-2" t-esc="note"/>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2 o_cp_load_counts">
+            <button type="button" t-foreach="load.counts" t-as="count" t-key="count.key"
+                    t-attf-class="btn btn-sm rounded-pill o_cp_load_pill text-bg-{{count.color}}"
+                    t-att-aria-pressed="state.filter === count.key ? 'true' : 'false'"
+                    t-on-click="() => { this.state.filter = count.key === 'same' ? 'all' : count.key; }"
+                    t-esc="count.text"/>
+            <label class="ms-auto d-flex align-items-center gap-2">Ver:
+                <select class="form-select form-select-sm w-auto o_cp_load_filter" t-model="state.filter">
+                    <option t-foreach="filters" t-as="filter" t-key="filter.key" t-att-value="filter.key" t-esc="filter.text"/>
+                </select>
+            </label>
+        </div>
+        <p t-if="!groups.length" class="text-muted py-4 text-center">No hay filas que mostrar.</p>
+        <div t-else="" class="o_cp_load_table" t-att-aria-busy="state.busy ? 'true' : 'false'">
+            <table class="table table-sm align-top mb-0">
+                <thead>
+                    <tr><th/><th>Ítem</th><th>Fila</th><th>Qué es</th><th>Qué cambia</th><th>Resultado</th></tr>
+                </thead>
+                <tbody t-foreach="groups" t-as="group" t-key="group.name">
+                    <tr class="table-light">
+                        <th colspan="6">
+                            <button type="button" class="btn btn-link p-0 text-body fw-bold text-decoration-none"
+                                    t-att-aria-expanded="state.closed[group.name] ? 'false' : 'true'" t-on-click="() => this.toggleGroup(group.name)">
+                                <i t-attf-class="fa fa-fw fa-caret-{{state.closed[group.name] ? 'right' : 'down'}}" aria-hidden="true"/>
+                                <t t-esc="group.name"/> <span class="text-muted fw-normal">(<t t-esc="group.rows.length"/>)</span>
+                            </button>
+                        </th>
+                    </tr>
+                    <t t-if="!state.closed[group.name]">
+                        <tr t-foreach="group.rows" t-as="row" t-key="row.key" class="o_cp_load_row" t-att-data-name="row.name" t-att-data-kind="row.kind">
+                            <td>
+                                <input t-if="row.checkbox and load.editable" type="checkbox" class="form-check-input" t-att-checked="row.checked"
+                                       t-att-disabled="state.busy" t-att-aria-label="'Aplicar ' + row.name"
+                                       t-on-change="(ev) => this.answer(row, { apply: ev.target.checked })"/>
+                            </td>
+                            <td class="text-nowrap" t-esc="row.item"/>
+                            <td class="text-break" t-esc="row.name"/>
+                            <td t-esc="row.what"/>
+                            <td>
+                                <div t-foreach="row.changes" t-as="change" t-key="change_index" t-esc="change"/>
+                                <div t-foreach="row.notes" t-as="note" t-key="note_index" class="text-muted small" t-esc="note"/>
+                                <div t-foreach="row.warnings" t-as="warning" t-key="warning_index" class="text-warning-emphasis small" t-esc="warning"/>
+                            </td>
+                            <td><t t-call="al_construction_planner.ProjectLoadResult"/></td>
+                        </tr>
+                    </t>
+                </tbody>
+            </table>
+        </div>
+    </t>
+
+    <t t-name="al_construction_planner.ProjectLoadResult">
+        <span t-attf-class="badge o_cp_load_result {{row.color === 'outside' ? 'o_cp_load_outside' : 'text-bg-' + row.color}}" t-esc="row.result"/>
+        <div t-if="row.input === 'place'" class="mt-1 d-flex gap-1">
+            <select class="form-select form-select-sm o_cp_load_place" t-att-disabled="state.busy" t-att-aria-label="'Ubicar ' + row.name"
+                    t-on-change="(ev) => this.place(row, ev.target.value)">
+                <option value="">Elija la sub-especialidad</option>
+                <option t-foreach="load.places" t-as="place" t-key="place.id" t-att-value="place.id" t-esc="place.name"/>
+            </select>
+        </div>
+        <div t-elif="row.input === 'homologate'" class="mt-1">
+            No está en el catálogo.
+            <button t-if="canHomologate" type="button" class="btn btn-sm btn-link p-0 o_cp_load_homologate" t-att-disabled="state.busy"
+                    t-on-click="() => this.homologate()">Homologar…</button>
+            <div t-if="row.similar" class="text-muted small">Parecida: <t t-esc="row.similar"/></div>
+        </div>
+        <div t-elif="['choose', 'confirm'].includes(row.input)" class="mt-1" role="radiogroup">
+            <label t-foreach="row.options" t-as="option" t-key="option.value" class="form-check mb-0">
+                <input type="radio" class="form-check-input" t-att-name="'o_cp_load_' + row.key" t-att-value="option.value"
+                       t-att-checked="row.choice === option.value" t-att-disabled="state.busy"
+                       t-on-change="() => this.answer(row, { [row.input]: option.value })"/>
+                <t t-esc="option.label"/>
+            </label>
+        </div>
+        <div t-elif="row.input === 'start'" class="mt-1">
+            <button t-if="!row.reason" type="button" class="btn btn-sm btn-link p-0 o_cp_load_start" t-att-disabled="state.busy"
+                    t-on-click="() => this.changeStart(row)">Cambiar el inicio…</button>
+            <t t-else="">
+                <span class="text-muted small">Motivo: <t t-esc="row.reason"/></span>
+                <button type="button" class="btn btn-sm btn-link p-0 ms-1" t-att-disabled="state.busy"
+                        t-on-click="() => this.answer(row, { start: false })">Conservar el inicio</button>
+            </t>
+        </div>
+        <label t-elif="row.input === 'remove'" class="form-check mt-1 mb-0">
+            <input type="checkbox" class="form-check-input o_cp_load_remove" t-att-checked="row.remove" t-att-disabled="state.busy"
+                   t-on-change="(ev) => this.answer(row, { remove: ev.target.checked })"/>
+            Eliminar de la obra
+        </label>
+        <button t-if="['place', 'homologate'].includes(row.input)" type="button" class="btn btn-sm btn-link p-0 text-muted o_cp_load_out"
+                t-att-disabled="state.busy" t-on-click="() => this.leaveOut(row)">Dejar fuera</button>
+        <button t-if="row.left_out" type="button" class="btn btn-sm btn-link p-0" t-att-disabled="state.busy"
+                t-on-click="() => this.answer(row, { apply: true })">Incluir</button>
+    </t>
+</templates>

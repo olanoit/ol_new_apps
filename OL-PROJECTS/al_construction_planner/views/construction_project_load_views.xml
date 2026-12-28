@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 30, CR-225: «Cambios de Project» de una versión del plan. -->
+    <template id="project_load_changes">
+        <div class="o_cp_project_changes">
+            <div t-if="waiting" class="alert alert-info py-2 mb-2">
+                <strong>El cronograma cambia al aprobar esta versión.</strong>
+                Hasta entonces la obra sigue con las fechas de la versión <t t-out="previous"/>.
+                La línea base se conserva.
+            </div>
+            <table class="table table-sm mb-2">
+                <thead>
+                    <tr><th>Cambios de Project</th><th class="text-end">Filas</th><th>Detalle</th></tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="rows" t-as="row">
+                        <td t-out="row['label']"/>
+                        <td class="text-end" t-out="row['count']"/>
+                        <td t-out="row['detail']"/>
+                    </tr>
+                </tbody>
+            </table>
+            <div t-if="kept" class="alert alert-warning py-2 mb-2">
+                <t t-if="len(kept) == 1">1 fila cambió en Odoo después de la carga: se conserva lo de Odoo.</t>
+                <t t-else=""><t t-out="len(kept)"/> filas cambiaron en Odoo después de la carga: se conserva lo de Odoo.</t>
+                <span class="text-muted" t-out="', '.join(kept)"/>
+            </div>
+            <div t-if="ordered" class="alert alert-warning py-2 mb-2">
+                Recibió una orden después de la carga y conserva su inicio:
+                <span t-out="', '.join(ordered)"/>.
+            </div>
+        </div>
+    </template>
+
+    <record id="construction_resource_plan_view_form_project_load" model="ir.ui.view">
+        <field name="name">construction.resource.plan.form.project.load</field>
+        <field name="model">construction.resource.plan</field>
+        <field name="inherit_id" ref="al_construction_planner.construction_resource_plan_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="before">
+                <div class="o_cp_project_load" invisible="not construction_project_changes">
+                    <field name="construction_project_changes" nolabel="1" readonly="1"/>
+                    <button name="action_construction_project_changes" type="object" class="btn-link p-0 mb-3"
+                            string="Ver el detalle de la comparación"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

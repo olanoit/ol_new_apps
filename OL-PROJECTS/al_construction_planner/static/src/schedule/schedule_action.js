@@ -37,6 +37,7 @@ import {
 } from "@al_project_gantt_base/js/gantt_setup";
 import { countWorkDays, markToday, shadeDaysOff } from "@al_project_gantt_base/js/gantt_tools";
 import { SingleSchedule, StartGuard } from "./single_schedule";
+import { ProjectLoadDialog } from "./project_load";
 import { baselineBarDates, baselineFields, ScheduleBaseline } from "./schedule_baseline";
 import { ScheduleCells } from "./schedule_cells";
 import {
@@ -424,6 +425,14 @@ class ScheduleAction extends ScheduleCells(StartGuard(GanttAction)) {
     /** La obra que se ve: la del plan elegido o la que se abrió sin plan. */
     get siteId() {
         return this.currentPlan ? this.currentPlan.project_id[0] : this.schedule.siteId;
+    }
+
+    /** «Cargar desde Project» (CR-225): lo trabajado fuera vuelve a esta obra. */
+    returnFromProject() {
+        this.dialogs.add(ProjectLoadDialog, {
+            siteId: this.siteId,
+            onDone: () => status(this) !== "destroyed" && this.reloadInPlace(),
+        });
     }
 
     /** «Cargar cronograma de Project»: al volver, se ve lo cargado. */

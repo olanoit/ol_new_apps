@@ -638,6 +638,26 @@ class TestCrevalPackage24Screen(SedeCommon, HttpCase):
         self._check_sheet('schedule_dates')
 
     @no_retry
+    def test_cr225_project_rows(self):
+        """Paquete 30, CR-225, punto 13: lo nuevo de Project entra a la hoja."""
+        self._sell()
+        self._browser_plan('Hoja ZZ-SEDE carga de Project')
+        self._send({item: dict(row) for item, row in COMPLETE.items()})
+        download = self.env['construction.project.download'].create({
+            'project_id': self.project.id, 'rows': {}})
+        self.env['construction.project.load'].create({
+            'project_id': self.project.id, 'download_id': download.id, 'state': 'applied',
+            'sheet_state': 'add', 'sheet_rows': [
+                {'uid': '1', 'item': '01.02.01.01', 'parent': '01.02.01', 'kind': 'sub',
+                 'name': 'Zona A', 'qty': 300, 'uom': 'm²', 'start': '2027-02-08', 'days': 2},
+                {'uid': '2', 'item': '01.02.01.02', 'parent': '01.02.01', 'kind': 'sub',
+                 'name': 'Zona B', 'qty': 200, 'uom': 'm²', 'start': '2027-02-10', 'days': 2},
+                {'uid': '3', 'item': '01.03.09', 'parent': '01.03', 'kind': 'outside',
+                 'name': 'Piso vinílico (test)', 'qty': 25, 'uom': 'm²', 'start': '2027-02-08',
+                 'days': 3}]})
+        self._check_sheet('project_load_rows')
+
+    @no_retry
     def test_cr186_rows(self):
         self._sell()
         self._browser_plan('Hoja ZZ-SEDE filas')

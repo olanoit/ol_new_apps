@@ -17,7 +17,8 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
 | 2.ª | CR-224 | Plantilla de Project y carga del cronograma en XML | `al_project_gantt_base/tools/project_xml.py`, `construction_schedule_xml.py`, `project_schedule_wizard` |
 | 2.ª | CR-221 | El presupuesto se arma desde el cronograma de Project | `project_rows.py`, `project_schedule_sheet.py`, `project_passage.py`, `project_passage.js`, `partida_suggest.js`; en el núcleo, `construction_partida_equivalence.py` y `uom_uom.py` |
 | 2.ª | CR-222 | La obra tiene un solo cronograma y se cuida el inicio de lo comprometido | `construction_single_schedule.py`, `construction_start_guard.py`, `plan_reschedule_guard.py`, `single_schedule.js`; en Ventas, `sale_project_schedule.py` y `budget_book_dates.py`; en la hoja, `schedule_dates.js` |
-| 3.ª | CR-223, CR-225 | Pendiente. Antes hay que abrir la plantilla de Project en Microsoft Project de escritorio | |
+| 3.ª | CR-223 | Descarga del cronograma para planificar en Project o para el cliente | `al_project_gantt_base` (`gantt_project_file.py`, `project_xlsx.py`, `al.gantt.project.download`); en el núcleo, `construction_project_file.py` |
+| 3.ª | CR-225 | «Cargar desde Project»: compara, aplica y deshace; con el plan aprobado, al aprobarse la versión | `construction_project_compare.py`, `construction_project_load.py`, `project_load.js`; en Ventas, `construction_project_load.py`; en la hoja, `project_load_rows.py` y `project_load_rows.js` |
 
 ## Decisiones de diseño
 
@@ -56,6 +57,20 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
   (`_construction_record_days`: avance, equipo, jornales, horas y consumo).
 - **CR-222.** Una obra tiene un solo cronograma si nació de un presupuesto pasado desde Project. Las
   demás siguen como estaban, con sus fechas en la hoja.
+- **CR-223.** Al descargar para planificar se guarda una foto de cada fila
+  (`construction.project.download`). Sin ella no se sabría si un cambio lo hizo Project u Odoo. La fila
+  raíz lleva el número de la descarga y cada fila, su clave.
+- **CR-223.** El archivo del cliente lleva una marca en «Categoría»: no se puede cargar de regreso.
+- **CR-225.** `Comparison` compara el archivo, la foto y la obra de hoy sin escribir nada. La misma
+  comparación sirve a la ventana, a «Aplicar», al bloque «Cambios de Project» y a la aprobación.
+- **CR-225.** La carga guarda lo leído y las respuestas (`construction.project.load`), no el resultado:
+  por eso «Guardar y seguir después» y la aprobación comparan con la obra de ese momento.
+- **CR-225.** Al aplicar, la foto de las filas aplicadas pasa a lo que quedó. Así el mismo archivo da
+  «Sin cambios» y las filas creadas se reconocen por su identificador de Project.
+- **CR-225.** La versión se aplica en `_construction_after_approve`: ya es la vigente y su línea base de
+  etapas aún no se guarda. La del Cronograma no cambia.
+- **CR-225.** Lo que la hoja crea mientras la versión espera lleva `construction_waiting_plan_id` y no
+  se ve en el Cronograma. Al aprobarse, la carga usa esa misma tarea.
 
 ## Diferencias frente al requerimiento
 
@@ -92,6 +107,20 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
   importe por mes.
 - **CR-222.** Las horas del tareo de obra se reparten por periodo, no por día: cuenta como registro el
   último día que la persona trabajó en el periodo.
+- **CR-223.** «Solo partidas» omite también hitos, controles y subpartidas.
+- **CR-223.** El Excel para planificar no lleva línea base y no guarda foto: no vuelve a Odoo.
+- **CR-225.** El nombre, la unidad y el metrado de una subpartida o de una partida fuera de la venta que
+  ya está en la obra no se aplican: se cambian en la hoja de planificación, que los volvería a enviar.
+- **CR-225.** Una subpartida nueva necesita un nivel debajo de la partida en la plantilla de niveles. Si
+  la obra no lo tiene, la fila no se aplica y dice por qué.
+- **CR-225.** Una fila por ubicar o por homologar se puede dejar fuera; así «Aplicar» no queda detenido
+  por una fila que no interesa.
+- **CR-225.** Si las predecesoras del archivo y las de Odoo forman un círculo, no se aplica nada.
+- **CR-225.** Una versión cancelada cancela su carga. Si se vuelve a borrador, hay que cargar el archivo
+  otra vez.
+- **CR-225.** «Deshacer la carga» tampoco se ofrece si hay una carga posterior.
+- **CR-225.** La ida y vuelta se probó con el lector y con archivos editados como los guarda Project.
+  **No se probó en Microsoft Project de escritorio.**
 - **CR-224.** La plantilla se probó con el lector y con las muestras del paquete. **No se abrió en
   Microsoft Project de escritorio**: falta comprobar ahí la lista de partidas y el calendario.
 

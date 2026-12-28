@@ -670,6 +670,11 @@ class ConstructionResourcePlan(models.Model):
             # puede volver a llamar a _validate_tier.
             plan.with_context(al_construction_approving=True).write(dict(
                 values, state='approved', date_approved=fields.Datetime.now()))
+            plan._construction_after_approve()
+
+    def _construction_after_approve(self):
+        """Gancho: la versión ya es la vigente y aún no se guarda su línea base."""
+        self.ensure_one()
 
     def _construction_refresh_budget(self):
         """Gancho: el puente de presupuesto regenera el presupuesto nativo con

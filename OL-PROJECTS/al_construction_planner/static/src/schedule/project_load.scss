@@ -1,0 +1,41 @@
+// Paquete 30 de CREVAL, CR-225: «Cargar desde Project».
+.o_cp_project_load {
+    .o_cp_load_drop {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 2.5rem 1rem;
+        text-align: center;
+        border: 2px dashed $border-color;
+        border-radius: $border-radius;
+        cursor: pointer;
+
+        &:hover, &:focus-within, &.o_cp_load_over { border-color: $primary; }
+    }
+
+    .o_cp_load_table {
+        max-height: calc(100vh - 330px);
+        min-height: 200px;
+        overflow: auto;
+
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background-color: $o-view-background-color;
+        }
+
+        td:nth-child(5) { min-width: 260px; }
+        td:nth-child(6) { min-width: 230px; }
+    }
+
+    .o_cp_load_pill[aria-pressed="true"] { box-shadow: 0 0 0 2px $primary; }
+
+    .o_cp_load_outside {
+        color: #5b3a8c;
+        background-color: #e9defa;
+    }
+}
+
+.modal-dialog:has(> .o_cp_project_load_wide) { max-width: calc(100vw - 2rem); }

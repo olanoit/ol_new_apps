@@ -42,7 +42,8 @@ class ConstructionScheduleFile(models.AbstractModel):
                 'tipo XML.')) from error
         if len(project['tasks']) > MAX_ROWS:
             raise UserError(self.env._('El archivo tiene más de %s filas.', MAX_ROWS))
-        result = dict(self._empty_result(), format='xml', lost={})
+        result = dict(self._empty_result(), format='xml', lost={},
+                      category=project.get('category') or '')
         columns = {plain(name): name for name in project['columns']}
         errors, rows, skipped = result['errors'], [], set()
         numbers, seen = {}, set()
@@ -145,6 +146,9 @@ class ConstructionScheduleFile(models.AbstractModel):
         key = value(KEY_COLUMN).get('value')
         if key:
             row['key'] = key
+        if plain(KEY_COLUMN) in columns:
+            # Vuelve de una descarga para planificar (CR-225).
+            row.update(uom=value('Und').get('value') or '', item=value('Ítem').get('value') or '')
         qty = value(QTY_COLUMN).get('value')
         if qty:
             try:

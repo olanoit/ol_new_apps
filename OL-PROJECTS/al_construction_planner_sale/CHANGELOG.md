@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.6 — 28/12/2026
+
+- CR-225: una partida nueva de Project entra fuera de la venta y se homologa con la misma ventana de las hojas
+
 ## 20261228.5 — 28/12/2026
 
 - Al confirmar la venta, las actividades de Project quedan debajo de su partida, con sus predecesoras.
