@@ -124,6 +124,32 @@ class ResCompany(models.Model):
         string='Cambio que se marca en el envío (%)', default=20.0,
         help='En la revisión del libro o de la hoja de trabajo, las partidas cuyo precio o '
              'metrado ofertado cambia más que este porcentaje, o que bajan a 0, salen en rojo.')
+    # Paquete 30, CR-219.
+    construction_contract_category_id = fields.Many2one(
+        'product.category', string='Categoría de las contratas',
+        help='La lista «Contrata (servicio)» de las hojas muestra los servicios de esta categoría '
+             'y de sus subcategorías. Vacía: se muestran todos los servicios.')
+
+    def _construction_contract_products(self):
+        """Los servicios activos de la categoría de las contratas y de sus
+        subcategorías; ``None`` sin categoría: no hay filtro."""
+        self.ensure_one()
+        category = self.construction_contract_category_id
+        if not category:
+            return None
+        return self.env['product.product'].with_company(self).search([
+            ('type', '=', 'service'), ('categ_id', 'child_of', category.id),
+            ('company_id', 'in', (self.id, False))], order='name, id')
+
+    def _construction_contract_codes(self):
+        """Los códigos con que se elige una contrata de la categoría: el del
+        servicio y el de sus actividades; ``None`` sin categoría."""
+        products = self._construction_contract_products()
+        if products is None:
+            return None
+        activities = self.env['construction.labor.activity'].search([
+            ('product_id', 'in', products.ids), ('company_id', 'in', (self.id, False))])
+        return set(products.mapped('default_code')) | set(activities.mapped('code')) - {False}
 
     def _construction_is_working_day(self, day, cache=None):
         """Día hábil del ingreso: con horario en el calendario de días hábiles

@@ -56,7 +56,7 @@ class TestPackage10Subpartidas(TransactionCase):
             'sale_order_id': self.order.id, 'target': 'plan', 'file': self._book(children),
             'filename': 'obr10.xlsx'})
         wizard.action_preview()
-        html = wizard.preview_html or ''
+        html = '%s %s' % (wizard.warnings_html, wizard.preview_html)
         wizard.accept_warnings = True
         wizard.action_import()
         return html
@@ -98,7 +98,7 @@ class TestPackage10Subpartidas(TransactionCase):
             'file': self._book([('01.01.01', 'Tramo 1', 60), ('01.01.02', 'Tramo 2', 30)]),
             'filename': 'obr10.xlsx'})
         wizard.action_preview()
-        self.assertIn('las subpartidas suman 90.00 de 100.00', wizard.preview_html)
+        self.assertIn('las subpartidas suman 90.00 de 100.00', '%s %s' % (wizard.warnings_html, wizard.preview_html))
 
     def test_out_of_sale_partida(self):
         """CR-84, punto 11.5: una partida de PLAN que no estaba en la venta

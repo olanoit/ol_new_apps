@@ -13,11 +13,11 @@ from collections import Counter
 
 from markupsafe import Markup
 
-from odoo import Command, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 
 from odoo.addons.al_construction_planner.models.common import (
-    budget_code_levels, budget_item_texts, norm,
+    EXECUTION_MODES, budget_code_levels, budget_item_texts, norm,
 )
 from odoo.addons.al_construction_planner.models.construction_recipe_calc import uom_key
 from odoo.addons.al_construction_planner.models.construction_level_analytic import TASK_CODE
@@ -286,6 +286,15 @@ class SaleOrderLine(models.Model):
         help='Columnas «Especialidad (catálogo)» y «Sub-especialidad (catálogo)» de la fila '
              '(paquete 1.16, M116-05): la cuenta analítica compartida de los dos primeros '
              'niveles de la ruta.')
+    construction_execution_mode = fields.Selection(
+        EXECUTION_MODES, string='Modalidad de ejecución', copy=True,
+        help='La que escribió presupuestos en el libro o en la hoja (paquete 30, CR-217). Dato '
+             'interno: no sale en la impresión ni en el portal. Vacía en las líneas anteriores: '
+             'la hoja muestra la de su APU o, sin APU, contrata a todo costo.')
+    construction_contract_code = fields.Char(
+        string='Código de la contrata', copy=True,
+        help='El servicio elegido en CONTRATAS de la hoja de presupuesto (paquete 30, CR-219): la '
+             'hoja lo conserva y «Asignar contrata…» lo sugiere en las cotizaciones siguientes.')
 
 
 class SaleOrder(models.Model):
@@ -330,6 +339,20 @@ class SaleOrder(models.Model):
         if recipe:
             values['construction_execution_template_id'] = recipe.id
         return values
+
+    @api.model
+    def _construction_partida_mode_values(self, line, task):
+        """La modalidad de la venta para la partida de la obra (paquete 30,
+        CR-217). La que la obra ya eligió, distinta de la de su receta, se
+        conserva, y también la de una partida con líneas en el plan aprobado."""
+        mode = line.construction_execution_mode
+        if not mode:
+            return {}
+        current = task.construction_execution_mode
+        if current and current != task.construction_execution_template_id.execution_mode \
+                or current != mode and task._construction_in_approved_plan():
+            mode = current
+        return {'construction_execution_mode': mode}
 
     def _construction_line_path(self, section, subsection, line):
         """Ruta de la línea: la de la hoja o, sin ella, sección y subsección."""
@@ -422,7 +445,8 @@ class SaleOrder(models.Model):
                     unknown.add((value, levels[depth].analytic_plan_id.name))
             apu_node = node(False, line.name.splitlines()[0], levels[len(path)], parent)
             values = dict(self._construction_partida_values(line, project, own_recipes),
-                          construction_has_apu=True)
+                          construction_has_apu=True,
+                          **self._construction_partida_mode_values(line, apu_node))
             if Task.search_count([('id', 'child_of', apu_node.id), ('id', '!=', apu_node.id),
                                   ('construction_has_apu', '=', True)], limit=1):
                 # Dividida en subpartidas, el APU es de ellas (paquete 24, CR-186).
@@ -482,7 +506,9 @@ class SaleOrder(models.Model):
             if subsection:
                 parent = node(subsection.name, levels[1], parent)
             partida = node(line.name.splitlines()[0], levels[2], parent)
-            partida.write(self._construction_partida_values(line, project, own_recipes))
+            partida.write(dict(
+                self._construction_partida_values(line, project, own_recipes),
+                **self._construction_partida_mode_values(line, partida)))
             created |= partida
         self.message_post(body=self.env._(
             '%(count)s partidas creadas o actualizadas en los niveles de %(project)s.',

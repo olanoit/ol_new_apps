@@ -1,0 +1,51 @@
+# Paquete 30 de CREVAL: del presupuesto a la obra
+
+Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a CR-226. La rama
+`19.0-paquete-30` nace de `19.0-paquete-29`. Son tres entregas, en días distintos.
+
+## Entregas
+
+| Entrega | CR | Qué se hizo | Dónde |
+|---|---|---|---|
+| 1.ª | CR-215 | La plantilla se descarga sin elegir un archivo | `budget_book_wizard`, `opening_import_wizard` |
+| 1.ª | CR-216 | Plantilla del libro con guías, listas y fórmulas | `data/budget_book_template.xlsx`, `_template_workbook` |
+| 1.ª | CR-217 | La modalidad se guarda en la cotización y llega a la hoja y a la obra | `budget_import_wizard.py`, `project_project.py` del puente de hojas |
+| 1.ª | CR-218 | Lista en celdas con fórmula | `static/src/list_cells.js` |
+| 1.ª | CR-219 | Categoría de las contratas, sugerencia y «Asignar contrata…» | `res_company.py`, `contract_assign.py`, `contract_assign.js` |
+| 1.ª | CR-220 | Mismo total que la cotización, avisos con «Ir», pegado | `budget_sheet.py`, `warning_links.js`, `paste_blocks.js` |
+| 2.ª | CR-226, CR-224, CR-221, CR-222 | Pendiente | |
+| 3.ª | CR-223, CR-225 | Pendiente. Antes hay que abrir la plantilla de Project en Microsoft Project de escritorio | |
+
+## Decisiones de diseño
+
+- **CR-216.** El libro modelo es el archivo base; el código escribe las listas de la compañía y
+  ajusta los rangos. El archivo no lleva partidas ni unidades de ninguna base.
+- **CR-217.** En la hoja de presupuesto manda la modalidad de la línea; en la de planificación, la de
+  la partida de la obra, que la jefatura pudo cambiar.
+- **CR-218.** El editor recibe un cuadro vacío solo si la celda tiene fórmula y lista. Salir sin elegir
+  no escribe, porque el texto no cambió. La barra muestra el valor.
+- **CR-219.** La contrata elegida se guarda en la línea de la cotización. Antes vivía solo en la hoja y
+  no había de dónde sugerir. También se mira la contrata de los planes. Se lee con `sudo` y solo sale
+  el nombre del servicio.
+- **CR-220.** La diferencia venía de tres redondeos: costo unitario, precio y parcial. La hoja aplica
+  los tres; la columna «Costo unitario» conserva sus decimales.
+
+## Diferencias frente al requerimiento
+
+- **CR-215.** En la apertura de contratas el botón es «Cargar», no «Revisar»: el mensaje sale al
+  pulsarlo.
+- **CR-216.** La plantilla no reutiliza el generador de CR-190: vive en un módulo que depende de
+  Enterprise y el libro es del puente de Ventas. El estilo sale del archivo modelo. INSTRUCCIONES
+  cita el texto nuevo de la casilla y RESUMEN dice «Costo directo (a costo)», como CR-220.
+- **CR-219.** «Asignar contrata…» no incluye las partidas que la obra agregó fuera de la venta: su
+  contrata no se guarda en PRESUPUESTO.
+- **CR-220.** Con el libro de Excel los avisos dicen hoja, fila y columna, sin «Ir»: la celda está en
+  el archivo de quien carga.
+
+## Comprobaciones
+
+- Con el libro ZZ-TALLER: 38 partidas, 6 análisis de precios unitarios, 9 insumos y 47,616.33 de costo
+  directo; personal propio con análisis 6 por 10,205.80, sin él 15 por 10,272.74 y contrata 17 por
+  27,137.79; partidas con margen 59,520.45. La hoja abre con 21 y 17.
+- Los tours de las hojas no corren en bases locales (suscripción de Enterprise vencida): esas
+  pantallas se comprueban en la base de desarrollo.

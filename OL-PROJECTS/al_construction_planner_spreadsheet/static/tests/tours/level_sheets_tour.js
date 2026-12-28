@@ -156,8 +156,8 @@ registry.category("web_tour.tours").add("al_construction_level_budget", {
         step("Aceptar los avisos, si los hay", async () => {
             document.querySelector(".modal [name='accept_warnings'] input")?.click();
         }),
-        { trigger: ".modal button[name='action_import']:visible", run: "click" },
-        { trigger: ".modal:contains('partidas, costo directo real')" },
+        { trigger: ".modal button[name='action_import']:visible:enabled", run: "click" },
+        { trigger: ".modal:contains('costo directo (a costo)')" },
     ],
 });
 

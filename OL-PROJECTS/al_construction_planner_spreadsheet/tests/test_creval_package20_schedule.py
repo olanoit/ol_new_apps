@@ -2,8 +2,9 @@
 """Paquete 20 de CREVAL, CR-163: el cronograma de Project en la hoja de
 presupuesto."""
 import json
-from datetime import date
+from datetime import date, timedelta
 
+from odoo import fields
 from odoo.exceptions import AccessError, UserError
 from odoo.tests import new_test_user, tagged
 
@@ -114,7 +115,7 @@ class TestCrevalPackage20Schedule(LevelSheetCommon):
         self.assertEqual(taken['obra'], {'Inicio de la obra': '2026-07-13',
                                          'Fin de la obra': '2026-08-14'})
         self.assertFalse(mine.construction_schedule_take(stamp), 'Otra persona la escribe.')
-        self.order.construction_schedule_date = '2026-12-24 10:00:00'
+        self.order.construction_schedule_date = fields.Datetime.now() + timedelta(days=1)
         newer = mine._get_spreadsheet_metadata()['construction_schedule_stamp']
         self.assertTrue(newer > stamp and mine.construction_schedule_take(newer))
 

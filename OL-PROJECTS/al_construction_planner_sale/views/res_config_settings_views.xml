@@ -160,6 +160,16 @@
                                  help="En la revisión del libro o de la hoja de trabajo, las partidas que bajan a 0 o cambian más que este porcentaje salen en rojo.">
                             <field name="construction_sheet_change_pct" class="oe_inline"/> %
                         </setting>
+                        <!-- Paquete 30, CR-219. -->
+                        <setting company_dependent="1" id="construction_contract_category" string="Categoría de las contratas"
+                                 help="La lista «Contrata (servicio)» de las hojas muestra los servicios de esta categoría y de sus subcategorías. Vacía: se muestran todos los servicios.">
+                            <field name="construction_contract_category_id" options="{'no_create': True}"/>
+                            <div invisible="not construction_contract_category_id">
+                                <button name="action_construction_contract_services" type="object" class="btn-link p-0">
+                                    Ver los <field name="construction_contract_service_count" class="oe_inline"/> servicios de la categoría
+                                </button>
+                            </div>
+                        </setting>
                     </block>
             </block>
         </field>

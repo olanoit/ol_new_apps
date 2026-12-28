@@ -6,10 +6,21 @@
         <field name="model">construction.contract.opening.wizard</field>
         <field name="arch" type="xml">
             <form string="Carga inicial de órdenes de contrata">
+                <field name="file_missing" invisible="1"/>
+                <!-- Paquete 30, CR-215: la plantilla, antes de elegir el archivo. -->
+                <div class="alert alert-info o_cp_template_bar" role="note" invisible="log">
+                    ¿No tiene el libro?
+                    <button name="action_download_template" type="object" string="Descargue la plantilla"
+                            class="btn-link p-0 fw-bold align-baseline"/>
+                    <span class="text-muted"> · Excel con las hojas ORDENES, LINEAS y FONDOS.</span>
+                </div>
                 <group invisible="log">
                     <field name="file" filename="filename"/>
                     <field name="filename" invisible="1"/>
+                    <div colspan="2" class="text-muted small" invisible="file">Hace falta para cargar</div>
                 </group>
+                <div class="alert alert-danger" role="alert" invisible="log or not file_missing or file">
+                    Elija el libro de Excel.</div>
                 <div invisible="log" class="text-muted small">
                     <p>Hojas ORDENES (una fila por orden con sus condiciones, lo valorizado,
                        facturado y pagado, el adelanto otorgado y amortizado y la fecha de corte),
@@ -22,8 +33,6 @@
                 <footer>
                     <button name="action_import" type="object" string="Cargar" class="btn-primary"
                             invisible="log" data-hotkey="q"/>
-                    <button name="action_download_template" type="object" string="Descargar plantilla"
-                            invisible="log"/>
                     <button string="Cerrar" special="cancel" data-hotkey="x"/>
                 </footer>
             </form>

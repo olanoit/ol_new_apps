@@ -31,6 +31,14 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261228.1'
+  fecha: 28/12/2026
+  cambios:
+    - "CR-215: la plantilla del libro se descarga sin elegir antes un archivo; «Revisar» sin archivo lo pide en la misma ventana."
+    - "CR-216: la plantilla trae guías, colores, listas y fórmulas, con las unidades, etapas y partidas aprobadas de la compañía."
+    - "CR-217: la modalidad del libro o de la hoja queda en la línea de la cotización y pasa a la obra; «Revisar» muestra el costo por modalidad."
+    - "CR-219: Ajustes tiene «Categoría de las contratas» y la cotización recuerda la contrata de cada partida."
+    - "CR-220: la revisión pone los avisos con su hoja, fila y columna, la casilla «Revisé los avisos y quiero continuar» arriba y los montos con que quedará la cotización."
 - version: '20261225.10'
   fecha: 23/12/2026
   cambios:

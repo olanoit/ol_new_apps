@@ -41,7 +41,10 @@ class ConstructionContractOpeningWizard(models.TransientModel):
     _name = 'construction.contract.opening.wizard'
     _description = 'Carga inicial de órdenes de contrata'
 
-    file = fields.Binary(string='Libro Excel', required=True)
+    # Paquete 30, CR-215: se exige al cargar; obligatorio en el modelo, no dejaba
+    # descargar la plantilla sin cargar antes un archivo.
+    file = fields.Binary(string='Libro (Excel)')
+    file_missing = fields.Boolean(readonly=True, help='Se pulsó «Cargar» sin elegir el libro.')
     filename = fields.Char(string='Nombre del archivo')
     log = fields.Text(string='Resultado', readonly=True)
 
@@ -111,6 +114,10 @@ class ConstructionContractOpeningWizard(models.TransientModel):
     # ------------------------------------------------------------------
     def action_import(self):
         self.ensure_one()
+        if not self.file:
+            # El mensaje sale en la ventana, que sigue abierta.
+            self.file_missing = True
+            return self._reopen()
         data = self._read()
         lines_by_ref = defaultdict(list)
         for row in data['LINEAS']:
@@ -131,8 +138,12 @@ class ConstructionContractOpeningWizard(models.TransientModel):
             log.append(self.env._('Con errores (no se crearon):'))
             log += ['   · %s' % e for e in errors]
         self.log = '\n'.join(log)
+        return self._reopen()
+
+    def _reopen(self):
         return {'type': 'ir.actions.act_window', 'res_model': self._name, 'res_id': self.id,
-                'view_mode': 'form', 'target': 'new'}
+                'name': self.env._('Carga inicial de órdenes de contrata'),
+                'view_mode': 'form', 'views': [(False, 'form')], 'target': 'new'}
 
     def _import_order(self, row, line_rows, fund_rows):
         ref = str(row['ref']).strip()

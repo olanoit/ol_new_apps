@@ -937,7 +937,11 @@ class ProjectProject(models.Model):
                         'specialty_catalog': partida.specialty_account_id.name or '',
                         'subspecialty_catalog': partida.group_id.name or '',
                     }
-                mode = task.construction_execution_mode
+                # Paquete 30, CR-217: la modalidad que escribió presupuestos. En la
+                # hoja de la obra manda la de su partida.
+                mode = (line.construction_execution_mode or task.construction_execution_mode) \
+                    if sold else (task.construction_execution_mode or
+                                  line.construction_execution_mode)
                 if not mode and self.env.context.get('construction_with_library'):
                     # Vendida y aún sin partida en la obra: la de su APU; con
                     # solo un costo y sin APU es una contrata a todo costo.
@@ -975,7 +979,34 @@ class ProjectProject(models.Model):
         # Paquete 14, CR-112: el marco de cada título, si la obra ya lo tiene.
         if self.env.context.get('construction_with_library'):
             rows['FRAMES'] = self._construction_budget_frames(order) if order else {}
+            rows['CONTRATAS'] = self._construction_budget_contracts(order) if order else {}
         return rows
+
+    @api.model
+    def _construction_budget_contracts(self, order):
+        """{ítem: «servicio · código»} de la contrata que la cotización guardó
+        de su hoja (paquete 30, CR-219)."""
+        lines = order.order_line.filtered(
+            lambda l: l.construction_contract_code and l.construction_budget_item)
+        names = self._construction_contract_names(
+            order.company_id, set(lines.mapped('construction_contract_code')))
+        return {line.construction_budget_item: '%s · %s' % (
+            names.get(line.construction_contract_code, line.construction_contract_code),
+            line.construction_contract_code) for line in lines}
+
+    @api.model
+    def _construction_contract_names(self, company, codes):
+        """{código: nombre} de los servicios o, sin servicio, de las
+        actividades de contrata."""
+        domain = lambda name: [(name, 'in', list(codes)),  # noqa: E731
+                               ('company_id', 'in', (company.id, False))]
+        names = {activity.code: activity.name for activity in
+                 self.env['construction.labor.activity'].with_context(active_test=False).search(
+                     domain('code'))}
+        names.update({product.default_code: product.name for product in
+                      self.env['product.product'].with_context(active_test=False).search(
+                          domain('default_code'))})
+        return names
 
     @api.model
     def _construction_budget_frames(self, order):
@@ -1319,7 +1350,7 @@ class ProjectProject(models.Model):
         pct = lambda label: 'IFERROR(VALUE(OBRA!$B$%s),0)/100' % (  # noqa: E731
             OBRA_LABELS.index(label) + 1)
         rows = [
-            ('Costo directo (suma de parciales)', '=SUM(%s)' % rng('subtotal')),
+            ('Partidas con margen', '=SUM(%s)' % rng('subtotal')),
             ('Gastos generales', '=ROUND(B3*%s,2)' % pct('Gastos generales %')),
             ('Imprevistos', '=ROUND(B3*%s,2)' % pct('Imprevistos %')),
             ('Utilidad', '=ROUND(B3*%s,2)' % pct('Utilidad %')),
@@ -1407,7 +1438,7 @@ class ProjectProject(models.Model):
         cells.update({
             'A16': 'Indicadores', 'A17': 'Partidas', 'B17': '=%s' % partidas,
             'A18': 'Por corregir', 'B18': '=%s' % to_fix,
-            'A19': 'Costo directo', 'B19': '=SUM(%s)' % rng('cost_real'),
+            'A19': 'Costo directo (a costo)', 'B19': '=SUM(%s)' % rng('cost_real'),
             'A20': 'Total con IGV',
             # Paquete 13 de CREVAL, CR-108: el total del pie (con gastos
             # generales, imprevistos, utilidad y descuento).

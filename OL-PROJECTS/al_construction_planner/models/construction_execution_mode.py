@@ -89,24 +89,33 @@ class ProjectTask(models.Model):
             self._construction_check_mode_change(vals['construction_execution_mode'])
         return super().write(vals)
 
+    def _construction_in_approved_plan(self):
+        """Las partidas con líneas en el plan vigente aprobado, sin una versión
+        en preparación (borrador) que reciba el cambio."""
+        Line = self.env['construction.resource.plan.line'].sudo()
+        Plan = self.env['construction.resource.plan'].sudo()
+        result = self.browse()
+        for task in self:
+            plan = task.project_id._construction_current_plan()
+            if not plan or plan.state == 'draft' or Plan.search_count(
+                    [('project_id', '=', task.project_id.id), ('state', '=', 'draft')], limit=1):
+                continue
+            # Las líneas de «Generar plan» cuelgan de los módulos o de ninguna
+            # tarea: el ambiente las alcanza por space_task_id (M112-04).
+            if Line.search_count(
+                    [('plan_id', '=', plan.id),
+                     '|', ('task_id', '=', task.id), ('space_task_id', '=', task.id)], limit=1):
+                result |= task
+        return result
+
     def _construction_check_mode_change(self, mode):
         """Con el plan vigente aprobado, la modalidad de una partida con
         líneas se cambia en una nueva versión del plan."""
-        Line = self.env['construction.resource.plan.line'].sudo()
-        Plan = self.env['construction.resource.plan'].sudo()
-        for task in self.filtered(lambda t: t.construction_execution_mode != mode):
-            plan = task.project_id._construction_current_plan()
-            # Con una versión en preparación (borrador), el cambio va en ella.
-            in_preparation = Plan.search_count(
-                [('project_id', '=', task.project_id.id), ('state', '=', 'draft')], limit=1)
-            # Las líneas de «Generar plan» cuelgan de los módulos o de ninguna
-            # tarea: el ambiente las alcanza por space_task_id (M112-04).
-            if plan and plan.state != 'draft' and not in_preparation and Line.search_count(
-                    [('plan_id', '=', plan.id),
-                     '|', ('task_id', '=', task.id), ('space_task_id', '=', task.id)], limit=1):
-                raise UserError(self.env._(
-                    'La partida %s ya está en el plan aprobado: cambie su modalidad en una nueva '
-                    'versión del plan.', task.display_name))
+        for task in self.filtered(
+                lambda t: t.construction_execution_mode != mode)._construction_in_approved_plan():
+            raise UserError(self.env._(
+                'La partida %s ya está en el plan aprobado: cambie su modalidad en una nueva '
+                'versión del plan.', task.display_name))
 
 
 class ConstructionResourcePlanLine(models.Model):

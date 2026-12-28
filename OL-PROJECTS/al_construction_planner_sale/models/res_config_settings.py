@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class ResConfigSettings(models.TransientModel):
@@ -43,6 +43,29 @@ class ResConfigSettings(models.TransientModel):
         related='company_id.construction_advance_account_id', readonly=False)
     construction_sheet_change_pct = fields.Float(
         related='company_id.construction_sheet_change_pct', readonly=False)
+    construction_contract_category_id = fields.Many2one(
+        related='company_id.construction_contract_category_id', readonly=False)
+    construction_contract_service_count = fields.Integer(
+        string='Servicios de la categoría', compute='_compute_construction_contract_service_count')
+
+    @api.depends('construction_contract_category_id')
+    def _compute_construction_contract_service_count(self):
+        for settings in self:
+            settings.construction_contract_service_count = self.env[
+                'product.product'].search_count(settings._construction_contract_service_domain()) \
+                if settings.construction_contract_category_id else 0
+
+    def _construction_contract_service_domain(self):
+        return [('type', '=', 'service'),
+                ('categ_id', 'child_of', self.construction_contract_category_id.id),
+                ('company_id', 'in', (self.company_id.id, False))]
+
+    def action_construction_contract_services(self):
+        """«Ver los servicios de la categoría» (paquete 30, CR-219)."""
+        self.ensure_one()
+        return {'type': 'ir.actions.act_window', 'name': self.env._('Servicios de contrata'),
+                'res_model': 'product.product', 'view_mode': 'list,form',
+                'domain': self._construction_contract_service_domain()}
     construction_budget_overhead_pct = fields.Float(related='company_id.construction_budget_overhead_pct', readonly=False)
     construction_budget_contingency_pct = fields.Float(related='company_id.construction_budget_contingency_pct', readonly=False)
     construction_budget_profit_pct = fields.Float(related='company_id.construction_budget_profit_pct', readonly=False)

@@ -66,7 +66,7 @@ class TestCrevalPackage20Sheet(LevelSheetCommon):
         self.assertTrue(wizard.can_send, wizard.preview_html)
         # Criterio 3: avisa y deja enviar.
         self.assertIn('Fin de la obra posterior al fin contractual en 4 días calendario',
-                      wizard.preview_html)
+                      '%s %s' % (wizard.warnings_html, wizard.preview_html))
         self.assertIn('Días laborables de la obra: (el de la compañía) → Lunes a viernes',
                       wizard.preview_html)
         wizard.accept_warnings = True

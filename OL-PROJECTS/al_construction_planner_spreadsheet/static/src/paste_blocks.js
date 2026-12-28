@@ -12,9 +12,9 @@
  * La matriz de actividades conserva su propio rechazo (M119-04).
  *
  * Paquete 1.23, M123-04: una vertical puede registrar un gancho para la hoja
- * abierta (``pasteHooks``). Con gancho, el pegado no muestra el error de panel
- * inmovilizado y el gancho decide si amplía, guarda una versión y avisa. Sin
- * gancho (hojas de construcción), todo sigue como antes.
+ * abierta (``pasteHooks``), que decide si amplía, guarda una versión y avisa.
+ * Sin gancho (hojas de construcción), el bloque se escribe y se avisa. En los dos
+ * casos no sale el error de panel inmovilizado (paquete 30, CR-220).
  */
 import { registries, UIPlugin } from "@odoo/o-spreadsheet";
 import { _t } from "@web/core/l10n/translation";
@@ -40,6 +40,9 @@ const CALC_FILLS = ["#D9D9D9", "#E6E2DD"];
 // Pestañas que no son de datos.
 const SKIP_SHEETS = ["INICIO", "LEEME", "ERRORES", "FICHA", "CONTROL", "PROGRAMA", "_CLAVES"];
 
+/** ¿La hoja de cálculo es una hoja de trabajo del planificador? */
+export const isPlannerBook = (getters) => MARK_SHEETS.some((name) => getters.getSheetIdByName(name));
+
 export function parseClipboardText(text) {
     const lines = String(text || "")
         .replace(/\r?\n$/, "")
@@ -61,20 +64,29 @@ export function columnLetter(index) {
 export class ConstructionPastePlugin extends UIPlugin {
     static getters = ["constructionHandlesPaste"];
 
-    /** El pegado lo escribe este plugin y la hoja tiene gancho (M123-04). */
+    /**
+     * El pegado lo escribe este plugin (M123-04 y paquete 30, CR-220): con
+     * gancho, siempre; sin él, si el bloque tiene dónde escribirse. Lo demás lo
+     * resuelve la hoja de Odoo, con sus avisos.
+     */
     constructionHandlesPaste(cmd) {
         const zones = cmd.target || [];
-        return Boolean(
-            pasteHooks.get(this.getters) &&
-                zones.length === 1 &&
-                cmd.clipboardContent?.text &&
-                this.isPlannerSheet(this.getters.getActiveSheetId())
-        );
+        const text = cmd.clipboardContent?.text;
+        const sheetId = this.getters.getActiveSheetId();
+        if (zones.length !== 1 || !text || !this.isPlannerSheet(sheetId)) {
+            return false;
+        }
+        if (pasteHooks.get(this.getters)) {
+            return true;
+        }
+        this.calcColumns = {};
+        this.calcMarks = null;
+        return this.pasteCommands(sheetId, zones[0], parseClipboardText(text)).commands.length > 0;
     }
 
     isPlannerSheet(sheetId) {
         const getters = this.getters;
-        if (!MARK_SHEETS.some((name) => getters.getSheetIdByName(name))) {
+        if (!isPlannerBook(getters)) {
             return false;
         }
         const name = getters.getSheetName(sheetId);
@@ -188,9 +200,9 @@ export class ConstructionPastePlugin extends UIPlugin {
 }
 featurePluginRegistry.add("al_construction_paste_blocks", ConstructionPastePlugin);
 
-// M123-04, punto 1: si el pegado lo escribe el plugin, la hoja no comprueba los
-// paneles inmovilizados (el plugin cruza las filas y columnas fijas) y no
-// muestra su error. Solo en las hojas con gancho.
+// M123-04, punto 1, y paquete 30, CR-220: si el pegado lo escribe el plugin, la
+// hoja no comprueba los paneles inmovilizados (el plugin cruza las filas y
+// columnas fijas) y no muestra su error.
 patch(statefulUIPluginRegistry.get("clipboard").prototype, {
     allowDispatch(cmd) {
         if (

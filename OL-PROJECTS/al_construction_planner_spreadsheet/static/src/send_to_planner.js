@@ -406,12 +406,11 @@ registries.urlRegistry.add("construction_cell", {
     sequence: -1,
 });
 
-/** El enlace «Ir» de una fila de ERRORES: a la celda si se ubica, si no a la pestaña. */
-export function errorLink(model, sheet, row, column) {
-    const getters = model.getters;
+/** {sheetId, col, row} de la celda de un error, o null si no hay pestaña. */
+export function locateCell(getters, sheet, row, column) {
     const sheetId = sheet && getters.getSheetIdByName(sheet);
     if (!sheetId) {
-        return "";
+        return null;
     }
     let col = 0;
     const wanted = normText(column || "");
@@ -429,8 +428,15 @@ export function errorLink(model, sheet, row, column) {
             }
         }
     }
-    const line = Number(row) > 0 ? Number(row) - 1 : 0;
-    return `=HYPERLINK("${CELL_LINK}${sheetId}/${col}/${line}","${_t("Ir")}")`;
+    return { sheetId, col, row: Number(row) > 0 ? Number(row) - 1 : 0 };
+}
+
+/** El enlace «Ir» de una fila de ERRORES: a la celda si se ubica, si no a la pestaña. */
+export function errorLink(model, sheet, row, column) {
+    const place = locateCell(model.getters, sheet, row, column);
+    return place
+        ? `=HYPERLINK("${CELL_LINK}${place.sheetId}/${place.col}/${place.row}","${_t("Ir")}")`
+        : "";
 }
 
 /**

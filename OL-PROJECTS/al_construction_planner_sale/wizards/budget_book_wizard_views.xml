@@ -10,6 +10,14 @@
                 <field name="currency_id" invisible="1"/>
                 <field name="has_warnings" invisible="1"/>
                 <field name="can_send" invisible="1"/>
+                <field name="file_missing" invisible="1"/>
+                <!-- Paquete 30, CR-215: la plantilla, antes de elegir el archivo. -->
+                <div class="alert alert-info o_cp_template_bar" role="note" invisible="state != 'upload'">
+                    ¿No tiene el libro?
+                    <button name="action_download_template" type="object" string="Descargue la plantilla"
+                            class="btn-link p-0 fw-bold align-baseline"/>
+                    <span class="text-muted"> · Excel con instrucciones, listas y un ejemplo.</span>
+                </div>
                 <group invisible="state == 'done'">
                     <group>
                         <field name="sale_order_id"/>
@@ -19,16 +27,30 @@
                     </group>
                     <group>
                         <field name="file" filename="filename" readonly="state != 'upload'"/>
+                        <div colspan="2" class="text-muted small" invisible="state != 'upload' or file">
+                            Hace falta para revisar</div>
                         <field name="filename" invisible="1"/>
                         <field name="default_stage_id" options="{'no_create': True}"/>
                         <field name="replan_reason" invisible="target != 'plan'"
                                placeholder="Con el plan aprobado: el motivo de la nueva versión"/>
                     </group>
                 </group>
+                <div class="alert alert-danger" role="alert"
+                     invisible="state != 'upload' or not file_missing or file">Elija el libro de Excel.</div>
                 <div invisible="state != 'upload'" class="text-muted small">
                     Hojas OBRA, INSUMOS, APU, APU_DETALLE, PRESUPUESTO, LISTAS e INSTRUCCIONES, con
                     las columnas de la plantilla. Volver a importar actualiza sin duplicar.
                 </div>
+                <!-- Paquete 30, CR-220: la casilla, antes de los avisos. -->
+                <div class="alert alert-warning o_cp_accept_warnings" role="alert"
+                     invisible="state != 'preview' or not can_send or not has_warnings">
+                    <div class="d-flex align-items-center gap-2">
+                        <field name="accept_warnings" class="mb-0"/>
+                        <label for="accept_warnings" class="fw-bold mb-0"/>
+                    </div>
+                    <field name="warnings_text" class="small"/>
+                </div>
+                <field name="warnings_html" nolabel="1" invisible="state != 'preview' or not has_warnings"/>
                 <field name="preview_html" nolabel="1" invisible="state == 'upload'"/>
                 <field name="uom_pending" invisible="1"/>
                 <div class="o_cp_uom_match mb-3" invisible="state != 'preview' or not uom_line_ids">
@@ -61,18 +83,18 @@
                         </list>
                     </field>
                 </div>
-                <field name="accept_warnings" invisible="state != 'preview' or not has_warnings"/>
                 <footer>
                     <button name="action_preview" type="object" string="Revisar" class="btn-primary"
                             invisible="state != 'upload'" data-hotkey="q"/>
                     <button name="action_import" type="object" string="Enviar"
-                            class="btn-primary" invisible="state != 'preview' or not can_send"/>
+                            class="btn-primary"
+                            invisible="state != 'preview' or not can_send or (has_warnings and not accept_warnings)"/>
+                    <button name="action_import" type="object" string="Enviar" class="btn-primary" disabled="disabled"
+                            invisible="state != 'preview' or not can_send or not has_warnings or accept_warnings"/>
                     <button name="action_uom_review" type="object" string="Guardar unidades y revisar" class="btn-primary"
                             invisible="state != 'preview' or not uom_line_ids or uom_pending"/>
                     <button name="action_uom_review" type="object" string="Guardar unidades y revisar" class="btn-primary"
                             disabled="disabled" invisible="state != 'preview' or not uom_pending"/>
-                    <button name="action_download_template" type="object" string="Descargar plantilla"
-                            invisible="state != 'upload'"/>
                     <button string="Cerrar" special="cancel" data-hotkey="x"/>
                 </footer>
             </form>

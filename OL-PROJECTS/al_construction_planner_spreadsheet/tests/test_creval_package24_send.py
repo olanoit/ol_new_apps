@@ -106,7 +106,7 @@ class TestCrevalPackage24Send(SedeCommon):
         for _again in range(2):
             wizard, plan = send()
             self.assertAlmostEqual(sum(plan.line_ids.mapped('amount_planned')), TOTAL, 2)
-            self.assertIn(', '.join(items), wizard.preview_html)
+            self.assertIn(', '.join(items), '%s %s' % (wizard.warnings_html, wizard.preview_html))
         self.assertEqual({part['code']: part['text'] for part in self.project
                           .get_construction_planning_matrix()['content']['cards']}['cost'], 'Completo')
         sheets['CONTRATAS'] = picked

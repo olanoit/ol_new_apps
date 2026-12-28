@@ -22,17 +22,18 @@ partida, y genera el plan. Volver a importar actualiza sin duplicar. La hoja
 de trabajo en Hojas de cálculo (6.7) usa las mismas hojas y columnas."""
 import base64
 import io
+import re
 from collections import defaultdict
 from datetime import timedelta
 
 from markupsafe import Markup
 
 from odoo import Command, api, fields, models
-from odoo.tools import float_round
+from odoo.tools import file_open, float_round
 from odoo.exceptions import UserError
 
 from odoo.addons.al_construction_planner.models.common import (
-    Collector, budget_code_levels, budget_item_texts, norm,
+    Collector, EXECUTION_MODES, budget_code_levels, budget_item_texts, norm,
 )
 from odoo.addons.al_construction_planner.models.construction_recipe_calc import uom_key
 
@@ -148,6 +149,8 @@ OBRA_FIELDS = {
     'plazo contractual (dias calendario)': 'contract_days',
     'dias laborables de la obra': 'work_week', 'feriados': 'holiday_mode',
 }
+# Rango de una lista en las fórmulas y validaciones de la plantilla.
+LISTS_RANGE = re.compile(r'LISTAS!\$([A-Z]+)\$2:\$[A-Z]+\$\d+')
 # Bloque de OBRA con una fecha por fila: su título y los encabezados.
 DAYS_OFF_TITLE = 'otros dias no laborables de la obra'
 DAYS_OFF_HEADERS = ('fecha', 'motivo')
@@ -181,6 +184,20 @@ FOOTER_LINES = (
     ('profit_pct', 'Utilidad', 1),
     ('discount_pct', 'Descuento', -1),
 )
+
+
+class LocatedWarning(str):
+    """Un aviso de la revisión con la celda que lo causa (paquete 30, CR-220):
+    ``place`` es (hoja, fila, clave de la columna). Es un texto como los demás
+    avisos, para quien no usa la ubicación."""
+
+    place = ('', 0, '')
+
+    @classmethod
+    def at(cls, message, sheet, row, column):
+        warning = cls(message)
+        warning.place = (sheet, row or 0, column)
+        return warning
 
 
 def _date(value):
@@ -229,8 +246,11 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         default='budget', required=True,
         help='Presupuesto: insumos, recetas y cotización. Presupuesto y plan: además los niveles '
              'de la obra con su receta, modalidad y metrado real, y el plan.')
-    file = fields.Binary(string='Libro (Excel)', required=True)
+    # Paquete 30, CR-215: se exige al revisar; obligatorio en el modelo, no dejaba
+    # descargar la plantilla sin cargar antes un archivo.
+    file = fields.Binary(string='Libro (Excel)')
     filename = fields.Char(string='Nombre del archivo')
+    file_missing = fields.Boolean(readonly=True, help='Se pulsó «Revisar» sin elegir el libro.')
     default_stage_id = fields.Many2one(
         'construction.stage', string='Etapa por defecto',
         help='La de los recursos y actividades sin etapa en el libro.')
@@ -250,9 +270,11 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                                   string='Partidas parecidas')
     uom_line_ids = fields.One2many('construction.uom.match.line', 'book_id',
                                    string='Unidades sin equivalencia')
-    accept_warnings = fields.Boolean(string='Acepto los avisos')
+    accept_warnings = fields.Boolean(string='Revisé los avisos y quiero continuar')
     can_send = fields.Boolean(readonly=True, help='La revisión no encontró errores.')
     has_warnings = fields.Boolean(readonly=True)
+    warnings_text = fields.Char(string='Número de avisos', readonly=True)
+    warnings_html = fields.Html(string='Avisos', readonly=True, sanitize=False)
 
     @api.depends('sale_order_id')
     def _compute_project_id(self):
@@ -653,6 +675,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         warnings += notes
         warnings += self._check_level_names(book)
         warnings += self._resolve_catalog(book)
+        warnings += self._check_contract_category(book)
         errors += self._check_sublevels(book)
         warnings += self._check_subpartidas(book)
         warnings += self._check_plan_sold_rows(book)
@@ -714,6 +737,27 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                             'cost': _number(values.get('cost')) or 0.0, 'row': number}
         return result
 
+    def _check_contract_category(self, book):
+        """Paquete 30, CR-219, punto 3: la contrata elegida que quedó fuera de
+        la categoría se conserva y se avisa."""
+        codes = (self.company_id or self.env.company)._construction_contract_codes()
+        if codes is None:
+            return []
+        message = lambda name: self.env._(  # noqa: E731
+            '%s no está en la categoría de contratas.', name)
+        warnings = [
+            LocatedWarning.at(message(contract['name']), 'CONTRATAS', contract['row'],
+                              'Contrata (servicio)')
+            for contract in (book.get('contracts') or {}).values()
+            if contract['code'] not in codes]
+        for apu in book['apus'].values():
+            for line in apu['lines']:
+                insumo = book['insumos'].get(line['insumo']) or {}
+                if insumo.get('kind') == 'contract' and line['insumo'] not in codes:
+                    warnings.append(LocatedWarning.at(
+                        message(insumo['name']), 'APU_DETALLE', line.get('row'), 'code'))
+        return warnings
+
     def _contract_activity(self, partida, contract):
         """La actividad de contrata del código elegido en CONTRATAS; si solo
         existe el servicio en el maestro (o nada), se crea, como la de un
@@ -772,29 +816,206 @@ class ConstructionBudgetBookWizard(models.TransientModel):
     # ------------------------------------------------------------------
     def action_preview(self):
         self.ensure_one()
+        if not self.file:
+            # CR-215: el mensaje sale en la ventana, que sigue abierta.
+            self.file_missing = True
+            return self._reopen()
         unknown = Collector()
         book, errors, warnings = self.with_context(construction_unknown_uoms=unknown)._parse()
         self._uom_set_lines(self._uom_partida_rows(unknown))
         self.can_send = not errors
         if errors:
+            warnings = []
             body = Markup('<p class="text-danger">%s</p>') % self.env._(
                 'El libro tiene %s errores: corríjalos y vuelva a cargarlo.', len(errors))
             body += self._errors_html(errors)
         else:
-            body = Markup('<p>%s</p>') % self.env._(
-                '%(insumos)s insumos, %(apus)s APU y %(partidas)s partidas; costo directo real '
-                '%(amount)s.', insumos=len(book['insumos']), apus=len(book['apus']),
-                partidas=len(book['partidas']),
-                amount=self.currency_id.format(self._book_direct_cost(book)))
-            if warnings:
-                body += Markup('<p class="text-warning mb-1">%s</p><ul>%s</ul>') % (
-                    self.env._('Avisos (acéptelos para enviar):'),
-                    Markup('').join(Markup('<li>%s</li>') % w for w in warnings))
+            body = self._counts_html(book)
             body += self._calendar_html(book)
+            body += self._modes_html(book)
             body += self._changes_html(book)
-        self.write({'state': 'preview', 'preview_html': body, 'has_warnings': bool(warnings),
-                    'accept_warnings': False})
+            body += self._amounts_html(book)
+        self.write({
+            'state': 'preview', 'preview_html': body, 'has_warnings': bool(warnings),
+            'accept_warnings': False, 'file_missing': False,
+            'warnings_text': self._warnings_count_text(len(warnings)),
+            'warnings_html': self._warnings_html(warnings)})
         return self._reopen()
+
+    @api.model
+    def _warnings_count_text(self, count):
+        if not count:
+            return False
+        if count == 1:
+            return self.env._('1 aviso. Sin marcar esta casilla, «Enviar» no se activa.')
+        return self.env._('%s avisos. Sin marcar esta casilla, «Enviar» no se activa.', count)
+
+    def _warning_place(self, warning):
+        """(hoja, fila, encabezado de la columna) de un aviso, como los ve quien
+        corrige, o vacíos si el aviso es del libro entero (CR-220)."""
+        sheet, row, column = getattr(warning, 'place', ('', 0, ''))
+        header = next((aliases[0] for key, aliases, _required in COLUMNS.get(sheet, ())
+                       if key == column), column)
+        return sheet, row, header
+
+    def _warning_link(self, warning):
+        """El «Ir» de un aviso: lo pone la hoja de trabajo; un libro de Excel se
+        corrige en su archivo."""
+        return Markup('')
+
+    def _warnings_html(self, warnings):
+        """Los avisos con su hoja, su fila y su columna (paquete 30, CR-220)."""
+        if not warnings:
+            return False
+        links = [self._warning_link(warning) for warning in warnings]
+        rows = Markup('').join(
+            Markup('<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td>%s</tr>') % (
+                *(value or '' for value in self._warning_place(warning)), str(warning),
+                Markup('<td>%s</td>') % link if any(links) else '')
+            for warning, link in zip(warnings, links))
+        return self._table_html(
+            [self.env._('Hoja'), self.env._('Fila'), self.env._('Columna'), self.env._('Aviso')]
+            + ([self.env._('Ir')] if any(links) else []), rows, 'o_construction_warnings')
+
+    @api.model
+    def _table_html(self, headers, rows, css_class, numbers=()):
+        return Markup(
+            '<div class="o_construction_scroll mb-3"><table class="table table-sm mb-0 %s">'
+            '<thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>') % (
+            css_class, Markup('').join(
+                Markup('<th%s>%s</th>') % (
+                    Markup(' class="text-end"') if index in numbers else '', header)
+                for index, header in enumerate(headers)), rows)
+
+    def _counts_html(self, book):
+        badge = Markup('<span class="badge rounded-pill me-2 %s">%s</span>')
+        return Markup('<div class="mb-3">%s</div>') % Markup('').join([
+            badge % ('text-bg-light border', text) for text in (
+                self.env._('%s partidas', len(book['partidas'])),
+                self.env._('%s APU', len(book['apus'])),
+                self.env._('%s insumos', len(book['insumos'])))] + [
+            badge % ('text-bg-success', self.env._(
+                'Costo directo (a costo) %s',
+                self.currency_id.format(self._book_direct_cost(book))))])
+
+    @api.model
+    def _partida_shown_mode(self, book, partida):
+        """La modalidad con que la partida abre en la hoja: la de la fila, la
+        de su APU o, solo con un costo, contrata a todo costo (CR-217)."""
+        return partida['mode'] or (
+            book['apus'][partida['apu']]['mode'] if partida['apu'] else 'full_contract')
+
+    def _modes_html(self, book):
+        """Partidas y costo por modalidad; el personal propio, con y sin APU
+        (paquete 30, CR-217)."""
+        totals = {}
+        for partida in book['partidas']:
+            mode = self._partida_shown_mode(book, partida)
+            key = (mode, bool(partida['apu']) if mode == 'own' else None)
+            count, cost = totals.get(key, (0, 0.0))
+            totals[key] = (count + 1, cost + self._partida_direct_cost(book, partida))
+        rows = Markup('')
+        for mode, label in EXECUTION_MODES:
+            for with_apu, text in ((True, self.env._('%s con APU', label)),
+                                   (False, self.env._('%s sin APU', label)), (None, label)):
+                if (mode, with_apu) in totals:
+                    count, cost = totals[(mode, with_apu)]
+                    rows += Markup('<tr><td>%s</td><td class="text-end">%s</td>'
+                                   '<td class="text-end">%s</td></tr>') % (
+                        text, count, self.currency_id.format(cost))
+        return self._table_html(
+            [self.env._('Modalidad de ejecución'), self.env._('Partidas'), self.env._('Costo')],
+            rows, 'o_construction_modes', numbers=(1, 2))
+
+    def _book_line_amounts(self, book, partida):
+        """(metrado ofertado, precio) de la partida con los redondeos de la
+        línea de la cotización (CR-102 y CR-220)."""
+        Precision = self.env['decimal.precision']
+        digits = Precision.precision_get('Product Price')
+        cost, qty, _price = self._partida_offer(book, partida)
+        offered = float_round(cost, precision_digits=digits) * (
+            1 + partida['cost_slack_pct'] / 100.0) + float_round(
+            partida['cost_slack'], precision_digits=digits)
+        price = offered * (1 + partida['margin_pct'] / 100.0) + float_round(
+            partida['margin'], precision_digits=digits)
+        return (float_round(qty, precision_digits=Precision.precision_get('Product Unit')),
+                float_round(price, precision_digits=digits))
+
+    def _book_amounts(self, book):
+        """Los montos con que quedará la cotización: ``{partidas, footer,
+        discount, total}`` (CR-220). El total, con los impuestos de sus líneas."""
+        order, currency = self.sale_order_id, self.currency_id
+        AccountTax = self.env['account.tax']
+        lines = order.order_line.filtered(lambda l: not l.display_type and not l.is_downpayment)
+        by_item = {line.construction_budget_item: line for line in lines
+                   if line.construction_budget_item}
+        product = self._partida_product()
+        taxes = order.fiscal_position_id.map_tax(product.taxes_id.filtered(
+            lambda tax: tax.company_id == order.company_id))
+        base_lines = []
+
+        def add(amount, line=False):
+            # CR-102: el impuesto de la línea va sobre su parcial redondeado.
+            base_lines.append(AccountTax._prepare_base_line_for_taxes_computation(
+                {}, tax_ids=line.tax_ids if line else taxes, quantity=1.0, price_unit=amount,
+                currency_id=currency,
+                rate=order.currency_rate, partner_id=order.partner_id, product_id=product))
+
+        partidas, kept = 0.0, self.env['sale.order.line']
+        for partida in book['partidas']:
+            line = by_item.get(partida['item']) if partida['item'] else False
+            kept |= line or kept
+            qty, price = self._book_line_amounts(book, partida)
+            discount = line.discount if line else 0.0
+            subtotal = currency.round(qty * price * (1 - discount / 100.0))
+            partidas += subtotal
+            add(subtotal, line)
+        # Lo que la cotización ya tiene y el libro no trae se queda en ella.
+        for line in lines - kept:
+            if line.construction_line_role in ('partida', False):
+                if line.construction_line_role:
+                    partidas += line.price_subtotal
+                base_lines.append(line._prepare_base_line_for_taxes_computation())
+        footer = discount = 0.0
+        for key, _label, sign in FOOTER_LINES:
+            role = key[:-len('_pct')]
+            line = lines.filtered(lambda l, r=role: l.construction_line_role == r)[:1]
+            pct = _number(book['obra'].get(key))
+            base = partidas + footer if role == 'discount' else partidas
+            amount = line.price_subtotal if pct is None or (not pct and not line) \
+                else currency.round(sign * base * pct / 100.0)
+            if not amount:
+                continue
+            add(amount, line)
+            if role == 'discount':
+                discount = amount
+            else:
+                footer += amount
+        AccountTax._add_tax_details_in_base_lines(base_lines, order.company_id)
+        AccountTax._round_base_lines_tax_details(base_lines, order.company_id)
+        totals = AccountTax._get_tax_totals_summary(
+            base_lines=base_lines, currency=currency, company=order.company_id)
+        return {'partidas': currency.round(partidas), 'footer': footer, 'discount': discount,
+                'total': currency.round(totals['total_amount_currency'])}
+
+    def _amounts_html(self, book):
+        """Resumen al final: una cifra, un nombre (paquete 30, CR-220). La hoja
+        de planificación no cambia la venta: solo dice el costo."""
+        entries = [(self.env._('Costo directo (a costo)'), self._book_direct_cost(book))]
+        if not self.site_plan and not self.sale_order_id._construction_offer_locked():
+            amounts = self._book_amounts(book)
+            entries.append((self.env._('Partidas con margen'), amounts['partidas']))
+            contingency = _number(book['obra'].get('contingency_pct'))
+            entries.append((
+                self.env._('Gastos generales, imprevistos y utilidad') if contingency
+                else self.env._('Gastos generales y utilidad'), amounts['footer']))
+            if amounts['discount']:
+                entries.append((self.env._('Descuento'), amounts['discount']))
+            entries.append((self.env._('Total con IGV'), amounts['total']))
+        return Markup('<table class="table table-sm w-auto o_construction_amounts"><tbody>%s'
+                      '</tbody></table>') % Markup('').join(
+            Markup('<tr><td class="pe-5">%s</td><td class="text-end">%s</td></tr>') % (
+                label, self.currency_id.format(amount)) for label, amount in entries)
 
     @api.model
     def _uom_partida_rows(self, unknown):
@@ -917,6 +1138,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         by_item = {line.construction_budget_item: line for line in order.order_line
                    if line.construction_budget_item and not line.display_type}
         uom_digits = self.env['decimal.precision'].precision_get('Product Unit')
+        modes = dict(EXECUTION_MODES)
         rows, flagged = [], 0
 
         def changed(old, new):
@@ -925,14 +1147,14 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             return abs(new - old) / abs(old) * 100.0 > limit
 
         for partida in book['partidas']:
-            _cost, qty, price = self._partida_offer(book, partida)
+            cost, qty, price = self._partida_offer(book, partida)
             line = by_item.get(partida['item']) if partida['item'] else False
             old_qty = line.product_uom_qty if line else 0.0
             old_price = line.price_unit if line else 0.0
             notes = []
             red = self.currency_id.is_zero(price) or (line and (
                 changed(old_price, price) or changed(old_qty, qty)))
-            if not line:
+            if by_item and not line:
                 notes.append(self.env._('Nueva') if not locked else
                              self.env._('Nueva: va por cambio de obra'))
             elif locked and (self.currency_id.compare_amounts(old_price, price) or
@@ -941,25 +1163,33 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             if self.currency_id.is_zero(price):
                 notes.append(self.env._('Precio 0'))
             flagged += bool(red)
-            rows.append(Markup(
-                '<tr class="%s"><td>%s</td><td>%s</td><td class="text-end">%s</td>'
-                '<td class="text-end">%s</td><td class="text-end">%s</td>'
-                '<td class="text-end">%s</td><td>%s</td></tr>') % (
+            before = [round(old_qty, uom_digits) if line else ''] if by_item else []
+            after = [self.currency_id.format(old_price) if line else '',
+                     self.currency_id.format(price)] if by_item else []
+            number = Markup('<td class="text-end">%s</td>')
+            rows.append(Markup('<tr class="%s"><td>%s</td><td>%s</td><td>%s</td>%s<td>%s</td>'
+                               '%s<td>%s</td></tr>') % (
                 'text-danger fw-bold' if red else '', partida['item'] or '', partida['name'],
-                round(old_qty, uom_digits) if line else '', round(qty, uom_digits),
-                self.currency_id.format(old_price) if line else '',
-                self.currency_id.format(price), ', '.join(notes)))
-        header = Markup(
-            '<p class="mt-2 mb-1">%s</p><table class="table table-sm o_construction_changes">'
-            '<thead><tr><th>%s</th><th>%s</th><th class="text-end">%s</th>'
-            '<th class="text-end">%s</th><th class="text-end">%s</th><th class="text-end">%s</th>'
-            '<th>%s</th></tr></thead><tbody>') % (
-            self.env._('%(count)s partidas; %(flagged)s en rojo (bajan a 0 o cambian más de '
-                       '%(limit)s %%).', count=len(rows), flagged=flagged, limit=round(limit, 2)),
-            self.env._('Ítem'), self.env._('Partida'), self.env._('Metrado actual'),
-            self.env._('Metrado nuevo'), self.env._('Precio actual'), self.env._('Precio nuevo'),
-            self.env._('Nota'))
-        return header + Markup('').join(rows) + Markup('</tbody></table>')
+                partida['uom'].name if partida['uom'] else '',
+                Markup('').join(number % value for value in before + [
+                    round(qty if by_item else partida['qty_real'], uom_digits)]),
+                modes.get(self._partida_shown_mode(book, partida), ''),
+                Markup('').join(number % value for value in [
+                    self.currency_id.format(cost)] + after), ', '.join(notes)))
+        headers = [self.env._('Ítem'), self.env._('Partida'), self.env._('Und')]
+        # Una cotización que ya tiene partidas dice además qué cambia (CR-18, e).
+        headers += [self.env._('Metrado actual'), self.env._('Metrado nuevo')] if by_item \
+            else [self.env._('Metrado')]
+        headers += [self.env._('Modalidad'), self.env._('Costo unit.')]
+        headers += [self.env._('Precio actual'), self.env._('Precio nuevo')] if by_item else []
+        numbers = (3, 4, 6, 7, 8) if by_item else (3, 5)
+        summary = Markup('<p class="mb-1">%s</p>') % self.env._(
+            '%(count)s partidas; %(flagged)s en rojo (bajan a 0 o cambian más de %(limit)s %%).',
+            count=len(rows), flagged=flagged, limit=round(limit, 2)) if by_item or flagged \
+            else Markup('')
+        return summary + self._table_html(
+            headers + [self.env._('Nota')], Markup('').join(rows), 'o_construction_changes',
+            numbers=numbers)
 
     def _reopen(self):
         # El título de siempre: sin nombre, la ventana dice «Odoo».
@@ -967,8 +1197,11 @@ class ConstructionBudgetBookWizard(models.TransientModel):
         if 'spreadsheet_id' in self._fields and self.spreadsheet_id:
             name = self.env._('Enviar al planificador') if self.target == 'plan' \
                 else self.env._('Pasar a la cotización')
+        if self.state == 'preview':
+            name = self.env._('%s · Revisión', name)
         return {'type': 'ir.actions.act_window', 'name': name, 'res_model': self._name,
-                'res_id': self.id, 'view_mode': 'form', 'target': 'new'}
+                'res_id': self.id, 'view_mode': 'form', 'views': [(False, 'form')],
+                'target': 'new'}
 
     def _partida_mode(self, book, partida):
         """Modalidad efectiva de la partida: la de PLAN, la de la fila o la
@@ -1128,15 +1361,16 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             partida['catalog_match'] = match if record else 'none'
             label = partida['item'] or partida['name']
             if match == 'similar' and record:
-                warnings.append(self.env._(
+                warnings.append(LocatedWarning.at(self.env._(
                     'Partida %(row)s: «%(name)s» se parece a %(partida)s; al enviar queda como '
                     'alias del cliente.', row=label, name=partida['name'],
-                    partida=record.display_name))
+                    partida=record.display_name), 'PRESUPUESTO', partida['row'], 'name'))
             elif not record:
-                warnings.append(self.env._(
+                warnings.append(LocatedWarning.at(self.env._(
                     'Partida %(row)s: «%(name)s» no está en el catálogo; entra como partida '
                     'propuesta, pendiente de aprobación.', row=label,
-                    name=partida.get('partida_catalog') or partida['name']))
+                    name=partida.get('partida_catalog') or partida['name']),
+                    'PRESUPUESTO', partida['row'], 'name'))
         self._construction_sync_similar(book)
         return warnings
 
@@ -1618,13 +1852,16 @@ class ConstructionBudgetBookWizard(models.TransientModel):
 
     def action_import(self):
         self.ensure_one()
+        if not self.file:
+            raise UserError(self.env._('Elija el libro de Excel.'))
         book, errors, warnings = self._parse()
         if errors:
             raise UserError(self.env._(
                 'El libro tiene errores; revíselos con «Revisar» antes de enviar.\n%s',
                 '\n'.join(message for _sheet, _row, _col, message in errors[:5])))
         if warnings and not self.accept_warnings:
-            raise UserError(self.env._('Acepte los avisos de la revisión para enviar.'))
+            raise UserError(self.env._(
+                'Marque «Revisé los avisos y quiero continuar» para enviar.'))
         result = self._apply(book)
         self.write({'state': 'done', 'preview_html': result})
         return self._reopen()
@@ -1664,7 +1901,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 detail=('\n' + self.env._('Partidas con diferencia:') + '\n'
                         + '\n'.join(differences[:15])) if differences else ''))
         messages = [self.env._(
-            'Cotización %(order)s: %(lines)s partidas, costo directo real %(amount)s.',
+            'Cotización %(order)s: %(lines)s partidas, costo directo (a costo) %(amount)s.',
             order=order.name, lines=len(lines), amount=self.currency_id.format(real))]
         if self.target == 'plan':
             messages += self._apply_plan(book, recipes, lines)
@@ -1933,6 +2170,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 'construction_margin_pct': partida['margin_pct'],
                 'construction_margin_amount': partida['margin'],
                 'construction_line_role': 'partida',
+                'construction_execution_mode': self._partida_line_mode(book, partida),
+                **self._partida_contract_values(book, partida),
                 'construction_execution_template_id':
                     recipes[partida['apu']].id if partida['apu'] else False,
             }
@@ -1979,6 +2218,23 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             path.append([code, name])
         return path
 
+    @api.model
+    def _partida_line_mode(self, book, partida):
+        """La modalidad que guarda la línea de la cotización (paquete 30,
+        CR-217): la escrita en la fila o la del APU. Sin ninguna, vacía: la hoja
+        aplica su regla."""
+        return partida['mode'] or (
+            book['apus'][partida['apu']]['mode'] if partida['apu'] else False)
+
+    @api.model
+    def _partida_contract_values(self, book, partida):
+        """La contrata elegida en CONTRATAS (paquete 30, CR-219); un libro sin
+        esa pestaña no toca la que ya tiene la línea."""
+        if book.get('contracts') is None:
+            return {}
+        contract = book['contracts'].get(partida['item']) or {}
+        return {'construction_contract_code': contract.get('code') or False}
+
     def _apply_costs_only(self, book, recipes):
         """Cotización confirmada (D3): receta, metrado real y costos de las
         partidas que ya están; ni precio, ni metrado ofertado, ni el pie."""
@@ -1993,6 +2249,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             line.with_context(construction_keep_offer=True).write({
                 'construction_qty_real': partida['qty_real'],
                 'construction_cost_apu': self._partida_offer(book, partida)[0],
+                'construction_execution_mode': self._partida_line_mode(book, partida),
+                **self._partida_contract_values(book, partida),
                 'construction_execution_template_id':
                     recipes[partida['apu']].id if partida['apu'] else False,
             })
@@ -2272,46 +2530,90 @@ class ConstructionBudgetBookWizard(models.TransientModel):
     # Plantilla
     # ------------------------------------------------------------------
     @api.model
-    def _template_workbook(self):
-        """Libro vacío de 6.6: las siete hojas con sus encabezados; celdas
-        amarillas para datos y la tabla de equivalencias en LISTAS."""
-        from openpyxl import Workbook
-        from openpyxl.styles import Font, PatternFill
-        yellow = PatternFill('solid', fgColor='FFF2CC')
-        book = Workbook()
-        sheet = book.active
-        sheet.title = 'INSTRUCCIONES'
-        for text in (
-                self.env._('Libro de carga de APU y presupuesto (Planificación de obra).'),
-                self.env._('Celdas amarillas: datos. Celdas grises: fórmulas.'),
-                self.env._('OBRA: campo y valor. INSUMOS: un recurso por fila con código único. '
-                           'APU y APU_DETALLE: la receta de cada partida tipo. PRESUPUESTO: las '
-                           'partidas de la obra. LISTAS: valores válidos y equivalencias de '
-                           'unidades.'),
-                self.env._('Cargar en Odoo: cotización › Importar libro de APU y presupuesto.')):
-            sheet.append([text])
-        sheet = book.create_sheet('OBRA')
-        for label in ('Obra', 'Cliente', 'Moneda', 'Tipo de contrato', 'Formato de impresión',
-                      'Gastos generales %', 'Imprevistos %', 'Utilidad %', 'Descuento %', 'IGV %',
-                      'Fecha', 'Versión'):
-            sheet.append([label, None])
-            sheet.cell(row=sheet.max_row, column=2).fill = yellow
-        for name in ('INSUMOS', 'APU', 'APU_DETALLE', 'PRESUPUESTO'):
-            sheet = book.create_sheet(name)
-            sheet.append([aliases[0] for _key, aliases, _required in COLUMNS[name]])
-            for cell in sheet[1]:
-                cell.font = Font(bold=True)
-        sheet = book.create_sheet('LISTAS')
-        sheet.append(['Tipo de insumo', None, 'Modalidad', None, 'Escrito como', 'Unidad'])
-        kinds = ['Material', 'Mano de obra', 'Equipo', 'Subcontrato', 'Herramienta %MO',
-                 'Servicio']
-        modes = ['Personal propio', 'Contrata solo de mano de obra', 'Contrata a todo costo']
+    def _template_company(self):
+        return self.company_id or self.env.company
+
+    @api.model
+    def _template_lists(self):
+        """{columna de LISTAS: valores} con los datos de la compañía (paquete 30,
+        CR-216, punto 4): equivalencias, unidades, etapas y todas las partidas
+        aprobadas del catálogo. Las demás listas son las del libro modelo."""
+        company = self._template_company()
+        lang = 'es_PE' if 'es_PE' in dict(self.env['res.lang'].get_installed()) \
+            else self.env.lang
+        self = self.with_context(lang=lang)
         aliases = self.env['construction.uom.alias'].search([])
-        for index in range(max(len(kinds), len(modes), len(aliases))):
-            alias = aliases[index] if index < len(aliases) else None
-            sheet.append([kinds[index] if index < len(kinds) else None, None,
-                          modes[index] if index < len(modes) else None, None,
-                          alias.name if alias else None, alias.uom_id.name if alias else None])
+        partidas = self.env['construction.partida'].search([
+            ('state', '=', 'approved'), ('company_id', '=', company.id)], order='code, name, id')
+        return {
+            'E': aliases.mapped('name'), 'F': [alias.uom_id.name for alias in aliases],
+            'H': list(dict.fromkeys(self.env['uom.uom'].search([]).mapped('name'))),
+            'P': [stage._label() for stage in
+                  self.env['construction.stage']._offered_stages(self.project_id)],
+            'R': [' · '.join(filter(None, [partida.name, partida.uom_id.name, partida.code]))
+                  for partida in partidas],
+            'S': [partida.code or '' for partida in partidas],
+            'T': [partida.specialty_account_id.name or '' for partida in partidas],
+            'U': [partida.group_id.name or '' for partida in partidas],
+        }
+
+    @api.model
+    def _template_defaults(self):
+        """{campo de OBRA: valor} con los porcentajes de la compañía. El IGV es
+        el de su impuesto de venta: solo lo usa RESUMEN."""
+        company = self._template_company()
+        tax = company.account_sale_tax_id
+        return {
+            'Gastos generales %': company.construction_budget_overhead_pct,
+            'Imprevistos %': company.construction_budget_contingency_pct,
+            'Utilidad %': company.construction_budget_profit_pct,
+            'IGV %': tax.amount if tax.amount_type == 'percent' else 0,
+            'Margen por defecto %': company.construction_budget_margin_pct,
+        }
+
+    @api.model
+    def _template_workbook(self):
+        """La plantilla del libro (paquete 30, CR-216): el libro modelo de
+        ``data/budget_book_template.xlsx``, con su formato, guías y fórmulas, y
+        los datos de la compañía. Los rangos que miran LISTAS se ajustan a la
+        cantidad de valores."""
+        from copy import copy
+
+        from openpyxl import load_workbook
+        with file_open('al_construction_planner_sale/data/budget_book_template.xlsx', 'rb') as file:
+            book = load_workbook(io.BytesIO(file.read()))
+        lists, sheet = self._template_lists(), book['LISTAS']
+        for letter, values in lists.items():
+            model = sheet['%s2' % letter]
+            for row, value in enumerate(values, start=2):
+                cell = sheet['%s%s' % (letter, row)]
+                cell.value = value or None
+                cell._style = copy(model._style)
+                if isinstance(value, str) and value.startswith('='):
+                    cell.data_type = 's'
+        obra = book['OBRA']
+        for row in range(1, obra.max_row + 1):
+            value = self._template_defaults().get(obra['A%s' % row].value)
+            if value:
+                obra['B%s' % row].value = value
+        price_digits = self.env['decimal.precision'].precision_get('Product Price')
+        hours = self._template_company().construction_workday_hours or 8.0
+
+        def adjust(text):
+            text = LISTS_RANGE.sub(lambda match: 'LISTAS!$%s$2:$%s$%s' % (
+                match[1], match[1], max(len(lists[match[1]]), 1) + 1)
+                if match[1] in lists else match[0], text)
+            # El redondeo del precio y la jornada son los de la compañía.
+            return text.replace(',4)', ',%s)' % price_digits).replace(',8)/INDEX(', ',%s)/INDEX(' % (
+                '%g' % hours))
+        for sheet in book:
+            for validation in sheet.data_validations.dataValidation:
+                if validation.type == 'list' and validation.formula1:
+                    validation.formula1 = adjust(validation.formula1)
+            for cells in sheet.iter_rows():
+                for cell in cells:
+                    if cell.data_type == 'f':
+                        cell.value = adjust(cell.value)
         output = io.BytesIO()
         book.save(output)
         return output.getvalue()

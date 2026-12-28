@@ -116,8 +116,10 @@ Ejemplo de demostración: tabique de drywall con metrado real 90 y holgura de 20
 
 ## Libro de APU y presupuesto
 
-En la cotización, **Importar libro de APU y presupuesto** lee un libro con siete
-hojas (**Descargar plantilla** da el libro vacío):
+En la cotización, **Importar libro de APU y presupuesto** lee un libro de Excel.
+Si no lo tiene, use **Descargue la plantilla**, en la misma ventana: trae las
+unidades, las etapas y las partidas aprobadas del catálogo de la compañía. Lo
+amarillo se escribe; lo gris se calcula.
 
 | Hoja | Una fila por | Se carga como |
 |---|---|---|
@@ -127,11 +129,12 @@ hojas (**Descargar plantilla** da el libro vacío):
 | APU_DETALLE | Recurso del APU | Líneas de la receta: cuadrilla, % de la mano de obra o cantidad |
 | PRESUPUESTO | Partida de la obra | Secciones, subsecciones y líneas de la cotización con sus capas |
 | LISTAS | Valor válido | Tipos de insumo, modalidades y la tabla de equivalencias de unidades |
-| INSTRUCCIONES | — | No se lee |
+| INSTRUCCIONES, RESUMEN y EJEMPLO | — | Ayuda: no se leen |
 
 **Revisar** valida códigos únicos, insumos y APU existentes, unidades con
-equivalencia y fórmulas sin error: los errores impiden enviar y los avisos se
-aceptan. Con destino **Presupuesto** crea o actualiza insumos, recetas y la
+equivalencia y fórmulas sin error: los errores impiden enviar; los avisos se leen y
+se marca **Revisé los avisos y quiero continuar**. Muestra también el costo por
+modalidad: la que se escribe en el libro queda en la cotización. Con destino **Presupuesto** crea o actualiza insumos, recetas y la
 cotización (con las líneas de gastos generales, imprevistos, utilidad y
 descuento del pie); con **Presupuesto y plan**, además los niveles de la obra
 con su receta, modalidad y metrado real, y genera el plan (con el plan aprobado,

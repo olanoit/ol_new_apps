@@ -25,7 +25,7 @@ from .project_project import (
     presupuesto_row, sheet_digits,
 )
 from .budget_sheet import PARTIDA_PICK_LIST, RESOURCE_LIST, SERVICE_HEADER, SHEET_LAYOUT
-from .sheet_keys import KEYS_SHEET, apply_keys
+from .sheet_keys import KEYS_SHEET, apply_keys, key_marks
 
 SHEET_KINDS = [
     ('budget', 'Presupuesto y plan'),
@@ -283,16 +283,16 @@ class DocumentsDocument(models.Model):
         if self.construction_budget_role == 'plan' and target != 'plan':
             raise UserError(self.env._('La hoja de planificación envía el plan.'))
         # Las columnas se leen por su clave interna (M116-09, CR-22 d).
+        written = sheets
         sheets = self._construction_sheets_to_book(sheets)
         if self.construction_sheet_kind != 'budget':
             return self._construction_send_furniture(sheets)
         wizard = self._construction_book_wizard(sheets, target)
-        wizard.action_preview()
-        return {
-            'type': 'ir.actions.act_window', 'name': self.env._('Enviar al planificador'),
-            'res_model': wizard._name, 'res_id': wizard.id, 'view_mode': 'form',
-            'views': [(False, 'form')], 'target': 'new',
-        }
+        # Dónde empieza lo que viene de ARMAR APU: «Ir» lleva a ese bloque.
+        marks = key_marks(written)
+        wizard.sheet_blocks = {name: marks[(name, 'first:block')] for name in (
+            'APU', 'APU_DETALLE') if (name, 'first:block') in marks}
+        return wizard.action_preview()
 
     def _construction_send_furniture(self, sheets):
         """Maestro de mobiliario: lo implementa su puente."""
@@ -356,7 +356,11 @@ class DocumentsDocument(models.Model):
                    for key, aliases, _required in columns}
         issues = [(sheet, row, headers.get((sheet, column), column), message, 'error')
                   for sheet, row, column, message in errors]
-        issues += [('', '', '', warning, 'warning') for warning in warnings]
+        # Paquete 30, CR-220: el aviso que nace de una celda dice cuál.
+        for warning in warnings:
+            sheet, row, column = getattr(warning, 'place', ('', '', ''))
+            issues.append((sheet, row, headers.get((sheet, column), column), str(warning),
+                           'warning'))
         return issues
 
     def _construction_validate_furniture(self, sheets):
@@ -574,9 +578,8 @@ class DocumentsDocument(models.Model):
         resources = Project._construction_resource_rows(company, insumos)
         text = lambda rows: [[cell_text(value) for value in row] for row in rows]  # noqa: E731
         lists = [{'headers': [header for _key, header in RESOURCE_LIST], 'rows': text(resources)},
-                 {'headers': [SERVICE_HEADER], 'rows': [
-                     ['%s · %s' % (row[2], row[4])] for row in resources
-                     if row[1] in ('Subcontrato', 'Servicio')]}]
+                 {'headers': [SERVICE_HEADER], 'rows': Project._construction_service_rows(
+                     company, resources)}]
         if self.env['construction.partida']._construction_catalog_active():
             lists.append({
                 'headers': [header for _key, header in PARTIDA_PICK_LIST],
@@ -762,6 +765,28 @@ class ConstructionBudgetBookWizard(models.TransientModel):
 
     spreadsheet_id = fields.Many2one('documents.document', string='Hoja de trabajo',
                                      readonly=True)
+
+    sheet_blocks = fields.Json(
+        string='Primera fila de los bloques', readonly=True,
+        help='Fila de APU y de APU_DETALLE donde empieza lo armado en ARMAR APU.')
+
+    def _warning_place(self, warning):
+        """La pestaña y la fila que ve la persona (paquete 30, CR-220)."""
+        sheet, row, header = super()._warning_place(warning)
+        first = (self.sheet_blocks or {}).get(sheet)
+        if first and row >= first:
+            return 'ARMAR APU', row - first + 3, ''
+        return sheet, row, header
+
+    def _warning_link(self, warning):
+        """«Ir»: lo atiende la hoja abierta detrás de la ventana
+        (``warning_links.js``; paquete 30, CR-220)."""
+        sheet, row, header = self._warning_place(warning)
+        if not self.spreadsheet_id or not sheet or not row:
+            return super()._warning_link(warning)
+        return Markup('<a href="#" class="o_construction_cell_link" data-sheet="%s" '
+                      'data-row="%s" data-column="%s">%s</a>') % (
+            sheet, row, header, self.env._('Ir'))
 
     def action_import(self):
         res = super().action_import()

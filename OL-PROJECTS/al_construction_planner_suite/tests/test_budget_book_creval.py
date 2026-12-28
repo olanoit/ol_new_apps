@@ -93,7 +93,8 @@ class TestBudgetBook(TransactionCase):
     def test_budget_and_plan(self):
         wizard = self._wizard('plan')
         wizard.action_preview()
-        self.assertIn('3 insumos, 1 APU y 2 partidas', wizard.preview_html)
+        for text in ('3 insumos', '1 APU', '2 partidas'):
+            self.assertIn(text, wizard.preview_html)
         wizard.action_import()
         recipe = self.env['construction.execution.template'].search([('code', '=', 'BK-R01')])
         # Mano de obra 1 × 8 ÷ 19 × 23.36 = 9.8358; ladrillo 54 × 0.9661 =
@@ -206,7 +207,7 @@ class TestBudgetBook(TransactionCase):
             book['LISTAS'].cell(row=2, column=5, value=None)
             book['LISTAS'].cell(row=2, column=6, value=None)
         wizard = self._send(self._edited_book(odoo_units))
-        self.assertNotIn('no tiene equivalencia', wizard.preview_html or '')
+        self.assertNotIn('no tiene equivalencia', '%s %s' % (wizard.warnings_html, wizard.preview_html))
         book, errors, _warnings = wizard._parse()
         self.assertEqual(errors, [])
         self.assertEqual(book['insumos']['BK-OPE']['uom'], hour)
@@ -311,4 +312,5 @@ class TestBudgetBook(TransactionCase):
         content = self.env['construction.budget.book.wizard']._template_workbook()
         book = load_workbook(BytesIO(content))
         self.assertEqual(book.sheetnames, ['INSTRUCCIONES', 'OBRA', 'INSUMOS', 'APU',
-                                           'APU_DETALLE', 'PRESUPUESTO', 'LISTAS'])
+                                           'APU_DETALLE', 'PRESUPUESTO', 'RESUMEN', 'EJEMPLO',
+                                           'LISTAS'])

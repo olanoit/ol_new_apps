@@ -38,6 +38,13 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261228.1'
+  fecha: 28/12/2026
+  cambios:
+    - "CR-217: la hoja abre con la modalidad que guardó la cotización."
+    - "CR-218: en una celda con fórmula y lista, la flecha, el doble clic, Enter y F2 abren la lista completa."
+    - "CR-219: «Asignar contrata…» da un servicio a las filas elegidas o a la especialidad, con sugerencia; la lista respeta la categoría de las contratas."
+    - "CR-220: el total de la hoja es el de la cotización, los avisos tienen «Ir» y el pegado ya no muestra el aviso de panel inmovilizado."
 - version: '20261224.1'
   fecha: 23/12/2026
   cambios:

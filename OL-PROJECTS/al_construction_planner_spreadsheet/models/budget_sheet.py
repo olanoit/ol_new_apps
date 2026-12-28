@@ -27,6 +27,8 @@ from .sheet_tab import Tab, in_range
 WEEK_STYLE = 6
 OWN, LABOR, FULL = LISTS['Modalidad']
 CONTRACT_KIND = 'Subcontrato'
+# Paquete 30, CR-220: una cifra, un nombre. Lo que cuesta y lo que se vende.
+DIRECT_COST = 'Costo directo (a costo)'
 MONEY, QTY = '#,##0.00', '#,##0.0000'
 YELLOW, GREY = {'fillColor': '#FFF2CC'}, {'fillColor': '#EFEFEF'}
 LEVEL1 = {'fillColor': '#1F3864', 'textColor': '#FFFFFF', 'bold': True}
@@ -324,22 +326,48 @@ class ProjectProject(models.Model):
                            text_of(insumo.get('uom')), code])
 
     @api.model
+    def _construction_service_rows(self, company, resources):
+        """«Contrata (servicio)»: los servicios de la categoría de las contratas
+        o, sin ella, todos los servicios y contratas (paquete 30, CR-219)."""
+        products = company._construction_contract_products()
+        if products is None:
+            return [['%s · %s' % (row[2], row[4])] for row in resources
+                    if row[1] in (CONTRACT_KIND, 'Servicio')]
+        codes = {}
+        for product in products.filtered('default_code'):
+            codes.setdefault(product.default_code, product.name)
+        for activity in self.env['construction.labor.activity'].search([
+                ('product_id', 'in', products.ids),
+                ('company_id', 'in', (company.id, False))], order='name, id'):
+            codes.setdefault(activity.code, activity.name)
+        return [['%s · %s' % (name, code)] for code, name in sorted(
+            codes.items(), key=lambda entry: norm(entry[1]))][:PRODUCT_LIST_ROWS - 1]
+
+    @api.model
     def _construction_resource_rows(self, company, insumos):
         """Recursos para elegir en ARMAR APU (orden de ``RESOURCE_LIST``): los
         insumos de la hoja, los productos del maestro con código y las
         actividades de mano de obra y contrata."""
         currency = company.currency_id.name
         result, seen = [], set()
+        # Paquete 30, CR-219: con categoría, solo sus servicios son contratas.
+        contracts = company._construction_contract_codes()
 
-        def add(kind, name, uom, code, price, money=currency, day='', source=''):
+        def add(kind, name, uom, code, price, money=currency, day='', source='', written=False):
             if code and code not in seen:
                 seen.add(code)
+                if contracts is not None:
+                    if code in contracts:
+                        # El tipo que ya tiene en la hoja no cambia.
+                        kind = kind if written else CONTRACT_KIND
+                    elif kind == CONTRACT_KIND:
+                        return
                 result.append([' · '.join([kind, name, uom, code]), kind, name, uom, code, price,
                                money, day, source])
         for code, row in insumos.items():
             add(text_of(row.get('kind')) or 'Material', text_of(row.get('name')) or code,
                 text_of(row.get('uom')), code, row.get('price') or '',
-                text_of(row.get('currency')) or currency)
+                text_of(row.get('currency')) or currency, written=True)
         Line = self.env['construction.execution.template.line']
         kinds = {}
         for line in Line.search([('activity_id', '!=', False)], order='id desc'):
@@ -398,7 +426,7 @@ class ProjectProject(models.Model):
         given = {text_of(row[0]): row[1] for row in values['OBRA'] if len(row) > 1}
         start, end = (_sheet_date(given.get(label))
                       for label in ('Inicio de la obra', 'Fin de la obra'))
-        values['site'] = project or order or company
+        values.update(site=project or order or company, company=company)
         lists, lists_sheet = self._construction_lists_sheet(
             company, values, order.partner_id if order else (
                 project.partner_id if project else False), start, end)
@@ -537,9 +565,8 @@ class ProjectProject(models.Model):
             col += len(headers) + 1
         resources = self._construction_resource_rows(company, values['insumos'])
         block('resources', [header for _key, header in RESOURCE_LIST], resources)
-        services = [['%s · %s' % (row[2], row[4])] for row in resources
-                    if row[1] in (CONTRACT_KIND, 'Servicio')]
-        block('services', [SERVICE_HEADER], services)
+        block('services', [SERVICE_HEADER],
+              self._construction_service_rows(company, resources))
         if self.env['construction.partida']._construction_catalog_active():
             rows = self._construction_partida_rows(company, partner)
             block('partidas', [header for _key, header in PARTIDA_PICK_LIST],
@@ -585,15 +612,18 @@ class ProjectProject(models.Model):
     # ------------------------------------------------------------------
     @api.model
     def _construction_direct_cost(self, tabs):
-        """Costo directo sin el redondeo del costo unitario, como el pie."""
-        return tabs['P'].formula('=SUM(IFERROR([P.qty_real]*[P.unit_cost],0))', 1, tabs)
+        """Lo que cuestan las partidas: la suma de su costo real, redondeado
+        como la línea de la cotización (paquete 30, CR-220)."""
+        return tabs['P'].formula('=SUM([P.cost_real])', 1, tabs)
 
     @api.model
     def _construction_levels_sheet(self, tabs, values, lists, role):
         """PRESUPUESTO por niveles: los títulos con su subtotal y su marco de
         fechas, las partidas del catálogo con su modalidad y, en «Holguras y
         margen», lo que se abre con el signo + de la cabecera."""
-        tab, digits = tabs['P'], sheet_digits(self.env)
+        tab, digits = tabs['P'], sheet_digits(self.env, values['company'])
+        price_digits, money_digits = digits
+        qty_digits = self.env['decimal.precision'].precision_get('Product Unit')
         plan_frames = values['frames']
         for row, partida in enumerate(values['partidas'], start=tab.first):
             for key in ('item', 'name', 'uom', 'qty_real', 'mode', 'qty_slack_pct', 'qty_slack',
@@ -627,14 +657,20 @@ class ProjectProject(models.Model):
             'unit_cost': '=IF([apu]="","",IFERROR(XLOOKUP([apu],[U.code],[U.unit]),0))',
             'cost_no_apu': '=IF([apu]="",[unit_cost]&"","")',
             'qty_offered': '=IF([qty_real]="","",[qty_real]*(1+{qty_slack_pct}/100)+{qty_slack})',
-            'cost_offered': '=IF([unit_cost]="","",[unit_cost]*(1+{cost_slack_pct}/100)+{cost_slack})',
-            'price_unit': '=IF([cost_offered]="","",[cost_offered]*(1+IF([margin_pct]="",%s,'
-                          '{margin_pct})/100)+{margin})' % number(obra('Margen por defecto %')),
+            # Paquete 30, CR-220: el costo, el precio y el parcial se redondean
+            # donde los redondea la línea de la cotización; «Costo unitario»
+            # conserva sus decimales.
+            'cost_offered': '=IF([unit_cost]="","",ROUND([unit_cost],%s)*(1+{cost_slack_pct}/100)'
+                            '+{cost_slack})' % price_digits,
+            'price_unit': '=IF([cost_offered]="","",ROUND([cost_offered]*(1+IF([margin_pct]="",%s,'
+                          '{margin_pct})/100)+{margin},%s))' % (
+                              number(obra('Margen por defecto %')), price_digits),
             'cost_real': '=IF(OR([qty_real]="",[unit_cost]=""),"",ROUND([qty_real]*ROUND('
                          '[unit_cost],%s),%s))' % digits,
             'amount_offered': '=IF(OR([qty_offered]="",[cost_offered]=""),"",'
                               '[qty_offered]*[cost_offered])',
-            'subtotal': '=IF(OR([qty_offered]="",[price_unit]=""),"",[qty_offered]*[price_unit])',
+            'subtotal': '=IF(OR([qty_offered]="",[price_unit]=""),"",ROUND(ROUND([qty_offered],%s)'
+                        '*[price_unit],%s))' % (qty_digits, money_digits),
             'reserve': '=IF(OR([amount_offered]="",[cost_real]=""),"",ROUND([amount_offered]-'
                        '[cost_real],2)+0)',
             'mode_eff': '=IF([mode]<>"",[mode]&"",IF([apu]="","",IFERROR(XLOOKUP([apu],[U.code],'
@@ -673,7 +709,7 @@ class ProjectProject(models.Model):
                           'margin_pct', 'margin'):
                 text = text.replace('{%s}' % other, number('[%s]' % other))
             tab.fill(key, text, tabs)
-        tab.cells.update({'A1': 'Costo directo',
+        tab.cells.update({'A1': DIRECT_COST,
                           '%s1' % tab.letters['partial']: self._construction_direct_cost(tabs)})
         tab.styles.update({'A1': TITLE_STYLE, '%s1' % tab.letters['partial']: CALC_STYLE})
         tab.format('@', 'item')
@@ -1210,7 +1246,7 @@ class ProjectProject(models.Model):
             'Hoja de presupuesto', steps, [
                 ('Partidas', '=%s' % partidas, ''),
                 ('Por corregir', '=%s+%s+%s+%s' % (wrong, unarmed, unpriced, loose), ''),
-                ('Costo directo', self._construction_direct_cost(tabs), MONEY),
+                (DIRECT_COST, self._construction_direct_cost(tabs), MONEY),
                 ('Total con IGV', "='PIE DE PRESUPUESTO'!$B$11", MONEY),
                 ('Títulos', compiled('=COUNTIF([P.state],"Título")'), ''),
             ], '=IF(AND(%s,%s),"%s","")' % (margin, footer, DOUBLE_CHARGE))

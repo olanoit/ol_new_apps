@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.1 — 28/12/2026
+
+- Una partida del plan aprobado conserva su modalidad al volver a cargar el presupuesto (CREVAL, paquete 30, CR-217).
+
 ## 20261225.14 — 23/12/2026
 
 - El tablero de la obra llama «Avance de contratas y personal propio» al avance que se mide con el plan y explica qué partidas cuenta.

@@ -1,0 +1,24 @@
+// Paquete 30 de CREVAL: revisión del libro de APU y presupuesto.
+.o_construction_scroll {
+    max-height: 340px;
+    overflow: auto;
+    border: 1px solid $border-color;
+    border-radius: 4px;
+
+    // El encabezado queda a la vista al desplazar las partidas (CR-217).
+    thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background-color: $o-view-background-color;
+    }
+}
+
+.o_construction_warnings {
+    td:last-child { white-space: nowrap; }
+    td:nth-child(4) { white-space: normal; }
+}
+
+.o_construction_amounts tr:last-child td {
+    font-weight: 600;
+}

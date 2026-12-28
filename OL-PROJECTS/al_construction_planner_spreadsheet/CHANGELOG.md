@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.1 — 28/12/2026
+
+- CR-217: la hoja abre con la modalidad que guardó la cotización.
+- CR-218: en una celda con fórmula y lista, la flecha, el doble clic, Enter y F2 abren la lista completa.
+- CR-219: «Asignar contrata…» da un servicio a las filas elegidas o a la especialidad, con sugerencia; la lista respeta la categoría de las contratas.
+- CR-220: el total de la hoja es el de la cotización, los avisos tienen «Ir» y el pegado ya no muestra el aviso de panel inmovilizado.
+
 ## 20261224.1 — 23/12/2026
 
 - CR-171: la modalidad o el contratista de un título pasa a sus partidas vacías, y CONTRATAS muestra y cambia el contratista.

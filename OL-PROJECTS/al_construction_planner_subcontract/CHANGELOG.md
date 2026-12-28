@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_subcontract.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.1 — 28/12/2026
+
+- CR-215: la plantilla de la apertura de contratas se descarga sin elegir antes un archivo.
+
 ## 20261225.11 — 23/12/2026
 
 - Paquete 27 de CREVAL, CR-208: el valorizado de contrata usa la dirección de la obra del núcleo.

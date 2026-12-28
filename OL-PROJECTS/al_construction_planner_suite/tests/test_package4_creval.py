@@ -52,7 +52,7 @@ class TestPackage4Creval(TestBudgetBook):
         def full_contract(book):
             book['APU']['F2'] = 'Contrata a todo costo'
         wizard = self._send(self._edited_book(full_contract))
-        self.assertIn('falta la actividad de la contrata', wizard.preview_html)
+        self.assertIn('falta la actividad de la contrata', '%s %s' % (wizard.warnings_html, wizard.preview_html))
         self.assertFalse(wizard.can_send)
 
         def with_contract(book):
@@ -61,7 +61,7 @@ class TestPackage4Creval(TestBudgetBook):
                                     30, self.env.company.currency_id.name])
             book['APU_DETALLE'].append(['BK-R01', 'BK-SUB', None, None, 1, None])
         wizard = self._send(self._edited_book(with_contract))
-        self.assertNotIn('falta la actividad de la contrata', wizard.preview_html)
+        self.assertNotIn('falta la actividad de la contrata', '%s %s' % (wizard.warnings_html, wizard.preview_html))
 
     def test_cr29_broken_formula_is_reported(self):
         def broken(book):

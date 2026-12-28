@@ -311,8 +311,8 @@ class TestCrevalPackage24(SedeCommon):
         schedule['01.01.01']['partner'] = 'CONTRATISTA ZZ-GEMELO'
         schedule['01.02.01']['partner'] = 'NADIE (test)'
         wizard, _plan = self._send(schedule, accept=False)
-        self.assertIn('Hay varios proveedores con el nombre', wizard.preview_html)
-        self.assertIn('«NADIE (test)» no está entre los proveedores', wizard.preview_html)
+        self.assertIn('Hay varios proveedores con el nombre', wizard.warnings_html)
+        self.assertIn('«NADIE (test)» no está entre los proveedores', wizard.warnings_html)
 
     def test_cr189_new_sheet_from_the_plan(self):
         """Criterio 6: la hoja que se crea con un plan trae lo decidido, con sus
@@ -379,7 +379,7 @@ class TestCrevalPackage24(SedeCommon):
         self.assertEqual(self._contract_line(plan, '01.02.01').sheet_partner_id, two)
         wizard, _plan = self._resend_without('01.02.01', accept=False)
         self.assertIn('se quita también del plan en 01.02.01 (CONTRATISTA ZZ-2)',
-                      wizard.preview_html)
+                      wizard.warnings_html)
         _wizard, plan = self._resend_without('01.02.01')
         found = self._contractors(plan)
         self.assertFalse(found['01.02.01'])
@@ -388,7 +388,7 @@ class TestCrevalPackage24(SedeCommon):
         self._contract_line(plan, '01.02.01').partner_id = one
         wizard, plan = self._resend_without('01.02.01')
         self.assertEqual(self._contractors(plan)['01.02.01'], one)
-        self.assertIn('conservan el que se asignó en el plan: 01.02.01', wizard.preview_html)
+        self.assertIn('conservan el que se asignó en el plan: 01.02.01', '%s %s' % (wizard.warnings_html, wizard.preview_html))
         schedule = {key: dict(row) for key, row in COMPLETE.items()}
         schedule['01.02.01']['partner'] = 'CONTRATISTA ZZ-1'
         self._send(schedule)
@@ -437,7 +437,7 @@ class TestCrevalPackage24(SedeCommon):
         schedule['01.01.01']['partner'] = 'CONTRATISTA ZZ-2'
         wizard, plan = self._send(schedule)
         self.assertIn('01.02.01 ya tiene orden con CONTRATISTA ZZ-2; se conserva.',
-                      wizard.preview_html or '' if wizard.state != 'done' else ' '.join(
+                      wizard.warnings_html or '' if wizard.state != 'done' else ' '.join(
                           wizard._parse()[2]))
         self.assertEqual(self._contractors(plan)['01.02.01'], two)
         self.assertEqual(self._contractors(plan)['01.01.01'], two)

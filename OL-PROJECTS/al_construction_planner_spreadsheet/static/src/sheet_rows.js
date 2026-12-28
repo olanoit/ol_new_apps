@@ -689,13 +689,14 @@ patch(coreViewsPluginRegistry.get("data_validation_ui").prototype, {
 });
 
 /** La flecha de la lista solo se ve donde se elige: en lo que está fuera de la venta. */
+export const isClosedList = (getters, position) =>
+    ["CRONOGRAMA_partida", "CRONOGRAMA_uom"].includes(getters.getValidationRuleForCell(position)?.id) &&
+    !getters.isConstructionOutside(position.sheetId, position.row);
+
 const listIcon = iconsOnCellRegistry.get("data_validation_list_icon");
 iconsOnCellRegistry.replace("data_validation_list_icon", (getters, position) => {
     const icon = listIcon(getters, position);
-    return icon && ["CRONOGRAMA_partida", "CRONOGRAMA_uom"].includes(getters.getValidationRuleForCell(position)?.id) &&
-        !getters.isConstructionOutside(position.sheetId, position.row)
-        ? undefined
-        : icon;
+    return icon && isClosedList(getters, position) ? undefined : icon;
 });
 
 /**

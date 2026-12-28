@@ -80,12 +80,29 @@ mismas hojas y columnas del [libro de APU y presupuesto](recipe_calc.md#libro-de
    costo unitario se ve en la fila azul.
 4. En **INSUMOS DEL PROYECTO**, revise los precios. Para usar el de un proveedor,
    escríbalo en **Precio cotizado**.
-5. En **CONTRATAS**, elija el servicio de cada partida por contrata.
+5. En **CONTRATAS**, elija el servicio de cada partida por contrata. Para dar el
+   mismo a varias, use clic derecho ‣ **Asignar contrata…**: propone la última que
+   se usó en esa partida o en su especialidad, y la aplica a las filas elegidas o a
+   las partidas de la especialidad que aún no tienen. Un **Deshacer** la revierte.
 6. Revise **PIE DE PRESUPUESTO** y use **Planificación de obra ‣ Validar** y
    **Pasar a la cotización**.
 
 Para agregar una fila, use el clic derecho: la fila nueva trae sus fórmulas y
 listas, y entra en los subtotales.
+
+Si una celda propone un valor y tiene lista, la flecha, el doble clic, Enter o F2
+abren la lista completa. **Esc** deja la propuesta; **Suprimir** borra lo elegido y
+la propuesta vuelve.
+
+**Pasar a la cotización** abre la revisión: los avisos con su hoja, fila, columna e
+**Ir**, y los montos con que quedará la cotización. **Costo directo (a costo)** es
+lo que cuesta; **Partidas con margen**, la suma de los parciales de venta. Con
+avisos, marque **Revisé los avisos y quiero continuar** para activar **Enviar**.
+
+!!! tip "Consejo"
+    En **Planificación de obra ‣ Configuración ‣ Ajustes**, la **Categoría de las
+    contratas** limita la lista de contratas a los servicios de esa categoría y de sus
+    subcategorías. Vacía, la lista trae todos los servicios.
 
 !!! warning "Advertencia"
     Si la partida lleva margen y el pie lleva utilidad o gastos generales, el precio

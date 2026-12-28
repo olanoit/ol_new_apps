@@ -541,6 +541,14 @@ class TestContractOpening(ContractTermsCommon):
         book.save(buffer)
         return base64.b64encode(buffer.getvalue())
 
+    def test_opening_without_file(self):
+        """Paquete 30, CR-215: la plantilla se descarga sin elegir un archivo y
+        «Cargar» lo pide en la misma ventana."""
+        wizard = self.env['construction.contract.opening.wizard'].create({})
+        self.assertEqual(wizard.action_download_template()['type'], 'ir.actions.act_url')
+        self.assertEqual(wizard.action_import()['res_id'], wizard.id)
+        self.assertTrue(wizard.file_missing)
+
     def test_opening_load(self):
         wizard = self.env['construction.contract.opening.wizard'].create({'file': self._book()})
         wizard.action_import()

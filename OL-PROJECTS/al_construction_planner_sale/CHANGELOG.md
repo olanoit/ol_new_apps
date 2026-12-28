@@ -7,6 +7,14 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.1 — 28/12/2026
+
+- CR-215: la plantilla del libro se descarga sin elegir antes un archivo; «Revisar» sin archivo lo pide en la misma ventana.
+- CR-216: la plantilla trae guías, colores, listas y fórmulas, con las unidades, etapas y partidas aprobadas de la compañía.
+- CR-217: la modalidad del libro o de la hoja queda en la línea de la cotización y pasa a la obra; «Revisar» muestra el costo por modalidad.
+- CR-219: Ajustes tiene «Categoría de las contratas» y la cotización recuerda la contrata de cada partida.
+- CR-220: la revisión pone los avisos con su hoja, fila y columna, la casilla «Revisé los avisos y quiero continuar» arriba y los montos con que quedará la cotización.
+
 ## 20261225.10 — 23/12/2026
 
 - La ficha del contrato la abre solo quien ve montos; quien ejecuta la obra sin ver montos ya no la abre ni ve su menú. La leyenda «Costo ejecutado» de la curva abre sus apuntes.
