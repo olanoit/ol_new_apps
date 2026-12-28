@@ -44,6 +44,34 @@ class DocumentsDocument(models.Model):
                 return False
         return super().dispatch_spreadsheet_message(message, access_token=access_token)
 
+    def construction_sheet_revisions(self, revision, access_token=None):
+        """Lo guardado después de ``revision``, para la sesión que se quedó
+        esperando: un aviso que no llegó o un envío sin respuesta (paquete 30,
+        correcciones, punto 9).
+
+        :return: los mensajes en orden, o ``False`` si la hoja se rehízo.
+        """
+        self.ensure_one()
+        self._check_collaborative_spreadsheet_access('read', access_token)
+        # sudo: las revisiones no tienen acceso directo; el de la hoja ya se comprobó.
+        document_sudo = self.sudo()
+        if document_sudo._construction_left_behind(revision):
+            return False
+        known_sudo = document_sudo._get_revision_by_uuid(revision)
+        domain = [('res_model', '=', self._name), ('res_id', '=', self.id)]
+        if known_sudo:
+            revisions_sudo = document_sudo.env['spreadsheet.revision'].with_context(
+                active_test=False).search(domain + [('id', '>', known_sudo.id)], order='id')
+        else:
+            revisions_sudo = document_sudo.env['spreadsheet.revision'].search(domain, order='id')
+        messages, previous = [], revision
+        for revision_sudo in revisions_sudo:
+            messages.append(dict(
+                json.loads(revision_sudo.commands), serverRevisionId=previous,
+                nextRevisionId=revision_sudo.revision_uuid))
+            previous = revision_sudo.revision_uuid
+        return messages
+
     def _construction_left_behind(self, revision):
         """¿``revision`` es de un contenido que la hoja ya no tiene?"""
         self.ensure_one()

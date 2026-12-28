@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<templates>
+    <t t-inherit="documents_spreadsheet.SpreadsheetAction" t-inherit-mode="extension">
+        <xpath expr="//SpreadsheetComponent" position="before">
+            <div t-if="state.constructionUnsaved" role="alert"
+                 class="o_cp_sheet_unsaved alert alert-danger d-flex align-items-center gap-3 mb-0 rounded-0 py-2">
+                <span>Los últimos cambios no se han guardado. No cierre la hoja: lo escrito desde las <t t-esc="state.constructionUnsaved"/> se puede perder.</span>
+                <button type="button" class="btn btn-danger btn-sm" t-on-click="constructionRetrySave">Reintentar</button>
+            </div>
+        </xpath>
+    </t>
+    <t t-inherit="spreadsheet_edition.SpreadsheetNavbar" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_spreadsheet_sync_status')]/t[@t-if='isSynced']" position="before">
+            <t t-if="constructionUnsaved">
+                <span class="text-danger fst-normal"><i class="fa fa-exclamation-triangle"/> Sin guardar</span>
+            </t>
+        </xpath>
+        <xpath expr="//div[hasclass('o_spreadsheet_sync_status')]/t[@t-if='isSynced']" position="attributes">
+            <attribute name="t-if"/>
+            <attribute name="t-elif">isSynced</attribute>
+        </xpath>
+    </t>
+</templates>
