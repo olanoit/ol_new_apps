@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """El XML de MS Project (paquete 30 de CREVAL, CR-224): su lectura, la partida
 del catálogo que eligió quien lo armó y la plantilla que se le entrega."""
+import re
 from datetime import date, timedelta
 
 from odoo import api, fields, models
@@ -14,9 +15,15 @@ from .construction_partida import normalize_name
 from .construction_schedule_file import (
     KEY_COLUMN, MAX_ROWS, PARTIDA_COLUMN, QTY_COLUMN, plain)
 
+#: La unidad al final de un nombre.
+PARENTHESIS = re.compile(r'\s*\([^()]*\)\s*$')
 #: Lo que cubre el calendario de la plantilla, desde el inicio de la obra.
 TEMPLATE_DAYS = 730
 TEMPLATE_NAME = 'Plantilla_Project.xml'
+
+
+def with_unit(name, uom):
+    return '%s (%s)' % (name, uom.name) if uom else name
 
 
 class ConstructionScheduleFile(models.AbstractModel):
@@ -236,6 +243,9 @@ class ConstructionScheduleFile(models.AbstractModel):
         labels = partidas.filtered(
             lambda p: p.state == 'approved')._construction_project_labels()
         by_text = {normalize_name(label): Partida.browse(key) for key, label in labels.items()}
+        for partida in Partida.browse(labels):
+            # Los archivos de antes repetían la unidad de las variantes.
+            by_text.setdefault(normalize_name(with_unit(partida.name, partida.uom_id)), partida)
         notes = {}
         for row in chosen:
             text = row['partida']['text']
@@ -253,7 +263,7 @@ class ConstructionScheduleFile(models.AbstractModel):
             label = labels.get(current.id) or current.name
             if current != partida:
                 notes[text] = self.env._('«%(old)s» se unió a «%(new)s».', old=text, new=label)
-            elif normalize_name(current._construction_project_name()) not in normalize_name(text):
+            elif not current._construction_project_same(text):
                 notes[text] = self.env._('«%(old)s» ahora es «%(new)s».', old=text, new=label)
         return list(notes.values())
 
@@ -333,8 +343,35 @@ class ConstructionPartida(models.Model):
         return project_xml.guid('partida', base, self.id)
 
     def _construction_project_name(self):
+        """«Tabique de drywall (m²)». El nombre de una variante ya termina en su
+        unidad: va tal cual (paquete 30, correcciones, punto 1)."""
         self.ensure_one()
-        return '%s (%s)' % (self.name, self.uom_id.name) if self.uom_id else self.name
+        return self.name if self._construction_project_named() \
+            else with_unit(self.name, self.uom_id)
+
+    def _construction_project_named(self):
+        """¿Es una variante cuyo nombre ya dice su unidad?"""
+        self.ensure_one()
+        return bool(self.base_id and PARENTHESIS.search(self.name or ''))
+
+    def _construction_project_same(self, text):
+        """¿``text``, elegido en Project, sigue siendo el nombre de la partida? La
+        unidad no cuenta: «(global)» y «(glb)» son la misma."""
+        self.ensure_one()
+        name = self.name or ''
+        if self._construction_project_named():
+            name = PARENTHESIS.sub('', name)
+        code = ' · %s' % self.code if self.code else ''
+        text = (text or '').strip()
+        if code and text.endswith(code):
+            text = text[:-len(code)]
+        wanted = normalize_name(name)
+        # Una variante de un archivo de antes trae dos veces la unidad.
+        for _unit in range(3 if self.base_id else 2):
+            if normalize_name(text) == wanted:
+                return True
+            text = PARENTHESIS.sub('', text)
+        return False
 
     def _construction_project_labels(self):
         """{id: «Tabique de drywall (m²)»}; con el código si dos quedan iguales."""
