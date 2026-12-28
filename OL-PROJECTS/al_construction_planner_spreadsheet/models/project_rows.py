@@ -271,9 +271,11 @@ def passage(rows, budget, catalog):
         return found or add(parent, name, {}, True)
     fresh = [group for group in groups if not group['target']]
     order = list(dict.fromkeys(group['record']['specialty'] for group in fresh))
+    # Cada título donde aparece por primera vez en el cronograma, no por su código.
+    places = [(group['record']['specialty'], group['record']['group']) for group in fresh]
+    seen = list(dict.fromkeys(places))
     ranked = sorted(range(len(fresh)), key=lambda index: (
-        order.index(fresh[index]['record']['specialty']),
-        fresh[index]['record']['group_code'], fresh[index]['record']['group'], index))
+        order.index(places[index][0]), seen.index(places[index]), index))
     for index in ranked:
         group = fresh[index]
         record = group['record']
