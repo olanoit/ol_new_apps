@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Lectura del cronograma que exporta MS Project a Excel (paquete 20, CR-160).
+"""Lectura del cronograma de MS Project: el Excel que exporta (paquete 20,
+CR-160) o su XML, que trae además el calendario, el modo, las restricciones y
+las columnas propias (paquete 30, CR-224).
 
 No guarda nada: convierte el libro en filas y vínculos, junta todos los errores
 con su fila y compara las fechas del archivo con los días hábiles de la obra.
@@ -14,6 +16,7 @@ from datetime import date, datetime
 from odoo import api, models
 from odoo.exceptions import UserError
 
+from odoo.addons.al_project_gantt_base.tools import project_xml
 from odoo.addons.al_project_gantt_base.tools.schedule_engine import (
     FF, FS, SF, SS, Network, Node, WorkDays)
 
@@ -26,6 +29,13 @@ COLUMNS = {
     'end': ('Fin', 'Finish'), 'preds': ('Predecesoras', 'Predecessors'),
     'level': ('Nivel de esquema', 'Outline Level'),
 }
+#: Las que exporta Project y el lector no exige.
+OPTIONAL_COLUMNS = {'notes': ('Notas', 'Notes'), 'mode': ('Modo de tarea', 'Task Mode')}
+#: Columnas propias del .xml, por su nombre: Project deja moverlas de campo.
+PARTIDA_COLUMN, QTY_COLUMN, KEY_COLUMN = 'Partida del catálogo', 'Metrado', 'Clave Odoo'
+#: Cabecera de un archivo binario de Office y marca de los de Project (.mpp).
+OLE_HEAD, MPP_MARK = b'\xd0\xcf\x11\xe0', 'MSProject'.encode('utf-16-le')
+LINK_LETTERS = {FS: 'FC', SS: 'CC', FF: 'FF', SF: 'CF'}
 LINK_CODES = {'FC': FS, 'CC': SS, 'FF': FF, 'CF': SF, 'FS': FS, 'SS': SS, 'SF': SF}
 MONTHS = {name: number for names in (
     ('enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre',
@@ -93,10 +103,15 @@ class ConstructionScheduleFile(models.AbstractModel):
         :return: ``{'rows': […], 'root': N° o False, 'skipped_rows',
             'skipped_links', 'errors': [{'row', 'message'}]}``. Cada fila:
             ``number, name, level, parent, days, start, end, preds (texto),
-            links [[N°, tipo, desfase]], summary``. Solo textos y números:
-            la cotización la guarda como JSON."""
+            links [[N°, tipo, desfase]], summary``, y si los trae el archivo
+            ``notes, manual`` y, solo en el .xml, ``uid, milestone,
+            constraint, constraint_date, partida, qty, key``. Solo textos y
+            números: la cotización la guarda como JSON."""
+        data = self._file_bytes(content)
+        if project_xml.is_xml(data):
+            return self._read_xml(data)
         table, english = self._read_table(content)
-        result = {'rows': [], 'root': False, 'skipped_rows': 0, 'skipped_links': 0, 'errors': []}
+        result = self._empty_result()
         errors = result['errors']
         rows, skipped, seen = [], set(), set()
         for line in table:
@@ -116,6 +131,10 @@ class ConstructionScheduleFile(models.AbstractModel):
                 continue
             row = {'number': number, 'name': str(line['name'] or '').strip(),
                    'preds': str(self._clean(line['preds'])).strip()}
+            if line.get('notes'):
+                row['notes'] = str(line['notes']).strip()
+            if plain(line.get('mode')).startswith('manual'):
+                row['manual'] = True
             if not row['name']:
                 errors.append({'row': number, 'message': self.env._('La fila no tiene nombre.')})
             row['level'] = self._number(line['level']) or 0
@@ -135,6 +154,26 @@ class ConstructionScheduleFile(models.AbstractModel):
                     'El fin es anterior al comienzo.')})
             row['links'] = self._links(row['preds'], number, errors)
             rows.append(row)
+        return self._finish(rows, skipped, result)
+
+    @api.model
+    def _empty_result(self):
+        return {'rows': [], 'root': False, 'skipped_rows': 0, 'skipped_links': 0, 'errors': []}
+
+    @api.model
+    def _file_bytes(self, content):
+        data = base64.b64decode(content or b'')
+        if len(data) > MAX_FILE_BYTES:
+            raise UserError(self.env._('El archivo pesa más de 10 MB.'))
+        if data.startswith(OLE_HEAD) and MPP_MARK in data:
+            raise UserError(self.env._(
+                'Guarde el archivo en Project como XML y vuelva a cargarlo.'))
+        return data
+
+    @api.model
+    def _finish(self, rows, skipped, result):
+        """El árbol, los vínculos y los errores que miran todo el archivo."""
+        errors = result['errors']
         self._hierarchy(rows)
         self._check_links(rows, skipped, result)
         result['rows'] = rows
@@ -142,7 +181,8 @@ class ConstructionScheduleFile(models.AbstractModel):
         result['root'] = self._root(rows)
         if not rows and not errors:
             errors.append({'row': 0, 'message': self.env._(
-                'La pestaña «%s» no tiene filas activas.', SHEET)})
+                'El archivo no tiene filas activas.') if result.get('format') == 'xml'
+                else self.env._('La pestaña «%s» no tiene filas activas.', SHEET)})
         if not errors:
             circle = self._circle(rows)
             if circle:
@@ -155,9 +195,7 @@ class ConstructionScheduleFile(models.AbstractModel):
     @api.model
     def _read_table(self, content):
         from openpyxl import load_workbook
-        data = base64.b64decode(content or b'')
-        if len(data) > MAX_FILE_BYTES:
-            raise UserError(self.env._('El archivo pesa más de 10 MB.'))
+        data = self._file_bytes(content)
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as archive:
                 if sum(item.file_size for item in archive.infolist()) > MAX_UNZIPPED_BYTES:
@@ -172,6 +210,9 @@ class ConstructionScheduleFile(models.AbstractModel):
             title = next((name for name in book.sheetnames
                           if plain(name).replace(' ', '_') in SHEET_NAMES), None)
             if not title:
+                other = self._other_book_message(book.sheetnames)
+                if other:
+                    raise UserError(other)
                 raise UserError(self.env._(
                     'El archivo no tiene la pestaña «%s». Expórtelo desde Project con la '
                     'plantilla de tareas.', SHEET))
@@ -181,6 +222,10 @@ class ConstructionScheduleFile(models.AbstractModel):
                 header.setdefault(plain(value), position)
             positions, english = {}, False
             for key, (spanish, other) in COLUMNS.items():
+                position = header.get(plain(spanish), header.get(plain(other)))
+                if position is not None:
+                    positions[key] = position
+            for key, (spanish, other) in OPTIONAL_COLUMNS.items():
                 position = header.get(plain(spanish), header.get(plain(other)))
                 if position is not None:
                     positions[key] = position
@@ -195,6 +240,11 @@ class ConstructionScheduleFile(models.AbstractModel):
                      for key, position in positions.items()} for line in lines], english
         finally:
             book.close()
+
+    @api.model
+    def _other_book_message(self, names):
+        """Gancho: dónde se carga el Excel que no es de Project."""
+        return False
 
     @api.model
     def _clean(self, value):

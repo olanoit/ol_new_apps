@@ -14,7 +14,8 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
 | 1.ª | CR-219 | Categoría de las contratas, sugerencia y «Asignar contrata…» | `res_company.py`, `contract_assign.py`, `contract_assign.js` |
 | 1.ª | CR-220 | Mismo total que la cotización, avisos con «Ir», pegado | `budget_sheet.py`, `warning_links.js`, `paste_blocks.js` |
 | 2.ª | CR-226 | Homologar partidas y aprobarlas en dos tramos | `construction_partida_homologation.py`, `budget_book_homologation.py`, `homologation.py`, `homologation.js`; en Aprobaciones, `construction_partida.py` |
-| 2.ª | CR-224, CR-221, CR-222 | Pendiente | |
+| 2.ª | CR-224 | Plantilla de Project y carga del cronograma en XML | `al_project_gantt_base/tools/project_xml.py`, `construction_schedule_xml.py`, `project_schedule_wizard` |
+| 2.ª | CR-221, CR-222 | Pendiente | |
 | 3.ª | CR-223, CR-225 | Pendiente. Antes hay que abrir la plantilla de Project en Microsoft Project de escritorio | |
 
 ## Decisiones de diseño
@@ -36,6 +37,9 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
   homologa: mobiliario sigue igual.
 - **CR-226.** Las sugerencias comparan palabras, no letras: pesa más la primera y menos la que usan
   muchas partidas. Con ZZ-TALLER aciertan 31 de 37 a la primera y 35 de 37 entre las cinco.
+- **CR-224.** El XML y el Excel terminan en el mismo resultado: la revisión, la carga y la hoja no
+  preguntan de qué archivo vino. La partida se reconoce por su identificador, después por su código y
+  al final por su nombre.
 
 ## Diferencias frente al requerimiento
 
@@ -57,6 +61,8 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
   desde el paquete 10.
 - **CR-226.** Desde el libro de Excel la unidad de una partida nueva es la de su fila: se corrige en el
   archivo.
+- **CR-224.** La plantilla se probó con el lector y con las muestras del paquete. **No se abrió en
+  Microsoft Project de escritorio**: falta comprobar ahí la lista de partidas y el calendario.
 
 ## Comprobaciones
 

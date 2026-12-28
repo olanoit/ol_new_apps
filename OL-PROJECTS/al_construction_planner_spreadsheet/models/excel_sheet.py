@@ -11,7 +11,7 @@ import re
 import zipfile
 from io import BytesIO
 
-from odoo import fields, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 from odoo.addons.al_construction_planner.models.common import (
@@ -921,3 +921,16 @@ class ExcelComparison:
         if not changed:
             return self.env._('Ninguno desde la descarga')
         return self.env._('%s filas desde la descarga', changed)
+
+
+class ConstructionScheduleFile(models.AbstractModel):
+    _inherit = 'construction.schedule.file'
+
+    @api.model
+    def _other_book_message(self, names):
+        """El Excel que se descargó de la hoja no es un cronograma."""
+        if ORIGIN_SHEET in names:
+            return self.env._(
+                'Este es el Excel descargado de la hoja: se carga en la hoja, en «Planificación '
+                'de obra › Cargar Excel a la hoja…».')
+        return super()._other_book_message(names)

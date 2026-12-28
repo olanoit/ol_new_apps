@@ -71,7 +71,11 @@
                         </tbody>
                     </table>
                     <p t-if="excess" class="o_cp_ps_review small">Fin de la obra posterior al fin contractual en <t t-out="excess"/> días calendario</p>
-                    <p class="small text-muted">El Excel no trae el calendario de Project: las fechas se comprueban con este.</p>
+                    <t t-if="data.get('calendar')">
+                        <p t-if="not calendar_notes" class="small text-muted">El calendario de Project es el mismo en estas fechas.</p>
+                        <p t-foreach="calendar_notes" t-as="note" class="o_cp_ps_review small mb-1" t-out="note"/>
+                    </t>
+                    <p t-else="" class="small text-muted">El Excel no trae el calendario de Project: las fechas se comprueban con este.</p>
                     <h6>Comprobación de fechas</h6>
                     <t t-set="total" t-value="check['ok'] + check['later'] + len(check['review']) or 1"/>
                     <div class="o_cp_ps_bar">
@@ -117,14 +121,21 @@
             <form class="o_cp_ps_form">
                 <field name="project_id" invisible="1"/>
                 <field name="can_load" invisible="1"/>
+                <!-- Paquete 30, CR-224: la plantilla, antes de pedir un archivo. -->
+                <div class="alert alert-info mb-3 o_cp_ps_template" role="status" invisible="not template_note or file or can_load">
+                    <b>¿Va a armar la obra en Project?</b>
+                    <button name="action_download_template" type="object" string="Descargue la plantilla" class="btn-link p-0 mx-1 align-baseline"/>
+                    <field name="template_note" class="d-inline"/>
+                </div>
                 <div class="d-flex align-items-center gap-2 o_cp_ps_file">
-                    <i class="fa fa-file-excel-o text-success" title="Excel"/>
-                    <field name="file" filename="filename" options="{'accepted_file_extensions': '.xlsx'}" class="mb-0"/>
+                    <label for="file"/>
+                    <field name="file" filename="filename" options="{'accepted_file_extensions': '.xml,.xlsx,.mpp'}" class="mb-0"/>
                     <field name="filename" invisible="1"/>
-                    <span class="text-muted small">se lee la pestaña «Tabla_Tareas»</span>
                     <button name="action_change_file" type="object" string="Cambiar archivo" class="btn-link ms-auto" invisible="not file and not can_load"/>
                 </div>
+                <p class="text-muted small mt-2 mb-0" invisible="file or can_load">En Project: Archivo › Guardar como, tipo XML. El .xlsx trae fechas y predecesoras de la pestaña «Tabla_Tareas»; el .xml trae además el calendario, la partida elegida y el metrado.</p>
                 <div name="notes">
+                    <div class="alert alert-warning mt-2 mb-0 o_cp_ps_lost" role="alert" invisible="not lost_note"><field name="lost_note" nolabel="1"/></div>
                     <div class="alert alert-danger mt-2 mb-0" role="alert" invisible="not blocked_note"><field name="blocked_note" nolabel="1"/></div>
                     <div class="alert alert-warning mt-2 mb-0" role="alert" invisible="not previous_note or blocked_note">
                         <field name="previous_note" nolabel="1"/>

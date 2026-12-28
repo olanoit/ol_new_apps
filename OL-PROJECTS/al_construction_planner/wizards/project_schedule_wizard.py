@@ -14,13 +14,16 @@ class ConstructionProjectScheduleWizard(models.TransientModel):
     _description = 'Cargar cronograma de Project'
 
     project_id = fields.Many2one('project.project', string='Obra', readonly=True)
-    file = fields.Binary(string='Archivo de Project (.xlsx)')
+    file = fields.Binary(string='Archivo de Project')
     filename = fields.Char()
     data = fields.Json(compute='_compute_data', store=True)
     can_load = fields.Boolean(compute='_compute_data', store=True)
     report_html = fields.Html(compute='_compute_report_html', sanitize=False)
     previous_note = fields.Text(compute='_compute_previous')
     blocked_note = fields.Text(compute='_compute_previous')
+    # Paquete 30, CR-224: la plantilla con el catálogo y lo que Odoo no guarda.
+    template_note = fields.Char(compute='_compute_template_note')
+    lost_note = fields.Text(compute='_compute_lost_note')
     replace = fields.Boolean(string='Reemplazar el cronograma cargado')
     # Paquete 23, CR-180: la línea base ante una segunda carga.
     baseline_note = fields.Char(compute='_compute_previous')
@@ -33,6 +36,53 @@ class ConstructionProjectScheduleWizard(models.TransientModel):
         self.ensure_one()
         return self.project_id
 
+    def _construction_target_company(self):
+        return self._construction_target().company_id or self.env.company
+
+    def _construction_offers_template(self):
+        """Gancho: ¿se ofrece armar la obra en Project con el catálogo?"""
+        return False
+
+    @api.depends('project_id')
+    def _compute_template_note(self):
+        for wizard in self:
+            count = 0
+            if wizard._construction_offers_template():
+                Partida = self.env['construction.partida']
+                if Partida._construction_catalog_active():
+                    count = Partida.search_count(Partida._construction_catalog_domain(
+                        wizard._construction_target_company()))
+            wizard.template_note = self.env._(
+                'con el catálogo de partidas: %(count)s partidas al %(day)s.', count=count,
+                day=fields.Date.context_today(wizard).strftime('%d/%m/%Y')) if count else False
+
+    @api.depends('data')
+    def _compute_lost_note(self):
+        Reader = self.env['construction.schedule.file']
+        for wizard in self:
+            data = wizard.data or {}
+            wizard.lost_note = '\n'.join(filter(None, [
+                Reader._lost_text(data) if not data.get('errors') else '',
+                *(data.get('notes') or [])]))
+
+    def action_download_template(self):
+        """«Descargue la plantilla»: no pide un archivo."""
+        self.ensure_one()
+        if not self._construction_offers_template():
+            raise UserError(self.env._('La plantilla se descarga desde una cotización.'))
+        target = self._construction_target()
+        Reader = self.env['construction.schedule.file']
+        return Reader._template_action(Reader._template(
+            self._construction_template_name(), self._construction_target_company(), target,
+            self._construction_template_start()), self)
+
+    def _construction_template_name(self):
+        return self._construction_target().display_name
+
+    def _construction_template_start(self):
+        """Gancho: desde cuándo corre el calendario de la plantilla."""
+        return False
+
     @api.depends('file')
     def _compute_data(self):
         Reader = self.env['construction.schedule.file']
@@ -43,7 +93,10 @@ class ConstructionProjectScheduleWizard(models.TransientModel):
             if not content:
                 continue
             try:
-                wizard.data = Reader._read_book(content)
+                data = Reader._read_book(content)
+                data['notes'] = Reader._resolve_partidas(
+                    data, wizard._construction_target_company())
+                wizard.data = data
             except UserError as error:
                 wizard.data = {'rows': [], 'root': False, 'skipped_rows': 0, 'skipped_links': 0,
                                'errors': [{'row': 0, 'message': str(error)}]}
@@ -70,6 +123,7 @@ class ConstructionProjectScheduleWizard(models.TransientModel):
             values.update(
                 summary=summary, check=Reader._check(data, target._construction_work_days()),
                 calendar=target._construction_calendar_summary(start, end),
+                calendar_notes=Reader._calendar_notes(data, target, start, end),
                 excess=target._construction_contract_excess(end))
         # sudo: la plantilla del resumen; los datos ya se leyeron con sus permisos.
         return self.env['ir.qweb'].sudo()._render(

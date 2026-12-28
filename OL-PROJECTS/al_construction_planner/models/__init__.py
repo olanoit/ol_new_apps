@@ -48,6 +48,7 @@ from . import construction_level_analytic
 from . import construction_site_schedule
 from . import construction_site_calendar
 from . import construction_schedule_file
+from . import construction_schedule_xml
 from . import construction_schedule_load
 from . import construction_labor_budget
 from . import construction_partida

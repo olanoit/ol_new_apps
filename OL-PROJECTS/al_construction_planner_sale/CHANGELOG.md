@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.3 — 28/12/2026
+
+- «Cargar cronograma de Project» ofrece la plantilla de Project de la cotización
+
 ## 20261228.2 — 28/12/2026
 
 - CR-226: «Homologar partidas»: cada nombre que el catálogo no reconoce se une a una partida, y queda como alias, o se propone como nueva. El libro no pasa a la cotización con una partida sin resolver.

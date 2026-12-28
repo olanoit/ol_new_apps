@@ -109,6 +109,7 @@ class ConstructionScheduleLoad(models.Model):
             }
             if 'sale_line_id' in Task._fields:
                 vals['sale_line_id'] = False
+            vals.update(Task._construction_project_values(row))
             if start_field and row['start']:
                 vals[start_field] = calendar.to_datetime(date.fromisoformat(row['start']), False)
             if end_field and row['end']:

@@ -15,6 +15,21 @@ class ConstructionProjectScheduleWizard(models.TransientModel):
     def _construction_target(self):
         return self.sale_order_id or super()._construction_target()
 
+    def _construction_offers_template(self):
+        return bool(self.sale_order_id) or super()._construction_offers_template()
+
+    @api.depends('sale_order_id')
+    def _compute_template_note(self):
+        return super()._compute_template_note()
+
+    def _construction_template_name(self):
+        order = self.sale_order_id
+        return (order.construction_site_name or '').strip() or order.name if order \
+            else super()._construction_template_name()
+
+    def _construction_template_start(self):
+        return self.sale_order_id.construction_date_start or super()._construction_template_start()
+
     def _construction_where(self):
         if self.sale_order_id:
             return self.env._(
@@ -82,6 +97,19 @@ class ConstructionProjectScheduleWizard(models.TransientModel):
                 'Cronograma cargado. Está en la hoja de presupuesto, pestaña «CRONOGRAMA DE '
                 'PROJECT».'),
             'next': {'type': 'ir.actions.client', 'tag': 'soft_reload'}}}
+
+
+class ConstructionScheduleFile(models.AbstractModel):
+    _inherit = 'construction.schedule.file'
+
+    @api.model
+    def _other_book_message(self, names):
+        """El libro de APU no es un cronograma: dice dónde se carga."""
+        if {'APU_DETALLE', 'PRESUPUESTO'} <= set(names):
+            return self.env._(
+                'Este es el libro de APU y presupuesto: se carga en la cotización con «Importar '
+                'libro de APU y presupuesto».')
+        return super()._other_book_message(names)
 
 
 class ConstructionSiteCalendarWizard(models.TransientModel):

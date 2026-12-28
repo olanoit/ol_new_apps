@@ -6,9 +6,11 @@
         <field name="inherit_id" ref="al_construction_planner.construction_project_schedule_wizard_view_form"/>
         <field name="arch" type="xml">
             <field name="project_id" position="after">
-                <field name="sale_order_id" invisible="1"/>
                 <field name="has_quotation" invisible="1"/>
             </field>
+            <xpath expr="//div[hasclass('o_cp_ps_file')]" position="before">
+                <div class="mb-2" invisible="not sale_order_id"><label for="sale_order_id"/> <field name="sale_order_id" class="d-inline ms-2" readonly="1" options="{'no_open': True}"/></div>
+            </xpath>
             <div name="notes" position="before">
                 <button name="action_use_quotation" type="object" string="Usar el de la cotización"
                         icon="fa-file-text-o" class="btn-link ps-0"

@@ -113,15 +113,27 @@ la venta.
 
 ### Cargar el archivo
 
-1. En Project, exporte a Excel con las tablas de tareas, recursos y asignación.
-2. En **Cronograma de la obra**, haga clic en **Cargar cronograma de Project** y
-   elija el archivo.
+1. En Project, guarde el archivo como **XML**, o expórtelo a Excel con las tablas de
+   tareas, recursos y asignación.
+2. En **Cronograma de la obra** o en la cotización, haga clic en **Cargar cronograma
+   de Project** y elija el archivo. Un archivo `.mpp` se guarda antes como XML.
 3. Revise el resumen: tareas, títulos, hitos, dependencias y diferencias de fecha.
    Un error se corrige en Project; el archivo no se carga a medias.
 4. Haga clic en **Cargar**. Al volver a cargar, las tareas se actualizan por su N°.
 
 El archivo también se puede cargar en la cotización. Se ve en la pestaña
 **CRONOGRAMA DE PROJECT** de la hoja de presupuesto y la obra nace con él.
+
+### Plantilla de Project
+
+**Cargar cronograma de Project** ofrece, en la cotización, una plantilla con el
+catálogo de partidas y el calendario de la obra. Ábrala en Project y elija la
+partida y el metrado de cada tarea en sus columnas. Al cargarla de vuelta, Odoo
+reconoce cada partida y no hace falta volver a elegirla. También se descarga desde
+la lista del catálogo de partidas, con las que se seleccionen.
+
+La ventana de carga dice qué datos del archivo no se guardan en Odoo y en qué días
+difieren los dos calendarios.
 
 ### Mover una tarea
 

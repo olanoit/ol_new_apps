@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.3 — 28/12/2026
+
+- Plantilla de Project con el catálogo de partidas y el calendario de la obra, y carga del cronograma guardado como XML
+- La carga muestra lo que Odoo no guarda del archivo y las diferencias con el calendario de Project
+
 ## 20261228.2 — 28/12/2026
 
 - CR-226: «Jefe de presupuestos» en Ajustes, junto al gerente de operaciones.

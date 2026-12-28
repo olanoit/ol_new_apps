@@ -204,6 +204,16 @@
         </field>
     </record>
 
+    <!-- Paquete 30, CR-224: la lista del catálogo para armar la obra en Project. -->
+    <record id="action_construction_partida_project_template" model="ir.actions.server">
+        <field name="name">Plantilla de Project</field>
+        <field name="model_id" ref="model_construction_partida"/>
+        <field name="binding_model_id" ref="model_construction_partida"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = (records or model).action_download_project_template()</field>
+    </record>
+
     <menuitem id="menu_planner_partida_catalog" name="Catálogo de partidas" parent="menu_planner_config_plan" sequence="8" groups="group_planner_feature_partida_catalog">
         <menuitem id="menu_planner_partida_catalog_list" name="Partidas" action="action_construction_partida" sequence="1"/>
         <menuitem id="menu_planner_partida_groups" name="Sub-especialidades" action="action_construction_partida_group" sequence="2"/>

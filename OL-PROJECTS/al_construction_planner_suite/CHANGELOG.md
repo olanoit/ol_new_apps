@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.2 — 28/12/2026
+
+- Pruebas de la plantilla de Project (CREVAL, paquete 30, CR-224)
+
 ## 20261228.1 — 28/12/2026
 
 - Pruebas del paquete 30: homologación y aprobación de partidas.

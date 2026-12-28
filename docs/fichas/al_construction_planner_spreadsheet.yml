@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261228.3'
+  fecha: 28/12/2026
+  cambios:
+    - "El Excel descargado de la hoja, cargado como cronograma, dice dónde se carga"
 - version: '20261228.2'
   fecha: 28/12/2026
   cambios:
