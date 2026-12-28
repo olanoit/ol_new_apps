@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.7 — 28/12/2026
+
+- CR-225: «Homologar partidas» muestra el ítem que recibirá la partida nueva
+
 ## 20261228.6 — 28/12/2026
 
 - CR-225: una partida nueva de Project entra fuera de la venta y se homologa con la misma ventana de las hojas

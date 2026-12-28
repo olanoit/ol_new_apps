@@ -51,6 +51,10 @@ const STAGE = "construction.space.stage";
 /** Color de la barra si la etapa del catálogo no tiene uno propio. */
 const DEFAULT_STAGE_COLOR = "#3d85c6";
 
+/** Último día de una barra: el fin de una etapa llega a la medianoche siguiente;
+ * el de una tarea es la hora en que termina. */
+const lastDay = (end) => new Date(end.getTime() - 1);
+
 /** Paneles de abajo (paquete 23, CR-178): alto al abrir y sus límites. */
 const PANEL_HEIGHT = 240;
 const PANEL_MIN_HEIGHT = 120;
@@ -588,6 +592,11 @@ class ScheduleAction extends ScheduleCells(StartGuard(GanttAction)) {
         return "al_construction_planner.ScheduleLoadButton";
     }
 
+    /** Después de «Exportar». */
+    get exportToolbarTemplate() {
+        return "al_construction_planner.ScheduleReturnButton";
+    }
+
     get bottomPanelTemplate() {
         return "al_construction_planner.ScheduleBottom";
     }
@@ -730,7 +739,7 @@ class ScheduleAction extends ScheduleCells(StartGuard(GanttAction)) {
         if (this.schedule.rows === "tasks") {
             return task.al_days ?? "";
         }
-        return task.al_days ?? countWorkDays(this.gantt, task.start_date, addDays(task.end_date, -1));
+        return task.al_days ?? countWorkDays(this.gantt, task.start_date, lastDay(task.end_date));
     }
 
     /** Columnas visibles, en su orden, con su ancho de lectura. */
@@ -743,7 +752,7 @@ class ScheduleAction extends ScheduleCells(StartGuard(GanttAction)) {
         const shortDate = gantt.date.date_to_str("%d/%m/%Y");
         // Las etapas son de días enteros y la librería guarda el fin como
         // exclusivo: la columna «Fin» muestra el último día de trabajo.
-        const endText = (task) => task.end_date ? shortDate(stages ? addDays(task.end_date, -1) : task.end_date) : "";
+        const endText = (task) => task.end_date ? shortDate(stages ? lastDay(task.end_date) : task.end_date) : "";
         const fields = { start_date: "start", end_date: "end" };
         for (const [name, field] of Object.entries(fields)) {
             Object.assign(base[name], {

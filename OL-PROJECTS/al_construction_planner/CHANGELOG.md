@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.9 — 28/12/2026
+
+- CR-225: «Cargar desde Project» va después de «Exportar», en «Tareas»
+- CR-222: en «Etapas», el fin y los días de una partida ya no salen con un día menos
+
 ## 20261228.8 — 28/12/2026
 
 - CR-225: «Cargar desde Project» en el Cronograma: dice qué cambia, qué es nuevo y qué no se aplica antes de cambiar la obra

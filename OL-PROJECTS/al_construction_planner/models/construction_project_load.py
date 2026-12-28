@@ -683,17 +683,19 @@ class ConstructionProjectLoad(models.Model):
             'Los cambios esperan en %s. El Cronograma cambia al aprobarla.', version.display_name),
             'plan_id': version.id}
 
+    def _used_items(self):
+        """Los códigos que ya tiene la obra."""
+        # sudo: un código usado por una tarea que no se ve también está usado.
+        return {task.construction_item for task in self.env['project.task'].sudo()
+                .with_context(active_test=False).search([
+                    ('project_id', '=', self.project_id.id), ('construction_item', '!=', False)])}
+
     def _give_items(self, comparison, previous=()):
         """El código de cada fila con metrado, para la hoja y el Cronograma.
 
         :return: códigos de una carga anterior que esta ya no trae.
         """
-        site, codes = self.project_id, set()
-        # sudo: un código usado por una tarea que no se ve también está usado.
-        for task in self.env['project.task'].sudo().with_context(active_test=False).search([
-                ('project_id', '=', site.id), ('construction_item', '!=', False)]):
-            codes.add(task.construction_item)
-        known = {}
+        codes, known = self._used_items(), {}
         for load in previous:
             if load.download_id == self.download_id:
                 known.update({row['uid']: row['item'] for row in load.sheet_rows or []})

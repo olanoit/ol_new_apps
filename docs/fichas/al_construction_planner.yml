@@ -1220,6 +1220,11 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261228.9'
+  fecha: 28/12/2026
+  cambios:
+    - "CR-225: «Cargar desde Project» va después de «Exportar», en «Tareas»"
+    - "CR-222: en «Etapas», el fin y los días de una partida ya no salen con un día menos"
 - version: '20261228.8'
   fecha: 28/12/2026
   cambios:

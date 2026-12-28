@@ -4,7 +4,7 @@
     <!-- Barra de herramientas en menús (paquete 23, CR-178). La usa una
          pantalla heredada con `menuToolbar`; el Gantt de proyectos conserva la
          suya. Cada menú tiene su punto de extensión (`filterMenuTemplate`,
-         `columnMenu`, `baselineMenuTemplate`). -->
+         `columnMenu`, `baselineMenuTemplate`, `exportToolbarTemplate`). -->
     <t t-name="al_project_gantt_backend.GanttMenuToolbar">
         <t t-if="headerTemplate" t-call="{{ headerTemplate }}"/>
         <div class="algantt-toolbar algantt-menubar d-flex flex-wrap align-items-center border-bottom" role="toolbar" aria-label="Herramientas">
@@ -161,6 +161,7 @@
                     </button>
                 </div>
             </div>
+            <t t-if="exportToolbarTemplate" t-call="{{ exportToolbarTemplate }}"/>
 
             <div class="algantt-menubar-end d-flex align-items-center ms-auto">
                 <span class="small text-muted" t-if="state.saving" role="status">Guardando…</span>

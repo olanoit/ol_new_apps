@@ -127,7 +127,11 @@
         <button t-if="schedule.canLoadProject and siteId and !schedule.single" type="button"
                 class="btn btn-sm btn-outline-primary o_cp_load_project"
                 t-on-click="() => this.loadProjectSchedule()">Cargar cronograma de Project</button>
-        <button t-if="schedule.canLoadProject and siteId and schedule.single" type="button"
+    </t>
+
+    <!-- Paquete 30, CR-225: después de «Exportar», en «Tareas». -->
+    <t t-name="al_construction_planner.ScheduleReturnButton">
+        <button t-if="schedule.canLoadProject and siteId and schedule.single and schedule.rows === 'tasks'" type="button"
                 class="btn btn-sm btn-outline-primary o_cp_return_project"
                 t-on-click="() => this.returnFromProject()">Cargar desde Project</button>
     </t>

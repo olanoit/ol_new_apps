@@ -4,6 +4,7 @@ lo que va fuera de la venta y la ventana «Homologar partidas»."""
 from odoo import models
 
 from odoo.addons.al_construction_planner.models.construction_project_compare import Comparison
+from odoo.addons.al_construction_planner.models.construction_project_load import next_item
 
 
 class ConstructionProjectLoad(models.Model):
@@ -34,7 +35,7 @@ class ConstructionProjectLoad(models.Model):
         """Las partidas nuevas del archivo que el catálogo no reconoce."""
         self._checked()
         comparison = Comparison(self)
-        titles, issues = {}, []
+        titles, issues, codes = {}, [], self._used_items()
         for row in self._homologation_rows(comparison):
             holder = row['holder'] if row['what'] == 'outside' else False
             code = self._code_of(comparison, holder) if holder else ''
@@ -42,9 +43,12 @@ class ConstructionProjectLoad(models.Model):
                 titles[code] = comparison.by_id[holder].name
                 parent = comparison.by_id[holder].parent_id
                 titles.setdefault(code[:2], parent.name or '')
+            # El código que recibirá al aplicar.
+            item = next_item(codes, code) if code else ''
+            codes.add(item)
             issues.append({
                 'kind': 'answer', 'sheet': 'PLAN', 'row': row['number'],
-                'item': '%s.01' % code if code else '', 'name': row['name'], 'uom': None,
+                'item': item, 'name': row['name'], 'uom': None,
                 'reason': ''})
         return self._homologation_wizard()._homologation_data(
             {'catalog_issues': issues, 'titles': titles, 'partidas': []})

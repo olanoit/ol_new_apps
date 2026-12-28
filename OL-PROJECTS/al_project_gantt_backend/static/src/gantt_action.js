@@ -536,6 +536,11 @@ export class GanttAction extends Component {
         return null;
     }
 
+    /** Después de «Exportar». */
+    get exportToolbarTemplate() {
+        return null;
+    }
+
     get baselineMenuTemplate() {
         return null;
     }

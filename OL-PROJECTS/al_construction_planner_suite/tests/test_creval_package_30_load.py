@@ -565,6 +565,9 @@ class TestCrevalPackage30Load(LoadCase):
         data = load.homologation_data()
         self.assertEqual(len(data['rows']), 1)
         row = data['rows'][0]
+        self.assertFalse(self.env['project.task'].search([
+            ('project_id', '=', self.taller.id), ('construction_item', '=', row['item'])]),
+            "El ítem propuesto no es el de otra partida.")
         payload = load.homologation_apply([{
             'key': row['key'], 'sheet': 'PLAN', 'item': row['item'], 'name': row['name'],
             'uom_id': False, 'answer': 'catalog', 'partida_id': known.id, 'all_partners': True}])
