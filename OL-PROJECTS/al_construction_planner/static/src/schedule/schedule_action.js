@@ -1274,6 +1274,12 @@ class ScheduleAction extends ScheduleCells(StartGuard(GanttAction)) {
 
     get loadHelp() {
         const { green, amber } = this.schedule.load.thresholds;
+        if (this.construction.single_schedule) {
+            return _t(
+                "Planificado: el monto de cada partida o subpartida repartido entre sus días hábiles. Ejecutado: los avances validados, por su fecha. Plan a hoy: los días hábiles hasta hoy, incluido. En «Plan vs ejecutado», lo ejecutado arriba y «de» lo planificado de la semana abajo: verde desde %(green)s %, ámbar desde %(amber)s % y rojo debajo. Las semanas futuras muestran solo lo planificado.",
+                { green, amber }
+            );
+        }
         return _t(
             "Planificado: el monto de cada etapa repartido entre sus días hábiles. Ejecutado: los avances validados, por su fecha. Plan a hoy: los días hábiles hasta hoy, incluido. En «Plan vs ejecutado», lo ejecutado arriba y «de» lo planificado de la semana abajo: verde desde %(green)s %, ámbar desde %(amber)s % y rojo debajo. Las semanas futuras muestran solo lo planificado.",
             { green, amber }

@@ -670,7 +670,9 @@ class ConstructionResourcePlan(models.Model):
 
         * Planificado: el monto de cada línea repartido en partes iguales
           entre los días hábiles de la etapa del ambiente (calendario de la
-          obra, ``_construction_work_days``).
+          obra, ``_construction_work_days``). En una obra con un solo
+          cronograma, entre los de su partida o subpartida: ahí no hay etapas
+          con fechas (paquete 30, correcciones, punto 4).
         * Ejecutado: los avances validados (sin retrabajos) por la semana de
           su fecha de ejecución.
         * Semanas: las de la obra (``_construction_period``), las mismas de
@@ -700,16 +702,23 @@ class ConstructionResourcePlan(models.Model):
         project = self.project_id
         company = project.company_id or self.company_id or self.env.company
         stage_domain = [('project_id', '=', project.id)]
-        line_domain = [('plan_id', '=', self.id), ('resource_type', 'in', DRIVER_TYPES),
-                       ('space_task_id', '!=', False), ('stage', '!=', False)]
+        single = project.construction_single_schedule
+        line_domain = [('plan_id', '=', self.id), ('resource_type', 'in', DRIVER_TYPES)]
+        line_domain += [('task_id', '!=', False)] if single else [
+            ('space_task_id', '!=', False), ('stage', '!=', False)]
         # Una etapa, varias o una etapa padre (sus sub etapas: M18-02).
         stages = self.env['construction.stage']._leaf_codes(
             [stage] if isinstance(stage, str) else stage or [])
         if stages:
             stage_domain.append(('stage', 'in', stages))
             line_domain.append(('stage', 'in', stages))
-        dates = {(record.space_task_id.id, record.stage): (record.date_start, record.date_end)
-                 for record in Stage.search(stage_domain)}
+        if single:
+            tasks = Line.search(line_domain).task_id
+            dates = {task_id: days for task_id, days in tasks._construction_partida_days().items()
+                     if all(days)}
+        else:
+            dates = {(record.space_task_id.id, record.stage): (record.date_start, record.date_end)
+                     for record in Stage.search(stage_domain)}
         stage_labels = dict(Stage._fields['stage']._description_selection(self.env))
         unassigned = self.env._('Por asignar')
         extra = Line._weekly_load_groupby()
@@ -730,10 +739,10 @@ class ConstructionResourcePlan(models.Model):
         # {clave: {semana: planificado de los días que ya pasaron}}
         elapsed = {}
         # Quién ejecuta: la contrata o, con el puente de cuadrillas, el rol.
-        groupby = ['space_task_id', 'stage', 'partner_id'] + extra
-        for space, line_stage, *resources, amount in Line._read_group(
+        groupby = ['task_id' if single else 'space_task_id', 'stage', 'partner_id'] + extra
+        for task, line_stage, *resources, amount in Line._read_group(
                 line_domain, groupby, ['amount_planned:sum']):
-            period = dates.get((space.id, line_stage))
+            period = dates.get(task.id if single else (task.id, line_stage))
             if not period or not amount:
                 continue
             days = [period[0] + timedelta(days=offset)

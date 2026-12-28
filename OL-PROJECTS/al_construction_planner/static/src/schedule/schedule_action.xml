@@ -355,7 +355,8 @@
                         t-on-click="() => this.toggleLoad()">×</button>
             </div>
             <p class="text-muted small px-2 mb-1" t-if="!load.rows.length">
-                Sin montos de contratas ni personal propio en las etapas del cronograma.
+                <t t-if="construction.single_schedule">El plan no tiene montos de contratas ni personal propio.</t>
+                <t t-else="">Sin montos de contratas ni personal propio en las etapas del cronograma.</t>
             </p>
             <div class="o_cp_load_scroll" t-else="">
                 <table class="table table-sm mb-0 o_cp_load_table">
