@@ -29,6 +29,8 @@ LOAD_STATES = [
     ('draft', 'En revisión'), ('saved', 'Guardada para seguir'),
     ('pending', 'Espera la aprobación del plan'), ('applied', 'Aplicada'),
     ('undone', 'Deshecha'), ('cancel', 'Cancelada'), ('replaced', 'Reemplazada')]
+#: Filas que se nombran en «Cambios de Project».
+SHOWN = 4
 #: Los campos de una fila que la carga cambia y «Deshacer la carga» devuelve.
 KEPT_FIELDS = (
     'name', 'parent_id', 'sequence', 'gantt_fixed_days', 'description', 'construction_schedule_row',
@@ -544,16 +546,36 @@ class ConstructionProjectLoad(models.Model):
             texts.append(self.env._('Notas'))
         return texts
 
-    def _uom_of(self, comparison, row):
+    def _written_line(self, comparison, row):
+        """«04.03.01 Suministro: 13/08–19/08 → 13/08–20/08 (solo el fin)»."""
+        task = comparison.by_id[row['task']]
+        name = comparison.today[row['task']]['name']
+        partida = comparison.by_id.get(comparison._partida_of(row['task']))
+        code = task.construction_item or (partida.construction_item if partida else '') or ''
+        if code and not name.startswith(code):
+            name = '%s %s' % (code, name)
+        text = '%s: %s' % (name, ' · '.join(self._change_texts(comparison, row)))
+        if row.get('held') in ('order', 'ask') and 'start' not in row['values'] \
+                and 'end' in row['values']:
+            text += ' ' + self.env._('(solo el fin)')
+        return text
+
+    def _uom_record(self, comparison, row):
+        """La unidad de una fila que entra: la de su partida del catálogo o, en una
+        subpartida, la de la partida de la que cuelga."""
         if row.get('catalog'):
-            return row['catalog'].uom_id.name or ''
+            return row['catalog'].uom_id
         holder = row['holder']
         while isinstance(holder, dict):
             if holder.get('catalog'):
-                return holder['catalog'].uom_id.name or ''
+                return holder['catalog'].uom_id
             holder = holder['holder']
-        task = comparison.by_id.get(holder)
-        return task._construction_content_uom().name or '' if task and row['what'] == 'sub' else ''
+        task = comparison.by_id.get(holder) if row['what'] == 'sub' else None
+        return (task._construction_content_uom() or task.construction_partida_id.uom_id) \
+            if task else self.env['uom.uom']
+
+    def _uom_of(self, comparison, row):
+        return self._uom_record(comparison, row).name or ''
 
     def _join(self, item, row):
         """Otra subpartida de la misma partida, en la misma fila."""
@@ -828,7 +850,8 @@ class ConstructionProjectLoad(models.Model):
             else '%s %s' % (item['item'], item['name']),
             'construction_item': item['item'], 'construction_qty': item['qty'],
             'construction_level_line_id': level.id,
-            'construction_partida_id': item['partida_id']})
+            'construction_partida_id': item['partida_id'],
+            'construction_uom_id': self._uom_record(comparison, row).id})
         return self._measured_values(comparison, row, parent, item, values)
 
     def _measured_values(self, comparison, row, parent, item, values):
@@ -1092,6 +1115,12 @@ class ConstructionProjectLoad(models.Model):
             [row for row in created if row['what'] != 'outside'])
         add(_('Partidas fuera de la venta'), [row for row in created if row['what'] == 'outside'])
         add(_('Fechas y predecesoras'), written)
+        if written:
+            # Lo que decide quien aprueba: fila por fila, antes y después.
+            lines = [self._written_line(comparison, row) for row in written[:SHOWN]]
+            if len(written) > SHOWN:
+                lines.append(_('y %s más', len(written) - SHOWN))
+            rows[-1]['lines'] = lines
         reasons = [{'name': comparison.name_of(partida), **change}
                    for partida, change in comparison.reasons.items()]
         add(_('Inicios cambiados'), reasons, '; '.join(
@@ -1204,6 +1233,8 @@ class ProjectTask(models.Model):
 class ConstructionResourcePlan(models.Model):
     _inherit = 'construction.resource.plan'
 
+    construction_project_origin = fields.Char(
+        string='Origen de los cambios', compute='_compute_construction_project_changes')
     construction_project_changes = fields.Html(
         string='Cambios de Project', compute='_compute_construction_project_changes',
         sanitize=False)
@@ -1219,8 +1250,12 @@ class ConstructionResourcePlan(models.Model):
         for plan in self:
             load = plan._construction_project_load() if plan.id else False
             if not load:
-                plan.construction_project_changes = False
+                plan.construction_project_changes = plan.construction_project_origin = False
                 continue
+            day = fields.Datetime.context_timestamp(plan, load.create_date)
+            plan.construction_project_origin = self.env._(
+                'Cargado desde Project, %(file)s, %(day)s', file=load.filename,
+                day=day.strftime('%d/%m/%Y'))
             waiting = load.state == 'pending'
             # sudo: quien aprueba ve el resumen aunque no vea todas las tareas.
             load_sudo = load.sudo()

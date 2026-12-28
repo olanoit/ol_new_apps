@@ -27,7 +27,7 @@ class ProjectTask(models.Model):
         help='Las revisó quien planifica. Las de presupuestos quedan por confirmar.')
     construction_uom_id = fields.Many2one(
         'uom.uom', string='Unidad de la partida',
-        help='Solo en una partida fuera de la venta: las demás usan la de su receta o su venta.')
+        help='En una partida fuera de la venta o que entró desde Project: las demás usan la de su receta o su venta.')
     construction_unit_cost = fields.Float(
         string='Costo unitario escrito', digits='Product Price',
         help='Solo en una partida fuera de la venta y sin receta.')

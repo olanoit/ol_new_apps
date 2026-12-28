@@ -16,7 +16,10 @@
                     <tr t-foreach="rows" t-as="row">
                         <td t-out="row['label']"/>
                         <td class="text-end" t-out="row['count']"/>
-                        <td t-out="row['detail']"/>
+                        <td>
+                            <t t-if="row.get('lines')"><div t-foreach="row['lines']" t-as="line" t-out="line"/></t>
+                            <t t-else="" t-out="row['detail']"/>
+                        </td>
                     </tr>
                 </tbody>
             </table>
@@ -37,8 +40,19 @@
         <field name="model">construction.resource.plan</field>
         <field name="inherit_id" ref="al_construction_planner.construction_resource_plan_view_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//notebook" position="before">
-                <div class="o_cp_project_load" invisible="not construction_project_changes">
+            <!-- Lo que se decide va arriba, sin desplazarse; aprobada, es historia. -->
+            <xpath expr="//div[hasclass('oe_title')]" position="inside">
+                <div class="text-muted" invisible="not construction_project_origin">· <field name="construction_project_origin" class="oe_inline" readonly="1"/></div>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]" position="after">
+                <div class="o_cp_project_load" invisible="not construction_project_changes or state not in ('draft', 'to_approve')">
+                    <field name="construction_project_changes" nolabel="1" readonly="1"/>
+                    <button name="action_construction_project_changes" type="object" class="btn-link p-0 mb-3"
+                            string="Ver el detalle de la comparación"/>
+                </div>
+            </xpath>
+            <xpath expr="//page[@name='version']" position="inside">
+                <div class="o_cp_project_load" invisible="not construction_project_changes or state in ('draft', 'to_approve')">
                     <field name="construction_project_changes" nolabel="1" readonly="1"/>
                     <button name="action_construction_project_changes" type="object" class="btn-link p-0 mb-3"
                             string="Ver el detalle de la comparación"/>
