@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261228.11'
+  fecha: 28/12/2026
+  cambios:
+    - "CR-225: una carga deshecha deja libre el código de sus filas; al cargar otra vez se usa el mismo"
 - version: '20261228.10'
   fecha: 28/12/2026
   cambios:

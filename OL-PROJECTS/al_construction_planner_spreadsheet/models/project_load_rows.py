@@ -57,8 +57,10 @@ class DocumentsDocument(models.Model):
         keys = ('item', 'parent', 'kind', 'name', 'uom', 'qty', 'start', 'days')
         rows = [{key: row[key] for key in keys} for load in adding for row in load.sheet_rows or []]
         items = {row['item'] for row in rows}
-        gone = {row['item'] for load in dropping for row in load.sheet_rows or []} | {
-            item for load in adding for item in load.sheet_drop or []}
+        # Las de una carga deshecha salen aunque otra use su código: entran con lo
+        # que dice la nueva.
+        undone = {row['item'] for load in dropping for row in load.sheet_rows or []}
+        gone = {item for load in adding for item in load.sheet_drop or []}
         adding.sheet_state = 'done'
         dropping.sheet_state = 'none'
-        return {'add': rows, 'drop': sorted(gone - items)}
+        return {'add': rows, 'drop': sorted(undone | gone - items)}

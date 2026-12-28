@@ -1024,7 +1024,8 @@ class ConstructionProjectLoad(models.Model):
         parents = created.parent_id
         self.env['al.gantt.link'].with_context(**QUIET, **{ENGINE: True}).search(
             ['|', ('successor_id', 'in', created.ids), ('predecessor_id', 'in', created.ids)]).unlink()
-        created.write({'active': False})
+        # Sin código: queda libre para cuando se cargue otra vez.
+        created.write({'active': False, 'construction_item': False})
         for key, values in self.undo['before'].items():
             task = Task.browse(int(key))
             parents |= task.parent_id

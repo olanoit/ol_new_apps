@@ -458,6 +458,9 @@ class TestCrevalPackage30Load(LoadCase):
         self.assertTrue(photo)
         load, _payload = self._load(file)
         self._apply(load)
+        # El código de la carga deshecha se vuelve a usar.
+        self.assertEqual(self._find('Zona A').filtered('construction_level').construction_item,
+                         sold.construction_item + '.01')
         self._move(self.first, end=calendar.add(end, 2), chain=False)
         self.assertFalse(self.Load.open_site(self.taller.id)['undo'])
         with self.assertRaisesRegex(UserError, 'cambiaron'):

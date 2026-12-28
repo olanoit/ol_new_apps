@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261228.9'
+  fecha: 28/12/2026
+  cambios:
+    - "CR-225: las filas de una carga deshecha salen de la hoja aunque la nueva use su código"
 - version: '20261228.8'
   fecha: 28/12/2026
   cambios:
