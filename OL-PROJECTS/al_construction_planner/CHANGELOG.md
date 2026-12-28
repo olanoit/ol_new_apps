@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.10 — 28/12/2026
+
+- CR-225: cargar otra vez el mismo archivo no vuelve a preguntar por la fila ubicada a mano ni por la que conservó su inicio
+
 ## 20261228.9 — 28/12/2026
 
 - CR-225: «Cargar desde Project» va después de «Exportar», en «Tareas»

@@ -90,7 +90,7 @@ export function told({ added, dropped, taken, lost }) {
 patch(SpreadsheetAction.prototype, {
     setup() {
         super.setup(...arguments);
-        onMounted(async () => {
+        const take = async () => {
             if (!this.model || !this.data?.construction_project_rows || this.data.construction_plan_setup ||
                 this.model.getters.isReadonly()) {
                 return;
@@ -104,6 +104,10 @@ patch(SpreadsheetAction.prototype, {
                     type: result.taken.length || result.lost.length ? "warning" : "success", sticky: true,
                 });
             }
+        };
+        onMounted(() => {
+            this.projectRows = take();
+            return this.projectRows;
         });
     },
 });

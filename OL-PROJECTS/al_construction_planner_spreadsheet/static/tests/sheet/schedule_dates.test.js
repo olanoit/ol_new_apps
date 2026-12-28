@@ -2,7 +2,7 @@
 /** Paquete 30 de CREVAL, CR-222: las fechas de la obra con un solo cronograma. */
 import { expect, test } from "@odoo/hoot";
 import { defineSpreadsheetModels } from "@spreadsheet/../tests/helpers/data";
-import { lockDates, pourDates } from "@al_construction_planner_spreadsheet/schedule_dates";
+import { lockDates, pourDates, pourSite } from "@al_construction_planner_spreadsheet/schedule_dates";
 import { openSheet, pick } from "./sheet_helpers";
 
 defineSpreadsheetModels();
@@ -18,6 +18,10 @@ test("the schedule of the site gives the dates", async () => {
     const { env, model, get, raw, set, dates, select, at, getters, joined } = sheet;
     const wanted = joined.construction_schedule_dates;
     same(wanted["01.03.01"], { fixed: "2027-02-08", days: "5" }, "Lo que dice Odoo");
+    // El plazo de OBRA sigue al de la obra.
+    const site = joined.construction_site_dates;
+    same(pourSite(model, { ...site, "Inicio de la obra": "2027-01-04" }) > 0, true, "Cambió el inicio");
+    same([pourSite(model, site) > 0, pourSite(model, site)], [true, 0], "Vuelve al de la obra, una sola vez");
     const said = [];
     set("01.03.01", { fixed: "", days: "9", pred: "01.01.01" });
     pourDates(model, wanted);

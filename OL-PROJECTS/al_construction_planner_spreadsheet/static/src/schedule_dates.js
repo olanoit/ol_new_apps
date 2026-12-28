@@ -51,6 +51,23 @@ export function pourDates(model, dates) {
     return count;
 }
 
+/** El plazo de OBRA es el de la obra. ``site`` es ``{rótulo: fecha}``. */
+export function pourSite(model, site) {
+    const { getters } = model;
+    const sheetId = getters.getSheetIdByName("OBRA");
+    const commands = [];
+    for (let row = 0; sheetId && row < getters.getNumberRows(sheetId); row++) {
+        const day = site[getters.getCell({ sheetId, col: 0, row })?.content];
+        if (day && getters.getEvaluatedCell({ sheetId, col: 1, row }).value !== serial(day)) {
+            commands.push(["UPDATE_CELL", { sheetId, col: 1, row, content: day }]);
+        }
+    }
+    if (commands.length) {
+        withoutHelp(model, () => model.dispatch("AL_CONSTRUCTION_BATCH", { commands }));
+    }
+    return commands.length;
+}
+
 /** ¿La orden escribe en una de las tres columnas de una fila del Cronograma? */
 function touchesDates(getters, type, payload, dates) {
     const place = schedulePlace(getters);
@@ -95,6 +112,7 @@ patch(SpreadsheetAction.prototype, {
                 return;
             }
             if (!this.model.getters.isReadonly()) {
+                pourSite(this.model, this.data.construction_site_dates || {});
                 pourDates(this.model, dates);
             }
             lockDates(this.model, dates, () => this.env.services.notification.add(

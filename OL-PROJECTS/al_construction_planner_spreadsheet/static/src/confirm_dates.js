@@ -124,6 +124,8 @@ patch(SpreadsheetAction.prototype, {
             await new Promise((resolve) =>
                 requestAnimationFrame(() => requestAnimationFrame(resolve))
             );
+            // La celda puede ser de una fila que entra al abrir (CR-225).
+            await this.projectRows;
             if (goToCell(this.model, cell)) {
                 const { col, row } = this.model.getters.getActivePosition();
                 this.model.dispatch("SCROLL_TO_CELL", { col, row });

@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.7 — 28/12/2026
+
+- CR-222: al abrir la hoja, «Inicio de la obra» y «Fin de la obra» de OBRA se ponen al día con la obra
+- CR-225: «Ir a la celda» encuentra la fila que acaba de entrar desde Project
+
 ## 20261228.6 — 28/12/2026
 
 - CR-225: las subpartidas y partidas nuevas de Project entran a CRONOGRAMA al abrir la hoja, con su código, metrado y fechas

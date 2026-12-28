@@ -274,6 +274,11 @@ class DocumentsDocument(models.Model):
             site_sudo = self.sudo().construction_project_id
             data['construction_schedule_dates'] = site_sudo._construction_schedule_dates(
                 site_sudo.construction_sale_order_id)
+            if site_sudo.construction_single_schedule:
+                data['construction_site_dates'] = {
+                    label: fields.Date.to_string(day) for label, day in (
+                        ('Inicio de la obra', site_sudo.date_start),
+                        ('Fin de la obra', site_sudo.date)) if day}
         return data
 
     def construction_confirmed_in_sheet(self):

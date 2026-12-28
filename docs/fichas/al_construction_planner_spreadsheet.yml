@@ -38,6 +38,11 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261228.7'
+  fecha: 28/12/2026
+  cambios:
+    - "CR-222: al abrir la hoja, «Inicio de la obra» y «Fin de la obra» de OBRA se ponen al día con la obra"
+    - "CR-225: «Ir a la celda» encuentra la fila que acaba de entrar desde Project"
 - version: '20261228.6'
   fecha: 28/12/2026
   cambios:

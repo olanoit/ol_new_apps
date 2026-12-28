@@ -281,6 +281,8 @@ class TestCrevalPackage30Load(LoadCase):
         _again, payload = self._load(file)
         self.assertFalse({'new', 'change', 'place'} & set(self._counts(payload)),
                          payload['counts'])
+        # Solo lo que viene de la venta; la que se ubicó a mano ya no se pregunta.
+        self.assertEqual(self._counts(payload)['refused'], 2, payload['groups'])
 
     def test_changes_on_both_sides(self):
         """Punto 6: se elige el archivo u Odoo."""
@@ -344,6 +346,10 @@ class TestCrevalPackage30Load(LoadCase):
         self.assertEqual(self._days(first), (start, end))
         activity = site.activity_ids.filtered(lambda a: 'Project' in (a.summary or ''))
         self.assertEqual(activity.user_id, self.head)
+        # Otra vez el mismo archivo: ni se pregunta ni se avisa.
+        _again, payload = self._load(file)
+        self.assertEqual(self._counts(payload), {'refused': 1, 'same': 143})
+        self.assertFalse(payload['can_apply'])
 
     def test_started_partida_asks_the_reason(self):
         site = self.taller
@@ -372,6 +378,30 @@ class TestCrevalPackage30Load(LoadCase):
         self.assertEqual(self._days(first)[0], calendar.add(start, 1))
         self.assertIn('Llegó tarde el material', ' '.join(
             str(body) for body in site.message_ids.mapped('body')))
+
+    def test_started_partida_keeps_its_start(self):
+        """Criterio 13: la que conservó su inicio no sale otra vez."""
+        wall = self._partida(self.taller, 'Tabique de drywall')
+        first = min(wall.child_ids, key=lambda row: self._days(row)[0])
+        start, end = self._days(first)
+        line = self._stages(wall, self.works)
+        line.plan_id.state = 'approved'
+        self.env['construction.task.progress'].create({
+            'plan_line_id': line.id, 'task_id': wall.id, 'date': start,
+            'activity_id': self.activity.id, 'qty': 1,
+            'attachment_ids': [Command.create({'name': 'foto.png', 'raw': b'foto'})]})
+        line.plan_id.state = 'draft'
+        calendar = self.taller._construction_work_days()
+        file = self._file()
+        file.dates(file.by_task(first), calendar.add(start, 1), calendar.add(end, 1))
+        load, _payload = self._load(file)
+        self._apply(load)
+        self.assertEqual(self._days(first), (start, calendar.add(end, 1)))
+        self.assertEqual(self._counts(self._load(file)[1]), {'same': 143})
+        # Si el archivo pide otra fecha, se dice.
+        file.dates(file.by_task(first), calendar.add(start, 2), calendar.add(end, 2))
+        self.assertEqual(self._shown(self._load(file)[1], first.name)['result'],
+                         'Conserva el inicio')
 
     def test_lost_and_repeated_keys(self):
         """Punto 3: copiar y pegar repite la clave; borrarla la pierde."""

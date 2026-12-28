@@ -947,7 +947,7 @@ class ConstructionProjectLoad(models.Model):
                                    'partida': '', **old, **{
                 'name': now['name'], 'parent': now['parent'], 'start': now['start'],
                 'end': now['end'], 'days': 0 if now['zero'] else 1, 'number': old.get('number'),
-                'links': sorted(now['links']), 'notes': now['notes']}}
+                'links': sorted(now['links']), 'notes': now['notes'], 'given': {}}}
         for row in comparison.rows:
             if row.get('chosen') == 'odoo':
                 # Ya se eligió: no se pregunta otra vez por lo mismo.
@@ -961,6 +961,11 @@ class ConstructionProjectLoad(models.Model):
                 name=row['name'], qty=row.get('qty') or '', uom=row.get('uom') or '',
                 item=row.get('item') or '',
                 partida=(row.get('partida') or {}).get('text', ''))
+        for row in comparison.rows:
+            key = str(row['task'] or row['id'] in made and made[row['id']].id)
+            given = comparison.given_again(row)
+            if given and key in photo:
+                photo[key] = {**photo[key], 'given': given}
         # sudo: solo el sistema escribe la foto y la carga.
         download_sudo.write({'rows': photo, 'created': {
             **(download_sudo.created or {}),

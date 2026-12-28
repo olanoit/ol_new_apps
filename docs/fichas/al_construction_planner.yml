@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261228.10'
+  fecha: 28/12/2026
+  cambios:
+    - "CR-225: cargar otra vez el mismo archivo no vuelve a preguntar por la fila ubicada a mano ni por la que conservó su inicio"
 - version: '20261228.9'
   fecha: 28/12/2026
   cambios:

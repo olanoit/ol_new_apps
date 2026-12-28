@@ -245,6 +245,10 @@ class Comparison:
                  'qty': row.get('qty') or '', 'item': row.get('item', ''),
                  'partida': (row.get('partida') or {}).get('text', ''),
                  **{key: row[key] for key in TIME_KEYS}}
+        # Lo que el archivo ya pedía en la carga anterior y no quedó así (la fila
+        # se ubicó a mano o conservó su inicio) no se pregunta otra vez.
+        given.update({key: photo.get(key) for key, value in (photo.get('given') or {}).items()
+                      if given[key] == value})
         asked = set()
         if level:
             for key in OWNED if origin != 'title' else ('name', 'parent'):
@@ -520,6 +524,7 @@ class Comparison:
                     now = self.today[row['task']]
                     if now['end'] == before['end'] and row['values'].get('end', now['end']) < now['end']:
                         row['values']['end'] = now['end']
+                        row['limited'] = True
                         row['notes'].append(self._(
                             'Tiene la orden %s emitida: su fin no se adelanta.',
                             self.by_id[partida]._construction_order_names(hold)))
@@ -709,6 +714,20 @@ class Comparison:
                               if row['kind'] != 'refused'),
             'choose': sum(row['kind'] == 'conflict' and not row['chosen']
                           or row['kind'] == 'confirm' for row in marked)}
+
+    def given_again(self, row):
+        """Lo que esta fila dirá si el mismo archivo se carga otra vez y no es lo
+        que quedó en la obra."""
+        if row.get('create'):
+            above = self.by_number.get(row['parent'])
+            if row['what'] not in ('sub', 'outside') or above and (
+                    above['task'] or above.get('create')):
+                return {}
+            return {'parent': above['id'] if above and above['number'] != self.root else False}
+        if not (row.get('asked_start') or row.get('limited')) or not self._applies(row):
+            return {}
+        return {key: row['given'][key] for key in ('start', 'end')
+                if row['given'][key] != self._value(row, row['task'], key)}
 
     def created(self):
         return [row for row in self.rows if row.get('create')]
