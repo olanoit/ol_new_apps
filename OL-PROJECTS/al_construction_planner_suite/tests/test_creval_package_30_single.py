@@ -162,6 +162,17 @@ class TestCrevalPackage30Single(SingleScheduleCase):
         self.order.action_confirm()
         self.assertEqual(len(self._tasks(site)), 143)
 
+    def test_the_site_is_in_the_schedule_selector(self):
+        """Sin plan de recursos, la obra está en el selector del Cronograma."""
+        Plan = self.env['construction.resource.plan'].with_user(self.planner)
+
+        def options():
+            return [plan['id'] for group in Plan.get_schedule_plans()['groups']
+                    for plan in group['plans'] if plan['project_id'][0] == self.taller.id]
+        self.assertEqual(options(), [False])
+        plan = self.env['construction.resource.plan'].create({'project_id': self.taller.id})
+        self.assertEqual(options(), [plan.id])
+
     def test_a_failure_leaves_nothing(self):
         """Punto 14."""
         with patch.object(type(self.env['project.project']), '_construction_create_row_links',

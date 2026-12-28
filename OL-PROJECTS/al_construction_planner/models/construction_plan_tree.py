@@ -867,8 +867,9 @@ class ConstructionResourcePlan(models.Model):
         la obra); si no, el último que usó el usuario; si no, el último
         aprobado o en ejecución que él tocó; si no, el primero.
 
-        Las obras sin plan con un cronograma cargado de Project van con una
-        opción sin plan (paquete 23 de CREVAL, CR-178): se abren en «Tareas»."""
+        Las obras sin plan con un cronograma cargado de Project (paquete 23 de
+        CREVAL, CR-178) o con un solo cronograma (paquete 30, CR-222) van con
+        una opción sin plan: se abren en «Tareas»."""
         plans = self.search([('state', 'not in', ('cancel', 'replaced'))], order='id desc')
         # El plan pedido se abre aunque esté reemplazado o cancelado (su
         # historia); sin él, se abría el último plan del usuario, de otra obra.
@@ -888,7 +889,8 @@ class ConstructionResourcePlan(models.Model):
         # Las reglas de acceso dejan solo las obras que el usuario ve.
         loaded = self.env['construction.schedule.load'].search([]).project_id
         for site in self.env['project.project'].search([
-                ('id', 'in', (loaded - plans.project_id).ids)]):
+                ('id', 'not in', plans.project_id.ids),
+                '|', ('id', 'in', loaded.ids), ('construction_single_schedule', '=', True)]):
             by_project[site] = self.browse()
         projects = sorted(by_project, key=lambda p: (p != current.project_id, p.display_name))
         return {

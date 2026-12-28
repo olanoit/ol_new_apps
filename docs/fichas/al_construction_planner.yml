@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261228.6'
+  fecha: 28/12/2026
+  cambios:
+    - "La obra con un solo cronograma y sin plan de recursos sale en el selector del Cronograma."
 - version: '20261228.5'
   fecha: 28/12/2026
   cambios:
