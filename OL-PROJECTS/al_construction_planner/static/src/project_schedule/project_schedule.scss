@@ -74,6 +74,7 @@
 }
 .o_cp_key_task { background-color: #3d85c6; }
 .o_cp_key_title { background-color: #44546a; height: 6px; }
+.o_cp_key_partida { background-color: #875a7b; }
 .o_cp_key_milestone { background-color: #6f42c1; width: 9px; height: 9px; transform: rotate(45deg); }
 .o_cp_key_moved { background-color: #f0a030; }
 .o_cp_key_critical { background-color: #c62828; }
@@ -97,5 +98,30 @@
     .gantt_task_line.o_cp_project_title {
         background-color: #44546a !important;
         box-shadow: none;
+    }
+    // Un solo cronograma (paquete 30, CR-222): título gris, partida violeta,
+    // actividad azul e hito rombo.
+    .gantt_task_line.o_cp_kind_title {
+        background-color: #44546a !important;
+        box-shadow: none;
+    }
+    .gantt_task_line.o_cp_kind_partida:not(.algantt-critical, .algantt-moved) {
+        background-color: #875a7b !important;
+        border-color: #875a7b !important;
+    }
+    .gantt_task_line.o_cp_kind_activity:not(.algantt-critical, .algantt-moved) {
+        background-color: #3d85c6 !important;
+        border-color: #3d85c6 !important;
+    }
+    .gantt_task_line.gantt_milestone.o_cp_kind_milestone:not(.algantt-critical, .algantt-moved) {
+        background-color: #6f42c1 !important;
+    }
+    .gantt_task_line.o_cp_start_locked::before {
+        content: "\f023";
+        position: absolute;
+        left: -12px;
+        font-family: FontAwesome;
+        font-size: 0.75rem;
+        color: #44546a;
     }
 }

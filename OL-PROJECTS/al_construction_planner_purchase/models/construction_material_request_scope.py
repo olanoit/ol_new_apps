@@ -159,7 +159,8 @@ class ConstructionMaterialRequest(models.Model):
         # Paquete 20, CR-160: ni las tareas del cronograma de Project (sirven
         # para programar, no para pedir).
         domain="[('project_id', '=', project_id), ('construction_level', '=', False), "
-               "('gantt_number', '=', 0), ('construction_schedule_load_id', '=', False)]",
+               "('gantt_number', '=', 0), ('construction_schedule_load_id', '=', False), "
+               "('construction_schedule_row', '=', False)]",
         help='Solo para material de una tarea que no está en el plan (una movilización, un '
              'trabajo adicional). "Traer materiales del plan" no la usa.')
     construction_production_location_id = fields.Many2one(

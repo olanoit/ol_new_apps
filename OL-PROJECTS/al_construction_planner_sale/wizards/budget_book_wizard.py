@@ -1600,9 +1600,13 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 generated = lines._construction_recipe_generated()
                 lines -= generated
                 generated.with_context(construction_plan_force=PLAN_FORCE).unlink()
-            if lines or task.child_ids:
+            # Las actividades del cronograma no la retienen: sin trabajo
+            # registrado salen con ella (paquete 30, CR-222).
+            activities = task.child_ids.filtered('construction_schedule_row')
+            if lines or task.child_ids - activities or activities._construction_schedule_in_use():
                 kept.append(task.display_name)
                 continue
+            activities.write({'active': False})
             task.write({'construction_execution_template_id': False,
                         'construction_has_apu': False, 'active': False})
         return kept
@@ -2315,6 +2319,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 # Con compromisos o avance no se regenera: se resuelve con un
                 # cambio de obra (6.7).
                 blocked.append(task.display_name)
+                task_dates.update(self._committed_dates(book, task))
                 continue
             planned_site = (book.get('plan', {}).get(line.construction_budget_item) or {}).get(
                 'qty_site')
@@ -2349,6 +2354,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 held = child_tasks.filtered(lambda t: self._committed_lines(plan, t))
                 blocked += held.mapped('display_name')
                 child_tasks -= held
+                for one in held:
+                    task_dates.update(self._committed_dates(book, one))
                 child_dates = {t: dates for t, dates in child_dates.items() if t not in held}
                 task_dates.update(child_dates)
                 if activity:

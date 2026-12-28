@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261228.5'
+  fecha: 28/12/2026
+  cambios:
+    - "En la obra con un solo cronograma, la hoja muestra en gris las fechas de Odoo y las pone al día al abrirse."
 - version: '20261228.4'
   fecha: 28/12/2026
   cambios:

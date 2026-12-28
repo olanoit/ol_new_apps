@@ -53,7 +53,7 @@
                         title="Las tareas de la obra"
                         t-on-click="() => this.onRowsChange('tasks')">Tareas</button>
             </div>
-            <label t-if="showProjectColumns" class="d-flex align-items-center gap-1 mb-0 small">Ver
+            <label t-if="showProjectColumns and !schedule.single" class="d-flex align-items-center gap-1 mb-0 small">Ver
                 <select class="form-select form-select-sm w-auto o_cp_view" t-on-change="onViewChange">
                     <option t-foreach="viewOptions" t-as="option" t-key="option.key" t-att-value="option.key"
                             t-att-selected="option.selected" t-esc="option.label"/>
@@ -71,6 +71,8 @@
             <!-- Paquete 20, CR-163: el cronograma y la obra empiezan otro día. -->
             <span t-if="schedule.contractNotice" class="o_cp_contract_notice small" role="status">
                 <i class="fa fa-exclamation-triangle me-1"/><t t-esc="schedule.contractNotice"/>
+                <button t-if="schedule.moveTo and canEditCells" type="button" class="btn btn-sm btn-link p-0 ms-2 o_cp_move_schedule"
+                        t-att-disabled="state.saving" t-on-click="() => this.moveSchedule()">Mover todo el cronograma al <t t-esc="schedule.moveTo"/></button>
             </span>
         </div>
     </t>
@@ -122,7 +124,7 @@
 
     <!-- Paquete 20, CR-160: carga del Excel de Project. -->
     <t t-name="al_construction_planner.ScheduleLoadButton">
-        <button t-if="schedule.canLoadProject and siteId" type="button"
+        <button t-if="schedule.canLoadProject and siteId and !schedule.single" type="button"
                 class="btn btn-sm btn-outline-primary o_cp_load_project"
                 t-on-click="() => this.loadProjectSchedule()">Cargar cronograma de Project</button>
     </t>
@@ -131,7 +133,14 @@
     <t t-name="al_construction_planner.ScheduleBottom">
         <t t-if="editing.cell" t-call="al_construction_planner.ScheduleCellEditor"/>
         <div class="o_cp_legend d-flex flex-wrap border-top" t-if="schedule.rows === 'tasks'">
-            <t t-if="schedule.hasProjectSchedule">
+            <t t-if="schedule.single">
+                <span><i class="o_cp_key o_cp_key_title"/>Título</span>
+                <span><i class="o_cp_key o_cp_key_partida"/>Partida: del inicio de su primera actividad al fin de la última</span>
+                <span><i class="o_cp_key o_cp_key_task"/>Actividad</span>
+                <span><i class="o_cp_key o_cp_key_milestone"/>Hito</span>
+                <span><i class="fa fa-lock me-1"/>Con orden emitida: conserva su inicio</span>
+            </t>
+            <t t-elif="schedule.hasProjectSchedule">
                 <span><i class="o_cp_key o_cp_key_task"/>Tarea de Project</span>
                 <span><i class="o_cp_key o_cp_key_title"/>Título</span>
                 <span><i class="o_cp_key o_cp_key_milestone"/>Hito</span>

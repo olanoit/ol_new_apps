@@ -73,6 +73,10 @@ pasos:
     imagen: screenshots/06-valorizacion.png
 
 novedades:
+  - version: '20261228.1'
+    fecha: 28/12/2026
+    cambios:
+      - "«Empieza …» nombra una sola vez la partida con actividades en el cronograma."
   - version: '20261225.3'
     fecha: 23/12/2026
     cambios:

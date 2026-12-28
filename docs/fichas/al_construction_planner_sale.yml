@@ -31,6 +31,11 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261228.5'
+  fecha: 28/12/2026
+  cambios:
+    - "Al confirmar la venta, las actividades de Project quedan debajo de su partida, con sus predecesoras."
+    - "El envío de la hoja respeta las fechas del Cronograma y el inicio de las partidas con orden o ya empezadas."
 - version: '20261228.4'
   fecha: 28/12/2026
   cambios:

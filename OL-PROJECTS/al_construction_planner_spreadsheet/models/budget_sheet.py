@@ -44,6 +44,9 @@ UNCONFIRMED = {'textColor': '#8A8A8A', 'italic': True}
 OUT_OF_SALE = 'Fuera de la venta'
 # De dónde salen las fechas de una partida (columna «Origen de las fechas»).
 FROM_BUDGET, FROM_PLANNER = 'Presupuesto', 'Planificador'
+# Paquete 30, CR-222: en la obra con un solo cronograma, la partida que ya está
+# en Odoo tiene ahí sus fechas; la hoja las muestra.
+FROM_SCHEDULE = 'Cronograma'
 # Barras del cronograma por tipo de fila (el texto, del color del fondo).
 BARS = {1: '#1F3864', 2: '#7F9DC9', 3: '#4F9D5D', 4: '#C8501E'}
 BAR_LABELS = {1: 'Especialidad (nivel 1)', 2: 'Sub-especialidad (nivel 2)',
@@ -1304,11 +1307,14 @@ class ProjectProject(models.Model):
         found = lambda key: compiled(join_found(key))  # noqa: E731
         dates, who, over = count('K.issue'), count('K.who'), count('T.issue')
         step = lambda ready: 'IF(%s=0,"Pendiente",IF(%s,"Listo","Falta"))' % (rows, ready)  # noqa
+        texts = 'Las fechas vienen del Cronograma de la obra; confírmelas aquí' \
+            if self[:1].construction_single_schedule \
+            else 'Días, predecesora o inicio fijo de cada partida'
         steps = [
             ('Traer la venta', 'Títulos, partidas y APU de lo vendido', 'PRESUPUESTO',
              'sheet_presupuesto', 'IF(%s>0,"Listo","Falta")' % rows,
              '"Menú Planificación de obra › Traer la venta…"'),
-            ('CRONOGRAMA', 'Días, predecesora o inicio fijo de cada partida', 'CRONOGRAMA',
+            ('CRONOGRAMA', texts, 'CRONOGRAMA',
              'sheet_cronograma', step('AND(%s=%s,%s=0)' % (dated, rows, dates)),
              'IF(%s>0,%s,(%s-%s)&" filas sin fechas")' % (dates, found('K.issue'), rows, dated)),
             ('Modalidad y contratista', 'De cada partida', 'CRONOGRAMA', 'sheet_cronograma',
@@ -1587,6 +1593,8 @@ class ProjectProject(models.Model):
             tab.rule('level1', shown, 'AND([title]=1,[level]=1)', LEVEL1),
             tab.rule('level2', shown, 'AND([title]=1,[level]=2)', LEVEL2),
             tab.rule('level3', shown, 'AND([title]=1,[level]>2)', LEVEL3),
+            tab.rule('scheduled', ['fixed', 'days', 'pred'],
+                     '[date_source]="%s"' % FROM_SCHEDULE, GREY),
             tab.rule('data', ['mode', 'partner', 'fixed', 'days', 'pred', 'confirmed', 'site_qty'],
                      'AND([item]<>"",[title]=0)', YELLOW),
             # Lo que nadie vendió se describe aquí: su unidad y su costo.

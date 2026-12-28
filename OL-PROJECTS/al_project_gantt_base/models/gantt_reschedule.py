@@ -32,6 +32,21 @@ class GanttReschedule(models.AbstractModel):
         return tasks.browse()
 
     @api.model
+    def _reschedule_guard(self, network, by_id, changed):
+        """``(tarea, inicio nuevo) -> bool`` de lo que «Encadenar» puede mover, o
+        ``None`` si no hay nada que cuidar. Se llama antes de mover."""
+        return None
+
+    @api.model
+    def _reschedule_check(self, network, by_id, before, changed, result):
+        """Con las fechas ya calculadas y sin guardar: quien no las acepta
+        levanta un error. ``before``: ``{id: (inicio, fin, días)}``."""
+
+    @api.model
+    def _reschedule_done(self, network, by_id, before, written, result):
+        """Después de guardar ``written`` (ids) y de armar el mensaje."""
+
+    @api.model
     def _reschedule_conflict_text(self, task, predecessor):
         """Aviso de una sucesora que no se movió."""
         return _("«%(task)s» depende de «%(before)s» y no se movió: está cerrada.",
@@ -156,6 +171,7 @@ class GanttReschedule(models.AbstractModel):
         before = {node.id: (node.start, node.end, node.days) for node in nodes.values()}
         groups = {nodes[task_id].group for task_id in changed}
         finish = self._reschedule_finish(network, groups)
+        guard = self._reschedule_guard(network, by_id, changed)
         for task_id in changed:
             task = by_id[task_id]
             if task_id in (placed or {}):
@@ -164,7 +180,8 @@ class GanttReschedule(models.AbstractModel):
                 continue
             self._reschedule_place(
                 nodes[task_id], (task[start_field], task[end_field]), wanted[task_id])
-        moved, summaries, conflicts = network.push(changed, chain)
+        moved, summaries, conflicts = network.push(changed, chain, guard)
+        self._reschedule_check(network, by_id, before, changed, result)
         finish_after = self._reschedule_finish(network, groups)
 
         written = [node_id for node_id in changed + moved + summaries
@@ -213,6 +230,7 @@ class GanttReschedule(models.AbstractModel):
         self._reschedule_message(
             result, chain, [by_id[task_id] for task_id in changed], len(moved),
             len(titles_moved), finish, finish_after, undo, notice=notice, title=title)
+        self._reschedule_done(network, by_id, before, written, result)
 
     @api.model
     def _reschedule_values(self, node, task, field_map):

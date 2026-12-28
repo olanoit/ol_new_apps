@@ -7,6 +7,14 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.5 — 28/12/2026
+
+- La obra que nace de un presupuesto armado desde Project tiene un solo cronograma: cada partida con sus actividades debajo.
+- Al mover una actividad cambian su partida, su etapa y las fechas de necesidad; «Deshacer» devuelve todo.
+- Una partida con orden emitida conserva su inicio y lo muestra con un candado; su fin se puede ampliar.
+- Cambiar el inicio de una partida ya empezada muestra qué cambia y pide un motivo.
+- «Mover todo el cronograma» lo lleva al inicio de la obra con los mismos días hábiles.
+
 ## 20261228.4 — 28/12/2026
 
 - CR-221: «Actividades de Project» en el catálogo de partidas: qué partida es cada actividad que ya se confirmó en un cronograma. No es un alias y no cambia la lectura de los libros

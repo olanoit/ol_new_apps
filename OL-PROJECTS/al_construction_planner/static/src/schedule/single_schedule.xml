@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Paquete 30 de CREVAL, CR-222: por qué una fecha no cambió. -->
+    <t t-name="al_construction_planner.ScheduleKept">
+        <div t-if="kept.notice" class="alert alert-warning d-flex flex-wrap align-items-center gap-2 rounded-0 mb-0 px-3 py-2 o_cp_kept" role="alert">
+            <i class="fa fa-lock" aria-hidden="true"/>
+            <span t-esc="kept.notice.text"/>
+            <button t-if="kept.notice.id" type="button" class="btn btn-sm btn-link p-0 o_cp_kept_order"
+                    t-on-click="() => this.openKeptOrder()">Abrir la orden</button>
+            <button type="button" class="btn-close ms-auto" aria-label="Cerrar" t-on-click="() => this.kept.notice = null"/>
+        </div>
+    </t>
+
+    <t t-name="al_construction_planner.StartChangeDialog">
+        <t t-set="q" t-value="props.question"/>
+        <Dialog title="title" size="'lg'">
+            <p class="o_cp_start_dates">Hoy: <t t-esc="q.start[0]"/>, <t t-esc="q.days"/> <t t-if="q.days === 1">día</t><t t-else="">días</t> · Nuevo inicio: <b t-esc="q.start[1]"/></p>
+            <div t-if="q.earlier_count" class="alert alert-danger py-2 o_cp_start_earlier" role="alert">
+                <b>Ya hay registros anteriores al nuevo inicio: <t t-esc="q.earlier.join(', ')"/><t t-if="q.earlier_count > q.earlier.length"> y <t t-esc="q.earlier_count - q.earlier.length"/> más</t>.</b>
+                La obra mostrará trabajo hecho antes de empezar.
+            </div>
+            <table class="table table-sm o_cp_start_effects">
+                <tbody>
+                    <tr class="table-light"><th colspan="2">Cambia</th></tr>
+                    <tr>
+                        <td>La partida y su etapa</td>
+                        <td><s class="text-muted" t-esc="q.start[0]"/> → <b t-esc="q.start[1]"/>
+                            <div t-if="q.late_count" class="text-danger">Quedan antes de lo que pide su predecesora: <t t-esc="q.late.join(', ')"/><t t-if="q.late_count > q.late.length"> y <t t-esc="q.late_count - q.late.length"/> más</t>.</div>
+                        </td>
+                    </tr>
+                    <tr t-if="q.needs_count">
+                        <td>Recursos por pedir</td>
+                        <td><t t-esc="q.needs_count"/> <t t-if="q.needs_count === 1">línea</t><t t-else="">líneas</t>: necesidad <s class="text-muted" t-esc="q.needs[0]"/> → <b t-esc="q.needs[1]"/></td>
+                    </tr>
+                    <tr>
+                        <td>Avance, costo y valorización previstos</td>
+                        <td>Se reparten otra vez, también en semanas pasadas.
+                            <div t-if="q.postponed" class="text-muted">Baja lo previsto a la fecha: el índice de plazo (SPI) mejora sin que la obra haya avanzado más.</div>
+                        </td>
+                    </tr>
+                    <tr class="table-light"><th colspan="2">Se avisa y conserva su fecha</th></tr>
+                    <tr t-foreach="q.documents" t-as="document" t-key="document_index">
+                        <td t-esc="document.name"/>
+                        <td>Fecha <t t-esc="document.date"/>. Si no coincide con la nueva necesidad, el comprador o Logística recibe una actividad.</td>
+                    </tr>
+                    <tr t-if="q.documents_count > q.documents.length"><td colspan="2">y <t t-esc="q.documents_count - q.documents.length"/> documentos más</td></tr>
+                    <tr t-if="!q.documents_count"><td colspan="2" class="text-muted">No hay documentos abiertos.</td></tr>
+                    <tr class="table-light"><th colspan="2">No cambia</th></tr>
+                    <tr><td>Avance, horas y consumos registrados</td><td>Conservan su fecha; el devengado y la valorización al cliente los usan igual.</td></tr>
+                    <tr>
+                        <td>Línea base y plazo contractual</td>
+                        <td><t t-if="q.finish.length">Fin de obra: <t t-if="q.finish[0] === q.finish[1]"><t t-esc="q.finish[0]"/>, sin cambio</t><t t-else=""><s class="text-muted" t-esc="q.finish[0]"/> → <b t-esc="q.finish[1]"/>; sale el aviso de desvío si corresponde</t></t><t t-else="">Si se mueve el fin de obra, sale el aviso de desvío.</t></td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="d-flex align-items-center gap-3">
+                <label for="o_cp_start_reason" class="text-nowrap">Motivo (obligatorio)</label>
+                <input id="o_cp_start_reason" type="text" class="form-control" placeholder="Queda en el historial de la obra"
+                       t-model="state.reason"/>
+            </div>
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-primary o_cp_start_keep" t-ref="keep" t-on-click="() => this.keep()">Conservar el inicio</button>
+                <button type="button" class="btn btn-secondary o_cp_start_change" t-att-disabled="!state.reason.trim()" t-on-click="() => this.change()">Cambiar el inicio</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

@@ -180,6 +180,11 @@ Mientras se aprueba, la fila dice **En aprobación** y puede seguir trabajando e
    partidas, títulos y subpartidas, y la predecesora queda en la tarea como
    **Bloqueada por**.
 
+En una obra con [un solo cronograma](schedule.md#un-solo-cronograma), **Inicio fijo**,
+**Días** y **Predecesora** de las partidas que ya están en Odoo salen en gris: la hoja
+las pone al día al abrirse y se cambian en **Planificación ‣ Cronograma**. Solo queda
+confirmarlas. Una partida nueva se escribe en la hoja hasta su primer envío.
+
 **PRESUPUESTO** es lo vendido, solo de consulta. Si la venta cambia, use **Traer la
 venta**: muestra cada diferencia antes de escribir y no marca lo que usted cambió.
 

@@ -155,6 +155,7 @@
                             t-att-disabled="state.saving" t-on-click="() => this.undoChain()">Deshacer</button>
                     <span class="text-danger" t-foreach="state.chain.warnings" t-as="warning" t-key="warning_index" t-esc="warning"/>
                 </div>
+                <t t-if="noticeTemplate" t-call="{{ noticeTemplate }}"/>
 
                 <!-- Barra de selección: casillas marcadas y acciones propias de
                      una pantalla heredada (`extraToolbarButtons`). Con grupos,

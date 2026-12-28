@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.5 — 28/12/2026
+
+- Al confirmar la venta, las actividades de Project quedan debajo de su partida, con sus predecesoras.
+- El envío de la hoja respeta las fechas del Cronograma y el inicio de las partidas con orden o ya empezadas.
+
 ## 20261228.4 — 28/12/2026
 
 - CR-221: la cotización guarda qué partida es cada actividad del cronograma de Project

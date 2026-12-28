@@ -19,7 +19,7 @@ from odoo.addons.al_construction_planner.models.common import (
 )
 
 from .budget_sheet import (
-    CRONOGRAMA, FROM_PLANNER, FULL, GREY, LABOR, LEVEL1, LEVEL2, LEVEL3, OUT_OF_SALE, OUTSIDE, OWN,
+    CRONOGRAMA, FROM_PLANNER, FROM_SCHEDULE, FULL, GREY, LABOR, LEVEL1, LEVEL2, LEVEL3, OUT_OF_SALE, OUTSIDE, OWN,
     PRESUPUESTO, YELLOW, _sheet_date, text_of,
 )
 from .excel_cells import (
@@ -39,6 +39,7 @@ DATES = {'fixed', 'start', 'end'}
 NUMBERS = {'level', 'days', 'sold_qty', 'site_qty', 'unit_cost', 'qty_real', 'price_unit', 'partial',
            'qty_slack_pct', 'qty_slack', 'cost_slack_pct', 'cost_slack', 'margin_pct', 'margin'}
 # Lo que la partida deja de llevar cuando se divide (CR-186).
+DATES_OF_ROW = ('fixed', 'days', 'pred')
 MOVED = ('partner', 'fixed', 'days', 'pred', 'confirmed', 'date_source')
 OFFER_KEYS = ('level', 'item', 'name', 'uom', 'qty_real', 'mode', 'apu_pick', 'unit_cost',
               'price_unit', 'partial', 'start', 'end', 'state', 'qty_slack_pct', 'qty_slack',
@@ -160,6 +161,8 @@ class DocumentsDocument(models.Model):
         keys = {'mode', 'site_qty'}
         if not row['kids']:
             keys |= {'partner', 'fixed', 'days', 'pred', 'confirmed'}
+        if row['date_source'] == FROM_SCHEDULE:
+            keys -= set(DATES_OF_ROW)
         if row['origin'] != 'Venta':
             keys.add('name')
         if row['origin'] == OUT_OF_SALE and not row['mother']:
@@ -185,6 +188,8 @@ class DocumentsDocument(models.Model):
             return _('Sale de su partida.')
         if row['kids'] and key in ('partner', 'fixed', 'days', 'pred', 'confirmed'):
             return _('Lo dicen sus subpartidas.')
+        if key in DATES_OF_ROW:
+            return _('Las fechas de esta partida se cambian en Planificación › Cronograma.')
         return _('La calcula la hoja.')
 
     def _construction_excel_lists(self, role, sheets):
@@ -854,7 +859,8 @@ class ExcelComparison:
         if kept and record.get('confirmed'):
             # Las fechas eran de la partida, sin confirmar: siguen así.
             record.pop('confirmed')
-            record['date_source'] = above['date_source']
+            record['date_source'] = FROM_PLANNER if above['date_source'] == FROM_SCHEDULE \
+                else above['date_source']
         if outside or not plan:
             self.from_catalog(name, values, record)
         uom = values.get('uom') or (root or {}).get('uom') or ''

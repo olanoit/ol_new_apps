@@ -205,6 +205,14 @@ class ConstructionResourcePlanAllocation(models.Model):
                 result.append((po_line.order_id, po_line.date_planned))
         return result
 
+    def _construction_issued_orders(self):
+        orders = super()._construction_issued_orders()
+        pr_lines = self.purchase_request_line_id if self.kind == 'purchase_request' \
+            else self.material_request_line_id.purchase_request_line_ids \
+            if self.kind == 'material_request' else self.env['purchase.request.line']
+        return orders + list(pr_lines.purchase_lines.order_id.filtered(
+            lambda order: order.state in ('purchase', 'done')))
+
     def _is_purchasing(self):
         return self.kind == 'purchase_request' or (
             self.kind == 'material_request'

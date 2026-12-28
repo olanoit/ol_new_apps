@@ -11,6 +11,7 @@ from odoo.tools import format_datetime
 
 from odoo.addons.al_construction_planner_sale.wizards.budget_import_wizard import _number
 
+from .budget_sheet import FROM_SCHEDULE
 from .plan_to_sheet import DATA_SHEETS
 from .project_project import FOOTER_LABELS
 
@@ -79,6 +80,9 @@ class DocumentsDocument(models.Model):
 
     @api.model
     def _construction_edits_data(self, commands):
+        # Las fechas que la hoja toma del Cronograma al abrir ya están en Odoo.
+        if any(command.get('content') == FROM_SCHEDULE for command in commands):
+            return False
         return any(
             command.get('sheetId') in DATA_SHEETS and (
                 command.get('type') in DATA_COMMANDS

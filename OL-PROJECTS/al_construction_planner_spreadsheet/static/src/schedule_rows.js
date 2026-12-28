@@ -26,6 +26,8 @@ const { cellMenuRegistry, colMenuRegistry, coreViewsPluginRegistry, rowMenuRegis
     registries;
 
 export const SCHEDULE = "CRONOGRAMA";
+/** Origen de las fechas de una partida que ya está en el Cronograma de la obra. */
+export const FROM_SCHEDULE = "Cronograma";
 /** Una subpartida cuelga hasta el nivel 6. */
 export const LAST_LEVEL = 6;
 /** Lo que la primera subpartida recibe de su partida, que deja de llevarlo. */
@@ -154,7 +156,8 @@ export function insertScheduleItem(model, choice) {
         for (const key of MOVED) {
             const text = content(key, mother.row);
             if (text && !text.startsWith("=")) {
-                write(key, target, text);
+                // El tramo es nuevo: sus fechas se escriben aquí hasta enviarlo.
+                write(key, target, key === "date_source" && text === FROM_SCHEDULE ? "Planificador" : text);
                 write(key, mother.row, "");
             }
         }

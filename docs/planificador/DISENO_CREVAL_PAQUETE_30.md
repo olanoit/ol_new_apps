@@ -16,7 +16,7 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
 | 2.ª | CR-226 | Homologar partidas y aprobarlas en dos tramos | `construction_partida_homologation.py`, `budget_book_homologation.py`, `homologation.py`, `homologation.js`; en Aprobaciones, `construction_partida.py` |
 | 2.ª | CR-224 | Plantilla de Project y carga del cronograma en XML | `al_project_gantt_base/tools/project_xml.py`, `construction_schedule_xml.py`, `project_schedule_wizard` |
 | 2.ª | CR-221 | El presupuesto se arma desde el cronograma de Project | `project_rows.py`, `project_schedule_sheet.py`, `project_passage.py`, `project_passage.js`, `partida_suggest.js`; en el núcleo, `construction_partida_equivalence.py` y `uom_uom.py` |
-| 2.ª | CR-222 | Pendiente | |
+| 2.ª | CR-222 | La obra tiene un solo cronograma y se cuida el inicio de lo comprometido | `construction_single_schedule.py`, `construction_start_guard.py`, `plan_reschedule_guard.py`, `single_schedule.js`; en Ventas, `sale_project_schedule.py` y `budget_book_dates.py`; en la hoja, `schedule_dates.js` |
 | 3.ª | CR-223, CR-225 | Pendiente. Antes hay que abrir la plantilla de Project en Microsoft Project de escritorio | |
 
 ## Decisiones de diseño
@@ -48,6 +48,14 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
   alguien cambió la hoja mientras la ventana estaba abierta, no se escribe y se pide repetir.
 - **CR-221.** «Qué partida es cada actividad» se guarda en la cotización con el instante de la carga:
   si después se carga otro cronograma y no se pasa, la relación deja de valer.
+- **CR-222.** Las actividades son tareas sin nivel debajo de su partida (`construction_schedule_row`):
+  solo tiempo. La partida toma sus fechas de ellas y la etapa única, de la partida. Todo cambio pasa por
+  el motor de «Encadenar», así que un «Deshacer» lo revierte completo.
+- **CR-222.** La regla del inicio está en un solo lugar, `project.task._construction_check_dates`. Cada
+  puente responde qué orden está emitida (`_construction_issued_orders`) y qué días hay registros
+  (`_construction_record_days`: avance, equipo, jornales, horas y consumo).
+- **CR-222.** Una obra tiene un solo cronograma si nació de un presupuesto pasado desde Project. Las
+  demás siguen como estaban, con sus fechas en la hoja.
 
 ## Diferencias frente al requerimiento
 
@@ -77,6 +85,13 @@ Requerimiento: «Planificación paquete 30», versión 3 (24-dic-2026), CR-215 a
   vez se vuelve a elegir.
 - **CR-221.** Con la plantilla llena, una partida que no está en el catálogo llega «Nueva», nunca con
   una sugerencia.
+- **CR-222.** Cuidar el inicio es una casilla de la plantilla de niveles, «Cuidar el inicio de lo pedido y lo empezado», encendida en construcción por partidas. Mobiliario la tiene apagada y no cambia.
+- **CR-222.** En «Etapas», la etapa única de una partida con actividades no se arrastra: sus fechas salen
+  de las actividades y el mensaje lo dice.
+- **CR-222.** La ventana dice que el costo y la valorización previstos se reparten otra vez, sin el
+  importe por mes.
+- **CR-222.** Las horas del tareo de obra se reparten por periodo, no por día: cuenta como registro el
+  último día que la persona trabajó en el periodo.
 - **CR-224.** La plantilla se probó con el lector y con las muestras del paquete. **No se abrió en
   Microsoft Project de escritorio**: falta comprobar ahí la lista de partidas y el calendario.
 

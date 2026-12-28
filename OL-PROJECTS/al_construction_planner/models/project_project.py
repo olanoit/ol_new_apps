@@ -438,7 +438,7 @@ class ProjectProject(models.Model):
             self.env['construction.resource.plan'].action_open_schedule_for(self)
         action['context'] = dict(action.get('context') or {},
                                  construction_schedule_project_id=self.id)
-        if self._construction_schedule_load():
+        if self.construction_single_schedule or self._construction_schedule_load():
             # Con un cronograma de Project, se abre donde se ve.
             action['context']['construction_rows'] = 'tasks'
         return action

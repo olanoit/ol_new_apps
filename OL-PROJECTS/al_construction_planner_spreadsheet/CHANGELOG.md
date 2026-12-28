@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.5 — 28/12/2026
+
+- En la obra con un solo cronograma, la hoja muestra en gris las fechas de Odoo y las pone al día al abrirse.
+
 ## 20261228.4 — 28/12/2026
 
 - CR-221: «CRONOGRAMA DE PROJECT» va después de OBRA y se revisa ahí mismo: qué es cada fila, su partida y si está confirmada

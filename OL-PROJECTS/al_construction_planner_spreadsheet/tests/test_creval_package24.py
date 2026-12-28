@@ -5,6 +5,7 @@ la hoja y el plan, y la carga desde Excel."""
 import json
 from base64 import b64encode
 from datetime import date
+from unittest.mock import patch
 
 from lxml import etree
 
@@ -42,8 +43,8 @@ class TestCrevalPackage24(SedeCommon):
         document = self._sede_plan()
         self.assertEqual(document.construction_sheet_layout, SHEET_LAYOUT)
         headers = [column[1] for column in budget_sheet.CRONOGRAMA]
-        self.assertEqual(headers[8:17], [
-            'Inicio', 'Fin', 'Confirmada', 'Estado', 'Origen', 'Und', 'Metrado vendido',
+        self.assertEqual(headers[9:17], [
+            'Inicio', 'Fin', 'Confirmada', 'Origen', 'Und', 'Metrado vendido',
             'Metrado de obra', 'Costo unitario'])
         document.construction_sheet_layout = LEVELS_LAYOUT
         self.assertTrue(document._construction_by_levels())
@@ -574,6 +575,67 @@ class TestCrevalPackage24Screen(SedeCommon, HttpCase):
             '/web/tests?headless&loglevel=2&preset=desktop&timeout=120000'
             '&filter=@al_construction_planner_spreadsheet/sheet/%s' % name,
             '', '', login='admin', timeout=300, success_signal='[HOOT] Test suite succeeded')
+
+    def test_cr222_started_partida_in_an_older_site(self):
+        """Paquete 30, CR-222, punto 18: en una obra con las fechas en la hoja,
+        el envío conserva el inicio de la partida empezada y lo avisa."""
+        self._sell()
+        self._send({item: dict(row) for item, row in COMPLETE.items()})
+        self.assertFalse(self.project.construction_single_schedule)
+        Task, company = type(self.env['project.task']), self.env.company
+        tasks = self._tasks()
+        started = tasks['01.03.01']
+        again = {item: dict(row) for item, row in COMPLETE.items()}
+        again['01.03.01'].update(start='2027-02-08', end='2027-03-05')
+        again['03.01.01'].update(start='2027-02-22', end='2027-03-12')
+        with patch.object(Task, '_construction_record_days',
+                          lambda self: {started.id: [date(2027, 2, 2)]} if started in self else {}):
+            _wizard, plan = self._send(again)
+        begin = started._gantt_date_fields()[0]
+        self.assertEqual(company._construction_site_date(started[begin]), date(2027, 2, 1))
+        self.assertEqual(company._construction_site_date(tasks['03.01.01'][begin]),
+                         date(2027, 2, 22))
+        self.assertTrue(any('conserva su inicio' in (body or '')
+                            for body in (plan | plan).message_ids.mapped('body')))
+
+    @no_retry
+    def test_cr222_schedule_dates(self):
+        """Paquete 30, CR-222: con un solo cronograma, la hoja muestra las
+        fechas de Odoo y no las cambia."""
+        self._sell()
+        document = self._browser_plan('Hoja ZZ-SEDE cronograma')
+        self._send({item: dict(row) for item, row in COMPLETE.items()})
+        site, company = self.project, self.env.company
+        site.construction_single_schedule = True
+        task = self._tasks()['01.03.01']
+        task.with_context(construction_schedule_engine=True).write(dict(zip(
+            task._gantt_date_fields(), (
+                company._construction_site_datetime(date(2027, 2, 8)),
+                company._construction_site_datetime(date(2027, 2, 12), end=True)))))
+        dates = document.with_user(self.planner)._get_spreadsheet_metadata()[
+            'construction_schedule_dates']
+        self.assertEqual(dates['01.03.01'], {'fixed': '2027-02-08', 'days': '5'})
+        # El envío de la hoja no cambia las fechas que ya están en Odoo.
+        again = {item: dict(row) for item, row in COMPLETE.items()}
+        again['01.03.01'].update(start='2027-03-01', end='2027-03-05')
+        self._send(again)
+        self.assertEqual(site._construction_schedule_dates(self.order), dates)
+        # Punto 7: «Traer la venta…» no propone fechas, y Excel dice por qué no.
+        rows = {item: dict(row) for item, row in COMPLETE.items()}
+        for index, row in enumerate(rows.values()):
+            row.update(item='', fixed='2027-01-04', days=2, _row=index + 2)
+        self.assertFalse([
+            line for line in site._construction_plan_differences(self.order, rows)
+            if set(line['differs']) & {'fixed', 'days', 'pred'}])
+        row = {'title': False, 'kids': False, 'origin': 'Venta', 'mother': '',
+               'date_source': 'Cronograma'}
+        self.assertFalse({'fixed', 'days', 'pred'}
+                         & document._construction_excel_editable('plan', row))
+        self.assertIn('Planificación › Cronograma',
+                      document._construction_excel_reason('plan', row, 'days'))
+        self.assertFalse(document._construction_edits_data([
+            {'type': 'UPDATE_CELL', 'sheetId': 'sheet_cronograma', 'content': 'Cronograma'}]))
+        self._check_sheet('schedule_dates')
 
     @no_retry
     def test_cr186_rows(self):

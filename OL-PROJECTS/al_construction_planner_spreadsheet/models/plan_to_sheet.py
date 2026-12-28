@@ -11,7 +11,7 @@ from odoo.addons.al_construction_planner.models.construction_site_calendar impor
 from odoo.addons.al_project_gantt_base.tools.schedule_engine import WorkDays
 
 from .budget_sheet import (
-    CRONOGRAMA, FROM_BUDGET, FROM_PLANNER, OUT_OF_SALE, _sheet_date, text_of,
+    CRONOGRAMA, FROM_BUDGET, FROM_PLANNER, FROM_SCHEDULE, OUT_OF_SALE, _sheet_date, text_of,
 )
 from .project_project import LISTS
 from .sheet_work import same_value
@@ -67,15 +67,8 @@ class ProjectProject(models.Model):
     # ------------------------------------------------------------------
     # Del plan a CRONOGRAMA
     # ------------------------------------------------------------------
-    def _construction_schedule_from_plan(self, order):
-        """{ítem: fila de CRONOGRAMA} con lo que el plan ya tiene: modalidad,
-        contratista, fechas de presupuestos o de quien planifica, metrado,
-        predecesora, subpartidas y partidas fuera de la venta."""
-        plan = self.env['construction.resource.plan'].search([
-            ('project_id', '=', self.id), ('state', '=', 'draft')],
-            order='id desc', limit=1) or self._construction_current_plan()
-        if not plan:
-            return {}
+    def _construction_sheet_items(self, order):
+        """{partida o subpartida: su ítem} de lo que la hoja muestra de la obra."""
         Task = self.env['project.task']
         lines = order.order_line.filtered(lambda l: not l.display_type)
         items = {}
@@ -86,6 +79,37 @@ class ProjectProject(models.Model):
         for task in rest.sorted(lambda t: (t.construction_item.count('.'), t.construction_item)):
             if task not in items and (task.construction_out_of_sale or task.parent_id in items):
                 items[task] = task.construction_item
+        return items
+
+    def _construction_schedule_dates(self, order):
+        """{ítem: {inicio fijo, días}} de las partidas que ya tienen fechas en el
+        Cronograma de una obra con un solo cronograma (paquete 30, CR-222)."""
+        if not self.construction_single_schedule or not order:
+            return {}
+        items = self._construction_sheet_items(order)
+        parents = {task.parent_id for task in items}
+        company = self.company_id or self.env.company
+        names = self.env['construction.space.stage']._task_date_fields()
+        calendar, result = self._construction_work_days(), {}
+        for task, item in items.items():
+            start, end = (company._construction_site_date(task[name]) if name and task[name]
+                          else False for name in names)
+            if start and task not in parents:
+                result[item] = {'fixed': fields.Date.to_string(start),
+                                'days': str(max(calendar.count(start, end or start), 1))}
+        return result
+
+    def _construction_schedule_from_plan(self, order):
+        """{ítem: fila de CRONOGRAMA} con lo que el plan ya tiene: modalidad,
+        contratista, fechas de presupuestos o de quien planifica, metrado,
+        predecesora, subpartidas y partidas fuera de la venta."""
+        plan = self.env['construction.resource.plan'].search([
+            ('project_id', '=', self.id), ('state', '=', 'draft')],
+            order='id desc', limit=1) or self._construction_current_plan()
+        if not plan:
+            return {}
+        items = self._construction_sheet_items(order)
+        dated = self._construction_schedule_dates(order)
         by_item = {item: task for task, item in items.items()}
         parents = {task.parent_id for task in items}
         contractors = {}
@@ -126,6 +150,10 @@ class ProjectProject(models.Model):
                 row['partner'] = contractors[task].construction_sheet_name
             pred = next((code for code, other in by_item.items()
                          if other in task.depend_on_ids), '')
+            if item in dated:
+                row.update(dated[item], pred='', date_source=FROM_SCHEDULE,
+                           confirmed=task.construction_dates_confirmed)
+                continue
             source = task.construction_date_source
             start, end = (company._construction_site_date(task[name]) if name and task[name]
                           else False for name in (start_field, end_field))
@@ -142,6 +170,7 @@ class ProjectProject(models.Model):
         de «Traer la venta…», siempre sin marcar."""
         headers = {key: header for key, header, _kind, _width in CRONOGRAMA}
         result = []
+        dated = self._construction_schedule_dates(order)
         for item, planned in sorted(self._construction_schedule_from_plan(order).items()):
             row = schedule.get(item)
             if not row:
@@ -157,7 +186,9 @@ class ProjectProject(models.Model):
                     'label': self.env._('%(item)s %(name)s: está en el plan y no en la hoja',
                                         item=item, name=planned.get('name') or '')})
                 continue
-            wanted = {key: planned.get(key) for key in PLAN_KEYS if key != 'name'}
+            # Las del Cronograma ya se pusieron al día al abrir la hoja.
+            wanted = {key: planned.get(key) for key in PLAN_KEYS
+                      if key != 'name' and not (item in dated and key in DATE_KEYS)}
             if text_of(row.get('site_qty')) and not text_of(wanted.get('site_qty')):
                 wanted['site_qty'] = planned['qty']
             differs = [key for key, value in wanted.items()
@@ -238,6 +269,11 @@ class DocumentsDocument(models.Model):
         # sudo: solo se lee qué casillas marcar.
         items = self.sudo().construction_confirm_items or ''
         data['construction_confirm_items'] = [item for item in items.split(',') if item]
+        if self.construction_budget_role == 'plan':
+            # sudo: solo el ítem y las fechas de las partidas de la obra de la hoja.
+            site_sudo = self.sudo().construction_project_id
+            data['construction_schedule_dates'] = site_sudo._construction_schedule_dates(
+                site_sudo.construction_sale_order_id)
         return data
 
     def construction_confirmed_in_sheet(self):

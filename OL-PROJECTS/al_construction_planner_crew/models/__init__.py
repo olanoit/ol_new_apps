@@ -8,3 +8,4 @@ from . import construction_amounts
 from . import construction_board
 from . import plan_header
 from . import planning_content
+from . import project_task

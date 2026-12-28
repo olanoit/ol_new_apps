@@ -211,13 +211,15 @@ class Network:
         node.days = node.calendar.count(start, end)
         return True
 
-    def push(self, changed, chain=True):
+    def push(self, changed, chain=True, can_move=None):
         """Empuja lo que depende de ``changed`` (tareas ya puestas en su fecha
         nueva) y recalcula los títulos.
 
         Solo empuja: una sucesora que cumple su condición no se toca. Cada
         tarea se calcula una vez, en orden de dependencia.
 
+        :param can_move: ``(tarea, inicio nuevo) -> bool``; la que no puede ir a
+            ese inicio se queda y sale entre los conflictos.
         :return: ``(movidas, títulos, conflictos)``; cada conflicto es
             ``(tarea, predecesora)`` de una tarea que no se mueve (terminada o
             con fechas que salen de otro lado).
@@ -243,10 +245,11 @@ class Network:
                     and node.required_start(pred[1], pred[2], pred[0]) > node.start]
             if not late:
                 continue
-            if node.closed or node.locked:
+            start = max(node.required_start(kind, lag, pred) for pred, kind, lag in preds)
+            if node.closed or node.locked or (can_move and not can_move(node, start)):
                 conflicts.append((node_id, late[0]))
                 continue
-            node.move_to(max(node.required_start(kind, lag, pred) for pred, kind, lag in preds))
+            node.move_to(start)
             moved.append(node_id)
             touched.add(node_id)
         return moved, summaries, conflicts

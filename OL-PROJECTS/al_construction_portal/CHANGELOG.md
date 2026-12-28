@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_portal.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.1 — 28/12/2026
+
+- «Empieza …» nombra una sola vez la partida con actividades en el cronograma.
+
 ## 20261225.3 — 23/12/2026
 
 - El resumen de la obra distingue el avance físico del avance de contratas y personal propio.

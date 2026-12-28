@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_account_hr.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261228.1 — 28/12/2026
+
+- Las horas del tareo de obra cuentan como inicio de la partida al cambiar sus fechas.
+
 ## 20261222.2 — 22/12/2026
 
 - El coordinador y el residente del documento siguen la forma de trabajo de la obra.

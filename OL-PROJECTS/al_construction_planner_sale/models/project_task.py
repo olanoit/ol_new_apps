@@ -80,12 +80,15 @@ class ProjectTask(models.Model):
             node = node.parent_id
         return {node.sale_line_id.construction_budget_item} - {False, ''}
 
-    @api.depends('construction_has_apu', 'construction_level_line_id')
+    @api.depends('construction_has_apu', 'construction_level_line_id', 'construction_schedule_row')
     def _compute_sale_line(self):
+        # Una actividad lleva solo tiempo (paquete 30, CR-222): lo vendido es su
+        # partida.
         # Una partida fuera de la venta y las suyas no toman la línea de la
         # obra: entrarían a la valorización (paquete 24, CR-188).
         level_nodes = self.filtered(lambda t: not t.sale_line_id and (
-            t._construction_is_level_node() or t._construction_is_outside()))
+            t.construction_schedule_row or t._construction_is_level_node()
+            or t._construction_is_outside()))
         super(ProjectTask, self - level_nodes)._compute_sale_line()
         level_nodes.sale_line_id = False
 

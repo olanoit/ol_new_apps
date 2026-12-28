@@ -163,6 +163,10 @@ class SaleOrder(models.Model):
         if not project_sudo:
             return False
         note = {'subtype_xmlid': 'mail.mt_note'}
+        if project_sudo.construction_single_schedule and \
+                project_sudo.construction_sale_order_id == self:
+            # Confirmada otra vez: la obra ya tiene su cronograma (CR-222).
+            return False
         if project_sudo._construction_schedule_load() or \
                 project_sudo.construction_sale_order_id not in (self, self.browse()):
             self.message_post(body=self.env._(
@@ -174,6 +178,9 @@ class SaleOrder(models.Model):
             return False
         try:
             with self.env.cr.savepoint():
+                order_sudo = self.sudo()
+                if order_sudo._construction_born_single(project_sudo):
+                    return order_sudo._construction_create_single_schedule(project_sudo)
                 return self.env['construction.schedule.load'].sudo()._load(
                     project_sudo, self.construction_schedule_data,
                     self.construction_schedule_filename)
@@ -193,3 +200,43 @@ class SaleOrder(models.Model):
             self.message_post(body=body, **note)
             project_sudo.message_post(body=body, **note)
             return False
+
+    # ------------------------------------------------------------------
+    # Un solo cronograma (paquete 30, CR-222)
+    # ------------------------------------------------------------------
+    def _construction_born_single(self, project):
+        """¿El presupuesto se armó desde Project y la obra todavía no tiene
+        partidas ni plan?"""
+        self.ensure_one()
+        return bool(self._construction_schedule_partidas()
+                    and not project._construction_current_plan()
+                    and not self.env['construction.resource.plan'].search_count(
+                        [('project_id', '=', project.id)], limit=1)
+                    and not self.env['project.task'].search_count(
+                        [('project_id', '=', project.id), ('construction_level', '!=', False)],
+                        limit=1))
+
+    def _construction_create_single_schedule(self, project):
+        """Las partidas de la venta con las actividades de Project debajo."""
+        self.ensure_one()
+        if not self.project_id:
+            self.project_id = project
+        self.action_construction_create_levels()
+        lines = self.order_line.filtered('construction_budget_item')
+        by_line = self.env['project.task']._construction_partida_by_line(project, lines)
+        by_item = {line.construction_budget_item: task for line, task in by_line.items()}
+        partidas = {}
+        for number, items in self._construction_schedule_partidas().items():
+            tasks = self.env['project.task'].union(
+                *(by_item[item] for item in items if item in by_item))
+            if tasks:
+                partidas[number] = tasks
+        activities, controls, links = project._construction_create_single_schedule(
+            self.construction_schedule_data, partidas)
+        project.message_post(body=self.env._(
+            'La obra nació con el cronograma de Project de la cotización %(order)s (%(file)s): '
+            '%(partidas)s partidas, %(activities)s actividades, %(controls)s hitos y controles y '
+            '%(links)s predecesoras.', order=self.name, file=self.construction_schedule_filename,
+            partidas=len(by_line), activities=activities, controls=controls, links=links),
+            subtype_xmlid='mail.mt_note')
+        return project

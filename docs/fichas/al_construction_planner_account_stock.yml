@@ -32,6 +32,10 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_planner_account`,
   `al_construction_portal` y `al_l10n_pe_stock_consumption`. Licencia LGPL-3.
 novedades:
+- version: '20261228.1'
+  fecha: 28/12/2026
+  cambios:
+    - "El consumo reportado cuenta como inicio de la partida al cambiar sus fechas."
 - version: '20261222.2'
   fecha: 22/12/2026
   cambios:

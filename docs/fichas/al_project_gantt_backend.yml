@@ -230,6 +230,10 @@ faq:
       oficial y elija contra cuál comparar.
 
 novedades:
+  - version: '20261228.1'
+    fecha: 28/12/2026
+    cambios:
+      - "El cronograma puede mostrar un aviso debajo de la barra de herramientas."
   - version: '20261222.3'
     fecha: 22/12/2026
     cambios:

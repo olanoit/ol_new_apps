@@ -1220,6 +1220,14 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261228.5'
+  fecha: 28/12/2026
+  cambios:
+    - "La obra que nace de un presupuesto armado desde Project tiene un solo cronograma: cada partida con sus actividades debajo."
+    - "Al mover una actividad cambian su partida, su etapa y las fechas de necesidad; «Deshacer» devuelve todo."
+    - "Una partida con orden emitida conserva su inicio y lo muestra con un candado; su fin se puede ampliar."
+    - "Cambiar el inicio de una partida ya empezada muestra qué cambia y pide un motivo."
+    - "«Mover todo el cronograma» lo lleva al inicio de la obra con los mismos días hábiles."
 - version: '20261228.4'
   fecha: 28/12/2026
   cambios:

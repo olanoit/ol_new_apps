@@ -133,11 +133,13 @@ export const ScheduleCells = (Base) => class extends Base {
             return `<span class="o_cp_calculated">${escapeText(text)}</span>`;
         }
         if (reason !== "") {
-            return `<span class="o_cp_calculated" data-cp-cell="${field}">${escapeText(text)}</span>`;
+            const lock = field === "start" ? this.startLockHtml(task) : "";
+            return `${lock}<span class="o_cp_calculated" data-cp-cell="${field}">${escapeText(text)}</span>`;
         }
+        const lock = field === "start" ? this.startLockHtml(task) : "";
         const alert = field === "preds" && task.cp_required
             ? `<i class="fa fa-exclamation-triangle text-warning me-1 o_cp_required" title="${escapeText(this.requiredText(task))}"></i>` : "";
-        return `${alert}<span class="o_cp_cell" data-cp-cell="${field}">${escapeText(text) || "&nbsp;&nbsp;&nbsp;"}</span>`;
+        return `${lock}${alert}<span class="o_cp_cell" data-cp-cell="${field}">${escapeText(text) || "&nbsp;&nbsp;&nbsp;"}</span>`;
     }
 
     requiredText(task) {
@@ -211,7 +213,7 @@ export const ScheduleCells = (Base) => class extends Base {
 
     openCell(id, field, picker = false) {
         const task = this.gantt.getTask(id);
-        const reason = this.cellLock(task);
+        const reason = (field === "start" && task.cp_start_lock) || this.cellLock(task);
         const before = this.editing.cell;
         const value = this.cellValue(task, field);
         this.cellCalendar.close();
@@ -427,11 +429,11 @@ export const ScheduleCells = (Base) => class extends Base {
         try {
             const stages = this.schedule.rows === "stages";
             const id = Number(String(cell.id).replace(/^s/, ""));
-            result = stages
-                ? await this.orm.call(STAGE, "action_gantt_edit_cell", [[id], cell.field, value, cell.seen],
-                    { chain: this.state.rescheduleChain })
-                : await this.orm.call("project.project", "edit_gantt_cell",
-                    [id, cell.field, value, cell.seen, this.state.rescheduleChain]);
+            result = await this.answered((kwargs) => stages
+                ? this.orm.call(STAGE, "action_gantt_edit_cell", [[id], cell.field, value, cell.seen],
+                    { chain: this.state.rescheduleChain, ...kwargs })
+                : this.orm.call("project.project", "edit_gantt_cell",
+                    [id, cell.field, value, cell.seen, this.state.rescheduleChain], kwargs));
         } catch (error) {
             result = { error: error?.data?.message || error?.message || _t("No se pudo guardar el cambio.") };
         } finally {
@@ -439,6 +441,11 @@ export const ScheduleCells = (Base) => class extends Base {
             this.state.saving = false;
         }
         if (this.editing.cell !== cell) {
+            return;
+        }
+        if (this.isKept(result)) {
+            this.closeCell();
+            this.showKept(result);
             return;
         }
         if (result.error || result.conflict) {

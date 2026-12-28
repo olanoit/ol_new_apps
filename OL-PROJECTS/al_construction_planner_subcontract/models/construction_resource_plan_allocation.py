@@ -56,3 +56,10 @@ class ConstructionResourcePlanAllocation(models.Model):
             po_line = self.purchase_line_id
             result.append((po_line.order_id, po_line.date_planned))
         return result
+
+    def _construction_issued_orders(self):
+        orders = super()._construction_issued_orders()
+        if self.kind == 'service_order':
+            orders += list(self.purchase_line_id.order_id.filtered(
+                lambda order: order.state in ('purchase', 'done')))
+        return orders

@@ -723,7 +723,7 @@ iconsOnCellRegistry.replace("data_validation_list_icon", (getters, position) => 
  * CR-113, punto 6: en la hoja de planificación PRESUPUESTO es lo vendido, solo de
  * consulta. Se cuidan las órdenes de la persona; «Traer la venta» escribe en lote.
  */
-const EDITS = new Set([
+export const EDITS = new Set([
     "UPDATE_CELL", "DELETE_CONTENT", "PASTE", "PASTE_FROM_OS_CLIPBOARD", "CUT", "AUTOFILL",
     "AUTOFILL_AUTO", "ADD_COLUMNS_ROWS", "REMOVE_COLUMNS_ROWS", "MOVE_COLUMNS_ROWS", "MOVE_RANGES",
     "SORT_CELLS", "CLEAR_CELL", "CLEAR_CELLS", "DELETE_SHEET", "DELETE_CELL", "INSERT_CELL",

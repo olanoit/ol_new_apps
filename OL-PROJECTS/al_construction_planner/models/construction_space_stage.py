@@ -307,21 +307,34 @@ class ConstructionSpaceStage(models.Model):
 
         while nodes:
             for node in nodes:
-                if node.construction_has_apu:
+                # Paquete 30, CR-222: con un solo cronograma mandan las filas de
+                # debajo, también las actividades; la que no tiene filas ni
+                # etapas lleva sus propias fechas.
+                single = node.project_id.construction_single_schedule
+                children = Task.search([('parent_id', '=', node.id), '|',
+                                        ('construction_level', '!=', False),
+                                        ('construction_schedule_row', '!=', False)]) \
+                    if single else Task
+                if node.construction_has_apu and not children:
                     stages = self.search([('space_task_id', '=', node.id)])
                     starts = stages.mapped('date_start')
                     ends = stages.mapped('date_end')
+                    if single and not stages:
+                        continue
+                elif single and not children:
+                    continue
                 else:
-                    children = Task.search([('parent_id', '=', node.id),
-                                            ('construction_level', '!=', False)])
+                    children = children or Task.search([
+                        ('parent_id', '=', node.id), ('construction_level', '!=', False)])
                     starts = [day_of(start_field, node, c) for c in children
                               if start_field and c[start_field]]
                     ends = [day_of(end_field, node, c) for c in children
                             if end_field and c[end_field]]
                     # Paquete 14, CR-111: el marco que puso presupuestos manda;
                     # solo crece si algo de adentro se sale.
-                    starts += [day for day in [node.construction_frame_start] if day]
-                    ends += [day for day in [node.construction_frame_end] if day]
+                    if not single:
+                        starts += [day for day in [node.construction_frame_start] if day]
+                        ends += [day for day in [node.construction_frame_end] if day]
                 vals = {}
                 if start_field:
                     vals[start_field] = value(start_field, min(starts) if starts else False, node)
@@ -331,7 +344,8 @@ class ConstructionSpaceStage(models.Model):
                 vals = {k: v for k, v in vals.items() if node[k] != v}
                 if vals:
                     node.write(vals)
-            nodes = nodes.parent_id.filtered('construction_level')
+            nodes = nodes.parent_id.filtered(
+                lambda t: t.construction_level or t.construction_schedule_row == 'group')
 
     @api.model
     def _fit_to_dates(self, dates_by_space):
@@ -372,6 +386,23 @@ class ConstructionSpaceStage(models.Model):
                 moved |= stage
         moved._shift_lines(old, notify=False)
         return moved
+
+    def _notify_shift(self, old_starts):
+        """Un aviso a compras y Logística por lo que ya se movió con
+        ``_fit_to_dates`` (paquete 30, CR-222, punto 19). Devuelve los documentos
+        avisados."""
+        groups = {}
+        for stage in self:
+            old = old_starts.get(stage.id)
+            delta = (stage.date_start - old).days if old and stage.date_start else 0
+            plan = stage._get_plan() if delta else False
+            lines = stage._get_lines() if plan else False
+            if lines:
+                groups[plan, delta] = groups.get((plan, delta), lines.browse()) | lines
+        notified = []
+        for (plan, delta), lines in groups.items():
+            notified += plan._notify_logistics(lines, delta)
+        return list(dict.fromkeys(notified))
 
     def _shift_lines(self, old_starts, notify=True):
         """Desplaza la fecha de necesidad de las líneas de cada etapa movida
@@ -469,6 +500,8 @@ class ConstructionSpaceStage(models.Model):
         if (start, end) == before:
             return {'lines': 0, 'notified': [], 'stages': []}
         result = self.action_gantt_reschedule(start, end, chain=chain)
+        if result.get('question'):
+            return result
         text = lambda day: day.strftime('%d/%m/%Y')  # noqa: E731
         self.env['al.gantt.data']._reschedule_log(self.project_id, self.env._(
             '%(stage)s: %(start)s–%(end)s → %(new_start)s–%(new_end)s.', stage=self.display_name,
@@ -509,7 +542,20 @@ class ConstructionSpaceStage(models.Model):
             start, end = self._default_dates(space, stage, plan)
             values.append({'space_task_id': space.id, 'stage': stage,
                            'date_start': start, 'date_end': end})
-        return self.create(values)
+        # Paquete 30, CR-222, punto 6: con un solo cronograma nacen con las
+        # fechas de su partida, que crear una etapa cambiaría.
+        staged = {space_id for space_id, _stage in existing}
+        spaces = self.env['project.task'].browse(
+            {vals['space_task_id'] for vals in values} - staged
+        )._construction_in_single_schedule()
+        days = spaces._construction_partida_days()
+        spaces = spaces.filtered(lambda space: all(days[space.id]))
+        stages = self.create(values)
+        if spaces:
+            self.with_context(construction_keep_date_source=True)._fit_to_dates(
+                {space: days[space.id] for space in spaces})
+            self._rollup_task_dates(spaces)
+        return stages
 
 
     @api.model
@@ -658,7 +704,6 @@ class ConstructionResourcePlan(models.Model):
         de la nueva necesidad (al postergar: llegaría antes de tiempo) o
         después (al adelantar: llegaría tarde)."""
         notified = []
-        activity_type = self.env.ref('mail.mail_activity_data_todo', raise_if_not_found=False)
         for document, (doc_date, need) in self._get_open_documents(lines).items():
             if delta > 0 and doc_date >= need or delta < 0 and doc_date <= need:
                 continue
@@ -674,22 +719,27 @@ class ConstructionResourcePlan(models.Model):
                     '%(need)s y este documento tiene fecha %(date)s. Revise si se puede '
                     'adelantar.', plan=self.display_name, days=-delta,
                     need=format_date(self.env, need), date=format_date(self.env, doc_date))
-            user = document.user_id if document._name == 'purchase.order' and \
-                document.user_id else self._get_logistics_user(document.company_id)
-            summary = self.env._('Fechas del plan cambiadas')
-            # sudo: quien cambia las fechas (Proyectos) no suele tener acceso
-            # a compras ni almacén; la actividad es el aviso a Logística.
-            document_sudo = document.sudo()
-            # Arrastrar varias etapas seguidas no apila avisos: se suma la nota
-            # a la actividad pendiente del mismo aviso.
-            pending_sudo = document_sudo.activity_ids.filtered(
-                lambda a: a.summary == summary and a.user_id == user)[:1]
-            if pending_sudo:
-                pending_sudo.note = Markup('%s<p>%s</p>') % (pending_sudo.note or '', note)
-            else:
-                document_sudo.activity_schedule(
-                    activity_type_id=activity_type.id if activity_type else False,
-                    summary=summary, note=note, user_id=user.id,
-                    date_deadline=fields.Date.context_today(self))
+            self._schedule_logistics_note(document, note)
             notified.append(document.display_name)
         return notified
+
+    def _schedule_logistics_note(self, document, note):
+        """Actividad en un documento para su comprador o Logística."""
+        activity_type = self.env.ref('mail.mail_activity_data_todo', raise_if_not_found=False)
+        user = document.user_id if document._name == 'purchase.order' and \
+            document.user_id else self._get_logistics_user(document.company_id)
+        summary = self.env._('Fechas del plan cambiadas')
+        # sudo: quien cambia las fechas (Proyectos) no suele tener acceso
+        # a compras ni almacén; la actividad es el aviso a Logística.
+        document_sudo = document.sudo()
+        # Arrastrar varias etapas seguidas no apila avisos: se suma la nota
+        # a la actividad pendiente del mismo aviso.
+        pending_sudo = document_sudo.activity_ids.filtered(
+            lambda a: a.summary == summary and a.user_id == user)[:1]
+        if pending_sudo:
+            pending_sudo.note = Markup('%s<p>%s</p>') % (pending_sudo.note or '', note)
+        else:
+            document_sudo.activity_schedule(
+                activity_type_id=activity_type.id if activity_type else False,
+                summary=summary, note=note, user_id=user.id,
+                date_deadline=fields.Date.context_today(self))

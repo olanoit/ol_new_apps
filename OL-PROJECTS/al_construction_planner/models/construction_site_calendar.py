@@ -259,9 +259,11 @@ class ProjectProject(models.Model):
         start_field, end_field = Task._gantt_date_fields()
         tasks = Task
         if start_field and end_field:
-            tasks = Task.search([
-                ('project_id', '=', self.id), ('child_ids', '=', False),
-                ('construction_level', '=', False), ('state', 'not in', ('1_done', '1_canceled')),
+            # Con un solo cronograma, una partida sin actividades también tiene
+            # fechas propias.
+            level = [] if self.construction_single_schedule else [('construction_level', '=', False)]
+            tasks = Task.search(level + [
+                ('project_id', '=', self.id), ('child_ids', '=', False), ('state', 'not in', ('1_done', '1_canceled')),
                 (start_field, '!=', False), (end_field, '!=', False)]).filtered(
                     lambda t: not calendar.is_work_day(calendar.to_day(t[start_field]))
                     or not calendar.is_work_day(calendar.to_day(t[end_field])))

@@ -527,6 +527,11 @@ export class GanttAction extends Component {
         return null;
     }
 
+    /** Aviso propio debajo de la barra de herramientas. */
+    get noticeTemplate() {
+        return null;
+    }
+
     get filterMenuTemplate() {
         return null;
     }

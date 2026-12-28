@@ -36,6 +36,7 @@ import {
     applyZoom, escapeText, scrollableGridLayout, ZOOM_LEVELS,
 } from "@al_project_gantt_base/js/gantt_setup";
 import { countWorkDays, markToday, shadeDaysOff } from "@al_project_gantt_base/js/gantt_tools";
+import { SingleSchedule, StartGuard } from "./single_schedule";
 import { baselineBarDates, baselineFields, ScheduleBaseline } from "./schedule_baseline";
 import { ScheduleCells } from "./schedule_cells";
 import {
@@ -336,7 +337,7 @@ export function filterRows(ganttData, view) {
     };
 }
 
-class ScheduleAction extends ScheduleCells(GanttAction) {
+class ScheduleAction extends ScheduleCells(StartGuard(GanttAction)) {
     setup() {
         super.setup();
         const context = this.props.action?.context || {};
@@ -516,9 +517,10 @@ class ScheduleAction extends ScheduleCells(GanttAction) {
             Object.assign(row, infoFields(task?.construction), baselineFields(task), task && {
                 cp_preds: task.preds || "", cp_lock: task.cell_lock, cp_required: task.required_start,
                 cp_start: task.start_is_inferred ? undefined : task.start, cp_end: task.end,
+                cp_start_lock: task.start_lock || "", cp_kind: task.schedule_kind || "",
             });
         }
-        return filterRows(ganttData, this.schedule.view);
+        return this.construction.single_schedule ? ganttData : filterRows(ganttData, this.schedule.view);
     }
 
     async loadWeeklyLoad() {
@@ -943,13 +945,17 @@ class ScheduleAction extends ScheduleCells(GanttAction) {
         const start = dateKey(task.start_date);
         const end = dateKey(new Date(task.end_date.getTime() - 1));
         this.state.saving = true;
+        let result;
         try {
-            const result = await this.orm.call(
+            result = await this.answered((kwargs) => this.orm.call(
                 STAGE,
                 "action_gantt_reschedule",
                 [[rowNumber(id)], start, end],
-                { chain: this.state.rescheduleChain }
-            );
+                { chain: this.state.rescheduleChain, ...kwargs }
+            ));
+            if (this.isKept(result)) {
+                return;
+            }
             this.notifyStage(result);
             this.state.lastSavedAt = new Date().toLocaleTimeString();
         } catch (error) {
@@ -959,8 +965,11 @@ class ScheduleAction extends ScheduleCells(GanttAction) {
             );
         } finally {
             this.state.saving = false;
+            await this.reload();
+            if (this.isKept(result)) {
+                this.showKept(result);
+            }
         }
-        await this.reload();
     }
 
     notifyStage(result) {
@@ -1480,6 +1489,6 @@ class ScheduleAction extends ScheduleCells(GanttAction) {
 }
 
 /** La línea base se apoya en todo lo anterior (ver schedule_baseline.js). */
-export class ConstructionScheduleAction extends ScheduleBaseline(ScheduleAction) {}
+export class ConstructionScheduleAction extends ScheduleBaseline(SingleSchedule(ScheduleAction)) {}
 
 registry.category("actions").add("al_construction_planner.schedule", ConstructionScheduleAction);

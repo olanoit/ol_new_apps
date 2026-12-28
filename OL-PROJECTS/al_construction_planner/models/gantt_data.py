@@ -106,6 +106,7 @@ class GanttData(models.AbstractModel):
         project = self.env['project.project'].browse([p['id'] for p in payload['projects']])[:1]
         payload['construction']['contract_notice'] = self._construction_start_notice(project)
         payload['construction']['term'] = self._construction_term(project)
+        payload['construction']['move_to'] = self._construction_move_target(project)
         payload['construction']['weeks'] = self._construction_weeks(project, schedule['rows'])
         self._construction_project_rows(payload, project, schedule)
         if not show_amounts:
@@ -148,6 +149,13 @@ class GanttData(models.AbstractModel):
     @api.model
     def _construction_start_notice(self, project):
         """El cronograma de Project empieza otro día que la obra (CR-163)."""
+        if project.construction_single_schedule:
+            start = self._construction_move_target(project) and \
+                project._construction_schedule_start()
+            return self.env._(
+                'El cronograma empieza el %(schedule)s y la obra el %(site)s.',
+                schedule=start.strftime('%d/%m/%Y'),
+                site=project.date_start.strftime('%d/%m/%Y')) if start else ''
         root = project._construction_schedule_load().root_task_id if project else \
             self.env['project.task']
         start_field, _end_field = root._gantt_date_fields()
@@ -161,6 +169,17 @@ class GanttData(models.AbstractModel):
             schedule=start.strftime('%d/%m/%Y'), site=project.date_start.strftime('%d/%m/%Y'))
 
     @api.model
+    def _construction_move_target(self, project):
+        """La fecha de «Mover todo el cronograma al …» (paquete 30, CR-222,
+        punto 10); vacía si ya empieza con la obra."""
+        if not project.construction_single_schedule or not project.date_start:
+            return ''
+        first = project._construction_schedule_start()
+        target = project._construction_work_days().on_or_after(project.date_start)
+        return target.strftime('%d/%m/%Y') if first and first not in (
+            target, project.date_start) else ''
+
+    @api.model
     def _construction_term(self, project):
         """Plazo de la obra en el encabezado (CR-161, punto 9): inicio, fin
         contractual y fin programado, que es lo más tarde que termina el
@@ -170,16 +189,18 @@ class GanttData(models.AbstractModel):
         Task = self.env['project.task']
         _start_field, end_field = Task._gantt_date_fields()
         load = project._construction_schedule_load()
+        # Un solo cronograma son todas sus filas (paquete 30, CR-222, punto 20).
+        single = project.construction_single_schedule
         days = []
         if end_field:
-            domain = [('construction_schedule_load_id', '=', load.id)] if load else [
+            domain = project._construction_schedule_domain() if load or single else [
                 ('project_id', '=', project.id), ('construction_level', '!=', False)]
             last = Task.search(domain + [(end_field, '!=', False)],
                                order='%s desc' % end_field, limit=1)
             if last:
                 days.append(project._construction_calendar_company()._construction_site_date(
                     last[end_field]))
-        if not load:
+        if not load and not single:
             stage = self.env['construction.space.stage'].search(
                 [('project_id', '=', project.id), ('date_end', '!=', False)],
                 order='date_end desc', limit=1)
@@ -225,10 +246,13 @@ class GanttData(models.AbstractModel):
         que se arrastran: las fechas de los niveles de obra salen de sus etapas y
         las de un título, de sus tareas)."""
         payload['construction']['has_project_schedule'] = bool(
-            project and project._construction_schedule_load())
+            project and (project.construction_single_schedule
+                         or project._construction_schedule_load()))
+        payload['construction']['single_schedule'] = project.construction_single_schedule
+        records = self.env['project.task'].browse([task['id'] for task in payload['tasks']])
+        self._construction_hold_marks(payload, records)
         if schedule['rows'] == 'stages':
             return
-        records = self.env['project.task'].browse([task['id'] for task in payload['tasks']])
         loaded = set(records.filtered('construction_schedule_load_id').ids)
         levels = set(records.filtered('construction_level').ids)
         titles = {task['parent_id'] for task in payload['tasks']}
@@ -245,11 +269,51 @@ class GanttData(models.AbstractModel):
             task['cell_lock'] = locks.get(task['id'], '')
             task['required_start'] = fields.Date.to_string(late[task['id']]) \
                 if task['id'] in late else ''
+        if project.construction_single_schedule:
+            self._construction_single_rows(payload, records, locks)
+
+    @api.model
+    def _construction_hold_marks(self, payload, records):
+        """El candado de una partida con orden emitida (CR-222, punto 16)."""
+        by_id = {task.id: task for task in records}
+        for task_id, hold in records._construction_date_holds().items():
+            if hold['orders']:
+                for task in payload['tasks']:
+                    if task['id'] == task_id:
+                        task['start_lock'] = by_id[task_id]._construction_hold_text(hold)
+
+    @api.model
+    def _construction_single_rows(self, payload, records, locks):
+        """Un solo cronograma: todas las filas, en el orden de su N°, con qué es
+        cada una y si se edita."""
+        by_id = {task.id: task for task in records}
+        partidas = set(records._construction_partida().ids)
+        parents = {task['parent_id'] for task in payload['tasks']}
+        for task in payload['tasks']:
+            record = by_id[task['id']]
+            task['project_schedule'] = True
+            task['editable'] = not locks.get(task['id'])
+            task['schedule_kind'] = 'partida' if record.id in partidas else (
+                'title' if record.construction_level or record.id in parents
+                or record.construction_schedule_row == 'group' else
+                'activity' if record.gantt_work_days else 'milestone')
+        payload['tasks'].sort(key=lambda task: (by_id[task['id']].gantt_number or 10 ** 6, task['id']))
 
     @api.model
     def _cell_locks(self, tasks):
         locks = super()._cell_locks(tasks)
-        for task in tasks.filtered('construction_level'):
+        levels = tasks.filtered('construction_level')
+        single = levels._construction_in_single_schedule()
+        own = single._construction_own_dates()
+        children = single._construction_schedule_children() if single else {}
+        partidas = single._construction_partida()
+        for task in single - own:
+            locks[task.id] = self.env._(
+                'Tiene %s etapas: sus fechas salen de ellas.', len(task.construction_stage_ids)) \
+                if task.id not in children else self.env._(
+                    'Las fechas de una partida salen de sus actividades.') if task in partidas \
+                else self.env._('Las fechas de un título salen de sus partidas.')
+        for task in levels - single:
             locks[task.id] = self.env._('Las fechas de un nivel de la obra salen de sus etapas.')
         return locks
 
@@ -266,8 +330,14 @@ class GanttData(models.AbstractModel):
     # ------------------------------------------------------------------
     @api.model
     def _reschedule_locked(self, tasks):
-        """Las fechas de un nivel de obra salen de sus etapas."""
-        return super()._reschedule_locked(tasks) | tasks.filtered('construction_level')
+        """Las fechas de un nivel de obra salen de sus etapas; con un solo
+        cronograma, solo las de una partida con varias y sin actividades."""
+        levels = tasks.filtered('construction_level')
+        single = levels._construction_in_single_schedule()
+        staged = single.filtered(lambda t: len(t.construction_stage_ids) > 1)
+        children = staged._construction_schedule_children() if staged else {}
+        return super()._reschedule_locked(tasks) | (levels - single) | staged.filtered(
+            lambda t: t.id not in children)
 
     @api.model
     def _reschedule_conflict_text(self, task, predecessor):

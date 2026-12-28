@@ -136,6 +136,31 @@ la lista del catálogo de partidas, con las que se seleccionen.
 La ventana de carga dice qué datos del archivo no se guardan en Odoo y en qué días
 difieren los dos calendarios.
 
+### Un solo cronograma
+
+Si el presupuesto se armó desde Project, la obra nace con un solo cronograma en
+**Tareas**: cada partida lleva debajo sus actividades. Las partidas se abren
+plegadas; despliéguelas para ver qué hacer.
+
+- Mueva las **actividades**. La partida empieza con la primera y termina con la
+  última; su etapa y las fechas de necesidad de sus materiales la siguen.
+- Una partida sin actividades se mueve ella misma.
+- Si una partida tiene dos o más etapas, sus etapas no se mueven y el mensaje la
+  nombra: revíselas en **Etapas**.
+- Si la obra empieza otro día, use **Mover todo el cronograma al…** en el aviso del
+  encabezado. Cada fila conserva sus días hábiles.
+
+### Partidas con orden o ya empezadas
+
+| La partida | Qué pasa al cambiar su inicio |
+|---|---|
+| Tiene una orden de contrata o de compra emitida | No cambia: lleva un candado y el mensaje nombra la orden. Su fin se puede ampliar, no adelantar |
+| Ya tiene avance, horas o consumo | Se abre **Cambiar el inicio**: muestra qué cambia y qué no, y pide un motivo que queda en el historial de la obra |
+
+Con **Encadenar**, **Mover todo el cronograma** o **Cambiar fechas** del plan, esas
+partidas conservan su inicio y el resultado las nombra. Para apagar este control use
+**Cuidar el inicio de lo pedido y lo empezado** en la plantilla de niveles.
+
 ### Mover una tarea
 
 1. Abra el modo **Tareas**. **Ver** muestra el cronograma de Project, las partidas

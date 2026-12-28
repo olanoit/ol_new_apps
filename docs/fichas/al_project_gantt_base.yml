@@ -182,6 +182,10 @@ faq:
       bloqueada en el diagrama y el servidor rechaza cualquier cambio sobre ella.
 
 novedades:
+  - version: '20261228.2'
+    fecha: 28/12/2026
+    cambios:
+      - "Al reprogramar, un módulo puede fijar filas y revisar el resultado antes de guardarlo."
   - version: '20261228.1'
     fecha: 28/12/2026
     cambios:
