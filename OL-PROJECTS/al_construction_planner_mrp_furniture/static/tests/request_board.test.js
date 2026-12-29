@@ -8,6 +8,7 @@ import { click, queryAll, queryAllTexts, queryOne, resize, waitFor } from "@odoo
 import { animationFrame } from "@odoo/hoot-mock";
 import { defineMailModels } from "@mail/../tests/mail_test_helpers";
 import {
+    defineParams,
     MockServer, contains, defineActions, defineModels, editSearch, fields, getService, models, mountWithCleanup, onRpc, patchWithCleanup,
     serverState, validateSearch,
 } from "@web/../tests/web_test_helpers";
@@ -104,6 +105,7 @@ class ManufacturingRequest extends models.Model {
     };
 }
 defineModels([RequestStage, SiteTask, ManufacturingRequest]);
+defineParams({ lang_parameters: { date_format: "%d/%m/%Y" } });
 defineActions([{
     id: 135, name: "Requerimientos de fabricación", res_model: REQUEST, type: "ir.actions.act_window",
     views: [[false, "kanban"], [false, "list"]], domain: [["is_global", "=", true]],
@@ -225,6 +227,12 @@ test("lista: cifras en planchas, sin desplazamiento a 1280 px", async () => {
     }
     for (const head of queryAll("th[data-name]")) {
         expect(head.scrollWidth).not.toBeGreaterThan(Math.ceil(head.getBoundingClientRect().width));
+    }
+    // La fecha con su año (en español, dd/mm/aaaa) y la etapa se leen completas.
+    const dates = queryAll("td[name=board_date]").filter((cell) => cell.textContent.trim());
+    expect(dates.some((cell) => /^\d\d\/\d\d\/\d{4}$/.test(cell.textContent.trim()))).toBe(true);
+    for (const cell of [...dates, ...queryAll("td[name=board_stage_id]")]) {
+        expect(cell.scrollWidth).not.toBeGreaterThan(cell.clientWidth);
     }
     const lines = (name) => {
         const el = row("00041").querySelector(`td[name=${name}] .o_cr_clamp`);

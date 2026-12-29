@@ -66,6 +66,8 @@ plan dice que se movió; si las etapas se movieron distinto, queda vacía.
 | M135-02 | Si el que quedó se fusionó después, el aviso, la tarjeta y el botón muestran el último vigente. El hecho en «Avance» conserva el número original | El aviso y el botón no deben decir números distintos |
 | M135-03 | Sin texto y solo con filtros, el título dice «con estos filtros». Sin «Abiertos», no dice «abierto» | El requerimiento solo cubre la búsqueda por texto |
 | M135-04 | «Desvío» en soles es el porcentaje de todo el material; en planchas, solo el de los tableros. Con exceso solo de accesorios, el desvío en planchas es 0 y «Excede el plan» dice cuáles al pasar el cursor | Los accesorios no se miden en planchas |
+| M135-04 | Lo pedido antes de la regla de planchas enteras (paquete 1.33) muestra su real con decimales, por ejemplo 42.14 | Es la cantidad que se pidió, y la vista de trabajo dice lo mismo |
+| M135-05 | En lo ya pedido, la fecha del plan se recupera del historial del plan. Si sus etapas se movieron en días distintos, no se muestra | No hay otro dato de la fecha que tenía |
 | M135-05 | Al fusionar dos requerimientos sin fecha confirmada, el que queda sigue la fecha del plan. Antes se guardaba como confirmada | Si se guarda, mover el plan ya no movería la tarjeta |
 
 ## Pruebas

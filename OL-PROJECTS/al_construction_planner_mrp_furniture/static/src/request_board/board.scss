@@ -81,7 +81,8 @@
         .text-truncate { white-space: normal; overflow: visible; line-height: 1.25; }
     }
     th[data-name], td.o_data_cell { padding-left: 4px !important; padding-right: 4px !important; }
-    td.o_data_cell:has(.o_cr_clamp) { white-space: normal !important; }
+    // La etapa con el nombre de la planta («Packing PUENTE PIEDRA») baja de línea.
+    td.o_data_cell:has(.o_cr_clamp), td[name=board_stage_id] { white-space: normal !important; }
 }
 .o_cr_board_list .o_field_widget > .o_cr_clamp { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; line-height: 1.35; }
 .o_cr_figure.o_cr_more { color: #a82a1f; font-weight: 600; }
