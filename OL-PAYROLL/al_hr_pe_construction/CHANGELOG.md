@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_construction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261229.1 — 29/12/2026
+
+- La boleta del obrero muestra en «Días laborados» los días que asistió en el periodo (5.6875, 6…) y ya no 30 en una boleta semanal.
+
 ## 20261218.2 — 18/12/2026
 
 - Las etiquetas de «Conceptos de la base de aportes» muestran el nombre completo de cada regla.

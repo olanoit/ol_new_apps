@@ -139,3 +139,29 @@ class TestPayrollPackage3(TransactionCase):
                 self._assert_payslip(payslip, **expected)
                 payslip.action_refresh_from_work_entries()
                 self._assert_payslip(payslip, **expected)
+
+    def test_voucher_shows_the_attended_days(self):
+        """La boleta semanal muestra los días del tareaje, no 30."""
+        for category, saturday, printed in (
+                ('oficial', CASE_A, '5.6875'), ('peon', CASE_B, '6')):
+            with self.subTest(categoria=category):
+                payslip = self._payslip(category, 'ONP', saturday)
+                self.assertEqual(payslip.version_id.wage_type, 'monthly')
+                self.assertEqual(
+                    payslip._get_voucher_report_data()['dias_laborados'], float(printed))
+                html = self.env['ir.actions.report']._render_qweb_html(
+                    self.structure.report_id.report_name, payslip.ids)[0].decode()
+                self.assertIn('<span>%s</span>' % printed, html)
+
+    def test_general_regime_voucher_keeps_thirty_days(self):
+        employee = self.env['hr.employee'].create({
+            'name': 'Empleado de oficina', 'company_id': self.company.id})
+        employee.version_id.write({
+            'contract_date_start': date(2026, 1, 1), 'wage': 3000.0})
+        payslip = self.env['hr.payslip'].create({
+            'name': 'Diciembre', 'employee_id': employee.id,
+            'company_id': self.company.id,
+            'struct_id': self.env.ref('al_hr_pe.base_structure').id,
+            'date_from': date(2026, 12, 1), 'date_to': date(2026, 12, 31)})
+        self.assertFalse(payslip.l10n_pe_is_construction)
+        self.assertEqual(payslip._get_voucher_report_data()['dias_laborados'], 30.0)

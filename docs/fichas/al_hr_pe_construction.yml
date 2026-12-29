@@ -607,6 +607,10 @@ faq:
       TXT publicado que implementar.
 
 novedades:
+  - version: '20261229.1'
+    fecha: 29/12/2026
+    cambios:
+      - "La boleta del obrero muestra en «Días laborados» los días que asistió en el periodo (5.6875, 6…) y ya no 30 en una boleta semanal."
   - version: '20261218.2'
     fecha: 18/12/2026
     cambios:

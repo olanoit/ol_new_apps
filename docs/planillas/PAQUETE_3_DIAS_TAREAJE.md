@@ -17,10 +17,10 @@ Diseño y entrega del requerimiento RD-01 del 29-dic-2026, en
 
 ## Diferencias frente al requerimiento
 
-1. **Boleta impresa:** la plantilla no se tocó. Con tipo de salario mensual, «Días
-   laborados» no usa los días del tareaje: muestra 30 menos las ausencias, también en
-   un recibo semanal. Ya era así antes de este paquete. Con otro tipo de salario
-   muestra los días sin recortar (5.6875).
+1. **Boleta impresa (agregado, aprobado el 29-dic-2026):** en construcción civil,
+   «Días laborados» muestra los días asistidos (DLAB y FER) con hasta 4 decimales. Antes
+   salía 30 en una boleta semanal, porque los obreros tienen tipo de salario mensual. Va
+   en `al_hr_pe_construction` 20261229.1. El régimen general conserva los 30 días.
 2. **Resumen por trabajador del tareaje:** sus totales siguen con 2 decimales. El
    recibo no los usa: suma el detalle diario.
 3. **Recibo sin tareaje aplicado:** los días por entradas de trabajo siguen con 2

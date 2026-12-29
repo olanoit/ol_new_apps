@@ -511,6 +511,23 @@ class HrPayslip(models.Model):
                                        bonus.percent or 0.0)
         return custom_round(total)
 
+    # ------------------------------------------------------------------
+    # Boleta impresa
+    # ------------------------------------------------------------------
+    def _get_voucher_report_data(self):
+        """El obrero cobra por jornal: la boleta muestra los días que asistió.
+
+        La del régimen general pone 30 días menos las ausencias al personal
+        de sueldo mensual, y una boleta semanal de obra salía con 30 días.
+        """
+        data = super()._get_voucher_report_data()
+        if self.l10n_pe_is_construction:
+            data['dias_laborados'] = custom_round(sum(
+                self.worked_days_line_ids.filtered(
+                    lambda wd: wd.work_entry_type_id.code in ATTENDED_DAY_CODES
+                ).mapped('number_of_days')), 4)
+        return data
+
 
 class HrMainParameter(models.Model):
     _inherit = 'hr.main.parameter'
