@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_construction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261218.3 — 29/12/2026
+
+- La boleta de construcción civil rotula las horas extras al 60 % y al 100 %, como se pagan. Antes salían como 25 % y 35 %.
+
 ## 20261218.2 — 18/12/2026
 
 - Las etiquetas de «Conceptos de la base de aportes» muestran el nombre completo de cada regla.

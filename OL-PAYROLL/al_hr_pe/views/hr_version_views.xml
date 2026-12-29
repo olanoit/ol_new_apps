@@ -20,4 +20,21 @@
         </field>
     </record>
 
+    <!-- Selección de trabajadores del lote de nómina: elegir por régimen,
+         porque construcción civil y el régimen general van en lotes aparte. -->
+    <record id="payroll_hr_version_filter_payrun_inherit_pe" model="ir.ui.view">
+        <field name="name">hr.version.filter.payrun.inherit.al.hr.pe</field>
+        <field name="model">hr.version</field>
+        <field name="inherit_id" ref="hr_payroll.payroll_hr_version_list_view_filter_payrun"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='inactive']" position="before">
+                <filter name="l10n_pe_regime_construction" string="Construcción civil"
+                        domain="[('l10n_pe_labor_regime', '=', 'construccion')]"/>
+                <filter name="l10n_pe_regime_general" string="Régimen general"
+                        domain="[('l10n_pe_labor_regime', '=', 'general')]"/>
+                <separator/>
+            </xpath>
+        </field>
+    </record>
+
 </odoo>
