@@ -348,14 +348,22 @@ class L10nPeSireApi(models.AbstractModel):
         value = report.get('codTipoAchivoReporte', report.get('codTipoArchivoReporte'))
         return 'null' if value in (None, '') else str(value)
 
-    def _sire_download_file(self, token, report, book_code):
-        """Bytes de un archivo de reporte de un ticket (manual 5.17 / 5.32)."""
+    def _sire_download_file(self, token, report, book_code, register):
+        """Bytes de un archivo de reporte de un ticket (manual 5.17 / 5.32).
+
+        Desde la v24 del manual el servicio pide además el periodo, el proceso
+        y el ticket; los tres vienen en el registro del ticket (5.16 / 5.31).
+        """
         response = self._sire_get(
             token, '/libros/rvierce/gestionprocesosmasivos/web/masivo/archivoreporte',
             params={
                 'nomArchivoReporte': report.get('nomArchivoReporte'),
                 'codTipoArchivoReporte': self._sire_report_type(report),
                 'codLibro': book_code,
+                'perTributario': register.get('perTributario'),
+                'codProceso': register.get('codProceso'),
+                'numTicket': register.get('numTicket')
+                or (register.get('detalleTicket') or {}).get('numTicket'),
             })
         return response.content
 
@@ -383,7 +391,7 @@ class L10nPeSireApi(models.AbstractModel):
             raise UserError(_('El ticket %s no tiene archivos que descargar.', num_ticket))
         lines, header = [], None
         for report in reports:
-            content = self._sire_download_file(token, report, book_code)
+            content = self._sire_download_file(token, report, book_code, register)
             try:
                 archive = zipfile.ZipFile(io.BytesIO(content))
             except zipfile.BadZipFile as error:

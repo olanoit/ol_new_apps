@@ -511,6 +511,28 @@ class HrPayslip(models.Model):
                                        bonus.percent or 0.0)
         return custom_round(total)
 
+    # ------------------------------------------------------------------
+    # Boleta impresa
+    # ------------------------------------------------------------------
+    def _get_voucher_report_data(self):
+        """Horas extras de la boleta con las sobretasas del régimen.
+
+        El tareaje registra las extras como HE25 y HE35 y la construcción
+        las paga al 60 % y al 100 %: la boleta las mostraba con los rótulos
+        del régimen general.
+        """
+        data = super()._get_voucher_report_data()
+        if self.l10n_pe_is_construction:
+            overtime = []
+            for code, name in (('HE60', 'HORAS EXTRAS 60%'), ('HE100', 'HORAS EXTRAS 100%')):
+                hours = self._l10n_pe_construction_hours(code)
+                if hours:
+                    overtime.append({
+                        'nombre': name,
+                        'horas': '%02d:%02d' % self._voucher_split_hours(hours)})
+            data['horas_extras'] = overtime
+        return data
+
 
 class HrMainParameter(models.Model):
     _inherit = 'hr.main.parameter'
