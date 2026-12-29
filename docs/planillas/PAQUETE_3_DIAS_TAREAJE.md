@@ -17,8 +17,10 @@ Diseño y entrega del requerimiento RD-01 del 29-dic-2026, en
 
 ## Diferencias frente al requerimiento
 
-1. **Boleta impresa:** muestra los días sin recortar (5.6875). Antes recibía el valor
-   ya redondeado (5.69). La plantilla no se tocó.
+1. **Boleta impresa:** la plantilla no se tocó. Con tipo de salario mensual, «Días
+   laborados» no usa los días del tareaje: muestra 30 menos las ausencias, también en
+   un recibo semanal. Ya era así antes de este paquete. Con otro tipo de salario
+   muestra los días sin recortar (5.6875).
 2. **Resumen por trabajador del tareaje:** sus totales siguen con 2 decimales. El
    recibo no los usa: suma el detalle diario.
 3. **Recibo sin tareaje aplicado:** los días por entradas de trabajo siguen con 2
@@ -51,3 +53,6 @@ editar el recibo. «Recalcular la hoja entera» conserva los valores.
 | Neto a pagar | 777.40 | 777.08 | 765.28 | 755.53 |
 
 Una semana de 6 días diurnos da el mismo recibo en todas sus líneas (neto 750.31).
+
+Recorrido en el navegador el mismo día: aplicar el tareaje, crear el recibo, «Calcular
+hoja», «Recalcular la hoja entera» y boleta. Los dos casos dan los importes de la tabla.
