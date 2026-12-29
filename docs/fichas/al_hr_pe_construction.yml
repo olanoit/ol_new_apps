@@ -607,6 +607,10 @@ faq:
       TXT publicado que implementar.
 
 novedades:
+  - version: '20261229.2'
+    fecha: 29/12/2026
+    cambios:
+      - "La bonificación por trabajo nocturno (BNOC) sin código SUNAT recibe el 0309 de la tabla 22: sale en la boleta y en la PLAME."
   - version: '20261229.1'
     fecha: 29/12/2026
     cambios:

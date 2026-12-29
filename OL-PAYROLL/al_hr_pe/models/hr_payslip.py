@@ -98,11 +98,19 @@ class HrPayslip(models.Model):
         string='Aportes del empleador',
         compute='_compute_l10n_pe_totals', store=True)
 
-    @api.depends('date_from', 'company_id')
+    @api.depends('date_from', 'date_to', 'company_id')
     def _compute_periodo_id(self):
+        """Periodo más ajustado que contiene las fechas de la boleta.
+
+        Se vuelve a elegir al cambiar las fechas: al crear una boleta a mano,
+        el mes propuesto al abrir el formulario se quedaba aunque después se
+        pusieran las fechas de una semana. Se conserva el que tenga la boleta
+        si ya no está en borrador o si ningún periodo contiene sus fechas.
+        """
+        todo = self.filtered(lambda s: s.date_from and (
+            s.state == 'draft' or not s.periodo_id))
         # Un solo search por compañía para todo el lote (antes, uno por
         # boleta); la elección del periodo se hace en memoria.
-        todo = self.filtered(lambda s: not s.periodo_id and s.date_from)
         candidates = {}
         for company in todo.company_id:
             slips = todo.filtered(lambda s, c=company: s.company_id == c)
@@ -113,18 +121,16 @@ class HrPayslip(models.Model):
                     s.date_to or s.date_from for s in slips)),
             ])
         for slip in self:
-            if slip not in todo:
-                slip.periodo_id = slip.periodo_id
-                continue
-            # El más ajustado que contenga la boleta entera: con semanas
-            # y meses conviviendo, una boleta semanal cabe en ambos.
-            date_to = slip.date_to or slip.date_from
-            periods = candidates.get(slip.company_id, self.env['hr.period'])
-            periods = periods.filtered(
-                lambda p, d_from=slip.date_from, d_to=date_to:
-                p.date_start <= d_from and p.date_end >= d_to)
+            periods = self.env['hr.period']
+            if slip in todo:
+                # Con semanas y meses conviviendo, una boleta semanal cabe
+                # en ambos: gana el más corto.
+                date_to = slip.date_to or slip.date_from
+                periods = candidates.get(slip.company_id, periods).filtered(
+                    lambda p, d_from=slip.date_from, d_to=date_to:
+                    p.date_start <= d_from and p.date_end >= d_to)
             slip.periodo_id = min(periods, key=lambda p: p.duration_days) \
-                if periods else False
+                if periods else slip.periodo_id
 
     def compute_sheet(self):
         # Se fotografía el sueldo pactado junto con el cálculo, como la RMV

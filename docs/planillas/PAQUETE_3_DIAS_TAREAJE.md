@@ -27,6 +27,15 @@ Diseño y entrega del requerimiento RD-01 del 29-dic-2026, en
    decimales, como pide «Lo que no debe cambiar».
 4. **Movilidad con días exactos, caso A:** 48.91 (5.6875 × 8.60); antes, 48.93.
 
+## Correcciones agregadas (29-dic-2026)
+
+- **Periodo del recibo** (`al_hr_pe` 20261229.1): se vuelve a elegir al cambiar las
+  fechas de un recibo en borrador. Se conserva si el recibo ya no está en borrador o si
+  ningún periodo contiene las fechas; el elegido a mano dura mientras no cambien.
+- **Bonificación nocturna** (`al_hr_pe_construction` 20261229.2): BNOC es regla propia de
+  la base y no tenía código. La migración le pone 0309 si está vacío. Sin código, la
+  boleta lo mostraba en blanco y el `.rem` de la PLAME omitía el importe.
+
 ## Pruebas
 
 - `al_hr_pe_attendance/tests/test_payroll_package_3.py`: totales de los casos A y B,

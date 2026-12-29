@@ -7,7 +7,8 @@ completo» y base de aportes sin AESC, con BNOC y VAC10.
 """
 from datetime import date, timedelta
 
-from odoo.tests import tagged
+from odoo.modules.migration import load_script
+from odoo.tests import Form, tagged
 from odoo.tests.common import TransactionCase, new_test_user
 
 MONDAY = date(2026, 12, 14)
@@ -165,3 +166,74 @@ class TestPayrollPackage3(TransactionCase):
             'date_from': date(2026, 12, 1), 'date_to': date(2026, 12, 31)})
         self.assertFalse(payslip.l10n_pe_is_construction)
         self.assertEqual(payslip._get_voucher_report_data()['dias_laborados'], 30.0)
+
+    # ------------------------------------------------------------------
+    # Periodo al crear el recibo a mano y código de la bonificación nocturna
+    # ------------------------------------------------------------------
+    def _december(self):
+        self.env['hr.period.generator'].create({
+            'year': 2026, 'company_id': self.company.id,
+            'generate_weekly': True}).action_generate()
+        periods = self.env['hr.period'].search([
+            ('company_id', '=', self.company.id),
+            ('date_start', '<=', SUNDAY), ('date_end', '>=', MONDAY)])
+        month = periods.filtered(lambda p: p.period_type == 'monthly')
+        week = periods.filtered(lambda p: p.date_start == MONDAY and p.date_end == SUNDAY)
+        self.assertEqual((len(month), len(week)), (1, 1))
+        return month, week
+
+    def test_period_follows_the_dates_in_the_form(self):
+        month, week = self._december()
+        employee = self.env['hr.employee'].create({
+            'name': 'Obrero formulario', 'company_id': self.company.id})
+        employee.version_id.contract_date_start = date(2026, 11, 1)
+        # El formulario exige el diario de sueldos de la compañía.
+        self.structure.with_company(self.company).journal_id = \
+            self.env['account.journal'].create({
+                'name': 'Planillas', 'code': 'PLA3', 'type': 'general',
+                'company_id': self.company.id})
+        form = Form(self.env['hr.payslip'].with_user(self.payroll_user))
+        form.employee_id = employee
+        form.struct_id = self.structure
+        form.date_from = date(2026, 12, 1)
+        form.date_to = date(2026, 12, 31)
+        self.assertEqual(form.periodo_id, month)
+        form.date_from = MONDAY
+        form.date_to = SUNDAY
+        self.assertEqual(form.periodo_id, week)
+        payslip = form.save()
+        self.assertEqual(payslip.periodo_id, week)
+        # Lo elegido a mano se conserva mientras no cambien las fechas.
+        payslip.periodo_id = month
+        payslip.compute_sheet()
+        self.assertEqual(payslip.periodo_id, month)
+
+    def test_period_stays_when_closed_or_without_match(self):
+        month, week = self._december()
+        payslip = self._payslip('peon', 'ONP', FULL_DAY)
+        self.assertEqual(payslip.periodo_id, week)
+        payslip.write({'date_from': date(2030, 1, 7), 'date_to': date(2030, 1, 13)})
+        self.assertEqual(payslip.periodo_id, week, 'sin periodo que contenga las fechas')
+        payslip.write({'date_from': MONDAY, 'date_to': SUNDAY, 'periodo_id': month.id})
+        self.assertEqual(payslip.periodo_id, month, 'el elegido junto con las fechas manda')
+        payslip.state = 'validated'
+        payslip._compute_periodo_id()
+        self.assertEqual(payslip.periodo_id, month)
+
+    def test_night_bonus_gets_its_sunat_code(self):
+        rule = self.structure.rule_ids.filtered(lambda r: r.code == 'BNOC')
+        script = load_script(
+            'al_hr_pe_construction/migrations/19.0.20261229.2/post-migrate.py', 'bnoc')
+        rule.sunat_code = '0306'
+        script.migrate(self.env.cr, '19.0.20261229.1')
+        self.env.invalidate_all()
+        self.assertEqual(rule.sunat_code, '0306', 'no pisa un código ya puesto')
+        rule.sunat_code = False
+        self.env.flush_all()
+        script.migrate(self.env.cr, '19.0.20261229.1')
+        self.env.invalidate_all()
+        self.assertEqual(rule.sunat_code, '0309')
+        payslip = self._payslip('peon', 'ONP', CASE_B)
+        self.assertIn(('0309', 5.89), [
+            (item['codigo'], item['importe'])
+            for item in payslip._get_voucher_report_data()['ingresos']])
