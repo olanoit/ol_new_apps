@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_attendance.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261229.1 — 29/12/2026
+
+- La boleta recibe los días del tareaje con 4 decimales (antes 2): 5.6875 días ya no se pagan como 5.69 y una semana de 6 días con turno mixto suma 6 y no 6.01. Las horas siguen con 2 decimales.
+
 ## 20261210.3 — 10/12/2026
 
 - El monitor de asistencia cubre a los trabajadores con horario fijo (sin turnos publicados ni ciclo atípico), con el turno nocturno leído como uno solo.
