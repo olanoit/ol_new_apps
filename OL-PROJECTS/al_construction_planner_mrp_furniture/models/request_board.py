@@ -8,10 +8,13 @@ real, desvío, avance y siguiente paso) se calculan al leerla.
 Paquete 1.33, M133-01 y M133-07: la tarjeta dice qué requerimiento es, dónde
 está y quién lo tiene, y se opera desde aquí. Sus datos se calculan aparte de
 las cifras de la lista, para que el tablero no las espere."""
+import re
 from collections import defaultdict
+from datetime import timedelta
 
 from odoo import api, fields, models
 from odoo.fields import Domain
+from odoo.tools import html2plaintext
 from odoo.tools.misc import format_date
 
 from odoo.addons.al_construction_planner.models.common import can_see_amounts
@@ -288,6 +291,33 @@ class ConstructionManufacturingRequest(models.Model):
                 ]).with_prefetch(lines_sudo._prefetch_ids)
         return reader
 
+    def _recover_cut_plan_date(self):
+        """La fecha del plan de lo pedido antes de guardarla: el plan anota
+        cuántos días se movió cada etapa. Si no se movieron todas igual al
+        pedir el corte, no se puede saber y queda vacía."""
+        for request in self.filtered(lambda r: r.date_cut and not r.date_cut_plan and r.plan_id):
+            stages = request.space_task_ids.construction_stage_ids.filtered(
+                lambda s: s.stage in request._stage_codes('cut') and s.date_end)
+            moments = set(stages.mapped('write_date'))
+            if len(moments) != 1 or set(stages.mapped('date_end')) != {request.date_cut}:
+                continue
+            moment = moments.pop()
+            asked = request.cut_requested_date
+            if not asked or not timedelta(0) <= asked - moment.replace(microsecond=0) \
+                    <= timedelta(minutes=5):
+                continue
+            # El cambio y su nota se guardan juntos, con la misma hora.
+            notes = self.env['mail.message'].search([
+                ('model', '=', request.plan_id._name), ('res_id', '=', request.plan_id.id),
+                ('create_date', '=', moment)]).mapped('body')
+            found = [re.search(r'Etapa (.+) movida (-?\d+) días', html2plaintext(note))
+                     for note in notes]
+            names = set(stages.mapped('display_name'))
+            moved = [(match[1], int(match[2])) for match in found if match and match[1] in names]
+            days = {delta for _name, delta in moved}
+            if len(moved) == len(stages) and len(days) == 1:
+                request.date_cut_plan = request.date_cut - timedelta(days=days.pop())
+
     def _board_day(self, date):
         """«14/08»; «03/02/27» si no es del año actual (M135-05)."""
         same_year = date.year == fields.Date.context_today(self).year
@@ -300,7 +330,10 @@ class ConstructionManufacturingRequest(models.Model):
         plan, today = request._needed_date(), fields.Date.context_today(self)
         needed = request.date_cut or plan
         if plan == needed:
-            plan = False
+            # Pedir el corte movió la etapa: vale la fecha que tenía antes.
+            plan = request.date_cut and request.date_cut_plan
+            if plan == needed:
+                plan = False
         is_open = request.board_stage != 'closed'
         return {'needed': needed, 'late': bool(is_open and needed and needed < today),
                 'plan': plan, 'plan_late': bool(is_open and plan and plan < today)}

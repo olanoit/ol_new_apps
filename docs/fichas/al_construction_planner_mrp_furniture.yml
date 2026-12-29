@@ -30,6 +30,10 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261229.2'
+  fecha: 29/12/2026
+  cambios:
+    - "M135-05: después de pedir el corte se sigue viendo la fecha que tenía el plan; antes se perdía, porque pedir mueve la etapa del cronograma. Lo ya pedido la recupera al actualizar cuando el historial del plan lo permite."
 - version: '20261229.1'
   fecha: 29/12/2026
   cambios:

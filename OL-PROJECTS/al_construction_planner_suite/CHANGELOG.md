@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261229.2 — 29/12/2026
+
+- Paquete 1.35: pruebas de la fecha del plan después de pedir y de abrir el requerimiento en cada estado y por nivel.
+
 ## 20261229.1 — 29/12/2026
 
 - Paquete 1.35: pruebas de la fusión, el cancelado, la búsqueda, la lista y las fechas, con usuarios sin permisos de administrador y en el navegador.

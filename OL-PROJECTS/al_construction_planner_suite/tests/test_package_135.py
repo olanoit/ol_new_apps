@@ -386,6 +386,46 @@ class TestPackage135Dates(Package135):
         self.assertEqual(self.request.date_needed, self.request._needed_date())
         self.assertFalse(self._card().board_plan_date_text)
 
+    def test_the_plan_date_survives_the_request(self):
+        """Pedir el corte mueve la etapa del plan a la fecha confirmada."""
+        plan = self.request._needed_date()
+        text = 'plan %s' % self.request._board_day(plan)
+        self.as_manager.action_approve_and_request('2090-12-30')
+        self.assertEqual(str(self.request._needed_date()), '2090-12-30', 'el plan se movió')
+        self.assertEqual(self.request.date_cut_plan, plan)
+        self.assertEqual(self._card().board_plan_date_text, text)
+        header = self.as_manager.get_work_data()['work']['header']['data'][1]
+        self.assertEqual(header['plan'], 'plan %s' % self.request._long_day(plan))
+        # Si alguien mueve el plan después, vale la fecha nueva.
+        self._cut_stages().sudo().write({'date_start': '2091-05-01', 'date_end': '2091-05-04'})
+        self.assertEqual(self._card().board_plan_date_text, 'plan 04/05/91')
+        self.as_manager.action_cancel_cut()
+        self.assertFalse(self.request.date_cut_plan)
+
+    def test_the_plan_date_is_recovered(self):
+        plan = self.request._needed_date()
+        self.as_manager.action_approve_and_request('2090-12-30')
+        request = self.request.sudo()
+        self.env.flush_all()
+        self.env.cr.execute(
+            'UPDATE construction_space_stage SET write_date = %s WHERE id = ANY(%s)',
+            [request.cut_requested_date, self._cut_stages().ids])
+        notes = self.env['mail.message'].search([
+            ('model', '=', request.plan_id._name), ('res_id', '=', request.plan_id.id),
+            ('body', 'like', 'movida')])
+        self.env.cr.execute('UPDATE mail_message SET create_date = %s WHERE id = ANY(%s)',
+                            [request.cut_requested_date, notes.ids])
+        self.env.invalidate_all()
+        request.date_cut_plan = False
+        request._recover_cut_plan_date()
+        self.assertEqual(request.date_cut_plan, plan)
+        # Sin la nota de cada etapa no se puede saber.
+        request.date_cut_plan = False
+        name = self._cut_stages()[0].display_name
+        notes.filtered(lambda m: name in (m.body or ''))[0].unlink()
+        request._recover_cut_plan_date()
+        self.assertFalse(request.date_cut_plan)
+
     @freeze_time('2026-12-22 15:00:00')
     def test_texts(self):
         stages, request = self._cut_stages().sudo(), self.request.sudo()
@@ -417,6 +457,26 @@ class TestPackage135Dates(Package135):
         self.assertEqual(show('2026-08-14', '2026-12-18'), (
             ('venció el 18/12', True, 'plan 14/08', True),
             ('Vencido: se necesitaba el %s 18/12' % fri, True, 'plan %s 14/08' % fri, True)))
+
+
+@tagged('post_install', '-at_install')
+class TestPackage135Fixed(Package135):
+    """Lo corregido el 22-dic que no tenía prueba."""
+
+    def test_a_level_has_no_rounding_excess(self):
+        """La parte de un nivel no carga con el redondeo a planchas enteras."""
+        rows = self.request.with_user(self.manager)._work_shares('cut')
+        self.assertTrue(rows)
+        for by_product in rows.values():
+            for plan, real in by_product.values():
+                self.assertAlmostEqual(plan, real, 4)
+
+    def test_every_state_opens(self):
+        for name, screen in self._screens().items():
+            if name in ('analysis', 'pending', 'requested'):
+                self.assertTrue(screen['work']['header']['number'], name)
+            elif name != 'merge':
+                self.assertTrue(screen['cancelled']['number'], name)
 
 
 @tagged('post_install', '-at_install')
@@ -464,7 +524,8 @@ class TestScreens135(HttpCase):
 
 # Las pruebas de los paquetes anteriores corren en sus propias clases.
 for _class in (Package135, TestPackage135Merge, TestPackage135Cancelled, TestPackage135Search,
-               TestPackage135List, TestPackage135Dates, TestPackage135Data):
+               TestPackage135List, TestPackage135Dates, TestPackage135Fixed,
+               TestPackage135Data):
     for _name in dir(test_package_133_e1.Package133):
         if _name.startswith('test_') and callable(
                 getattr(test_package_133_e1.Package133, _name, None)):

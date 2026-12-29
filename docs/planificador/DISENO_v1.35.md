@@ -51,6 +51,12 @@ del plan. Se recalcula al mover el cronograma, confirmar el corte, partir y
 fusionar. La vista ordena por prioridad, `date_needed` y número. Al actualizar el
 módulo, Odoo llena la columna de lo que ya existe; no hace falta migración.
 
+Pedir el corte mueve la etapa del cronograma a la fecha confirmada, así que el plan
+pierde la suya. `date_cut_plan` guarda la que tenía antes. Si después alguien mueve
+el plan a otra fecha, se muestra esa. Para lo pedido antes de esta versión,
+`_recover_cut_plan_date` la calcula al actualizar con los días que el historial del
+plan dice que se movió; si las etapas se movieron distinto, queda vacía.
+
 `_board_dates` da las dos fechas y si están vencidas a la tarjeta y a la cabecera.
 
 ## Diferencias frente al requerimiento

@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261229.2 — 29/12/2026
+
+- M135-05: después de pedir el corte se sigue viendo la fecha que tenía el plan; antes se perdía, porque pedir mueve la etapa del cronograma. Lo ya pedido la recupera al actualizar cuando el historial del plan lo permite.
+
 ## 20261229.1 — 29/12/2026
 
 - M135-01: al fusionar con varios candidatos no viene ninguno marcado; se elige cuál y se cancela ese.
