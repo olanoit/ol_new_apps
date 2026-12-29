@@ -34,3 +34,20 @@ Diseño y entrega del requerimiento RD-01 del 29-dic-2026, en
   usuario de nómina sin permisos de administrador, con «Recalcular la hoja entera».
 - Suites: asistencia y construcción civil, 266 pruebas; beneficios, reportes y
   contabilidad de planillas, 213. 0 fallos.
+
+## Verificación en la base de desarrollo (29-dic-2026)
+
+Los mismos casos antes y después de actualizar el módulo, con tareaje aplicado y sin
+editar el recibo. «Recalcular la hoja entera» conserva los valores.
+
+| Concepto | A · antes | A · después | B · antes | B · después |
+|---|---:|---:|---:|---:|
+| Número de días | 5.69 | 5.6875 | 6.01 | 6 |
+| Horas | 45.5 | 45.5 | 48 | 48 |
+| Jornal básico | 396.88 | 396.70 | 377.43 | 376.80 |
+| Bonificación por movilidad | 51.60 | 51.60 | 60.20 | 51.60 |
+| Total ingresos | 867.49 | 867.14 | 841.99 | 832.11 |
+| Total descuentos | 90.09 | 90.06 | 76.71 | 76.58 |
+| Neto a pagar | 777.40 | 777.08 | 765.28 | 755.53 |
+
+Una semana de 6 días diurnos da el mismo recibo en todas sus líneas (neto 750.31).
