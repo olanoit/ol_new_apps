@@ -12,6 +12,7 @@ import { KeepLast } from "@web/core/utils/concurrency";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
 import { BreakdownDialog, ComplementDialog } from "./breakdown";
+import { CancelledRequest } from "./cancelled";
 import { ConfirmCancelCut } from "./dialogs";
 import {
     CopyPanel, HistoryPanel, MergePanel, PendingPanel, RequestPanel, SplitPanel,
@@ -123,8 +124,8 @@ export class RwAddMaterial extends Component {
 export class RequestWork extends Component {
     static template = "al_construction_planner_mrp_furniture.RequestWork";
     static components = {
-        CopyPanel, Dropdown, DropdownItem, HistoryPanel, MergePanel, PendingPanel, RequestPanel,
-        RwAddMaterial, SplitPanel,
+        CancelledRequest, CopyPanel, Dropdown, DropdownItem, HistoryPanel, MergePanel, PendingPanel,
+        RequestPanel, RwAddMaterial, SplitPanel,
     };
     static props = ["*"];
 
@@ -161,6 +162,9 @@ export class RequestWork extends Component {
         }
         this.props.updateActionState?.({ request_id: this.requestId });
         this.state.data = await this.orm.call(REQUEST, "get_work_data", [this.requestId]);
+        if (this.state.data.cancelled) {
+            return;
+        }
         const { cut, assembly } = this.stages;
         // Cada encargado abre en su parte.
         this.state.tab ||= !cut.operates && assembly?.operates ? "assembly" : "cut";

@@ -8,20 +8,37 @@
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.BoardFigures">
-        <t t-if="props.part === 'plan'"><span class="text-nowrap" t-esc="planFull"/></t>
-        <t t-elif="props.part === 'real'"><span class="text-nowrap" t-if="data.board_has_real" t-esc="real"/><span t-else="" class="text-muted">Sin real</span></t>
-        <t t-elif="props.part === 'diff'">
-            <span t-if="data.board_has_real" class="text-nowrap o_cr_diff" t-att-data-tone="tone"><span t-attf-class="o_cp_dot o_cp_dot_{{tone}} me-1"/><t t-esc="pctText"/></span>
-            <span t-else="" class="text-muted">—</span>
-        </t>
+        <span class="text-nowrap o_cr_figure" t-att-data-part="props.part" t-att-class="{'o_cr_more': props.part === 'diff' and hasPlan and isOver}">
+            <t t-if="isCancelled or (props.part !== 'real' and !hasPlan)">–</t>
+            <t t-elif="props.part === 'plan'" t-esc="plan"/>
+            <t t-elif="props.part === 'real'" t-esc="real"/>
+            <t t-else="" t-esc="diffText"/>
+        </span>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.BoardStatus">
-        <span t-if="value" t-attf-class="d-inline-block o_cr_status o_cr_status_{{value}}" t-att-data-status="value" t-esc="label"/>
+        <span t-if="value" t-attf-class="d-inline-block o_cr_status o_cr_status_{{value}}" t-att-data-status="value" t-att-title="tooltip" t-esc="label"/>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.BoardText">
+        <div class="o_cr_clamp" t-attf-style="-webkit-line-clamp: {{props.lines}}" t-att-title="value" t-esc="value"/>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.BoardNoContent">
+        <ActionHelper t-if="!state.exists" t-props="props"/>
+        <div t-else="" class="o_view_nocontent">
+            <div class="o_nocontent_help o_cr_nothing">
+                <h2 t-esc="title"/>
+                <t t-if="state.isOpen and state.count">
+                    <p t-esc="closedText"/>
+                    <button type="button" class="o_cr_showclosed" t-on-click="showClosed">Ver también cerrados</button>
+                </t>
+            </div>
+        </div>
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.BoardPriority">
-        <div class="o_priority o_cr_priority" role="radiogroup" aria-label="Prioridad" t-on-mouseleave="() => state.hover = 0">
+        <div t-if="!isCancelled" class="o_priority o_cr_priority" role="radiogroup" aria-label="Prioridad" t-on-mouseleave="() => state.hover = 0">
             <t t-foreach="stars" t-as="star" t-key="star.level">
                 <button type="button" class="o_priority_star fa" role="radio" t-att-disabled="!editable"
                         t-att-class="star.level lte (state.hover or value) ? 'fa-star' : 'fa-star-o'" t-att-data-star="star.level"

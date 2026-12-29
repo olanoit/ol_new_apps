@@ -130,9 +130,10 @@ class ConstructionRequestStage(models.Model):
         Request = self.env['construction.manufacturing.request'].sudo()
         requests = Request.search([('company_id', 'in', companies.ids), '|',
                                    ('board_stage', '=', False), ('board_stage', '!=', 'closed')])
-        for name in ('board_stage', 'board_stage_id'):
+        names = ['board_stage', 'board_stage_id', 'date_needed']
+        for name in names:
             self.env.add_to_compute(Request._fields[name], requests)
-        requests._recompute_recordset(['board_stage', 'board_stage_id'])
+        requests._recompute_recordset(names)
 
     # ------------------------------------------------------------------
     # Filas de la compañía

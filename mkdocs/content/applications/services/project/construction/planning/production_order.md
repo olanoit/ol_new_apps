@@ -224,7 +224,11 @@ comprar, según **Ajustes ‣ Fabricación**. Para cambiarlo en un material, hag
 clic en **Se cubre con**.
 
 Antes de pedir, el menú **Más** permite **Partir requerimiento** o **Fusionar
-con otro** de la misma obra. Las dos acciones retiran la solicitud abierta.
+con otro** de la misma obra. Las dos acciones retiran la solicitud abierta. Si
+hay varios para fusionar, elija cuál: ese se cancela y sus muebles pasan aquí.
+
+Un requerimiento cancelado abre en lectura. Dice cuándo y por qué se canceló o
+con cuál se fusionó, y **Abrir** lleva al que quedó.
 
 ## Del corte a la obra
 
@@ -311,7 +315,10 @@ cambia de columna sola al cerrarse la etapa: no se arrastra.
 
 - El requerimiento está en la etapa de su mueble más atrasado. La tarjeta dice
   cuántos ya pasaron: «11 de 14 muebles recibidos».
-- Las estrellas fijan la prioridad y ordenan la columna.
+- Las estrellas fijan la prioridad. La columna se ordena por prioridad y luego
+  por fecha; lo que no tiene fecha va al final.
+- Si la fecha confirmada no es la del plan, la tarjeta muestra las dos: «para el
+  23/12 · plan 14/08».
 - Las columnas de obra abren plegadas en Manufactura.
 
 En **Manufactura ‣ Configuración ‣ Etapas del requerimiento** se cambia el
@@ -322,6 +329,15 @@ nombre, el subtítulo, si la columna abre plegada y si la etapa se usa.
 **Abiertos** está activo por defecto. **Excede el plan**, **Por aprobar
 desvío** y **Mis obras** se combinan entre sí: marcar dos muestra los
 requerimientos que cumplen los dos. Agrupe por **Etapa** u **Obra**.
+
+Si la búsqueda no encuentra ninguno abierto, dice cuántos cerrados hay. **Ver
+también cerrados** los muestra.
+
+### Lista
+
+**Plan** y **Real** son los de la vista de trabajo, en planchas o en soles según
+**Soles · Cantidad**. **Desvío** es real menos plan; en soles, un porcentaje.
+Pase el cursor sobre **Excede el plan** para ver qué materiales exceden.
 
 ### Franja Producción del Inicio
 

@@ -30,6 +30,11 @@ $rk-info: #e6f2f3;
     .o_rw_topdata { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 3px; font-size: 13px; color: $rk-gray;
         b { color: #1f2328; } }
     .o_rw_due { color: $rk-over; font-weight: 600; }
+    .o_rw_plandate:not(.o_rw_due) { color: $rk-gray; font-weight: 400; }
+    // Paquete 1.35, M135-02: cancelado, en lectura.
+    .o_rw_l_cancel { background: #e7e9ed; color: #414853; }
+    .o_rw_cancelnote { background: #e7e9ed; border-radius: 4px; padding: 12px 14px; margin: 4px 0 10px; font-size: 14px; }
+    .o_rw_cancelwhy { color: $rk-gray; }
     .o_rw_bars { display: inline-flex; gap: 4px; margin-left: 4px;
         i { width: 22px; height: 6px; border-radius: 3px; background: #d5d9e0; }
         .o_rw_s_done { background: #1b7a3a; }
@@ -194,10 +199,11 @@ $rk-info: #e6f2f3;
         > div { border: 1px solid $rk-line; border-radius: 4px; padding: 8px 12px; }
         small { display: block; color: $rk-gray; font-size: 12.5px; }
         b { font-size: 18px; } }
-    .o_rp_merged { border: 1px solid $rk-line; border-radius: 4px; padding: 10px 12px; margin-top: 12px; font-size: 14px;
-        small { color: $rk-gray; font-size: 13px; } }
+    .o_rp_merged { border: 1px solid #d8dadd; border-radius: 4px; padding: 10px 12px; margin-top: 12px; font-size: 14px;
+        small { color: $rk-gray; font-size: 12px; } }
     .o_rp_tip + .o_rp_confirm { margin-top: 14px; }
-    .o_rp_option { display: flex; align-items: center; gap: 10px; border: 1px solid $rk-line; border-radius: 4px; padding: 9px 12px; margin-bottom: 8px; cursor: pointer;
+    .o_rp_option { display: flex; align-items: center; gap: 10px; border: 1px solid #d8dadd; border-radius: 4px; padding: 9px 12px; margin-bottom: 8px; cursor: pointer;
+        input { width: 17px; height: 17px; flex: none; accent-color: $rk-main; }
         &.o_rp_on { border-color: $rk-main; background: $rk-active; }
         small { display: block; color: $rk-gray; font-size: 13px; } }
     .o_rp_message { border-top: 1px solid $rk-line; padding: 10px 0;

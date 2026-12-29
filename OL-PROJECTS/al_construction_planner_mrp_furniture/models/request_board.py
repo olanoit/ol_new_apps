@@ -31,7 +31,7 @@ BOARD_STATUS = [
 BOARD_PLAN_STATUS = [
     ('in', 'En plan'), ('over', 'Excede el plan'), ('none', 'Sin plan'),
 ]
-BOARD_APPROVAL = [('pending', 'Por aprobar'), ('approved', 'Aprobado')]
+BOARD_APPROVAL = [('pending', 'Por aprobar'), ('approved', 'Aprobado'), ('cancel', 'Cancelado')]
 #: Etapas que se trabajan en la planta de corte; las demás, en la de armado.
 CUT_BOARD_STAGES = ('analysis', 'cut', 'cut_packing')
 #: Etapa de planta de cada estado del mueble, de la más atrasada a la última.
@@ -66,6 +66,10 @@ class ConstructionManufacturingRequest(models.Model):
     board_stage_id = fields.Many2one(
         'construction.request.stage', string='Etapa', compute='_compute_board_stage', store=True,
         group_expand='_expand_board_stages', index=True, ondelete='set null')
+    # Paquete 1.35, M135-05: guardada, para que la base ordene el tablero.
+    date_needed = fields.Date(
+        string='Fecha de necesidad (orden)', compute='_compute_date_needed', store=True,
+        index=True, help='La fecha confirmada de corte o, sin ella, la del plan de la obra.')
     board_passed = fields.Char(string='Muebles que ya pasaron', compute='_compute_board_card')
     board_title = fields.Char(string='Obra · piso', compute='_compute_board')
     board_status = fields.Selection(BOARD_STATUS, string='Estado del análisis',
@@ -73,7 +77,6 @@ class ConstructionManufacturingRequest(models.Model):
     board_detail = fields.Char(string='Datos', compute='_compute_board')
     board_pieces = fields.Integer(string='N.º de piezas', compute='_compute_board')
     board_see_amounts = fields.Boolean(compute='_compute_board')
-    board_has_real = fields.Boolean(string='Tiene real', compute='_compute_board')
     board_plan = fields.Monetary(string='Plan', compute='_compute_board',
                                  currency_field='currency_id')
     board_real = fields.Monetary(string='Real', compute='_compute_board',
@@ -81,10 +84,8 @@ class ConstructionManufacturingRequest(models.Model):
     board_pct = fields.Float(string='Desvío', compute='_compute_board')
     board_plan_qty = fields.Float(string='Plan (planchas)', compute='_compute_board')
     board_real_qty = fields.Float(string='Real (planchas)', compute='_compute_board')
-    board_pct_qty = fields.Float(string='Desvío en planchas', compute='_compute_board')
     board_over_count = fields.Integer(string='Materiales sobre la tolerancia',
                                       compute='_compute_board')
-    board_tolerance = fields.Float(compute='_compute_board')
     board_progress = fields.Float(string='Avance', compute='_compute_board')
     board_progress_text = fields.Char(string='Avance de la etapa', compute='_compute_board')
     board_next = fields.Char(string='Siguiente paso', compute='_compute_board')
@@ -95,12 +96,19 @@ class ConstructionManufacturingRequest(models.Model):
     board_date = fields.Date(string='Para el', compute='_compute_board_card')
     board_date_text = fields.Char(string='Fecha de necesidad', compute='_compute_board_card')
     board_late = fields.Boolean(string='Vencido', compute='_compute_board_card')
+    # Paquete 1.35, M135-05: la del plan, si la confirmada es otra.
+    board_plan_date_text = fields.Char(string='Fecha del plan', compute='_compute_board_card')
+    board_plan_late = fields.Boolean(string='Vencida en el plan', compute='_compute_board_card')
     board_plant = fields.Char(string='Planta', compute='_compute_board_card')
     board_head_id = fields.Many2one('res.users', string='Encargado', compute='_compute_board_card')
     board_plan_status = fields.Selection(BOARD_PLAN_STATUS, string='Plan de material',
                                          compute='_compute_board_card')
     board_approval = fields.Selection(BOARD_APPROVAL, string='Aprobación',
                                       compute='_compute_board_card')
+    board_over_names = fields.Char(string='Materiales que exceden', compute='_compute_board_card')
+    board_target_id = fields.Many2one(
+        'construction.manufacturing.request', string='Se fusionó con',
+        compute='_compute_board_card')
     board_step = fields.Char(string='Paso', compute='_compute_board_card')
     board_can_priority = fields.Boolean(compute='_compute_board_card')
     board_over = fields.Boolean(string='Excede el plan', compute='_compute_board_card',
@@ -131,6 +139,12 @@ class ConstructionManufacturingRequest(models.Model):
             if key in ('cut_packing', 'transfer') and Stage._single_plant(request.company_id):
                 key = 'cut' if key == 'cut_packing' else 'assembly'
             request.board_stage_id = Stage._row(request.company_id, key, site_stage)
+
+    @api.depends('date_cut', 'space_task_ids.construction_stage_ids.stage',
+                 'space_task_ids.construction_stage_ids.date_end')
+    def _compute_date_needed(self):
+        for request in self:
+            request.date_needed = request.date_cut or request._needed_date()
 
     def _unit_stage(self, unit):
         """La etapa de planta en que está un mueble."""
@@ -274,6 +288,23 @@ class ConstructionManufacturingRequest(models.Model):
                 ]).with_prefetch(lines_sudo._prefetch_ids)
         return reader
 
+    def _board_day(self, date):
+        """«14/08»; «03/02/27» si no es del año actual (M135-05)."""
+        same_year = date.year == fields.Date.context_today(self).year
+        return format_date(self.env, date, date_format='dd/MM' if same_year else 'dd/MM/yy')
+
+    def _board_dates(self):
+        """M135-05: la fecha que rige y, si la confirmada es otra, la del plan."""
+        self.ensure_one()
+        request = self.sudo()
+        plan, today = request._needed_date(), fields.Date.context_today(self)
+        needed = request.date_cut or plan
+        if plan == needed:
+            plan = False
+        is_open = request.board_stage != 'closed'
+        return {'needed': needed, 'late': bool(is_open and needed and needed < today),
+                'plan': plan, 'plan_late': bool(is_open and plan and plan < today)}
+
     @api.depends_context('uid')
     def _compute_board_card(self):
         mine = self._board_my_project_ids()
@@ -288,32 +319,45 @@ class ConstructionManufacturingRequest(models.Model):
             'board_plant': False, 'board_head_id': False, 'board_plan_status': False,
             'board_approval': False, 'board_step': False, 'board_over': False,
             'board_can_priority': False, 'board_passed': False, 'board_mine': self.project_id.id in mine,
+            'board_plan_date_text': False, 'board_plan_late': False, 'board_over_names': False,
+            'board_target_id': False,
         }
         if not self.is_global or not self.id:
             return values
         request = self.sudo()
         count = len(request.space_task_ids)
-        needed = request.date_cut or request._needed_date()
-        late = bool(needed and request.board_stage != 'closed'
-                    and needed < fields.Date.context_today(self))
-        day = format_date(self.env, needed, date_format='dd/MM') if needed else ''
+        values.update({
+            'board_site': request._site_label(),
+            'board_content': ' · '.join(filter(None, [
+                request._floors_label(request.space_task_ids.construction_floor_task_id),
+                request._construction_title_suffix(),
+                '%s %s' % (count, request._noun(count))])),
+            'board_furniture': count,
+        })
+        if request.state == 'cancel':
+            # Paquete 1.35, M135-02: una sola etiqueta y a dónde pasó.
+            values.update(board_approval='cancel', board_target_id=request._merge_target().id)
+            return values
+        dates = request._board_dates()
+        needed, late = dates['needed'], dates['late']
+        day = self._board_day(needed) if needed else ''
         part = 'cut' if request.board_stage in CUT_BOARD_STAGES \
             or not request._assembly_spaces() else 'assembly'
         plan_status = request._plan_status()
         passed, passed_count, _total = request._board_passed()
         values.update({
             'board_passed': passed if passed_count else False,
-            'board_site': request._site_label(),
-            'board_content': ' · '.join(filter(None, [
-                request._floors_label(request.space_task_ids.construction_floor_task_id),
-                request._construction_title_suffix(),
-                '%s %s' % (count, request._noun(count))])),
-            'board_furniture': count, 'board_date': needed, 'board_late': late,
+            'board_date': needed, 'board_late': late,
             'board_date_text': (self.env._('venció el %s', day) if late
                                 else self.env._('para el %s', day)) if needed else False,
+            'board_plan_date_text': self.env._('plan %s', self._board_day(dates['plan']))
+            if dates['plan'] else False,
+            'board_plan_late': dates['plan_late'],
             'board_plant': request._warehouse_label(part),
             'board_head_id': request._stage_heads(part)[:1].id,
             'board_plan_status': plan_status, 'board_over': plan_status == 'over',
+            'board_over_names': self.env._('Exceden: %s', ', '.join(request._excess_names()))
+            if plan_status == 'over' else False,
             'board_approval': 'pending' if request.analysis_state == 'analysis'
             or request._is_waiting_head() else 'approved',
             'board_step': request._board_next_step()[0],
@@ -332,43 +376,55 @@ class ConstructionManufacturingRequest(models.Model):
             'board_title', 'board_status', 'board_detail', 'board_next', 'board_progress_text'), False)
         values.update(dict.fromkeys((
             'board_plan', 'board_real', 'board_pct', 'board_plan_qty', 'board_real_qty',
-            'board_pct_qty', 'board_progress', 'board_tolerance'), 0.0))
-        values.update(board_pieces=0, board_over_count=0, board_has_real=False,
-                      board_see_amounts=see_amounts)
+            'board_progress'), 0.0))
+        values.update(board_pieces=0, board_over_count=0, board_see_amounts=see_amounts)
         if not self.is_global or not self.id:
             return values
         request = self.sudo()
-        versus = request._versus_by_stage()
-        # Paquete 1.31, M131-02: las cifras suman el corte y el armado.
-        total = versus['all']
-        boards = [r for r in versus['rows'] if r.get('kind') == 'board']
-        plan_qty = sum(r['plan'] for r in boards)
-        real_qty = sum(r['real'] for r in boards)
-        has_real = versus['origin'] != 'none' or bool(
-            versus['blocks'][1:] and versus['blocks'][1]['over'])
-        # Paquete 1.33, M133-01: cuenta venga de donde venga la cantidad.
-        over = 0 if versus['no_budget'] else total['over']
+        if request.state == 'cancel':
+            values.update(board_title=request._title(),
+                          board_detail=request._board_detail(values_pieces=request.piece_ids))
+            return values
         status = request.analysis_state or 'approved'
         if request.assembly_deviation_state == 'pending':
             status = 'pending'
         if status == 'approved' and request.analysis_alert:
             status = 'alert'
         values.update({
-            'board_title': request._title(), 'board_status': status, 'board_has_real': has_real,
+            'board_title': request._title(), 'board_status': status,
             'board_pieces': int(sum(request.piece_ids.mapped('qty'))),
-            'board_plan': total['plan_amount'] if see_amounts else 0.0,
-            'board_real': total['real_amount'] if see_amounts else 0.0,
-            'board_pct': total['pct'] if see_amounts else 0.0,
-            'board_plan_qty': plan_qty, 'board_real_qty': real_qty,
-            'board_pct_qty': (real_qty - plan_qty) / plan_qty * 100 if plan_qty
-            else (100.0 if real_qty else 0.0),
-            'board_over_count': over,
-            'board_tolerance': versus['tolerance'],
+            # Paquete 1.33, M133-01: cuenta venga de donde venga la cantidad.
+            'board_over_count': sum(
+                len(request._excess_rows(stage)) for stage in ('cut', 'assembly')),
             'board_detail': request._board_detail(values_pieces=request.piece_ids),
         })
+        values.update(request._board_figures(see_amounts))
         values.update(request._board_progress())
         values['board_next'] = request._board_next()
         return values
+
+    def _board_figures(self, see_amounts):
+        """Paquete 1.35, M135-04: las cifras de la vista de trabajo. En
+        cantidad, los tableros; en soles, lo que suma «Ver en soles»."""
+        figures = dict.fromkeys(('board_plan', 'board_real', 'board_pct', 'board_plan_qty',
+                                 'board_real_qty'), 0.0)
+        for stage in ('cut', 'assembly'):
+            if stage == 'assembly' and not self._assembly_orders():
+                continue
+            rows = self._work_quantities(stage)
+            families = self.env['construction.material.family'].sudo()._by_product(list(rows))
+            prices = self._plan_prices(stage) if see_amounts else {}
+            for product, (qty, plan, _exact) in rows.items():
+                if families[product].kind == 'board':
+                    figures['board_plan_qty'] += plan
+                    figures['board_real_qty'] += qty
+                if see_amounts:
+                    price = self._work_price(product, prices)
+                    figures['board_plan'] += plan * price
+                    figures['board_real'] += qty * price
+        if figures['board_plan']:
+            figures['board_pct'] = (figures['board_real'] / figures['board_plan'] - 1) * 100
+        return figures
 
     def _board_detail(self, values_pieces):
         count = len(self.space_task_ids)
@@ -378,8 +434,7 @@ class ConstructionManufacturingRequest(models.Model):
             parts.append(self.env._('%s piezas', pieces))
         needed = self.date_cut or self._needed_date()
         if needed:
-            parts.append(self.env._('para el %s', format_date(
-                self.env, needed, date_format='dd/MM')))
+            parts.append(self.env._('para el %s', self._board_day(needed)))
         return ' · '.join(parts)
 
     def _board_progress(self):
@@ -508,6 +563,13 @@ class ConstructionManufacturingRequest(models.Model):
         self.ensure_one()
         return self.action_open_work() if self.is_global else self.get_native_action()
 
+    def action_open_target(self):
+        """M135-02: el requerimiento vigente al que pasó un fusionado."""
+        self.ensure_one()
+        self.check_access('read')
+        target = self.sudo()._merge_target()
+        return self.browse(target.id).action_open_board_work() if target else False
+
     def action_board_step(self):
         """Primera opción del menú de la tarjeta: el requerimiento en su
         siguiente paso."""
@@ -530,8 +592,24 @@ class ConstructionManufacturingRequest(models.Model):
         rows = self.env['construction.request.stage'].sudo().search(
             [('company_id', 'in', self.env.companies.ids)])
         return {'columns': {row.id: {'title': row.name, 'subtitle': row.subtitle or '',
-                                     'kind': row.kind} for row in rows},
+                                     'kind': row.kind, 'closed': row.key == 'closed'}
+                            for row in rows},
                 'see_amounts': can_see_amounts(self.env)}
+
+    @api.model
+    def get_board_closed(self, domain):
+        """Paquete 1.35, M135-03: qué decir cuando la búsqueda no encuentra
+        nada. ``domain``: la misma búsqueda, sin «Abiertos»."""
+        closed = Domain(domain) & Domain('board_stage', '=', 'closed')
+        count = self.search_count(closed)
+        result = {'exists': bool(count or self.search_count([('is_global', '=', True)], limit=1)),
+                  'count': count, 'text': ''}
+        if count == 1:
+            request = self.search(closed, limit=1)
+            result['text'] = ' · '.join(filter(None, [
+                request.name, request._site_label(), self.env._('Cancelado')
+                if request.state == 'cancel' else request.sudo().board_stage_id.name]))
+        return result
 
     @api.model
     def _board_plant(self, stage):

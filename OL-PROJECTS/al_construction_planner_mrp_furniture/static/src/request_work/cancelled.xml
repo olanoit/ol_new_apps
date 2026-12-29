@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="al_construction_planner_mrp_furniture.CancelledRequest">
+        <t t-set="data" t-value="props.data"/>
+        <div class="o_rw o_rw_work o_rw_cancelled">
+            <header class="o_rw_top">
+                <div class="o_rw_topinfo">
+                    <button type="button" class="o_rw_back o_rw_link" t-on-click="props.back">‹ Requerimientos de fabricación</button>
+                    <div class="o_rw_topline">
+                        <h1><b class="o_rw_number" t-esc="data.number"/> <span class="o_rw_site" t-esc="data.title"/></h1>
+                        <span class="o_rw_label o_rw_l_cancel" t-esc="data.label"/>
+                    </div>
+                    <div class="o_rw_topdata">
+                        <span t-foreach="data.data" t-as="item" t-key="item_index" t-att-title="item.title"><t t-esc="item.text"/><b t-if="item.strong" t-esc="item.strong"/></span>
+                    </div>
+                </div>
+                <div class="o_rw_topgo">
+                    <Dropdown menuClass="'o_rw_menu'" position="'bottom-end'">
+                        <button type="button" class="o_rw_morebtn">Más ▾</button>
+                        <t t-set-slot="content">
+                            <DropdownItem attrs="{ 'data-key': 'history' }" onSelected="() => state.history = true">Historial</DropdownItem>
+                            <DropdownItem attrs="{ 'data-key': 'native' }" onSelected.bind="openNative">Ver en Odoo</DropdownItem>
+                        </t>
+                    </Dropdown>
+                    <button t-if="data.target" type="button" class="o_rw_mainbtn" t-on-click="() => props.open(data.target)">Abrir <t t-esc="data.target.number"/></button>
+                </div>
+            </header>
+            <div class="o_rw_split2">
+                <nav class="o_rw_nav" t-att-aria-label="data.groups_title">
+                    <div class="o_rw_navhead"><b t-esc="data.groups_title"/></div>
+                    <div class="o_rw_navlist">
+                        <t t-foreach="data.groups" t-as="group" t-key="group.key">
+                            <button type="button" class="o_rw_navrow o_rw_navgroup" t-att-data-key="group.key" t-att-aria-expanded="state.closed[group.key] ? 'false' : 'true'"
+                                    t-on-click="() => state.closed[group.key] = !state.closed[group.key]">
+                                <span class="o_rw_caret d-inline-flex align-items-center justify-content-center" t-esc="state.closed[group.key] ? '▶︎' : '▼'"/>
+                                <span class="o_rw_navname"><b t-esc="group.name"/><span t-esc="group.items.length"/></span>
+                            </button>
+                            <t t-if="!state.closed[group.key]">
+                                <div t-foreach="group.items" t-as="item" t-key="item.key" class="o_rw_navrow o_rw_navitem"><span class="o_rw_navtext" t-esc="item.name"/></div>
+                            </t>
+                        </t>
+                    </div>
+                </nav>
+                <main class="o_rw_mainpanel">
+                    <div class="o_rw_cancelnote" role="status">
+                        <div><b t-esc="data.notice"/><t t-if="data.rest"> <t t-esc="data.rest"/></t></div>
+                        <div t-if="data.detail" class="o_rw_cancelwhy" t-esc="data.detail"/>
+                    </div>
+                    <div class="o_rw_bar1"><div class="o_rw_tabs2" role="tablist"><button type="button" role="tab" data-tab="progress" aria-selected="true" class="o_rw_on">Avance</button></div></div>
+                    <div class="o_rw_scroll o_rw_progress">
+                        <div class="o_rw_line"><div t-foreach="data.events" t-as="fact" t-key="fact.id" class="o_rw_done o_rw_event">
+                            <b t-esc="fact.name"/><small t-esc="fact.detail"/>
+                        </div></div>
+                        <div t-if="!data.events.length" class="o_rw_nothing">Sin hechos registrados.</div>
+                    </div>
+                </main>
+            </div>
+            <HistoryPanel t-if="state.history" t-props="panelProps"/>
+        </div>
+    </t>
+</templates>

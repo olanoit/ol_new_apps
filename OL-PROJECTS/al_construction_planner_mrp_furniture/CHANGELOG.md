@@ -7,6 +7,14 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261229.1 — 29/12/2026
+
+- M135-01: al fusionar con varios candidatos no viene ninguno marcado; se elige cuál y se cancela ese.
+- M135-02: el requerimiento cancelado abre en lectura, con qué pasó, sus muebles y un botón al que quedó; su tarjeta lleva una sola etiqueta.
+- M135-03: si la búsqueda no encuentra abiertos, dice cuántos cerrados hay y los muestra con «Ver también cerrados».
+- M135-04: la lista entra a 1280 px con el número completo, y su plan y real son los de la vista de trabajo.
+- M135-05: el tablero ordena por prioridad y fecha; la tarjeta y la cabecera muestran la fecha confirmada y la del plan si son distintas, y el año si no es el actual.
+
 ## 20261222.17 — 22/12/2026
 
 - El aviso «Falta recibir en obra» termina solo cuando llega lo que faltaba.
