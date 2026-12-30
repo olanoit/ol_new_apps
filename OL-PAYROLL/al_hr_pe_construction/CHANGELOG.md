@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_construction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261218.4 — 30/12/2026
+
+- Los rótulos de horas extras de la boleta (60 % y 100 %) dependen de la estructura del recibo y no del régimen del trabajador: un recibo de la estructura BASE muestra siempre 25 %, 35 % y 100 %.
+
 ## 20261218.3 — 29/12/2026
 
 - La boleta de construcción civil rotula las horas extras al 60 % y al 100 %, como se pagan. Antes salían como 25 % y 35 %.

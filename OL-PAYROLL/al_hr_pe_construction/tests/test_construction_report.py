@@ -248,9 +248,30 @@ class TestConstructionReport(TransactionCase):
         payslip = self._payslip(self._worker(13))
         self.assertFalse(payslip._get_voucher_report_data()['horas_extras'])
 
-    def test_general_regime_keeps_its_overtime_labels(self):
-        payslip = self._payslip(self._worker(14, l10n_pe_labor_regime='general'))
-        self._overtime(payslip, HE25=2.0)
+    def test_voucher_groups_overtime_by_paid_rate(self):
+        """HE25 sale al 60 %; HE35 y HE100, juntas al 100 %."""
+        payslip = self._payslip(self._worker(14))
+        payslip.worked_days_line_ids = [(0, 0, {
+            'name': code,
+            'work_entry_type_id': self.env.ref('al_hr_pe.wd_%s' % code).id,
+            'number_of_days': 0, 'number_of_hours': hours, 'amount': 0.0,
+        }) for code, hours in (('HE25', 15), ('HE35', 2), ('HE100', 5))]
+        payslip.compute_sheet()
+        data = payslip._get_voucher_report_data()
         self.assertEqual(
-            [item['nombre'] for item in payslip._get_voucher_report_data()['horas_extras']],
-            ['HORAS EXTRAS 25%'])
+            [(h['nombre'], h['horas']) for h in data['horas_extras']],
+            [('HORAS EXTRAS 60%', '15:00'), ('HORAS EXTRAS 100%', '07:00')])
+        self.assertEqual(data['horas_sobretiempo'], '22:00')
+
+    def test_voucher_labels_follow_the_structure_not_the_worker(self):
+        """Con la estructura BASE se paga al 25, 35 y 100 %, también si la
+        ficha del trabajador es de construcción civil."""
+        for seq, regime in ((15, 'general'), (16, 'construccion')):
+            payslip = self._payslip(self._worker(seq, l10n_pe_labor_regime=regime))
+            payslip.struct_id = self.env.ref('al_hr_pe.base_structure')
+            self._overtime(payslip, HE25=2.0, HE35=1.0, HE100=3.0)
+            self.assertEqual(
+                [(h['nombre'], h['horas'])
+                 for h in payslip._get_voucher_report_data()['horas_extras']],
+                [('HORAS EXTRAS 25%', '02:00'), ('HORAS EXTRAS 35%', '01:00'),
+                 ('HORAS EXTRAS 100%', '03:00')])
