@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261230.5'
+  fecha: 30/12/2026
+  cambios:
+    - "CR-233: un rendimiento con más de cuatro decimales ya no deja la ficha del APU sin rendimiento ni cuadrilla"
 - version: '20261230.4'
   fecha: 30/12/2026
   cambios:

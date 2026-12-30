@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.5 — 30/12/2026
+
+- CR-233: un rendimiento con más de cuatro decimales ya no deja la ficha del APU sin rendimiento ni cuadrilla
+
 ## 20261230.4 — 30/12/2026
 
 - CR-236: la receta muestra sus dos rendimientos, su costo a precios de hoy, su origen y su partida

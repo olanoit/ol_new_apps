@@ -91,8 +91,12 @@ class ConstructionExecutionTemplate(models.Model):
         def crewed(line):
             if line.productivity <= 0 or line.calc_method not in ('qty', 'crew'):
                 return False
-            return line.calc_method == 'crew' or not float_compare(
-                line.crew_size * hours / line.productivity, line.qty, precision_digits=5)
+            if line.calc_method == 'crew':
+                return True
+            # El rendimiento se guarda con 4 decimales: uno de 8.58184939 da otra
+            # cantidad en el quinto decimal, y sigue siendo la de la cuadrilla.
+            qty = line.crew_size * hours / line.productivity
+            return abs(qty - line.qty) <= 0.00001 + qty * 0.00005 / line.productivity
         lines = self.line_ids.filtered(crewed)
         machines = lines.filtered(lambda line: line.resource_type == 'equipment')
         rate = ((lines - machines) or lines)[:1].productivity

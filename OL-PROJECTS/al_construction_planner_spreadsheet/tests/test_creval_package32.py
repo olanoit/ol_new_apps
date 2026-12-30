@@ -76,6 +76,19 @@ class TestCrevalPackage32Cards(CardsCommon):
         self.assertEqual(crew, 0.5)
         self.assertIn('Cuadrilla ajustada', note)
 
+    def test_cr233_rate_with_many_decimals(self):
+        """Un rendimiento con más decimales de los que se guardan (el libro
+        deduce 8.58184939 de sus horas) no se pierde."""
+        labor = self.base.line_ids[0]
+        labor.write({'crew_size': 1.15736966, 'productivity': 8.58184939, 'qty': 1.0789})
+        self.env.invalidate_all()
+        rate, machines, crews = self.base._construction_recipe_rates(HOURS)
+        self.assertEqual((rate, machines), (8.5818, 100))
+        self.assertIn(labor, crews)
+        # Una cantidad escrita a mano sigue sin cuadrilla.
+        labor.qty = 1.08
+        self.assertNotIn(labor, self.base._construction_recipe_rates(HOURS)[2])
+
     def test_cr233_rows_keep_the_equipment_rate(self):
         """De la receta a las filas de la hoja no se pierde el de equipos."""
         project = self.project.with_user(self.site_user)
