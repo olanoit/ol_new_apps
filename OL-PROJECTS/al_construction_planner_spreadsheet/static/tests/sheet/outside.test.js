@@ -72,6 +72,17 @@ test("partidas out of the sale", async () => {
     // En una fila de la venta la unidad y el costo no se escriben.
     set("01.02.01", { unit_cost: "1" });
     same(get("01.02.01", "unit_cost"), 56.6, "Lo vendido no cambia");
+    // Paquete 32: el estado de CONTROL según lo planificado frente a lo vendido.
+    const control = (planned) => {
+        for (const [key, content] of [["sold", "6080"], ["planned", planned]]) {
+            const { sheetId, col, row } = at("CONTROL", "01.02.01", key);
+            model.dispatch("UPDATE_CELL", { sheetId, col, row, content });
+        }
+        return [get("01.02.01", "planned", "CONTROL"), get("01.02.01", "state", "CONTROL")];
+    };
+    same(["5211.4", "6080", "6100", "6200", "7000"].map(control), [
+        [5211.4, "Menos de lo vendido"], [6080, "Igual"], [6100, "Igual"], [6200, "Más de lo vendido"],
+        [7000, "Supera el umbral"]], "Estado en CONTROL");
     // INICIO cuenta partidas como las tarjetas y el envío: sin subpartidas.
     const partidas = () => {
         const sheetId = getters.getSheetIdByName("INICIO");

@@ -418,6 +418,8 @@ class TestCrevalPackage5(TestBudgetBook):
         control = sheets['CONTROL']['cells']
         self.assertEqual(control['G2'], 'Estado')
         self.assertIn('Supera el umbral', control['G3'])
+        # Paquete 32: lo planificado por debajo de lo vendido lo dice (antes del umbral).
+        self.assertIn('IF(F3<0,"Menos de lo vendido",IF(F3<=$L$2,"Más de lo vendido"', control['G3'])
         self.assertEqual(control['L2'], '0.05')
         self.assertIn('$L$2', control['G3'])
         # Paquete 10, CR-84, punto 11: subpartidas de la obra en PLAN y su

@@ -1341,8 +1341,9 @@ class ProjectProject(models.Model):
                     'COUNTIF({mr},$A{w})>0,'
                     'ABS(SUMIF({mr},$A{w},{sr})-{qty})>0.005),"Las subpartidas suman "&TEXT(SUMIF('
                     '{mr},$A{w},{sr}),"0.00")&" de "&TEXT({qty},"0.00")&" "&PLAN!${u}{r},'
-                    'IF(ABS(IFERROR(F{w},0))<0.005,"Igual",IF(F{w}<=$L$2,'
-                    '"Más de lo vendido","Supera el umbral"))))))').replace('{title}', title).replace(
+                    'IF(ABS(IFERROR(F{w},0))<0.005,"Igual",IF(F{w}<0,'
+                    '"Menos de lo vendido",IF(F{w}<=$L$2,'
+                    '"Más de lo vendido","Supera el umbral")))))))').replace('{title}', title).replace(
                     '{qty}', 'IFERROR(VALUE(IF(PLAN!${s}{r}="",PLAN!${v}{r},PLAN!${s}{r})),0)'
                 ).replace('{mr}', 'PLAN!${m}$2:${m}$%s' % last).replace(
                     '{sr}', 'PLAN!${s}$2:${s}$%s' % last).replace('{w}', str(row)).replace(

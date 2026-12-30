@@ -38,6 +38,10 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261230.6'
+  fecha: 30/12/2026
+  cambios:
+    - "CONTROL dice «Menos de lo vendido» cuando lo planificado queda por debajo de lo vendido"
 - version: '20261230.5'
   fecha: 30/12/2026
   cambios:

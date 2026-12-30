@@ -110,8 +110,9 @@ e insumos trajo «Traer de Odoo».
   cambia (D3).
 - CR-46: pestaña CONTROL: por partida de PLAN, costo vendido sin margen (el
   «Costo real»), costo planificado (metrado de obra × costo unitario),
-  diferencia, % y semáforo («Igual» bajo 0.5 %, «Más de lo vendido» hasta el
-  umbral, «Supera el umbral» en rojo) con el umbral de Ajustes.
+  diferencia, % y semáforo («Igual» bajo 0.5 %, «Menos de lo vendido» si lo
+  planificado queda por debajo, «Más de lo vendido» hasta el umbral, «Supera el
+  umbral» en rojo) con el umbral de Ajustes.
 
 Pendiente: la vista previa y la huella de «Traer la venta» (hoy es «Traer de
 Odoo», que reescribe PLAN con lo vendido), los APU de obra como copia de los

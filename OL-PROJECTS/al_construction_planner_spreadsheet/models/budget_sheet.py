@@ -1667,7 +1667,8 @@ class ProjectProject(models.Model):
                      'ABS([sub_qty]-[qty])>0.005),"Las subpartidas suman "&TEXT([sub_qty],'
                      '"#,##0.00")&" de "&TEXT([qty],"#,##0.00")&" "&[uom],IF([mother]<>"",'
                      '"Subpartida",IF([origin]="{o}","{o}",IF(ABS({p})<0.005,"Igual",'
-                     'IF({p}<={u},"Más de lo vendido","Supera el umbral")))))))'.replace('{u}', threshold_ref).replace(
+                     'IF({p}<0,"Menos de lo vendido",IF({p}<={u},"Más de lo vendido",'
+                     '"Supera el umbral"))))))))'.replace('{u}', threshold_ref).replace(
                          '{p}', number('[pct]')).replace('{o}', OUT_OF_SALE),
             'odoo_diff': '=IF(OR([item]="",[odoo]=""),"",[planned]-[odoo])',
             'issue': '=IF(OR([state]="Supera el umbral",LEFT([state],15)="Las subpartidas"),'

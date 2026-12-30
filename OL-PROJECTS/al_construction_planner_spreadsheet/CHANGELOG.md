@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.6 — 30/12/2026
+
+- CONTROL dice «Menos de lo vendido» cuando lo planificado queda por debajo de lo vendido
+
 ## 20261230.5 — 30/12/2026
 
 - CR-233: el precio de la hoja sale del costo de la partida en céntimos, y su total es el de la cotización
