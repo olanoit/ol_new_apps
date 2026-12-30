@@ -66,6 +66,24 @@ class TestPackage136Derive(test_package_136.Package136):
         self.assertFalse(self.request.cut_origin_type_id)
         self.assertNotIn('chip', self._plants()[0])
 
+    def test_stages_without_transfer(self):
+        """La ruta sigue a la planta de corte: sin traslado ni el nombre de la
+        planta anterior."""
+        rows = self.env['construction.request.stage']._board_rows(self.company)
+        transfer = rows.filtered(lambda r: r.key == 'transfer').name
+        packing = rows.filtered(lambda r: r.key == 'cut_packing').name
+
+        def names():
+            return [stage['name'] for stage in self.as_manager._work_stages()]
+        before = names()
+        self.assertLessEqual({transfer, packing}, set(before))
+        self._derive()
+        self.assertNotIn(transfer, names())
+        self.assertNotIn(packing, names())
+        self.assertEqual(names()[2], 'Packing de piezas')
+        self.as_boss.action_derive_cut(self.wh_cut.id, 'Se liberó la máquina')
+        self.assertEqual(names(), before)
+
     def test_material_and_pieces_stay(self):
         """Criterios 4 y 6: hasta el armado, sin traslado de piezas."""
         self.wh_asm.construction_pieces_keeper_id = self.keeper_asm

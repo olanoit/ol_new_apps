@@ -43,7 +43,8 @@ class Replacement136(test_package_136.Package136):
         self.assertTrue(unit)
         replacement = self._new(task_id=unit.task_id.id)
         rows = replacement.get_breakdown_rows()['rows']
-        replacement.action_add_breakdown_pieces({str(row['id']): 1 for row in rows[:2]})
+        # Marcadas al revés: quedan en el orden del despiece.
+        replacement.action_add_breakdown_pieces({str(row['id']): 1 for row in rows[1::-1]})
         return replacement, unit, rows
 
     def _posted(self, replacement, text):

@@ -32,12 +32,12 @@
                             <control>
                                 <create string="+ Escribir una pieza"/>
                             </control>
-                            <field name="name" class="o_crr_piece_name"/>
+                            <field name="name" class="o_crr_piece_name" width="170px"/>
                             <field name="from_breakdown" widget="construction_from_breakdown" nolabel="1" width="100px"/>
-                            <field name="size"/>
+                            <field name="size" width="130px"/>
                             <field name="product_id"/>
-                            <field name="edges"/>
-                            <field name="qty" string="Cant."/>
+                            <field name="edges" width="150px"/>
+                            <field name="qty" string="Cant." width="60px"/>
                         </list>
                         <form string="Pieza">
                             <group>

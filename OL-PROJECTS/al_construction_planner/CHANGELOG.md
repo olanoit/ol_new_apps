@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.2 — 30/12/2026
+
+- M136-06: «Registrar avance» en una obra sin plan muestra cada ambiente con su piso y departamento, se busca por partes («201 BAÑO») y «Buscar más» los lista.
+
 ## 20261230.1 — 30/12/2026
 
 - Paquete 1.36, M136-06: en una obra sin plan, «Registrar avance» propone el alcance: un porcentaje por ambiente y etapa. Al aprobar el primer plan, esos avances pasan a sus líneas.

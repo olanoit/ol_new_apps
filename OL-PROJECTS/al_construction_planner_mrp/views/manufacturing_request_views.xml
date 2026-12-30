@@ -87,11 +87,11 @@
         <field name="arch" type="xml">
             <list string="Requerimientos de fabricación" create="0"
                   decoration-muted="state == 'cancel'" decoration-info="state == 'draft'">
-                <field name="name" decoration-bf="1"/>
+                <field name="name" decoration-bf="1" width="130px"/>
                 <field name="date"/>
                 <field name="project_id"/>
                 <field name="plan_id" optional="hide" context="{'construction_plan_short_name': True}"/>
-                <field name="request_type" optional="show" widget="badge" decoration-primary="request_type == 'replacement'"/>
+                <field name="request_type" optional="show" width="100px" widget="badge" decoration-primary="request_type == 'replacement'"/>
                 <field name="reason_id" optional="hide"/>
                 <field name="group_by" optional="show"/>
                 <field name="user_id" widget="many2one_avatar_user"/>

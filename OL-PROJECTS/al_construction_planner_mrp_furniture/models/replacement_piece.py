@@ -202,11 +202,15 @@ class ConstructionReplacementRequest(models.Model):
         del mueble elegido y no más de las que tiene."""
         self.ensure_one()
         rows = {row['id']: row for row in self._breakdown_rows(self.task_id)}
+        picked = {int(piece_id): qty for piece_id, qty in picked.items()}
+        if picked.keys() - rows.keys():
+            raise UserError(self.env._('Esa pieza no es de este mueble.'))
         vals_list = []
-        for piece_id, qty in picked.items():
-            row = rows.get(int(piece_id))
-            if not row:
-                raise UserError(self.env._('Esa pieza no es de este mueble.'))
+        # En el orden del despiece, como en el diálogo.
+        for piece_id, row in rows.items():
+            if piece_id not in picked:
+                continue
+            qty = picked[piece_id]
             if not 0 < int(qty) <= row['qty']:
                 raise UserError(self.env._(
                     '%(piece)s: el mueble tiene %(qty)s.', piece=row['name'], qty=row['qty']))

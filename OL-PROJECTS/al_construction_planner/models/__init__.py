@@ -14,6 +14,7 @@ from . import construction_resource_plan_allocation
 from . import construction_plan_supply
 from . import project_project
 from . import project_task
+from . import project_task_short_route
 from . import construction_plan_tree
 from . import construction_io_matrix
 from . import construction_exceed

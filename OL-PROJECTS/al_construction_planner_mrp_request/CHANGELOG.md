@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_request.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.2 — 30/12/2026
+
+- M136-01: la pestaña «Piezas» muestra su número desde que se agrega la primera.
+- M136-04: los títulos de los documentos de «Costo y cobro» van en su propia línea.
+
 ## 20261230.1 — 30/12/2026
 
 - M136-01: la reposición se pide por mueble o ambiente y la aprueba el encargado de la planta, con el material que usará; antes creaba la orden sin aprobación.

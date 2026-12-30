@@ -31,6 +31,10 @@ configuracion:
 requisitos_nota: Requiere Ventas con proyectos (`sale_project`) y `al_report_base`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261230.2'
+  fecha: 30/12/2026
+  cambios:
+    - "M136-04: la marca «Sin plan» del cambio de obra se lee completa, junto al número."
 - version: '20261230.1'
   fecha: 30/12/2026
   cambios:

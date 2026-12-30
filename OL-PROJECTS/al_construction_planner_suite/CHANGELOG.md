@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_suite.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.2 — 30/12/2026
+
+- Paquete 1.36: pruebas de la ruta del corte derivado y del orden de las piezas elegidas.
+
 ## 20261229.3 — 29/12/2026
 
 - Paquete 1.35: la prueba de la lista comprueba que la fecha y la etapa se lean completas.

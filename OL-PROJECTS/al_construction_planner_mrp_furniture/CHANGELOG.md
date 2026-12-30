@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.4 — 30/12/2026
+
+- M136-05: la ruta del requerimiento derivado sigue a la planta nueva: sin traslado cuando se corta donde se arma y sin el nombre de la planta anterior.
+- M136-01: la medida y los cantos de las piezas se leen completos, y las piezas quedan en el orden del despiece.
+
 ## 20261230.3 — 30/12/2026
 
 - M136-02: el tablero, la lista y la cabecera marcan «Reposición», con filtro y agrupación por Tipo.

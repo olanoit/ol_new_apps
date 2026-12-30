@@ -81,10 +81,18 @@ class ConstructionManufacturingRequest(models.Model):
         rows = rows.filtered(lambda r: (
             r == current or (r.key != 'site' or r.stage_id in site)
             and r.key != 'closed' and not (solo and r.key == 'assembly'))).sorted()
+        rows = self._work_stage_rows(rows)
         ids = rows.ids
         now = ids.index(current.id) if current else 0
-        return [{'name': row.name, 'kind': row.kind, 'state': DONE if index < now else
+        return [{'name': self._work_stage_name(row), 'kind': row.kind, 'state': DONE if index < now else
                  CURRENT if index == now else NEXT} for index, row in enumerate(rows)]
+
+    def _work_stage_rows(self, rows):
+        """Las etapas por las que pasa este requerimiento."""
+        return rows
+
+    def _work_stage_name(self, row):
+        return row.name
 
     def _work_stage_text(self, stages):
         index = next((i for i, stage in enumerate(stages) if stage['state'] == CURRENT), None)

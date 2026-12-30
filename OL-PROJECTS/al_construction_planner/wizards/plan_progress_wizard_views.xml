@@ -23,7 +23,7 @@
                         <field name="whole_project" invisible="base == 'scope'"/>
                         <label for="task_ids"/>
                         <div>
-                            <field name="task_ids" widget="many2many_tags" options="{'no_create': True}" required="base == 'scope'"/>
+                            <field name="task_ids" widget="many2many_tags" options="{'no_create': True}" required="base == 'scope'" context="{'construction_short_route': base == 'scope', 'subtask_action': True}"/>
                             <field name="scope_count_text" class="text-muted" invisible="not scope_count_text"/>
                         </div>
                         <field name="stage_id" options="{'no_create': True, 'no_open': True}" invisible="base != 'scope'" required="base == 'scope'"/>

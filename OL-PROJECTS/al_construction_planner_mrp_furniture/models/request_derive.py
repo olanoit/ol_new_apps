@@ -264,6 +264,22 @@ class ConstructionManufacturingRequest(models.Model):
     def _work_menu(self):
         return dict(super()._work_menu(), derive=self._can_derive_cut())
 
+    def _work_stage_rows(self, rows):
+        """Se corta donde se arma: las piezas no se trasladan."""
+        rows = super()._work_stage_rows(rows)
+        if self._pieces_stay():
+            rows = rows.filtered(lambda r: r.key != 'transfer' or r == self.sudo().board_stage_id)
+        return rows
+
+    def _work_stage_name(self, row):
+        """El packing de piezas lleva el nombre de la planta de corte del
+        catálogo; aquí se corta en otra."""
+        if row.key != 'cut_packing' or not self.sudo().cut_picking_type_id:
+            return super()._work_stage_name(row)
+        if self._pieces_stay():
+            return self.env._('Packing de piezas')
+        return self.env._('Packing %s', self._warehouse_name(self._stage_warehouse('cut')))
+
     def _work_plants(self, other=None):
         data = super()._work_plants(other)
         origin_sudo = self.sudo().cut_origin_type_id

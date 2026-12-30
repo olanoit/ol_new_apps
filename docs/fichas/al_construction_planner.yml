@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261230.2'
+  fecha: 30/12/2026
+  cambios:
+    - "M136-06: «Registrar avance» en una obra sin plan muestra cada ambiente con su piso y departamento, se busca por partes («201 BAÑO») y «Buscar más» los lista."
 - version: '20261230.1'
   fecha: 30/12/2026
   cambios:

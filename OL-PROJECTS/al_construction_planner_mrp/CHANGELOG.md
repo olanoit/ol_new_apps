@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.2 — 30/12/2026
+
+- M136-02: el número y el tipo del requerimiento se leen completos en la lista.
+
 ## 20261230.1 — 30/12/2026
 
 - M136-02: el requerimiento de fabricación tiene Tipo. «Reposición» vuelve a pedir ambientes ya pedidos, con su motivo, sin medirse contra el plan.

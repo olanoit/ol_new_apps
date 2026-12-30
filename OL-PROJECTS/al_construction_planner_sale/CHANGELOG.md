@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.2 — 30/12/2026
+
+- M136-04: la marca «Sin plan» del cambio de obra se lee completa, junto al número.
+
 ## 20261230.1 — 30/12/2026
 
 - M136-04: un cambio de obra se puede aprobar en una obra sin plan. Sus líneas entran al plan cuando la obra apruebe el primero.

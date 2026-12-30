@@ -23,7 +23,7 @@
                     </t>
                     <t t-name="card">
                         <field name="name" class="o_cr_number"/>
-                        <span t-if="record.request_type.raw_value === 'replacement'" class="d-inline-block o_cr_status o_cr_status_replacement o_cr_type">Reposición</span>
+                        <span t-if="record.request_type.raw_value === 'replacement'" class="d-inline-block align-self-start o_cr_status o_cr_status_replacement o_cr_type">Reposición</span>
                         <field name="board_site" class="o_cr_site"/>
                         <div class="o_cr_line o_cr_content"><i class="fa fa-th-large" title="Contenido"/><span><field name="board_content"/><t t-if="record.board_date_text.raw_value"> · <span t-att-class="record.board_late.raw_value ? 'o_cr_late' : ''"><field name="board_date_text"/></span><t t-if="record.board_plan_date_text.raw_value"> · <span t-att-class="record.board_plan_late.raw_value ? 'o_cr_late' : ''"><field name="board_plan_date_text"/></span></t></t></span></div>
                         <div class="o_cr_line o_cr_plant" t-if="record.board_plant.raw_value"><i class="fa fa-industry" title="Planta"/><field name="board_plant"/></div>

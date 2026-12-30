@@ -111,15 +111,25 @@ export class ConstructionTabCounts extends Component {
     static props = { record: Object, readonly: { type: Boolean, optional: true }, tabs: Object };
     setup() {
         this.root = useRef("root");
+        // Las pestañas se dibujan después y al recargar: se vuelve a escribir.
         useEffect(() => {
             const sheet = this.root.el && this.root.el.closest(".o_form_renderer");
-            for (const [page, field] of Object.entries(this.props.tabs)) {
-                const tab = sheet && sheet.querySelector(`.o_notebook .nav-link[name="${page}"]`);
-                const list = this.props.record.data[field];
-                if (tab && list) {
-                    tab.dataset.count = list.count;
-                }
+            if (!sheet) {
+                return;
             }
+            const write = () => {
+                for (const [page, field] of Object.entries(this.props.tabs)) {
+                    const tab = sheet.querySelector(`.o_notebook .nav-link[name="${page}"]`);
+                    const list = this.props.record.data[field];
+                    if (tab && list && tab.dataset.count !== String(list.count)) {
+                        tab.dataset.count = list.count;
+                    }
+                }
+            };
+            write();
+            const observer = new MutationObserver(write);
+            observer.observe(sheet, { childList: true, subtree: true });
+            return () => observer.disconnect();
         });
     }
 }

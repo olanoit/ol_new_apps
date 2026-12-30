@@ -107,6 +107,8 @@ departamento (`construction_short_route`); la línea de cerrados va en 14 px.
 | M136-04 | El precio al cliente se propone igual al costo. Con costo cero no se crea deductivo. | La jefatura pone el margen al aprobar el cambio. |
 | M136-04 | Con varias contratas en la obra se propone la única que trabaja en el departamento; si hay más de una, se elige. | No hay un dato que diga cuál lo dañó. |
 | M136-05 | Si el corte se deriva a la planta que arma, el packing no se reabre después de cerrarlo. | Las piezas ya pasaron al armado. |
+| M136-05 | Cuando se corta donde se arma, la ruta dice «Packing de piezas» en vez del nombre de la planta. | Habría dos pasos «Packing BREÑA» seguidos. |
+| M136-05 | En el tablero, el derivado en packing sigue en la columna del packing de la planta del catálogo; la tarjeta dice su planta. | Las columnas son de la compañía, no de cada requerimiento. |
 | M136-02 | El requerimiento no guarda el plan aunque la obra lo tenga. | Es lo que hace que no se mida ni lo consuma. |
 | M136-02 | En la tarjeta del tablero, «Reposición» ocupa el lugar de la etiqueta «Plan de material». | Las dos dirían lo mismo. |
 | M136-02 | Una reposición solo se fusiona con otra del mismo motivo. | El costo va a la etapa del motivo. |

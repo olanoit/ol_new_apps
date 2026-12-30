@@ -42,7 +42,7 @@
                             <div class="o_cell o_wrap_label flex-grow-1 flex-sm-grow-0 w-100 text-break text-900">
                                 <field name="level_label" nolabel="1" class="o_form_label"/>
                             </div>
-                            <field name="task_id" nolabel="1" readonly="state != 'draft'" context="{'construction_short_route': 1}" options="{'no_create': True}"/>
+                            <field name="task_id" nolabel="1" readonly="state != 'draft'" context="{'construction_short_route': 1, 'subtask_action': True}" options="{'no_create': True}"/>
                             <field name="mode" widget="selection_badge" readonly="state != 'draft'" invisible="1"/>
                             <field name="product_id" readonly="state != 'draft'" options="{'no_create': True}"
                                    required="mode == 'full'"/>

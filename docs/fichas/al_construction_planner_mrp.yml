@@ -27,6 +27,10 @@ configuracion:
 requisitos_nota: Requiere Fabricación (`project_mrp`). Licencia LGPL-3 porque el planificador
   depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261230.2'
+  fecha: 30/12/2026
+  cambios:
+    - "M136-02: el número y el tipo del requerimiento se leen completos en la lista."
 - version: '20261230.1'
   fecha: 30/12/2026
   cambios:

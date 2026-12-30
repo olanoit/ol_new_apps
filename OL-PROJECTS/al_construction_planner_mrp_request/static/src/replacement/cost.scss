@@ -10,6 +10,7 @@
     .o_crc_open { background: #fff1cc; color: #7a5600; }
     .o_crc_docs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
     .o_crc_doc { padding: 8px 12px; border: 1px solid #dee2e6; border-radius: 4px;
+        > small { display: block; }
         a { font-weight: 600; } }
 }
 @media (max-width: 900px) {
