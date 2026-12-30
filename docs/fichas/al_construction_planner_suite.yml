@@ -23,6 +23,18 @@ configuracion:
 requisitos_nota: Requiere Enterprise y los módulos OCA de requerimientos de compra y de aprobación
   por niveles. Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261229.3'
+  fecha: 29/12/2026
+  cambios:
+    - "Paquete 1.35: la prueba de la lista comprueba que la fecha y la etapa se lean completas."
+- version: '20261229.2'
+  fecha: 29/12/2026
+  cambios:
+    - "Paquete 1.35: pruebas de la fecha del plan después de pedir y de abrir el requerimiento en cada estado y por nivel."
+- version: '20261229.1'
+  fecha: 29/12/2026
+  cambios:
+    - "Paquete 1.35: pruebas de la fusión, el cancelado, la búsqueda, la lista y las fechas, con usuarios sin permisos de administrador y en el navegador."
 - version: '20261222.1'
   fecha: 22/12/2026
   cambios:

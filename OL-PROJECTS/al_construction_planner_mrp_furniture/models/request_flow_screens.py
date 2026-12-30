@@ -144,13 +144,17 @@ class ConstructionManufacturingRequest(models.Model):
             'summary': ' · '.join('%s %s' % (n, label.lower()) for label, n in counts.items()),
             'states': {unit.task_id.id: dict(zip(('tone', 'label'), unit._tree_state()))
                        for unit in units},
-            # Paquete 1.28, M128-08: día, hora y puesto; los materiales, en «ver detalle».
-            'events': [{
-                'id': e.id, 'name': e.name, 'rows': e.rows or [],
-                'detail': ' · '.join(filter(None, [
-                    self._event_moment(e.date), e.detail, e.role]))}
-                for e in self.sudo().event_ids],
+            'events': self._progress_events(),
         }
+
+    def _progress_events(self):
+        """Los hechos (paquete 1.28, M128-08): día, hora y puesto; los
+        materiales, en «ver detalle»."""
+        return [{
+            'id': e.id, 'name': e.name, 'rows': e.rows or [],
+            'detail': ' · '.join(filter(None, [
+                self._event_moment(e.date), e.detail, e.role]))}
+            for e in self.sudo().event_ids]
 
     def get_pieces(self, space_ids):
         """Pantalla 18: las piezas de un mueble o de un departamento."""

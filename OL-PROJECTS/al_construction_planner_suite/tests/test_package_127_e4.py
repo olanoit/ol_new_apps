@@ -93,7 +93,8 @@ class TestPackage127Board(Package127Board):
     def test_card(self):
         card = self._board()
         self.assertEqual(card.board_status, 'analysis')
-        self.assertFalse(card.board_has_real, 'sin despiece ni registro: «Sin real»')
+        # Paquete 1.35, M135-04: lo que está en «A pedir» es el real.
+        self.assertEqual((card.board_plan_qty, card.board_real_qty), (7, 7))
         self.assertEqual(card.board_next, 'Aprobar requerimiento · planta')
         self.assertIn('3 muebles', card.board_detail)
         self.as_manager.action_manual_start()
@@ -101,9 +102,7 @@ class TestPackage127Board(Package127Board):
         self.as_manager.action_manual_finish()
         card = self._board()
         card.invalidate_recordset()
-        self.assertTrue(card.board_has_real)
         self.assertEqual((card.board_plan_qty, card.board_real_qty), (7, 8))
-        self.assertAlmostEqual(card.board_pct_qty, 100 / 7, 2)
         self.assertGreater(card.board_real, card.board_plan)
         self.assertTrue(card.board_see_amounts)
         self.assertEqual(card.board_over_count, 1)

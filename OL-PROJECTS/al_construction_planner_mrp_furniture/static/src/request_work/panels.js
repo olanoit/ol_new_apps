@@ -181,7 +181,9 @@ export class MergePanel extends BasePanel {
     static template = "al_construction_planner_mrp_furniture.MergePanel";
     async start() {
         this.state.data = await this.orm.call(REQUEST, "get_merge_panel", [this.props.requestId]);
-        this.state.chosen = this.state.data.options[0]?.id || false;
+        // M135-01: con más de uno, elige la persona; se cancela el elegido.
+        const { options } = this.state.data;
+        this.state.chosen = options.length === 1 ? options[0].id : false;
     }
     // Con el nombre de la variable del bucle, OWL pintaría siempre este.
     get chosen() {

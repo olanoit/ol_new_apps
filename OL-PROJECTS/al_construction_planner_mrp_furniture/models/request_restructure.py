@@ -353,6 +353,8 @@ class ConstructionManufacturingRequest(models.Model):
         spaces = source.space_task_ids
         count = len(spaces)
         date = request._merge_date(source)
+        # Paquete 1.35, M135-05: si ninguna está confirmada, sigue al plan.
+        confirmed = request.date_cut or source.date_cut
         floors = source._floors_label(spaces.construction_floor_task_id)
         users = request.user_id | source.user_id
         request._restructure_reopen()
@@ -368,7 +370,7 @@ class ConstructionManufacturingRequest(models.Model):
             or {'space_type_keys': False, 'space_type_label': False},
             space_task_ids=[Command.link(space.id) for space in spaces],
             priority=max(request.priority or '0', source.priority or '0'),
-            date_cut=date,
+            date_cut=date if confirmed else False,
             breakdown_date=max(filter(None, (request.breakdown_date, source.breakdown_date)),
                                default=False)))
         source.merged_into_id = request

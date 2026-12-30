@@ -34,7 +34,8 @@
     </t>
 
     <t t-name="al_construction_planner_mrp_furniture.RequestWork">
-        <div class="o_rw o_rw_work" t-if="state.data">
+        <CancelledRequest t-if="state.data and state.data.cancelled" requestId="requestId" data="state.data.cancelled" back.bind="back" open.bind="openRequest"/>
+        <div class="o_rw o_rw_work" t-elif="state.data">
             <header class="o_rw_top">
                 <div class="o_rw_topinfo">
                     <button type="button" class="o_rw_back o_rw_link" t-on-click="back">‹ Requerimientos de fabricación</button>
@@ -48,7 +49,7 @@
                         <span t-foreach="header.labels" t-as="label" t-key="label_index" t-attf-class="o_rw_label o_rw_l_{{label.tone}}" t-esc="label.text"/>
                     </div>
                     <div class="o_rw_topdata">
-                        <span t-foreach="header.data" t-as="item" t-key="item_index" t-att-class="{'o_rw_due': item.late}" t-att-title="item.title"><t t-esc="item.text"/><b t-if="item.strong" t-esc="item.strong"/></span>
+                        <span t-foreach="header.data" t-as="item" t-key="item_index" t-att-class="{'o_rw_due': item.late}" t-att-title="item.title"><t t-esc="item.text"/><b t-if="item.strong" t-esc="item.strong"/><t t-if="item.plan"><span class="o_rw_plandate"> · </span><span t-attf-class="o_rw_plandate {{item.plan_late ? 'o_rw_due' : ''}}" t-esc="item.plan"/></t></span>
                         <span class="o_rw_bars" role="img" t-att-aria-label="header.stage_text"><i t-foreach="header.stages" t-as="step" t-key="step_index" t-attf-class="o_rw_s_{{step.state}}" t-att-title="step.name"/></span>
                         <span class="o_rw_stagetext" t-esc="header.stage_text"/>
                     </div>

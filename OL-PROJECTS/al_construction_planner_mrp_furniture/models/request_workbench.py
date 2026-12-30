@@ -46,6 +46,12 @@ class ConstructionManufacturingRequest(models.Model):
             return 'none'
         return 'over' if any(request._excess_rows(stage) for stage in STAGES) else 'in'
 
+    def _excess_names(self):
+        """M135-04: los materiales que exceden el plan, con su nombre de planta."""
+        products = dict.fromkeys(
+            product for stage in STAGES for product, _qty, _plan in self._excess_rows(stage))
+        return [product.construction_plant_name or product.name for product in products]
+
     def _is_waiting_head(self):
         self.ensure_one()
         return 'pending' in (self.analysis_state, self.assembly_deviation_state)
@@ -101,6 +107,8 @@ class ConstructionManufacturingRequest(models.Model):
     def action_set_priority(self, priority):
         self.ensure_one()
         self.check_access('read')
+        if self.state == 'cancel':
+            raise UserError(self.env._('%s está cancelado.', self.name))
         if not self._can_set_priority():
             raise AccessError(self.env._(
                 'La prioridad la cambian la jefatura de proyectos y los encargados de planta.'))
@@ -114,23 +122,37 @@ class ConstructionManufacturingRequest(models.Model):
         request = self.sudo()
         count = len(request.space_task_ids)
         data = [{'text': '%s %s' % (count, self._noun(count))}]
-        needed = self.date_cut or self._needed_date()
+        dates = self._board_dates()
+        needed = dates['needed']
         if needed:
             late = needed < fields.Date.context_today(self) and self._step() <= 2
             data.append({
-                'text': self.env._('Vencido: se necesitaba el %s', self._day_label(needed))
-                if late else self.env._('Se necesita el %s', self._day_label(needed)),
-                'late': late})
-        for label, stage in ((self.env._('Corte: '), 'cut'), (self.env._('Armado: '), 'assembly')):
-            name = self._warehouse_label(stage)
-            if name:
-                data.append({'text': label, 'strong': name, 'title': self._stage_head_text(stage)})
+                'text': self.env._('Vencido: se necesitaba el %s', self._long_day(needed))
+                if late else self.env._('Se necesita el %s', self._long_day(needed)),
+                'late': late,
+                # Paquete 1.35, M135-05: la del plan, si la confirmada es otra.
+                'plan': self.env._('plan %s', self._long_day(dates['plan']))
+                if dates['plan'] else '',
+                'plan_late': dates['plan_late']})
+        data += self._work_plants()
         stages = self._work_stages()
         return {
             'number': self.name, 'title': self._title(), 'priority': self.priority or '0',
             'can_priority': self._can_set_priority(), 'labels': self._work_labels(),
             'data': data, 'stages': stages, 'stage_text': self._work_stage_text(stages),
         }
+
+    def _work_plants(self, other=None):
+        """«Corte: …» y «Armado: …». ``other``: de quién tomar la planta si
+        este ya no tiene órdenes."""
+        data = []
+        for label, stage in ((self.env._('Corte: '), 'cut'), (self.env._('Armado: '), 'assembly')):
+            source = self if self._warehouse_label(stage) or not other else other
+            name = source._warehouse_label(stage)
+            if name:
+                data.append({'text': label, 'strong': name,
+                             'title': source._stage_head_text(stage)})
+        return data
 
     def _work_groups(self):
         """Los muebles por departamento y por tipo de ambiente."""
@@ -188,8 +210,9 @@ class ConstructionManufacturingRequest(models.Model):
     # ------------------------------------------------------------------
     # La tabla
     # ------------------------------------------------------------------
-    def _work_rows(self, stage, see_amounts):
-        """Una fila por material: el total de lo cargado en cualquier nivel."""
+    def _work_quantities(self, stage):
+        """{producto: (a pedir, plan con que se mide, plan exacto)}: lo que
+        muestran la vista de trabajo y la lista del tablero (M135-04)."""
         request = self.sudo()
         totals = defaultdict(float)
         for line in request._stage_lines(stage):
@@ -198,32 +221,41 @@ class ConstructionManufacturingRequest(models.Model):
         for by_product in request._plan_qty(stage).values():
             for product, qty in by_product.items():
                 plan[product] += qty
+        return {product: (qty, request._compare_plan(product, plan.get(product, 0.0)),
+                          plan.get(product, 0.0)) for product, qty in totals.items()}
+
+    def _work_price(self, product, prices):
+        """El precio del plan; sin él, el costo del producto."""
+        return prices.get(product, product.with_company(self.company_id).standard_price)
+
+    def _work_rows(self, stage, see_amounts):
+        """Una fila por material: el total de lo cargado en cualquier nivel."""
+        request = self.sudo()
+        quantities = request._work_quantities(stage)
         requested = request._stage_requested(stage)
         excess = {product for product, _qty, _plan in request._excess_rows(stage)}
         coverage = request._requested_coverage(stage) if requested \
             else request._stage_coverage(stage)
         prices = request._plan_prices(stage) if see_amounts else {}
-        families = self.env['construction.material.family'].sudo()._by_product(list(totals))
+        families = self.env['construction.material.family'].sudo()._by_product(list(quantities))
         rows = []
-        for product, qty in totals.items():
+        for product, (qty, compare, exact) in quantities.items():
             family = families[product]
             row = self._product_data(product, family)
-            compare = request._compare_plan(product, plan.get(product, 0.0))
             cover = coverage.get(product)
             whole = product._construction_is_whole(self.company_id, 'production')
             row.update({
                 'qty': qty, 'plan': compare, 'diff': qty - compare, 'whole': whole,
                 'over': product in excess,
                 # Sin material en el plan de la parte no hay contra qué medir.
-                'out': not plan.get(product) and bool(request.plan_id),
+                'out': not exact and bool(request.plan_id),
                 'unit': self._unit_label(product, row['kind'], qty),
                 'cover': {key: cover[key] for key in (
                     'plant', 'transfer', 'buy', 'missing', 'mode')} if cover else False,
                 'remnant': False,
             })
             if see_amounts:
-                row['price'] = prices.get(
-                    product, product.with_company(self.company_id).standard_price)
+                row['price'] = request._work_price(product, prices)
             rows.append(row)
         order = {f.id: (f.sequence, f.id) for f in set(families.values())}
         # Por el plan y el nombre: una fila no se mueve mientras se corrige.
@@ -504,8 +536,10 @@ class ConstructionManufacturingRequest(models.Model):
         }
 
     def get_history(self):
-        """Los mensajes del requerimiento, del más nuevo al más antiguo."""
-        self._check_screen()
+        """Los mensajes del requerimiento, del más nuevo al más antiguo.
+        También los de un cancelado (M135-02)."""
+        self.ensure_one()
+        self.check_access('read')
         messages = self.message_ids.filtered(lambda m: m.message_type != 'user_notification')
         return [{
             'id': message.id, 'author': message.author_id.name or '',

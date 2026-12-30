@@ -560,10 +560,10 @@ class TestPackage133Board(Package133):
     def test_late_and_on_time(self):
         self.request.sudo().date_cut = '2020-08-14'
         card = self._card()
-        self.assertEqual((card.board_date_text, card.board_late), ('venció el 14/08', True))
+        self.assertEqual((card.board_date_text, card.board_late), ('venció el 14/08/20', True))
         self.request.sudo().date_cut = '2090-12-23'
         card = self._card()
-        self.assertEqual((card.board_date_text, card.board_late), ('para el 23/12', False))
+        self.assertEqual((card.board_date_text, card.board_late), ('para el 23/12/90', False))
 
     def test_without_plan(self):
         self.request.sudo().plan_id = False
@@ -613,8 +613,8 @@ class TestPackage133Board(Package133):
     def test_board_reads_the_plan_once(self):
         """Más requerimientos no multiplican las lecturas del plan, y la
         memoria del tablero no cambia lo que muestra."""
-        fields_ = ['board_plan_status', 'board_next', 'board_over_count', 'board_pct_qty',
-                   'board_plan_qty', 'board_real_qty', 'board_content', 'board_plan']
+        fields_ = ['board_plan_status', 'board_next', 'board_over_count', 'board_plan_qty',
+                   'board_real_qty', 'board_content', 'board_plan']
         requests = self.request
         for _index in range(24):
             requests |= self.env[REQUEST].sudo().create({

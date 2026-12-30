@@ -40,6 +40,10 @@ class ConstructionManufacturingRequest(models.Model):
     global_cut_id = fields.Many2one(
         'mrp.production', string='Orden de corte', readonly=True, copy=False)
     date_cut = fields.Date(string='Fecha confirmada de corte', readonly=True)
+    date_cut_plan = fields.Date(
+        string='Fecha del plan al pedir el corte', readonly=True, copy=False,
+        help='Confirmar la orden de corte mueve su etapa del cronograma a la fecha confirmada: '
+             'aquí queda la que tenía antes.')
     date_assembly = fields.Date(string='Fecha confirmada de armado', readonly=True)
     cut_requested_date = fields.Datetime(string='Pedido para corte', readonly=True)
     cut_requested_by = fields.Many2one('res.users', string='Pidió para corte', readonly=True)
@@ -54,7 +58,7 @@ class ConstructionManufacturingRequest(models.Model):
     def _construction_protected_fields(self):
         return super()._construction_protected_fields() | {
             'is_global', 'material_ids', 'contract_ids', 'global_cut_id', 'date_cut',
-            'date_assembly', 'cut_requested_date', 'cut_requested_by',
+            'date_cut_plan', 'date_assembly', 'cut_requested_date', 'cut_requested_by',
             'assembly_requested_date', 'assembly_requested_by', 'cut_cost_difference'}
 
     @api.depends('production_ids.construction_absorbed_by_id')
@@ -457,8 +461,9 @@ class ConstructionManufacturingRequest(models.Model):
         # sistema después de comprobar quién lo hace.
         request = self.sudo()
         request._check_cut_ready()
-        date = fields.Date.to_date(date) or request._needed_date() \
-            or fields.Date.context_today(self)
+        # Antes de confirmar la orden, que mueve la etapa a la fecha pedida.
+        planned = request._needed_date()
+        date = fields.Date.to_date(date) or planned or fields.Date.context_today(self)
         assembly = request._assembly_orders()
         cut_only = request._cut_only_orders()
         # M129-04: los muebles sin lista se piden con la orden global y quedan
@@ -495,7 +500,7 @@ class ConstructionManufacturingRequest(models.Model):
             lambda m: m.construction_supply_stage == 'pieces'))
         request.write({
             'cut_requested_date': fields.Datetime.now(), 'cut_requested_by': self.env.user.id,
-            'date_cut': date})
+            'date_cut': date, 'date_cut_plan': planned})
         request._request_cut_excess(cut)
         request._construction_close_review()
         self._notify_keeper('cut')
@@ -727,7 +732,7 @@ class ConstructionManufacturingRequest(models.Model):
         pickings.activity_unlink([ACTIVITY % 'prepare_material'])
         request.activity_unlink([ACTIVITY % 'request_excess'])
         request.write({'global_cut_id': False, 'cut_requested_date': False,
-                       'cut_requested_by': False, 'date_cut': False,
+                       'cut_requested_by': False, 'date_cut': False, 'date_cut_plan': False,
                        'manual_space_ids': [Command.clear()]})
         request._construction_schedule_review()
         self._log_event(self.env._('Anuló el pedido para corte.'))

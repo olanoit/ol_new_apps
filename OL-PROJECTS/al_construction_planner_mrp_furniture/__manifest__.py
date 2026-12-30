@@ -19,7 +19,7 @@ como el estándar.
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_mrp_furniture/static/description/icon.png',
-    'version': '20261222.17',
+    'version': '20261229.3',
     # LGPL-3 como el puente del que depende (base_tier_validation es AGPL).
     'license': 'LGPL-3',
     'depends': ['al_construction_planner_mrp', 'al_construction_planner_mrp_request',
@@ -47,6 +47,9 @@ como el estándar.
         ],
         'web.assets_tests': [
             'al_construction_planner_mrp_furniture/static/tests/tours/*',
+        ],
+        'web.assets_unit_tests': [
+            'al_construction_planner_mrp_furniture/static/tests/*.js',
         ],
     },
     'post_init_hook': 'post_init_hook',
