@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.2 — 30/12/2026
+
+- CR-234: el libro se puede leer por hojas, sin abrir las de apoyo
+
 ## 20261230.1 — 30/12/2026
 
 - CR-233: el libro acepta «Rendimiento de equipos por día», «APU base» y «Cuadrilla con rendimiento de equipos»

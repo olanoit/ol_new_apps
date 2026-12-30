@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261230.2'
+  fecha: 30/12/2026
+  cambios:
+    - "CR-234: la lectura de la tabla de Project sirve también al cronograma del libro de APU"
 - version: '20261230.1'
   fecha: 30/12/2026
   cambios:

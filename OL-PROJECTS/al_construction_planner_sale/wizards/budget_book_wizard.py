@@ -191,6 +191,16 @@ FOOTER_LINES = (
 )
 
 
+class BookGrid:
+    """Las celdas de una hoja leída de corrido, por fila y columna desde 1."""
+
+    def __init__(self, sheet):
+        self.rows = list(sheet.iter_rows())
+
+    def cell(self, row, column):
+        return self.rows[row - 1][column - 1]
+
+
 class LocatedWarning(str):
     """Un aviso de la revisión con la celda que lo causa (paquete 30, CR-220):
     ``place`` es (hoja, fila, clave de la columna). Es un texto como los demás
@@ -288,16 +298,25 @@ class ConstructionBudgetBookWizard(models.TransientModel):
     # Lectura
     # ------------------------------------------------------------------
     @api.model
-    def _load_book(self, content):
+    def _load_book(self, content, names=None):
+        """``{hoja: filas}`` del libro; con ``names``, solo esas hojas y leídas de
+        corrido, que en un libro con hojas de apoyo tarda la cuarta parte."""
         try:
             import openpyxl
         except ImportError as error:
             raise UserError(self.env._('Falta la librería openpyxl en el servidor.')) from error
-        book = openpyxl.load_workbook(io.BytesIO(content), data_only=True)
+        book = openpyxl.load_workbook(
+            io.BytesIO(content), data_only=True, read_only=names is not None)
         sheets = {}
         for sheet in book.worksheets:
             name = norm(sheet.title).upper().replace(' ', '_')
-            rows = [list(row) for row in sheet.iter_rows(values_only=True)]
+            if names is not None:
+                if name not in names:
+                    continue
+                sheet = BookGrid(sheet)
+                rows = [[cell.value for cell in row] for row in sheet.rows]
+            else:
+                rows = [list(row) for row in sheet.iter_rows(values_only=True)]
             self._clean_items(sheet, rows)
             sheets[name] = rows
         return sheets
@@ -392,12 +411,13 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             self.env.cr.cache['construction_uom_names'] = names
         return self.env['uom.uom'].browse(names.get(norm(text)) or names.get(uom_key(text)) or [])
 
-    def _parse(self, content=None):
+    def _parse(self, content=None, sheets=None):
         """El libro como datos y la lista de errores y avisos:
         ``(book, errors, warnings)``; cada error es (hoja, fila, columna,
-        mensaje)."""
+        mensaje). ``sheets``: el libro ya leído con ``_load_book``."""
         self.ensure_one()
-        sheets = self._load_book(content or base64.b64decode(self.file))
+        if sheets is None:
+            sheets = self._load_book(content or base64.b64decode(self.file))
         errors, warnings = [], []
         broken = set()
         for name in ('INSUMOS', 'APU', 'APU_DETALLE', 'PRESUPUESTO'):

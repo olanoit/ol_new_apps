@@ -31,7 +31,7 @@ planificador y Documentos.
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_spreadsheet/static/description/icon.png',
-    'version': '20261230.1',
+    'version': '20261230.2',
     # LGPL-3 como el planificador del que depende (base_tier_validation es AGPL).
     'license': 'LGPL-3',
     'countries': ['pe'],
@@ -50,6 +50,10 @@ planificador y Documentos.
         ],
         'web.assets_tests': [
             'al_construction_planner_spreadsheet/static/tests/tours/*',
+        ],
+        # La ventana de la carga del libro, que también abre la cotización.
+        'web.assets_backend': [
+            'al_construction_planner_spreadsheet/static/lib/book/*.js',
         ],
         # El modelo de la hoja, sin cliente web (paquete 24).
         'web.assets_unit_tests': [

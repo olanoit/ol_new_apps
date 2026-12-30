@@ -94,6 +94,18 @@
             </xpath>
         </field>
     </record>
+    <!-- Paquete 32 de CREVAL, CR-234: el libro entra por la hoja de presupuesto,
+         que también es de quien presupuesta. -->
+    <record id="sale_order_view_form_construction_book_sheet" model="ir.ui.view">
+        <field name="name">sale.order.form.construction.book.sheet</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="al_construction_planner_sale.sale_order_view_form_construction_book"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_construction_import_book']" position="attributes">
+                <attribute name="groups">al_construction_planner_spreadsheet.group_construction_budgeter,al_construction_planner.group_planner_plan_planner</attribute>
+            </xpath>
+        </field>
+    </record>
     <!-- Paquete 1.17, M117-09: la hoja desde la ficha del planificador. -->
     <record id="project_project_view_form_construction_board_spreadsheet" model="ir.ui.view">
         <field name="name">project.project.form.construction.board.spreadsheet</field>

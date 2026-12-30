@@ -18,3 +18,4 @@ from . import unknown_uoms
 from . import homologation
 from . import project_passage
 from . import project_load_rows
+from . import book_load

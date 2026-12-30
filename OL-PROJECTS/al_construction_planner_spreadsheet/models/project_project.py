@@ -2127,32 +2127,38 @@ class SaleOrder(models.Model):
         cotización: la hoja de presupuesto de venta (o la «Presupuesto y plan»
         de antes, si la cotización ya tiene una). Pulsar dos veces abre la
         misma."""
-        self.ensure_one()
-        Document = self.env['documents.document']
-        document = Document.search([('construction_sale_order_id', '=', self.id),
-                                    ('construction_source_id', '=', False),
-                                    ('construction_budget_role', 'in', ('sale', False)),
-                                    ('handler', '=', 'spreadsheet')], limit=1)
+        document = self._construction_budget_document()
         if not document:
-            project = self.project_id
             # sudo: el presupuestador no administra recetas; la hoja nace con
             # la biblioteca y las recetas de la cotización (solo lectura).
-            data = self.env['project.project'].sudo()._construction_budget_sheet_data(
-                self.sudo(), project.sudo(), 'sale')
-            # sudo: el presupuestador no administra Documentos; la hoja se crea
-            # en Presupuestos › <cotización> y queda a su nombre.
-            document = Document.sudo().create({
-                'name': self.env._('Presupuesto de venta · %(order)s · %(partner)s',
-                                   order=self.name,
-                                   partner=self.partner_id.commercial_partner_id.name or ''),
-                'mimetype': 'application/o-spreadsheet', 'handler': 'spreadsheet',
-                'datas': base64.b64encode(json.dumps(data).encode()),
-                'folder_id': self.sudo()._construction_spreadsheet_folder().id,
-                'owner_id': self.env.uid,
-                'construction_sale_order_id': self.id,
-                'construction_project_id': project.id,
-                'construction_sheet_kind': 'budget',
-                'construction_budget_role': 'sale',
-                'construction_sheet_layout': SHEET_LAYOUT,
-            }).sudo(False)
+            document = self._construction_create_budget_document(
+                self.env['project.project'].sudo()._construction_budget_sheet_data(
+                    self.sudo(), self.project_id.sudo(), 'sale'))
         return document.action_open_spreadsheet()
+
+    def _construction_budget_document(self):
+        """La hoja de presupuesto que ya tiene la cotización."""
+        self.ensure_one()
+        return self.env['documents.document'].search([
+            ('construction_sale_order_id', '=', self.id), ('construction_source_id', '=', False),
+            ('construction_budget_role', 'in', ('sale', False)),
+            ('handler', '=', 'spreadsheet')], limit=1)
+
+    def _construction_create_budget_document(self, data):
+        self.ensure_one()
+        # sudo: el presupuestador no administra Documentos; la hoja se crea
+        # en Presupuestos › <cotización> y queda a su nombre.
+        return self.env['documents.document'].sudo().create({
+            'name': self.env._('Presupuesto de venta · %(order)s · %(partner)s',
+                               order=self.name,
+                               partner=self.partner_id.commercial_partner_id.name or ''),
+            'mimetype': 'application/o-spreadsheet', 'handler': 'spreadsheet',
+            'datas': base64.b64encode(json.dumps(data).encode()),
+            'folder_id': self.sudo()._construction_spreadsheet_folder().id,
+            'owner_id': self.env.uid,
+            'construction_sale_order_id': self.id,
+            'construction_project_id': self.project_id.id,
+            'construction_sheet_kind': 'budget',
+            'construction_budget_role': 'sale',
+            'construction_sheet_layout': SHEET_LAYOUT,
+        }).sudo(False)

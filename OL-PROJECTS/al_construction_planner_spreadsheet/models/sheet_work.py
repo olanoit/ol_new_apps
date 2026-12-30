@@ -339,9 +339,22 @@ class ProjectProject(models.Model):
     @api.model
     def _construction_sheet_upgrade(self, order, project, role, data, sheets, layout):
         """Datos de una hoja anterior rehecha con la plantilla vigente."""
+        values, current = self._construction_sheet_today(order, project, role, sheets, layout)
+        self._construction_catalog_merge(values, current)
+        return self._construction_sheet_merge(
+            data or {}, self._construction_budget_sheet_data(order, project, role, values))
+
+    @api.model
+    def _construction_sheet_today(self, order, project, role, sheets, layout):
+        """Lo que dice la hoja, con la biblioteca de hoy, y lo que hay en Odoo:
+        ``(filas de la hoja, filas de Odoo)``. Sin hoja (``sheets`` vacío), la
+        primera es la que nacería de la cotización."""
         values = self._construction_sheet_read(sheets, layout)
         current = self.with_context(construction_with_library=True)._construction_budget_rows(
             order, project, sold=role == 'sale')
+        if not sheets:
+            for name in ('OBRA', 'DAYS_OFF', 'PRESUPUESTO', 'FRAMES', 'CONTRATAS'):
+                values[name] = current.get(name) or values.get(name) or []
         if role == 'plan' and (layout or 0) >= LEVELS_LAYOUT:
             # Paquete 22, CR-167: una hoja a la que le faltan pestañas las toma
             # de la venta; las fechas y contratistas, del plan si lo hay.
@@ -361,9 +374,7 @@ class ProjectProject(models.Model):
                     row for row in (dict(zip(ROW_KEYS['APU_DETALLE'], line))
                                     for line in current['APU_DETALLE'])
                     if text_of(row.get('apu')) in codes]
-        self._construction_catalog_merge(values, current)
-        return self._construction_sheet_merge(
-            data or {}, self._construction_budget_sheet_data(order, project, role, values))
+        return values, current
 
     # ------------------------------------------------------------------
     # La hoja de planificación, desde la de presupuesto

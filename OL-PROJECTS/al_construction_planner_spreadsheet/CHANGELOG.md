@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.2 — 30/12/2026
+
+- CR-234: «Importar libro de APU y presupuesto» carga el libro a la hoja de presupuesto, con vista previa por pestaña; la cotización no cambia hasta «Pasar a la cotización»
+- CR-234: «Cargar Excel a la hoja…» acepta también el libro completo, en la hoja de presupuesto y en la de planificación
+- CR-234: quien presupuesta también ve el botón del libro en la cotización
+- CR-234: antes de cargar se guarda una versión de la hoja; lo que el libro no trae se conserva
+
 ## 20261230.1 — 30/12/2026
 
 - CR-233: ARMAR APU es una ficha por partida con rendimiento de mano de obra y de equipos, igual en la hoja de presupuesto y en la de planificación

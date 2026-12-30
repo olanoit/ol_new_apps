@@ -26,13 +26,13 @@ export async function call(model, method, args, kwargs = {}) {
     return result;
 }
 
-/** El documento ``name`` abierto, armado si nacía por armar: {id, model, book, said}. */
-export async function openSheet(name) {
+/** El documento ``name`` abierto, armado si nacía por armar (``opened``: el que se vuelve a abrir): {id, model, book, said}. */
+export async function openSheet(name, opened) {
     const [sheet] = await call("documents.document", "search_read", [[["name", "=", name]], ["id"]], { limit: 1 });
     if (!sheet) {
         return null;
     }
-    const env = await makeMockEnv();
+    const env = opened?.env || await makeMockEnv();
     const join = async () => (await globals.fetch(`/spreadsheet/data/documents.document/${sheet.id}`)).json();
     const build = (joined) => new Model(
         joined.data, { custom: { env, odooDataProvider: new OdooDataProvider(env) } }, joined.revisions || []
@@ -126,3 +126,31 @@ export const offered = (env, registry = "cellMenuRegistry") =>
     registries[registry].getMenuItems()
         .filter((item) => item.id.startsWith("construction_schedule") && item.isVisible(env))
         .map((item) => item.name(env));
+
+/** El archivo que dejó la prueba de Python, en base64. */
+export async function bookFile(name) {
+    const [file] = await call("ir.attachment", "search_read", [[["name", "=", name]], ["datas"]]);
+    return file.datas;
+}
+
+/** {env, replaced}: el entorno de la acción de la hoja y la promesa de que se rehizo. */
+export function bookEnv(sheet, role) {
+    const { id, joined, model } = sheet;
+    const done = Promise.withResolvers();
+    const run = (method, ...args) => call("documents.document", method, [[id], ...args]);
+    const env = Object.assign(Object.create(sheet.env), {
+        model,
+        constructionSendSheets: () => joined.construction_send_sheets,
+        constructionMetadata: (key) => joined[key] ?? { construction_budget_role: role }[key],
+        constructionOfferLocked: () => false,
+        constructionNotify: () => {},
+        constructionDialog: (component, props) => sheet.env.services.dialog.add(component, props),
+        constructionCall: run,
+        constructionReplace: (...args) => run(...args).catch((error) => {
+            done.reject(error);
+            throw error;
+        }),
+        constructionDoAction: async () => done.resolve(),
+    });
+    return { env, replaced: done.promise };
+}

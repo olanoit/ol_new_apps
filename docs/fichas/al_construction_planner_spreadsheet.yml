@@ -38,6 +38,13 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261230.2'
+  fecha: 30/12/2026
+  cambios:
+    - "CR-234: «Importar libro de APU y presupuesto» carga el libro a la hoja de presupuesto, con vista previa por pestaña; la cotización no cambia hasta «Pasar a la cotización»"
+    - "CR-234: «Cargar Excel a la hoja…» acepta también el libro completo, en la hoja de presupuesto y en la de planificación"
+    - "CR-234: quien presupuesta también ve el botón del libro en la cotización"
+    - "CR-234: antes de cargar se guarda una versión de la hoja; lo que el libro no trae se conserva"
 - version: '20261230.1'
   fecha: 30/12/2026
   cambios:

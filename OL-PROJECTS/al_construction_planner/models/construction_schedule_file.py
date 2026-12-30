@@ -110,7 +110,13 @@ class ConstructionScheduleFile(models.AbstractModel):
         data = self._file_bytes(content)
         if project_xml.is_xml(data):
             return self._read_xml(data)
-        table, english = self._read_table(content)
+        return self._read_lines(*self._read_table(content))
+
+    @api.model
+    def _read_lines(self, table, english=False):
+        """Las filas de la tabla, ``[{dato de COLUMNS: valor}]``, como las devuelve
+        ``_read_book``. También las lee así el libro de APU, que trae el
+        cronograma en una de sus hojas (paquete 32 de CREVAL, CR-234)."""
         result = self._empty_result()
         errors = result['errors']
         rows, skipped, seen = [], set(), set()

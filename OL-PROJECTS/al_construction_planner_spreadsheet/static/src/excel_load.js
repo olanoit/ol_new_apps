@@ -2,12 +2,21 @@
  * Paquete 24 de CREVAL, CR-190: descargar la hoja para llenarla en Excel y cargar
  * lo escrito. El servidor compara el archivo, lo que se descargó y la hoja de hoy;
  * aquí se elige qué se carga y se escribe en una sola acción para «Deshacer».
+ *
+ * Paquete 32, CR-234: el mismo menú acepta el libro de APU y presupuesto. El
+ * servidor lo reconoce por sus hojas y la hoja se rehace con él, como en
+ * «Actualizar a la plantilla vigente…»; antes se guarda una versión.
  */
 import { registries } from "@odoo/o-spreadsheet";
 import { Component, onMounted, useRef, useState, xml } from "@odoo/owl";
 import { Dialog } from "@web/core/dialog/dialog";
 import { _t } from "@web/core/l10n/translation";
 import { downloadFile } from "@web/core/network/download";
+import { patch } from "@web/core/utils/patch";
+import { SpreadsheetAction } from "@documents_spreadsheet/bundle/actions/spreadsheet_action";
+import {
+    BookLoadDialog, MAX_BYTES, readFile, waitingBook,
+} from "@al_construction_planner_spreadsheet/../lib/book/book_load";
 import { collectSheets } from "@al_construction_planner_spreadsheet/send_to_planner";
 import { compareItems } from "@al_construction_planner_spreadsheet/sheet_bring";
 import { itemLevel, RowWriter, sheetMarks, withoutHelp } from "@al_construction_planner_spreadsheet/sheet_rows";
@@ -15,7 +24,8 @@ import { itemLevel, RowWriter, sheetMarks, withoutHelp } from "@al_construction_
 const { topbarMenuRegistry } = registries;
 
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-const MAX_BYTES = 5 * 1024 * 1024;
+/** Desde aquí la lectura se nota: se avisa. */
+const SLOW_BYTES = 2 * 1024 * 1024;
 /** Lo que la partida deja de llevar cuando recibe sus primeros tramos (CR-186). */
 const MOVED = ["partner", "fixed", "days", "pred", "confirmed", "date_source"];
 const isUnder = (item, other) => item !== other && item.startsWith(other);
@@ -215,9 +225,40 @@ export async function downloadExcel(env) {
     downloadFile(new Blob([bytes], { type: XLSX }), name, XLSX);
 }
 
+const askPreview = (env, { name, data }) =>
+    env.constructionCall("construction_excel_preview", name, data, written(env));
+
+/** La vista previa del libro; al cargarlo, la hoja se vuelve a abrir. */
+function previewBook(env, file, preview) {
+    env.constructionDialog(BookLoadDialog, {
+        file,
+        data: preview,
+        preview: async (other) => {
+            const data = await askPreview(env, other);
+            if (data.book) {
+                return data;
+            }
+            previewRows(env, data);
+            return null;
+        },
+        apply: async ({ name, data }) => {
+            const action = await env.constructionReplace(
+                "construction_book_load", name, data, written(env), env.model.exportData());
+            await env.constructionDoAction(action, { stackPosition: "replaceCurrentAction" });
+        },
+    });
+}
+
 /** Muestra la vista previa del archivo (``data``, en base64). */
 export async function previewExcel(env, name, data) {
-    const preview = await env.constructionCall("construction_excel_preview", name, data, written(env));
+    if (data.length > SLOW_BYTES) {
+        env.constructionNotify(_t("Leyendo el archivo…"), "info");
+    }
+    const preview = await askPreview(env, { name, data });
+    return preview.book ? previewBook(env, { name, data }, preview) : previewRows(env, preview);
+}
+
+function previewRows(env, preview) {
     env.constructionDialog(ExcelLoadDialog, {
         data: preview,
         apply: async (lines) => {
@@ -247,15 +288,26 @@ export function chooseExcel(env) {
             return;
         }
         if (file.size > MAX_BYTES) {
-            env.constructionNotify(_t("El archivo pesa más de 5 MB."), "danger");
+            env.constructionNotify(_t("El archivo pesa más de 60 MB."), "danger");
             return;
         }
-        const reader = new FileReader();
-        reader.onload = () => previewExcel(env, file.name, reader.result.split(",")[1] || "");
-        reader.readAsDataURL(file);
+        readFile(file).then(({ name, data }) => previewExcel(env, name, data));
     });
     input.click();
 }
+
+/** El libro elegido en la cotización sigue en su hoja, que recién se abre. */
+patch(SpreadsheetAction.prototype, {
+    setup() {
+        super.setup(...arguments);
+        onMounted(() => {
+            const file = this.model && this.data?.construction_budget_role === "sale" && waitingBook.take();
+            if (file) {
+                previewExcel(Object.create(this.env, { model: { value: this.model } }), file.name, file.data);
+            }
+        });
+    },
+});
 
 const hasExcel = (env) =>
     Boolean(env.constructionMetadata && NAMES[role(env)] && env.constructionMetadata("construction_sheet_layout") >= 7);
