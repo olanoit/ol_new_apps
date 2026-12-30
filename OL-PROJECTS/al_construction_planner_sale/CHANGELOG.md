@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.4 — 30/12/2026
+
+- CR-236: en construcción, «Recetas» se llama «Catálogo de APU», con su lista, su búsqueda por insumo y su ficha por grupos
+
 ## 20261230.2 — 30/12/2026
 
 - CR-234: el libro se puede leer por hojas, sin abrir las de apoyo

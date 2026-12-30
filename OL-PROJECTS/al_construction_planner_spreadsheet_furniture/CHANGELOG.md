@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.4 — 30/12/2026
+
+- CR-236: una compañía sin perfil conserva «Recetas»
+
 ## 20261224.1 — 23/12/2026
 
 - La hoja de mobiliario que se vuelve a armar no recibe cambios de sesiones anteriores.

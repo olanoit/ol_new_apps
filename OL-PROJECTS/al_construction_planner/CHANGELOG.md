@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.4 — 30/12/2026
+
+- CR-236: la receta muestra sus dos rendimientos, su costo a precios de hoy, su origen y su partida
+- CR-236: con catálogo de APU, un APU en uso se archiva y no se elimina
+
 ## 20261230.2 — 30/12/2026
 
 - CR-234: la lectura de la tabla de Project sirve también al cronograma del libro de APU

@@ -52,6 +52,7 @@ from . import construction_schedule_xml
 from . import construction_schedule_load
 from . import construction_labor_budget
 from . import construction_partida
+from . import construction_apu_catalog
 from . import construction_partida_homologation
 from . import construction_partida_equivalence
 from . import uom_uom

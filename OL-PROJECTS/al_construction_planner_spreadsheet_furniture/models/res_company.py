@@ -44,6 +44,13 @@ class ResCompany(models.Model):
             return lang._odoo_lang_to_spreadsheet_locale()
         return Lang._get_user_spreadsheet_locale()
 
+    def _construction_apu_catalog(self):
+        """Una compañía sin perfil llena el maestro de muebles, como sus obras:
+        conserva «Recetas» (paquete 32 de CREVAL, CR-236)."""
+        self.ensure_one()
+        # sudo: solo se pregunta si la compañía tiene perfil.
+        return bool(self.sudo().construction_profile_id) and super()._construction_apu_catalog()
+
 
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'

@@ -21,7 +21,7 @@ export async function call(model, method, args, kwargs = {}) {
     });
     const { result, error } = await response.json();
     if (error) {
-        throw new Error(error.data?.message || error.message);
+        throw Object.assign(new Error(error.data?.message || error.message), { data: error.data });
     }
     return result;
 }

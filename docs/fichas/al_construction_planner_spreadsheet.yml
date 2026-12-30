@@ -38,6 +38,12 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261230.4'
+  fecha: 30/12/2026
+  cambios:
+    - "CR-236: «Guardar APU en el catálogo…» crea un APU nuevo con la ficha donde está el cursor"
+    - "CR-236: quien presupuesta abre el catálogo desde Ventas › Productos › Catálogo de APU"
+    - "CR-236: quien presupuesta no ve los APU de las cotizaciones a las que no tiene acceso"
 - version: '20261230.3'
   fecha: 30/12/2026
   cambios:

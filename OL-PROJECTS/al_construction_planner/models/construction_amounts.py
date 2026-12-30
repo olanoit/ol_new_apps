@@ -248,7 +248,8 @@ class ConstructionExecutionTemplateLine(models.Model):
 
     @api.model
     def _construction_amount_fields(self):
-        return super()._construction_amount_fields() | {'price_unit', 'amount_unit'}
+        return super()._construction_amount_fields() | {'price_unit', 'amount_unit',
+                                                        'price_today'}
 
 
 class ConstructionLaborActivity(models.Model):

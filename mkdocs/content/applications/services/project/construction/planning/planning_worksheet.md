@@ -74,10 +74,8 @@ mismas hojas y columnas del [libro de APU y presupuesto](recipe_calc.md#libro-de
     - con **Contrata a todo costo**, escriba el costo unitario en la fila;
     - con personal propio o contrata de mano de obra, arme su APU en el paso 3.
     - Ponga inicio y fin solo en los títulos.
-3. En **ARMAR APU**, elija la partida en una fila libre de la primera columna. La
-   fila pasa a azul. Escriba el rendimiento por día y la jornada, y en las filas de
-   abajo elija los recursos con su cuadrilla, cantidad o % de la mano de obra. El
-   costo unitario se ve en la fila azul.
+3. En **ARMAR APU**, elija la partida en la barra azul de una ficha libre y su **APU
+   base**. Vea [La ficha de APU](#la-ficha-de-apu).
 4. En **INSUMOS DEL PROYECTO**, revise los precios. Para usar el de un proveedor,
    escríbalo en **Precio cotizado**.
 5. En **CONTRATAS**, elija el servicio de cada partida por contrata. Para dar el
@@ -108,6 +106,42 @@ avisos, marque **Revisé los avisos y quiero continuar** para activar **Enviar**
     Si la partida lleva margen y el pie lleva utilidad o gastos generales, el precio
     se recarga dos veces. INICIO lo avisa y **Pasar a la cotización** lo pregunta.
 
+### La ficha de APU
+
+Cada APU es una ficha con su cabecera y cuatro grupos: mano de obra, materiales, equipos
+y herramientas, y subcontratas y servicios. Lo morado viene del catálogo; lo negro es lo
+que cambió en esta obra.
+
+1. Elija la partida y su **APU base**: la ficha se llena con su receta.
+2. Ajuste **Rend. M. O.** y **Rend. equipos**. Cada uno mueve las cantidades de su grupo.
+3. Cambie, agregue o borre recursos. Para agregar uno, use una fila libre del grupo o
+   inserte una fila.
+4. Para probar otro rendimiento sin tocar el costo, escríbalo en **SIMULADOR**. Con
+   **¿Usar lo simulado?** en **Sí**, la ficha cuesta lo simulado.
+5. Para guardar la ficha como un APU nuevo, use **APU ‣ Guardar APU en el catálogo…**.
+   Vea [Catálogo de APU](recipe_calc.md#catalogo-de-apu).
+
+La ficha es la misma en la hoja de presupuesto y en la de planificación.
+
+### Cargar el libro de APU y presupuesto
+
+Un presupuesto hecho en el libro de Excel entra a la hoja, no a la cotización.
+
+1. En la cotización, use **Importar libro de APU y presupuesto**. En una hoja abierta, use
+   **Planificación de obra ‣ Cargar Excel a la hoja…**.
+2. Elija el archivo .xlsx, de hasta 60 MB.
+3. Revise la vista previa: cuántas filas son nuevas, cambian o no se aplican, por
+   pestaña. Si hay errores, dice la hoja, la fila y el motivo, y no se carga nada.
+4. Pulse **Cargar a la hoja**. Antes se guarda una versión de la hoja.
+5. Revise la hoja y use **Pasar a la cotización**.
+
+La obra, el cliente y la moneda salen de la cotización. Lo que está en la hoja y no en el
+libro se conserva. Con la cotización confirmada no se carga.
+
+!!! warning "Advertencia"
+    La carga rehace la hoja: las fórmulas propias escritas en las pestañas de la plantilla
+    quedan como valor y no hay **Deshacer**. Para volver atrás, use la versión guardada.
+
 ### Armar el presupuesto desde Project
 
 Si la obra tiene un cronograma de Microsoft Project, las partidas y sus fechas salen de
@@ -127,7 +161,7 @@ Si la obra tiene un cronograma de Microsoft Project, las partidas y sus fechas s
 
 3. Revise **Partida**. La lista abre con las cinco más parecidas a la tarea. Elegir una
    la confirma; para aceptar la propuesta, marque **Confirmada**. En el menú
-   **Planificación de obra** están **Confirmar la selección** y **Confirmar todas**.
+   **Partidas** están **Confirmar la selección** y **Confirmar todas**.
 4. Si una actividad es de dos partidas, use clic derecho ‣ **Repartir en otra partida**.
 5. Haga clic en **Pasar a PRESUPUESTO**, a la derecha de la barra. Mientras faltan filas,
    el botón dice cuántas y lo lleva a la primera.
@@ -145,7 +179,7 @@ Lo que confirma se recuerda para el siguiente cronograma. Se administra en **Con
 ### Homologar partidas
 
 Un nombre que el catálogo no reconoce se resuelve antes de pasar a la cotización o de
-enviar el plan. **Validar** abre la ventana; también está en **Planificación de obra ‣
+enviar el plan. **Validar** abre la ventana; también está en **Partidas ‣
 Homologar partidas…**.
 
 - **Es una partida del catálogo**: el nombre queda como alias, para el cliente o para
@@ -162,7 +196,7 @@ Mientras se aprueba, la fila dice **En aprobación** y puede seguir trabajando e
    fijo** o su **Predecesora**, que debe estar más arriba. La hoja calcula el inicio
    y el fin con el calendario de la obra y dibuja las barras por semana.
 2. Elija la **Modalidad final** y el **Contratista**.
-3. Para dividir una partida, use **Planificación de obra ‣ Insertar subpartida**.
+3. Para dividir una partida, use **Partidas ‣ Insertar subpartida**.
    Escriba el nombre, el metrado y los días de cada una: la partida termina con la
    última.
 4. Si cambia una cuadrilla o un rendimiento, corríjalo en **ARMAR APU**.
@@ -188,14 +222,20 @@ confirmarlas. Una partida nueva se escribe en la hoja hasta su primer envío.
 **PRESUPUESTO** es lo vendido, solo de consulta. Si la venta cambia, use **Traer la
 venta**: muestra cada diferencia antes de escribir y no marca lo que usted cambió.
 
-### Menú Planificación de obra
+### Menús de la hoja
+
+Las opciones están en tres menús, después de **Datos**: **Planificación de obra** para la
+hoja entera, **Partidas** para las filas del presupuesto y del cronograma, y **APU** para
+las fichas.
 
 - **Validar**: los errores y lo que falta por parte, en ERRORES, con **Ir** a su celda.
 - **Traer de Odoo** y **Traer la venta**: comparan la hoja con Odoo y escriben lo que
   marque en la vista previa.
 - **Descargar para trabajar en Excel** y **Cargar Excel a la hoja**: ver la sección
   siguiente.
-- **Actualizar insumos**: el costo vigente del maestro.
+- **APU ‣ Actualizar insumos**: el costo vigente del maestro.
+- **APU ‣ Guardar APU en el catálogo…**: crea un APU nuevo con la ficha donde está el
+  cursor.
 - **Nueva versión**: una copia numerada en la misma carpeta. Cada envío guarda la suya.
 - **Actualizar a la plantilla vigente**: pasa una hoja anterior a esta plantilla, con
   sus datos y sus pestañas propias, y trae la biblioteca al día. Las fórmulas propias
@@ -221,7 +261,8 @@ Si un dato cambió en el archivo y también en Odoo, la fila llega sin marcar, c
 dos valores y quién lo cambió. Una fila que falta en el archivo se conserva en la hoja.
 
 !!! note "Nota"
-    Solo se carga el archivo que se descargó de la misma hoja, hasta 600 filas y 5 MB.
+    Se carga el archivo que se descargó de la misma hoja, hasta 600 filas y 5 MB, o el
+    [libro de APU y presupuesto](#cargar-el-libro-de-apu-y-presupuesto).
     Con la cotización confirmada, la hoja de presupuesto no admite cargas.
 
 ## Hoja de trabajo del maestro (mobiliario)

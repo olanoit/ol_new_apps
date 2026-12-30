@@ -1220,6 +1220,11 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261230.4'
+  fecha: 30/12/2026
+  cambios:
+    - "CR-236: la receta muestra sus dos rendimientos, su costo a precios de hoy, su origen y su partida"
+    - "CR-236: con catálogo de APU, un APU en uso se archiva y no se elimina"
 - version: '20261230.2'
   fecha: 30/12/2026
   cambios:

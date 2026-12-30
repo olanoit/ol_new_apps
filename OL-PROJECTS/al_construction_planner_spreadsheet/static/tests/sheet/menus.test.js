@@ -20,14 +20,14 @@ const MENUS = {
         construction_planner: ["Validar", "Pasar a la cotización", "—", "Traer de Odoo", ...EXCEL, ...SHEET],
         construction_partidas: [
             "Pasar a PRESUPUESTO", "Confirmar la selección", "Confirmar todas", "Repartir en otra partida", ...PARTIDAS],
-        construction_apu: ["Actualizar insumos"],
+        construction_apu: ["Guardar APU en el catálogo…", "—", "Actualizar insumos"],
     },
     plan: {
         construction_planner: ["Validar", "Enviar al planificador: plan", "—", "Traer la venta…",
             "Actualizar CONTROL con el plan", ...EXCEL, ...SHEET],
         construction_partidas: ["Insertar subpartida", "Confirmar fechas de la selección",
             "Confirmar todas las fechas", ...PARTIDAS],
-        construction_apu: ["Actualizar insumos"],
+        construction_apu: ["Guardar APU en el catálogo…", "—", "Actualizar insumos"],
     },
 };
 

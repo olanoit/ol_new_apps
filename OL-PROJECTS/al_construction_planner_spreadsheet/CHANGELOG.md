@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.4 — 30/12/2026
+
+- CR-236: «Guardar APU en el catálogo…» crea un APU nuevo con la ficha donde está el cursor
+- CR-236: quien presupuesta abre el catálogo desde Ventas › Productos › Catálogo de APU
+- CR-236: quien presupuesta no ve los APU de las cotizaciones a las que no tiene acceso
+
 ## 20261230.3 — 30/12/2026
 
 - CR-235: las opciones de las hojas de construcción se reparten en «Planificación de obra», «Partidas» y «APU»

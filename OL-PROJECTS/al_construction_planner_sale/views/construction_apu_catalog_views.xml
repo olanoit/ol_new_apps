@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Catálogo de APU (paquete 32 de CREVAL, CR-236). La ficha sale de la de
+         «Recetas» (mode="primary"): lo que le agregan otros módulos también está. -->
+    <record id="construction_apu_catalog_view_list" model="ir.ui.view">
+        <field name="name">construction.apu.catalog.list</field>
+        <field name="model">construction.execution.template</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Catálogo de APU" expand="1" class="o_construction_apu_catalog">
+                <header>
+                    <button name="%(al_construction_planner.action_construction_recipe_import_wizard)d" type="action"
+                            string="Importar Excel" display="always" class="btn-secondary"
+                            groups="al_construction_planner.group_planner_plan_planner"/>
+                </header>
+                <field name="code"/>
+                <field name="name" string="APU"/>
+                <field name="uom_id" string="Und"/>
+                <field name="labor_productivity" string="Rend. M. O."/>
+                <field name="equipment_productivity" string="Rend. equipos"/>
+                <field name="amount_unit" string="Costo hoy" decoration-bf="1"/>
+                <field name="construction_origin" string="Origen"/>
+                <field name="construction_partida_id" optional="hide"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="construction_apu_catalog_view_form" model="ir.ui.view">
+        <field name="name">construction.apu.catalog.form</field>
+        <field name="model">construction.execution.template</field>
+        <field name="mode">primary</field>
+        <field name="priority">90</field>
+        <field name="inherit_id" ref="al_construction_planner.construction_execution_template_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="string">APU</attribute>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]" position="replace">
+                <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                    <div class="oe_title flex-grow-1 mw-100">
+                        <field name="code" placeholder="APU-008" class="text-muted"/>
+                        <h1><field name="name" placeholder="Muro de ladrillo" class="w-100"/></h1>
+                    </div>
+                    <div class="border rounded px-4 py-2 text-center text-nowrap o_construction_apu_cost"
+                         groups="al_construction_planner.group_planner_amounts">
+                        <div class="h3 mb-0"><field name="amount_unit" class="mb-0"/></div>
+                        <span>Costo hoy por <field name="uom_id" readonly="1" class="d-inline"/></span>
+                    </div>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='product_id'][not(ancestor::field)]" position="before">
+                <field name="construction_partida_id" options="{'no_create': True}"/>
+                <field name="construction_specialty_id" invisible="not construction_partida_id"/>
+            </xpath>
+            <xpath expr="//field[@name='product_id'][not(ancestor::field)]" position="attributes">
+                <attribute name="invisible">not product_id</attribute>
+            </xpath>
+            <xpath expr="//field[@name='project_id'][not(ancestor::field)]" position="attributes">
+                <attribute name="invisible">not project_id</attribute>
+            </xpath>
+            <xpath expr="//group/field[@name='amount_unit']" position="replace">
+                <field name="labor_productivity"/>
+                <field name="equipment_productivity"/>
+                <field name="construction_hours"/>
+                <field name="labor_hours_unit"/>
+                <field name="construction_origin"/>
+            </xpath>
+            <xpath expr="//field[@name='source']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//page[@name='lines']" position="attributes">
+                <attribute name="string">Receta</attribute>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']" position="attributes">
+                <attribute name="widget">construction_apu_lines</attribute>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list" position="attributes">
+                <attribute name="limit">200</attribute>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='sequence']" position="attributes">
+                <attribute name="widget"/>
+                <attribute name="column_invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='resource_type_id']" position="before">
+                <field name="apu_group" column_invisible="1"/>
+                <field name="resource_code"/>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='stage']" position="attributes">
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='product_uom_id']" position="attributes">
+                <attribute name="string">Und</attribute>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='qty']" position="attributes">
+                <attribute name="string">Cantidad</attribute>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='crew_size']" position="attributes">
+                <attribute name="string">Cuadrilla</attribute>
+                <attribute name="optional">show</attribute>
+                <attribute name="invisible">not productivity</attribute>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='price_unit']" position="attributes">
+                <attribute name="string">Precio propio</attribute>
+                <attribute name="optional">hide</attribute>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='amount_unit']" position="before">
+                <field name="price_today" invisible="calc_method in ('pct_labor', 'pct_group')"/>
+            </xpath>
+            <xpath expr="//field[@name='line_ids']/list/field[@name='amount_unit']" position="attributes">
+                <attribute name="string">Parcial</attribute>
+                <attribute name="sum">Costo directo por unidad</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="construction_apu_catalog_view_search" model="ir.ui.view">
+        <field name="name">construction.apu.catalog.search</field>
+        <field name="model">construction.execution.template</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search string="Catálogo de APU">
+                <field name="name" string="APU" filter_domain="['|', ('code', 'ilike', self), ('name', 'ilike', self)]"/>
+                <field name="line_ids" string="Insumo"
+                       filter_domain="['|', '|', ('line_ids.product_id', 'ilike', self), ('line_ids.activity_id', 'ilike', self), ('line_ids.note', 'ilike', self)]"/>
+                <field name="construction_sale_order_id" string="Cotización"/>
+                <field name="project_id"/>
+                <field name="construction_partida_id"/>
+                <filter name="catalog" string="Catálogo"
+                        domain="[('project_id', '=', False), ('construction_sale_order_id', '=', False)]"/>
+                <filter name="from_orders" string="De cotizaciones" domain="[('construction_sale_order_id', '!=', False)]"/>
+                <filter name="from_sites" string="De obras" domain="[('project_id', '!=', False)]"/>
+                <separator/>
+                <filter name="archived" string="Archivados" domain="[('active', '=', False)]"/>
+                <filter name="group_partida" string="Partida" context="{'group_by': 'construction_partida_id'}"/>
+                <filter name="group_order" string="Cotización" context="{'group_by': 'construction_sale_order_id'}"/>
+                <filter name="group_project" string="Obra" context="{'group_by': 'project_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_construction_apu_catalog" model="ir.actions.act_window">
+        <field name="name">Catálogo de APU</field>
+        <field name="res_model">construction.execution.template</field>
+        <field name="path">apu-catalog</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids" eval="[Command.clear(),
+            Command.create({'view_mode': 'list', 'view_id': ref('construction_apu_catalog_view_list')}),
+            Command.create({'view_mode': 'form', 'view_id': ref('construction_apu_catalog_view_form')})]"/>
+        <field name="search_view_id" ref="construction_apu_catalog_view_search"/>
+        <field name="context">{'search_default_catalog': 1, 'search_default_group_partida': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Cree el primer APU del catálogo</p>
+            <p>Un APU del catálogo sirve de base en todas las cotizaciones. Se escribe aquí, se
+               importa desde Excel o se guarda desde la hoja de trabajo con «APU › Guardar APU en
+               el catálogo…».</p>
+        </field>
+    </record>
+</odoo>

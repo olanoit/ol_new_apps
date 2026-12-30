@@ -31,7 +31,7 @@ planificador y Documentos.
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_spreadsheet/static/description/icon.png',
-    'version': '20261230.3',
+    'version': '20261230.4',
     # LGPL-3 como el planificador del que depende (base_tier_validation es AGPL).
     'license': 'LGPL-3',
     'countries': ['pe'],
@@ -39,9 +39,11 @@ planificador y Documentos.
     'data': [
         'security/budget_groups.xml',
         'security/ir.model.access.csv',
+        'security/apu_catalog_rules.xml',
         'views/project_views.xml',
         'views/sheet_pending_views.xml',
         'views/construction_vertical_profile_views.xml',
+        'views/apu_catalog_views.xml',
     ],
     'assets': {
         'spreadsheet.o_spreadsheet': [

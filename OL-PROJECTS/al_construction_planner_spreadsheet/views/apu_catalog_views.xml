@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 32 de CREVAL, CR-236: el catálogo de APU para quien presupuesta. -->
+    <record id="construction_apu_catalog_view_form_budgeter" model="ir.ui.view">
+        <field name="name">construction.apu.catalog.form.budgeter</field>
+        <field name="model">construction.execution.template</field>
+        <field name="inherit_id" ref="al_construction_planner_sale.construction_apu_catalog_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('o_construction_apu_cost')]" position="attributes">
+                <attribute name="groups" add="al_construction_planner_spreadsheet.group_construction_budgeter" separator=","/>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem id="menu_sale_apu_catalog" name="Catálogo de APU" parent="sale.product_menu_catalog"
+              action="al_construction_planner_sale.action_construction_apu_catalog" sequence="60"
+              groups="group_construction_budgeter"/>
+</odoo>

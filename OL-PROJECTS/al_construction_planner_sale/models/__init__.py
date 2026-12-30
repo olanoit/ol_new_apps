@@ -24,6 +24,7 @@ from . import account_move
 from . import construction_planner_home
 from . import construction_board
 from . import construction_quote_recipe
+from . import construction_apu_catalog
 from . import project_task
 from . import construction_accounting
 from . import tier_definition

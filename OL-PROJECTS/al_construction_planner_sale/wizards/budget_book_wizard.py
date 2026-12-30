@@ -2030,47 +2030,52 @@ class ConstructionBudgetBookWizard(models.TransientModel):
             ('project_id', '=', False), ('construction_sale_order_id', '=', False)],
             limit=1) if code else Template
 
+    def _recipe_line_vals(self, book, apu, products, activities):
+        """Los valores de las líneas de receta de un APU del libro."""
+        Type = self.env['construction.resource.type']
+        lines = []
+        for line in apu['lines']:
+            insumo = book['insumos'][line['insumo']]
+            kind = insumo['kind']
+            product = products[line['insumo']]
+            price = line['price'] if line['price'] is not None else insumo['price']
+            stage = self._stage_code(line['stage'] or apu['stage'])
+            behavior = 'equipment' if kind == 'equipment_pct' else kind
+            vals = {
+                'resource_type': behavior, 'resource_type_id': Type._default_for(behavior).id,
+                'stage': stage, 'qty': self._detail_qty(apu, line),
+                'price_unit': price,
+                'product_uom_id': (insumo['uom'] or product.uom_id).id,
+                'note': insumo['name'],
+            }
+            if kind == 'equipment_pct' or line['pct']:
+                pct = line['pct'] or line['qty'] or 0.0
+                vals.update(calc_method='pct_labor', calc_pct=pct, qty=pct / 100.0,
+                            resource_type='equipment', price_unit=0.0,
+                            resource_type_id=Type._default_for('equipment').id,
+                            product_uom_id=self.env.ref('uom.product_uom_unit').id)
+            elif self._detail_crew(apu, line)[0]:
+                crew, productivity = self._detail_crew(apu, line)
+                vals.update(crew_size=crew, productivity=productivity)
+            if behavior in ('labor', 'contract'):
+                activity = activities[line['insumo']]
+                vals.update(activity_id=activity.id, product_id=product.id,
+                            product_uom_id=(insumo['uom'] or activity.uom_id).id)
+            else:
+                vals['product_id'] = product.id
+            if insumo['currency'] and insumo['currency'] != self.company_id.currency_id:
+                vals['line_currency_id'] = insumo['currency'].id
+            if line.get('client_supply'):
+                vals['is_client_supply'] = True
+            lines.append(vals)
+        return lines
+
     def _apply_apus(self, book, products, activities):
         """Recetas de la obra (o de la compañía) con sus líneas, por la
         importación de recetas del planificador."""
-        Type = self.env['construction.resource.type']
         recipes = {}
         for code, apu in book['apus'].items():
-            lines = []
-            for line in apu['lines']:
-                insumo = book['insumos'][line['insumo']]
-                kind = insumo['kind']
-                product = products[line['insumo']]
-                price = line['price'] if line['price'] is not None else insumo['price']
-                stage = self._stage_code(line['stage'] or apu['stage'])
-                behavior = 'equipment' if kind == 'equipment_pct' else kind
-                vals = {
-                    'resource_type': behavior, 'resource_type_id': Type._default_for(behavior).id,
-                    'stage': stage, 'qty': self._detail_qty(apu, line),
-                    'price_unit': price,
-                    'product_uom_id': (insumo['uom'] or product.uom_id).id,
-                    'note': insumo['name'],
-                }
-                if kind == 'equipment_pct' or line['pct']:
-                    pct = line['pct'] or line['qty'] or 0.0
-                    vals.update(calc_method='pct_labor', calc_pct=pct, qty=pct / 100.0,
-                                resource_type='equipment', price_unit=0.0,
-                                resource_type_id=Type._default_for('equipment').id,
-                                product_uom_id=self.env.ref('uom.product_uom_unit').id)
-                elif self._detail_crew(apu, line)[0]:
-                    crew, productivity = self._detail_crew(apu, line)
-                    vals.update(crew_size=crew, productivity=productivity)
-                if behavior in ('labor', 'contract'):
-                    activity = activities[line['insumo']]
-                    vals.update(activity_id=activity.id, product_id=product.id,
-                                product_uom_id=(insumo['uom'] or activity.uom_id).id)
-                else:
-                    vals['product_id'] = product.id
-                if insumo['currency'] and insumo['currency'] != self.company_id.currency_id:
-                    vals['line_currency_id'] = insumo['currency'].id
-                if line.get('client_supply'):
-                    vals['is_client_supply'] = True
-                lines.append(vals)
+            lines = self._recipe_line_vals(book, apu, products, activities)
             recipes[code] = {'name': apu['name'], 'uom': apu['uom'], 'lines': lines}
             if 'base' in apu:
                 recipes[code]['base'] = self._library_recipe(apu['base'])

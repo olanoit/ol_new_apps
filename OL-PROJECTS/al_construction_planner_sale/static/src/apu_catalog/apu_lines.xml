@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="al_construction_planner_sale.ApuLines.Rows" t-inherit="web.ListRenderer.Rows" t-inherit-mode="primary">
+        <xpath expr="//t[@t-foreach='list.records']" position="replace">
+            <!-- «group» es de la plantilla de la fila: aquí lleva otro nombre. -->
+            <t t-foreach="apuGroups" t-as="apuGroup" t-key="apuGroup.key">
+                <tr class="o_construction_apu_group table-primary fw-bold" t-att-data-group="apuGroup.key">
+                    <td t-att-colspan="amountIndex > -1 ? amountIndex : nbCols" t-esc="apuGroup.label"/>
+                    <t t-if="amountIndex > -1">
+                        <td class="text-end" t-esc="apuGroup.total"/>
+                        <td t-if="nbCols - amountIndex - 1" t-att-colspan="nbCols - amountIndex - 1"/>
+                    </t>
+                </tr>
+                <t t-foreach="apuGroup.lines" t-as="record" t-key="record.id">
+                    <t t-call="{{ constructor.recordRowTemplate }}"/>
+                </t>
+            </t>
+        </xpath>
+    </t>
+</templates>

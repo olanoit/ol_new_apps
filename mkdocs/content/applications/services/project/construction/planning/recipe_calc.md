@@ -114,9 +114,45 @@ Ejemplo de demostración: tabique de drywall con metrado real 90 y holgura de 20
 → 110 ofertados; costo del APU 58.04 y holgura de 5.00 → 63.04; costo real
 5,223.60, costo ofertado 6,934.40 y reserva 1,710.80.
 
+## Catálogo de APU
+
+En construcción, las recetas de la compañía forman el **Catálogo de APU**:
+
+| Quién | Dónde |
+|---|---|
+| Planificador | **Planificación de obra ‣ Configuración ‣ Catálogo de APU** |
+| Presupuestador | **Ventas ‣ Productos ‣ Catálogo de APU** |
+
+La lista muestra los dos rendimientos, el costo a precios de hoy y el origen, agrupados
+por partida. Abre con el filtro **Catálogo**; **De cotizaciones** y **De obras** muestran
+los demás. Se busca por código, nombre, insumo, cotización u obra.
+
+En la ficha, cada grupo de recursos lleva su subtotal. Deje vacío **Precio propio** para
+usar el costo vigente del producto.
+
+Para guardar un APU desde la hoja de trabajo:
+
+1. Ponga el cursor en su ficha de **ARMAR APU**.
+2. Use **APU ‣ Guardar APU en el catálogo…**.
+3. Revise el código, el nombre, la partida y las diferencias con el APU base.
+4. Pulse **Guardar en el catálogo**. El APU base no cambia.
+
+El nuevo aparece en **APU base** después de **Traer de Odoo** y en las hojas nuevas. Si el
+simulador está en uso, se guarda lo simulado.
+
+El Presupuestador ve el catálogo y agrega APU desde la hoja. El Planificador, además, los
+cambia y los archiva. Un APU en uso no se elimina: se archiva.
+
+!!! note "Nota"
+    En mobiliario se conserva **Recetas**, con sus pantallas. Lo decide la **Hoja de
+    trabajo** del perfil de la compañía.
+
 ## Libro de APU y presupuesto
 
-En la cotización, **Importar libro de APU y presupuesto** lee un libro de Excel.
+En la cotización, **Importar libro de APU y presupuesto** lee un libro de Excel. En
+construcción lo
+[carga a la hoja de trabajo](planning_worksheet.md#cargar-el-libro-de-apu-y-presupuesto) y
+la cotización cambia con **Pasar a la cotización**.
 Si no lo tiene, use **Descargue la plantilla**, en la misma ventana: trae las
 unidades, las etapas y las partidas aprobadas del catálogo de la compañía. Lo
 amarillo se escribe; lo gris se calcula.
