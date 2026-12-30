@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_approval_route.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.1 — 30/12/2026
+
+- Actualización: una base que recibe de una vez los paquetes 23 y 30 de CREVAL ya no se detiene al crear las rutas de «Partida del catálogo».
+
 ## 20261222.3 — 22/12/2026
 
 - «Si cumple, los demás no corren»: un equipo puede tener su propia ruta.

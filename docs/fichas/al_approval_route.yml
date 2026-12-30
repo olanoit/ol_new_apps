@@ -28,6 +28,10 @@ configuracion:
 requisitos_nota: Requiere Aprobaciones (Enterprise). Licencia LGPL-3 porque su código viene del
   planificador de obra.
 novedades:
+- version: '20261230.1'
+  fecha: 30/12/2026
+  cambios:
+    - "Actualización: una base que recibe de una vez los paquetes 23 y 30 de CREVAL ya no se detiene al crear las rutas de «Partida del catálogo»."
 - version: '20261222.3'
   fecha: 22/12/2026
   cambios:
