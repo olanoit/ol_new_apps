@@ -733,8 +733,10 @@ class ProjectProject(models.Model):
             # Paquete 30, CR-220: el costo, el precio y el parcial se redondean
             # donde los redondea la línea de la cotización; «Costo unitario»
             # conserva sus decimales.
-            'cost_offered': '=IF([unit_cost]="","",ROUND([unit_cost],%s)*(1+{cost_slack_pct}/100)'
-                            '+{cost_slack})' % price_digits,
+            # El costo ofertado sale del costo real, ya en céntimos, entre el
+            # metrado: así lo llevan el libro y la cotización (paquete 32).
+            'cost_offered': '=IF([unit_cost]="","",ROUND(IFERROR([cost_real]/[qty_real],'
+                            '[unit_cost]),%s)*(1+{cost_slack_pct}/100)+{cost_slack})' % price_digits,
             'price_unit': '=IF([cost_offered]="","",ROUND([cost_offered]*(1+IF([margin_pct]="",%s,'
                           '{margin_pct})/100)+{margin},%s))' % (
                               number(obra('Margen por defecto %')), price_digits),

@@ -7,7 +7,7 @@ import binascii
 import zipfile
 from io import BytesIO
 
-from odoo import api, models
+from odoo import api, fields, models
 from odoo.exceptions import UserError
 
 from odoo.addons.al_construction_planner.models.common import norm
@@ -330,6 +330,8 @@ class SaleOrder(models.Model):
         document = self._construction_create_budget_document(
             Project_sudo._construction_book_data(
                 book, order_sudo, project_sudo, 'sale', {}, {}, SHEET_LAYOUT, fresh=True))
+        # sudo: marca del sistema. Lo cargado aún no está en la cotización.
+        document.sudo().construction_unsent_date = fields.Datetime.now()
         order_sudo.message_post(
             body=self.env._('Libro «%(file)s» cargado a la hoja «%(sheet)s».', file=filename,
                             sheet=document.name), author_id=self.env.user.partner_id.id)
@@ -401,7 +403,7 @@ class DocumentsDocument(models.Model):
             self._construction_order()._construction_book_store_schedule(book, filename)
         self._construction_restart_sheet(Project._construction_book_data(
             book, order, project, role, content, sheets, self.construction_sheet_layout),
-            construction_sheet_layout=SHEET_LAYOUT)
+            construction_sheet_layout=SHEET_LAYOUT, construction_unsent_date=fields.Datetime.now())
         # sudo: quien carga puede no escribir en la cotización ni en la obra;
         # solo se deja el aviso en su historial.
         target_sudo = (order if role == 'sale' or not project else project).sudo()

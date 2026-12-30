@@ -41,7 +41,7 @@ Requerimiento: «Planificación paquete 32», CR-233 a CR-236. La rama `19.0-paq
 | CR-233 | — | La hoja de la obra recibe el simulador en uso | El costo vendido es el simulado |
 | CR-234 | — | Las fórmulas propias en pestañas de la plantilla pasan a valor y no hay «Deshacer» | La hoja se rehace; se vuelve con la versión guardada |
 | CR-234 | — | Una hoja de plantilla anterior pide actualizarse antes | Sus fichas no tienen los dos rendimientos |
-| CR-234 | Total del libro | Puede diferir en céntimos | Odoo redondea el precio unitario; el libro no |
+| CR-234 | Total del libro | Igual en la hoja y en la cotización | El margen se aplica al costo de la partida ya en céntimos, como en el libro |
 | CR-234 | — | Tope de 60 MB | El libro real no entraba en los 5 MB de la carga anterior |
 | CR-235 | — | «Actualizar insumos» está también en la hoja de planificación | Así lo pide la tabla de menús; antes solo estaba en la de presupuesto |
 | CR-235 | — | Las opciones de la plantilla anterior siguen al final de «Planificación de obra» | Una hoja sin actualizar las necesita |

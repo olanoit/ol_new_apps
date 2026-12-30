@@ -50,6 +50,13 @@ test("card with two rates and a simulator", async () => {
     same(money("partial", row), 22.25, "Sin el cemento");
     undo();
     same(money("partial", row), 32.25, "De vuelta");
+    // Sin rendimiento propio de equipos, el de mano de obra sigue siendo un número.
+    put("pick", row + 1, "");
+    put("qty", row + 1, "12.5");
+    same(value("qty", row + 2), 12.5, "El de mano de obra, como número");
+    undo();
+    undo();
+    same(money("partial", row), 32.25, "Con su APU base");
     // Simular no cambia el costo; usarlo, sí. La mezcladora conserva su rendimiento.
     put("sim_partial", row + 1, "10");
     same([money("partial", row), money("sim_partial", row)], [32.25, 28.25], "Simulado");

@@ -199,6 +199,8 @@ class TestCrevalPackage32BookScreen(BookCommon, HttpCase):
         order = self.order.with_user(self.budgeter)
         order.construction_book_load('libro.xlsx', self._book())
         document = self._document('sale')
+        self.assertEqual(self.order.construction_budget_sheet_state, 'pending',
+                         'Lo cargado aún no está en la cotización.')
         document.name = 'Libro ZZ presupuesto'
         self._file('ZZ igual.xlsx', self._book())
         self._file('ZZ metrado.xlsx', self._book(tree=[
@@ -214,9 +216,12 @@ class TestCrevalPackage32BookScreen(BookCommon, HttpCase):
         lines = {line.construction_budget_item: line for line in self.order.order_line
                  if not line.display_type}
         self.assertEqual(sorted(lines), ['01.01.01', '01.01.02', '01.01.03', '01.02.01'])
+        self.assertEqual(self.order.construction_budget_sheet_state, 'passed')
         self.assertEqual(lines['01.01.01'].product_uom_qty, 90)
         # 16 de mano de obra, 10.5 de material y 2 de equipos, más 25 %.
         self.assertAlmostEqual(lines['01.01.01'].price_unit, 35.625)
+        # El mismo precio que muestra la hoja, con el costo en céntimos.
+        self.assertAlmostEqual(lines['01.02.01'].price_unit, 353.125)
 
         self.order.action_confirm()
         self.project.construction_sale_order_id = self.order

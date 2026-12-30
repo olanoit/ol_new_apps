@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.5 — 30/12/2026
+
+- CR-233: el precio de la hoja sale del costo de la partida en céntimos, y su total es el de la cotización
+- CR-233: «Rend. equipos» se muestra como número cuando toma el de mano de obra
+- CR-234: al cargar el libro, la cotización queda «Con cambios sin pasar» hasta usar «Pasar a la cotización»
+
 ## 20261230.4 — 30/12/2026
 
 - CR-236: «Guardar APU en el catálogo…» crea un APU nuevo con la ficha donde está el cursor

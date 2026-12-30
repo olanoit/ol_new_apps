@@ -65,6 +65,19 @@ test("load the book into the budget sheet", async () => {
     same(["01.01.01", "01.01.03"].map((item) => Number(sheet.get(item, "qty_real", "PRESUPUESTO"))), [90, 2],
         "Lo del libro y lo propio");
     same(total(), [28.5, 12.2, 150], "Mismos costos");
+    // El margen va sobre el costo en céntimos (282.50), como en el libro y en
+    // la cotización: 353.125 y no 353.12.
+    const line = [...Array(200).keys()].find((index) =>
+        sheet.getters.getEvaluatedCell({
+            sheetId: sheet.getters.getSheetIdByName("PRESUPUESTO"),
+            col: sheet.columns("PRESUPUESTO").item, row: index }).value === "01.02.01");
+    for (const [key, content] of Object.entries({ unit_cost: "282.496", margin_pct: "25" })) {
+        sheet.model.dispatch("UPDATE_CELL", {
+            sheetId: sheet.getters.getSheetIdByName("PRESUPUESTO"),
+            col: sheet.columns("PRESUPUESTO")[key], row: line, content });
+    }
+    same(["price_unit", "subtotal"].map((key) => Number(sheet.get("01.02.01", key, "PRESUPUESTO"))),
+        [353.125, 353.13], "El precio con el costo en céntimos");
     await call("documents.document", "action_construction_send_to_planner", [
         [sheet.id], collectSheets(sheet.model, sheet.joined.construction_send_sheets), "budget",
     ]);

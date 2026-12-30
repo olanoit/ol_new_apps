@@ -273,16 +273,18 @@ class ProjectProject(models.Model):
                     partida('uom', '-'), head('uom', 'at-')),
                 'sim_crew': 'Rend. M. O.',
                 'note': '=IF([base]="","",IF([at-]=ROWS([~U.code]),"El APU base no está en la hoja",'
-                        'IF({0}="","El APU base no tiene rendimiento",IF({0}='
-                        '[qty],"Rendimiento del catálogo","Rendimiento del catálogo: "&'
-                        'TEXT({0},"#,##0.00")))))'.format(head('productivity', 'at-')),
+                        'IF({0}="","El APU base no tiene rendimiento",IF(ROUND({0},4)='
+                        'ROUND({1},4),"Rendimiento del catálogo","Rendimiento del catálogo: "&'
+                        'TEXT({0},"#,##0.00")))))'.format(
+                            head('productivity', 'at-'), number('[qty]')),
             },
             'mode': {
                 'insumo': 'Modalidad',
                 'pick': '=IF({0}<>"",{0},{1}&"")'.format(
                     partida('mode', '-2'), head('mode', 'at-2')),
                 'uom': 'Rend. equipos',
-                'qty': '=' + given(head('equipment_productivity', 'at-2'), '[qty-]&""'),
+                'qty': '=' + given(head('equipment_productivity', 'at-2'),
+                                   'IF([qty-]="","",[qty-])'),
                 'price': 'Jornada (h)',
                 'partial': '=' + given(head('hours', 'at-2'), '$%s$1' % tab.letters['hours']),
                 'sim_crew': 'Rend. equipos',
