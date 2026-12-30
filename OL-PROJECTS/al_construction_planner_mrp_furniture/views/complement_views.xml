@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 1.36, M136-03: motivo que se propone y plantas que cortan. -->
+    <record id="construction_production_reason_view_list_complement" model="ir.ui.view">
+        <field name="name">construction.production.reason.list.complement</field>
+        <field name="model">construction.production.reason</field>
+        <field name="inherit_id" ref="al_construction_planner_mrp.construction_production_reason_view_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='generates_additional']" position="after">
+                <field name="complement_reason" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_picking_type_form_cuts_pieces" model="ir.ui.view">
+        <field name="name">stock.picking.type.form.cuts.pieces</field>
+        <field name="model">stock.picking.type</field>
+        <field name="inherit_id" ref="al_construction_planner_mrp.view_picking_type_form_construction_reason"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='construction_reason_required']" position="after">
+                <field name="construction_cuts_pieces" invisible="code != 'mrp_operation'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

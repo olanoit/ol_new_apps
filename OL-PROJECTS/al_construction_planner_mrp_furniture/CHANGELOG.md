@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.1 — 30/12/2026
+
+- Paquete 1.36, M136-03: el pedido complementario para corte elige la planta que lo corta y el motivo de fabricación, y lo acepta o rechaza el encargado de esa planta desde la franja «Por aceptar».
+- M136-03: el complementario ya no espera a la jefatura de proyectos. Si se corta en la planta que arma, no viaja.
+- Tipos de operación: casilla «Corta piezas». Motivos de fabricación: «Se propone para».
+
 ## 20261229.3 — 29/12/2026
 
 - M135-04: a 1280 px la lista muestra la fecha con su año y el nombre completo de la etapa; antes se cortaban.

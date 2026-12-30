@@ -192,6 +192,10 @@
         <field name="icon">fa-balance-scale</field>
         <field name="delay_count">0</field>
     </record>
+    <record id="mail_activity_accept_complement" model="mail.activity.type">
+        <field name="name">Aceptar pedido complementario</field><field name="summary">Aceptar pedido complementario</field>
+        <field name="res_model">construction.manufacturing.request</field><field name="icon">fa-check-circle-o</field><field name="delay_count">0</field>
+    </record>
     <record id="mail_activity_receive_cut_pieces" model="mail.activity.type">
         <field name="name">Recibir piezas</field><field name="summary">Recibir piezas</field>
         <field name="res_model">construction.manufacturing.request</field><field name="icon">fa-cubes</field><field name="delay_count">0</field>

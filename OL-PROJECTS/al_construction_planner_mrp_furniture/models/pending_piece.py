@@ -11,7 +11,7 @@ from odoo.addons.al_construction_planner.models.common import plural_label
 from .request_flow import ASSEMBLED_STATES
 
 SUPPLY = {
-    'none': ('error', 'Sin pedir'), 'cut': ('doing', 'En corte'),
+    'none': ('error', 'Sin pedir'), 'accept': ('doing', 'Por aceptar'), 'cut': ('doing', 'En corte'),
     'transit': ('todo', 'En camino'), 'received': ('done', 'Recibida'),
 }
 #: Estados del mueble desde que sus piezas dejan la planta de corte.
@@ -102,12 +102,14 @@ class ConstructionPendingPiece(models.Model):
             for level in chosen for move in level if move.state not in ('done', 'cancel')]
 
     def _supply(self):
-        """Abastecimiento: none, cut, transit o received (M134-07, punto 3)."""
+        """Abastecimiento: none, accept, cut, transit o received (M134-07, punto 3)."""
         self.ensure_one()
         if self.received:
             return 'received'
         if not self.complement_id or self.complement_id.state == 'cancel':
             return 'none'
+        if self.complement_id.state == 'draft':
+            return 'accept'
         if self.complement_id.state != 'done':
             return 'cut'
         return 'transit' if self.dispatched or not self._needs_dispatch() else 'cut'
@@ -117,7 +119,14 @@ class ConstructionPendingPiece(models.Model):
         self.ensure_one()
         if self.unit_id.needs_assembly:
             return bool(self._moves('out'))
-        return self.unit_id.destination == 'site' or bool(self.unit_id.in_move_id)
+        if self.unit_id.destination == 'site':
+            return True
+        # Cortado en la planta donde está el mueble, tampoco (M136-03).
+        request = self.request_id
+        warehouse = self.complement_id.picking_type_id.warehouse_id
+        return bool(self.unit_id.in_move_id) and not (
+            warehouse != request._stage_warehouse('cut')
+            and warehouse == request._stage_warehouse('assembly'))
 
     def _data(self):
         self.ensure_one()
@@ -126,7 +135,7 @@ class ConstructionPendingPiece(models.Model):
         if supply == 'transit' and self.dispatch_picking_id:
             label = '%s · %s' % (label, self.request_id._guide_name(self.dispatch_picking_id))
         document = self.dispatch_picking_id if supply == 'transit' else self.complement_id \
-            if supply == 'cut' else self.browse()
+            if supply in ('accept', 'cut') else self.browse()
         return {
             'id': self.id, 'text': self._text(), 'note': self.note or '', 'kind': self.kind,
             'size': self._size() if self.piece_type_id else '',
@@ -223,59 +232,6 @@ class ConstructionManufacturingRequest(models.Model):
         return {'reason': 'damaged', 'unit_ids': pendings.unit_id.ids, 'materials': materials,
                 'pending_ids': pendings.ids,
                 'note': ', '.join(p._text() for p in pendings)}
-
-    def get_complement_data(self, pending_ids=None):
-        """``pending_ids``: la reposición de piezas pendientes la pide también
-        quien cuenta, recibe o arma."""
-        request = self
-        if pending_ids:
-            self._check_replacement_role()
-            # sudo: el rol de la pantalla ya se comprobó.
-            request = self.sudo()
-        data = super(ConstructionManufacturingRequest, request).get_complement_data()
-        data['can_search'] = self._can('_check_stage_manager', 'cut')
-        return data
-
-    def action_request_complement(self, reason, unit_ids, materials, date=None, note=None,
-                                  pending_ids=None):
-        self.ensure_one()
-        request = self
-        pendings = self._pendings(pending_ids)
-        if pending_ids:
-            self._check_replacement_role()
-            if not pendings or any(p._supply() != 'none' for p in pendings):
-                raise UserError(self.env._('Esa pieza ya se pidió.'))
-            if pendings.unit_id - self._units(unit_ids or []):
-                raise UserError(self.env._('Deja en el pedido el mueble que espera la pieza.'))
-            # sudo: el rol de la pantalla ya se comprobó; el pedido lo aprueba
-            # la jefatura, como siempre.
-            request = self.sudo()
-        order_id = super(ConstructionManufacturingRequest, request).action_request_complement(
-            reason, unit_ids, materials, date, note)
-        # sudo: la pieza pendiente es un dato del requerimiento.
-        self.sudo()._pending_link(self.env['mrp.production'].sudo().browse(order_id), pendings)
-        return order_id
-
-    def _pending_link(self, order, pendings):
-        """Une el complementario a las piezas que repone. El mueble que ya
-        salió de la planta de corte queda con una pieza pendiente: su paquete
-        viaja aparte y el mueble no retrocede (M134-07, punto 5)."""
-        pendings.write({'complement_id': order.id})
-        for unit in order.construction_complement_unit_ids - pendings.unit_id:
-            if unit.state not in LEFT_STATES:
-                continue
-            waiting = unit._open_pending().filtered(lambda p: p._supply() == 'none')
-            if waiting:
-                waiting.complement_id = order
-                continue
-            label = dict(order._fields['construction_complement_reason']
-                         ._description_selection(self.env))[order.construction_complement_reason]
-            self.env['construction.pending.piece'].create({
-                'request_id': self.id, 'unit_id': unit.id, 'origin': 'complement',
-                'kind': 'damaged' if order.construction_complement_reason == 'damaged'
-                else 'missing', 'description': label, 'complement_id': order.id})
-            if unit.state == 'arrived':
-                unit.state = 'incomplete'
 
     def _pending_orders(self):
         """Complementarios cuyo paquete viaja aparte de su mueble."""

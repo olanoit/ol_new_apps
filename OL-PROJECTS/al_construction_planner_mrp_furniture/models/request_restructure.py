@@ -459,7 +459,11 @@ class ConstructionManufacturingRequest(models.Model):
             if not boss:
                 self.sudo().message_post(body=self.env._(
                     'Sin jefe registrado: solo se avisó a quien pidió.'))
-        recipients = (recipients - self.env.user).filtered('active')
+        self._notify_users(recipients, what, lines, target)
+
+    def _notify_users(self, users, what, lines, target):
+        """La notificación con el botón que abre ``target``."""
+        recipients = (users - self.env.user).filtered('active')
         if not recipients:
             return
         url = '%s/odoo/%s?request_id=%s' % (self.get_base_url(), WORK_TAG, target.id)

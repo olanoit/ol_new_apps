@@ -5,11 +5,8 @@ from collections import defaultdict
 from odoo import Command, fields, models
 from odoo.exceptions import AccessError, UserError
 
-from odoo.addons.al_construction_planner.models.common import EXCEED_CHECKED
-
 from .global_order_config import PLANT_MANAGER_GROUP
 from .request_global import PROJECT_HEAD
-from .request_global_production import REQUEST_CONFIRM
 
 ASSEMBLY_GROUP = 'al_construction_planner_mrp_furniture.group_assembly_supervisor'
 READY_STATES = ('arrived', 'assembling', 'assembled')
@@ -313,10 +310,16 @@ class ConstructionManufacturingRequest(models.Model):
             raise UserError(self.env._('El requerimiento no tiene orden de corte.'))
         return order
 
-    def _check_cut_role(self, production_id=False):
+    def _check_cut_operator(self, order):
+        """Gancho: quién corta esta orden (paquete 1.36, M136-03)."""
         self._check_stage_manager('cut')
+
+    def _check_cut_role(self, production_id=False):
         self._check_global()
         order = self._cut_order(production_id)
+        self._check_cut_operator(order)
+        if order.construction_is_complement and order.state == 'draft':
+            raise UserError(self.env._('El pedido complementario espera que lo acepten.'))
         if order.state in ('draft', 'done', 'cancel'):
             raise UserError(self.env._('El corte ya se cerró.'))
         return order
@@ -729,111 +732,6 @@ class ConstructionManufacturingRequest(models.Model):
     def _after_assembly_split(self, rest, data):
         """Gancho de la vertical: la orden de los muebles que quedan."""
 
-    # ------------------------------------------------------------------
-    # M126-14 · Pedido complementario para corte
-    # ------------------------------------------------------------------
-    def action_request_complement(self, reason, unit_ids, materials, date=None, note=None):
-        """``materials``: [{'product_id', 'qty'}]."""
-        self.ensure_one()
-        self._check_plant_manager()
-        self._check_global()
-        if not self.cut_requested_date:
-            raise UserError(self.env._('El complementario es después del pedido para corte.'))
-        if reason not in dict(COMPLEMENT_REASONS):
-            raise UserError(self.env._('Elige por qué se pide.'))
-        if reason == 'other' and not (note or '').strip():
-            raise UserError(self.env._('Escribe una nota con el motivo.'))
-        units = self._units(unit_ids or [])
-        if not units:
-            raise UserError(self.env._('Elige al menos un mueble.'))
-        closed = units.filtered(lambda u: u.state in ASSEMBLED_STATES)
-        if closed:
-            raise UserError(self.env._('Ya está terminado o en obra: %s.', ', '.join(
-                closed.mapped('name'))))
-        quantities = defaultdict(float)
-        for data in materials or []:
-            product = self.env['product.product'].browse(data.get('product_id') or []).exists()
-            if product and float(data.get('qty') or 0) > 0:
-                quantities[product.sudo()] += float(data['qty'])
-        if not quantities:
-            raise UserError(self.env._('Agrega el material.'))
-        request = self.sudo()
-        order = request._create_complement(
-            reason, units, quantities, fields.Date.to_date(date)
-            or fields.Date.context_today(self))
-        # Siempre lo aprueba la jefatura: es material fuera del pedido.
-        order.construction_exceed_state = 'exceeded'
-        request._request_cut_excess(order)
-        pickings = request._stage_pickings('cut').filtered(
-            lambda p: p.move_ids.construction_source_production_id == order)
-        for picking in pickings:
-            users = picking.picking_type_id.warehouse_id.construction_keeper_id \
-                or request._plant_managers()
-            self._schedule('prepare_material', users, picking, note=note)
-            if note:
-                picking.message_post(body=note)
-        request.activity_feedback(['al_construction_planner_mrp_furniture.mail_activity_piece_incident'])
-        self._log_event(self.env._('Pedido complementario para corte'), '%s · %s' % (
-            dict(COMPLEMENT_REASONS)[reason], ', '.join(units.mapped('name'))),
-            self.env._('jefe de planta'))
-        return order.id
-
-    def _create_complement(self, reason, units, quantities, date):
-        picking_type = reason == 'damaged' \
-            and self.company_id.construction_urgent_picking_type_id or self._cut_picking_type()
-        outputs = defaultdict(float)
-        for unit in units:
-            outputs[self._unit_base_product(unit)] += 1
-        main = next(iter(outputs))
-        order = self.env['mrp.production'].with_company(self.company_id).create({
-            'product_id': main.id, 'bom_id': False, 'product_qty': outputs[main],
-            'product_uom_id': main.uom_id.id, 'picking_type_id': picking_type.id,
-            'origin': '%s · %s' % (self.name, self.env._('Complementario')),
-            'date_start': fields.Datetime.now(), 'company_id': self.company_id.id,
-            'project_id': self.project_id.id, 'construction_plan_id': self.plan_id.id,
-            'construction_space_task_ids': [Command.set(units.task_id.ids)],
-            'construction_mrp_request_id': self.id, 'construction_is_complement': True,
-            'construction_complement_reason': reason,
-            'construction_complement_unit_ids': [Command.set(units.ids)],
-        })
-        if 'piece_costing' in order._fields:
-            order.piece_costing = False
-        location = picking_type.warehouse_id.construction_pieces_location_id
-        if location:
-            order.location_dest_id = location
-        self._create_cut_workorder(order, {})
-        order.construction_date_confirmed = date
-        order.flush_recordset()
-        self.env['stock.move'].create([
-            dict(order._get_move_finished_values(product.id, qty, product.uom_id.id),
-                 move_dest_ids=[], location_dest_id=order.location_dest_id.id)
-            for product, qty in outputs.items() if product != main])
-        self.env['stock.move'].create([
-            dict(order._get_move_raw_values(product, qty, product.uom_id),
-                 construction_supply_stage='cut', construction_source_production_id=order.id)
-            for product, qty in quantities.items()])
-        self.reference_id.write({
-            'production_ids': [Command.link(order.id)],
-            'move_ids': [Command.link(m.id)
-                         for m in order.move_raw_ids | order.move_finished_ids]})
-        order.with_context(construction_request_confirm=REQUEST_CONFIRM,
-                           construction_exceed_checked=EXCEED_CHECKED).action_confirm()
-        # El paquete complementario se suma a las piezas de su orden de armado.
-        for unit in units.filtered('needs_assembly'):
-            assembly = unit.production_id
-            product = self._unit_base_product(unit)
-            move = self.env['stock.move'].create(dict(
-                assembly._get_move_raw_values(product, 1.0, product.uom_id),
-                construction_supply_stage='pieces', construction_request_unit_id=unit.id,
-                construction_source_production_id=order.id,
-                reference_ids=[Command.set(
-                    (assembly.reference_ids | self.reference_id).ids)]))
-            if assembly.state != 'draft':
-                move._adjust_procure_method()
-                move._action_confirm(merge=False)
-                self._link_pieces_to_cut(order, move)
-        return order
-
     def _after_complement(self, order):
         """Las piezas repuestas vuelven al despacho con su mueble."""
         for unit in order.construction_complement_unit_ids.sudo():
@@ -850,6 +748,6 @@ class ConstructionManufacturingRequest(models.Model):
         # Un complementario de antes del paquete 1.34: su pieza queda pendiente.
         if not order.construction_complement_unit_ids.sudo().pending_ids.filtered(
                 lambda p: p.complement_id == order):
-            self._pending_link(order.sudo(), self.env['construction.pending.piece'].sudo())
+            self.sudo()._pending_link(order.sudo())
         self._log_event(self.env._('Complementario cortado'), ', '.join(
             order.construction_complement_unit_ids.mapped('name')))

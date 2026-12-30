@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture_approvals.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.1 — 30/12/2026
+
+- Paquete 1.36, M136-03: el pedido complementario no genera solicitud de aprobación; los que esperaban quedan libres al actualizar.
+
 ## 20261222.2 — 22/12/2026
 
 - La solicitud en Aprobaciones ya no repite el tramo y deja ver quién la tiene

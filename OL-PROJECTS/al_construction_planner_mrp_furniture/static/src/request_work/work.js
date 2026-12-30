@@ -11,8 +11,9 @@ import { user } from "@web/core/user";
 import { KeepLast } from "@web/core/utils/concurrency";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
-import { BreakdownDialog, ComplementDialog } from "./breakdown";
+import { BreakdownDialog } from "./breakdown";
 import { CancelledRequest } from "./cancelled";
+import { ComplementDialog, ComplementStrip } from "./complement";
 import { ConfirmCancelCut } from "./dialogs";
 import {
     CopyPanel, HistoryPanel, MergePanel, PendingPanel, RequestPanel, SplitPanel,
@@ -124,7 +125,7 @@ export class RwAddMaterial extends Component {
 export class RequestWork extends Component {
     static template = "al_construction_planner_mrp_furniture.RequestWork";
     static components = {
-        CancelledRequest, CopyPanel, Dropdown, DropdownItem, HistoryPanel, MergePanel, PendingPanel,
+        CancelledRequest, ComplementStrip, CopyPanel, Dropdown, DropdownItem, HistoryPanel, MergePanel, PendingPanel,
         RequestPanel, RwAddMaterial, SplitPanel,
     };
     static props = ["*"];

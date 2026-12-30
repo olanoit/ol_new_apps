@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="al_construction_planner_mrp_furniture.ComplementDialog">
+        <Dialog title="'Pedido complementario para corte · ' + state.data.title" size="'lg'" contentClass="'o_rw_complement'">
+            <b>¿Por qué?</b>
+            <div class="o_rw_seg mb-2 d-flex"><button t-foreach="state.data.reasons" t-as="item" t-key="item.key" type="button" t-att-class="{'o_rw_on': state.reason === item.key}" t-on-click="() => state.reason = item.key" t-esc="item.label"/></div>
+            <b>Motivo de fabricación</b>
+            <div class="o_rw_motive mb-2">
+                <select aria-label="Motivo de fabricación" t-on-change="pickMotive">
+                    <option value="0" t-att-selected="!motive">Elige el motivo</option>
+                    <option t-foreach="state.data.motives" t-as="item" t-key="item.id" t-att-value="item.id" t-att-selected="motive and motive.id === item.id" t-esc="item.name"/>
+                </select>
+                <span t-if="motive" class="o_rw_cap"><t t-if="motive.analytic">etapa analítica <t t-esc="motive.analytic"/></t><t t-else="">sin etapa analítica</t></span>
+            </div>
+            <b>¿Para qué muebles?</b>
+            <div class="o_rw_tags border-0 px-0"><span t-foreach="chosen" t-as="unit" t-key="unit.id" class="o_rw_chosen"><t t-esc="unit.name"/> <button type="button" class="o_rw_link" t-att-aria-label="'Quitar ' + unit.name" t-on-click="() => this.removeUnit(unit.id)">×</button></span>
+                <select class="form-select w-auto" aria-label="Agregar mueble" t-on-change="addUnit"><option value="">+ Agregar mueble</option><option t-foreach="rest" t-as="unit" t-key="unit.id" t-att-value="unit.id"><t t-esc="unit.name"/><t t-if="unit.bad"> (con incidencia)</t></option></select></div>
+            <b>¿Qué planta lo corta?</b>
+            <div class="o_rw_plants" role="radiogroup" aria-label="¿Qué planta lo corta?">
+                <button t-foreach="state.data.plants" t-as="item" t-key="item.id" type="button" role="radio" t-att-data-plant="item.id"
+                        t-att-aria-checked="plant.id === item.id ? 'true' : 'false'" t-att-class="{'o_rw_plant': true, 'o_rw_on': plant.id === item.id}"
+                        t-on-click="() => state.plant = item.id"><b t-esc="item.name"/><small t-esc="plantText(item)"/></button>
+            </div>
+            <b>Material</b>
+            <div t-foreach="state.materials" t-as="row" t-key="row.product_id" class="o_rw_remnant">
+                <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/><span class="o_rw_grow"><t t-esc="row.name"/> <small class="o_rw_cap" t-esc="row.detail"/></span>
+                <RwStepper value="row.qty" decimals="row.decimals" label="row.name" onChange="(v) => row.qty = v"/><span class="o_rw_cap"><t t-esc="row.unit"/> <t t-esc="sheets(row)"/></span>
+                <button type="button" class="o_rw_link" t-on-click="() => state.materials.splice(row_index, 1)">Quitar</button>
+            </div>
+            <div class="o_rw_search mb-2">
+                <button t-if="!state.adding and state.data.can_search" type="button" class="o_rw_add border-0 px-0 o_rw_add_complement" t-on-click="() => state.adding = true">+ Agregar material</button>
+                <input t-if="state.adding" class="form-control" placeholder="Buscar material" aria-label="Buscar material" t-on-input="search"/>
+                <div t-if="state.found.length" class="o_rw_sug"><button t-foreach="state.found" t-as="product" t-key="product.product_id" type="button" t-on-click="() => this.addMaterial(product)"><span class="o_rw_sw" t-attf-style="background: {{product.color}}"/><span><t t-esc="product.name"/><small t-esc="product.stock"/></span></button></div>
+            </div>
+            <div class="o_rw_two"><div><label class="o_rw_cap" for="o_rw_note">Nota para el almacén</label><input id="o_rw_note" class="form-control" t-model="state.note"/></div>
+                <div><label class="o_rw_cap" for="o_rw_cdate">¿Para cuándo?</label><input id="o_rw_cdate" type="date" class="form-control" t-model="state.date"/></div></div>
+            <div class="o_rw_accept_note" t-esc="notice"/>
+            <t t-set-slot="footer">
+                <span class="o_rw_cap me-auto o_rw_complement_foot">Crea una orden de corte corta y una entrega en <t t-esc="plant.name"/></span>
+                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="disabled" t-on-click="confirm">Pedir complementario</button>
+                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.RejectComplementDialog">
+        <Dialog title="'Rechazar ' + props.name" size="'md'">
+            <label for="o_rw_reject_reason" class="mb-1">¿Por qué se rechaza?</label>
+            <textarea id="o_rw_reject_reason" class="form-control" rows="3" t-model="state.reason"/>
+            <div class="o_rw_cap mt-2">La orden se cancela y se avisa a quien la pidió.</div>
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-primary o_rw_reject_confirm" t-att-disabled="state.busy or !state.reason.trim()" t-on-click="confirm">Rechazar</button>
+                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_furniture.ComplementStrip">
+        <div t-foreach="props.items" t-as="item" t-key="item.id" class="o_rw_strip" t-att-data-complement="item.id">
+            <span class="o_rw_strip_tag">Por aceptar</span>
+            <span class="o_rw_strip_text" t-att-title="item.note">Pedido complementario <b t-esc="item.name"/> de <t t-esc="item.origin"/> · <t t-esc="item.text"/></span>
+            <t t-if="item.can_accept">
+                <button type="button" class="o_rw_strip_ok" t-att-disabled="state.busy" t-on-click="() => this.run('action_accept_complement', [item.id])">Aceptar</button>
+                <button type="button" class="o_rw_strip_btn o_rw_strip_no" t-att-disabled="state.busy" t-on-click="() => this.reject(item)">Rechazar</button>
+            </t>
+            <t t-else="">
+                <span class="o_rw_strip_who">Lo acepta el encargado de <t t-esc="item.plant"/></span>
+                <button t-if="item.can_cancel" type="button" class="o_rw_strip_btn o_rw_strip_cancel" t-att-disabled="state.busy" t-on-click="() => this.run('action_cancel_complement', [item.id])">Cancelar pedido</button>
+            </t>
+        </div>
+    </t>
+</templates>

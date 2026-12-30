@@ -68,6 +68,7 @@
                 </div>
                 <input type="file" class="d-none o_rw_attach" t-ref="file" accept="image/*,application/pdf" t-on-change="onAttach"/>
             </header>
+            <ComplementStrip t-if="work.complements.length" requestId="requestId" items="work.complements" onDone.bind="load"/>
             <div t-att-class="{'o_rw_split2': true, 'o_rw_treehidden': state.hidden}">
                 <button t-if="state.hidden" type="button" class="o_rw_treestrip" aria-label="Mostrar muebles" t-on-click="() => this.setHidden(false)"><span>»</span><b>Muebles</b></button>
                 <nav t-else="" class="o_rw_nav" aria-label="Muebles">

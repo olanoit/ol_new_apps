@@ -36,7 +36,7 @@
                 <button name="action_open_work" type="object" string="Vista de trabajo"
                         class="btn-primary" invisible="not is_global or state == 'cancel'"/>
                 <field name="has_incident" invisible="1"/>
-                <button name="action_open_complement" type="object" string="Pedir reposición" invisible="not has_incident" groups="al_construction_planner_mrp_furniture.group_plant_manager"/>
+                <button name="action_open_complement" type="object" string="Pedido complementario" invisible="not has_incident" groups="al_construction_planner_mrp_furniture.group_plant_manager"/>
                 <button name="action_open_cut" type="object" string="Corte" invisible="not global_cut_id" groups="al_construction_planner_mrp_furniture.group_plant_manager"/>
                 <button name="action_open_pieces" type="object" string="Packing de piezas" invisible="not global_cut_id" groups="stock.group_stock_user"/>
                 <button name="action_open_arrival" type="object" string="Llegada de piezas" invisible="not global_cut_id" groups="stock.group_stock_user"/>

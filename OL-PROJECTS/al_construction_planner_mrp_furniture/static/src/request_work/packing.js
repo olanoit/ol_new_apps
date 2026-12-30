@@ -10,7 +10,7 @@ import { Dialog } from "@web/core/dialog/dialog";
 import { useBus, useService } from "@web/core/utils/hooks";
 import { getDataURLFromFile } from "@web/core/utils/urls";
 import { _t } from "@web/core/l10n/translation";
-import { ComplementDialog } from "./breakdown";
+import { ComplementDialog } from "./complement";
 import { REQUEST, RwSteps } from "./common";
 
 const T = "al_construction_planner_mrp_furniture.";
@@ -36,7 +36,7 @@ async function readPhoto(ev) {
     const file = ev.target.files[0];
     return file && { photo: (await getDataURLFromFile(file)).split(",")[1], photo_name: file.name };
 }
-/** «Pedir reposición»: el complementario con el mueble y la pieza cargados. */
+/** «Pedido complementario»: el complementario con el mueble y la pieza cargados. */
 export async function openReplacement(orm, dialog, requestId, pendingIds, onDone) {
     const data = await orm.call(REQUEST, "get_replacement_data", [requestId, pendingIds]);
     dialog.add(ComplementDialog, {

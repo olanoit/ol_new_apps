@@ -605,13 +605,17 @@ class ConstructionManufacturingRequest(models.Model):
         """Una sola orden de trabajo en la estación de la etapa de corte."""
         stage = self.env['construction.stage']._production_chain(
             self.company_id)[:1].with_company(self.company_id)
-        workcenter = stage.production_workcenter_id
+        workcenter = self._cut_workcenter(cut, stage)
         if not workcenter:
             return
         self.env['mrp.workorder'].create({
             'name': stage.name, 'production_id': cut.id, 'workcenter_id': workcenter.id,
             'duration_expected': stage.production_time_cycle * len(
                 set().union(*(spaces.ids for _qty, spaces in outputs.values())))})
+
+    def _cut_workcenter(self, cut, stage):
+        """Gancho: el centro de trabajo donde se corta la orden."""
+        return stage.production_workcenter_id
 
     def _confirm_assembly(self, orders, date):
         """Confirma las órdenes de armado con sus dos partes en espera."""
@@ -666,8 +670,8 @@ class ConstructionManufacturingRequest(models.Model):
         self.ensure_one()
         if not self.env.user.has_group(PROJECT_HEAD):
             raise UserError(self.env._('El exceso lo aprueba la jefatura de proyectos.'))
-        cut_sudo = (self.global_cut_id | self.complement_ids).sudo().filtered(
-            lambda p: p._construction_global_excess_pending())[:1]
+        cut_sudo = self.global_cut_id.sudo().filtered(
+            lambda p: p._construction_global_excess_pending())
         if not cut_sudo:
             return True
         if hasattr(cut_sudo, '_construction_excess_pending') \

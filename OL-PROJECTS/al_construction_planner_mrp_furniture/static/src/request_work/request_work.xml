@@ -376,7 +376,7 @@
                         </div>
                         <div t-foreach="unit.pendings" t-as="pending" t-key="pending.id" t-att-class="{'o_rw_piece_line': true, 'o_rw_got': pending.supply === 'received'}">
                             <b class="o_rw_grow" t-esc="pending.text"/><t t-call="al_construction_planner_mrp_furniture.Supply"/>
-                            <button t-if="pending.supply === 'none' and state.data.can_edit" type="button" class="o_rw_line_btn o_rw_replace" t-on-click="() => this.replace([pending.id])">Pedir reposición</button>
+                            <button t-if="pending.supply === 'none' and state.data.can_edit" type="button" class="o_rw_line_btn o_rw_replace" t-on-click="() => this.replace([pending.id])">Pedido complementario</button>
                         </div>
                         <div t-if="unit.waiting" class="o_rw_asmwhy" t-esc="unit.blocked ? 'El armado empieza al recibir la pieza' : unit.pendings.filter((p) => p.supply !== 'received').length === 1 ? '«Armado» se habilita al recibir la pieza' : '«Armado» se habilita al recibir las piezas'"/>
                     </div>
@@ -491,35 +491,6 @@
                 <t t-elif="state.step === 0"><button type="button" class="btn btn-primary o_rw_to_match" t-att-disabled="state.busy or !state.file or !state.file.can_next" t-on-click="toMatch">Siguiente: emparejar materiales</button><button type="button" class="btn btn-secondary" t-on-click="props.close">Cancelar</button></t>
                 <t t-elif="state.step === 1"><button type="button" class="btn btn-primary o_rw_to_review" t-att-disabled="state.busy or count('confirmed') !== state.rows.length" t-on-click="toReview">Siguiente: revisar y aplicar</button><button type="button" class="btn btn-secondary" t-on-click="() => state.step = 0">Atrás</button></t>
                 <t t-else=""><button type="button" class="btn btn-primary o_rw_apply" t-att-disabled="state.busy" t-on-click="apply">Aplicar despiece</button><button type="button" class="btn btn-secondary" t-on-click="() => state.step = 1">Atrás</button></t>
-            </t>
-        </Dialog>
-    </t>
-
-    <t t-name="al_construction_planner_mrp_furniture.ComplementDialog">
-        <Dialog title="'Pedido complementario para corte · ' + state.data.title" size="'lg'">
-            <b>¿Por qué?</b>
-            <div class="o_rw_seg mb-3 d-flex"><button t-foreach="state.data.reasons" t-as="item" t-key="item.key" type="button" t-att-class="{'o_rw_on': state.reason === item.key}" t-on-click="() => state.reason = item.key" t-esc="item.label"/></div>
-            <b>¿Para qué muebles?</b>
-            <div class="o_rw_tags border-0 px-0"><span t-foreach="chosen" t-as="unit" t-key="unit.id" class="o_rw_chosen"><t t-esc="unit.name"/> <button type="button" class="o_rw_link" t-att-aria-label="'Quitar ' + unit.name" t-on-click="() => this.removeUnit(unit.id)">×</button></span>
-                <select class="form-select w-auto" aria-label="Agregar mueble" t-on-change="addUnit"><option value="">+ Agregar mueble</option><option t-foreach="rest" t-as="unit" t-key="unit.id" t-att-value="unit.id"><t t-esc="unit.name"/><t t-if="unit.bad"> (con incidencia)</t></option></select></div>
-            <b>Material</b>
-            <div t-foreach="state.materials" t-as="row" t-key="row.product_id" class="o_rw_remnant">
-                <span class="o_rw_sw" t-attf-style="background: {{row.color}}"/><span class="o_rw_grow"><t t-esc="row.name"/> <small class="o_rw_cap" t-esc="row.detail"/></span>
-                <RwStepper value="row.qty" decimals="row.decimals" label="row.name" onChange="(v) => row.qty = v"/><span class="o_rw_cap"><t t-esc="row.unit"/> <t t-esc="sheets(row)"/></span>
-                <button type="button" class="o_rw_link" t-on-click="() => state.materials.splice(row_index, 1)">Quitar</button>
-            </div>
-            <div class="o_rw_search mb-3">
-                <button t-if="!state.adding and state.data.can_search" type="button" class="o_rw_add border-0 px-0 o_rw_add_complement" t-on-click="() => state.adding = true">+ Agregar material</button>
-                <input t-if="state.adding" class="form-control" placeholder="Buscar material" aria-label="Buscar material" t-on-input="search"/>
-                <div t-if="state.found.length" class="o_rw_sug"><button t-foreach="state.found" t-as="product" t-key="product.product_id" type="button" t-on-click="() => this.addMaterial(product)"><span class="o_rw_sw" t-attf-style="background: {{product.color}}"/><span><t t-esc="product.name"/><small t-esc="product.stock"/></span></button></div>
-            </div>
-            <div class="o_rw_two"><div><label class="o_rw_cap" for="o_rw_note">Nota para el almacén</label><input id="o_rw_note" class="form-control" t-model="state.note"/></div>
-                <div><label class="o_rw_cap" for="o_rw_cdate">¿Para cuándo?</label><input id="o_rw_cdate" type="date" class="form-control" t-model="state.date"/></div></div>
-            <div class="o_rw_warn">Es material fuera del pedido original: lo aprueba la jefatura de proyectos. El costo va a los muebles elegidos.</div>
-            <t t-set-slot="footer">
-                <span class="o_rw_cap me-auto">Crea una orden de corte corta y una entrega en <t t-esc="state.data.warehouse"/></span>
-                <button type="button" class="btn btn-primary o_rw_confirm" t-att-disabled="disabled" t-on-click="confirm">Pedir complementario</button>
-                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
             </t>
         </Dialog>
     </t>

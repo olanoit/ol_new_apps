@@ -426,9 +426,8 @@ class ConstructionManufacturingRequest(models.Model):
                                   why=info.get('text', ''))
                 return button(self.env._('Ver solicitud'), 'approval', why=info.get('text', ''),
                               approval_id=info.get('approval_id')) if operates or head else False
-        if stage == 'cut' and head and any(
-                p._construction_global_excess_pending()
-                for p in (self.global_cut_id | self.complement_ids).sudo()):
+        if stage == 'cut' and head and self.global_cut_id \
+                and self.global_cut_id.sudo()._construction_global_excess_pending():
             return button(self.env._('Aprobar exceso'), 'cut_excess')
         if not operates:
             return False

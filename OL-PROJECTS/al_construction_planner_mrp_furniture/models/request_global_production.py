@@ -57,9 +57,8 @@ class MrpProduction(models.Model):
         self.ensure_one()
         if self.construction_exceed_state != 'exceeded':
             return False
-        if self.construction_is_complement:
-            return True
         if not self.construction_is_global_cut:
+            # Paquete 1.36, M136-03: el complementario no espera a la jefatura.
             return False
         # Paquete 1.27, M127-05: con «Solo alerta» no se espera aprobación,
         # tampoco con el motor de Aprobaciones.

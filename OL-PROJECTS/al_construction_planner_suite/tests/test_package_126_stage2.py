@@ -44,6 +44,8 @@ class Package126Flow(TestPackage126Stage1):
             stage.production_time_cycle = 30
         (cls.board | cls.screw | cls.hinge).categ_id.property_cost_method = 'average'
         cls.package_categ.property_cost_method = 'average'
+        cls.complement_motive = cls.env['construction.production.reason'].create({
+            'name': 'Falla de fabricación (test)', 'complement_reason': 'damaged', 'sequence': 0})
 
     def _order_cut(self):
         self.as_manager.action_request_cut()
@@ -525,7 +527,10 @@ class TestPackage126Flow(Package126Flow):
         for args in (('', unit.ids, material), ('damaged', [], material),
                      ('damaged', unit.ids, []), ('other', unit.ids, material)):
             with self.assertRaises(UserError):
-                self.as_manager.action_request_complement(*args)
+                self.as_manager.action_request_complement(
+                    *args, reason_id=self.complement_motive.id)
+        with self.assertRaisesRegex(UserError, 'motivo de fabricación'):
+            self.as_manager.action_request_complement('damaged', unit.ids, material)
         with self.assertRaises(AccessError):
             self.request.with_user(self.keeper).action_request_complement(
                 'damaged', unit.ids, material)
@@ -537,9 +542,10 @@ class TestPackage126Flow(Package126Flow):
         unit = self._unit('Cocina', 'Dpto 302')
         self._arrive(**{str(unit.id): {'state': 'damaged', 'note': 'Golpe'}})
         order = self.env['mrp.production'].browse(self.as_manager.action_request_complement(
-            'damaged', unit.ids, [{'product_id': self.board.id, 'qty': 0.2}], note='Urgente'))
+            'damaged', unit.ids, [{'product_id': self.board.id, 'qty': 0.2}], note='Urgente',
+            reason_id=self.complement_motive.id))
         self.assertEqual(order.construction_mrp_request_id, self.request)
-        self.assertEqual(order.construction_exceed_state, 'exceeded')
+        self.assertEqual(order.construction_exceed_state, 'ok', 'paquete 1.36, M136-03')
         self.assertFalse(self.request.activity_ids.filtered(
             lambda a: a.summary == 'Piezas con incidencia'))
         delivery = self.request._stage_pickings('cut').filtered(lambda p: p.state != 'done')
@@ -548,9 +554,6 @@ class TestPackage126Flow(Package126Flow):
         as_keeper = delivery.with_user(self.keeper)
         as_keeper.action_prepare_move(as_keeper.get_prepare_data()['rows'][0]['id'], True)
         as_keeper.action_deliver_to_cut()
-        with self.assertRaisesRegex(UserError, 'espera la aprobación'):
-            self.as_manager.action_cut_finish(production_id=order.id)
-        self.request.with_user(self.project_head).action_approve_cut_excess()
         self.as_manager.action_cut_finish(production_id=order.id)
         self.assertEqual(order.state, 'done')
         self.assertTrue(unit.cost_complement)
@@ -576,8 +579,8 @@ class TestPackage126Flow(Package126Flow):
         self._cut()
         unit = self._unit('Closet', 'Dpto 301')
         order = self.env['mrp.production'].browse(self.as_manager.action_request_complement(
-            'customer', unit.ids, [{'product_id': self.board.id, 'qty': 1}]))
-        self.request.with_user(self.project_head).action_approve_cut_excess()
+            'customer', unit.ids, [{'product_id': self.board.id, 'qty': 1}],
+            reason_id=self.complement_motive.id))
         delivery = self.request._stage_pickings('cut').filtered(
             lambda p: p.state != 'done').with_user(self.keeper)
         delivery.action_prepare_move(delivery.get_prepare_data()['rows'][0]['id'], True)

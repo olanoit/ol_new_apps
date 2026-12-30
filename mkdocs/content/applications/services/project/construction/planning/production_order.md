@@ -262,8 +262,8 @@ preguntan una vez y quedan guardados.
 
 1. Elija un tipo y escriba las piezas contadas de cada medida, o haga clic en
    **Todo completo**.
-2. Si falta una pieza, elija el **Mueble que espera**. Puede pedir la reposición
-   en ese momento.
+2. Si falta una pieza, elija el **Mueble que espera**. Puede hacer el pedido
+   complementario en ese momento.
 3. Haga clic en **+ Bulto** para repartir las piezas en más de un bulto e
    imprima las etiquetas.
 4. Haga clic en **Cerrar packing** y luego en **Despachar piezas**. Marque los
@@ -283,10 +283,28 @@ esperan una pieza. Una falta declarada en el packing no se vuelve a preguntar.
 
 La pestaña **Piezas pendientes** reúne lo que falta de cada mueble:
 
-- **Pedir reposición** abre el pedido complementario de corte con el material y
-  los muebles ya elegidos;
+- **Pedido complementario** abre el pedido de corte con el material y los muebles
+  ya elegidos;
 - **Recibir pieza** cierra la espera cuando llega la reposición;
 - **Apareció la pieza** la cierra sin reposición.
+
+### Pedido complementario para corte
+
+Repone piezas de muebles que siguen en planta. Está en **Más ‣ Pedido
+complementario para corte**.
+
+1. Elija por qué se pide, el **Motivo de fabricación** y los muebles.
+2. Elija qué planta lo corta. Odoo propone la planta donde están las piezas.
+3. Agregue el material y la fecha, y haga clic en **Pedir complementario**.
+
+Si usted es el encargado de esa planta, el pedido queda aceptado. En los demás
+casos aparece en la franja **Por aceptar** hasta que el encargado lo acepte o lo
+rechace con un motivo; quien lo pidió puede cancelarlo mientras espera. El almacén
+entrega el material después de la aceptación.
+
+Para ofrecer una planta, marque **Corta piezas** en su tipo de operación de
+fabricación. Para proponer el motivo, complete **Se propone para** en los motivos
+de fabricación.
 
 ### Armar con una pieza pendiente
 

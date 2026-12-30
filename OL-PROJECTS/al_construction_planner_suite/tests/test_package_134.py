@@ -337,13 +337,15 @@ class TestPackage134Pending(Package134):
         self.assertEqual((data['unit_ids'], data['pending_ids']), (unit.ids, pending.ids))
         order = self.env['mrp.production'].browse(self.as_assembler.action_request_complement(
             data['reason'], data['unit_ids'],
-            [{'product_id': self.board.id, 'qty': 0.2}], None, data['note'], pending.ids))
+            [{'product_id': self.board.id, 'qty': 0.2}], None, data['note'], pending.ids,
+            self.complement_motive.id))
+        self.assertEqual(self._row(unit)['pendings'][0]['supply'], 'accept')
+        self.request.with_user(self.manager).action_accept_complement(order.id)
         self.assertEqual(self._row(unit)['pendings'][0]['supply'], 'cut')
         delivery = self.request._stage_pickings('cut').filtered(
             lambda p: p.state != 'done').with_user(self.keeper)
         delivery.action_prepare_move(delivery.get_prepare_data()['rows'][0]['id'], True)
         delivery.action_deliver_to_cut()
-        self.request.with_user(self.project_head).action_approve_cut_excess()
         self.as_manager.action_cut_finish(production_id=order.id)
         self.assertEqual(unit.state, 'assembling', 'no vuelve a piezas cortadas')
         self.assertTrue(unit.assembly_start)

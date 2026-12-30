@@ -317,8 +317,8 @@ class ConstructionManufacturingRequest(models.Model):
             'breakdown': self._breakdown_data(), 'progress': self._progress_data(),
             'can_complement': bool(can_edit and self.cut_requested_date),
             'excess_approval': bool(
-                any(p._construction_global_excess_pending()
-                    for p in (self.global_cut_id | self.complement_ids).sudo())
+                self.global_cut_id
+                and self.global_cut_id.sudo()._construction_global_excess_pending()
                 and self.env.user.has_group(
                     'al_construction_planner.group_planner_project_head')),
         }
@@ -672,6 +672,9 @@ class ConstructionManufacturingRequest(models.Model):
         tienen existencias en su planta y luego por nombre."""
         self._check_screen()
         self._check_stage_manager(stage)
+        return self._search_material(stage, term, self._stage_warehouse(stage))
+
+    def _search_material(self, stage, term, warehouse):
         term = (term or '').strip()
         labels = {'cut': self.env._('Para corte'), 'assembly': self.env._('Para armado')}
         result = {'groups': [], 'total': 0, 'text': ''}
@@ -692,7 +695,7 @@ class ConstructionManufacturingRequest(models.Model):
                                         stage=labels[stage])
             return result
         # sudo (M129-03): el almacén de la parte puede no ser el del usuario.
-        location = self._stage_warehouse(stage).lot_stock_id
+        location = warehouse.sudo().lot_stock_id
         stock = {product.id: quantity - reserved for product, quantity, reserved in
                  self.env['stock.quant'].sudo()._read_group(
                      [('product_id', 'in', found.ids), ('location_id', 'child_of', location.ids)],
@@ -927,8 +930,14 @@ class StockPicking(models.Model):
                 user.has_group(PLANT_MANAGER_GROUP) and keeper and keeper != user
                 and not user.has_group('stock.group_stock_manager')):
             raise AccessError(self.env._('El material lo entrega el almacén.'))
+        self._check_stage_keeper()
+
+    def _check_stage_keeper(self):
         self.construction_mrp_request_id._check_stage_operator(
             self._construction_delivery_stage(), strict=False)
+
+    def _construction_delivery_managers(self, stage):
+        return self.construction_mrp_request_id.sudo()._plant_managers(stage)
 
     def action_open_prepare(self):
         self._check_cut_delivery()
@@ -1135,7 +1144,7 @@ class StockPicking(models.Model):
         result = self.with_context(skip_backorder=True).button_validate()
         if self.state != 'done':
             return result
-        managers = request.sudo()._plant_managers(stage)
+        managers = self._construction_delivery_managers(stage)
         if names:
             request._schedule('material_short', managers, note=' · '.join(names))
         if stage == 'cut':

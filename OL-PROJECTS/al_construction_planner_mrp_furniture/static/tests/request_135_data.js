@@ -795,7 +795,8 @@ export const DATA = {
      "cancel": false,
      "split": true,
      "merge": true
-    }
+    },
+    "complements": []
    },
    "groups": {
     "apartment": [
@@ -1711,7 +1712,8 @@ export const DATA = {
      "cancel": false,
      "split": true,
      "merge": true
-    }
+    },
+    "complements": []
    },
    "groups": {
     "apartment": [
@@ -2672,7 +2674,8 @@ export const DATA = {
      "cancel": true,
      "split": false,
      "merge": false
-    }
+    },
+    "complements": []
    },
    "groups": {
     "apartment": [

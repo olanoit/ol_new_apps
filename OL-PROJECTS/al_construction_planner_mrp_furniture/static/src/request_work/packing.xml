@@ -112,7 +112,7 @@
                     <div t-foreach="group.pendings" t-as="pending" t-key="pending.id" class="o_rw_packbox o_rw_lackrow">
                         <span class="o_rw_grow">Falta <b><t t-esc="pending.text"/>.</b> Mueble que espera:</span>
                         <select class="form-select o_rw_waiting" aria-label="Mueble que espera" t-att-disabled="!packing.can_count or pending.supply !== 'none'" t-on-change="(ev) => this.waiting(pending, ev)"><option t-foreach="pending.options" t-as="option" t-key="option.id" t-att-value="option.id" t-att-selected="option.id === pending.unit_id" t-esc="option.name"/></select>
-                        <button t-if="pending.supply === 'none'" type="button" class="o_rw_line_btn o_rw_replace" t-on-click="() => this.replace([pending.id])">Pedir reposición</button>
+                        <button t-if="pending.supply === 'none'" type="button" class="o_rw_line_btn o_rw_replace" t-on-click="() => this.replace([pending.id])">Pedido complementario</button>
                         <t t-else="" t-call="al_construction_planner_mrp_furniture.Supply"/>
                     </div>
                     <div class="o_rw_packbox o_rw_packs"><b>Bultos</b>
@@ -139,7 +139,7 @@
                 <span class="text-end">
                     <button t-if="pending.supply === 'transit' and props.data.can_edit" type="button" class="o_rw_packmain o_rw_receive_piece" t-att-disabled="props.busy" t-on-click="() => this.receive(pending)">Recibir pieza</button>
                     <t t-if="pending.supply === 'none' and props.data.can_edit">
-                        <button type="button" class="o_rw_line_btn o_rw_replace me-2" t-on-click="() => this.replace([pending.id])">Pedir reposición</button>
+                        <button type="button" class="o_rw_line_btn o_rw_replace me-2" t-on-click="() => this.replace([pending.id])">Pedido complementario</button>
                         <button type="button" class="o_rw_line_btn o_rw_found_piece" t-att-disabled="props.busy" t-on-click="() => this.found(pending)">Apareció la pieza</button></t>
                 </span>
             </div>

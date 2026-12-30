@@ -6,7 +6,7 @@ from odoo import api, fields, models
 from odoo.fields import Domain
 from odoo.tools.misc import formatLang
 
-from .request_flow import ASSEMBLED_STATES, COMPLEMENT_REASONS
+from .request_flow import ASSEMBLED_STATES
 
 # Estados del mueble en el árbol del seguimiento (M126-11).
 TREE_STATES = {
@@ -263,7 +263,7 @@ class ConstructionManufacturingRequest(models.Model):
                  self.env._('Corte iniciado')],
                 [self._day_label(order.construction_date_confirmed), self.env._('Necesario')]],
             production_id=order.id, state=order.state, step=self._step(),
-            can_edit=self._can('_check_stage_manager', 'cut') and order.state not in ('done', 'cancel'),
+            can_edit=self._can('_check_cut_operator', order) and order.state not in ('done', 'cancel'),
             started=bool(order.construction_cut_started), running=bool(running),
             workcenter=workorders[:1].workcenter_id.name or '', has_workorder=bool(workorders),
             seconds=int(seconds), pending=pending,
@@ -441,21 +441,6 @@ class ConstructionManufacturingRequest(models.Model):
             why=self.env._('Quedan listos para despacho a obra'))
 
     # ------------------------------------------------------------------
-    # 19 · complementario
-    # ------------------------------------------------------------------
-    def get_complement_data(self):
-        self._check_screen()
-        self._check_plant_manager()
-        units = self.sudo().unit_ids.filtered(
-            lambda u: u.state not in ('assembled', 'stock', 'site'))
-        return {
-            'title': self._title(), 'warehouse': self._warehouse_label('cut'),
-            'reasons': [{'key': key, 'label': label} for key, label in COMPLEMENT_REASONS],
-            'date': fields.Date.to_string(fields.Date.context_today(self)),
-            'units': [{'id': u.id, 'name': u.name, 'bad': u.state in ('incomplete', 'damaged')}
-                      for u in units]}
-
-    # ------------------------------------------------------------------
     # Abrir
     # ------------------------------------------------------------------
     def _open_screen(self, screen):
@@ -475,7 +460,7 @@ class ConstructionManufacturingRequest(models.Model):
                 state in ('incomplete', 'damaged') for state in request.unit_ids.mapped('state'))
 
     def action_open_complement(self):
-        """«Pedir reposición», con los muebles y el motivo cargados."""
+        """«Pedido complementario», con los muebles y el motivo cargados."""
         action = self.action_open_work()
         action['params']['complement'] = True
         return action

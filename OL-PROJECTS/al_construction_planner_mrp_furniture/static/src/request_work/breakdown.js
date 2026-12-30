@@ -7,7 +7,7 @@ import { useService } from "@web/core/utils/hooks";
 import { getDataURLFromFile } from "@web/core/utils/urls";
 import { downloadFile } from "@web/core/network/download";
 import { _t } from "@web/core/l10n/translation";
-import { REQUEST, RwStepper, formatQty, wholeSheets } from "./common";
+import { REQUEST, formatQty, wholeSheets } from "./common";
 
 const ORDER = { none: 0, review: 1, suggested: 2, confirmed: 3 };
 
@@ -199,90 +199,5 @@ export class BreakdownDialog extends Component {
             this.props.close();
             this.props.onDone(result);
         });
-    }
-}
-
-export class ComplementDialog extends Component {
-    static template = "al_construction_planner_mrp_furniture.ComplementDialog";
-    static components = { Dialog, RwStepper };
-    static props = {
-        requestId: Number, onDone: Function, close: Function,
-        reason: { type: String, optional: true }, unitIds: { type: Array, optional: true },
-        materials: { type: Array, optional: true },
-        // Paquete 1.34: la reposición de piezas pendientes.
-        pendingIds: { type: Array, optional: true }, note: { type: String, optional: true },
-    };
-    setup() {
-        this.orm = useService("orm");
-        this.state = useState({
-            data: null, reason: this.props.reason || "", units: [...(this.props.unitIds || [])],
-            materials: (this.props.materials || []).map((m) => ({ ...m })), note: this.props.note || "", date: "",
-            adding: false, term: "", found: [], busy: false,
-        });
-        onWillStart(async () => {
-            this.state.data = await this.orm.call(REQUEST, "get_complement_data",
-                [this.props.requestId, this.props.pendingIds || false]);
-            this.state.date = this.state.data.date;
-            if (this.state.reason === "damaged" && !this.props.unitIds) {
-                this.state.units = this.state.data.units.filter((u) => u.bad).map((u) => u.id);
-            }
-        });
-    }
-    get chosen() {
-        return this.state.data.units.filter((u) => this.state.units.includes(u.id));
-    }
-    get rest() {
-        return this.state.data.units.filter((u) => !this.state.units.includes(u.id));
-    }
-    addUnit(ev) {
-        const id = Number(ev.target.value);
-        if (id) {
-            this.state.units.push(id);
-        }
-        ev.target.value = "";
-    }
-    removeUnit(id) {
-        this.state.units = this.state.units.filter((u) => u !== id);
-    }
-    async search(ev) {
-        this.state.term = ev.target.value;
-        const found = this.state.term.trim().length < 3 ? { groups: [] } : await this.orm.silent.call(
-            REQUEST, "search_material", [this.props.requestId, "cut", this.state.term]);
-        this.state.found = found.groups.flatMap((group) => group.rows);
-    }
-    addMaterial(product) {
-        if (!this.state.materials.some((m) => m.product_id === product.product_id)) {
-            this.state.materials.push({ ...product, qty: 1 });
-        }
-        Object.assign(this.state, { adding: false, term: "", found: [] });
-    }
-    sheets(row) {
-        if (row.kind !== "board") {
-            return "";
-        }
-        const n = wholeSheets(row.qty);
-        return n === 1 ? _t("sale 1 plancha") : _t("salen %s planchas", n);
-    }
-    get disabled() {
-        return this.state.busy || !this.state.reason || !this.state.units.length || !this.state.date
-            || !this.state.materials.some((m) => m.qty > 0)
-            || (this.state.reason === "other" && !this.state.note.trim());
-    }
-    async confirm() {
-        if (this.disabled) {
-            return;
-        }
-        this.state.busy = true;
-        try {
-            await this.orm.call(REQUEST, "action_request_complement", [
-                this.props.requestId, this.state.reason, this.state.units,
-                this.state.materials.map((m) => ({ product_id: m.product_id, qty: m.qty })),
-                this.state.date, this.state.note, this.props.pendingIds || false]);
-        } catch (error) {
-            this.state.busy = false;
-            throw error;
-        }
-        this.props.close();
-        this.props.onDone();
     }
 }
