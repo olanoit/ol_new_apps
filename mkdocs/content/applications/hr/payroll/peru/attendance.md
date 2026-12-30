@@ -118,6 +118,10 @@ llegan a la boleta por sus propias entradas de trabajo. El sobretiempo
 compensado con descanso se registra en **Horas a compensar** y descuenta
 primero HE 25 % y luego HE 35 % en la boleta.
 
+La boleta recibe los días con 4 decimales y las horas con 2. La columna
+**Días** de la boleta muestra 2 decimales, pero el cálculo usa el valor
+completo: 5 días y 5,5 h de una jornada de 8 h son 5,6875 días y se leen 5,69.
+
 !!! warning "Importante"
     Un tareaje en borrador no lo usan ni la boleta ni el asiento. Para
     corregir uno aplicado, haga clic en **Reabrir**, corrija, vuelva a aplicar

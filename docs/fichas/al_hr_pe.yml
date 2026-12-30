@@ -724,6 +724,14 @@ faq:
       conserva y desde el día siguiente figura «De baja».
 
 novedades:
+  - version: '20261229.2'
+    fecha: 29/12/2026
+    cambios:
+      - "Al elegir los trabajadores de un lote de nómina hay filtros por régimen: «Construcción civil» y «Régimen general»."
+  - version: '20261229.1'
+    fecha: 29/12/2026
+    cambios:
+      - "Al cambiar las fechas de un recibo en borrador, el campo «Periodo» pasa a la semana o al mes que las contiene. Antes se quedaba con el mes propuesto al abrir el formulario."
   - version: '20261218.5'
     fecha: 18/12/2026
     cambios:

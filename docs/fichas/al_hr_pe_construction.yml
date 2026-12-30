@@ -607,6 +607,22 @@ faq:
       TXT publicado que implementar.
 
 novedades:
+  - version: '20261230.1'
+    fecha: 30/12/2026
+    cambios:
+      - "Los rótulos de horas extras de la boleta (60 % y 100 %) dependen de la estructura del recibo y no del régimen del trabajador: un recibo de la estructura BASE muestra siempre 25 %, 35 % y 100 %."
+  - version: '20261229.3'
+    fecha: 29/12/2026
+    cambios:
+      - "La boleta de construcción civil rotula las horas extras al 60 % y al 100 %, como se pagan. Antes salían como 25 % y 35 %."
+  - version: '20261229.2'
+    fecha: 29/12/2026
+    cambios:
+      - "La bonificación por trabajo nocturno (BNOC) sin código SUNAT recibe el 0309 de la tabla 22: sale en la boleta y en la PLAME."
+  - version: '20261229.1'
+    fecha: 29/12/2026
+    cambios:
+      - "La boleta del obrero muestra en «Días laborados» los días que asistió en el periodo (5.6875, 6…) y ya no 30 en una boleta semanal."
   - version: '20261218.2'
     fecha: 18/12/2026
     cambios:

@@ -70,6 +70,11 @@ NIGHT_SPLIT_HOUR = 12.0
 TAREAJE_KEYS = ('dlab', 'dlabn', 'htd', 'htn', 'dom', 'fer', 'fal',
                 'tar', 'he25', 'he35', 'he100', 'incos')
 
+#: Conceptos en días. Se entregan a la boleta con la precisión con que se
+#: reparte cada día (4 decimales); las horas, con 2 (nómina, paquete 3).
+TAREAJE_DAY_KEYS = ('dlab', 'dlabn', 'dom', 'fer', 'fal')
+TAREAJE_DAY_DIGITS = 4
+
 
 class HrMainParameter(models.Model):
     """Parámetros del tareaje (v18 los hardcodeaba en el SQL)."""
@@ -868,6 +873,10 @@ class HrTareajeManager(models.Model):
         de cada día descuentan primero HE 25 % y luego HE 35 %
         (criterio v18 del volcado a boleta).
 
+        Los conceptos en días salen con 4 decimales y los de horas con 2:
+        con 2 decimales, 5.6875 días se pagaban como 5.69, y un turno mixto
+        de 5.625 + 0.375 sumaba 6.01 días en una semana de 6.
+
         :return: dict ``{concepto: total}`` o ``{}`` si no hay tareaje
             aplicado (la boleta conserva entonces el cálculo nativo).
         """
@@ -894,7 +903,10 @@ class HrTareajeManager(models.Model):
                 if key in ('he25', 'he35'):
                     continue
                 totals[key] += day[key]
-        return {key: custom_round(value) for key, value in totals.items()}
+        return {
+            key: custom_round(
+                value, TAREAJE_DAY_DIGITS if key in TAREAJE_DAY_KEYS else 2)
+            for key, value in totals.items()}
 
 
 class HrTareajeManagerLine(models.Model):
@@ -1126,7 +1138,10 @@ class HrPayslip(models.Model):
         días) hasta que exista la regla de sobretasa nocturna.
         """
         return {
-            'dlab': (totals.get('dlab', 0.0) + totals.get('dlabn', 0.0),
+            # La suma se redondea para quitar restos de coma flotante.
+            'dlab': (custom_round(
+                         totals.get('dlab', 0.0) + totals.get('dlabn', 0.0),
+                         TAREAJE_DAY_DIGITS),
                      totals.get('htd', 0.0) + totals.get('htn', 0.0)),
             'noct': (0.0, totals.get('htn', 0.0)),
             'dom': (totals.get('dom', 0.0), 0.0),

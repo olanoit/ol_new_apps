@@ -563,6 +563,10 @@ faq:
       la boleta para que relea los días trabajados.
 
 novedades:
+  - version: '20261229.1'
+    fecha: 29/12/2026
+    cambios:
+      - "La boleta recibe los días del tareaje con 4 decimales (antes 2): 5.6875 días ya no se pagan como 5.69 y una semana de 6 días con turno mixto suma 6 y no 6.01. Las horas siguen con 2 decimales."
   - version: '20261210.3'
     fecha: 10/12/2026
     cambios:

@@ -213,3 +213,65 @@ class TestConstructionReport(TransactionCase):
             self.report.report_name, payslip.ids)[0].decode()
         self.assertIn('EsSalud', html)
         self.assertIn('SCTR salud', html)
+
+    # ------------------------------------------------------------------
+    # Horas extras con las sobretasas del régimen
+    # ------------------------------------------------------------------
+    def _overtime(self, payslip, **hours):
+        payslip.worked_days_line_ids = [(0, 0, {
+            'name': code, 'number_of_hours': qty, 'number_of_days': 0,
+            'work_entry_type_id': self.env['hr.work.entry.type'].search(
+                [('code', '=', code)], limit=1).id}) for code, qty in hours.items()]
+        return self.env['ir.actions.report']._render_qweb_html(
+            self.report.report_name, payslip.ids)[0].decode()
+
+    def test_voucher_labels_overtime_with_construction_rates(self):
+        """HE25 y HE35 del tareaje se pagan al 60 % y al 100 %."""
+        payslip = self._payslip(self._worker(11))
+        html = self._overtime(payslip, HE25=4.0, HE35=2.5)
+        self.assertEqual(payslip._get_voucher_report_data()['horas_extras'], [
+            {'nombre': 'HORAS EXTRAS 60%', 'horas': '04:00'},
+            {'nombre': 'HORAS EXTRAS 100%', 'horas': '02:30'}])
+        self.assertIn('HORAS EXTRAS 60%', html)
+        self.assertIn('HORAS EXTRAS 100%', html)
+        self.assertNotIn('HORAS EXTRAS 25%', html)
+        self.assertNotIn('HORAS EXTRAS 35%', html)
+
+    def test_voucher_adds_up_equivalent_overtime(self):
+        payslip = self._payslip(self._worker(12))
+        self._overtime(payslip, HE25=1.5, HE60=1.0, HE35=1.0, HE100=2.0)
+        self.assertEqual(
+            [item['horas'] for item in payslip._get_voucher_report_data()['horas_extras']],
+            ['02:30', '03:00'])
+
+    def test_voucher_without_overtime_has_no_table(self):
+        payslip = self._payslip(self._worker(13))
+        self.assertFalse(payslip._get_voucher_report_data()['horas_extras'])
+
+    def test_voucher_groups_overtime_by_paid_rate(self):
+        """HE25 sale al 60 %; HE35 y HE100, juntas al 100 %."""
+        payslip = self._payslip(self._worker(14))
+        payslip.worked_days_line_ids = [(0, 0, {
+            'name': code,
+            'work_entry_type_id': self.env.ref('al_hr_pe.wd_%s' % code).id,
+            'number_of_days': 0, 'number_of_hours': hours, 'amount': 0.0,
+        }) for code, hours in (('HE25', 15), ('HE35', 2), ('HE100', 5))]
+        payslip.compute_sheet()
+        data = payslip._get_voucher_report_data()
+        self.assertEqual(
+            [(h['nombre'], h['horas']) for h in data['horas_extras']],
+            [('HORAS EXTRAS 60%', '15:00'), ('HORAS EXTRAS 100%', '07:00')])
+        self.assertEqual(data['horas_sobretiempo'], '22:00')
+
+    def test_voucher_labels_follow_the_structure_not_the_worker(self):
+        """Con la estructura BASE se paga al 25, 35 y 100 %, también si la
+        ficha del trabajador es de construcción civil."""
+        for seq, regime in ((15, 'general'), (16, 'construccion')):
+            payslip = self._payslip(self._worker(seq, l10n_pe_labor_regime=regime))
+            payslip.struct_id = self.env.ref('al_hr_pe.base_structure')
+            self._overtime(payslip, HE25=2.0, HE35=1.0, HE100=3.0)
+            self.assertEqual(
+                [(h['nombre'], h['horas'])
+                 for h in payslip._get_voucher_report_data()['horas_extras']],
+                [('HORAS EXTRAS 25%', '02:00'), ('HORAS EXTRAS 35%', '01:00'),
+                 ('HORAS EXTRAS 100%', '03:00')])

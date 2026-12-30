@@ -6,3 +6,4 @@ from . import test_state_readonly
 from . import test_cost_distribution
 from . import test_shift_cycle
 from . import test_monitor_fixed_calendar
+from . import test_payroll_package_3

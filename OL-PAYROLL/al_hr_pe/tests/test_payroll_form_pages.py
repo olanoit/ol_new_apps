@@ -77,3 +77,15 @@ class TestPayrollFormPages(TransactionCase):
             'date_from': date(2026, 7, 1), 'date_to': date(2026, 7, 3)})
         self.assertTrue(suspension.display_name.startswith('Trabajador nombre legible · '))
         self.assertIn(' – ', suspension.display_name)
+
+
+@tagged('post_install', '-at_install')
+class TestPayrunRegimeFilter(TransactionCase):
+
+    def test_payrun_selection_filters_by_regime(self):
+        view = self.env.ref('hr_payroll.payroll_hr_version_list_view_filter_payrun')
+        arch = etree.fromstring(self.env['hr.version'].get_view(view.id, 'search')['arch'])
+        for name, regime in (('construction', 'construccion'), ('general', 'general')):
+            nodes = arch.xpath("//filter[@name='l10n_pe_regime_%s']" % name)
+            self.assertEqual(len(nodes), 1)
+            self.assertIn("'%s'" % regime, nodes[0].get('domain'))

@@ -1242,7 +1242,8 @@ class L10nPeSireMixin(models.AbstractModel):
             if not name or name in existing:
                 continue
             try:
-                content = self._sire_download_file(token, report, self._sire_upload_book_code())
+                content = self._sire_download_file(
+                    token, report, self._sire_upload_book_code(), register)
             except UserError as error:
                 self._sire_log(_('No se pudo descargar el reporte %(name)s: %(error)s',
                                  name=name, error=error))

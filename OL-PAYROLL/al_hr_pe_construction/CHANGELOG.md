@@ -7,6 +7,22 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe_construction.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.1 — 30/12/2026
+
+- Los rótulos de horas extras de la boleta (60 % y 100 %) dependen de la estructura del recibo y no del régimen del trabajador: un recibo de la estructura BASE muestra siempre 25 %, 35 % y 100 %.
+
+## 20261229.3 — 29/12/2026
+
+- La boleta de construcción civil rotula las horas extras al 60 % y al 100 %, como se pagan. Antes salían como 25 % y 35 %.
+
+## 20261229.2 — 29/12/2026
+
+- La bonificación por trabajo nocturno (BNOC) sin código SUNAT recibe el 0309 de la tabla 22: sale en la boleta y en la PLAME.
+
+## 20261229.1 — 29/12/2026
+
+- La boleta del obrero muestra en «Días laborados» los días que asistió en el periodo (5.6875, 6…) y ya no 30 en una boleta semanal.
+
 ## 20261218.2 — 18/12/2026
 
 - Las etiquetas de «Conceptos de la base de aportes» muestran el nombre completo de cada regla.
