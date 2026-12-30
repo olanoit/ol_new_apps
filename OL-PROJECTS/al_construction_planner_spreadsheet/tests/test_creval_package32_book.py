@@ -229,3 +229,17 @@ class TestCrevalPackage32BookScreen(BookCommon, HttpCase):
         self._check_sheet('book_plan', self.site_user.login)
         self.assertEqual(self.env['construction.resource.plan'].search_count([]), plans)
         self.assertEqual(lines['01.01.01'].product_uom_qty, 90, 'La venta no cambia.')
+
+    @no_retry
+    def test_cr235_menus(self):
+        """Planificación de obra, Partidas y APU, con sus opciones, en las dos
+        hojas de construcción y en ninguna otra."""
+        self.order.with_user(self.budgeter).construction_book_load('libro.xlsx', self._book())
+        self._document('sale').name = 'Menús ZZ presupuesto'
+        self._check_sheet('menus', self.budgeter.login)
+        self._document('sale').name = 'Menús ZZ revisada'
+        self.order.action_confirm()
+        self.project.construction_sale_order_id = self.order
+        self.project.with_user(self.site_user).action_construction_open_plan_sheet()
+        self._document('plan').name = 'Menús ZZ obra'
+        self._check_sheet('menus', self.site_user.login)

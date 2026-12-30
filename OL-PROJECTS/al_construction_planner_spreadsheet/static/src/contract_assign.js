@@ -234,9 +234,9 @@ const item = {
 };
 cellMenuRegistry.add("construction_assign_contract", item);
 rowMenuRegistry.add("construction_assign_contract", item);
-topbarMenuRegistry.addChild("construction_assign_contract", ["construction_planner"], {
+topbarMenuRegistry.addChild("construction_assign_contract", ["construction_partidas"], {
     name: _t("Asignar contrata…"),
-    sequence: 34,
+    sequence: 60,
     isVisible: hasContracts,
     execute: openAssignContract,
 });

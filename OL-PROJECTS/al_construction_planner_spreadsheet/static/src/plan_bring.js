@@ -175,14 +175,14 @@ export async function updatePlanControl(env) {
 
 topbarMenuRegistry.addChild("construction_budget_plan_control", ["construction_planner"], {
     name: _t("Actualizar CONTROL con el plan"),
-    sequence: 20,
+    sequence: 32,
     isVisible: isBudgetPlan,
     execute: (env) => updatePlanControl(env),
 });
 
 topbarMenuRegistry.addChild("construction_budget_plan_bring", ["construction_planner"], {
     name: _t("Traer la venta…"),
-    sequence: 10,
+    sequence: 31,
     // La raya del grupo va después de «Descargar para trabajar en Excel» (CR-190).
     isVisible: isBudgetPlan,
     execute: (env) => bringPlanSale(env),

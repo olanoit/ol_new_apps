@@ -184,6 +184,6 @@ cellMenuRegistry.add("construction_insert_subpartida", subpartidaItem(5));
 rowMenuRegistry.add("construction_insert_subpartida", subpartidaItem(5));
 topbarMenuRegistry.addChild(
     "construction_plan_insert_subpartida",
-    ["construction_planner"],
-    subpartidaItem(17)
+    ["construction_partidas"],
+    subpartidaItem(15)
 );

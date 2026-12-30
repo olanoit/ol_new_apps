@@ -800,8 +800,12 @@ async function downloadTemplate(env) {
 }
 
 // La barra de la hoja muestra todos los menús raíz (no evalúa su isVisible):
-// un solo menú «Planificación de obra» y cada opción visible según la hoja
-// (paquete 1.13, M113-03: el maestro no ve las opciones del presupuesto).
+// «Planificación de obra» está en todas y cada opción es visible según la hoja
+// (paquete 1.13, M113-03: el maestro no ve las opciones del presupuesto);
+// «Partidas» y «APU» los filtra sheet_menus.js (paquete 32 de CREVAL, CR-235).
+//
+// Las opciones de la venta y de la obra llevan números alternados: la raya va en
+// la última de cada grupo, y la de una opción oculta también se dibuja.
 topbarMenuRegistry.add("construction_planner", {
     name: (env) =>
         env.constructionSheetKind && env.constructionSheetKind() === "sale"
@@ -809,10 +813,12 @@ topbarMenuRegistry.add("construction_planner", {
             : _t("Planificación de obra"),
     sequence: 95,
 });
+topbarMenuRegistry.add("construction_partidas", { name: _t("Partidas"), sequence: 96 });
+topbarMenuRegistry.add("construction_apu", { name: _t("APU"), sequence: 97 });
 const budgetItems = [
     ["construction_send_budget", {
         name: _t("Enviar al planificador: presupuesto"),
-        sequence: 10,
+        sequence: 101,
         // Con la cotización confirmada, precio y metrado van por cambio de obra (D3).
         isEnabled: (env) => !(env.constructionOfferLocked && env.constructionOfferLocked()),
         execute: (env) => send(env, "budget"),
@@ -820,34 +826,34 @@ const budgetItems = [
     }],
     ["construction_send_plan", {
         name: _t("Enviar al planificador: presupuesto y plan"),
-        sequence: 20,
+        sequence: 102,
         execute: (env) => send(env, "plan"),
     }],
     ["construction_validate", {
         name: _t("Validar plantilla"),
-        sequence: 30,
+        sequence: 103,
         execute: (env) => validate(env),
     }],
     ["construction_update_costs", {
         name: _t("Actualizar insumos"),
-        sequence: 40,
+        sequence: 104,
         execute: (env) => updateCosts(env),
     }],
     ["construction_bring", {
         name: _t("Traer de Odoo"),
-        sequence: 50,
+        sequence: 105,
         execute: (env) => bringFromOdoo(env),
     }],
     ["construction_new_version", {
         name: _t("Nueva versión"),
-        sequence: 60,
+        sequence: 106,
         execute: (env) => newVersion(env),
     }],
     // CREVAL, paquete 5, CR-38, punto 4: la hoja anterior pasa a ser la hoja
     // de presupuesto de venta, con la plantilla de hoy y lo que tenía escrito.
     ["construction_budget_upgrade", {
         name: _t("Actualizar a la plantilla vigente…"),
-        sequence: 70,
+        sequence: 107,
         separator: true,
         execute: (env) =>
             env.askConfirmation(
@@ -924,8 +930,7 @@ const roleItems = [
         }
         await send(env, "budget");
     }],
-    [isBudgetSale, "construction_budget_sale_costs", _t("Actualizar insumos"), 40, (env) => updateCosts(env)],
-    [isBudgetSale, "construction_budget_sale_bring", _t("Traer de Odoo"), 50, (env) =>
+    [isBudgetSale, "construction_budget_sale_bring", _t("Traer de Odoo"), 30, (env) =>
         env.constructionMetadata("construction_sheet_layout") >= 6
             ? bringHooks.sheet(env, {
                   title: _t("Traer de Odoo"),
@@ -935,8 +940,8 @@ const roleItems = [
             : bringFromOdoo(env)],
     [isBudgetSale, "construction_budget_sale_version", _t("Nueva versión"), 60, (env) => newVersion(env)],
     // «Traer la venta» (con vista previa y huella) vive en plan_bring.js.
-    [isBudgetPlan, "construction_budget_plan_validate", _t("Validar"), 30, (env) => validate(env)],
-    [isBudgetPlan, "construction_budget_plan_send", _t("Enviar al planificador: plan"), 40, async (env) => {
+    [isBudgetPlan, "construction_budget_plan_validate", _t("Validar"), 11, (env) => validate(env)],
+    [isBudgetPlan, "construction_budget_plan_send", _t("Enviar al planificador: plan"), 21, async (env) => {
         const result = await validate(env, { quiet: true, inWindow: true, resolve: true });
         if (result.homologation) {
             return;
@@ -946,8 +951,8 @@ const roleItems = [
         } else if (!result.errors) {
             await send(env, "plan");
         }
-    }],
-    [isBudgetPlan, "construction_budget_plan_version", _t("Nueva versión"), 60, (env) => newVersion(env), true],
+    }, true],
+    [isBudgetPlan, "construction_budget_plan_version", _t("Nueva versión"), 61, (env) => newVersion(env)],
     // CR-112 y CR-113: la plantilla de hoy en una hoja ya creada, o la biblioteca
     // de la compañía al día en una hoja de la plantilla 6.
     [(env) => isBudgetSale(env) || isBudgetPlan(env), "construction_budget_role_upgrade",
@@ -962,6 +967,12 @@ const roleItems = [
 for (const [isVisible, id, name, sequence, execute, separator = false] of roleItems) {
     topbarMenuRegistry.addChild(id, ["construction_planner"], { name, sequence, isVisible, execute, separator });
 }
+topbarMenuRegistry.addChild("construction_budget_costs", ["construction_apu"], {
+    name: _t("Actualizar insumos"),
+    sequence: 20,
+    isVisible: (env) => isBudgetSale(env) || isBudgetPlan(env),
+    execute: (env) => updateCosts(env),
+});
 for (const [id, item] of furnitureItems) {
     topbarMenuRegistry.addChild(id, ["construction_planner"], { ...item, isVisible: isFurniture });
 }

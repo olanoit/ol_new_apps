@@ -38,6 +38,12 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261230.3'
+  fecha: 30/12/2026
+  cambios:
+    - "CR-235: las opciones de las hojas de construcción se reparten en «Planificación de obra», «Partidas» y «APU»"
+    - "CR-235: «Insertar subpartida» se activa en la fila donde se puede usar"
+    - "CR-235: «Actualizar insumos» está también en la hoja de planificación"
 - version: '20261230.2'
   fecha: 30/12/2026
   cambios:

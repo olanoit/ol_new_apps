@@ -167,9 +167,9 @@ export async function openTitleAccounts(env) {
 }
 titleAccounts.open = openTitleAccounts;
 
-topbarMenuRegistry.addChild("construction_title_accounts", ["construction_planner"], {
+topbarMenuRegistry.addChild("construction_title_accounts", ["construction_partidas"], {
     name: _t("Cuentas de catálogo de los títulos…"),
-    sequence: 35,
+    sequence: 70,
     isVisible: (env) => Boolean(env.constructionMetadata?.("construction_catalog_levels")),
     isEnabled: (env) => !env.constructionOfferLocked?.() || env.constructionMetadata("construction_budget_role") === "plan",
     execute: openTitleAccounts,

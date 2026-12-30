@@ -292,15 +292,15 @@ const told = (env, count) => env.constructionNotify(
         : _t("No hay partidas propuestas por confirmar."), count ? "success" : "info");
 
 for (const [id, name, sequence, execute, isEnabled = isOpen, separator = false] of [
-    ["construction_project_pass", _t("Pasar a PRESUPUESTO"), 12, passToBudget, () => true],
-    ["construction_project_confirm_selection", _t("Confirmar la selección"), 13, (env) => {
+    ["construction_project_pass", _t("Pasar a PRESUPUESTO"), 10, passToBudget, () => true],
+    ["construction_project_confirm_selection", _t("Confirmar la selección"), 20, (env) => {
         const zones = env.model.getters.getSelectedZones();
         told(env, confirmPartidas(env.model, (row) => zones.some((zone) => zone.top <= row && row <= zone.bottom)));
     }],
-    ["construction_project_confirm_all", _t("Confirmar todas"), 14, (env) => told(env, confirmPartidas(env.model))],
-    ["construction_project_split", _t("Repartir en otra partida"), 15, (env) => splitActivity(env.model), chosenRow, true],
+    ["construction_project_confirm_all", _t("Confirmar todas"), 30, (env) => told(env, confirmPartidas(env.model))],
+    ["construction_project_split", _t("Repartir en otra partida"), 40, (env) => splitActivity(env.model), chosenRow, true],
 ]) {
-    topbarMenuRegistry.addChild(id, ["construction_planner"], {
+    topbarMenuRegistry.addChild(id, ["construction_partidas"], {
         name, sequence, execute, isEnabled, separator, isVisible: canPass,
     });
 }

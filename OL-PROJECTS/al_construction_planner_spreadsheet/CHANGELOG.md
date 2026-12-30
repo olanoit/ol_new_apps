@@ -7,6 +7,12 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.3 — 30/12/2026
+
+- CR-235: las opciones de las hojas de construcción se reparten en «Planificación de obra», «Partidas» y «APU»
+- CR-235: «Insertar subpartida» se activa en la fila donde se puede usar
+- CR-235: «Actualizar insumos» está también en la hoja de planificación
+
 ## 20261230.2 — 30/12/2026
 
 - CR-234: «Importar libro de APU y presupuesto» carga el libro a la hoja de presupuesto, con vista previa por pestaña; la cotización no cambia hasta «Pasar a la cotización»

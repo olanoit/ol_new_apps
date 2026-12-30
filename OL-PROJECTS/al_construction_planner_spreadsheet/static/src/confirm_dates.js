@@ -55,19 +55,18 @@ function told(env, count) {
 const isPlan = (env) =>
     env.constructionMetadata?.("construction_budget_role") === "plan" && Boolean(schedulePlace(env.model.getters));
 
-topbarMenuRegistry.addChild("construction_confirm_selection", ["construction_planner"], {
+topbarMenuRegistry.addChild("construction_confirm_selection", ["construction_partidas"], {
     name: _t("Confirmar fechas de la selección"),
-    sequence: 22,
+    sequence: 25,
     isVisible: isPlan,
     isEnabled: (env) => Boolean(activeSchedule(env)),
     execute: (env) => told(env, confirmSelection(env.model)),
 });
-topbarMenuRegistry.addChild("construction_confirm_all", ["construction_planner"], {
+topbarMenuRegistry.addChild("construction_confirm_all", ["construction_partidas"], {
     name: _t("Confirmar todas las fechas"),
-    sequence: 23,
+    sequence: 30,
     isVisible: isPlan,
     execute: (env) => told(env, confirmDates(env.model)),
-    separator: true,
 });
 
 /** Elige la celda de ``cell`` = {item, key, apu}. */

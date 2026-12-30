@@ -161,9 +161,9 @@ homologation.open = (env, data) => {
     }
 };
 
-topbarMenuRegistry.addChild("construction_homologate", ["construction_planner"], {
+topbarMenuRegistry.addChild("construction_homologate", ["construction_partidas"], {
     name: _t("Homologar partidas…"),
-    sequence: 33,
+    sequence: 50,
     isVisible: (env) => Boolean(env.constructionMetadata?.("construction_homologates")),
     isEnabled: (env) => isPlan(env) || !env.constructionOfferLocked?.(),
     execute: async (env) => {

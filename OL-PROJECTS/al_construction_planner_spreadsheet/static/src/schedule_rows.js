@@ -380,6 +380,16 @@ for (const [id, item] of insertItems()) {
     topbarMenuRegistry.addChild(id, ["insert"], item);
 }
 
+// En «Partidas» va siempre y se activa en la fila donde se puede (CR-235).
+topbarMenuRegistry.addChild("construction_schedule_subpartida", ["construction_partidas"], {
+    name: _t("Insertar subpartida"),
+    sequence: 16,
+    isVisible: (env) => env.constructionMetadata?.("construction_budget_role") === "plan" &&
+        !env.model.getters.isReadonly() && Boolean(schedulePlace(env.model.getters)),
+    isEnabled: (env) => Boolean(choiceOf(env, "inside")),
+    execute: (env) => insertScheduleItem(env.model, choiceOf(env, "inside")),
+});
+
 /** La opción de la hoja de cálculo no se ofrece en CRONOGRAMA. */
 function hideInSchedule(node) {
     const previous = node.isVisible;

@@ -47,17 +47,19 @@ test("budget dates wait for a confirmation", async () => {
     // La celda que pide la tarjeta.
     same(goToCell(model, { item: "02.01.01", key: "partner" }), true, "Se encuentra");
     same(getters.getActivePosition(), sheet.at("CRONOGRAMA", "02.01.01", "partner"), "Contratista");
-    // Los cuatro grupos del menú.
-    const children = registries.topbarMenuRegistry.getMenuItems()
-        .find((entry) => entry.id === "construction_planner").children({
-            ...sheet.env, constructionSheetKind: () => "budget",
-            constructionMetadata: (key) => (key === "construction_budget_role" ? "plan" : 7),
-            constructionSendSheets: () => [],
-        });
-    const menu = children.filter((entry) => /^construction_(budget_plan|confirm|budget_role)/.test(entry.id));
-    same(menu.map((entry) => entry.id), [
-        "construction_budget_plan_bring", "construction_budget_plan_control",
-        "construction_confirm_selection", "construction_confirm_all", "construction_budget_plan_validate",
-        "construction_budget_plan_send", "construction_budget_plan_version", "construction_budget_role_upgrade",
-    ], "Orden del menú");
+    // Cada opción, en su menú (paquete 32, CR-235).
+    const env = {
+        ...sheet.env, constructionSheetKind: () => "budget",
+        constructionMetadata: (key) => (key === "construction_budget_role" ? "plan" : 7),
+        constructionSendSheets: () => [],
+    };
+    const options = (id) => registries.topbarMenuRegistry.getMenuItems()
+        .find((entry) => entry.id === id).children(env).map((entry) => entry.id)
+        .filter((entry) => /^construction_(budget_plan|confirm|budget_role)/.test(entry));
+    same(options("construction_planner"), [
+        "construction_budget_plan_validate", "construction_budget_plan_send", "construction_budget_plan_bring",
+        "construction_budget_plan_control", "construction_budget_plan_version", "construction_budget_role_upgrade",
+    ], "Orden de «Planificación de obra»");
+    same(options("construction_partidas"), ["construction_confirm_selection", "construction_confirm_all"],
+        "Orden de «Partidas»");
 });

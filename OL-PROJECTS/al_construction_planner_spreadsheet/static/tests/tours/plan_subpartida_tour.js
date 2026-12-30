@@ -43,7 +43,7 @@ function plan() {
 }
 
 const insert = [
-    { trigger: ".o-topbar-menu:contains('Planificación de obra')", run: "click" },
+    { trigger: ".o-topbar-menu[data-id='construction_partidas']", run: "click" },
     { trigger: ".o-menu-item[data-name='construction_plan_insert_subpartida']", run: "click" },
 ];
 

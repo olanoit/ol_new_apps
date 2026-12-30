@@ -312,7 +312,7 @@ patch(SpreadsheetAction.prototype, {
 const hasExcel = (env) =>
     Boolean(env.constructionMetadata && NAMES[role(env)] && env.constructionMetadata("construction_sheet_layout") >= 7);
 const locked = (env) => role(env) === "sale" && env.constructionOfferLocked();
-for (const [suffix, isRole, sequence] of [["plan", "plan", 11], ["sale", "sale", 51]]) {
+for (const [suffix, isRole, sequence] of [["sale", "sale", 40], ["plan", "plan", 41]]) {
     topbarMenuRegistry.addChild(`construction_excel_load_${suffix}`, ["construction_planner"], {
         name: _t("Cargar Excel a la hoja…"),
         sequence,
@@ -322,10 +322,10 @@ for (const [suffix, isRole, sequence] of [["plan", "plan", 11], ["sale", "sale",
     });
     topbarMenuRegistry.addChild(`construction_excel_download_${suffix}`, ["construction_planner"], {
         name: _t("Descargar para trabajar en Excel"),
-        sequence: sequence + 1,
+        sequence: sequence + 2,
         isVisible: (env) => hasExcel(env) && role(env) === isRole,
         isReadonlyAllowed: true,
         execute: downloadExcel,
-        separator: true,
+        separator: suffix === "plan",
     });
 }
