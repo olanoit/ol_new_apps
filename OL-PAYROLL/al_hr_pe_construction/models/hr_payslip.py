@@ -238,6 +238,11 @@ class HrPayslip(models.Model):
     #: horas del día al 60 % (en el general, 25 %) y las siguientes al 100 %
     #: (35 %). Sin esta equivalencia el operario no cobraba sus horas extra.
     CONSTRUCTION_OVERTIME_ALIASES = {'HE60': ('HE60', 'HE25'), 'HE100': ('HE100', 'HE35')}
+    #: Rótulos de la boleta por tasa pagada en el régimen.
+    CONSTRUCTION_OVERTIME_LABELS = (
+        ('HE60', 'HORAS EXTRAS 60%'),
+        ('HE100', 'HORAS EXTRAS 100%'),
+    )
 
     def _l10n_pe_construction_hours(self, code):
         """Horas de un concepto de sobretiempo (con sus equivalentes del
@@ -514,15 +519,25 @@ class HrPayslip(models.Model):
     # ------------------------------------------------------------------
     # Boleta impresa
     # ------------------------------------------------------------------
+    def _l10n_pe_construction_voucher_overtime(self):
+        """Horas extras de la boleta, una columna por tasa pagada.
+
+        El tareaje registra las extras como HE25 y HE35 y la construcción
+        las paga al 60 % y al 100 %. Se suman con la equivalencia del
+        cálculo para que las horas impresas correspondan al importe.
+        """
+        self.ensure_one()
+        return [{
+            'nombre': label,
+            'horas': '%02d:%02d' % self._voucher_split_hours(hours),
+        } for code, label in self.CONSTRUCTION_OVERTIME_LABELS
+            if (hours := self._l10n_pe_construction_hours(code))]
+
     def _get_voucher_report_data(self):
         """El obrero cobra por jornal: la boleta muestra los días que asistió.
 
         La del régimen general pone 30 días menos las ausencias al personal
         de sueldo mensual, y una boleta semanal de obra salía con 30 días.
-
-        Las horas extras llevan las sobretasas del régimen: el tareaje las
-        registra como HE25 y HE35 y la construcción las paga al 60 % y al
-        100 %; la boleta las mostraba con los rótulos del régimen general.
         """
         data = super()._get_voucher_report_data()
         if self.l10n_pe_is_construction:
@@ -530,14 +545,12 @@ class HrPayslip(models.Model):
                 self.worked_days_line_ids.filtered(
                     lambda wd: wd.work_entry_type_id.code in ATTENDED_DAY_CODES
                 ).mapped('number_of_days')), 4)
-            overtime = []
-            for code, name in (('HE60', 'HORAS EXTRAS 60%'), ('HE100', 'HORAS EXTRAS 100%')):
-                hours = self._l10n_pe_construction_hours(code)
-                if hours:
-                    overtime.append({
-                        'nombre': name,
-                        'horas': '%02d:%02d' % self._voucher_split_hours(hours)})
-            data['horas_extras'] = overtime
+        # La tasa pagada depende de la estructura del recibo, no del régimen
+        # del trabajador.
+        structure = self.env.ref('al_hr_pe_construction.construction_structure',
+                                 raise_if_not_found=False)
+        if structure and self.struct_id == structure:
+            data['horas_extras'] = self._l10n_pe_construction_voucher_overtime()
         return data
 
 
