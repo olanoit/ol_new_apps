@@ -151,6 +151,6 @@ test("project schedule to budget", async () => {
     });
     same(value(28, "state"), "Se borró de PRESUPUESTO", "Borrada");
     const menu = registries.topbarMenuRegistry.getMenuItems()
-        .find((entry) => entry.id === "construction_planner").children(env).map((entry) => entry.id);
+        .find((entry) => entry.id === "construction_partidas").children(env).map((entry) => entry.id);
     same(menu.includes("construction_project_confirm_all"), true, "En el menú");
 });

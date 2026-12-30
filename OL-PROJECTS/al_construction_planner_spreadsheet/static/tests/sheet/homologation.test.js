@@ -76,7 +76,7 @@ test("homologate partidas", async () => {
     same(said.some((text) => text.startsWith("Recordatorio enviado")), true, "Recordado");
     // Desde el menú, «Ir» elige la fila.
     const menu = registries.topbarMenuRegistry.getMenuItems()
-        .find((entry) => entry.id === "construction_planner").children(env)
+        .find((entry) => entry.id === "construction_partidas").children(env)
         .find((entry) => entry.id === "construction_homologate");
     same(menu.isVisible(env), true, "En el menú");
     await menu.execute(env);
