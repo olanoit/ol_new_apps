@@ -169,9 +169,10 @@ BUDGET_LAYOUT = 5
 # Desde la 6, hojas por niveles con las filas plantilla y _CLAVES; la 7
 # (paquete 24 de CREVAL) agrega a CRONOGRAMA «Confirmada», «Origen» y «Costo
 # unitario»; la 8 (paquete 22, CR-168) corrige la columna «Nivel»; la 9
-# (paquete 30, CR-221) pone «Estado» junto a la descripción.
+# (paquete 30, CR-221) pone «Estado» junto a la descripción; la 10 (paquete 32,
+# CR-233) arma los APU por fichas, con dos rendimientos y simulador.
 LEVELS_LAYOUT = 6
-SHEET_LAYOUT = 9
+SHEET_LAYOUT = 10
 # Primera plantilla que se carga desde Excel (paquete 24, CR-190).
 EXCEL_LAYOUT = 7
 # Primera plantilla con las columnas del catálogo de partidas.
@@ -461,12 +462,15 @@ SUPPLIER_LIST_ROWS = (300, 200, 2000)
 CALCULATED_KEYS = {('APU_DETALLE', 'Código de la receta'): 'apu',
                    ('APU_DETALLE', 'Código del insumo'): 'code'}
 
+# Lo que solo tiene la ficha de la plantilla 10 (paquete 32, CR-233).
+CARD_KEYS = ('equipment_productivity', 'base', 'equip_crew', 'note')
 # Orden de los valores de cada fila de ``_construction_budget_rows``.
 ROW_KEYS = {
     'INSUMOS': ['code', 'name', 'kind', 'uom', 'price', 'currency', 'product_pick'],
-    'APU': ['code', 'name', 'uom', 'productivity', 'hours', 'mode'],
+    'APU': ['code', 'name', 'uom', 'productivity', 'hours', 'mode', 'equipment_productivity',
+            'base'],
     'APU_DETALLE': ['apu', 'pick', 'crew', 'pct', 'qty', 'price', 'stage', 'code', 'apu_pick',
-                    'client_supply'],
+                    'client_supply', 'note', 'equip_crew'],
 }
 
 
@@ -479,7 +483,7 @@ def data_keys(name, layout=BUDGET_LAYOUT):
                 if key != 'product_pick' or layout >= PRODUCT_PICK_LAYOUT]
     return [key for key, _aliases, _required in COLUMNS[name]
             if (name, key) not in (('APU', 'unit_cost'), ('PRESUPUESTO', 'cost_real'))
-            and key != 'pick']
+            and key not in ('pick',) + CARD_KEYS]
 
 
 def calculated(name, layout=BUDGET_LAYOUT):
@@ -852,14 +856,30 @@ class ProjectProject(models.Model):
         hours_default = (project.company_id if project else
                          (order.company_id if order else self.env.company)
                          ).construction_workday_hours or 8.0  # como el envío
+        with_library = self.env.context.get('construction_with_library')
+        if with_library:
+            # Paquete 32, CR-233: el APU del catálogo con el código de uno de la
+            # obra o de la venta también se ofrece como APU base.
+            in_catalog = lambda recipe: not recipe.project_id and not recipe[  # noqa: E731
+                'construction_sale_order_id']
+            shadowed = Template.search([
+                ('project_id', '=', False), ('construction_sale_order_id', '=', False),
+                ('company_id', '=', (company or self.env.company).id)]) - recipes
+            catalog = rows['CATALOG'] = {
+                'codes': recipes.filtered(in_catalog).mapped('code'), 'APU': [],
+                'APU_DETALLE': []}
+            recipes += shadowed
         for recipe in recipes.with_context(lang=lang):
+            target = catalog if with_library and recipe in shadowed else rows
             # CR-22 e: el rendimiento y las horas de la receta (líneas por
             # cuadrilla), para que el envío recalcule la mano de obra.
-            crew_lines = recipe.line_ids.filtered('productivity')
-            productivity = crew_lines[:1].productivity or ''
-            rows['APU'].append([recipe.code, recipe.name, recipe.uom_id.name or '',
-                                productivity, hours_default if productivity else '',
-                                modes.get(recipe.execution_mode, '')])
+            # Paquete 32, CR-233: el de mano de obra y el de los equipos.
+            productivity, equipment, crews = recipe._construction_recipe_rates(hours_default)
+            target['APU'].append([recipe.code, recipe.name, recipe.uom_id.name or '',
+                                  productivity or '', hours_default if productivity else '',
+                                  modes.get(recipe.execution_mode, ''),
+                                  equipment if equipment != productivity else '',
+                                  recipe.construction_base_id.code or ''])
             for line in recipe.line_ids:
                 record = line.activity_id or line.product_id
                 code = (line.product_id.default_code or line.activity_id.code or
@@ -880,18 +900,25 @@ class ProjectProject(models.Model):
                                           (line.line_currency_id or recipe.currency_id).name,
                                           pick])
                 info = insumos[code]
-                rows['APU_DETALLE'].append([
+                crew, note = crews.get(line, ('', ''))
+                own_rate = crew and line.resource_type == 'equipment' and equipment != productivity
+                target['APU_DETALLE'].append([
                     recipe.code, ' · '.join(str(v) for v in (info[2], info[1], info[3], code)),
-                    line.crew_size if line.calc_method == 'crew' else '',
+                    crew if not own_rate else '',
                     line.calc_pct if line.calc_method == 'pct_labor' else '',
-                    line.qty if line.calc_method == 'qty' else '',
+                    # El equipo con su rendimiento lleva también su cantidad: es
+                    # lo que lee una hoja anterior.
+                    line.qty if own_rate or (not crew and line.calc_method != 'pct_labor') else '',
                     line.price_unit or '', stage_names.get(line.stage, line.stage or ''),
                     # El código va al final: en las hojas anteriores es dato.
                     code,
                     # CR-22 g: la receta por nombre, con el código al final.
                     '%s · %s' % (recipe.name, recipe.code),
                     # CR-31 (paquete 4 de CREVAL).
-                    self.env._('Sí') if line.is_client_supply else ''])
+                    self.env._('Sí') if line.is_client_supply else '', note,
+                    crew if own_rate else ''])
+        for name in ('APU', 'APU_DETALLE') if with_library else ():
+            catalog[name] = [dict(zip(ROW_KEYS[name], row)) for row in catalog[name]]
         rows['INSUMOS'] = list(insumos.values())
         if order:
             section = subsection = ''

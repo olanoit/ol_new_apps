@@ -10,7 +10,7 @@ from odoo import Command, fields
 from odoo.exceptions import AccessError
 from odoo.tests import HttpCase, new_test_user, tagged
 
-from odoo.addons.al_construction_planner_spreadsheet.models import budget_sheet
+from odoo.addons.al_construction_planner_spreadsheet.models import apu_card, budget_sheet
 from odoo.addons.al_construction_planner_spreadsheet.models.project_project import (
     OBRA_LABELS, SHEET_LAYOUT,
 )
@@ -21,7 +21,7 @@ from .test_creval_package14_sheet import (
 
 OWN = 'Personal propio'
 TABS = {
-    'PRESUPUESTO': (budget_sheet.PRESUPUESTO, 2), 'ARMAR APU': (budget_sheet.ARMAR, 2),
+    'PRESUPUESTO': (budget_sheet.PRESUPUESTO, 2), 'ARMAR APU': (apu_card.ARMAR, 2),
     'INSUMOS': (budget_sheet.INSUMOS, 1), 'APU': (budget_sheet.APU, 1),
     'APU_DETALLE': (budget_sheet.APU_DETALLE, 1), 'CONTRATAS': (budget_sheet.CONTRATAS, 1),
     'CRONOGRAMA': (budget_sheet.CRONOGRAMA + budget_sheet.CRONOGRAMA_HIDDEN, 1),
@@ -67,7 +67,7 @@ class LevelSheetCommon(Package14SheetCommon):
             records['APU_DETALLE'].append({'apu': 'BIB14', 'code': 'TM-BIB', 'qty': 40})
         marks = [['APU', 'first:block', len(records['APU']) + 2],
                  ['APU_DETALLE', 'first:block', len(records['APU_DETALLE']) + 2],
-                 ['ARMAR APU', 'template:blue', 611]]
+                 ['ARMAR APU', 'template:bar', 611]]
         used = {row[4] for row in tree}
         for item, name, uom, qty, apu, mode, start, end in tree:
             title = not uom
@@ -90,7 +90,8 @@ class LevelSheetCommon(Package14SheetCommon):
             if not title and mode != FULL:
                 name, uom, mode, lines = APUS[apu]
                 blue = len(records['ARMAR APU']) + 3
-                records['ARMAR APU'].append({'title': '%s · %s' % (item, name), 'code': apu})
+                records['ARMAR APU'].append({
+                    'row': 'bar', 'pick': '%s · %s' % (item, name), 'code': apu})
                 at = marks[0][2] + blue - 3 - len(records['APU']) - 1
                 records['APU'] += [{}] * at + [{
                     'name': name, 'uom': uom, 'mode': mode, 'stage': 'p14_sheet_stage',
@@ -101,7 +102,7 @@ class LevelSheetCommon(Package14SheetCommon):
                     'kind': 'Subcontrato', 'name': contract[1], 'uom': uom, 'price': contract[2],
                     'currency': self.currency, 'code': contract[0]})
                 for code, part in lines + [(contract[0], 1)]:
-                    records['ARMAR APU'].append({'pick': code})
+                    records['ARMAR APU'].append({'row': 'mat', 'pick': code})
                     records['APU_DETALLE'].append({'apu': apu, 'code': code, 'qty': part})
         self.assertTrue(used)
         if schedule is not None:

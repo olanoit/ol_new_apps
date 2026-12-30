@@ -291,6 +291,9 @@ class ConstructionRecipeImportWizard(models.TransientModel):
                                                      for line in data['lines']]}
             if data.get('uom'):
                 vals['uom_id'] = data['uom'].id
+            if 'base' in data:
+                # El APU del catálogo del que salió (paquete 32, CR-233).
+                vals['construction_base_id'] = data['base'].id
             if data.get('product'):
                 vals['product_id'] = data['product'].id
             if template:

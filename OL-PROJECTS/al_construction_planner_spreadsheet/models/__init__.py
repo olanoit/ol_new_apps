@@ -4,6 +4,7 @@ from . import construction_vertical_profile
 from . import project_project
 from . import plan_sheet
 from . import budget_sheet
+from . import apu_card
 from . import sheet_work
 from . import project_schedule_sheet
 from . import plan_to_sheet

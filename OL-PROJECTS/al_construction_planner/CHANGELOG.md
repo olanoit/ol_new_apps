@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.1 — 30/12/2026
+
+- CR-233: la receta guarda el APU base del que salió
+
 ## 20261228.14 — 28/12/2026
 
 - El origen de la carga de Project va sin el punto suelto delante

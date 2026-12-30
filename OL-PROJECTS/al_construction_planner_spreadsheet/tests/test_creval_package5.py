@@ -274,10 +274,10 @@ class TestCrevalPackage5(TestBudgetBook):
         column = lambda letter: [cells.get('%s%s' % (letter, n)) for n in range(3, 8)]  # noqa
         self.assertEqual(column('B'), ['01', '01.01', '01.02', None, None])
         self.assertEqual(column('C')[:2], ['Arquitectura', 'Muro del eje A'])
-        # Paquete 14, CR-112: el APU se arma en ARMAR APU, en la fila azul de su
+        # Paquete 14, CR-112: el APU se arma en ARMAR APU, en la ficha de su
         # partida, con sus recursos debajo.
         armar = sheets['ARMAR APU']['cells']
-        self.assertEqual(armar['A3'], '01.01 · Muro del eje A')
+        self.assertEqual(armar['B3'], '01.01 · Muro del eje A')
         # «01.01» ya es la partida: su Sub-especialidad no tiene título propio
         # (el ítem solo tiene dos niveles), así que no se inventa una fila.
         self.assertTrue(any(str(value).endswith(' · BK-OPE') for ref, value in armar.items()

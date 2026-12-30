@@ -10,6 +10,7 @@ from odoo import api, models
 
 from odoo.addons.al_construction_planner.models.common import budget_code_levels, norm
 
+from .apu_card import ARMAR
 from .budget_sheet import (
     CONTRATAS_PLAN, CRONOGRAMA, FULL, GREY, HIDDEN, HOLIDAY_HEADER, OUT_OF_SALE,
     PARTIDA_PICK_LIST, PLAN_ORDER, PRESUPUESTO,
@@ -80,8 +81,21 @@ class ProjectProject(models.Model):
         first = marks.get(('APU', 'first:block'), 0)
         values['APU'] = [dict(row, block=row['_row'] >= first)
                          for row in keyed_rows(sheets, 'APU') if text_of(row.get('code'))]
-        values['APU_DETALLE'] = [row for row in keyed_rows(sheets, 'APU_DETALLE')
+        line_first = marks.get(('APU_DETALLE', 'first:block'), 0)
+        values['APU_DETALLE'] = [dict(row, block=row['_row'] >= line_first)
+                                 for row in keyed_rows(sheets, 'APU_DETALLE')
                                  if text_of(row.get('apu')) and text_of(row.get('code'))]
+        # Paquete 32, CR-233: el del catálogo con el código de una ficha va aparte.
+        cards = {text_of(row['code']) for row in values['APU'] if row['block']}
+        hidden = lambda row, key: not row['block'] and text_of(row[key]) in cards  # noqa: E731
+        values['CATALOG'] = {
+            'codes': [text_of(row['code']) for row in values['APU'] if not row['block']
+                      and text_of(row['code']) not in cards]
+            if 'base' in (keys_by_sheet(sheets).get('APU') or {}).values() else [],
+            'APU': [row for row in values['APU'] if hidden(row, 'code')],
+            'APU_DETALLE': [row for row in values['APU_DETALLE'] if hidden(row, 'apu')]}
+        for name, key in (('APU', 'code'), ('APU_DETALLE', 'apu')):
+            values[name] = [row for row in values[name] if not hidden(row, key)]
         values['PRESUPUESTO'] = []
         for row in keyed_rows(sheets, 'PRESUPUESTO'):
             if not text_of(row.get('item')) and not text_of(row.get('name')):
@@ -182,7 +196,7 @@ class ProjectProject(models.Model):
         # También los APU de las partidas fuera de la venta (paquete 24, CR-188).
         apus = (set(values('PRESUPUESTO', 'apu')[start:])
                 | {text_of(row.get('apu')) for row in keyed_rows(sheets, 'CRONOGRAMA')}) - {''}
-        # Un bloque de ARMAR APU toma el nombre y la unidad de PRESUPUESTO; el de
+        # Una ficha de ARMAR APU toma el nombre y la unidad de PRESUPUESTO; el de
         # una partida fuera de la venta, de su fila de CRONOGRAMA.
         code, name, uom = (column('APU', key) for key in ('code', 'name', 'uom'))
         outside = {text_of(row.get('apu')): row for row in keyed_rows(sheets, 'CRONOGRAMA')
@@ -193,6 +207,15 @@ class ProjectProject(models.Model):
                 line[uom] = text_of(line[uom]) or text_of(row.get('uom'))
                 if text_of(line[name]).startswith(text_of(row['item']) + ' · '):
                     line[name] = text_of(row.get('name'))
+        # Con el mismo código manda la ficha, no el del catálogo (CR-233).
+        marks = key_marks(sheets)
+        first = marks.get(('APU', 'first:block'), 0)
+        cards = set(values('APU', 'code')[first - 1:]) - {''} if first else set()
+        for name, key in (('APU', 'code'), ('APU_DETALLE', 'apu')):
+            codes, limit = values(name, key), marks.get((name, 'first:block'), 0) - 1
+            start = header_rows(sheets).get(name, 0) + 1
+            book[name] = [[] if start <= position < limit and codes[position] in cards else row
+                          for position, row in enumerate(book.get(name) or [])]
         keep('APU', 'code', apus)
         keep('APU_DETALLE', 'apu', apus)
         keep('INSUMOS', 'code', set(values('APU_DETALLE', 'code')) - {''})
@@ -244,7 +267,7 @@ class ProjectProject(models.Model):
 
     @api.model
     def _construction_sheet_loose_blocks(self, sheets):
-        """Bloques de ARMAR APU que no son de ninguna partida."""
+        """Fichas de ARMAR APU que no son de ninguna partida."""
         marks = key_marks(sheets)
         used = {text_of(row.get('apu')) for name in ('PRESUPUESTO', 'CRONOGRAMA')
                 for row in keyed_rows(sheets, name)}
@@ -252,6 +275,11 @@ class ProjectProject(models.Model):
                 for row in keyed_rows(sheets, 'APU')
                 if row['_row'] >= marks.get(('APU', 'first:block'), 10 ** 9)
                 and text_of(row.get('code')) and text_of(row['code']) not in used]
+
+    @api.model
+    def _construction_by_cards(self, sheets):
+        """¿ARMAR APU va por fichas (plantilla 10, paquete 32)?"""
+        return 'row' in (keys_by_sheet(sheets).get(ARMAR_SHEET) or {}).values()
 
     # ------------------------------------------------------------------
     # Rehacer con la plantilla vigente
@@ -287,6 +315,28 @@ class ProjectProject(models.Model):
         return result
 
     @api.model
+    def _construction_catalog_merge(self, values, current):
+        """El catálogo de hoy como APU base de las fichas de una hoja que se
+        rehace (paquete 32, CR-233)."""
+        known = {text_of(row.get('code')) for row in values['APU']}
+        today = current.get('CATALOG') or {}
+        rows = {name: [dict(zip(ROW_KEYS[name], row)) for row in current[name]] + list(
+            today.get(name) or []) for name in ('APU', 'APU_DETALLE')}
+        codes = set(today.get('codes') or ()) | {
+            text_of(row['code']) for row in today.get('APU') or []}
+        blocks = {text_of(row.get('code')) for row in values['APU'] if row.get('block')} | {
+            text_of(row.get('apu')) or text_of(row.get('apu_pick')).split(' · ')[-1]
+            for row in values['PRESUPUESTO']}
+        # Lo que la hoja ya tiene de su biblioteca y ninguna partida usa se
+        # queda en su sitio; el que comparte código con una ficha va aparte.
+        shadowed = codes & known & blocks
+        values['CATALOG'] = {
+            'codes': [code for code in codes if code not in known],
+            'APU': [row for row in rows['APU'] if text_of(row['code']) in shadowed],
+            'APU_DETALLE': [row for row in rows['APU_DETALLE']
+                            if text_of(row['apu']) in shadowed]}
+
+    @api.model
     def _construction_sheet_upgrade(self, order, project, role, data, sheets, layout):
         """Datos de una hoja anterior rehecha con la plantilla vigente."""
         values = self._construction_sheet_read(sheets, layout)
@@ -311,12 +361,22 @@ class ProjectProject(models.Model):
                     row for row in (dict(zip(ROW_KEYS['APU_DETALLE'], line))
                                     for line in current['APU_DETALLE'])
                     if text_of(row.get('apu')) in codes]
+        self._construction_catalog_merge(values, current)
         return self._construction_sheet_merge(
             data or {}, self._construction_budget_sheet_data(order, project, role, values))
 
     # ------------------------------------------------------------------
     # La hoja de planificación, desde la de presupuesto
     # ------------------------------------------------------------------
+    @api.model
+    def _construction_sold_costs(self, order):
+        """{ítem: costo unitario} con que se vendió cada partida con APU
+        (paquete 32, CR-233): en la hoja de la obra la ficha puede cambiar."""
+        return {line.construction_budget_item: text_of(line.construction_cost_apu)
+                for line in order.order_line
+                if line.construction_budget_item and line.construction_cost_apu
+                and line.construction_execution_template_id}
+
     @api.model
     def _construction_sheet_copied_tabs(self, data):
         """Las pestañas de una copia de la hoja de presupuesto, con las
@@ -331,16 +391,17 @@ class ProjectProject(models.Model):
             if match:
                 marks[(name, key.split(':')[-1] if key.startswith('x:') else key)] = match.groups()
         for prefix, name, columns in (
-                ('P', 'PRESUPUESTO', PRESUPUESTO), ('A', ARMAR_SHEET, template.ARMAR),
+                ('P', 'PRESUPUESTO', PRESUPUESTO), ('A', ARMAR_SHEET, ARMAR),
                 ('N', 'INSUMOS', template.INSUMOS), ('U', 'APU', template.APU),
                 ('D', 'APU_DETALLE', template.APU_DETALLE),
                 ('I', 'INSUMOS DEL PROYECTO', template.INSUMOS_OBRA)):
             sheet = book.sheet(name)
             tab = tabs[prefix] = Tab(name, sheet['id'], columns, int(
-                marks[(name, columns[0][0])][1]), 10)
+                next(marks[(name, column[0])][1] for column in columns
+                     if (name, column[0]) in marks)), 10)
             tab.letters = {column[0]: marks[(name, column[0])][0] for column in columns
                            if (name, column[0]) in marks}
-            row = marks.get((name, 'template:row'))
+            row = marks.get((name, 'template:row')) or marks.get((name, 'template:bar'))
             tab.last = int(row[1]) - 10 if row else sheet['rowNumber'] - 50
             tab.copied = True
         return book, tabs
@@ -380,6 +441,13 @@ class ProjectProject(models.Model):
             self.construction_sale_order_id)
         company = self.company_id or self.env.company
         book, tabs = self._construction_sheet_copied_tabs(data)
+        if 'sold_unit' in tabs['P'].letters:
+            costs = self._construction_sold_costs(self.construction_sale_order_id)
+            for row in keyed_rows(sheets, 'PRESUPUESTO'):
+                cost = costs.get(text_of(row.get('item')))
+                if cost:
+                    book.sheet('PRESUPUESTO')['cells'][
+                        '%s%s' % (tabs['P'].letters['sold_unit'], row['_row'])] = cost
         # Una hoja de venta anterior a la plantilla 8 trae el nivel mal contado
         # (paquete 22, CR-168).
         sold, letter = book.sheet('PRESUPUESTO')['cells'], tabs['P'].letters['level']
@@ -413,7 +481,7 @@ class ProjectProject(models.Model):
         data.setdefault('lists', {})['3'] = lists_data['3']
         for rule in book.sheet(ARMAR_SHEET).get('dataValidationRules') or []:
             if rule['id'] == 'ARMAR_title':
-                # Un bloque también para lo que está fuera de la venta (CR-188).
+                # Una ficha también para lo que está fuera de la venta (CR-188).
                 rule['criterion']['values'] = [tabs['K'].ref('picks')]
         for rule in book.sheet('PRESUPUESTO').get('conditionalFormats') or []:
             style = rule.get('rule', {}).get('style') or {}
@@ -538,6 +606,7 @@ class ProjectProject(models.Model):
         data_keys = [key for key, _header, kind, _width in PRESUPUESTO if kind == 'data'
                      and key not in ('apu_pick', 'unit_cost', 'save_alias')]
         partidas, info = {}, {}
+        costs = self._construction_sold_costs(order) if plan else {}
         for row in odoo['partidas']:
             item = text_of(row.get('item'))
             if not item:
@@ -545,6 +614,8 @@ class ProjectProject(models.Model):
             start, end = odoo['frames'].get(item) or ('', '')
             record = dict({key: text_of(row.get(key)) for key in data_keys},
                           start=text_of(start), end=text_of(end))
+            if row.get('apu') and plan and item in costs:
+                record['sold_unit'] = costs[item]
             if row.get('apu'):
                 if not row.get('own_block'):
                     record['apu_pick'] = row['apu']
@@ -580,25 +651,36 @@ class ProjectProject(models.Model):
     @api.model
     def _construction_sheet_compare_apus(self, odoo, mine, sheets, trace, partidas):
         """Los APU de las partidas, uno por código: un APU distinto reemplaza
-        su bloque entero."""
+        su ficha entera."""
         marks = key_marks(sheets)
         first = marks.get(('APU', 'first:block'), 0)
         places = {text_of(row['code']): row['_row'] - first + 3
                   for row in keyed_rows(sheets, 'APU')
                   if text_of(row.get('code')) and row['_row'] >= first}
         blue = sorted(places.values())
+        cards = self._construction_by_cards(sheets)
+        library = {entry['code']: entry for entry in odoo['library']}
 
         def signature(entry, insumos):
             """El APU en un texto comparable: lo que cambia su costo."""
+            keys = [('crew', 'cuadrilla'), ('qty', 'cantidad'), ('pct', '%')]
+            if cards:
+                keys.insert(1, ('equip_crew', 'cuadrilla de equipos'))
             lines = [' · '.join([
                 text_of((insumos.get(text_of(line.get('code'))) or {}).get('name'))
                 or text_of(line.get('code')),
                 *['%s %s' % (label, round(float(text_of(line.get(key))), 6))
-                  for key, label in (('crew', 'cuadrilla'), ('qty', 'cantidad'), ('pct', '%'))
+                  for key, label in keys
                   if text_of(line.get(key)) not in ('', '0', '0.0')]]) for line in entry['lines']]
-            output = text_of(entry.get('productivity'))
-            return '; '.join((['rend. %s' % round(float(output), 4)] if output else [])
-                             + sorted(lines))
+            result = []
+            for key, crew, label in (('productivity', 'crew', 'rend.'), (
+                    'equipment_productivity', 'equip_crew', 'rend. de equipos')):
+                output = text_of(entry.get(key))
+                # Un rendimiento que ninguna cuadrilla usa no llega a la receta.
+                if output and (cards or key == 'productivity') and any(
+                        text_of(line.get(crew)) for line in entry['lines']):
+                    result.append('%s %s' % (label, round(float(output), 4)))
+            return '; '.join(result + sorted(lines))
 
         def rows_of(entry):
             title = ' · '.join(filter(None, [entry['item'], entry['partida']])) or entry['name']
@@ -625,6 +707,8 @@ class ProjectProject(models.Model):
             item = {'id': code, 'label': '%s · %s' % (code, entry['name']), 'info': [],
                     'record': {'apu': code, 'text': text}, 'differs': [], 'row': None,
                     'rows': rows_of(entry)}
+            if cards:
+                item['card'] = self._construction_card(entry, odoo['insumos'], library)
             before = own.get(code)
             if not before:
                 item.update(kind='new', marked=True)
@@ -636,7 +720,9 @@ class ProjectProject(models.Model):
                 if mine_text != text:
                     item['label'] += ': «%s» → «%s»' % (mine_text, text)
                     item['differs'] = ['text']
-                if code in places:
+                if code in places and cards:
+                    item['row'] = places[code] - 1
+                elif code in places:
                     start = places[code]
                     following = next((row for row in blue if row > start), None)
                     item['clear'] = [start - 1, (following - 2) if following

@@ -288,7 +288,7 @@ class DocumentsDocument(models.Model):
         if self.construction_sheet_kind != 'budget':
             return self._construction_send_furniture(sheets)
         wizard = self._construction_book_wizard(sheets, target)
-        # Dónde empieza lo que viene de ARMAR APU: «Ir» lleva a ese bloque.
+        # Dónde empieza lo que viene de ARMAR APU: «Ir» lleva a esa ficha.
         marks = key_marks(written)
         wizard.sheet_blocks = {name: marks[(name, 'first:block')] for name in (
             'APU', 'APU_DETALLE') if (name, 'first:block') in marks}
@@ -318,7 +318,7 @@ class DocumentsDocument(models.Model):
                 issues = [(*Project._construction_sheet_place(written, sheet, row), column,
                            message, kind) for sheet, row, column, message, kind in issues]
                 issues += [('ARMAR APU', row, '', self.env._(
-                    'El bloque «%s» no es de ninguna partida: elija la partida o bórrelo.', name),
+                    'La ficha «%s» no es de ninguna partida: elija la partida o bórrela.', name),
                     'warning') for name, row in
                     Project._construction_sheet_loose_blocks(written)]
         else:
@@ -455,7 +455,7 @@ class DocumentsDocument(models.Model):
             raise UserError(self.env._('Esta hoja no es la de planificación de una obra.'))
         if self.construction_plan_setup:
             project = self.construction_project_id
-            data = project._construction_plan_from_sale(data, sheets) \
+            data = self._construction_plan_from_levels(data, sheets) \
                 if self._construction_by_levels() else \
                 self.env['project.project']._construction_plan_sheet_data(data, project, sheets)
             self._construction_restart_sheet(data, construction_plan_setup=False)
@@ -463,6 +463,15 @@ class DocumentsDocument(models.Model):
         action = self.action_open_spreadsheet()
         action['params'] = dict(action.get('params') or {}, construction_sheet='CRONOGRAMA')
         return action
+
+    def _construction_plan_from_levels(self, data, sheets):
+        """Paquete 32, CR-233: de una hoja de venta con una plantilla anterior a
+        las fichas, la de planificación nace ya con la vigente."""
+        project = self.construction_project_id
+        if project._construction_by_cards(sheets):
+            return project._construction_plan_from_sale(data, sheets)
+        return self.env['project.project']._construction_sheet_upgrade(
+            self._construction_order(), project, 'plan', data, sheets, LEVELS_LAYOUT)
 
     def construction_plan_bring(self):
         """CREVAL, paquete 5, CR-45, punto 2: «Traer la venta» de la hoja de
@@ -769,7 +778,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                                      readonly=True)
 
     sheet_blocks = fields.Json(
-        string='Primera fila de los bloques', readonly=True,
+        string='Primera fila de las fichas', readonly=True,
         help='Fila de APU y de APU_DETALLE donde empieza lo armado en ARMAR APU.')
 
     schedule_items = fields.Json(

@@ -10,7 +10,11 @@ letra, así el orden de las columnas se cambia en un solo lugar:
 * ``[$qty]``    toda la columna de datos (``$E$3:$E$602``);
 * ``[^qty]``    lo que hay encima de la fila (``$E$1:$E4``): una búsqueda que
   incluyera la propia fila sería una referencia circular;
-* ``[P.qty]``   toda la columna de otra pestaña (``P``, su prefijo).
+* ``[P.qty]``   toda la columna de otra pestaña (``P``, su prefijo);
+* ``[~D.qty]``  de otra pestaña, solo las filas de la biblioteca (hasta la fila
+  libre que está antes de lo que llega de ARMAR APU): leer la columna entera
+  desde ARMAR APU sería una referencia circular;
+* ``[qty+2]``   la celda dos filas más abajo, y ``[qty-2]``, dos más arriba.
 
 Python puro."""
 import re
@@ -20,7 +24,13 @@ from .sheet_keys import col_letter, sheet_ref
 # Estilos de la plantilla (project_project.py).
 CALC_STYLE, DATA_STYLE = 3, 4
 
-_TOKEN = re.compile(r'\[([$^])?(?:([A-Z])\.)?([a-z_0-9]+)(-)?\]')
+_TOKEN = re.compile(r'\[([$^~])?(?:([A-Z])\.)?([a-z_0-9]+)(-\d*|\+\d+)?\]')
+_ROW = re.compile('\x01(-?\\d+)\x02')
+
+
+def _place(template, row):
+    """Pone la fila en una fórmula compilada."""
+    return _ROW.sub(lambda match: str(row + int(match[1])), template)
 
 
 class Tab:
@@ -53,6 +63,12 @@ class Tab:
         """Columna de datos con la pestaña, para las otras."""
         return '%s!%s' % (sheet_ref(self.name), self.rng(key))
 
+    def library(self, key):
+        """Filas de la biblioteca de una columna, con la pestaña."""
+        letter = self.letters[key]
+        return '%s!$%s$%s:$%s$%s' % (
+            sheet_ref(self.name), letter, self.first, letter, self.block_row - 1)
+
     def zone(self, *keys, first=None):
         """Zonas relativas de las columnas, para listas y formatos."""
         return ['%s%s:%s%s' % (self.letters[key], first or self.first, self.letters[key],
@@ -61,15 +77,17 @@ class Tab:
     def compile(self, text, others=None):
         """Fórmula con las letras puestas y la fila por poner."""
         def token(match):
-            mark, prefix, key, above = match.groups()
+            mark, prefix, key, shift = match.groups()
+            if mark == '~':
+                return others[prefix].library(key)
             if prefix:
                 return others[prefix].ref(key)
             letter = self.letters[key]
             if mark == '$':
                 return self.rng(key)
             if mark == '^':
-                return '$%s$1:$%s\x01' % (letter, letter)
-            return '$%s%s' % (letter, '\x01' if above else '\x02')
+                return '$%s$1:$%s\x01-1\x02' % (letter, letter)
+            return '$%s\x01%s\x02' % (letter, '-1' if shift == '-' else int(shift or 0))
         return _TOKEN.sub(token, text)
 
     def fill(self, key, text, others=None, rows=None, variant='row'):
@@ -80,12 +98,10 @@ class Tab:
         if variant:
             self.variants.setdefault(variant, {})[letter] = template
         for row in range(self.first, self.last + 1) if rows is None else rows:
-            self.cells.setdefault('%s%s' % (letter, row), template.replace(
-                '\x01', str(row - 1)).replace('\x02', str(row)))
+            self.cells.setdefault('%s%s' % (letter, row), _place(template, row))
 
     def formula(self, text, row, others=None):
-        return self.compile(text, others).replace('\x01', str(row - 1)).replace(
-            '\x02', str(row))
+        return _place(self.compile(text, others), row)
 
     def put(self, key, row, value):
         """Dato de una celda, como texto; el vacío no se escribe."""
@@ -114,8 +130,9 @@ class Tab:
     def keys(self):
         return [column[0] for column in self.columns]
 
-    def data(self, **extra):
-        """La pestaña como la guarda la hoja de cálculo."""
+    def data(self, rows=None, **extra):
+        """La pestaña como la guarda la hoja de cálculo; ``rows``, el alto de
+        sus filas."""
         cols = {}
         for index, (_key, _header, kind, width) in enumerate(self.columns):
             cols[str(index)] = {'size': width or 100}
@@ -125,12 +142,13 @@ class Tab:
         for variant, row in self.templates().items():
             hidden_rows[str(row - 1)] = {'isHidden': True}
             for letter, template in self.variants[variant].items():
-                self.cells['%s%s' % (letter, row)] = template.replace(
-                    '\x01', str(row - 1)).replace('\x02', str(row))
+                self.cells['%s%s' % (letter, row)] = _place(template, row)
         return dict({
             'id': self.sheet_id, 'name': self.name, 'colNumber': len(self.columns) + 4,
-            'rowNumber': self.last + 50, 'cells': self.cells, 'styles': self.styles,
-            'formats': self.formats, 'cols': cols, 'rows': hidden_rows}, **extra)
+            'rowNumber': max([self.last + 50] + [row + 5 for row in self.templates().values()]),
+            'cells': self.cells, 'styles': self.styles,
+            'formats': self.formats, 'cols': cols,
+            'rows': dict(rows or {}, **hidden_rows)}, **extra)
 
 
 def in_range(rule_id, zones, values, blocking=False):

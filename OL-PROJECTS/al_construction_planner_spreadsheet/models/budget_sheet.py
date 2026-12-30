@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Hojas de construcción por partidas desde la plantilla 6 (paquete 14 de
-CREVAL): la de presupuesto de venta por niveles, con el APU armado por bloques,
+CREVAL): la de presupuesto de venta por niveles, con el APU armado por fichas,
 los insumos y las contratas calculados (CR-112), y la de planificación con
 CRONOGRAMA (CR-113).
 
@@ -87,6 +87,8 @@ PRESUPUESTO = [
     ('issue', 'Por corregir', 'hidden', 0), ('unarmed', 'APU por armar', 'hidden', 0),
     # Paquete 30, CR-221: las actividades de Project que son esta partida.
     ('project', 'Actividades de Project', 'hidden_data', 0),
+    # Paquete 32, CR-233: en la hoja de la obra, el costo unitario vendido.
+    ('sold_unit', 'Costo unitario vendido', 'hidden_data', 0),
 ]
 GROUP_START, GROUP_END = 'qty_slack_pct', 'partida_catalog'
 CATALOG_COLUMNS = ('client_description', 'save_alias', 'specialty_catalog',
@@ -94,32 +96,18 @@ CATALOG_COLUMNS = ('client_description', 'save_alias', 'specialty_catalog',
 # Columnas de PRESUPUESTO que el envío no lee.
 PRESUPUESTO_UNKEYED = ('level', 'partial', 'state', 'apu_pick', 'mode_eff', 'contract', 'pick',
                        'issue', 'unarmed')
-ARMAR = [
-    ('title', 'Partida (se elige una vez)', 'data', 240),
-    ('pick', 'Recurso (escriba tipo o nombre)', 'data', 340), ('kind', 'Tipo', 'calc', 120),
-    ('uom', 'Und', 'calc', 70), ('crew', 'Cuadrilla', 'data', 80),
-    ('qty', 'Cantidad', 'data', 90), ('pct', '% MO', 'data', 60), ('price', 'Precio', 'calc', 90),
-    ('partial', 'Parcial', 'calc', 90), ('stage', 'Etapa', 'data', 130),
-    ('client_supply', 'Suministro del cliente', 'data', 150),
-    ('blue', 'Cabecera', 'hidden', 0), ('block', 'Bloque', 'hidden', 0),
-    ('caption', 'Título del bloque', 'hidden', 0), ('code', 'Código del APU', 'hidden_data', 0),
-    ('apu', 'APU del bloque', 'hidden', 0), ('apu_name', 'Nombre del APU', 'hidden_data', 0),
-    ('apu_uom', 'Unidad del APU', 'hidden_data', 0), ('item', 'Ítem', 'hidden', 0),
-    ('insumo', 'Código del recurso', 'hidden', 0), ('output', 'Rendimiento', 'hidden', 0),
-    ('hours', 'Jornada', 'hidden', 0), ('quantity', 'Cantidad por unidad', 'hidden', 0),
-    ('labor', 'Parcial MO', 'hidden', 0), ('labor_total', 'MO del bloque', 'hidden', 0),
-    ('amount', 'Parcial del recurso', 'hidden', 0), ('manual', 'Precio manual', 'hidden', 0),
-    ('sold', 'Metrado del APU', 'hidden', 0),
-    # Lo que pasa a APU y APU_DETALLE: una fórmula por fila, porque «&» y
-    # XLOOKUP no se extienden sobre un rango.
-    ('full_name', 'APU: descripción', 'hidden', 0), ('full_uom', 'APU: unidad', 'hidden', 0),
-    ('mode', 'APU: modalidad', 'hidden', 0), ('choice', 'APU: para elegir', 'hidden', 0),
-    ('contract', 'APU: contrata', 'hidden', 0), ('contract_cost', 'APU: costo de la contrata',
-                                                 'hidden', 0),
-    ('line_apu', 'Detalle: APU', 'hidden', 0), ('key', 'Detalle: APU y tipo', 'hidden', 0),
-    ('total', 'Detalle: cantidad en la obra', 'hidden', 0),
-    ('cost', 'Detalle: costo en la obra', 'hidden', 0), ('items', 'Usado en', 'hidden', 0),
-]
+# Paquete 32, CR-233: los grupos de una ficha (apu_card.py), con los tipos de
+# insumo de cada uno.
+PCT_KIND, PCT_UOM = 'Herramienta %MO', '% MO'
+# grupo: (título, tipos de insumo que recibe)
+GROUPS = {
+    'mo': ('Mano de obra', ('Mano de obra',)),
+    'mat': ('Materiales', ('Material',)),
+    'eq': ('Equipos y herramientas', ('Equipo', PCT_KIND)),
+    'sub': ('Subcontratas y servicios', (CONTRACT_KIND, 'Servicio')),
+}
+# Filas libres debajo de la última ficha: ahí se inserta la siguiente.
+TAIL_ROWS = 10
 INSUMOS = [
     ('kind', 'Tipo de insumo', 'data', 110), ('name', 'Descripción', 'data', 280),
     ('uom', 'Unidad', 'data', 70), ('price', 'Precio sin IGV', 'calc', 100),
@@ -130,22 +118,32 @@ INSUMOS = [
 ]
 APU = [
     ('name', 'Descripción', 'data', 280), ('uom', 'Unidad', 'data', 70),
-    ('productivity', 'Rendimiento por día', 'data', 110), ('hours', 'Horas por jornada', 'data', 110),
+    ('productivity', 'Rendimiento por día', 'data', 110),
+    # Paquete 32, CR-233: vacío, el mismo de la mano de obra.
+    ('equipment_productivity', 'Rendimiento de equipos por día', 'data', 110),
+    ('hours', 'Horas por jornada', 'data', 110),
     ('mode', 'Modalidad por defecto', 'data', 200), ('stage', 'Etapa', 'data', 120),
-    ('code', 'Código', 'data', 100), ('unit', 'Costo unitario', 'calc', 110),
+    ('code', 'Código', 'data', 100), ('base', 'APU base', 'data', 100),
+    ('unit', 'Costo unitario', 'calc', 110),
     ('pick', 'Para elegir', 'calc', 300), ('sold', 'Metrado', 'calc', 100),
     ('items', 'Usado en', 'calc', 160), ('contract', 'Contrata', 'calc', 120),
     ('contract_cost', 'Costo de la contrata', 'calc', 110),
+    ('shadowed', 'Lo tapa una ficha', 'calc', 110),
 ]
 APU_DETALLE = [
     ('apu', 'Código del APU', 'data', 110), ('code', 'Código del insumo', 'data', 120),
-    ('crew', 'Cuadrilla', 'data', 90), ('pct', '% de la mano de obra', 'data', 110),
+    ('crew', 'Cuadrilla', 'data', 90),
+    # La cuadrilla de un equipo que rinde distinto que la mano de obra.
+    ('equip_crew', 'Cuadrilla con rendimiento de equipos', 'data', 110),
+    ('pct', '% de la mano de obra', 'data', 110),
     ('qty', 'Cantidad por unidad', 'data', 120), ('price', 'Precio manual', 'data', 100),
     ('stage', 'Etapa', 'data', 120), ('client_supply', 'Suministro del cliente', 'data', 120),
     ('kind', 'Tipo (calc.)', 'calc', 120), ('quantity', 'Cantidad (calc.)', 'calc', 100),
     ('unit', 'Precio (calc.)', 'calc', 100), ('partial', 'Parcial (calc.)', 'calc', 100),
     ('total', 'Cantidad en la obra', 'calc', 120), ('amount', 'Costo en la obra', 'calc', 120),
     ('key', 'APU y tipo', 'calc', 150), ('items', 'Usado en', 'calc', 160),
+    # Solo en la biblioteca: con lo que la ficha encuentra cada recurso.
+    ('slot', 'APU, grupo y orden', 'calc', 150), ('label', 'Recurso', 'calc', 200),
 ]
 INSUMOS_OBRA = [
     ('kind', 'Tipo', 'calc', 110), ('name', 'Insumo', 'calc', 380), ('uom', 'Und', 'calc', 80),
@@ -217,7 +215,8 @@ CONTROL = [
 RESOURCE_LIST = [('pick', 'Recurso (tipo · nombre · und · código)'), ('kind', 'Tipo'),
                  ('name', 'Nombre'), ('uom', 'Unidad'), ('code', 'Código'),
                  ('price', 'Precio vigente'), ('currency', 'Moneda'),
-                 ('date', 'Fecha del precio'), ('source', 'Fuente del precio')]
+                 ('date', 'Fecha del precio'), ('source', 'Fuente del precio'),
+                 ('label', 'Recurso (nombre · código)')]
 PARTIDA_PICK_LIST = [('partida_catalog', 'Partida (nombre · und · código)'),
                      ('specialty_catalog', 'Especialidad del catálogo'),
                      ('subspecialty_catalog', 'Sub-especialidad del catálogo'),
@@ -263,6 +262,22 @@ def text_of(value):
     return '' if value is None or value is False else str(value).strip()
 
 
+def group_of(kind, pct=''):
+    """Grupo de un recurso por su tipo; el «% MO» solo se calcula en Equipos."""
+    if text_of(pct):
+        return 'eq'
+    return next((group for group, (_title, kinds) in GROUPS.items() if kind in kinds), 'mat')
+
+
+def same(one, other):
+    """¿El mismo dato? (número o texto)"""
+    one, other = text_of(one), text_of(other)
+    try:
+        return abs(float(one or 0) - float(other or 0)) < 1e-9 and bool(one) == bool(other)
+    except ValueError:
+        return norm(one) == norm(other)
+
+
 def join_found(key, empty='""'):
     """Lo que falta en una pestaña: los cinco primeros textos de su columna."""
     return 'IFERROR(TEXTJOIN(", ",TRUE,ARRAY.CONSTRAIN(FILTER([%s],[%s]<>""),5,1)),%s)' % (
@@ -306,13 +321,28 @@ class ProjectProject(models.Model):
             if code:
                 row['apu'] = code
                 users.setdefault(code, []).append(row)
+        # El catálogo de la compañía: el APU base de las fichas. El que tiene el
+        # código de una ficha viene aparte (paquete 32, CR-233).
+        catalog = values.get('CATALOG') or {}
+        shadowed = {}
+        for row in catalog.get('APU_DETALLE') or []:
+            shadowed.setdefault(text_of(row.get('apu')), []).append(row)
         blocks, library = [], []
         for row in rows['APU']:
             code = text_of(row.get('code'))
             if not code:
                 continue
             entry = dict(row, code=code, lines=details.get(code, []))
-            (blocks if code in users or row.get('block') else library).append(entry)
+            if code not in users and not row.get('block'):
+                library.append(entry)
+                continue
+            if code in (catalog.get('codes') or ()):
+                # La partida usa el del catálogo: su ficha sale de él.
+                library.append(entry)
+                entry = dict(entry, base=code)
+            blocks.append(entry)
+        library += [dict(row, code=text_of(row['code']), lines=shadowed.get(
+            text_of(row['code']), [])) for row in catalog.get('APU') or []]
         order = {text_of(row.get('item')): index for index, row in enumerate(partidas)}
         for entry in blocks:
             first = (users.get(entry['code']) or [{}])[0]
@@ -373,7 +403,7 @@ class ProjectProject(models.Model):
                     elif kind == CONTRACT_KIND:
                         return
                 result.append([' · '.join([kind, name, uom, code]), kind, name, uom, code, price,
-                               money, day, source])
+                               money, day, source, '%s · %s' % (name, code)])
         for code, row in insumos.items():
             add(text_of(row.get('kind')) or 'Material', text_of(row.get('name')) or code,
                 text_of(row.get('uom')), code, row.get('price') or '',
@@ -429,6 +459,11 @@ class ProjectProject(models.Model):
             if role == 'plan' and project:
                 values['CRONOGRAMA'] = project._construction_schedule_from_plan(order)
         values = self._construction_sheet_values(values)
+        # Un precio igual al del insumo no es propio de la línea: sigue a INSUMOS.
+        for entry in values['library']:
+            entry['lines'] = [dict(line, price='') if text_of(line.get('price')) and same(
+                line['price'], (values['insumos'].get(text_of(line.get('code'))) or {}).get(
+                    'price')) else line for line in entry['lines']]
         company = (project.company_id if project else False) or \
             (order.company_id if order else False) or self.env.company
         default = max((project.construction_spreadsheet_rows if project else 0) or
@@ -437,17 +472,19 @@ class ProjectProject(models.Model):
         start, end = (_sheet_date(given.get(label))
                       for label in ('Inicio de la obra', 'Fin de la obra'))
         values.update(site=project or order or company, company=company)
+        if role == 'plan' and order:
+            values['sold_costs'] = self._construction_sold_costs(order)
         lists, lists_sheet = self._construction_lists_sheet(
             company, values, order.partner_id if order else (
                 project.partner_id if project else False), start, end)
-        block_rows = sum(len(entry['lines']) + 2 for entry in values['blocks'])
+        values['cards'] = self._construction_cards(values, default)
         library_rows = len(values['library'])
         library_lines = sum(len(entry['lines']) for entry in values['library'])
-        armar_rows = max(default, block_rows + 100)
+        armar_rows = sum(map(self._construction_card_height, values['cards'])) + TAIL_ROWS
         tabs = {
             'P': Tab('PRESUPUESTO', 'sheet_presupuesto', PRESUPUESTO, 2,
                      max(default, len(values['partidas']) + 100)),
-            'A': Tab('ARMAR APU', 'sheet_armar', ARMAR, 2, armar_rows),
+            'A': self._construction_armar_tab(armar_rows),
             'N': Tab('INSUMOS', 'sheet_insumos', INSUMOS, 1, len(values['insumos']) + 200),
             # Con sitio para que ARMAR APU crezca.
             'U': Tab('APU', 'sheet_apu', APU, 1, library_rows + armar_rows + 500),
@@ -458,6 +495,9 @@ class ProjectProject(models.Model):
             'C': Tab('CONTRATAS', 'sheet_contratas',
                      CONTRATAS_PLAN if role == 'plan' else CONTRATAS, 1, default),
         }
+        # La ficha lee la biblioteca, con una fila libre al final.
+        tabs['U'].block_row = tabs['U'].first + library_rows + 1
+        tabs['D'].block_row = tabs['D'].first + library_lines + 1
         if role == 'plan':
             tabs['K'] = self._construction_schedule_tab(
                 start, end, default, len(values['partidas']) + len(values['plan']) +
@@ -579,6 +619,8 @@ class ProjectProject(models.Model):
             col += len(headers) + 1
         resources = self._construction_resource_rows(company, values['insumos'])
         block('resources', [header for _key, header in RESOURCE_LIST], resources)
+        letter = _col(col - 2)
+        ranges['resource_names'] = 'LISTAS!$%s$2:$%s$%s' % (letter, letter, PRODUCT_LIST_ROWS)
         block('services', [SERVICE_HEADER],
               self._construction_service_rows(company, resources))
         if self.env['construction.partida']._construction_catalog_active():
@@ -663,6 +705,7 @@ class ProjectProject(models.Model):
                 tab.put(key, row, text_of(partida.get(key)))
             item = text_of(partida.get('item'))
             tab.put('contract_pick', row, values['contracts'].get(item))
+            tab.put('sold_unit', row, (values.get('sold_costs') or {}).get(item))
             code = partida.get('apu')
             if code:
                 if not partida.get('own_block'):
@@ -684,7 +727,7 @@ class ProjectProject(models.Model):
             'level': LEVEL,
             'apu_pick': '=IF([item]="","",IFERROR(XLOOKUP([item]&"",[A.item],[A.apu],""),""))',
             'apu': '=IF([apu_pick]="","",TEXTAFTER(" · "&[apu_pick]," · ",-1))',
-            'unit_cost': '=IF([apu]="","",IFERROR(XLOOKUP([apu],[U.code],[U.unit]),0))',
+            'unit_cost': '=IF([apu]="","",IFERROR(XLOOKUP([apu],[U.code],[U.unit],0,0,-1),0))',
             'cost_no_apu': '=IF([apu]="",[unit_cost]&"","")',
             'qty_offered': '=IF([qty_real]="","",[qty_real]*(1+{qty_slack_pct}/100)+{qty_slack})',
             # Paquete 30, CR-220: el costo, el precio y el parcial se redondean
@@ -704,7 +747,7 @@ class ProjectProject(models.Model):
             'reserve': '=IF(OR([amount_offered]="",[cost_real]=""),"",ROUND([amount_offered]-'
                        '[cost_real],2)+0)',
             'mode_eff': '=IF([mode]<>"",[mode]&"",IF([apu]="","",IFERROR(XLOOKUP([apu],[U.code],'
-                        '[U.mode])&"","")))',
+                        '[U.mode],"",0,-1)&"","")))',
             # El subtotal del título suma la columna auxiliar: sumar la suya
             # sería una referencia circular.
             'partial': '=IF([state]="Título",IF(COUNTIF([$item],[item]&".*")>0,SUMIF([$item],'
@@ -793,139 +836,6 @@ class ProjectProject(models.Model):
     # ARMAR APU y las pestañas que lee el envío
     # ------------------------------------------------------------------
     @api.model
-    def _construction_armar_sheet(self, tabs, values, lists, project, company):
-        """ARMAR APU: la fila azul elige la partida, el rendimiento y la
-        jornada y muestra el costo unitario; debajo, sus recursos."""
-        tab = tabs['A']
-        hours = company.construction_workday_hours or 8.0
-        block_sum = lambda kind: 'SUMIFS([$amount],[$block],[block],[$kind],"%s")' % kind  # noqa
-        summary = '=TEXTJOIN(" · ",TRUE,%s)' % ','.join(
-            'IF({0}>0,"{1} "&TEXT({0},"#,##0.00"),"")'.format(block_sum(kind), label)
-            for kind, label in (('Material', 'Materiales'), ('Mano de obra', 'Mano de obra'),
-                                ('Equipo', 'Equipo'), (CONTRACT_KIND, 'Contrata')))
-        row = tab.first
-        blue_rows = []
-        for entry in values['blocks']:
-            blue_rows.append(row)
-            title = ' · '.join(filter(None, [entry['item'], entry['partida']])) or entry['name']
-            tab.put('title', row, title)
-            tab.put('code', row, entry['code'])
-            if text_of(entry.get('name')) != entry['partida']:
-                tab.put('apu_name', row, text_of(entry.get('name')))
-            if not entry['item']:
-                tab.put('apu_uom', row, text_of(entry.get('uom')))
-            tab.put('crew', row, text_of(entry.get('productivity')))
-            tab.put('qty', row, text_of(entry.get('hours')))
-            tab.put('stage', row, text_of(entry.get('stage')))
-            row += 1
-            for line in entry['lines']:
-                code = text_of(line.get('code'))
-                tab.put('pick', row, self._construction_insumo_label(
-                    code, values['insumos'].get(code), line.get('pick')))
-                for key in ('crew', 'qty', 'pct', 'stage', 'client_supply'):
-                    tab.put(key, row, text_of(line.get(key)))
-                price = text_of(line.get('price'))
-                insumo = values['insumos'].get(code) or {}
-                if price and price != text_of(insumo.get('price')):
-                    tab.put('price', row, price)
-                row += 1
-            row += 1
-        partida = lambda key: 'IFERROR(XLOOKUP([item],[P.item],[P.%s])&"","")' % key  # noqa: E731
-        # Las búsquedas sobre toda la pestaña van solo en la cabecera de cada
-        # bloque; los recursos leen la fila de arriba. Y ninguna celda de la
-        # cabecera lee su columna de recurso, donde va el resumen: sería una
-        # referencia circular.
-        for key, text in {
-            'pick': summary, 'kind': '="Rend. por día"', 'uom': '=""', 'price': '="C. unit."',
-            'partial': '=SUMIF([$block],[block],[$amount])', 'blue': '=1',
-            'block': '=ROW([title])', 'caption': '=[title]&""',
-            'item': '=TRIM(TEXTBEFORE([title]&" · "," · ",1))',
-            'apu': '=IF([code]<>"",[code]&"","APU-"&[item])', 'insumo': '=""',
-            'output': '=' + number('[crew]'),
-            'hours': '=IF([qty]="",$%s$1,%s)' % (tab.letters['hours'], number('[qty]')),
-            'quantity': '=0', 'labor': '=0', 'amount': '=0', 'manual': '=""',
-            'labor_total': '=SUMIF([$block],[block],[$labor])',
-            'sold': '=SUMIFS([P.qty_real],[P.apu],[apu],[P.mode_eff],"<>%s")' % FULL,
-            'full_name': '=IF([apu_name]<>"",[apu_name],IF({0}<>"",{0},[title]&""))'.replace(
-                '{0}', partida('name')),
-            'full_uom': '=IF([apu_uom]<>"",[apu_uom],%s)' % partida('uom'),
-            'mode': '=' + partida('mode'),
-            'choice': '=IF([apu_name]<>"",[apu_name],TEXTAFTER(" · "&[title]," · ",-1))&" · "&'
-                      '[apu]',
-            'contract': '=IFERROR(XLOOKUP([apu]&"|%s",[$key],[$insumo])&"","")' % CONTRACT_KIND,
-            'contract_cost': '=' + block_sum(CONTRACT_KIND),
-            'line_apu': '=""', 'key': '=""', 'total': '=0', 'cost': '=0',
-            'items': '=IFERROR(TEXTJOIN(", ",TRUE,FILTER([P.item],([P.apu]=[apu])*'
-                     '([P.mode_eff]<>"%s")=1)),"")' % FULL,
-        }.items():
-            tab.fill(key, text, tabs, blue_rows, 'blue')
-        above = lambda key: '=[%s-]' % key  # noqa: E731
-        for key, text in {
-            'title': '=IF([pick]="","",[caption-]&"")',
-            'kind': '=IF([pick]="","",TEXTBEFORE([pick]&" · "," · ",1))',
-            'uom': '=IF([pick]="","",IFERROR(TEXTBEFORE(TEXTAFTER([pick]," · ",-2)," · "),""))',
-            'price': '=IF([pick]="","",IFERROR(XLOOKUP([insumo],[N.code],[N.price]),0))',
-            'partial': '=IF([pick]="","",[amount])', 'blue': '=0', 'block': above('block'),
-            'caption': above('caption'), 'item': '=""', 'apu': above('apu'),
-            'insumo': '=IF([pick]="","",TEXTAFTER(" · "&[pick]," · ",-1))',
-            'output': above('output'), 'hours': above('hours'),
-            'quantity': '=IF([pick]="",0,IF(AND([crew]<>"",[output]>0),%s*[hours]/[output],%s))' % (
-                number('[crew]'), number('[qty]')),
-            'labor': '=IF(OR([kind]="Mano de obra",[kind]="%s"),[quantity]*%s,0)' % (
-                CONTRACT_KIND, number('[price]')),
-            'labor_total': above('labor_total'),
-            'amount': '=IF([pick]="",0,IF(OR([pct]<>"",[kind]="Herramienta %%MO"),%s/100*'
-                      '[labor_total],[quantity]*%s))' % (number('[pct]'), number('[price]')),
-            'manual': '=IF(OR([pick]="",ISFORMULA([price])),"",[price])',
-            'sold': above('sold'), 'full_name': '=""', 'full_uom': '=""', 'mode': '=""',
-            'choice': '=""', 'contract': '=""', 'contract_cost': '=0',
-            'line_apu': '=IF([insumo]="","",[apu])',
-            'key': '=IF([insumo]="","",[apu]&"|"&[kind])',
-            'total': '=[quantity]*[sold]', 'cost': '=[amount]*[sold]', 'items': above('items'),
-        }.items():
-            tab.fill(key, text, tabs)
-        pending = join_found('P.unarmed', '"ninguna"')
-        # El texto va después de la columna fija: ahí no se corta.
-        tab.cells['A1'] = 'APU por armar'
-        tab.cells['B1'] = tab.formula('=' + pending, 1, tabs)
-        tab.styles['B1'] = TITLE_STYLE
-        tab.cells['%s1' % tab.letters['hours']] = text_of(hours)
-        tab.styles['A1'] = TITLE_STYLE
-        # Los títulos de las auxiliares van en la fila 1: la fila 2 es la de
-        # arriba de la primera y sus valores se arrastran.
-        for key in ('block', 'caption', 'apu', 'output', 'hours', 'labor_total', 'sold',
-                    'items'):
-            tab.cells.pop('%s2' % tab.letters[key])
-        tab.format(QTY, 'qty')
-        tab.format('#,##0.000', 'price')
-        tab.format(MONEY, 'partial')
-        jornada = '"Jornada "0' if hours == int(hours) else '"Jornada "0.0'
-        for blue in blue_rows:
-            tab.formats['%s%s' % (tab.letters['qty'], blue)] = jornada
-        shown = [key for key, _h, kind, _w in tab.columns if not kind.startswith('hidden')]
-        conditional = [
-            tab.rule('blue_data', ['crew'], '[blue]=1', dict(YELLOW, bold=True)),
-            tab.rule('blue', shown, '[blue]=1', LEVEL1),
-            tab.rule('data', ['pick', 'crew', 'qty', 'pct', 'stage', 'client_supply'],
-                     '[pick]<>""', YELLOW),
-            tab.rule('material', ['kind'], '[kind]="Material"', {'fillColor': '#E3F4EC'}),
-            tab.rule('contract', ['kind'], '[kind]="%s"' % CONTRACT_KIND,
-                     {'fillColor': '#FBE4DC', 'textColor': '#B23C17'}),
-            tab.rule('calc', ['kind', 'uom', 'price', 'partial'], '[pick]<>""', GREY),
-            tab.rule('partida', ['title'], '[pick]<>""', {'textColor': '#7A7A7A'}),
-        ]
-        stages = len(self.env['construction.stage']._offered_stages(project))
-        rules = [in_range('ARMAR_title', tab.zone('title'), tabs['K'].ref('picks')
-                          if 'K' in tabs else tabs['P'].ref('pick')),
-                 in_range('ARMAR_pick', tab.zone('pick'), lists['resources']),
-                 in_range('ARMAR_client_supply', tab.zone('client_supply'), YES_NO)]
-        if stages:
-            rules.append(in_range('ARMAR_stage', tab.zone('stage'),
-                                  'REFERENCIAS!$P$3:$P$%s' % (stages + 2)))
-        return tab.data(panes={'xSplit': 1, 'ySplit': 2}, conditionalFormats=conditional,
-                        dataValidationRules=rules)
-
-    @api.model
     def _construction_insumos_sheet(self, tabs, values):
         """INSUMOS (oculta): los datos de cada recurso, con el precio que usa
         el APU: el cotizado o, si no hay, el vigente."""
@@ -943,35 +853,45 @@ class ProjectProject(models.Model):
 
     @api.model
     def _construction_apu_sheet(self, tabs, values):
-        """APU (oculta): la biblioteca y, debajo, los bloques de ARMAR APU."""
+        """APU (oculta): la biblioteca y, debajo, las fichas de ARMAR APU."""
         tab = tabs['U']
         for row, entry in enumerate(values['library'], start=tab.first):
-            for key in ('name', 'uom', 'productivity', 'hours', 'mode', 'stage', 'code'):
+            for key in ('name', 'uom', 'productivity', 'equipment_productivity', 'hours', 'mode',
+                        'stage', 'code'):
                 tab.put(key, row, text_of(entry.get(key)))
         library = range(tab.first, tab.first + len(values['library']))
-        tab.fill('unit', '=SUMIF([D.apu],[code],[D.partial])', tabs, library)
+        tab.fill('unit', '=SUMIF([~D.apu],[code],[~D.partial])', tabs, library)
         tab.fill('pick', '=[name]&" · "&[code]', tabs, library)
-        tab.fill('sold', '=SUMIFS([P.qty_real],[P.apu],[code],[P.mode_eff],"<>%s")' % FULL, tabs,
-                 library)
+        # Con el mismo código manda la ficha: el del catálogo no suma metrado
+        # (paquete 32, CR-233).
+        tab.fill('shadowed', '=IF(COUNTIFS([A.apu],[code],[A.row],"bar")>0,1,0)', tabs, library)
+        tab.fill('sold', '=SUMIFS([P.qty_real],[P.apu],IF([shadowed]=1,"|",[code]),[P.mode_eff],'
+                 '"<>%s")' % FULL, tabs, library)
         tab.fill('items', '=IFERROR(TEXTJOIN(", ",TRUE,FILTER([P.item],([P.apu]=[code])*'
-                 '([P.mode_eff]<>"%s")=1)),"")' % FULL, tabs, library)
+                 '([shadowed]=0)*([P.mode_eff]<>"%s")=1)),"")' % FULL, tabs, library)
         # Solo los de la biblioteca con contrata la buscan en su detalle.
         for at, entry in enumerate(values['library'], start=tab.first):
             if any(text_of((values['insumos'].get(text_of(line.get('code'))) or {}).get('kind'))
                    == CONTRACT_KIND for line in entry['lines']):
-                tab.fill('contract', '=IFERROR(XLOOKUP([code]&"|%s",[D.key],[D.code])&"","")'
+                tab.fill('contract', '=IFERROR(XLOOKUP([code]&"|%s",[~D.key],[~D.code])&"","")'
                          % CONTRACT_KIND, tabs, [at], '')
-                tab.fill('contract_cost', '=SUMIF([D.key],[code]&"|%s",[D.partial])'
+                tab.fill('contract_cost', '=SUMIF([~D.key],[code]&"|%s",[~D.partial])'
                          % CONTRACT_KIND, tabs, [at], '')
-        row = tab.block_row = tab.first + len(values['library'])
+        row = tab.block_row
+        # Con «Usar lo simulado», baja lo simulado (paquete 32, CR-233).
+        bar = lambda text, check='': '=IF(([A.row]="bar")*([A.pick]<>"")%s=1,%s,"")' % (  # noqa: E731
+            check, text)
+        used = lambda key: 'IF([A.use]=1,[A.sim_%s],[A.%s])' % (key, key)  # noqa: E731
+        own_eq = 'ABS(%s-%s)>0.000001' % (used('output_eq'), used('output'))
         spilled = {
-            'name': '=[A.full_name]', 'uom': '=[A.full_uom]',
-            'productivity': '=IF([A.blue]*([A.crew]<>"")=1,[A.crew],"")',
-            'hours': '=IF([A.blue]*([A.crew]<>"")=1,[A.hours],"")',
-            'mode': '=[A.mode]', 'stage': '=IF([A.blue]*([A.stage]<>"")=1,[A.stage],"")',
-            'code': '=IF([A.blue]=1,[A.apu],"")', 'unit': '=IF([A.blue]=1,[A.partial],"")',
-            'pick': '=[A.choice]', 'items': '=[A.items]', 'contract': '=[A.contract]',
-            'contract_cost': '=[A.contract_cost]',
+            'name': bar('[A.full_name]'), 'uom': bar('[A.full_uom]'),
+            'productivity': bar(used('output'), '*(%s>0)' % used('output')),
+            'equipment_productivity': bar(used('output_eq'), '*(%s)' % own_eq),
+            'hours': bar('[A.hours]', '*(%s>0)' % used('output')),
+            'mode': bar('[A.full_mode]'), 'stage': bar('[A.full_stage]'),
+            'code': bar('[A.apu]'), 'base': bar('[A.base]'), 'unit': bar(used('cost')),
+            'pick': bar('[A.choice]'), 'items': bar('[A.items]'),
+            'contract': bar('[A.contract]'), 'contract_cost': bar('[A.contract_cost]'),
         }
         for key, text in spilled.items():
             tab.cells['%s%s' % (tab.letters[key], row)] = tab.formula(text, row, tabs)
@@ -984,18 +904,29 @@ class ProjectProject(models.Model):
         ARMAR APU, con la cantidad y el costo que suman en la obra."""
         tab, row = tabs['D'], tabs['D'].first
         for entry in values['library']:
+            order = dict.fromkeys(GROUPS, 0)
             for line in entry['lines']:
                 code = text_of(line.get('code'))
                 tab.put('apu', row, entry['code'])
                 tab.put('code', row, code)
-                for key in ('crew', 'pct', 'qty', 'price', 'stage', 'client_supply'):
+                for key in ('crew', 'equip_crew', 'pct', 'qty', 'price', 'stage',
+                            'client_supply'):
                     tab.put(key, row, text_of(line.get(key)))
                 insumo = values['insumos'].get(code) or {}
-                tab.put('kind', row, text_of(insumo.get('kind')) or 'Material')
+                kind = text_of(insumo.get('kind')) or 'Material'
+                tab.put('kind', row, kind)
+                group = group_of(kind, line.get('pct'))
+                order[group] += 1
+                tab.put('slot', row, '%s|%s|%s' % (entry['code'], group, order[group]))
+                tab.put('label', row, '%s · %s' % (text_of(insumo.get('name')) or code, code))
                 productivity = float(text_of(entry.get('productivity')) or 0)
                 if text_of(line.get('crew')) and productivity:
                     tab.put('quantity', row, float(line['crew']) * float(
-                        entry.get('hours') or 8) / productivity)
+                        text_of(entry.get('hours')) or 8) / productivity)
+                elif text_of(line.get('equip_crew')) and not text_of(line.get('qty')) and text_of(
+                        entry.get('equipment_productivity')):
+                    tab.put('quantity', row, float(line['equip_crew']) * float(
+                        text_of(entry.get('hours')) or 8) / float(entry['equipment_productivity']))
                 else:
                     tab.put('quantity', row, text_of(line.get('qty')) or '0')
                 row += 1
@@ -1006,33 +937,46 @@ class ProjectProject(models.Model):
         for entry in values['library']:
             plain = '=%s*%s' % (number('[quantity]'), number('[unit]'))
             rows = range(at, at + len(entry['lines']))
-            base = ','.join(
-                'N(%s{r})*N(%s{r})'.replace('{r}', str(index)) % (
-                    tab.letters['quantity'], tab.letters['unit'])
-                for index, line in zip(rows, entry['lines'])
-                if text_of((values['insumos'].get(text_of(line.get('code'))) or {}).get('kind'))
-                in ('Mano de obra', CONTRACT_KIND)) or '0'
+            base = '+'.join('%s*%s' % tuple(number('%s%s' % (tab.letters[key], index))
+                                            for key in ('quantity', 'unit'))
+                            for index, line in zip(rows, entry['lines'])
+                            if text_of((values['insumos'].get(text_of(line.get('code'))) or {})
+                                       .get('kind')) in ('Mano de obra', CONTRACT_KIND)
+                            and not text_of(line.get('pct'))) or '0'
             for index, line in zip(rows, entry['lines']):
-                tab.fill('partial', '=%s/100*SUM(%s)' % (number('[pct]'), base)
+                tab.fill('partial', '=%s/100*(%s)' % (number('[pct]'), base)
                          if text_of(line.get('pct')) else plain, tabs, [index], '')
             at += len(entry['lines'])
-        tab.fill('total', '=%s*IFERROR(XLOOKUP([apu],[U.code],[U.sold]),0)' % number('[quantity]'),
+        tab.fill('total', '=%s*IFERROR(XLOOKUP([apu],[~U.code],[~U.sold]),0)' % number('[quantity]'),
                  tabs, library)
-        tab.fill('amount', '=%s*IFERROR(XLOOKUP([apu],[U.code],[U.sold]),0)' % number('[partial]'),
+        tab.fill('amount', '=%s*IFERROR(XLOOKUP([apu],[~U.code],[~U.sold]),0)' % number('[partial]'),
                  tabs, library)
         tab.fill('key', '=[apu]&"|"&[kind]', tabs, library)
-        tab.fill('items', '=IFERROR(XLOOKUP([apu],[U.code],[U.items])&"","")', tabs, library)
-        tab.block_row = row
-        given = lambda key: '=IF(([A.insumo]<>"")*([A.%s]<>"")=1,[A.%s],"")' % (  # noqa: E731
-            key, key)
+        tab.fill('items', '=IFERROR(XLOOKUP([apu],[~U.code],[~U.items])&"","")', tabs, library)
+        row = tab.block_row
+        line = lambda text, check='': '=IF(([A.insumo]<>"")*([A.line_apu]<>"")%s=1,%s,"")' % (  # noqa: E731
+            check, text)
+        given = lambda key: line('[A.%s]' % key, '*([A.%s]<>"")' % key)  # noqa: E731
+        pct = '([A.uom]="%s")' % PCT_UOM
+        crew = 'IF([A.use]=1,[A.crew_sim],[A.crew_own])'
+        quantity = 'IF([A.use]=1,[A.sim_qty],[A.quantity])'
+        # Un equipo que rinde distinto lleva su cantidad y, aparte, su
+        # cuadrilla: así también lo lee quien no conoce esa columna.
+        apart = '([A.row]="eq")*(ABS(IF([A.use]=1,[A.sim_rate_eq]-[A.sim_rate],' \
+            '[A.rate_eq]-[A.rate]))>0.0000001)'
         spilled = {
-            'apu': '=[A.line_apu]', 'code': '=[A.insumo]', 'crew': given('crew'),
-            'pct': given('pct'), 'qty': given('qty'), 'price': given('manual'),
-            'stage': given('stage'), 'client_supply': given('client_supply'),
-            'kind': '=IF([A.insumo]="","",[A.kind])', 'quantity': '=[A.quantity]',
-            'unit': '=IF([A.insumo]="","",[A.price])', 'partial': '=[A.amount]',
-            'total': '=[A.total]', 'amount': '=[A.cost]', 'key': '=[A.key]',
-            'items': '=[A.items]',
+            'apu': line('[A.line_apu]'), 'code': line('[A.insumo]'),
+            'crew': line(crew, '*(%s<>"")*(1-%s)' % (crew, apart)),
+            'equip_crew': line(crew, '*(%s<>"")*%s' % (crew, apart)),
+            'pct': line('[A.quantity]', '*%s' % pct),
+            'qty': line(quantity, '*(1-%s)*(1-(%s<>"")*(1-%s))*([A.qty]<>"")' % (pct, crew, apart)),
+            'price': given('manual'), 'stage': given('stage'),
+            'client_supply': given('client_supply'), 'kind': line('[A.kind]'),
+            'quantity': line('IF(%s,0,%s)' % (pct, quantity)), 'unit': line('[A.price]'),
+            'partial': line('IF([A.use]=1,[A.sim_amount],[A.amount])'),
+            'total': line('IF(%s,0,%s)*[A.sold]' % (pct, quantity)),
+            'amount': line('IF([A.use]=1,[A.sim_amount],[A.amount])*[A.sold]'),
+            'key': line('[A.key]'), 'items': line('[A.items]'),
         }
         for key, text in spilled.items():
             tab.cells['%s%s' % (tab.letters[key], row)] = tab.formula(text, row, tabs)
@@ -1104,7 +1048,7 @@ class ProjectProject(models.Model):
         qty = 'IFERROR(IF(%s="",%s,%s),0)' % (site('site_qty'), sold('qty_real'),
                                               site('site_qty')) if role == 'plan' else \
             'IFERROR(%s+0,0)' % sold('qty_real')
-        recipe = lambda key: 'XLOOKUP([apu],[U.code],[U.%s])' % key  # noqa: E731
+        recipe = lambda key: 'XLOOKUP([apu],[U.code],[U.%s],"",0,-1)' % key  # noqa: E731
         for key, text in {
             'name': '=IF([item]="","",IFERROR(%s&"",""))' % sold('name'),
             'uom': '=IF([item]="","",IFERROR(%s&"",""))' % sold('uom'),
@@ -1270,7 +1214,7 @@ class ProjectProject(models.Model):
             ('PRESUPUESTO', 'Títulos, partidas, unidad, metrado y modalidad', 'PRESUPUESTO',
              'sheet_presupuesto', 'IF(AND(%s>0,%s=0),"Listo","Falta")' % (partidas, wrong),
              'IF(%s=0,"Escriba las partidas",%s)' % (partidas, found('P.issue'))),
-            ('ARMAR APU', 'Un bloque por partida con APU', 'ARMAR APU', 'sheet_armar',
+            ('ARMAR APU', 'Una ficha por partida con APU', 'ARMAR APU', 'sheet_armar',
              step('%s=0' % unarmed), found('P.unarmed')),
             ('INSUMOS DEL PROYECTO', 'Precio de cada insumo', 'INSUMOS DEL PROYECTO',
              'sheet_insumos_obra', step('%s=0' % unpriced), found('I.issue')),
@@ -1533,10 +1477,10 @@ class ProjectProject(models.Model):
                 '[limit_start]', '[limit_end]'), lists),
             'uom': '=IF([item]="","",IF([mother]<>"",IFERROR(XLOOKUP([mother],[^item],[^uom])&"",'
                    '""),IF([origin]="Venta",IFERROR(%s&"",""),IF([apu]="","",IFERROR(XLOOKUP('
-                   '[apu],[U.code],[U.uom])&"","")))))' % sold('uom'),
+                   '[apu],[U.code],[U.uom],"",0,-1)&"","")))))' % sold('uom'),
             'unit_cost': '=IF(OR([item]="",[title]=1),"",IF([mother]<>"",IFERROR(XLOOKUP([mother],'
                          '[^item],[^unit_cost]),""),IF([origin]="Venta",IFERROR(%s,""),IF([apu]="",'
-                         '"",IFERROR(XLOOKUP([apu],[U.code],[U.unit]),"")))))' % sold('unit_cost'),
+                         '"",IFERROR(XLOOKUP([apu],[U.code],[U.unit],"",0,-1),"")))))' % sold('unit_cost'),
             'sold_qty': '=IF(OR([item]="",[title]=1),"",IFERROR(IF(%s="","",%s),""))' % (
                 sold('qty_real'), sold('qty_real')),
             'bar': '=IF(OR([item]="",[start]="",[end]=""),0,IF([title]=1,IF([level]=1,1,2),'
@@ -1548,7 +1492,7 @@ class ProjectProject(models.Model):
         }
         for key, text in formulas.items():
             tab.fill(key, text.replace('{m}', mask).replace('{h}', holidays), tabs)
-        # Lo que puede tener un bloque en ARMAR APU: lo vendido y, después, lo
+        # Lo que puede tener una ficha en ARMAR APU: lo vendido y, después, lo
         # que está fuera de la venta.
         tab.cells['%s%s' % (tab.letters['picks'], tab.first)] = tab.formula(
             '=IFERROR(VSTACK(FILTER([P.pick],[P.pick]<>""),IFERROR(FILTER([$item]&" · "&[$name],'
@@ -1645,6 +1589,9 @@ class ProjectProject(models.Model):
                     continue
                 code = '$%s%s' % (tabs[prefix].letters['apu' if prefix == 'A' else 'code'],
                                   ref[len(letter):])
+                if prefix == 'U' and 'shadowed' in tabs[prefix].letters:
+                    code = 'IF($%s%s=1,"|",%s)' % (
+                        tabs[prefix].letters['shadowed'], ref[len(letter):], code)
                 if key == 'sold' and text.startswith('=SUMIFS('):
                     more = '+SUMIFS([K.qty],[K.apu],{c},[K.mode],"<>{f}")'
                 elif key == 'items' and text.startswith('=IFERROR(TEXTJOIN('):
@@ -1693,7 +1640,11 @@ class ProjectProject(models.Model):
             'name': '=' + totals('"De la venta"', '"%s"' % OUT_OF_SALE, '"Total de la obra"',
                                  'IF([item]="","",INDEX([K.name],ROW([item])-%s)&"")' % (
                                      tab.first - 1)),
-            'sold_cost': '=IF(OR([item]="",[title]=1,[mother]<>""),0,%s)' % sold('cost_real'),
+            # Paquete 32, CR-233: lo que cambia la ficha de la obra no mueve lo
+            # vendido.
+            'sold_cost': '=IF(OR([item]="",[title]=1,[mother]<>""),0,IF(%s=0,%s,ROUND(%s*ROUND('
+                         '%s,%s),%s)))' % (sold('sold_unit'), sold('cost_real'), sold('qty_real'),
+                                           sold('sold_unit'), *sheet_digits(self.env, company)),
             'sold': '=' + totals('SUM([$sold_cost])', '0', 'SUM([$sold_cost])',
                                  'IF(OR([item]="",[title]=1,[mother]<>""),"",[sold_cost])'),
             'rounded': '=IF(OR([item]="",[title]=1),0,ROUND([qty]*%s,2))' % number('[unit]'),

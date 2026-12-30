@@ -51,7 +51,7 @@ test("partidas out of the sale", async () => {
         "Costo escrito");
     undo();
     same([get("01.02.02", "unit_cost"), raw("01.02.02", "apu")], [22, "ZA9"], "Un solo Deshacer");
-    // Escrita a mano: unidad de la lista y costo de su bloque en ARMAR APU.
+    // Escrita a mano: unidad de la lista y costo de su ficha en ARMAR APU.
     select("01.03.01");
     await pick(env, "construction_schedule_below");
     set("01.03.02", { name: "Limpieza final", site_qty: "10", mode: "Personal propio", fixed: "2027-03-01", days: "5" });
@@ -60,15 +60,14 @@ test("partidas out of the sale", async () => {
     set("01.03.02", { uom: "m²" });
     same(get("01.03.02", "state"), "Falta costo", "Criterio 5");
     const armar = getters.getSheetIdByName("ARMAR APU");
-    const { title, pick: resource, qty } = sheet.columns("ARMAR APU");
-    let row = getters.getNumberRows(armar);
-    const rows = sheet.marks("ARMAR APU").templates.row - 12;
-    row = rows - 2;
+    const { pick: resource, qty } = sheet.columns("ARMAR APU");
+    // La primera ficha libre y, en ella, la primera fila de Materiales.
+    const { row, lines } = sheet.freeCard("mat");
     const put = (col, line, content) => model.dispatch("UPDATE_CELL", { sheetId: armar, col, row: line, content });
-    put(title, row, "01.03.02 · Limpieza final");
-    put(resource, row + 1, "Material · Cemento y arena (test) · m² · ZM-CEM");
-    put(qty, row + 1, "2");
-    same([get("01.03.02", "unit_cost"), get("01.03.02", "state")], [24, "OK"], "Costo de su bloque");
+    put(resource, row, "01.03.02 · Limpieza final");
+    put(resource, lines[0], "Cemento y arena (test) · ZM-CEM");
+    put(qty, lines[0], "2");
+    same([get("01.03.02", "unit_cost"), get("01.03.02", "state")], [24, "OK"], "Costo de su ficha");
     same(get("01.03.02", "planned", "CONTROL"), 240, "En CONTROL");
     // En una fila de la venta la unidad y el costo no se escriben.
     set("01.02.01", { unit_cost: "1" });

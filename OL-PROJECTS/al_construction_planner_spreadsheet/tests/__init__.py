@@ -17,3 +17,4 @@ from . import test_creval_package22
 from . import test_creval_package30
 from . import test_creval_package30_homologation
 from . import test_creval_package30_passage
+from . import test_creval_package32

@@ -19,6 +19,7 @@ import {
     validate,
     writeProducts,
 } from "@al_construction_planner_spreadsheet/send_to_planner";
+import { byCards, freeCard, writeCard } from "@al_construction_planner_spreadsheet/sheet_cards";
 import { ARMAR, RowWriter, withoutHelp } from "@al_construction_planner_spreadsheet/sheet_rows";
 
 /** Orden de dos ítems: «01.02» antes que «01.10» y que «01.02.01». */
@@ -143,6 +144,20 @@ function applyBlocks(model, writer, tab, sheetId) {
     }
 }
 
+/** Las fichas de la plantilla 10 (paquete 32): la que cambia, en su sitio. */
+function applyCards(writer, tab, sheetId) {
+    const marked = tab.items.filter((item) => item.marked && item.card);
+    // De abajo arriba: una ficha que crece no mueve las que faltan.
+    const changes = marked.filter((item) => item.kind === "change" && item.row !== null);
+    changes.sort((a, b) => b.row - a.row);
+    for (const item of changes) {
+        writeCard(writer, sheetId, item.row, item.card);
+    }
+    for (const item of marked.filter((entry) => entry.kind === "new")) {
+        writeCard(writer, sheetId, freeCard(writer, sheetId), item.card);
+    }
+}
+
 /** Escribe lo marcado en la vista previa y guarda la huella. */
 export function applySheetBring(model, tabs, lists) {
     const traced = {};
@@ -167,6 +182,8 @@ export function applySheetBring(model, tabs, lists) {
                 const writer = new RowWriter(model.getters, model.dispatch);
                 if (tab.name === "OBRA") {
                     applyObra(writer, tab, sheetId);
+                } else if (tab.name === ARMAR && byCards(writer.marks[ARMAR])) {
+                    applyCards(writer, tab, sheetId);
                 } else if (tab.name === ARMAR) {
                     applyBlocks(model, writer, tab, sheetId);
                 } else {

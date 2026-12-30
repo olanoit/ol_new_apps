@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261230.1'
+  fecha: 30/12/2026
+  cambios:
+    - "CR-233: la receta guarda el APU base del que salió"
 - version: '20261228.14'
   fecha: 28/12/2026
   cambios:

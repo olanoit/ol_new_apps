@@ -61,6 +61,10 @@ COLUMNS = {
         ('name', ('Descripción', 'Descripcion'), True),
         ('uom', ('Unidad',), True),
         ('productivity', ('Rendimiento por día', 'Rendimiento por dia', 'Rendimiento'), False),
+        # Paquete 32, CR-233: vacío, el mismo de la mano de obra.
+        ('equipment_productivity', ('Rendimiento de equipos por día',
+                                    'Rendimiento de equipos por dia'), False),
+        ('base', ('APU base',), False),
         ('hours', ('Horas por jornada',), False),
         ('mode', ('Modalidad por defecto', 'Modalidad'), False),
         ('stage', ('Etapa',), False),
@@ -70,6 +74,7 @@ COLUMNS = {
         ('apu', ('Código del APU', 'Codigo del APU', 'APU'), True),
         ('code', ('Código del insumo', 'Codigo del insumo', 'Insumo'), True),
         ('crew', ('Cuadrilla',), False),
+        ('equip_crew', ('Cuadrilla con rendimiento de equipos',), False),
         ('pct', ('% de la mano de obra', '% MO', '%MO'), False),
         ('qty', ('Cantidad por unidad', 'Cantidad'), False),
         ('price', ('Precio manual',), False),
@@ -492,7 +497,11 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 'productivity': _number(row.get('productivity')) or 0.0,
                 'hours': _number(row.get('hours')) or 0.0,
                 'mode': MODES.get(mode_text, 'own'), 'stage': _text(row.get('stage')),
+                'equipment_productivity': _number(row.get('equipment_productivity')) or 0.0,
                 'unit_cost': _number(row.get('unit_cost')), 'lines': [], 'row': row['_row']}
+            if 'base' in row:
+                # Un libro sin esa columna no cambia el APU base que ya tiene.
+                book['apus'][code]['base'] = _text(row['base'])
         for row in self._sheet_rows(sheets['APU_DETALLE'], 'APU_DETALLE', errors, broken):
             apu, code = _text(row.get('apu')), _text(row.get('code'))
             if apu not in book['apus']:
@@ -507,6 +516,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 continue
             book['apus'][apu]['lines'].append({
                 'insumo': code, 'crew': _number(row.get('crew')), 'pct': _number(row.get('pct')),
+                'equip_crew': _number(row.get('equip_crew')),
                 'qty': _number(row.get('qty')), 'price': _number(row.get('price')),
                 'stage': _text(row.get('stage')),
                 'client_supply': norm(_text(row.get('client_supply'))) in YES_TEXTS,
@@ -1798,10 +1808,22 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 labor += cost
         return total + sum(pct / 100.0 * labor for pct in pct_lines)
 
-    def _detail_qty(self, apu, line):
+    def _detail_crew(self, apu, line):
+        """(cuadrilla, rendimiento) de un recurso (paquete 32, CR-233): el de
+        equipos, si su cuadrilla viene en esa columna; si no, el de mano de
+        obra. Sin cuadrilla o sin rendimiento, (0, 0)."""
+        equipment = apu.get('equipment_productivity') or apu['productivity']
+        if line.get('equip_crew') and equipment:
+            return line['equip_crew'], equipment
         if line['crew'] and apu['productivity']:
+            return line['crew'], apu['productivity']
+        return 0.0, 0.0
+
+    def _detail_qty(self, apu, line):
+        crew, productivity = self._detail_crew(apu, line)
+        if crew:
             hours = apu['hours'] or self.company_id.construction_workday_hours or 8.0
-            return line['crew'] * hours / apu['productivity']
+            return crew * hours / productivity
         return line['qty'] or 0.0
 
     def action_import(self):
@@ -1915,6 +1937,7 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     # La copia que dejó la cotización sin obra quedó atrás:
                     # vale lo vendido de hoy, la receta de la obra.
                     copy.write({'name': recipe.name, 'uom_id': recipe.uom_id.id,
+                                'construction_base_id': recipe.construction_base_id.id,
                                 'construction_sold_copy': True,
                                 'execution_mode': recipe.execution_mode,
                                 'line_ids': [Command.clear()] + [
@@ -1979,6 +2002,14 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                 activities[code] = activity
         return products, activities
 
+    def _library_recipe(self, code):
+        """El APU del catálogo de la compañía con ese código."""
+        Template = self.env['construction.execution.template']
+        return Template.search([
+            ('code', '=', code), ('company_id', '=', self.company_id.id),
+            ('project_id', '=', False), ('construction_sale_order_id', '=', False)],
+            limit=1) if code else Template
+
     def _apply_apus(self, book, products, activities):
         """Recetas de la obra (o de la compañía) con sus líneas, por la
         importación de recetas del planificador."""
@@ -2006,8 +2037,9 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                                 resource_type='equipment', price_unit=0.0,
                                 resource_type_id=Type._default_for('equipment').id,
                                 product_uom_id=self.env.ref('uom.product_uom_unit').id)
-                elif line['crew'] and apu['productivity']:
-                    vals.update(crew_size=line['crew'], productivity=apu['productivity'])
+                elif self._detail_crew(apu, line)[0]:
+                    crew, productivity = self._detail_crew(apu, line)
+                    vals.update(crew_size=crew, productivity=productivity)
                 if behavior in ('labor', 'contract'):
                     activity = activities[line['insumo']]
                     vals.update(activity_id=activity.id, product_id=product.id,
@@ -2020,6 +2052,8 @@ class ConstructionBudgetBookWizard(models.TransientModel):
                     vals['is_client_supply'] = True
                 lines.append(vals)
             recipes[code] = {'name': apu['name'], 'uom': apu['uom'], 'lines': lines}
+            if 'base' in apu:
+                recipes[code]['base'] = self._library_recipe(apu['base'])
         # Sin obra, las recetas son de la cotización (D4), no de la biblioteca.
         importer = self.env['construction.recipe.import.wizard'].with_context(
             construction_recipe_sale_order_id=self.sale_order_id.id).create({

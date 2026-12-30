@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_spreadsheet.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.1 — 30/12/2026
+
+- CR-233: ARMAR APU es una ficha por partida con rendimiento de mano de obra y de equipos, igual en la hoja de presupuesto y en la de planificación
+- CR-233: simulador en la ficha: valores simulados, diferencia de costo y «Usar los valores simulados»
+- CR-233: el rendimiento de equipos se conserva al pasar de la venta a la obra
+- CR-233: el costo vendido de una partida no cambia al editar su ficha en la hoja de la obra
+
 ## 20261228.11 — 28/12/2026
 
 - Los títulos entran a PRESUPUESTO en el orden del cronograma

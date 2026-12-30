@@ -99,7 +99,7 @@ export function goToCell(model, { item, key, apu }) {
         model.dispatch("ACTIVATE_SHEET", { sheetIdFrom: getters.getActiveSheetId(), sheetIdTo: sheetId });
     }
     const { columns } = marks[name];
-    model.selection.selectCell(columns[name === ARMAR ? "title" : key] ?? columns.name, row);
+    model.selection.selectCell(columns[name === ARMAR ? ("title" in columns ? "title" : "pick") : key] ?? columns.name, row);
     return true;
 }
 

@@ -21,6 +21,9 @@ import { onMounted } from "@odoo/owl";
 import { _t } from "@web/core/l10n/translation";
 import { patch } from "@web/core/utils/patch";
 import { KEYS_SHEET, normText } from "@al_construction_planner_spreadsheet/send_to_planner";
+import {
+    byCards, cardRow, cardWritten, insertedRow, NAME_HEADER,
+} from "@al_construction_planner_spreadsheet/sheet_cards";
 
 const { coreViewsPluginRegistry, featurePluginRegistry, iconsOnCellRegistry } = registries;
 
@@ -131,6 +134,12 @@ export class RowWriter {
         this.marks = marks || sheetMarks(getters);
     }
 
+    /** Las marcas otra vez, después de insertar o quitar filas. */
+    refresh() {
+        this.marks = sheetMarks(this.getters);
+        return this.marks;
+    }
+
     content(sheetId, col, row) {
         return col === undefined ? "" : this.getters.getCell({ sheetId, col, row })?.content || "";
     }
@@ -177,6 +186,9 @@ export class RowWriter {
     }
 
     variant(sheetId, marks, row) {
+        if (byCards(marks)) {
+            return cardRow(this, sheetId, marks, row);
+        }
         return this.isBlue(sheetId, marks, row) ? "blue" : "row";
     }
 
@@ -243,7 +255,7 @@ export class RowWriter {
             return -1;
         }
         const col = marks.columns[key];
-        const end = marks.templates.row ?? this.getters.getNumberRows(sheetId);
+        const end = Math.min(...Object.values(marks.templates), this.getters.getNumberRows(sheetId));
         for (let row = marks.header + 1; row < end; row++) {
             if (this.content(sheetId, col, row) === value) {
                 return row;
@@ -268,8 +280,11 @@ export class RowWriter {
         }
     }
 
-    /** {texto normalizado: [valores]} de una lista de LISTAS. */
-    list(header, width, pick = 0) {
+    /**
+     * {texto normalizado: [valores]} de una lista de LISTAS. ``back``: cuántas
+     * columnas antes de la de ``header`` empieza la lista.
+     */
+    list(header, width, pick = 0, back = 0) {
         const result = {};
         const sheetId = this.getters.getSheetIdByName("LISTAS");
         if (!sheetId) {
@@ -279,6 +294,8 @@ export class RowWriter {
         for (let col = 0; col < this.getters.getNumberCols(sheetId) && start < 0; col++) {
             start = this.content(sheetId, col, 0) === header ? col : -1;
         }
+        pick += start >= 0 ? back : 0;
+        start -= start >= 0 ? back : 0;
         for (let row = 1; start >= 0 && row < this.getters.getNumberRows(sheetId); row++) {
             const text = this.content(sheetId, start + pick, row);
             if (!text) {
@@ -354,7 +371,7 @@ export class ConstructionRowsPlugin extends UIPlugin {
         const name = this.getters.getSheetName(sheetId);
         const writer = this.writer();
         const marks = writer.marks[name];
-        return marks && marks.templates.row !== undefined && row > marks.header &&
+        return marks && Object.keys(marks.templates).length && row > marks.header &&
             row < Math.min(...Object.values(marks.templates))
             ? { name, marks, writer }
             : null;
@@ -382,6 +399,14 @@ export class ConstructionRowsPlugin extends UIPlugin {
         const { name, marks, writer } = place;
         const { columns } = marks;
         const typed = content && !content.startsWith("=");
+        if (name === ARMAR && byCards(marks)) {
+            cardWritten(writer, sheetId, marks, row, col, content, {
+                pickResource: (text) => this.resourcePicked(writer, text, true),
+                picked: (text) => this.outsideBlock(writer, text),
+            });
+            this.marks = null;
+            return;
+        }
         if (name === ARMAR && col === columns.title && (typed || writer.isBlue(sheetId, marks, row))) {
             if (typed) {
                 writer.toBlue(sheetId, marks, row);
@@ -600,10 +625,14 @@ export class ConstructionRowsPlugin extends UIPlugin {
         writer.write(sheetId, col, row, writer.formula(sheetId, marks, "row", col, row) || "");
     }
 
-    resourcePicked(writer, content) {
+    /** En una ficha (paquete 32) el recurso se elige como «nombre · código». */
+    resourcePicked(writer, content, byName = false) {
         this.lists = this.lists || {};
-        this.lists.resources = this.lists.resources || writer.list(RESOURCE_HEADER, RESOURCE_KEYS.length + 1);
-        const values = this.lists.resources[normText(content)];
+        const width = RESOURCE_KEYS.length + 1;
+        const key = byName ? "names" : "resources";
+        this.lists[key] = this.lists[key] ||
+            writer.list(byName ? NAME_HEADER : RESOURCE_HEADER, width, 0, byName ? width : 0);
+        const values = this.lists[key][normText(content)];
         if (values) {
             writer.addInsumo(Object.fromEntries(RESOURCE_KEYS.map((key, index) => [key, values[index + 1]])));
         }
@@ -668,7 +697,11 @@ export class ConstructionRowsPlugin extends UIPlugin {
         }
         const end = start + cmd.quantity;
         for (let row = start; row < end; row++) {
-            place.writer.fill(cmd.sheetId, place.marks, row);
+            if (byCards(place.marks)) {
+                insertedRow(place.writer, cmd.sheetId, place.marks, row, end);
+            } else {
+                place.writer.fill(cmd.sheetId, place.marks, row);
+            }
         }
         this.lookUp(cmd.sheetId, end);
     }
@@ -685,6 +718,9 @@ export class ConstructionRowsPlugin extends UIPlugin {
         const place = this.place(sheetId, row);
         if (place) {
             const variant = place.writer.variant(sheetId, place.marks, row);
+            if (!variant) {
+                return;
+            }
             place.writer.fill(sheetId, place.marks, row, variant, true);
         }
     }

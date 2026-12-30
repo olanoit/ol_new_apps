@@ -126,7 +126,7 @@ class SedeCommon(LevelSheetCommon):
             if code == 'ZA1':
                 marks = [['APU', 'first:block', len(records['APU']) + 2],
                          ['APU_DETALLE', 'first:block', len(records['APU_DETALLE']) + 2],
-                         ['ARMAR APU', 'template:blue', 611]]
+                         ['ARMAR APU', 'template:bar', 611]]
             records['APU'].append({'name': name, 'uom': 'm²', 'mode': mode, 'code': code,
                                    'stage': 'p14_sheet_stage', 'unit': unit_cost(code)})
             records['APU_DETALLE'] += [{'apu': code, 'code': part, 'qty': qty}

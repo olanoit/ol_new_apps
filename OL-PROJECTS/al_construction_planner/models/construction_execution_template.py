@@ -13,6 +13,7 @@ Items del paquete Construction de Odoo (copia en un solo sentido, que se
 puede repetir).
 """
 from odoo import api, fields, models
+from odoo.tools import float_compare
 
 from .common import RESOURCE_TYPES, stage_selection
 
@@ -54,6 +55,11 @@ class ConstructionExecutionTemplate(models.Model):
     source = fields.Selection(RECIPE_SOURCES, string='Origen', default='manual', required=True)
     source_ref = fields.Char(string='Referencia del origen', readonly=True, copy=False,
                              help='Work Item o archivo del que se copió.')
+    # Paquete 32 de CREVAL, CR-233.
+    construction_base_id = fields.Many2one(
+        'construction.execution.template', string='APU base', index='btree_not_null', copy=True,
+        check_company=True, ondelete='set null',
+        help='El APU del catálogo del que salió este. Cambiar uno no cambia el otro.')
     line_ids = fields.One2many(
         'construction.execution.template.line', 'template_id', string='Recursos', copy=True)
     amount_unit = fields.Monetary(
@@ -69,6 +75,39 @@ class ConstructionExecutionTemplate(models.Model):
     def _compute_amount_unit(self):
         for template in self:
             template.amount_unit = sum(template.line_ids.mapped('amount_unit'))
+
+    def _construction_recipe_rates(self, hours):
+        """Los dos rendimientos de la receta (paquete 32, CR-233), leídos de
+        sus líneas, y la cuadrilla de cada línea con ellos.
+
+        :param hours: las horas de la jornada.
+        :return: ``(mano de obra, equipos, {línea: (cuadrilla, nota)})``. Una
+            línea con otro rendimiento toma el de la primera de su grupo con la
+            cuadrilla ajustada: su cantidad y su costo no cambian. Una cantidad
+            escrita, que no sale de la cuadrilla, no lleva cuadrilla.
+        """
+        self.ensure_one()
+
+        def crewed(line):
+            if line.productivity <= 0 or line.calc_method not in ('qty', 'crew'):
+                return False
+            return line.calc_method == 'crew' or not float_compare(
+                line.crew_size * hours / line.productivity, line.qty, precision_digits=5)
+        lines = self.line_ids.filtered(crewed)
+        machines = lines.filtered(lambda line: line.resource_type == 'equipment')
+        rate = ((lines - machines) or lines)[:1].productivity
+        machine_rate = machines[:1].productivity or rate
+        crews = {}
+        for line in lines:
+            target = machine_rate if line in machines else rate
+            crew, note = line.crew_size, ''
+            if float_compare(line.productivity, target, precision_digits=4):
+                crew = line.crew_size * target / line.productivity
+                note = self.env._(
+                    'Cuadrilla ajustada: en la receta es %(crew)s con rendimiento %(rate)s',
+                    crew='%g' % line.crew_size, rate='%g' % line.productivity)
+            crews[line] = (crew, note)
+        return rate, machine_rate, crews
 
     @api.depends('code', 'name')
     def _compute_display_name(self):

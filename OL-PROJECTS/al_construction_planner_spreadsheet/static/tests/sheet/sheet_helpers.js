@@ -8,7 +8,8 @@ import { Model, registries } from "@odoo/o-spreadsheet";
 import { OdooDataProvider } from "@spreadsheet/data_sources/odoo_data_provider";
 import { makeMockEnv } from "@web/../tests/web_test_helpers";
 import { collectSheets } from "@al_construction_planner_spreadsheet/send_to_planner";
-import { sheetMarks } from "@al_construction_planner_spreadsheet/sheet_rows";
+import { RowWriter, sheetMarks } from "@al_construction_planner_spreadsheet/sheet_rows";
+import { cardAt, cardBars } from "@al_construction_planner_spreadsheet/sheet_cards";
 import { guardSchedule, schedulePlace, scheduleRows } from "@al_construction_planner_spreadsheet/schedule_rows";
 
 /** Llamada al servidor de verdad (la prueba corre con la sesión de Python). */
@@ -98,6 +99,15 @@ export function book(model) {
             model.selection.selectCell(col, row);
         },
         items: () => scheduleRows(getters, schedulePlace(getters)).map((entry) => entry.item),
+        /** {row, lines}: la primera ficha libre de ARMAR APU y las filas de un grupo. */
+        freeCard: (group) => {
+            const sheetId = getters.getSheetIdByName("ARMAR APU");
+            const writer = new RowWriter(getters, model.dispatch);
+            const marks = writer.marks["ARMAR APU"];
+            const row = cardBars(writer, sheetId, marks).find(
+                (bar) => !writer.content(sheetId, marks.columns.pick, bar));
+            return { row, lines: cardAt(writer, sheetId, marks, row).groups[group] };
+        },
         undo: () => model.dispatch("REQUEST_UNDO"),
     };
 }

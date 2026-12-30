@@ -38,6 +38,13 @@ funcionalidades:
   - "Las obras de mobiliario llenan su maestro con el puente de mobiliario."
 
 novedades:
+- version: '20261230.1'
+  fecha: 30/12/2026
+  cambios:
+    - "CR-233: ARMAR APU es una ficha por partida con rendimiento de mano de obra y de equipos, igual en la hoja de presupuesto y en la de planificación"
+    - "CR-233: simulador en la ficha: valores simulados, diferencia de costo y «Usar los valores simulados»"
+    - "CR-233: el rendimiento de equipos se conserva al pasar de la venta a la obra"
+    - "CR-233: el costo vendido de una partida no cambia al editar su ficha en la hoja de la obra"
 - version: '20261228.11'
   fecha: 28/12/2026
   cambios:

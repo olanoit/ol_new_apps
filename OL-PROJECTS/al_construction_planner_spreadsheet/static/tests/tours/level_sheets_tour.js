@@ -2,7 +2,7 @@ import { registry } from "@web/core/registry";
 
 /**
  * Paquete 14 de CREVAL, CR-112 y CR-113: la ruta de la hoja de presupuesto por
- * niveles (filas, catálogo, bloque de ARMAR APU, precio cotizado, validar y
+ * niveles (filas, catálogo, ficha de ARMAR APU, precio cotizado, validar y
  * pasar) y la de la hoja de planificación (CRONOGRAMA: días, predecesora,
  * subpartida, PRESUPUESTO de solo consulta, validar).
  */
@@ -59,7 +59,7 @@ function book() {
             const sheetId = getters.getSheetIdByName("LISTAS");
             for (const id of Object.keys(getters.getCells(sheetId))) {
                 const text = String(getters.getEvaluatedCell(getters.getCellPosition(id)).value);
-                if (text.split(" · ").length === 4 && text.endsWith(` · ${code}`)) {
+                if (text.split(" · ").length === 2 && text.endsWith(` · ${code}`)) {
                     return text;
                 }
             }
@@ -113,14 +113,14 @@ registry.category("web_tour.tours").add("al_construction_level_budget", {
             expect(get("PRESUPUESTO", "state", 6), "OK", "Estado de la fila insertada");
             expect(get("PRESUPUESTO", "partial", 4), 100, "Subtotal de 01.01");
         }),
-        step("ARMAR APU: el bloque calcula el costo unitario", () => {
+        step("ARMAR APU: la ficha calcula el costo unitario", () => {
             const { set, get, inLists } = book();
-            expect(get("PRESUPUESTO", "state", 5), "Falta APU", "Antes del bloque");
-            set("ARMAR APU", 3, { title: "01.01.01 · Tabique" });
+            expect(get("PRESUPUESTO", "state", 5), "Falta APU", "Antes de la ficha");
+            set("ARMAR APU", 3, { pick: "01.01.01 · Tabique" });
             // Elegidos de la lista, aunque no estén todavía en INSUMOS.
-            set("ARMAR APU", 4, { pick: inLists("TM-PLA"), qty: "0.5" });
-            set("ARMAR APU", 5, { pick: inLists("TM-PAR"), qty: "2" });
-            expect(get("ARMAR APU", "partial", 3), 24, "Costo unitario de la fila azul");
+            set("ARMAR APU", 20, { pick: inLists("TM-PLA"), qty: "0.5" });
+            set("ARMAR APU", 21, { pick: inLists("TM-PAR"), qty: "2" });
+            expect(get("ARMAR APU", "partial", 3), 24, "Costo unitario de la ficha");
             expect(get("PRESUPUESTO", "unit_cost", 5), 24, "Costo unitario de la partida");
             expect(get("PRESUPUESTO", "state", 5), "OK", "Estado con APU");
         }),
