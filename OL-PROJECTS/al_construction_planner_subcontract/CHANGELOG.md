@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_subcontract.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.1 — 30/12/2026
+
+- M136-06: el avance sobre el alcance queda «Por valorizar» hasta que la obra tenga plan; no entra a la liquidación.
+- M136-04: el deductivo puede nacer de una reposición.
+
 ## 20261214.2 — 14/12/2026
 
 - Paquete 14 de CREVAL, CR-121: el deductivo, la intervención y la devolución del fondo de garantía admiten reglas por niveles. Con reglas, el deductivo no entra a la valorización, la intervención no cambia la orden y la cuota del fondo no se paga hasta el último nivel.

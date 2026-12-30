@@ -639,6 +639,8 @@ class ConstructionResourcePlan(models.Model):
             # puede volver a llamar a _validate_tier.
             plan.with_context(al_construction_approving=True).write(dict(
                 values, state='approved', date_approved=fields.Datetime.now()))
+            # Paquete 1.36, M136-06: lo avanzado sobre el alcance pasa a sus líneas.
+            self.env['construction.task.progress']._construction_link_scope(plan)
 
     def _construction_refresh_budget(self):
         """Gancho: el puente de presupuesto regenera el presupuesto nativo con

@@ -65,6 +65,10 @@ pasos:
       personal propio; al publicarlo crea los apuntes analíticos.
 
 novedades:
+  - version: '20261230.1'
+    fecha: 30/12/2026
+    cambios:
+      - "M136-06: el tablero de instalación de una obra sin plan cuenta los ambientes con avance validado, por la semana en que se hizo."
   - version: '20261111.14'
     fecha: 16/11/2026
     cambios:

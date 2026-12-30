@@ -3,10 +3,11 @@
 módulo o ambiente, con fotos. La contrata (o el supervisor que transcribe)
 reporta; el supervisor de obra valida. Solo lo validado suma al acumulado de
 la línea del plan y entra a la liquidación semanal (fase 6)."""
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from .common import EXCEED_STATES, EXEC_VALIDATOR_GROUP, PROJECT_HEAD_GROUPS
+from .common import (
+    DRIVER_TYPES, EXCEED_STATES, EXEC_VALIDATOR_GROUP, PROJECT_HEAD_GROUPS, stage_selection)
 from .construction_resource_plan import OPEN_STATES
 from odoo.addons.al_construction_planner.models.common import PROGRESS_FORCE
 from .construction_reason import LEGACY_REWORK
@@ -18,6 +19,7 @@ PROGRESS_STATES = [
 ]
 # Campos que solo cambian mientras el avance está reportado.
 LOCKED_FIELDS = {'task_id', 'activity_id', 'plan_line_id', 'date', 'qty', 'attachment_ids',
+                 'stage', 'scope_pct',
                  'is_rework', 'rework_reason', 'rework_reason_id'}
 # Campos de la validación: los escribe quien valida la ejecución (o el
 # sistema, con sudo). Quien reporta tiene permiso de escritura sobre sus
@@ -41,34 +43,55 @@ class ConstructionTaskProgress(models.Model):
         'project.task', string='Módulo o ambiente', required=True, index=True,
         check_company=True, domain="[('construction_level', 'in', ('space', 'module'))]")
     activity_id = fields.Many2one(
-        'construction.labor.activity', string='Actividad (driver)', required=True,
+        'construction.labor.activity', string='Actividad (driver)',
         check_company=True, index=True)
+    # Paquete 1.36, M136-06: sin plan vigente, el avance se registra sobre el
+    # alcance (ambiente, sub etapa y % acumulado), sin actividad ni línea. Al
+    # aprobarse un plan se enlaza a la línea del mismo ambiente y sub etapa.
+    base = fields.Selection(
+        [('plan', 'Plan'), ('scope', 'Alcance')], string='Base', default='plan', required=True,
+        readonly=True, copy=False, index=True)
+    scope_pct = fields.Float(
+        string='% del ambiente', digits=(5, 2), aggregator=None, tracking=True,
+        help='Avance acumulado del ambiente en la sub etapa: 100 % es terminado.')
+    report_pct = fields.Float(
+        string='Avance', compute='_compute_report_pct',
+        help='El % acumulado del ambiente o, con línea del plan, lo que este avance suma de lo '
+             'presupuestado.')
+    state_shown = fields.Selection(
+        PROGRESS_STATES[:2] + [('to_value', 'Validado · por valorizar')] + PROGRESS_STATES[2:],
+        string='Estado del avance', compute='_compute_state_shown')
     plan_line_id = fields.Many2one(
-        'construction.resource.plan.line', string='Línea del plan', required=True, index=True,
+        'construction.resource.plan.line', string='Línea del plan', index=True,
         check_company=True, compute='_compute_plan_line_id', store=True, readonly=False,
         precompute=True, help='Línea del nivel y la actividad en el plan vigente.')
     plan_id = fields.Many2one(
         related='plan_line_id.plan_id', string='Plan', store=True, index=True)
+    # De la línea del plan; sin ella, del nivel (M136-06).
     project_id = fields.Many2one(
-        related='plan_line_id.project_id', string='Obra', store=True, index=True)
+        'project.project', string='Obra', compute='_compute_from_line', store=True, index=True)
     company_id = fields.Many2one(
-        related='plan_line_id.company_id', string='Compañía', store=True, index=True)
-    currency_id = fields.Many2one(related='plan_line_id.currency_id', string='Moneda')
+        'res.company', string='Compañía', compute='_compute_from_line', store=True, index=True)
+    currency_id = fields.Many2one(
+        'res.currency', string='Moneda', compute='_compute_currency_id')
     # La contrata que ejecutó el avance: sigue a la línea del plan mientras el
     # avance no tenga una. Si la partida se interviene (CREVAL, CR-20), la
     # línea queda sin contrata y su avance sigue siendo de la que sale.
     partner_id = fields.Many2one(
         'res.partner', string='Contrata', compute='_compute_partner_id', store=True,
         index=True, readonly=True)
-    stage = fields.Selection(related='plan_line_id.stage', string='Etapa', store=True)
+    stage = fields.Selection(
+        selection=stage_selection, string='Etapa', compute='_compute_stage', store=True,
+        readonly=False)
     floor_task_id = fields.Many2one(
-        related='plan_line_id.floor_task_id', string='Piso', store=True, index=True)
+        'project.task', string='Piso', compute='_compute_from_line', store=True, index=True)
     apartment_task_id = fields.Many2one(
-        related='plan_line_id.apartment_task_id', string='Departamento', store=True, index=True)
+        'project.task', string='Departamento', compute='_compute_from_line', store=True,
+        index=True)
     space_task_id = fields.Many2one(
-        related='plan_line_id.space_task_id', string='Ambiente', store=True, index=True)
+        'project.task', string='Ambiente', compute='_compute_from_line', store=True, index=True)
     furniture_task_id = fields.Many2one(
-        related='plan_line_id.furniture_task_id', string='Mueble', store=True, index=True)
+        'project.task', string='Mueble', compute='_compute_from_line', store=True, index=True)
     module_task_id = fields.Many2one(
         related='plan_line_id.module_task_id', string='Módulo', store=True, index=True)
     date = fields.Date(
@@ -184,6 +207,46 @@ class ConstructionTaskProgress(models.Model):
             res['task_id']['string'] = terms['space']
         return res
 
+    @api.depends('plan_line_id.currency_id', 'company_id')
+    def _compute_currency_id(self):
+        for progress in self:
+            progress.currency_id = progress.plan_line_id.currency_id \
+                or progress.company_id.currency_id
+
+    @api.depends('plan_line_id.project_id', 'plan_line_id.company_id',
+                 'plan_line_id.floor_task_id', 'plan_line_id.apartment_task_id',
+                 'plan_line_id.space_task_id', 'plan_line_id.furniture_task_id',
+                 'task_id.project_id.company_id', 'task_id.construction_floor_task_id',
+                 'task_id.construction_apartment_task_id', 'task_id.construction_space_task_id',
+                 'task_id.construction_furniture_task_id')
+    def _compute_from_line(self):
+        for progress in self:
+            line, task = progress.plan_line_id, progress.task_id
+            progress.project_id = line.project_id or task.project_id
+            progress.company_id = line.company_id or task.project_id.company_id \
+                or (self.env.company if task else False)
+            for name in ('floor', 'apartment', 'space', 'furniture'):
+                progress['%s_task_id' % name] = line['%s_task_id' % name] if line \
+                    else task['construction_%s_task_id' % name]
+
+    @api.depends('plan_line_id.stage')
+    def _compute_stage(self):
+        for progress in self:
+            progress.stage = progress.plan_line_id.stage or progress.stage
+
+    @api.depends('base', 'scope_pct', 'qty_weighted', 'plan_line_id.qty_planned')
+    def _compute_report_pct(self):
+        for progress in self:
+            planned = progress.plan_line_id.qty_planned
+            progress.report_pct = progress.scope_pct / 100.0 if progress.base == 'scope' \
+                else progress.qty_weighted / planned if planned else 0.0
+
+    @api.depends('state', 'base', 'plan_line_id')
+    def _compute_state_shown(self):
+        for progress in self:
+            progress.state_shown = 'to_value' if progress.state == 'validated' \
+                and progress.base == 'scope' and not progress.plan_line_id else progress.state
+
     @api.depends('task_id', 'activity_id')
     def _compute_plan_line_id(self):
         Line = self.env['construction.resource.plan.line']
@@ -245,12 +308,12 @@ class ConstructionTaskProgress(models.Model):
         """Grupos (nivel, actividad, tramo, fecha) con más de un avance
         vigente (no rechazado)."""
         groups = self._read_group(
-            [('state', '!=', 'rejected')] + (domain or []),
+            [('state', '!=', 'rejected'), ('base', '=', 'plan')] + (domain or []),
             groupby=['task_id', 'activity_id', 'tranche_id', 'date:day'],
             aggregates=['id:recordset'], having=[('__count', '>', 1)])
         return [records for *_keys, records in groups]
 
-    @api.depends('task_id', 'activity_id', 'tranche_id', 'date', 'state')
+    @api.depends('task_id', 'activity_id', 'tranche_id', 'date', 'state', 'base')
     def _compute_possible_duplicate(self):
         records = self.filtered('id')
         duplicated = self.browse()
@@ -274,11 +337,14 @@ class ConstructionTaskProgress(models.Model):
                 raise ValidationError(self.env._(
                     'El avance %s necesita al menos una foto.', progress.display_name))
 
-    @api.constrains('task_id', 'activity_id', 'plan_line_id')
+    @api.constrains('task_id', 'activity_id', 'plan_line_id', 'base')
     def _check_plan_line(self):
         for progress in self:
             line = progress.plan_line_id
-            if line.task_id != progress.task_id or line.activity_id != progress.activity_id:
+            if progress.base == 'scope' and not line:
+                continue
+            if not line or not progress.activity_id or line.task_id != progress.task_id \
+                    or line.activity_id != progress.activity_id:
                 raise ValidationError(self.env._(
                     'La actividad %(activity)s no está planificada en %(task)s.',
                     activity=progress.activity_id.display_name,
@@ -400,10 +466,131 @@ class ConstructionTaskProgress(models.Model):
             progress.display_name = progress.name if progress.name != '/' else self.env._(
                 'Avance nuevo')
 
+    # ------------------------------------------------------------------
+    # Paquete 1.36, M136-06 · Avance sobre el alcance
+    # ------------------------------------------------------------------
+    def _stage_label(self):
+        self.ensure_one()
+        return dict(self._fields['stage']._description_selection(self.env)).get(self.stage, '')
+
+    def _construction_reported(self):
+        """(cantidad, unidad) que se le muestra a quien reporta y valida."""
+        self.ensure_one()
+        if self.base == 'scope' and not self.plan_line_id:
+            return self.scope_pct, '%'
+        return self.qty, self.uom_id.name or ''
+
+    @api.model
+    def _construction_scope_done(self, tasks, date_to=None):
+        """{(ambiente, sub etapa): (validado, reportado)} en % acumulado de los
+        avances sobre el alcance que todavía no tienen línea."""
+        domain = [('base', '=', 'scope'), ('plan_line_id', '=', False), ('is_rework', '=', False),
+                  ('task_id', 'in', tasks.ids), ('state', '!=', 'rejected')]
+        if date_to:
+            domain.append(('date', '<=', date_to))
+        result = {}
+        for task, stage, state, pct in self._read_group(
+                domain, ['task_id', 'stage', 'state'], ['scope_pct:max']):
+            validated, reported = result.get((task.id, stage), (0.0, 0.0))
+            result[task.id, stage] = (
+                max(validated, pct if state == 'validated' else 0.0), max(reported, pct))
+        return result
+
+    def _check_scope_report(self):
+        """La obra opera sin plan, el nivel y la sub etapa son de instalación
+        y el % sube."""
+        for project, progresses in self.grouped('project_id').items():
+            if not project or not project._construction_without_plan():
+                raise UserError(self.env._(
+                    '%s no opera con solo su alcance: el avance se reporta sobre el plan aprobado.',
+                    project.display_name or self.env._('La obra')))
+            # sudo: el catálogo de etapas y los niveles, solo para comprobar.
+            stages = set(self.env['construction.stage'].sudo()._install_stages(
+                project.sudo()).mapped('code'))
+            for progress in progresses:
+                task = progress.task_id.sudo()
+                if task.construction_space_task_id != task:
+                    raise UserError(self.env._(
+                        '%s no es un ambiente del alcance.', task.display_name))
+                if progress.stage not in stages:
+                    raise UserError(self.env._('Esa sub etapa no es de instalación en la obra.'))
+                if not 0 < progress.scope_pct <= 100:
+                    raise UserError(self.env._('El avance va de 1 a 100 %.'))
+                if not progress.is_rework and self.sudo().search_count([
+                        ('id', '!=', progress.id), ('base', '=', 'scope'),
+                        ('task_id', '=', task.id), ('stage', '=', progress.stage),
+                        ('state', '!=', 'rejected'), ('is_rework', '=', False),
+                        ('scope_pct', '>=', progress.scope_pct)], limit=1):
+                    raise UserError(self.env._(
+                        '%(task)s ya tiene registrado ese avance en %(stage)s.',
+                        task=task.display_name, stage=progress._stage_label()))
+
+    def _scope_qty(self, line):
+        """Lo que este avance suma a ``line``: su % menos el del avance
+        anterior del mismo ambiente y sub etapa."""
+        self.ensure_one()
+        previous = 0.0 if self.is_rework else max(self.search([
+            ('id', '!=', self.id), ('base', '=', 'scope'), ('stage', '=', self.stage),
+            ('space_task_id', '=', self.space_task_id.id), ('state', '!=', 'rejected'),
+            ('is_rework', '=', False), ('scope_pct', '<', self.scope_pct)]).mapped('scope_pct'),
+            default=0.0)
+        return line.qty_planned * (self.scope_pct - previous) / 100.0
+
+    @api.model
+    def _construction_link_scope(self, plan):
+        """Al aprobarse ``plan``, cada avance sin línea pasa a la línea de su
+        ambiente y sub etapa: toma su actividad, contrata y tarifa. Si hay
+        varias líneas, uno por cada una, como cuando se reporta con plan. El
+        ambiente sin línea en el plan queda en «Avances sin línea»."""
+        # sudo: lo hace el sistema al aprobarse el plan.
+        waiting_sudo = self.sudo().with_context(
+            construction_progress_force=PROGRESS_FORCE).search([
+                ('base', '=', 'scope'), ('plan_line_id', '=', False), ('state', '!=', 'rejected'),
+                ('project_id', '=', plan.project_id.id)], order='scope_pct, id')
+        if not waiting_sudo:
+            return
+        lines_by_key = plan.sudo().line_ids.filtered(
+            lambda l: l.resource_type in DRIVER_TYPES and l.activity_id and l.task_id
+            and l.qty_planned > 0).grouped(lambda l: (l.space_task_id, l.stage))
+        for progress in waiting_sudo:
+            lines = lines_by_key.get((progress.space_task_id, progress.stage))
+            if not lines:
+                continue
+            quantities = [(line, progress._scope_qty(line)) for line in lines]
+            values, state = {}, progress.state
+            if state == 'validated':
+                values = {'state': state, 'validator_id': progress.validator_id.id,
+                          'validation_date': progress.validation_date}
+            linked = False
+            for line, qty in quantities:
+                room = line.qty_planned - line.qty_executed - line._get_reported_qty()
+                qty = qty if progress.is_rework else min(qty, room)
+                if line.product_uom_id.compare(qty, 0.0) <= 0:
+                    continue
+                link = {'task_id': line.task_id.id, 'activity_id': line.activity_id.id,
+                        'plan_line_id': line.id, 'qty': qty}
+                if not linked:
+                    progress.write(link)
+                    record, linked = progress, True
+                else:
+                    photos = progress.attachment_ids.copy({'res_id': 0})
+                    record = progress.copy(dict(
+                        link, **values, base='scope', scope_pct=progress.scope_pct,
+                        source=progress.source, is_rework=progress.is_rework,
+                        attachment_ids=[Command.set(photos.ids)]))
+                    photos.write({'res_id': record.id})
+                record.message_post(body=self.env._(
+                    'Enlazado a la línea del plan %(plan)s: %(activity)s, %(qty)s %(uom)s.',
+                    plan=plan.display_name, activity=line.activity_id.display_name,
+                    qty=round(qty, 2), uom=line.product_uom_id.name or ''))
+
     @api.model_create_multi
     def create(self, vals_list):
         taken = {}
         for vals in vals_list:
+            if vals.get('scope_pct') and not vals.get('activity_id') \
+                    and not vals.get('plan_line_id'):
+                vals.update(base='scope', qty=vals['scope_pct'] / 100.0)
             if vals.get('name', '/') == '/':
                 # Paquete 18 de CREVAL, CR-144: «<código de la obra>-AVN-0001».
                 # sudo: solo la obra de la línea del plan o de la partida, para
@@ -431,7 +618,9 @@ class ConstructionTaskProgress(models.Model):
         progresses = super().create(vals_list)
         # La restricción de fotos solo corre si el campo viene en los valores.
         progresses._check_photos()
-        for progress in progresses:
+        scope = progresses.filtered(lambda p: p.base == 'scope' and not p.plan_line_id)
+        scope._check_scope_report()
+        for progress in progresses - scope:
             if progress.plan_id.state not in OPEN_STATES:
                 raise UserError(self.env._(
                     'El plan %s no está vigente: el avance se reporta sobre el plan aprobado.',
@@ -447,10 +636,12 @@ class ConstructionTaskProgress(models.Model):
         for progress in self:
             origin = dict(self._fields['source']._description_selection(self.env)).get(
                 progress.source, '')
+            qty, uom = progress._construction_reported()
             body = self.env._(
                 'Avance reportado (%(origin)s): %(qty)s %(uom)s de %(activity)s en %(task)s.',
-                origin=origin.lower(), qty=progress.qty, uom=progress.uom_id.name or '',
-                activity=progress.activity_id.display_name, task=progress.task_id.display_name)
+                origin=origin.lower(), qty=qty, uom=uom,
+                activity=progress.activity_id.display_name or progress._stage_label(),
+                task=progress.task_id.display_name)
             progress.message_post(
                 body=body, attachment_ids=progress.attachment_ids.ids,
                 author_id=progress.reported_by_id.partner_id.id or None,
@@ -466,6 +657,7 @@ class ConstructionTaskProgress(models.Model):
                     'Solo se corrige un avance reportado; vuelva a reportado %s primero.',
                     ', '.join(locked.mapped('name'))))
         before = self.plan_line_id
+        before_linked = self.filtered('plan_line_id')
         # Un rechazado que vuelve a reportado cuenta otra vez para el saldo.
         revived = self.filtered(lambda p: p.state == 'rejected') \
             if vals.get('state') == 'draft' else self.browse()
@@ -475,7 +667,18 @@ class ConstructionTaskProgress(models.Model):
         if vals.get('rework_reason') and not vals.get('rework_reason_id'):
             vals = dict(vals, rework_reason_id=self._construction_legacy_rework_id(
                 vals['rework_reason'], self[:1].company_id))
-        res = super().write(vals)
+        if vals.get('scope_pct') and 'qty' not in vals:
+            linked = self.filtered('plan_line_id')
+            super(ConstructionTaskProgress, linked).write(vals)
+            res = super(ConstructionTaskProgress, self - linked).write(
+                dict(vals, qty=vals['scope_pct'] / 100.0))
+        else:
+            res = super().write(vals)
+        if {'activity_id', 'plan_line_id'} & set(vals) and 'qty' not in vals:
+            # La jefatura eligió a mano la actividad de un avance sin línea.
+            for progress in self.filtered(
+                    lambda p: p.base == 'scope' and p.plan_line_id and p not in before_linked):
+                progress.qty = progress._scope_qty(progress.plan_line_id)
         # Lo validado es el ejecutado de la línea (estado y control).
         if {'state', 'qty', 'plan_line_id', 'settled', 'is_rework'} & set(vals):
             (before | self.plan_line_id)._refresh_control()
@@ -520,6 +723,11 @@ class ConstructionTaskProgress(models.Model):
         self.write({'state': 'validated', 'validator_id': self.env.user.id,
                     'validation_date': fields.Datetime.now(), 'reject_reason': False})
         for progress in self:
+            if progress.base == 'scope' and not progress.plan_line_id:
+                progress.message_post(body=self.env._(
+                    'Validado: %(pct)s %% de %(stage)s. Se valoriza cuando la obra tenga contrata '
+                    'y tarifa.', pct=round(progress.scope_pct, 2), stage=progress._stage_label()))
+                continue
             progress.message_post(body=self.env._(
                 'Validado: %(qty)s %(uom)s suman al ejecutado de la línea.',
                 qty=progress.qty, uom=progress.uom_id.name or ''))

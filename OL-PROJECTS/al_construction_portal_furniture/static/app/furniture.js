@@ -61,6 +61,19 @@
         const codes = stages.map((s) => s.code);
         const a = apartment(id) || { spaces: [] };
         const rows = new Map();
+        if (fur().scope) {
+            // Sin plan (paquete 1.36, M136-06): los ambientes del alcance; cada
+            // celda es una línea de 100 %.
+            const list = a.spaces.map((s) => ({
+                id: s.id, name: s.name,
+                cells: Object.fromEntries(codes.map((code, i) => {
+                    const [validated, reported] = (s.progress = s.progress || {})[code] || [0, 0];
+                    return [i, [{ scope: s, stage: code, planned: 100, validated, pending: reported - validated }]];
+                })),
+            }));
+            list.sort((x, y) => byName(x.name, y.name));
+            return { stages, used: stages.map((s, i) => i), rows: list, lines: [] };
+        }
         const lines = aptLines(id).filter((p) => p.space_id && codes.includes(p.stage));
         lines.forEach((p) => {
             if (!rows.has(p.space_id)) {
@@ -106,9 +119,10 @@
         const d = stageDraft(id);
         const head = header("Avance por sub etapa", join(a.name, a.parent), mem.back);
         if (!m.rows.length) {
-            return `${head}<main class="page"><p class="muted">${role("contractor") && !fieldRole() ? "No tiene actividades de instalación en este departamento." : "Este departamento no tiene líneas de instalación en el plan."}</p></main>`;
+            return `${head}<main class="page"><p class="muted">${role("contractor") && !fieldRole() ? "No tiene actividades de instalación en este departamento." : fur().scope ? "Este departamento no tiene ambientes." : "Este departamento no tiene líneas de instalación en el plan."}</p></main>`;
         }
         const todo = stageTodo(m, d);
+        const noun = fur().scope ? ["avance", "avances"] : ["línea", "líneas"];
         const cell = (r, i) => {
             const lines = r.cells[i];
             if (!lines) return '<td class="fur-none">—</td>';
@@ -142,8 +156,8 @@
                 <div class="card form"><label>Fecha de ejecución<input type="date" data-bind="furstage.date" value="${esc(d.date)}" max="${today()}"></label>
                     <label>Observación<textarea rows="2" data-bind="furstage.note" placeholder="Opcional">${esc(d.note)}</textarea></label></div>
                 ${errorBox()}
-                <button class="primary" data-action="save-fur-stage" ${todo.length ? "" : "disabled"}>Enviar · ${plural(todo.length, "línea", "líneas")}</button>
-                <p class="hint">Se registra el saldo de cada línea del plan de ese ambiente y sub etapa; el residente lo valida en su bandeja. Una línea ya terminada no registra nada.</p>
+                <button class="primary" data-action="save-fur-stage" ${todo.length ? "" : "disabled"}>Enviar · ${plural(todo.length, ...noun)}</button>
+                <p class="hint">${fur().scope ? "Se registra un avance por cada ambiente y sub etapa; el residente lo valida en su bandeja. Se valoriza cuando la obra tenga contrata y tarifa." : "Se registra el saldo de cada línea del plan de ese ambiente y sub etapa; el residente lo valida en su bandeja. Una línea ya terminada no registra nada."}</p>
             </main>`;
     };
 
@@ -164,10 +178,14 @@
             uuid: uuid(), project_id: state.projectId, apartment_id: d.apt, date: d.date, cells, note: d.note,
             latitude: pos.latitude || 0, longitude: pos.longitude || 0, photos: d.photos,
         };
-        await enqueue("stage_progress", "/furniture/stage-progress", payload, `Avance por sub etapa de ${a.name}: ${plural(todo.length, "línea", "líneas")}`);
+        await enqueue("stage_progress", "/furniture/stage-progress", payload, `Avance por sub etapa de ${a.name}: ${fur().scope ? plural(todo.length, "avance", "avances") : plural(todo.length, "línea", "líneas")}`);
         // Los contadores de «Avance» y «Esta semana» se actualizan al guardar.
         const week = fur().week;
         todo.forEach(([p, target]) => {
+            if (p.scope) {
+                p.scope.progress[p.stage] = [p.validated, target];
+                return;
+            }
             const added = Math.max(0, (p.planned * target) / 100 - lineDone(p));
             p.pending += added;
             p.balance -= added;
@@ -183,6 +201,32 @@
         saveCache();
         state.draft.furstage = null;
         go("queue", { saved: "stage_progress" });
+    };
+
+    // ------------------------------------------------------------------
+    // «Avance» de una obra sin plan: sus departamentos (M136-06)
+    // ------------------------------------------------------------------
+    const planScreen = screens.partidas;
+    screens.partidas = () => {
+        if (!fur().scope) return planScreen();
+        const q = String(state.params.q || "").toLowerCase();
+        const cards = Object.values(fur().apartments)
+            .filter((a) => a.spaces.length && (!q || `${a.name} ${a.parent}`.toLowerCase().includes(q)))
+            .sort((x, y) => byName(x.parent, y.parent) || byName(x.name, y.name))
+            .map((a) => {
+                const cells = matrix(a.id).rows.flatMap((r) => Object.values(r.cells).flat());
+                const pct = cells.length ? Math.round(cells.reduce((sum, p) => sum + lineDone(p), 0) / cells.length) : 0;
+                return `<button class="card group" data-fur-go="furapt" data-id="${a.id}">
+                    <div class="row between"><b class="grow clamp2">${esc(a.name)}</b><b>${pct} %</b></div>
+                    <small class="muted">${esc(join(a.parent, plural(a.spaces.length, "ambiente", "ambientes")))}</small>
+                    <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></button>`;
+            })
+            .join("");
+        return `${header("Avance", join(projectParts().code, "Base: Alcance"), "home")}
+            <main class="page">
+                <label class="search"><input type="search" placeholder="Buscar" value="${esc(state.params.q || "")}" data-input="q" aria-label="Buscar"></label>
+                ${cards || '<p class="muted">Sin resultados.</p>'}
+            </main>${nav("partidas")}`;
     };
 
     // ------------------------------------------------------------------

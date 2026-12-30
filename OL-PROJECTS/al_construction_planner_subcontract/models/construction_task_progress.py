@@ -79,13 +79,17 @@ class ConstructionTaskProgress(models.Model):
                 line = False
             progress.construction_purchase_line_id = line
 
-    @api.depends('state', 'partner_id', 'settlement_id.state', 'settlement_id.invoice_id.state',
+    @api.depends('state', 'partner_id', 'plan_line_id', 'settlement_id.state',
+                 'settlement_id.invoice_id.state',
                  'settlement_id.invoice_id.payment_state')
     def _compute_valuation_state(self):
         for progress in self:
             settlement = progress.settlement_id
             if progress.state != 'validated':
                 state = False
+            elif progress.base == 'scope' and not progress.plan_line_id:
+                # Paquete 1.36, M136-06: espera la contrata y la tarifa del plan.
+                state = 'to_value'
             elif not progress.partner_id:
                 state = 'own'
             elif not settlement or settlement.state == 'cancel':

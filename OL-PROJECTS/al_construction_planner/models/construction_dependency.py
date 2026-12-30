@@ -12,6 +12,8 @@ from datetime import timedelta
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 
+from odoo.addons.al_construction_planner.models.common import PROGRESS_FORCE
+
 from .common import stage_selection
 
 DEPENDENCY_KINDS = [
@@ -203,9 +205,11 @@ class ConstructionTaskProgress(models.Model):
     def create(self, vals_list):
         progresses = super().create(vals_list)
         Dependency = self.env['construction.dependency']
+        if self.env.context.get('construction_progress_force') is PROGRESS_FORCE:
+            # Lo ya avanzado sobre el alcance que se enlaza al plan (M136-06).
+            return progresses
         for progress in progresses:
-            dependencies = Dependency._open_for(progress.task_id,
-                                                progress.plan_line_id.stage)
+            dependencies = Dependency._open_for(progress.task_id, progress.stage)
             if dependencies:
                 raise UserError(self.env._(
                     'La etapa de %(task)s está bloqueada por %(dependencies)s: no admite '

@@ -361,6 +361,14 @@ class ConstructionStage(models.Model):
         return tuple(self._restrict_to_project(stages, project).mapped('code'))
 
     @api.model
+    def _install_stages(self, project=None):
+        """Sub etapas de instalación, en el orden del catálogo: las de campo del
+        perfil cuyos materiales no salen con la orden de fabricación."""
+        produced = set(self._production_codes(project))
+        codes = [code for code in self._field_codes(project) if code not in produced]
+        return self._tree_sorted(self._by_code(codes)) if codes else self.browse()
+
+    @api.model
     def _check_codes(self, records, fname='stage'):
         """La lista de los campos de etapa es dinámica y Odoo no la valida:
         lo hace esta restricción en los modelos que la escriben."""

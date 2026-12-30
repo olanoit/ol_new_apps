@@ -18,6 +18,9 @@ REFERENCE_MODELS = [
     ('project.task', 'Tarea'),
     ('construction.labor.cost.allocation', 'Cierre de costo de personal'),
     ('construction.material.request', 'Requerimiento de material'),
+    # Paquete 1.36, M136-04.
+    ('construction.replacement.request', 'Reposición a planta'),
+    ('construction.manufacturing.request', 'Requerimiento de fabricación'),
 ]
 
 

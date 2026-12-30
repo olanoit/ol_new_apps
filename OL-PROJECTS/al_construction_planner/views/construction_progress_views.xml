@@ -16,20 +16,23 @@
                             groups="al_construction_planner.group_planner_exec_validator"/>
                 </header>
                 <field name="name"/>
-                <field name="project_id" optional="hide"/>
-                <field name="partner_id" optional="hide"/>
+                <field name="project_id" optional="show"/>
+                <field name="base" optional="hide"/>
                 <field name="apartment_task_id" optional="show"/>
                 <field name="task_id"/>
-                <field name="activity_id"/>
+                <field name="stage" string="Sub etapa" optional="show"/>
+                <field name="report_pct" widget="percentage" optional="show"/>
+                <field name="activity_id" optional="show"/>
                 <field name="date"/>
-                <field name="tranche_id" optional="show"/>
-                <field name="qty" sum="Total"/>
-                <field name="possible_duplicate" optional="show" widget="boolean_toggle" readonly="1"/>
+                <field name="partner_id" optional="show"/>
+                <field name="tranche_id" optional="hide"/>
+                <field name="qty" optional="show"/>
+                <field name="possible_duplicate" optional="hide" widget="boolean_toggle" readonly="1"/>
                 <field name="uom_id" groups="uom.group_uom"/>
-                <field name="qty_executed" optional="show"/>
-                <field name="qty_planned" optional="show"/>
-                <field name="photo_count" optional="show"/>
-                <field name="settlement_date_planned" optional="show"/>
+                <field name="qty_executed" optional="hide"/>
+                <field name="qty_planned" optional="hide"/>
+                <field name="photo_count" optional="hide"/>
+                <field name="settlement_date_planned" optional="hide"/>
                 <field name="period_start" optional="hide"/>
                 <field name="reported_by_id" widget="many2one_avatar_user" optional="hide"/>
                 <field name="amount" optional="hide" sum="Total"/>
@@ -40,9 +43,12 @@
                 <field name="exceed_state" optional="show" widget="badge"
                        invisible="exceed_state == 'ok'" decoration-danger="exceed_state == 'exceeded'"
                        decoration-warning="exceed_state == 'approved'"/>
-                <field name="state" widget="badge" decoration-info="state == 'draft'"
-                       decoration-success="state == 'validated'"
-                       decoration-danger="state == 'rejected'"/>
+                <field name="state" column_invisible="True"/>
+                <field name="state_shown" string="Estado" widget="badge"
+                       decoration-info="state_shown == 'draft'"
+                       decoration-warning="state_shown == 'to_value'"
+                       decoration-success="state_shown == 'validated'"
+                       decoration-danger="state_shown == 'rejected'"/>
                 <field name="company_id" column_invisible="True"/>
             </list>
         </field>
@@ -94,17 +100,23 @@
                             <field name="project_id"/>
                             <field name="task_id" options="{'no_create': True}"
                                    readonly="state != 'draft'"/>
+                            <field name="base" invisible="base != 'scope'" widget="badge" decoration-info="1"/>
                             <field name="activity_id" options="{'no_create': True}"
-                                   readonly="state != 'draft'"/>
+                                   readonly="state != 'draft'" required="base != 'scope'"/>
                             <field name="plan_line_id" options="{'no_create': True}"
-                                   readonly="state != 'draft'"/>
+                                   readonly="state != 'draft'" required="base != 'scope'"/>
                             <field name="partner_id"/>
-                            <field name="stage"/>
+                            <field name="stage" readonly="1"/>
                         </group>
                         <group string="Cuánto">
                             <field name="date" readonly="state != 'draft'"/>
-                            <label for="qty"/>
-                            <div class="o_row">
+                            <label for="scope_pct" invisible="base != 'scope'"/>
+                            <div class="o_row" invisible="base != 'scope'">
+                                <field name="scope_pct" class="oe_inline"
+                                       readonly="state != 'draft' or plan_line_id"/> <span>%</span>
+                            </div>
+                            <label for="qty" invisible="base == 'scope' and not plan_line_id"/>
+                            <div class="o_row" invisible="base == 'scope' and not plan_line_id">
                                 <field name="tranche_id" readonly="state != 'draft'"
                                        options="{'no_create': True}"/>
                                 <field name="qty" readonly="state != 'draft'"/>
@@ -114,9 +126,9 @@
                             <field name="rework_reason_id" invisible="not is_rework"
                                    required="is_rework" readonly="state != 'draft'"
                                    options="{'no_create': True}"/>
-                            <field name="qty_executed"/>
-                            <field name="qty_planned"/>
-                            <field name="amount"/>
+                            <field name="qty_executed" invisible="not plan_line_id"/>
+                            <field name="qty_planned" invisible="not plan_line_id"/>
+                            <field name="amount" invisible="not plan_line_id"/>
                             <field name="currency_id" invisible="1"/>
                         </group>
                         <group string="Reporte y validación">
@@ -168,6 +180,10 @@
                         domain="[('exceed_state', '=', 'exceeded'), ('state', '=', 'draft')]"/>
                 <filter string="Posibles duplicados" name="possible_duplicate"
                         domain="[('possible_duplicate', '=', True)]"/>
+                <separator/>
+                <filter string="Base: Alcance" name="base_scope" domain="[('base', '=', 'scope')]"/>
+                <filter string="Avances sin línea" name="without_line"
+                        domain="[('base', '=', 'scope'), ('plan_line_id', '=', False), ('state', '!=', 'rejected'), ('project_id.construction_plan_ids.state', 'in', ('approved', 'in_progress'))]"/>
                 <separator/>
                 <filter string="Sin liquidar" name="unsettled"
                         domain="[('state', '=', 'validated'), ('settled', '=', False)]"/>

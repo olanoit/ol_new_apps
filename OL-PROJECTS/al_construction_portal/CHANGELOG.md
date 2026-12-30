@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_portal.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.1 — 30/12/2026
+
+- M136-06: «Por validar» muestra el avance de una obra sin plan como porcentaje acumulado por ambiente y etapa.
+
 ## 20261222.2 — 22/12/2026
 
 - El mensaje de envío concuerda con lo registrado («Recepción enviada»).

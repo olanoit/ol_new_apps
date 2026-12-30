@@ -6,23 +6,42 @@
         <field name="model">construction.plan.progress.wizard</field>
         <field name="arch" type="xml">
             <form string="Registrar avance">
-                <field name="project_id" invisible="1"/>
                 <field name="company_id" invisible="1"/>
+                <field name="plan_id" invisible="1"/>
+                <field name="available_project_ids" invisible="1"/>
                 <field name="available_activity_ids" invisible="1"/>
+                <field name="install_stage_ids" invisible="1"/>
                 <group>
                     <group string="Selección">
-                        <field name="plan_id" options="{'no_create': True}" readonly="context.get('default_plan_id')"/>
-                        <field name="whole_project"/>
-                        <field name="task_ids" widget="many2many_tags" options="{'no_create': True}"/>
-                        <field name="partner_id" options="{'no_create': True}"/>
+                        <field name="project_id" options="{'no_create': True, 'no_open': True}" readonly="context.get('default_plan_id')" force_save="1"/>
+                        <!-- M136-06: la obra opera con solo su alcance. -->
+                        <label for="base" invisible="base != 'scope'"/>
+                        <div class="o_row" invisible="base != 'scope'">
+                            <field name="base" widget="badge" decoration-info="1" class="me-2"/>
+                            <span class="text-muted">la obra opera con solo alcance</span>
+                        </div>
+                        <field name="whole_project" invisible="base == 'scope'"/>
+                        <label for="task_ids"/>
+                        <div>
+                            <field name="task_ids" widget="many2many_tags" options="{'no_create': True}" required="base == 'scope'"/>
+                            <field name="scope_count_text" class="text-muted" invisible="not scope_count_text"/>
+                        </div>
+                        <field name="stage_id" options="{'no_create': True, 'no_open': True}" invisible="base != 'scope'" required="base == 'scope'"/>
+                        <field name="partner_id" options="{'no_create': True}" invisible="base == 'scope'"/>
                     </group>
                     <group string="Avance">
-                        <field name="activity_id" options="{'no_create': True}"/>
+                        <field name="activity_id" options="{'no_create': True}" invisible="base == 'scope'" required="base != 'scope'"/>
                         <field name="has_tranches" invisible="1"/>
                         <field name="tranche_id" options="{'no_create': True}" invisible="not has_tranches" required="has_tranches"/>
                         <field name="date"/>
-                        <label for="qty_total"/>
-                        <div class="o_row">
+                        <label for="scope_pct" invisible="base != 'scope'"/>
+                        <div class="o_row" invisible="base != 'scope'">
+                            <field name="scope_pct" class="oe_inline"/> <span>%</span>
+                        </div>
+                        <label for="partner_id" invisible="base != 'scope'"/>
+                        <span class="text-muted" invisible="base != 'scope'">Se asigna cuando la obra la tenga</span>
+                        <label for="qty_total" invisible="base == 'scope'"/>
+                        <div class="o_row" invisible="base == 'scope'">
                             <field name="qty_total"/>
                             <field name="uom_id" groups="uom.group_uom"/>
                         </div>
@@ -48,7 +67,12 @@
                         <field name="progress_pct" widget="percentage"/>
                     </list>
                 </field>
-                <p class="text-muted small">
+                <div class="o_cp_scope_note" invisible="base != 'scope'">
+                    Se registra el avance de cada ambiente en la sub etapa elegida. Queda
+                    «Reportado» hasta que el residente lo valide. Se valoriza cuando la obra tenga
+                    contrata y tarifa.
+                </div>
+                <p class="text-muted small" invisible="base == 'scope'">
                     Se reportan unidades del driver (las mismas que se pagan); el porcentaje lo
                     calcula el sistema. Por defecto, el saldo; no se acepta más que el saldo más
                     la tolerancia del plan. Los avances quedan en «Reportado» hasta que el

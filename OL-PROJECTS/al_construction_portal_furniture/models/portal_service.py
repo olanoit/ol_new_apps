@@ -63,10 +63,7 @@ class ConstructionPortalService(models.AbstractModel):
         las etapas de campo de su perfil cuyos materiales no salen con la
         orden de fabricación (el armado de planta queda fuera)."""
         # sudo: la persona del portal no lee el catálogo de etapas.
-        Stage = self.env['construction.stage'].sudo()
-        produced = set(Stage._production_codes(project))
-        codes = [code for code in Stage._field_codes(project) if code not in produced]
-        return Stage._tree_sorted(Stage._by_code(codes)) if codes else Stage
+        return self.env['construction.stage'].sudo()._install_stages(project)
 
     def _furniture_module_label(self, task):
         """Cómo se nombra un módulo en el portal: su rótulo del ETO; sin él,
@@ -168,12 +165,17 @@ class ConstructionPortalService(models.AbstractModel):
                         'number': stage.number or ''}
                        for stage in self._furniture_install_stages(project)],
             'apartments': {}, 'reasons': [], 'settled': {}, 'week': False,
+            # Paquete 1.36, M136-06: sin plan, el avance va sobre el alcance.
+            'scope': field and 'stage_progress' in features and project._construction_without_plan(),
         }
         with_modules = field and bool(features & {'replacement', 'module_reception'})
         children = Task.search([
             ('construction_apartment_task_id', 'in', apartments.ids),
             ('construction_level', 'in', ('space', 'module') if with_modules else ('space',)),
         ], order='sequence, id') if apartments else Task
+        # sudo: el avance reportado de los ambientes de la obra.
+        scope_done = self.env['construction.task.progress'].sudo()._construction_scope_done(
+            children) if result['scope'] else {}
         stage_labels = dict(Task._fields['construction_current_stage']._description_selection(
             self.env))
         stage_labels.update(project._construction_space_state_labels())
@@ -194,7 +196,10 @@ class ConstructionPortalService(models.AbstractModel):
                     'kind': code if code in SPACE_STATE_CODES else 'stage' if code else '',
                     'measured': measured,
                     'can_measure': not measured and code in ('', 'pending'),
-                    'typology': task.construction_typology_id.code or ''})
+                    'typology': task.construction_typology_id.code or '',
+                    'progress': {code: list(scope_done[task.id, code])
+                                 for code in [s['code'] for s in result['stages']]
+                                 if (task.id, code) in scope_done}})
             elif with_modules:
                 entry['modules'].append(self._furniture_module_data(task))
         if field and 'replacement' in features:
@@ -576,6 +581,8 @@ class ConstructionPortalService(models.AbstractModel):
                 targets[key] = max(pct, targets.get(key, 0.0))
         if not targets:
             raise UserError(self.env._('Marque al menos un ambiente y una sub etapa.'))
+        if project._construction_without_plan():
+            return self._furniture_scope_progress(project, members, targets, day, values)
         lines = self._lines(project, members).filtered(
             lambda l: (l.space_task_id.id, l.stage) in targets)
         if not lines:
@@ -615,7 +622,15 @@ class ConstructionPortalService(models.AbstractModel):
         if note:
             for progress in progresses:
                 progress.message_post(body=note, author_id=self.env.user.partner_id.id)
-        # Fuera del radio de la obra: un solo aviso por el envío.
+        self._furniture_radius_notice(project, progresses)
+        self._portal_register('stage_progress', values['uuid'], progresses)
+        return {'status': 'done', 'ids': ','.join(str(i) for i in progresses.ids),
+                'name': self.env._('%s avances', len(progresses)),
+                'count': len(progresses), 'skipped': len(lines) - len(todo),
+                'exceeded': len(progresses.filtered(lambda p: p.exceed_state == 'exceeded'))}
+
+    def _furniture_radius_notice(self, project, progresses):
+        """Fuera del radio de la obra: un solo aviso por el envío."""
         site = project._construction_site() if hasattr(project, '_construction_site') else False
         first = progresses[:1]
         if site and site.radius_m and first.distance_m > site.radius_m:
@@ -623,8 +638,47 @@ class ConstructionPortalService(models.AbstractModel):
                 '%(count)s avances por sub etapa reportados a %(m)s m de la obra (radio '
                 '%(r)s m), desde %(name)s.', count=len(progresses),
                 m=round(first.distance_m), r=site.radius_m, name=first.name))
+
+    def _furniture_scope_progress(self, project, members, targets, day, values):
+        """Paquete 1.36, M136-06: la obra opera con solo su alcance; un avance
+        por cada ambiente y sub etapa marcados que suba su %. Lo valida el
+        residente en su bandeja, como los demás."""
+        if not self._roles(members) & FIELD_ROLES:
+            raise AccessError(self.env._(
+                'La obra no tiene plan: el avance lo reporta el personal de la obra.'))
+        # sudo: los ambientes de la obra de la persona.
+        spaces = self.env['project.task'].sudo().search([
+            ('id', 'in', [space_id for space_id, _stage in targets]),
+            ('project_id', '=', project.id), ('construction_level', '=', 'space')])
+        # sudo: lo reportado en esos ambientes y los avances nuevos, que crea la
+        # persona del portal y quedan «Reportado».
+        Progress = self.env['construction.task.progress'].sudo()
+        done = Progress._construction_scope_done(spaces)
+        todo = [(space, stage, pct) for (space_id, stage), pct in sorted(targets.items())
+                for space in spaces if space.id == space_id
+                and done.get((space.id, stage), (0.0, 0.0))[1] < pct]
+        if not spaces:
+            raise AccessError(self.env._('Esos ambientes no son de su obra.'))
+        if not todo:
+            raise UserError(self.env._('Esos ambientes ya tienen registrado ese avance.'))
+        attachments = self._photos(values.get('photos'), 'construction.task.progress',
+                                   required=True)
+        note = (values.get('note') or '').strip()
+        progresses = Progress
+        for index, (space, stage, pct) in enumerate(todo):
+            photos = attachments if not index else attachments.copy()
+            progress = Progress.create({
+                'task_id': space.id, 'stage': stage, 'scope_pct': pct, 'date': day,
+                'reported_by_id': self.env.uid, 'source': 'portal',
+                'latitude': float(values.get('latitude') or 0.0),
+                'longitude': float(values.get('longitude') or 0.0),
+                'attachment_ids': [(6, 0, photos.ids)]})
+            photos.write({'res_id': progress.id})
+            if note:
+                progress.message_post(body=note, author_id=self.env.user.partner_id.id)
+            progresses |= progress
+        self._furniture_radius_notice(project, progresses)
         self._portal_register('stage_progress', values['uuid'], progresses)
         return {'status': 'done', 'ids': ','.join(str(i) for i in progresses.ids),
-                'name': self.env._('%s avances', len(progresses)),
-                'count': len(progresses), 'skipped': len(lines) - len(todo),
-                'exceeded': len(progresses.filtered(lambda p: p.exceed_state == 'exceeded'))}
+                'name': self.env._('%s avances', len(progresses)), 'count': len(progresses),
+                'skipped': len(targets) - len(todo), 'exceeded': 0}

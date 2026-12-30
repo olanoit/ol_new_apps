@@ -16,6 +16,8 @@
                             </t>
                         </select>
                         <h1 class="o_cib_title" t-esc="state.data and !state.data.empty ? state.data.title : 'Control semanal de instalación'"/>
+                        <!-- Paquete 1.36, M136-06 -->
+                        <span t-if="state.data and state.data.by_progress" class="o_cib_mini o_cib_by_progress">Por fecha de avance · sin Cronograma</span>
                     </div>
                     <div t-if="state.data and !state.data.empty" class="o_cib_stages">
                         <span class="o_cib_sub">Etapas (una o ambas):</span>
@@ -28,6 +30,21 @@
                     </div>
                 </div>
                 <div t-if="!state.projectId" class="o_cib_card o_cib_empty">Elija una obra para ver su control semanal.</div>
+                <div t-elif="state.data and state.data.by_progress" class="o_cib_card o_cib_progress">
+                    <div class="o_cib_scroll">
+                        <table class="o_cib_progress_table">
+                            <thead><tr><th>Piso</th><th>Sub etapa</th><th t-foreach="state.data.weeks" t-as="week" t-key="week.number" class="text-end">Sem <t t-esc="week.number"/> · <t t-esc="week.monday"/></th><th class="text-end">Terminados</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="state.data.rows" t-as="row" t-key="row.key">
+                                    <td t-esc="row.floor"/><td t-esc="row.stage"/>
+                                    <td t-foreach="row.counts" t-as="count" t-key="count_index" class="text-end" t-esc="count or '—'"/>
+                                    <td class="text-end"><span t-att-class="'o_cib_mini ' + (row.done === row.total ? 'o_cib_chip_green' : row.done ? 'o_cib_chip_amber' : 'o_cib_chip_gray')"><t t-esc="row.done"/> de <t t-esc="row.total"/></span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="o_cib_sub mt-2">Ambientes terminados por semana de ejecución, contra el total del alcance del piso. Sin programa, no compara contra lo programado.</div>
+                </div>
                 <div t-elif="state.data and state.data.empty" class="o_cib_card o_cib_empty">La obra no tiene plan vigente ni etapas en el Cronograma.</div>
                 <t t-elif="state.data">
                     <t t-set="ind" t-value="state.data.indicators"/>

@@ -130,7 +130,8 @@ class ConstructionPortalService(models.AbstractModel):
         lote (U9). ``reported``: lo reportado por partida, ya consultado."""
         warnings = []
         uom = progress.uom_id.name or ''
-        if not progress.is_rework:
+        # Sobre el alcance no hay saldo que superar (paquete 1.36, M136-06).
+        if not progress.is_rework and line:
             line_reported = line._get_reported_qty() if reported is None \
                 else reported.get(line.id, 0.0)
             pending_others = line_reported - progress.qty
@@ -160,14 +161,25 @@ class ConstructionPortalService(models.AbstractModel):
         closed = self._closed_weeks(project, progresses)
         last_photos = self._last_validated_photos(progresses.plan_line_id)
         reported = self._reported_qty_map(progresses.plan_line_id)
+        scope_done = progresses._construction_scope_done(
+            progresses.filtered(lambda p: not p.plan_line_id).task_id)
         periods = {}
         rows = []
         for progress in progresses:
             line = progress.plan_line_id
+            qty, uom = progress._construction_reported()
             if progress.date not in periods:
                 periods[progress.date] = project._construction_period(progress.date)[1]
             labels = _task_labels(progress.task_id, progress.activity_id, line.resource_type)
             pending_others = reported.get(line.id, 0.0) - progress.qty
+            planned, validated = line.qty_planned, line.qty_executed
+            balance = planned - validated - pending_others
+            if not line:
+                # M136-06: el ambiente en la sub etapa, en % acumulado.
+                labels['role_label'] = progress._stage_label()
+                planned, validated = 100.0, scope_done.get(
+                    (progress.task_id.id, progress.stage), (0.0, 0.0))[0]
+                balance = planned - validated
             rows.append(dict(labels, **{
                 'id': progress.id, 'name': progress.name,
                 'plan_line_id': line.id, 'kind': line.resource_type,
@@ -176,9 +188,8 @@ class ConstructionPortalService(models.AbstractModel):
                 'reported_by': progress.reported_by_id.name or '',
                 'reported_by_id': progress.reported_by_id.id,
                 'partner': progress.partner_id.commercial_partner_id.name or '',
-                'qty': progress.qty, 'uom': progress.uom_id.name or '',
-                'planned': line.qty_planned, 'validated': line.qty_executed,
-                'balance': line.qty_planned - line.qty_executed - pending_others,
+                'qty': qty, 'uom': uom, 'planned': planned, 'validated': validated,
+                'balance': balance,
                 # Corte de valorización de la semana del avance (U5).
                 'cutoff': fields.Date.to_string(periods[progress.date])
                 if progress.partner_id else '',
@@ -206,10 +217,11 @@ class ConstructionPortalService(models.AbstractModel):
                 progress.state, progress.state).lower()
             raise UserError(self.env._('El avance %(name)s ya fue %(state)s.',
                                        name=progress.name, state=label))
-        if seen_qty is not None and abs(progress.qty - float(seen_qty)) > QTY_EPSILON:
+        qty = progress._construction_reported()[0]
+        if seen_qty is not None and abs(qty - float(seen_qty)) > QTY_EPSILON:
             raise UserError(self.env._(
                 'El avance %(name)s cambió de cantidad (%(old)s → %(new)s): revíselo de nuevo.',
-                name=progress.name, old=seen_qty, new=progress.qty))
+                name=progress.name, old=seen_qty, new=qty))
 
     def _reason(self, reason_id, kind, required=True):
         reason = self.env['construction.portal.reason'].sudo().search([
@@ -296,18 +308,18 @@ class ConstructionPortalService(models.AbstractModel):
         """Validar con la cantidad corregida a la baja (CR-49, punto 3)."""
         if qty <= 0:
             raise UserError(self.env._('La cantidad validada debe ser mayor que cero.'))
-        if qty > progress.qty + QTY_EPSILON:
+        old, uom = progress._construction_reported()
+        if qty > old + QTY_EPSILON:
             raise UserError(self.env._(
                 'Solo se corrige a la baja: para más, quien reporta registra otro avance.'))
-        if abs(qty - progress.qty) <= QTY_EPSILON:
+        if abs(qty - old) <= QTY_EPSILON:
             return
         reason = self._reason(values.get('reason_id'), 'progress_correct')
-        old = progress.qty
-        progress.write({'qty': qty})
+        progress.write({'scope_pct' if not progress.plan_line_id else 'qty': qty})
         progress.message_post(body=self.env._(
             'Cantidad corregida por el residente: %(old)s → %(new)s %(uom)s. Motivo: '
             '%(reason)s%(comment)s',
-            old=round(old, 4), new=round(qty, 4), uom=progress.uom_id.name or '',
+            old=round(old, 4), new=round(qty, 4), uom=uom,
             reason=reason.name, comment=('. %s' % comment) if comment else ''),
             author_id=self.env.user.partner_id.id)
 

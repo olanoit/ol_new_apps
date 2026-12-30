@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.1 — 30/12/2026
+
+- Paquete 1.36, M136-06: en una obra sin plan, «Registrar avance» propone el alcance: un porcentaje por ambiente y etapa. Al aprobar el primer plan, esos avances pasan a sus líneas.
+
 ## 20261214.4 — 14/12/2026
 
 - Paquete 15 de CREVAL, CR-126: toda obra tiene gerente de proyecto. Ajuste «Gerente de proyecto por defecto», aviso y filtro de las obras sin gerente, y el grupo que puede reasignarlo.

@@ -109,6 +109,9 @@ Acciones:
 Quien reportó el avance recibe el aviso en su portal. En Odoo, el avance
 queda con el residente como **Validado por**.
 
+En una obra sin plan, el avance se registra y se valida como porcentaje acumulado
+por ambiente y etapa.
+
 ### Por aprobar
 
 Los requerimientos **En aprobación** de la obra en los que el residente es

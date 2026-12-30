@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261230.1'
+  fecha: 30/12/2026
+  cambios:
+    - "Paquete 1.36, M136-06: en una obra sin plan, «Registrar avance» propone el alcance: un porcentaje por ambiente y etapa. Al aprobar el primer plan, esos avances pasan a sus líneas."
 - version: '20261214.4'
   fecha: 14/12/2026
   cambios:

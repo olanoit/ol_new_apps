@@ -90,6 +90,10 @@ class ConstructionInstallationBoard(models.AbstractModel):
         # sudo: el tablero suma avances, líneas y fechas del Cronograma de una
         # obra que el usuario puede leer (se comprobó arriba).
         project_sudo = project.sudo()
+        # CT-02: del piso más alto al más bajo, en el orden del árbol de la obra
+        # (secuencia, nombre e id de cada nivel), no en el de creación.
+        floors_sorted = project_sudo.task_ids.filtered(
+            lambda t: t.construction_level == 'floor').sorted(self._tree_position, reverse=True)
         plan = project_sudo.construction_current_plan_id
         # Correcciones del tablero, CT-06: también las sub etapas ocultas, para
         # la etapa anterior de cada celda.
@@ -97,7 +101,7 @@ class ConstructionInstallationBoard(models.AbstractModel):
             [('project_id', '=', project.id), ('stage', 'in', stages.mapped('code'))])
         space_stages = all_space_stages.filtered(lambda r: r.stage in shown.mapped('code'))
         if not space_stages.mapped('date_start') or not plan:
-            return {'empty': True, 'project': project.display_name}
+            return self._progress_board(project_sudo, plan, floors_sorted, install_stages)
         # La semana 1 es la de la primera sub etapa de la obra, visible o no:
         # prender «Producción» no cambia el número de las semanas.
         origin = _monday(min(d for d in all_space_stages.mapped('date_start') if d))
@@ -118,10 +122,7 @@ class ConstructionInstallationBoard(models.AbstractModel):
             week_to = week_from
         period_end = monday_of(week_to) + timedelta(days=6)
 
-        # CT-02: del piso más alto al más bajo, en el orden del árbol de la obra
-        # (secuencia, nombre e id de cada nivel), no en el de creación.
-        floors = project_sudo.task_ids.filtered(lambda t: t.construction_level == 'floor')
-        floors = floors.sorted(self._tree_position, reverse=True)
+        floors = floors_sorted
         lines = plan.line_ids.filtered(
             lambda l: l.stage in stages.mapped('code') and l.floor_task_id in floors
             and l.resource_type in ('contract', 'labor', 'production'))
@@ -269,6 +270,59 @@ class ConstructionInstallationBoard(models.AbstractModel):
             },
             'curves': curves,
         }
+
+    def _progress_board(self, project_sudo, plan, floors, install_stages):
+        """Paquete 1.36, M136-06: sin plan o sin fechas en el Cronograma, los
+        ambientes terminados por la semana de la fecha de ejecución de sus
+        avances (validados y reportados), contra los ambientes del piso."""
+        stages = self.env['construction.stage'].sudo()._install_stages(project_sudo) \
+            or install_stages
+        spaces = project_sudo.task_ids.filtered(
+            lambda t: t.construction_space_task_id == t and t.construction_floor_task_id in floors)
+        if not spaces or not stages:
+            return {'empty': True, 'project': project_sudo.display_name}
+        codes = stages.mapped('code')
+        # sudo: avances de una obra que el usuario puede leer.
+        progress = self.env['construction.task.progress'].sudo().search([
+            ('project_id', '=', project_sudo.id), ('space_task_id', 'in', spaces.ids),
+            ('stage', 'in', codes), ('state', '!=', 'rejected'), ('is_rework', '=', False),
+            '|', ('plan_line_id', '=', False), ('plan_id', '=', plan.id)], order='date, id')
+        planned = defaultdict(float)
+        for line in plan.line_ids.filtered(
+                lambda l: l.resource_type in ('contract', 'labor') and l.stage in codes):
+            planned[line.space_task_id.id, line.stage] += line.qty_planned
+        done, finished = defaultdict(float), {}
+        for record in progress:
+            key = (record.space_task_id.id, record.stage)
+            if record.plan_line_id:
+                done[key] += record.qty_weighted / planned[key] if planned[key] else 0.0
+            else:
+                done[key] = max(done[key], record.scope_pct / 100.0)
+            if done[key] >= COMPLETE:
+                finished.setdefault(key, _monday(record.date))
+        first = min((_monday(record.date) for record in progress), default=None)
+        last = max((_monday(record.date) for record in progress), default=None)
+        mondays = [first + timedelta(days=7 * n) for n in range((last - first).days // 7 + 1)] \
+            if first else []
+        rows = []
+        for floor in floors:
+            own = spaces.filtered(lambda t, f=floor: t.construction_floor_task_id == f)
+            if not own:
+                continue
+            started = [stage for stage in stages
+                       if any(done.get((space.id, stage.code)) for space in own)]
+            for stage in started or stages[:1]:
+                weeks = [finished[space.id, stage.code] for space in own
+                         if (space.id, stage.code) in finished]
+                rows.append({
+                    'key': '%s-%s' % (floor.id, stage.code), 'floor': floor.name,
+                    'stage': stage._label(), 'counts': [weeks.count(day) for day in mondays],
+                    'done': len(weeks), 'total': len(own)})
+        return {
+            'empty': True, 'by_progress': True, 'project': project_sudo.display_name,
+            'project_id': project_sudo.id, 'rows': rows,
+            'weeks': [{'number': number, 'monday': day.strftime('%d/%m')}
+                      for number, day in enumerate(mondays, 1)]}
 
     @staticmethod
     def _tree_position(task):

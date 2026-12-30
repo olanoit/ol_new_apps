@@ -2,11 +2,13 @@
 """W-07 «Registrar avance» (P-06): unidades de driver de una actividad en los
 módulos o ambientes de la selección (donde cuelgan sus líneas), con fotos.
 Por defecto propone el saldo; no acepta más que el saldo más la tolerancia
-del plan."""
+del plan. Si la obra opera con solo su alcance (paquete 1.36, M136-06), se
+registra el % de los ambientes elegidos en una sub etapa de instalación."""
 from odoo import Command, api, fields, models
 from odoo.exceptions import UserError
 
 from ..models.common import DRIVER_TYPES
+from ..models.construction_resource_plan import OPEN_STATES
 
 
 class ConstructionPlanProgressWizard(models.TransientModel):
@@ -14,13 +16,34 @@ class ConstructionPlanProgressWizard(models.TransientModel):
     _inherit = 'construction.plan.supply.mixin'
     _description = 'Registrar avance desde el plan'
 
+    # M136-06: se elige la obra; su plan vigente, si lo tiene, sale de ella.
+    available_project_ids = fields.Many2many(
+        'project.project', string='Obras donde se reporta',
+        compute='_compute_available_project_ids')
+    project_id = fields.Many2one(
+        'project.project', string='Obra', related=None, required=True, check_company=True,
+        domain="[('id', 'in', available_project_ids)]")
+    plan_id = fields.Many2one(
+        required=False, compute='_compute_plan_id', store=True, readonly=False, precompute=True)
+    base = fields.Selection(
+        [('plan', 'Plan'), ('scope', 'Alcance')], string='Base', compute='_compute_base')
+    install_stage_ids = fields.Many2many(
+        'construction.stage', 'construction_plan_progress_wizard_install_stage_rel', 'wizard_id',
+        'stage_id', string='Sub etapas de instalación', compute='_compute_install_stage_ids')
+    stage_id = fields.Many2one(
+        'construction.stage', string='Sub etapa', compute='_compute_stage_id', store=True,
+        readonly=False, domain="[('id', 'in', install_stage_ids)]")
+    scope_pct = fields.Float(
+        string='Avance de cada ambiente', default=100.0, digits=(5, 2),
+        help='Avance acumulado del ambiente en la sub etapa: 100 % es terminado.')
+    scope_count_text = fields.Char(compute='_compute_scope_count_text')
     # Paquete 1.20, M120-03: las funciones de nivel de la plantilla de la obra.
     construction_level_functions = fields.Char(compute='_compute_construction_level_functions')
     available_activity_ids = fields.Many2many(
         'construction.labor.activity', string='Actividades de la selección',
         compute='_compute_available_activity_ids', check_company=True)
     activity_id = fields.Many2one(
-        'construction.labor.activity', string='Actividad', required=True, check_company=True,
+        'construction.labor.activity', string='Actividad', check_company=True,
         domain="[('id', 'in', available_activity_ids)]")
     partner_id = fields.Many2one(
         'res.partner', string='Contrata', check_company=True,
@@ -42,6 +65,82 @@ class ConstructionPlanProgressWizard(models.TransientModel):
         domain="[('activity_id', '=', activity_id)]",
         help='Pase o tramo que se reporta: el saldo es el de ese tramo.')
 
+    @api.model
+    def default_get(self, fields_list):
+        res = super().default_get(fields_list)
+        if 'project_id' in fields_list and not res.get('project_id') and res.get('plan_id'):
+            res['project_id'] = self.env['construction.resource.plan'].browse(
+                res['plan_id']).project_id.id
+        return res
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('plan_id') and not vals.get('project_id'):
+                vals['project_id'] = self.env['construction.resource.plan'].browse(
+                    vals['plan_id']).project_id.id
+        return super().create(vals_list)
+
+    @api.depends_context('uid', 'allowed_company_ids')
+    def _compute_available_project_ids(self):
+        """Obras con plan vigente o que operan con solo su alcance."""
+        projects = self.env['project.project'].search([('is_construction_site', '=', True)])
+        # sudo: quien reporta puede no leer todos los planes.
+        planned = self.env['construction.resource.plan'].sudo().search([
+            ('project_id', 'in', projects.ids), ('state', 'in', OPEN_STATES)]).project_id
+        self.available_project_ids = projects.filtered(
+            lambda p: p in planned or p._construction_operates_without_plan())
+
+    @api.depends('project_id')
+    def _compute_plan_id(self):
+        for wizard in self:
+            if not wizard.plan_id or wizard.plan_id.project_id != wizard.project_id:
+                wizard.plan_id = wizard.project_id._construction_current_plan() \
+                    if wizard.project_id else False
+
+    @api.depends('project_id', 'plan_id')
+    def _compute_base(self):
+        for wizard in self:
+            wizard.base = 'scope' if wizard.project_id and not wizard.plan_id else 'plan'
+
+    @api.depends('project_id')
+    def _compute_install_stage_ids(self):
+        for wizard in self:
+            wizard.install_stage_ids = self.env['construction.stage']._install_stages(
+                wizard.project_id) if wizard.project_id else False
+
+    @api.depends('install_stage_ids')
+    def _compute_stage_id(self):
+        for wizard in self:
+            if wizard.stage_id not in wizard.install_stage_ids:
+                wizard.stage_id = wizard.install_stage_ids[:1]
+
+    def _get_scope_units(self):
+        """Los ambientes de la selección (los niveles con etapas)."""
+        self.ensure_one()
+        if not self.task_ids or not self.project_id:
+            return self.env['project.task']
+        return self.env['project.task'].search([
+            ('id', 'child_of', self.task_ids.ids), ('project_id', '=', self.project_id.id),
+            ('construction_space_task_id', '!=', False)],
+        ).filtered(lambda t: t.construction_space_task_id == t).sorted(
+            lambda t: (t.construction_path or '', t.id))
+
+    @api.depends('task_ids', 'project_id', 'base')
+    def _compute_scope_count_text(self):
+        for wizard in self:
+            count = len(wizard._get_scope_units()) if wizard.base == 'scope' else 0
+            wizard.scope_count_text = self.env._('1 ambiente') if count == 1 \
+                else self.env._('%s ambientes', count) if count else False
+
+    @api.onchange('project_id')
+    def _onchange_project_id_selection(self):
+        """Otra obra: su selección empieza de nuevo."""
+        if self.task_ids.project_id - self.project_id:
+            self.task_ids = [Command.clear()]
+        if self.activity_id not in self.available_activity_ids:
+            self.activity_id = False
+
     @api.depends('activity_id')
     def _compute_has_tranches(self):
         for wizard in self:
@@ -61,7 +160,7 @@ class ConstructionPlanProgressWizard(models.TransientModel):
     def _compute_construction_level_functions(self):
         Labels = self.env['construction.level.labels.mixin']
         for wizard in self:
-            project = wizard.plan_id.project_id
+            project = wizard.project_id
             template = project.construction_level_template_id \
                 or (project.company_id or self.env.company).construction_level_template_id
             wizard.construction_level_functions = Labels._construction_level_functions(template)
@@ -109,10 +208,14 @@ class ConstructionPlanProgressWizard(models.TransientModel):
 
     def action_register(self):
         self.ensure_one()
+        if self.base == 'scope':
+            return self._register_scope()
         if self.plan_id.state not in ('approved', 'in_progress'):
             raise UserError(self.env._('El avance se reporta sobre el plan vigente.'))
         if not self.attachment_ids:
             raise UserError(self.env._('Adjunte al menos una foto del avance.'))
+        if not self.activity_id:
+            raise UserError(self.env._('Elija la actividad.'))
         if self.has_tranches and not self.tranche_id:
             raise UserError(self.env._(
                 'La actividad %s se paga por tramos: elija el tramo que se reporta.',
@@ -146,6 +249,38 @@ class ConstructionPlanProgressWizard(models.TransientModel):
             })
             photos.write({'res_id': progress.id})
             progresses |= progress
+        return self._action_registered(progresses)
+
+    def _register_scope(self):
+        """Un avance por ambiente de la selección; el que ya llegó a ese % no
+        registra nada."""
+        Progress = self.env['construction.task.progress']
+        Progress.check_access('create')
+        if not self.task_ids:
+            raise UserError(self.env._('Elija los ambientes.'))
+        if not self.stage_id:
+            raise UserError(self.env._('Elija la sub etapa.'))
+        if not self.attachment_ids:
+            raise UserError(self.env._('Adjunte al menos una foto del avance.'))
+        units = self._get_scope_units()
+        if not units:
+            raise UserError(self.env._('La selección no tiene ambientes.'))
+        done = Progress._construction_scope_done(units)
+        units = units.filtered(
+            lambda t: done.get((t.id, self.stage_id.code), (0.0, 0.0))[1] < self.scope_pct)
+        if not units:
+            raise UserError(self.env._('Esos ambientes ya tienen registrado ese avance.'))
+        progresses = Progress
+        for unit in units:
+            photos = self._copy_photos()
+            progress = Progress.create({
+                'task_id': unit.id, 'stage': self.stage_id.code, 'scope_pct': self.scope_pct,
+                'date': self.date, 'attachment_ids': [Command.set(photos.ids)]})
+            photos.write({'res_id': progress.id})
+            progresses |= progress
+        return self._action_registered(progresses)
+
+    def _action_registered(self, progresses):
         return {
             'type': 'ir.actions.act_window',
             'name': self.env._('Avances registrados'),

@@ -91,6 +91,15 @@ asignación a la misma contrata en la obra suma a la misma OC.
    contrata y semana de liquidación, y **Valida** o **Rechaza** con motivo. Solo
    lo validado suma al acumulado y al avance de la línea y de los niveles.
 
+### Obra sin plan de recursos
+
+En una obra que opera sin plan, **Registrar avance** propone los ambientes del
+alcance con las etapas de obra. Escriba el porcentaje acumulado de cada ambiente
+y etapa, de 1 a 100. El avance se valida igual y actualiza la etapa del
+ambiente, pero no entra a la liquidación de la contrata: queda **Por
+valorizar**. Al aprobar el primer plan de la obra, cada avance pasa a las líneas
+del plan de su ambiente y etapa.
+
 ### El avance en su formulario
 
 Cada avance tiene su formulario con historial. En **Avance ‣ Avances**
