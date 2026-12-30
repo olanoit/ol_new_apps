@@ -206,6 +206,15 @@ class ConstructionPlanProgressWizard(models.TransientModel):
         for wizard in self:
             wizard.qty_total = sum(wizard.line_ids.mapped('qty_report'))
 
+    def web_read(self, specification):
+        """M136-06: el contexto de «Selección» depende de la base, y el cliente no lo
+        envía al volver a leer. Sin esto, tras un aviso los ambientes pierden su ruta."""
+        if self[:1].base == 'scope' and specification.get('task_ids'):
+            specification = dict(specification, task_ids=dict(
+                specification['task_ids'],
+                context=dict(specification['task_ids'].get('context') or {}, construction_short_route=True)))
+        return super().web_read(specification)
+
     def action_register(self):
         self.ensure_one()
         if self.base == 'scope':

@@ -1220,6 +1220,10 @@ faq:
       ambiente con su cantidad por ambiente, y se avisa.
 
 novedades:
+- version: '20261230.3'
+  fecha: 30/12/2026
+  cambios:
+    - "M136-06: la lista de avances muestra el estado junto a la contrata, sin desplazarse, y «Registrar avance» conserva el piso y el departamento de cada ambiente después de un aviso."
 - version: '20261230.2'
   fecha: 30/12/2026
   cambios:

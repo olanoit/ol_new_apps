@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_attendance.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.2 — 30/12/2026
+
+- M136-06: la etiqueta «Por fecha de avance · sin Cronograma» va junto al título del control semanal.
+
 ## 20261230.1 — 30/12/2026
 
 - M136-06: el tablero de instalación de una obra sin plan cuenta los ambientes con avance validado, por la semana en que se hizo.

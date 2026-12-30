@@ -15,7 +15,7 @@
                     <button name="action_open_reject_wizard" type="object" string="Rechazar"
                             groups="al_construction_planner.group_planner_exec_validator"/>
                 </header>
-                <field name="name"/>
+                <field name="name" width="150px"/>
                 <field name="project_id" optional="show"/>
                 <field name="base" optional="hide"/>
                 <field name="apartment_task_id" optional="show"/>
@@ -25,6 +25,11 @@
                 <field name="activity_id" optional="show"/>
                 <field name="date"/>
                 <field name="partner_id" optional="show"/>
+                <field name="state_shown" string="Estado" widget="badge" width="170px"
+                       decoration-info="state_shown == 'draft'"
+                       decoration-warning="state_shown == 'to_value'"
+                       decoration-success="state_shown == 'validated'"
+                       decoration-danger="state_shown == 'rejected'"/>
                 <field name="tranche_id" optional="hide"/>
                 <field name="qty" optional="show"/>
                 <field name="possible_duplicate" optional="hide" widget="boolean_toggle" readonly="1"/>
@@ -44,11 +49,6 @@
                        invisible="exceed_state == 'ok'" decoration-danger="exceed_state == 'exceeded'"
                        decoration-warning="exceed_state == 'approved'"/>
                 <field name="state" column_invisible="True"/>
-                <field name="state_shown" string="Estado" widget="badge"
-                       decoration-info="state_shown == 'draft'"
-                       decoration-warning="state_shown == 'to_value'"
-                       decoration-success="state_shown == 'validated'"
-                       decoration-danger="state_shown == 'rejected'"/>
                 <field name="company_id" column_invisible="True"/>
             </list>
         </field>

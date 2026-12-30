@@ -15,9 +15,11 @@
                                 <option t-att-value="project.id" t-att-selected="project.id === state.projectId" t-esc="project.name"/>
                             </t>
                         </select>
-                        <h1 class="o_cib_title" t-esc="state.data and !state.data.empty ? state.data.title : 'Control semanal de instalación'"/>
-                        <!-- Paquete 1.36, M136-06 -->
-                        <span t-if="state.data and state.data.by_progress" class="o_cib_mini o_cib_by_progress">Por fecha de avance · sin Cronograma</span>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <h1 class="o_cib_title" t-esc="state.data and !state.data.empty ? state.data.title : 'Control semanal de instalación'"/>
+                            <!-- Paquete 1.36, M136-06 -->
+                            <span t-if="state.data and state.data.by_progress" class="o_cib_mini o_cib_by_progress">Por fecha de avance · sin Cronograma</span>
+                        </div>
                     </div>
                     <div t-if="state.data and !state.data.empty" class="o_cib_stages">
                         <span class="o_cib_sub">Etapas (una o ambas):</span>

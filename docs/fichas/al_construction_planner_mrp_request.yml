@@ -27,6 +27,10 @@ configuracion:
 requisitos_nota: Requiere `al_construction_planner_mrp` y `al_construction_planner_purchase`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261230.3'
+  fecha: 30/12/2026
+  cambios:
+    - "M136-01: la pestaña abierta de la reposición también muestra su número de filas."
 - version: '20261230.2'
   fecha: 30/12/2026
   cambios:

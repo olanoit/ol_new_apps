@@ -65,6 +65,10 @@ pasos:
       personal propio; al publicarlo crea los apuntes analíticos.
 
 novedades:
+  - version: '20261230.2'
+    fecha: 30/12/2026
+    cambios:
+      - "M136-06: la etiqueta «Por fecha de avance · sin Cronograma» va junto al título del control semanal."
   - version: '20261230.1'
     fecha: 30/12/2026
     cambios:

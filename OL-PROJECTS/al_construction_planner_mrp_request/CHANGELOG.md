@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_request.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.3 — 30/12/2026
+
+- M136-01: la pestaña abierta de la reposición también muestra su número de filas.
+
 ## 20261230.2 — 30/12/2026
 
 - M136-01: la pestaña «Piezas» muestra su número desde que se agrega la primera.

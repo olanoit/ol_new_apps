@@ -106,6 +106,15 @@ class TestScopeProgress(ScopeProgress):
             self.assertFalse(wizard.line_ids, 'no entra a ninguna valorización')
             self.assertEqual(len(wizard.skip_ids), 2)
 
+    def test_route_stays_after_a_warning(self):
+        """Al volver a leer el asistente, los ambientes conservan piso y departamento."""
+        wizard = self._wizard(self.bath_8).save()
+        row = wizard.web_read({'task_ids': {'fields': {'display_name': {}}}})[0]['task_ids'][0]
+        self.assertEqual(
+            row['display_name'],
+            self.bath_8.with_context(construction_short_route=True).display_name)
+        self.assertNotEqual(row['display_name'], self.bath_8.display_name)
+
     def test_whole_department(self):
         progresses = self._register(self.dpto_201, pct=50, stage='finishing')
         self.assertEqual(len(progresses), 4)
