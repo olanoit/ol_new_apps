@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_hr_pe.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261229.2 — 29/12/2026
+
+- Al elegir los trabajadores de un lote de nómina hay filtros por régimen: «Construcción civil» y «Régimen general».
+
 ## 20261229.1 — 29/12/2026
 
 - Al cambiar las fechas de un recibo en borrador, el campo «Periodo» pasa a la semana o al mes que las contiene. Antes se quedaba con el mes propuesto al abrir el formulario.

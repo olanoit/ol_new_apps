@@ -93,6 +93,36 @@ class TestSireServices(TestSire):
         self.assertEqual(api._sire_report_type({'codTipoAchivoReporte': '01'}), '01')
         self.assertEqual(api._sire_report_type({'codTipoAchivoReporte': None}), 'null')
 
+    def test_download_sends_period_process_and_ticket(self):
+        """Manual v24+: archivoreporte exige perTributario, codProceso y numTicket."""
+        register = {
+            'perTributario': PERIOD, 'codProceso': '10', 'numTicket': '20260300000001',
+            'archivoReporte': [{'nomArchivoReporte': 'propuesta.zip',
+                                'codTipoAchivoReporte': '00'}]}
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w') as archive:
+            archive.writestr('propuesta.txt', 'CAB\nL1')
+        for record, book in ((self.rce, '080000'), (self.rvie, '140000')):
+            expected = {
+                'nomArchivoReporte': 'propuesta.zip', 'codTipoArchivoReporte': '00',
+                'codLibro': book, 'perTributario': PERIOD, 'codProceso': '10',
+                'numTicket': '20260300000001'}
+            with patch.object(type(record), '_sire_ticket_register', return_value=register), \
+                    patch.object(type(record), '_sire_get',
+                                 return_value=_response(content=buffer.getvalue())) as get:
+                record._sire_download_report('tok', PERIOD, '20260300000001', book)
+                self.assertEqual(get.call_args.kwargs['params'], expected)
+                # Los reportes de cada envío salen por la misma petición.
+                record._sire_attach_reports('tok', register)
+                self.assertEqual(get.call_args.kwargs['params'], expected)
+
+    def test_download_takes_the_ticket_from_the_detail(self):
+        with patch.object(type(self.rce), '_sire_get', return_value=_response(content=b'PK')) as get:
+            self.rce._sire_download_file(
+                'tok', {'nomArchivoReporte': 'a.zip'}, '080000',
+                {'perTributario': PERIOD, 'codProceso': '10', 'detalleTicket': {'numTicket': 'T9'}})
+        self.assertEqual(get.call_args.kwargs['params']['numTicket'], 'T9')
+
     def test_reports_are_attached_once(self):
         register = {'numTicket': 'T1', 'archivoReporte': [
             {'nomArchivoReporte': 'inconsistencias.zip', 'codTipoAchivoReporte': '01'},

@@ -519,6 +519,10 @@ class HrPayslip(models.Model):
 
         La del régimen general pone 30 días menos las ausencias al personal
         de sueldo mensual, y una boleta semanal de obra salía con 30 días.
+
+        Las horas extras llevan las sobretasas del régimen: el tareaje las
+        registra como HE25 y HE35 y la construcción las paga al 60 % y al
+        100 %; la boleta las mostraba con los rótulos del régimen general.
         """
         data = super()._get_voucher_report_data()
         if self.l10n_pe_is_construction:
@@ -526,6 +530,14 @@ class HrPayslip(models.Model):
                 self.worked_days_line_ids.filtered(
                     lambda wd: wd.work_entry_type_id.code in ATTENDED_DAY_CODES
                 ).mapped('number_of_days')), 4)
+            overtime = []
+            for code, name in (('HE60', 'HORAS EXTRAS 60%'), ('HE100', 'HORAS EXTRAS 100%')):
+                hours = self._l10n_pe_construction_hours(code)
+                if hours:
+                    overtime.append({
+                        'nombre': name,
+                        'horas': '%02d:%02d' % self._voucher_split_hours(hours)})
+            data['horas_extras'] = overtime
         return data
 
 

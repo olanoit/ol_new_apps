@@ -495,6 +495,18 @@ Lo que distingue cada carga es su `codProceso`.
 - **Salida (tabla):** HTTP 200, `application/json`. **Respuesta de ejemplo** [83]: el contenido binario de un ZIP (`PK…`) que contiene `20100176450_INCONSISTENCIA_20230524.txt`.
 - **Errores 422:** 1134 El campo “nomArchivoReporte” no enviado o es vacío; 2278 El campo 'codTipoArchivoReporte' no enviado o es vacío.
 
+**Actualización (Compras v29 y Ventas v32).** Desde la v24 del manual de Compras (10/01/2025) el servicio exige
+además tres parámetros, que salen del registro del ticket (5.31). Sin ellos SUNAT respondía 422, código 2244 «El
+archivo solicitado no existe». Dato tomado del requerimiento de ALTA del 29/12/2026, que cita los manuales vigentes;
+los PDF guardados en `oficial/` siguen siendo los v22.
+
+| Parámetro (query) | Obligatorio | Origen |
+|---|---|---|
+| `perTributario` | Sí | `registros[].perTributario` |
+| `codProceso` | Sí | `registros[].codProceso` (`10`: exportar propuesta) |
+| `numTicket` | Sí | `registros[].numTicket` o `detalleTicket.numTicket` |
+| `codLibro` | Sí | `080000` (RCE) o `140000` (RVIE) |
+
 ## 5.33 Consultar año y mes del RCE [83–84]
 
 - **Método:** `GET`.

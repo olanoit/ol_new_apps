@@ -607,6 +607,10 @@ faq:
       TXT publicado que implementar.
 
 novedades:
+  - version: '20261229.3'
+    fecha: 29/12/2026
+    cambios:
+      - "La boleta de construcción civil rotula las horas extras al 60 % y al 100 %, como se pagan. Antes salían como 25 % y 35 %."
   - version: '20261229.2'
     fecha: 29/12/2026
     cambios:
