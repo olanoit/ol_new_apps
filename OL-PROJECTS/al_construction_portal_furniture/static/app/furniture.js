@@ -254,7 +254,7 @@
                 ${field && feature("module_reception") ? `<button class="secondary" ${deliveries.length ? `data-go="reception" data-id="${deliveries[0].id}"` : "disabled"}>Recibir módulos · ${plural(deliveries.length, "despacho", "despachos")}</button>` : ""}
                 ${field && feature("measure") ? `<button class="secondary" data-fur-go="furmeasure" data-id="${id}" ${toMeasure ? "" : "disabled"}>Marcar medido · ${plural(toMeasure, "pendiente", "pendientes")}</button>` : ""}
                 ${field && feature("replacement") ? `<button class="secondary" data-fur-go="furrepl" data-id="${id}">Pedir reposición · ${plural(open.length, "abierta", "abiertas")}</button>` : ""}
-                ${field && feature("replacement") ? open.map((r) => `<div class="card"><small class="eyebrow">Reposición abierta</small><b>${esc(join(r.name, r.module))}</b><small>${esc(join(r.state_label, r.reason, r.space))}</small></div>`).join("") : ""}
+                ${field && feature("replacement") ? open.map((r) => `<div class="card"><small class="eyebrow">Reposición abierta</small><b>${esc(join(r.name, r.module))}</b><small>${esc(join(r.what, r.space))}</small><small>${esc(join(r.state_label, r.reason))}</small></div>`).join("") : ""}
             </main>${nav("partidas")}`;
     };
 
@@ -365,42 +365,61 @@
         if (!a) return screens.partidas();
         mem.apt = id;
         if (!state.draft.furrepl || state.draft.furrepl.apt !== id) {
-            state.draft.furrepl = { apt: id, space: "", task: "", qty: 1, reason: "", note: "", photos: [] };
+            state.draft.furrepl = { apt: id, task: "", rows: [{ piece: "", text: "", qty: 1 }], reason: "", note: "", photos: [] };
         }
         const d = state.draft.furrepl;
-        const spaces = a.spaces.filter((s) => a.modules.some((mod) => mod.space_id === s.id));
-        const modules = a.modules.filter((mod) => String(mod.space_id) === String(d.space)).sort((x, y) => byName(x.label, y.label));
+        const furniture = a.replace || [];
+        const unit = furniture.find((x) => String(x.id) === String(d.task));
+        const pieces = (unit && unit.pieces) || [];
         const option = (value, label, current) => `<option value="${esc(value)}" ${String(current) === String(value) ? "selected" : ""}>${esc(label)}</option>`;
+        // Con despiece se elige; sin él, o con «Otra», se escribe.
+        const pieceRow = (row, i) => `<div class="fur-piece">
+            ${pieces.length ? `<select data-bind="furrepl.rows.${i}.piece" data-rerender="1" aria-label="Pieza ${i + 1}"><option value="">Elija la pieza</option>${pieces
+                .map((p) => option(p.id, p.size ? `${p.name} (${p.size})` : p.name, row.piece))
+                .join("")}${option("text", "Otra: escribirla", row.piece)}</select>` : ""}
+            ${!pieces.length || row.piece === "text" ? `<input type="text" maxlength="120" data-bind="furrepl.rows.${i}.text" value="${esc(row.text)}" placeholder="Puerta, repisa, medida…" aria-label="Pieza ${i + 1} escrita">` : ""}
+            <input type="number" class="fur-qty" min="1" step="1" inputmode="numeric" data-bind="furrepl.rows.${i}.qty" value="${esc(row.qty)}" aria-label="Cantidad de la pieza ${i + 1}">
+            ${d.rows.length > 1 ? `<button class="chip" data-fur-piece-del="${i}" aria-label="Quitar la pieza ${i + 1}">×</button>` : ""}</div>`;
         return `${header("Pedir reposición", join(a.name, a.parent), "furapt")}
             <main class="page">
                 <div class="card form">
-                    <label>${esc(h.levelName("space", "Ambiente"))}<select data-bind="furrepl.space" data-rerender="1"><option value="">Elija</option>${spaces.map((s) => option(s.id, s.name, d.space)).join("")}</select></label>
-                    <label>${esc(h.levelName("module", "Módulo"))}<select data-bind="furrepl.task" ${d.space ? "" : "disabled"}><option value="">Elija</option>${modules
-                        .map((mod) => option(mod.id, join(mod.label, mod.name), d.task))
-                        .join("")}</select></label>
-                    <label>Cantidad<input type="number" min="1" step="1" inputmode="numeric" data-bind="furrepl.qty" value="${esc(d.qty)}"></label>
+                    <label>${esc(fur().replace_label || "Mueble")}<select data-bind="furrepl.task" data-rerender="1"><option value="">Elija</option>${furniture.map((x) => option(x.id, x.name, d.task)).join("")}</select></label>
+                    <div class="fur-pieces"><small>Qué pieza</small>${d.rows.map(pieceRow).join("")}
+                        <button class="link" data-fur-piece-add="1">+ Otra pieza</button></div>
                     <label>Motivo<select data-bind="furrepl.reason"><option value="">Elija el motivo</option>${fur().reasons.map(([rid, name]) => option(rid, name, d.reason)).join("")}</select></label>
                     <label>Qué pasó<textarea rows="2" data-bind="furrepl.note">${esc(d.note)}</textarea></label>
                 </div>
-                ${photosCard("furrepl", d, true, "Fotos")}
+                ${photosCard("furrepl", d, true, "Fotos (obligatoria)")}
                 ${errorBox()}
-                <button class="primary" data-action="save-fur-replacement">Enviar</button>
-                <p class="hint">Queda en borrador en Odoo y sigue su flujo de aprobación y pedido a planta.</p>
+                <button class="primary" data-action="save-fur-replacement">Enviar a la planta</button>
+                <p class="hint">Queda «Por aprobar»: la revisa el encargado de la planta.</p>
             </main>`;
     };
     actions["save-fur-replacement"] = async () => {
         const d = state.draft.furrepl;
         const a = apartment(d.apt);
-        const mod = a.modules.find((x) => String(x.id) === String(d.task) && String(x.space_id) === String(d.space));
-        if (!mod) return alertInline("Elija el ambiente y el módulo.");
-        if (!(Number(d.qty) > 0)) return alertInline("Indique la cantidad.");
+        const unit = (a.replace || []).find((x) => String(x.id) === String(d.task));
+        if (!unit) return alertInline(`Elija ${(fur().replace_label || "el mueble").toLowerCase()}.`);
+        const pieces = [];
+        for (const row of d.rows) {
+            const found = unit.pieces.find((p) => String(p.id) === String(row.piece));
+            const text = String(row.text || "").trim();
+            const qty = Number(row.qty);
+            if (!found && !text) continue;
+            if (!(qty > 0)) return alertInline("Indique la cantidad.");
+            if (found && qty > found.qty) return alertInline(`${found.name}: el mueble tiene ${found.qty}.`);
+            pieces.push(found ? { id: found.id, qty, label: found.name } : { text, qty, label: text });
+        }
+        if (!pieces.length) return alertInline("Elija o escriba qué pieza se repone.");
         if (!d.reason) return alertInline("Elija el motivo.");
         if (!d.photos.length) return alertInline("Tome al menos una foto.");
         await enqueue("replacement", "/furniture/replacement",
-            { uuid: uuid(), project_id: state.projectId, task_id: mod.id, qty: Number(d.qty), reason_id: Number(d.reason), note: d.note, photos: d.photos },
-            `Reposición de ${mod.label} · ${a.name}`);
+            { uuid: uuid(), project_id: state.projectId, task_id: unit.id, reason_id: Number(d.reason), note: d.note, photos: d.photos,
+              pieces: pieces.map(({ label, ...piece }) => piece) },
+            `Reposición de ${unit.name} · ${a.name}`);
         const reason = fur().reasons.find(([rid]) => String(rid) === String(d.reason));
-        a.replacements.push({ id: 0, name: "Por enviar", module: mod.label, space: mod.space, qty: Number(d.qty), state: "draft", state_label: "Borrador", reason: reason ? reason[1] : "" });
+        a.replacements.push({ id: 0, name: "Por enviar", module: unit.name, space: "", what: pieces.map((p) => `${p.qty} ${p.label}`).join(", "),
+            state: "to_approve", state_label: "Por aprobar", reason: reason ? reason[1] : "" });
         saveCache();
         state.draft.furrepl = null;
         go("queue", { saved: "replacement" });
@@ -546,6 +565,14 @@
             });
             d.selected = "";
             state.params.error = "";
+            render();
+            return true;
+        }
+        if (data.furPieceAdd || data.furPieceDel !== undefined) {
+            const d = state.draft.furrepl;
+            if (!d) return true;
+            if (data.furPieceAdd) d.rows.push({ piece: "", text: "", qty: 1 });
+            else d.rows.splice(Number(data.furPieceDel), 1);
             render();
             return true;
         }

@@ -139,6 +139,10 @@ class ConstructionManufacturingRequest(models.Model):
         return tuple(groups[stage])
 
     def _cut_picking_type(self):
+        return self._catalog_cut_type()
+
+    def _catalog_cut_type(self):
+        """La operación de la primera etapa de fabricación del catálogo."""
         self.ensure_one()
         chain = self.env['construction.stage'].sudo()._production_chain(self.company_id)
         return chain[:1].with_company(self.company_id).production_picking_type_id.sudo(False) \
@@ -494,9 +498,7 @@ class ConstructionManufacturingRequest(models.Model):
             cut.construction_exceed_state = 'exceeded'
         request._confirm_assembly(assembly, date)
         request._schedule_cut_pickings(date)
-        assembly.move_raw_ids.filtered(
-            lambda m: m.construction_supply_stage == 'pieces')._construction_release_supply()
-        request._link_pieces_to_cut(cut, assembly.move_raw_ids.filtered(
+        request._release_pieces(cut, assembly.move_raw_ids.filtered(
             lambda m: m.construction_supply_stage == 'pieces'))
         request.write({
             'cut_requested_date': fields.Datetime.now(), 'cut_requested_by': self.env.user.id,
@@ -507,6 +509,11 @@ class ConstructionManufacturingRequest(models.Model):
         self._log_event(self.env._('Pidió el material para corte, para el %s.',
                                    self._day_label(date)))
         return True
+
+    def _release_pieces(self, cut, moves):
+        """Las piezas del armado viajan desde donde las deja el corte."""
+        moves._construction_release_supply()
+        self._link_pieces_to_cut(cut, moves)
 
     def _cut_excess_preapproved(self):
         """Gancho: el exceso del corte ya se aprobó antes de pedirlo."""

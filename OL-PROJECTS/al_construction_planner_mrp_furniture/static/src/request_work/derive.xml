@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="al_construction_planner_mrp_furniture.DeriveCutDialog">
+        <Dialog title="'Derivar el corte a otra planta · ' + state.data.number" size="'md'" contentClass="'o_rw_derive'">
+            <b>Cortar en</b>
+            <div class="o_rw_plants" role="radiogroup" aria-label="Cortar en">
+                <button t-foreach="plants" t-as="item" t-key="item.id" type="button" role="radio" t-att-data-plant="item.id" t-att-disabled="item.current"
+                        t-att-aria-checked="state.plant === item.id ? 'true' : 'false'" t-att-class="{'o_rw_plant': true, 'o_rw_on': state.plant === item.id}"
+                        t-on-click="() => state.plant = item.id"><b t-esc="item.name"/><small t-esc="plantText(item)"/></button>
+            </div>
+            <p t-if="alone" class="text-muted">Ninguna otra planta tiene una operación marcada «Corta piezas».</p>
+            <label for="o_rw_derive_reason">Motivo</label>
+            <input id="o_rw_derive_reason" class="form-control" t-model="state.reason"/>
+            <div t-if="effect" class="o_rw_derive_effect" t-esc="effect"/>
+            <t t-set-slot="footer">
+                <span class="text-muted small me-auto">Solo antes de pedir el material para corte</span>
+                <button type="button" class="btn btn-primary o_rw_derive_confirm" t-att-disabled="disabled" t-on-click="confirm">Derivar</button>
+                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

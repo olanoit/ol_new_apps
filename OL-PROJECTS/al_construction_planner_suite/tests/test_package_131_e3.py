@@ -179,9 +179,9 @@ class TestPackage131Heads(Heads131):
             'project_id': self.site.id, 'product_id': self.hinge.id, 'product_qty': 1,
             'reason_id': reason.id, 'reason_note': 'Se rayó.'})
         replacement.action_submit()
-        order = replacement.sudo().production_id
-        self.assertEqual(order.user_id, self.asm_head)
-        self.assertEqual(order.activity_ids.user_id, self.asm_head)
+        self.assertEqual(replacement.sudo().activity_ids.user_id, self.asm_head)
+        replacement.with_user(self.asm_head).action_approve()
+        self.assertEqual(replacement.sudo().production_id.user_id, self.asm_head)
 
 
 @tagged('post_install', '-at_install')

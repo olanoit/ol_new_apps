@@ -21,3 +21,9 @@
 .fur-sub { display: block; }
 .fur-marks { display: flex; gap: 6px; flex-wrap: wrap; }
 .fur-marks .pill-btn { flex: 1; min-width: 86px; }
+
+/* Pedir reposición: piezas (paquete 1.36, M136-01). */
+.fur-pieces { display: flex; flex-direction: column; gap: 8px; }
+.fur-piece { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fur-piece select, .fur-piece input[type="text"] { flex: 1 1 60%; min-width: 0; }
+.fur-piece .fur-qty { flex: 0 0 64px; text-align: center; }

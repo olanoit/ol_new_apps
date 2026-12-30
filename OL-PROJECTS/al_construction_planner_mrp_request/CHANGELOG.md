@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_request.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.1 — 30/12/2026
+
+- M136-01: la reposición se pide por mueble o ambiente y la aprueba el encargado de la planta, con el material que usará; antes creaba la orden sin aprobación.
+- M136-04: pestaña «Costo y cobro» con el costo real, quién lo asume y los documentos creados.
+- M136-02: el requerimiento de tipo «Reposición» va a la planta de las reposiciones de Ajustes y tiene la misma pestaña.
+- M136-07: el nivel de la reposición muestra piso y departamento y se busca por partes («201 CL03»).
+
 ## 20261031.7 — 16/11/2026
 
 - Seguridad: la orden, el despacho y el estado de la reposición a planta los pone el sistema. Antes solo eran de lectura en la vista, y un solicitante podía apuntar su reposición a una orden de fabricación ajena y cancelarla.

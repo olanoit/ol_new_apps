@@ -1,0 +1,9 @@
+// Paquete 1.36, M136-02: «Tipo» del requerimiento, un segmento de dos botones.
+.o_cp_request_type .o_cp_segment > div {
+    display: grid !important; grid-template-columns: 1fr 1fr; gap: 0 !important;
+    max-width: 340px; margin-bottom: 0 !important;
+    border: 1px solid $border-color; border-radius: 5px; overflow: hidden;
+    .o_selection_badge { margin: 0 !important; border: 0; border-radius: 0; background: #fff;
+        &.active { background: #714b67; color: #fff; font-weight: 600; } }
+}
+.o_cp_replacement_note { background: #eef6f6; border: 1px solid #cfe4e4; border-radius: 5px; color: #01585c; padding: 10px 14px; }

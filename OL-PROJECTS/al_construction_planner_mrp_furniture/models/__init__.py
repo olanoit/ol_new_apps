@@ -32,3 +32,6 @@ from . import request_finished
 from . import request_site
 from . import request_cancelled
 from . import request_complement
+from . import request_derive
+from . import request_replacement
+from . import replacement_piece

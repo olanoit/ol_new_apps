@@ -35,7 +35,7 @@
                 <span class="text-muted small me-auto order-first o_cp_no_budget_note" invisible="not without_plan">Sin presupuesto: el exceso solo avisa</span>
             </xpath>
             <xpath expr="//p[hasclass('text-muted')]" position="attributes">
-                <attribute name="invisible">without_plan</attribute>
+                <attribute name="invisible">without_plan or request_type == 'replacement'</attribute>
             </xpath>
         </field>
     </record>

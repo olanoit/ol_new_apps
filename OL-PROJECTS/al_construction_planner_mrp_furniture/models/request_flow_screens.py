@@ -285,9 +285,7 @@ class ConstructionManufacturingRequest(models.Model):
                      'color': b.construction_swatch_color or '#eceef1'} for b in boards],
             finish={
                 'units': '%s %s' % (len(units), self._noun(len(units))),
-                'consumption': self.env._(
-                    '%(need)s planchas contra %(plan)s del plan', plan=formatLang(
-                        self.env, plan, digits=2), need=formatLang(self.env, need, digits=2)),
+                'consumption': self._cut_consumption_text(need, plan),
                 'rule': self._rule_text(self._current_rule()) if not
                 order.construction_is_complement else self.env._(
                     'El costo va a los muebles del pedido complementario.'),
@@ -296,6 +294,17 @@ class ConstructionManufacturingRequest(models.Model):
                 'expected': expected if self.breakdown_date and not
                 order.construction_is_complement else None},
             delivered=bool(delivered))
+
+    def _decimal_text(self, value):
+        return formatLang(self.env, value, digits=2)
+
+    def _cut_consumption_text(self, need, plan):
+        need = self._decimal_text(need)
+        if not self.plan_id:
+            # Paquete 1.36, M136-07: sin plan no hay contra qué comparar.
+            return self.env._('%s planchas · obra sin plan', need)
+        return self.env._('%(need)s planchas contra %(plan)s del plan', need=need,
+                          plan=self._decimal_text(plan))
 
     def _pauses(self, workorders):
         times = workorders.time_ids.filtered('date_end').sorted('date_start')

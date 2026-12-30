@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="al_construction_planner_mrp_request.ReplacementCost">
+        <div t-if="!state.data" class="text-muted p-2">Guarda la reposición para ver su costo.</div>
+        <div t-else="" class="o_crc">
+            <div class="o_crc_grid">
+                <b>Causa</b>
+                <span><span t-if="state.data.reason" class="o_crc_chip o_crc_reason" t-esc="state.data.reason"/> <small>del motivo</small></span>
+                <b>Costo de la reposición</b>
+                <span class="o_crc_cost"><t t-esc="state.data.cost"/> <small t-if="state.data.orders">orden <t t-esc="state.data.orders"/></small><small t-elif="!state.data.ready"> sin orden todavía</small></span>
+                <t t-if="state.data.client">
+                    <label for="o_crc_client"><b>Cobrar al cliente</b></label>
+                    <span><input id="o_crc_client" type="checkbox" class="form-check-input" t-att-checked="state.data.client.value" t-att-disabled="state.busy or !state.data.can_edit" t-on-change="(ev) => this.toggle(state.data.client, ev)"/></span>
+                </t>
+                <t t-if="state.data.contractor">
+                    <label for="o_crc_contractor"><b>Descontar a la contrata</b></label>
+                    <span class="o_crc_contractor">
+                        <input id="o_crc_contractor" type="checkbox" class="form-check-input" t-att-checked="state.data.contractor.value" t-att-disabled="state.busy or !state.data.can_edit or !state.data.contractor.orders.length" t-on-change="(ev) => this.toggle(state.data.contractor, ev)"/>
+                        <small t-if="!state.data.contractor.orders.length">La obra no tiene contrata asignada</small>
+                        <select t-elif="state.data.contractor.value and state.data.can_edit" class="form-select form-select-sm" aria-label="Orden de contrata" t-att-disabled="state.busy" t-on-change="(ev) => this.pickOrder(state.data.contractor, ev)">
+                            <option value="" t-att-selected="!state.data.contractor.order_id">Elige la orden de contrata</option>
+                            <option t-foreach="state.data.contractor.orders" t-as="choice" t-key="choice.id" t-att-value="choice.id" t-att-selected="choice.id === state.data.contractor.order_id" t-esc="choice.name"/>
+                        </select>
+                        <span t-elif="state.data.contractor.value" t-esc="state.data.contractor.order_name"/>
+                    </span>
+                </t>
+            </div>
+            <div t-if="state.data.documents.length" class="o_crc_docs">
+                <div t-foreach="state.data.documents" t-as="row" t-key="row.model" class="o_crc_doc">
+                    <small t-esc="row.title"/>
+                    <div t-if="row.id"><a href="#" t-on-click.prevent="() => this.open(row)" t-esc="row.name"/> <span class="o_crc_chip" t-esc="row.kind"/> <span class="o_crc_chip" t-att-class="{'o_crc_open': row.open}" t-esc="row.state"/></div>
+                    <small t-esc="row.detail"/>
+                </div>
+            </div>
+            <small t-if="state.data.client or state.data.contractor">Las casillas las marca el jefe de proyecto de la obra o la jefatura de proyectos.<t t-if="state.data.client"> Con «Cobrar al cliente», el cambio pasa a «Adicional» con la regla de precio del estado del mueble.</t></small>
+        </div>
+    </t>
+</templates>

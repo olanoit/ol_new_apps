@@ -15,6 +15,7 @@
                 <field name="board_plan_late"/>
                 <field name="board_step"/>
                 <field name="state"/>
+                <field name="request_type"/>
                 <templates>
                     <t t-name="menu">
                         <a t-if="record.board_step.raw_value" role="menuitem" type="object" name="action_board_step" class="dropdown-item fw-bold o_cr_menu_step"><field name="board_step"/></a>
@@ -22,12 +23,13 @@
                     </t>
                     <t t-name="card">
                         <field name="name" class="o_cr_number"/>
+                        <span t-if="record.request_type.raw_value === 'replacement'" class="d-inline-block o_cr_status o_cr_status_replacement o_cr_type">Reposición</span>
                         <field name="board_site" class="o_cr_site"/>
                         <div class="o_cr_line o_cr_content"><i class="fa fa-th-large" title="Contenido"/><span><field name="board_content"/><t t-if="record.board_date_text.raw_value"> · <span t-att-class="record.board_late.raw_value ? 'o_cr_late' : ''"><field name="board_date_text"/></span><t t-if="record.board_plan_date_text.raw_value"> · <span t-att-class="record.board_plan_late.raw_value ? 'o_cr_late' : ''"><field name="board_plan_date_text"/></span></t></t></span></div>
                         <div class="o_cr_line o_cr_plant" t-if="record.board_plant.raw_value"><i class="fa fa-industry" title="Planta"/><field name="board_plant"/></div>
                         <field name="board_passed" class="o_cr_passed" invisible="not board_passed"/>
                         <div class="o_cr_tags">
-                            <field name="board_plan_status" widget="construction_board_status"/>
+                            <field name="board_plan_status" widget="construction_board_status" invisible="request_type == 'replacement'"/>
                             <field name="board_approval" widget="construction_board_status"/>
                         </div>
                         <div class="o_cr_merged" t-if="record.board_target_id.raw_value">Se fusionó con <a type="object" name="action_open_target" class="o_cr_target"><field name="board_target_id"/></a></div>
@@ -63,6 +65,7 @@
                 <field name="board_real" string="Real" widget="construction_board_figures" options="{'part': 'real'}" width="68px"/>
                 <field name="board_pct" string="Desvío" widget="construction_board_figures" options="{'part': 'diff'}" width="50px"/>
                 <field name="board_plan_status" widget="construction_board_status" width="96px"/>
+                <field name="request_type" optional="hide"/>
                 <field name="board_approval" widget="construction_board_status" width="84px"/>
                 <field name="board_progress_text" string="Avance" optional="hide"/>
                 <field name="board_next" string="Siguiente paso" widget="construction_board_text" options="{'lines': 2}" width="132px"/>
@@ -94,9 +97,13 @@
                 <filter string="Por aprobar desvío" name="pending" domain="[('analysis_state', '=', 'pending')]"/>
                 <separator/>
                 <filter string="Mis obras" name="mine" domain="[('board_mine', '=', True)]"/>
+                <separator/>
+                <filter string="Tipo: Fabricación" name="type_production" domain="[('request_type', '=', 'production')]"/>
+                <filter string="Tipo: Reposición" name="type_replacement" domain="[('request_type', '=', 'replacement')]"/>
                 <group>
                     <filter string="Etapa" name="group_stage" context="{'group_by': 'board_stage_id'}"/>
                     <filter string="Obra" name="group_project" context="{'group_by': 'project_id'}"/>
+                    <filter string="Tipo" name="group_type" context="{'group_by': 'request_type'}"/>
                 </group>
             </search>
         </field>

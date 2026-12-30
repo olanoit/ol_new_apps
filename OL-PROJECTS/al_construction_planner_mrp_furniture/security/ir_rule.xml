@@ -6,6 +6,27 @@
         <field name="model_id" ref="model_construction_manufacturing_request_material"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
+    <!-- Paquete 1.36, M136-01: las piezas se ven como su reposición. -->
+    <record id="construction_replacement_piece_company_rule" model="ir.rule">
+        <field name="name">Pieza por reponer: multicompañía</field>
+        <field name="model_id" ref="model_construction_replacement_piece"/>
+        <field name="domain_force">[('request_id.company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="construction_replacement_piece_requester_rule" model="ir.rule">
+        <field name="name">Pieza por reponer: propias y de mis obras</field>
+        <field name="model_id" ref="model_construction_replacement_piece"/>
+        <field name="domain_force">['|', '|',
+            ('request_id.requested_by', '=', user.id),
+            ('request_id.project_id.user_id', '=', user.id),
+            ('request_id.project_id.message_partner_ids', 'in', [user.partner_id.id])]</field>
+        <field name="groups" eval="[Command.link(ref('al_construction_material_request.group_construction_requester'))]"/>
+    </record>
+    <record id="construction_replacement_piece_all_rule" model="ir.rule">
+        <field name="name">Pieza por reponer: todas</field>
+        <field name="model_id" ref="model_construction_replacement_piece"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[Command.link(ref('al_construction_material_request.group_construction_logistics')), Command.link(ref('mrp.group_mrp_user'))]"/>
+    </record>
     <record id="construction_mrp_request_contract_company_rule" model="ir.rule">
         <field name="name">Armado por contrata: multicompañía</field>
         <field name="model_id" ref="model_construction_manufacturing_request_contract"/>

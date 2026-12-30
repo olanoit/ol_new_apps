@@ -323,17 +323,18 @@ class MrpProduction(models.Model):
 class ConstructionReplacementRequest(models.Model):
     _inherit = 'construction.replacement.request'
 
-    def action_submit(self):
-        """La reposición avisa al encargado de la planta que la hace."""
-        for request in self:
-            picking_type = request.company_id.construction_replacement_type_id
-            if request.state == 'draft' and picking_type:
-                picking_type = request._construction_replacement_bom(picking_type)[1]
-            # sudo: quien pide no lee los datos de la planta.
-            head_sudo = picking_type.sudo().warehouse_id[PLANT_HEAD_FIELD]
-            super(ConstructionReplacementRequest, request.with_context(
-                construction_plant_head_id=head_sudo.id)).action_submit()
-        return True
+    def _construction_replacement_heads(self):
+        """La reposición la aprueba el encargado de la planta que la hace; sin
+        él, el jefe de producción de la compañía."""
+        self.ensure_one()
+        head_sudo = self._construction_replacement_warehouse()[PLANT_HEAD_FIELD]
+        return head_sudo.sudo(False) or super()._construction_replacement_heads()
+
+    def _construction_approver_label(self):
+        warehouse_sudo = self._construction_replacement_warehouse()
+        if warehouse_sudo[PLANT_HEAD_FIELD]:
+            return self.env._('el encargado de producción de %s', warehouse_sudo.name)
+        return super()._construction_approver_label()
 
 
 class ResCompany(models.Model):

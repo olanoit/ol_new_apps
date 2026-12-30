@@ -14,6 +14,8 @@ from odoo.exceptions import UserError
 
 from odoo.addons.al_construction_planner.models.construction_resource_plan import OPEN_STATES
 
+from ..models.manufacturing_request import REQUEST_TYPES
+
 
 class ConstructionPlanProductionWizard(models.TransientModel):
     _name = 'construction.plan.production.wizard'
@@ -32,6 +34,13 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         domain="[('code', '=', 'mrp_operation'), ('company_id', '=', company_id)]",
         help='Vacío: cada orden se crea en la planta de su lista de materiales.')
     date_start = fields.Datetime(string='Fecha', required=True, default=fields.Datetime.now)
+    # Paquete 1.36, M136-02: volver a fabricar ambientes ya pedidos.
+    request_type = fields.Selection(
+        REQUEST_TYPES, string='Tipo', required=True, default='production')
+    reason_id = fields.Many2one(
+        'construction.production.reason', string='Motivo', check_company=True,
+        domain="['|', ('company_id', '=', False), ('company_id', '=', company_id)]")
+    replacement_plant = fields.Char(string='Planta', compute='_compute_replacement_plant')
     # Paquete 1.30, M130-03: la obra que fabrica sin plan emite desde el alcance.
     plan_id = fields.Many2one(required=False)
     project_id = fields.Many2one(
@@ -110,8 +119,25 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         return tasks.filtered(lambda t: t.construction_level == 'space') \
             | tasks.construction_space_task_id
 
+    @api.depends('request_type', 'picking_type_id', 'company_id')
+    def _compute_replacement_plant(self):
+        for wizard in self:
+            # sudo: solo el nombre; la planta puede no ser la de quien pide.
+            picking_type_sudo = (
+                wizard.picking_type_id or wizard._replacement_picking_type()).sudo()
+            wizard.replacement_plant = picking_type_sudo.warehouse_id.name \
+                or picking_type_sudo.name or False
+
+    def _is_replacement(self):
+        self.ensure_one()
+        return self.request_type == 'replacement'
+
+    def _replacement_picking_type(self):
+        """Gancho: la operación donde se hacen las reposiciones."""
+        return self.env['stock.picking.type']
+
     @api.depends('plan_id', 'project_id', 'task_ids', 'whole_project', 'group_by',
-                 'picking_type_id')
+                 'picking_type_id', 'request_type')
     def _compute_line_ids(self):
         for wizard in self:
             commands = [Command.clear()]
@@ -161,6 +187,9 @@ class ConstructionPlanProductionWizard(models.TransientModel):
     def _busy_productions(self, spaces=None):
         """Órdenes no anuladas de la obra con alguno de los ambientes."""
         spaces = self._get_spaces() if spaces is None else spaces
+        if self._is_replacement():
+            # M136-02: la reposición vuelve a pedir lo ya pedido.
+            return self.env['mrp.production']
         return self.env['mrp.production'].search([
             ('project_id', '=', self.project_id.id),
             ('state', '!=', 'cancel'),
@@ -256,7 +285,9 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         """Planta de la orden: la forzada, la de su lista de materiales o, si
         la lista no tiene, la operación de fabricación de la compañía."""
         self.ensure_one()
-        return self.picking_type_id or bom.picking_type_id or self.env['stock.picking.type'].search([
+        return self.picking_type_id or (
+            self._is_replacement() and self._replacement_picking_type()
+        ) or bom.picking_type_id or self.env['stock.picking.type'].search([
             ('code', '=', 'mrp_operation'), ('company_id', '=', self.company_id.id)], limit=1)
 
     def _construction_before_emit(self, lines):
@@ -268,19 +299,27 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         """Valores propios de cada puente para la orden de la línea."""
         return {}
 
+    def _request_plan(self):
+        """El plan contra el que se mide lo pedido. La reposición no lo
+        consume: sus órdenes van a la obra y a la etapa del motivo."""
+        return self.plan_id.browse() if self._is_replacement() else self.plan_id
+
     def _prepare_request_values(self, lines):
         """Cabecera del requerimiento de fabricación (paquete 1.25, M125-01).
         Sin plan (paquete 1.30, M130-03), guarda con qué autorización se emitió."""
         self.ensure_one()
-        plan = self.plan_id
         project = self.project_id
-        company = plan.company_id or project.company_id or self.company_id
+        company = self.plan_id.company_id or project.company_id or self.company_id
+        plan = self._request_plan()
         return {
             'company_id': company.id,
             'project_id': project.id,
             'plan_id': plan.id,
-            'operation_request_id': False if plan else project.construction_operation_request_id.id,
-            'waived_parts': False if plan else project.construction_waived_parts,
+            'operation_request_id': False if self.plan_id
+            else project.construction_operation_request_id.id,
+            'waived_parts': False if self.plan_id else project.construction_waived_parts,
+            'request_type': self.request_type,
+            'reason_id': self.reason_id.id if self._is_replacement() else False,
             'date': self.date_start,
             'user_id': self.env.user.id,
             'production_head_ids': [Command.set(
@@ -304,6 +343,8 @@ class ConstructionPlanProductionWizard(models.TransientModel):
             # Paquete 1.30, M130-03: sin plan solo emite la obra que no exige Costo.
             project._construction_plan_or_raise()._check_supply_wizard_state()
         company = plan.company_id or project.company_id or self.company_id
+        if self._is_replacement() and not self.reason_id:
+            raise UserError(self.env._('Elige el motivo de la reposición.'))
         lines = self.line_ids.filtered(lambda l: l.space_count)
         if not lines:
             raise UserError(self.env._('No hay ambientes por fabricar en esta selección.'))
@@ -334,7 +375,7 @@ class ConstructionPlanProductionWizard(models.TransientModel):
                     request.name, line.group_task_id.display_name,
                     line.typology_id.code or line.product_id.default_code])),
                 'company_id': company.id,
-                'construction_plan_id': plan.id,
+                'construction_plan_id': self._request_plan().id,
                 'construction_space_task_ids': [Command.set(line.space_task_ids.ids)],
                 'project_id': project.id,
                 'construction_mrp_request_id': request.id,
@@ -356,7 +397,8 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         # una actividad por requerimiento.
         productions._construction_schedule_date_review()
         if plan:
-            plan._mark_in_progress()
+            if not self._is_replacement():
+                plan._mark_in_progress()
             plan.message_post(body=Markup('%s %s') % (
                 self.env._('Requerimiento de fabricación'), request._get_html_link()))
         else:

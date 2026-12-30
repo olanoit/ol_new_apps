@@ -2,7 +2,7 @@
 """M122-06 (pedir reposición) y M122-07 (marcar medido) con usuarios de
 portal sin permisos internos. Datos ficticios."""
 from odoo.exceptions import AccessError, UserError
-from odoo.tests import tagged
+from odoo.tests import new_test_user, tagged
 
 from .common import PHOTOS, FurniturePortalCommon
 
@@ -14,31 +14,45 @@ class TestReplacementAndMeasure(FurniturePortalCommon):
     # M122-06
     # ------------------------------------------------------------------
     def _replacement_values(self, uuid, **extra):
-        module = self._module(self.kitchen_502, 'MA1')
-        return dict({'uuid': uuid, 'project_id': self.project.id, 'task_id': module.id,
-                     'qty': 1, 'reason_id': self.reason.id,
+        return dict({'uuid': uuid, 'project_id': self.project.id, 'task_id': self.kitchen_502.id,
+                     'pieces': [{'text': 'Puerta 600 × 700', 'qty': 1}, {'text': 'Repisa', 'qty': 2}],
+                     'reason_id': self.reason.id,
                      'note': 'Puerta rayada al descargar', 'photos': PHOTOS}, **extra)
 
-    def test_replacement_in_draft_without_duplicates(self):
+    def _plant(self):
+        """La planta de las reposiciones, con su encargado."""
+        self.head = new_test_user(self.env, 'p136f_planta', name='Encargado de planta (p136f)',
+                                  groups='mrp.group_mrp_user')
+        self.company.write({
+            'construction_replacement_type_id': self.warehouse.manu_type_id.id,
+            'construction_replacement_product_id': self.board.id,
+            'construction_production_head_id': self.head.id})
+
+    def test_replacement_to_approve_without_duplicates(self):
+        """Paquete 1.36, M136-01, criterio 9."""
+        self._plant()
         Replacement = self.env['construction.replacement.request']
         service = self._service(self.foreman_user)
         self.assertFalse(self.foreman_user.has_group('base.group_user'))
-        module = self._module(self.kitchen_502, 'MA1')
+        space = self.kitchen_502
         # Sin foto no se puede enviar.
         with self.assertRaises(UserError):
             service.replacement(self._replacement_values('p122f-rep-0', photos=[]))
         with self.assertRaisesRegex(UserError, 'motivo'):
             service.replacement(self._replacement_values('p122f-rep-0', reason_id=False))
-        self.assertFalse(Replacement.search([('task_id', '=', module.id)]))
+        with self.assertRaisesRegex(UserError, 'qué pieza'):
+            service.replacement(self._replacement_values('p122f-rep-0', pieces=[{'text': ' '}]))
+        self.assertFalse(Replacement.search([('task_id', '=', space.id)]))
         values = self._replacement_values('p122f-rep-1')
         result = service.replacement(values)
         replacement = Replacement.browse(int(result['ids']))
-        self.assertEqual(replacement.state, 'draft')
+        self.assertEqual((replacement.state, replacement.mode), ('to_approve', 'pieces'))
         self.assertEqual(replacement.project_id, self.project)
-        self.assertEqual(replacement.task_id, module)
-        self.assertEqual(replacement.product_id, self.typology_p.module_line_ids.filtered(
-            lambda m: m.code == 'MA1').product_id)
-        self.assertEqual(replacement.product_qty, 1)
+        self.assertEqual(replacement.task_id, space)
+        self.assertEqual([(p.name, p.qty) for p in replacement.piece_ids],
+                         [('Puerta 600 × 700', 1), ('Repisa', 2)])
+        self.assertEqual(len(replacement.photo_ids), len(PHOTOS))
+        self.assertEqual(replacement.activity_ids.user_id, self.head)
         self.assertEqual(replacement.reason_id, self.reason)
         self.assertEqual(replacement.reason_note, 'Puerta rayada al descargar')
         self.assertEqual(replacement.requested_by, self.foreman_user)
@@ -50,12 +64,26 @@ class TestReplacementAndMeasure(FurniturePortalCommon):
         again = service.replacement(values)
         self.assertTrue(again.get('duplicate'))
         self.assertEqual(again['ids'], result['ids'])
-        self.assertEqual(Replacement.search_count([('task_id', '=', module.id)]), 1)
+        self.assertEqual(Replacement.search_count([('task_id', '=', space.id)]), 1)
         # La ficha del departamento la muestra abierta, con su estado.
         card = service.sync(self.project.id)['furniture']['apartments'][self.apt_502.id]
-        self.assertEqual([(row['name'], row['module'], row['state'])
-                          for row in card['replacements']],
-                         [(replacement.name, 'MA-1', 'draft')])
+        self.assertEqual([(row['name'], row['state']) for row in card['replacements']],
+                         [(replacement.name, 'to_approve')])
+        self.assertIn('Repisa', card['replacements'][0]['what'])
+        # Se elige el mueble, nunca el módulo.
+        self.assertEqual({row['id'] for row in card['replace']}, set(self.env['project.task'].search([
+            ('construction_apartment_task_id', '=', self.apt_502.id),
+            ('construction_level', '=', 'space')]).ids))
+
+    def test_replacement_queued_by_the_old_app(self):
+        """Lo guardado sin señal con la versión anterior nombra el módulo:
+        llega a su mueble, con el módulo como pieza."""
+        self._plant()
+        result = self._service(self.foreman_user).replacement(self._replacement_values(
+            'p136f-old', task_id=self._module(self.kitchen_502, 'MA1').id, pieces=None, qty=1))
+        replacement = self.env['construction.replacement.request'].browse(int(result['ids']))
+        self.assertEqual(replacement.task_id, self.kitchen_502)
+        self.assertEqual(replacement.piece_ids.name, 'MA-1')
 
     def test_replacement_scope(self):
         with self.assertRaises(AccessError):
@@ -64,10 +92,10 @@ class TestReplacementAndMeasure(FurniturePortalCommon):
         with self.assertRaises(AccessError):
             self._service(self.outsider_user).replacement(
                 self._replacement_values('p122f-rep-o'))
-        # Un ambiente no es un módulo, y el módulo debe ser de la obra.
+        # Un piso no es un mueble, y el mueble debe ser de la obra.
         with self.assertRaises(AccessError):
             self._service(self.office_user).replacement(
-                self._replacement_values('p122f-rep-s', task_id=self.kitchen_502.id))
+                self._replacement_values('p122f-rep-s', task_id=self.apt_502.parent_id.id))
         with self.assertRaises(UserError):
             self._service(self.outsider_user).replacement(
                 self._replacement_values('p122f-rep-p', project_id=self.other_project.id))

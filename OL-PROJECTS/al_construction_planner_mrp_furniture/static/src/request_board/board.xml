@@ -30,7 +30,7 @@
             <div class="o_nocontent_help o_cr_nothing">
                 <h2 t-esc="title"/>
                 <t t-if="state.isOpen and state.count">
-                    <p t-esc="closedText"/>
+                    <p class="o_cr_closedline" t-esc="closedText"/>
                     <button type="button" class="o_cr_showclosed" t-on-click="showClosed">Ver también cerrados</button>
                 </t>
             </div>

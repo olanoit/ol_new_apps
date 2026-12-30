@@ -71,17 +71,18 @@ class TestModuleReception(FurniturePortalCommon):
 
         # El dañado entra a la obra y abre su reposición en borrador con la foto.
         replacement = self.env['construction.replacement.request'].search(
-            [('task_id', '=', damaged.id)])
+            [('task_id', '=', damaged.construction_space_task_id.id)])
         self.assertEqual(len(replacement), 1)
         self.assertEqual(result['replacements'], [replacement.name])
-        self.assertEqual(replacement.state, 'draft')
+        # Paquete 1.36, M136-01: en el mueble del módulo, en modo completo.
+        self.assertEqual((replacement.state, replacement.mode), ('draft', 'full'))
         self.assertEqual(replacement.requested_by, self.office_user)
         self.assertEqual(replacement.project_id, self.project)
         self.assertEqual(replacement.product_id,
                          self.typology_p.module_line_ids.filtered(
                              lambda m: m.code == 'MA1').product_id)
         self.assertEqual(replacement.reason_id, self.reason)
-        self.assertEqual(replacement.reason_note, 'Costado rayado')
+        self.assertEqual(replacement.reason_note, 'MA-1: Costado rayado')
         self.assertEqual(self.env['ir.attachment'].search_count([
             ('res_model', '=', 'construction.replacement.request'),
             ('res_id', '=', replacement.id)]), 1)
@@ -90,7 +91,7 @@ class TestModuleReception(FurniturePortalCommon):
         again = service.module_reception(values)
         self.assertTrue(again.get('duplicate'))
         self.assertEqual(self.env['construction.replacement.request'].search_count(
-            [('task_id', '=', damaged.id)]), 1)
+            [('task_id', '=', damaged.construction_space_task_id.id)]), 1)
 
         # La entrega parcial se recibe igual, con su único módulo.
         if backorder.state == 'assigned':

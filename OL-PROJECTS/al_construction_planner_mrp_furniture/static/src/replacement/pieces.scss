@@ -1,0 +1,6 @@
+// Piezas de una reposición (paquete 1.36, M136-01).
+.o_crr_from { padding: 1px 8px; border-radius: 10px; background: #e7f1f0; color: #0b5f5f; font-size: 11px; font-weight: 600; }
+.o_crr_table { max-height: 380px; overflow-y: auto; border: 1px solid #eceef1;
+    thead th { position: sticky; top: 0; background: #fff; color: #5f636a; font-size: 12px; } }
+.o_crr_picked td { background: #f8f0f5; }
+.o_crr_qty { width: 64px; display: inline-block; text-align: right; }

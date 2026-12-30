@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="al_construction_planner_mrp_request.TabCounts"><span t-ref="root" class="d-none"/></t>
+
+    <t t-name="al_construction_planner_mrp_request.ApproveDialog">
+        <Dialog title="'Aprobar y pedir material · ' + state.data.name" size="'lg'" contentClass="'o_crr_dialog'">
+            <t t-if="state.data.needs_material">
+                <b>Material para cortar</b>
+                <div t-foreach="state.materials" t-as="row" t-key="row.product_id" class="o_crr_row">
+                    <span t-if="row.family" class="o_crr_family" t-esc="row.family"/>
+                    <span class="o_crr_grow"><t t-esc="row.name"/> <small t-esc="row.detail"/></span>
+                    <input type="number" class="form-control" min="0" t-att-step="row.decimals ? '0.01' : '1'" t-model.number="row.qty" t-att-aria-label="'Cantidad de ' + row.name"/>
+                    <span class="o_crr_unit" t-esc="row.unit"/><small class="o_crr_stock" t-esc="row.stock"/>
+                    <button type="button" class="btn btn-link p-0" t-att-aria-label="'Quitar ' + row.name" t-on-click="() => state.materials.splice(row_index, 1)">×</button>
+                </div>
+                <div class="o_crr_search">
+                    <button t-if="!state.adding" type="button" class="btn btn-link p-0 o_crr_add" t-on-click="() => state.adding = true">+ Agregar material</button>
+                    <input t-else="" class="form-control" placeholder="Buscar material" aria-label="Buscar material" t-on-input="search"/>
+                    <div t-if="state.found.length" class="o_crr_found"><button t-foreach="state.found" t-as="item" t-key="item.product_id" type="button" t-on-click="() => this.add(item)"><span><t t-esc="item.name"/> <small t-esc="item.detail"/></span><small t-esc="item.stock"/></button></div>
+                    <small t-elif="state.adding and state.term.trim().length > 2" class="text-muted">Nada con «<t t-esc="state.term"/>».</small>
+                </div>
+            </t>
+            <div class="o_crr_two">
+                <div><label for="o_crr_date">¿Para cuándo?</label><input id="o_crr_date" type="date" class="form-control" t-model="state.date"/></div>
+                <div><label for="o_crr_note">Nota para el almacén</label><input id="o_crr_note" class="form-control" t-model="state.note"/></div>
+            </div>
+            <t t-set-slot="footer">
+                <span class="o_crr_foot me-auto">Crea una orden de reposición y una entrega en <t t-esc="state.data.plant"/></span>
+                <button type="button" class="btn btn-primary o_crr_confirm" t-att-disabled="disabled" t-on-click="confirm">Aprobar y pedir</button>
+                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="al_construction_planner_mrp_request.RejectDialog">
+        <Dialog title="'Rechazar ' + props.name" size="'md'">
+            <label for="o_crr_reason" class="mb-1">¿Por qué se rechaza?</label>
+            <textarea id="o_crr_reason" class="form-control" rows="3" t-model="state.reason"/>
+            <div class="text-muted small mt-2">Se avisa a quien la pidió y a la obra.</div>
+            <t t-set-slot="footer">
+                <button type="button" class="btn btn-primary o_crr_reject" t-att-disabled="state.busy or !state.reason.trim()" t-on-click="confirm">Rechazar</button>
+                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

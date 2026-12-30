@@ -7,13 +7,23 @@
         <field name="arch" type="xml">
             <form string="Reposición a planta">
                 <header>
-                    <button name="action_submit" type="object" string="Pedir a la planta"
+                    <button name="action_submit" type="object" string="Enviar a la planta"
                             class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_open_approval" type="object" string="Aprobar y pedir material"
+                            class="oe_highlight" invisible="not can_approve"/>
+                    <button name="action_open_reject" type="object" string="Rechazar"
+                            invisible="not can_approve"/>
                     <button name="action_cancel" type="object" string="Cancelar"
-                            invisible="state not in ('draft', 'requested')"/>
+                            invisible="state not in ('draft', 'to_approve')"/>
                     <field name="state" widget="statusbar"
-                           statusbar_visible="draft,requested,in_production,produced,done"/>
+                           statusbar_visible="draft,to_approve,requested,in_production,dispatched,done"/>
                 </header>
+                <div class="o_crr_strip" invisible="state != 'to_approve'">
+                    <span class="o_crr_strip_tag">Por aprobar</span><field name="approval_text" nolabel="1"/>
+                </div>
+                <div class="o_crr_strip o_crr_rejected" invisible="state != 'rejected'">
+                    <span class="o_crr_strip_tag">Rechazada</span><field name="reject_reason" nolabel="1"/>
+                </div>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_picking" type="object" class="oe_stat_button"
@@ -25,33 +35,51 @@
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
-                    <group>
-                        <group>
+                    <group name="header">
+                        <group name="what">
                             <field name="project_id" readonly="state != 'draft'" options="{'no_create': True}"/>
-                            <field name="task_id" readonly="state != 'draft'" options="{'no_create': True}"/>
-                            <field name="product_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                            <field name="task_levels" invisible="1"/>
+                            <div class="o_cell o_wrap_label flex-grow-1 flex-sm-grow-0 w-100 text-break text-900">
+                                <field name="level_label" nolabel="1" class="o_form_label"/>
+                            </div>
+                            <field name="task_id" nolabel="1" readonly="state != 'draft'" context="{'construction_short_route': 1}" options="{'no_create': True}"/>
+                            <field name="mode" widget="selection_badge" readonly="state != 'draft'" invisible="1"/>
+                            <field name="product_id" readonly="state != 'draft'" options="{'no_create': True}"
+                                   required="mode == 'full'"/>
                             <label for="product_qty"/>
-                            <div class="o_row">
+                            <div class="o_row" name="product_qty">
                                 <field name="product_qty" readonly="state != 'draft'"/>
                                 <field name="product_uom_id" readonly="state != 'draft'" options="{'no_create': True}" groups="uom.group_uom"/>
                             </div>
                             <field name="location_dest_id" readonly="state != 'draft'" options="{'no_create': True}"
                                    groups="stock.group_stock_multi_locations"/>
                         </group>
-                        <group>
+                        <group name="why">
                             <field name="reason_id" readonly="state != 'draft'" options="{'no_create': True}"/>
-                            <field name="date_required" readonly="state not in ('draft', 'requested')"/>
+                            <field name="date_required" readonly="state not in ('draft', 'to_approve')"/>
+                            <field name="plant_text"/>
                             <field name="requested_by"/>
+                            <field name="approved_by_id" invisible="not approved_by_id"/>
                             <field name="request_id" invisible="not request_id"/>
-                            <field name="picking_type_id" invisible="not picking_type_id"/>
+                            <field name="picking_type_id" invisible="1"/>
                             <field name="production_name" invisible="not production_id"/>
                             <field name="production_date" invisible="not production_id"/>
                             <field name="production_id" invisible="1"/>
                             <field name="picking_id" invisible="1"/>
+                            <field name="can_approve" invisible="1"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                     </group>
                     <field name="reason_note" placeholder="Qué pasó con la pieza…" readonly="state != 'draft'"/>
+                    <widget name="construction_tab_counts" options="{'photos': 'photo_ids'}"/>
+                    <notebook>
+                        <page string="Fotos" name="photos">
+                            <field name="photo_ids" widget="many2many_binary" readonly="state != 'draft'"/>
+                        </page>
+                        <page string="Costo y cobro" name="cost">
+                            <widget name="construction_replacement_cost"/>
+                        </page>
+                    </notebook>
                 </sheet>
                 <chatter/>
             </form>
@@ -65,7 +93,7 @@
             <list string="Reposiciones a planta">
                 <field name="name"/>
                 <field name="project_id"/>
-                <field name="task_id" optional="show"/>
+                <field name="task_id" optional="show" context="{'construction_short_route': 1}"/>
                 <field name="product_id"/>
                 <field name="product_qty"/>
                 <field name="reason_id"/>
@@ -73,7 +101,8 @@
                 <field name="production_name" optional="show"/>
                 <field name="requested_by" optional="hide"/>
                 <field name="state" widget="badge" decoration-info="state in ('requested', 'in_production')"
-                       decoration-warning="state == 'produced'" decoration-success="state == 'done'"/>
+                       decoration-warning="state in ('to_approve', 'produced', 'dispatched')"
+                       decoration-danger="state == 'rejected'" decoration-success="state == 'done'"/>
             </list>
         </field>
     </record>
@@ -86,7 +115,9 @@
                 <field name="name"/>
                 <field name="project_id"/>
                 <field name="product_id"/>
-                <filter name="open" string="Abiertas" domain="[('state', 'not in', ('done', 'cancel'))]"/>
+                <field name="task_id"/>
+                <filter name="open" string="Abiertas" domain="[('state', 'not in', ('done', 'rejected', 'cancel'))]"/>
+                <filter name="to_approve" string="Por aprobar" domain="[('state', '=', 'to_approve')]"/>
                 <filter name="mine" string="Mías" domain="[('requested_by', '=', uid)]"/>
                 <group>
                     <filter name="by_project" string="Obra" context="{'group_by': 'project_id'}"/>
@@ -103,7 +134,30 @@
         <field name="context">{'search_default_open': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Pida a la planta una pieza que hay que volver a fabricar</p>
-            <p>La planta la fabrica en su tipo de reposición y la despacha a la obra.</p>
+            <p>El encargado de la planta la aprueba, la fabrica en su tipo de reposición y la despacha a la obra.</p>
+        </field>
+    </record>
+
+    <!-- Paquete 1.36, M136-01: nivel exigido por obra. -->
+    <record id="project_project_view_form_replacement" model="ir.ui.view">
+        <field name="name">project.project.form.replacement</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="al_construction_planner.project_project_view_form_construction_planner"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='construction_supervision']" position="after">
+                <group string="Reposiciones" name="construction_replacement" invisible="not is_construction_site" groups="al_construction_planner.group_planner_manager">
+                    <group>
+                        <field name="construction_replacement_level_options" invisible="1"/>
+                        <field name="construction_replacement_level" widget="construction_level_badge"/>
+                    </group>
+                    <group>
+                        <div class="text-muted small" colspan="2">
+                            Hasta qué nivel se identifica la pieza que se pide reponer. Por defecto,
+                            el mueble. Nunca el módulo.
+                        </div>
+                    </group>
+                </group>
+            </xpath>
         </field>
     </record>
 

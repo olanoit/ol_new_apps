@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.1 — 30/12/2026
+
+- M136-02: el requerimiento de fabricación tiene Tipo. «Reposición» vuelve a pedir ambientes ya pedidos, con su motivo, sin medirse contra el plan.
+- M136-04: el motivo dice quién asume el costo: la empresa, la contrata o el cliente.
+
 ## 20261214.1 — 14/12/2026
 
 - Paquete 15 de CREVAL, CR-129: texto del exceso para la producción en taller.

@@ -1,5 +1,5 @@
 ---
-modulos: [al_construction_material_request, al_construction_planner_mrp_request, al_construction_portal]
+modulos: [al_construction_material_request, al_construction_planner_mrp_request, al_construction_planner_mrp_request_sale, al_construction_planner_mrp_request_subcontract, al_construction_portal]
 ---
 
 # Requerimientos de materiales
@@ -362,30 +362,43 @@ almacén.
 
 ### Pedir reposición a planta
 
-Cuando una pieza fabricada llega mal o se daña en la obra, el residente pulsa
-**Pedir reposición a planta** en el requerimiento (o crea una en
-**Requerimientos ‣ Reposiciones a planta**): elige la **Pieza**, la cantidad,
-el **Motivo** (por ejemplo, **Falla de fabricación**) y escribe qué pasó. Al
-pulsar **Pedir a la planta**:
+Cuando un mueble o una pieza llega mal o se daña en la obra, el residente crea
+una reposición en **Requerimientos ‣ Reposiciones a planta** o desde el celular.
 
-1. Odoo crea la orden de fabricación en borrador en el **Tipo de la reposición
-   a planta** de **Ajustes ‣ Fabricación** («Producción de piezas ·
-   reposición»), con el motivo; si ese tipo **Pide motivo**, el motivo ya va.
-   Si la lista de materiales de la pieza es de otra planta (el plan deja la
-   lista del módulo en la planta de la última etapa), la orden se crea en esa
-   planta, con su lista y en el primer tipo de fabricación de su almacén que
-   **Pide motivo** (por la secuencia de los tipos de operación). Si la pieza
-   no tiene lista, o la planta de su lista no tiene un tipo que pida motivo,
-   Odoo lo avisa y no crea ninguna orden.
-2. El **Jefe de producción** de los mismos Ajustes recibe una actividad.
-3. La reposición muestra el estado de la orden sin que el residente entre a
-   Fabricación: **Pedida a planta**, **En fabricación**, **Fabricada, por
-   despachar** y **Recibida en obra**.
-4. Al terminar la orden, la pieza sale a la obra con el **Despacho a obra** del
-   almacén de la planta.
+1. Elija el **Nivel**: el mueble o el ambiente. La obra define hasta qué nivel
+   hay que precisar en **Nivel de la reposición**. El nivel se busca por partes:
+   «201 CL03» encuentra el closet CL03 del Dpto 201.
+2. Elija el **Motivo** y escriba qué pasó. Adjunte las fotos.
+3. En **Piezas**, haga clic en **Elegir del despiece del mueble** y marque las
+   piezas con su cantidad, o escriba la pieza a mano. Para fabricar un producto
+   completo, elija **Producto**.
+4. Haga clic en **Enviar a la planta**.
 
-La pieza no pasa por la etapa Producción del requerimiento, que puede quedar
-apagada.
+El encargado de la planta de las reposiciones recibe la actividad **Aprobar
+reposición**. Al **Aprobar** elige el material que usará, con lo que hay en su
+almacén, y Odoo crea la orden de fabricación confirmada. Si la **Rechaza**,
+escribe por qué y quien la pidió recibe el aviso. Después, la reposición muestra
+**Pedida a planta**, **En fabricación**, **Despachada a obra** y **Recibida en
+obra** sin que el residente entre a Fabricación.
+
+La planta de las reposiciones se elige en **Ajustes ‣ Fabricación**, en **Tipo
+de la reposición a planta**. La aprueba el encargado de producción de ese
+almacén o el jefe de producción.
+
+### Costo y cobro de una reposición
+
+La pestaña **Costo y cobro** muestra el costo real de la orden y quién lo asume.
+Se propone según **Quién asume** del motivo: la empresa, la contrata o el
+cliente. La jefatura de proyectos puede cambiarlo hasta que se apruebe el
+documento. Al terminar la orden, Odoo crea:
+
+- el **cambio de obra** en borrador: «Rehacer», o «Adicional» por cobrar si se
+  marca **Cobrar al cliente**;
+- el **deductivo** pendiente en la orden de la contrata, si se marca **Cobrar a
+  la contrata**.
+
+En una obra sin plan el cambio también se aprueba; sus líneas entran al plan
+cuando se apruebe el primero.
 
 ### Comprar y recibir
 

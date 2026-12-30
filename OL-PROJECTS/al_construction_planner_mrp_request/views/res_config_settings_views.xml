@@ -8,8 +8,12 @@
             <xpath expr="//setting[@id='construction_production_date_review']" position="after">
                 <setting id="construction_replacement_type" company_dependent="1"
                          string="Reposición a planta"
-                         help="La obra pide la pieza desde el requerimiento; la orden se crea en borrador en esta operación y la pieza sale a la obra al terminarla.">
+                         help="La obra pide la pieza desde el requerimiento; el encargado de la planta la aprueba, la orden se crea en esta operación y la pieza sale a la obra al terminarla.">
                     <field name="construction_replacement_type_id" options="{'no_create': True}"/>
+                    <div class="mt-2" groups="base.group_user">
+                        <label for="construction_replacement_product_id" string="Piezas de reposición" class="o_light_label me-2"/>
+                        <field name="construction_replacement_product_id" options="{'no_create_edit': True}"/>
+                    </div>
                 </setting>
             </xpath>
         </field>

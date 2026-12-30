@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 1.36, M136-04: la reposición de la que nace el cambio. -->
+    <record id="view_construction_change_order_form_replacement" model="ir.ui.view">
+        <field name="name">construction.change.order.form.replacement</field>
+        <field name="model">construction.change.order</field>
+        <field name="inherit_id" ref="al_construction_planner_sale.view_construction_change_order_form"/>
+        <field name="arch" type="xml">
+            <field name="requested_by" position="after">
+                <field name="construction_origin_ref" invisible="not construction_origin_ref"/>
+            </field>
+        </field>
+    </record>
+</odoo>

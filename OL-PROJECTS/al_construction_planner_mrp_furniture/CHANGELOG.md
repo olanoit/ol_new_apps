@@ -7,6 +7,13 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_mrp_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.3 — 30/12/2026
+
+- M136-02: el tablero, la lista y la cabecera marcan «Reposición», con filtro y agrupación por Tipo.
+- M136-01: las piezas de la reposición se eligen del despiece del mueble o se escriben a mano.
+- M136-07: el packing sin despiece guarda los bultos y las piezas escritos seguidos; el cierre del corte de una obra sin plan ya no menciona el plan.
+- M136-05: «Derivar el corte a otra planta» antes de pedir el material. Si ahí mismo se arma, las piezas no viajan. Permiso «Deriva el corte a otra planta».
+
 ## 20261230.1 — 30/12/2026
 
 - Paquete 1.36, M136-03: el pedido complementario para corte elige la planta que lo corta y el motivo de fabricación, y lo acepta o rechaza el encargado de esa planta desde la franja «Por aceptar».

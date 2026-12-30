@@ -57,7 +57,7 @@
                     <div class="o_rw_why" t-esc="packing.left ? packsText(packing.left) + ' por despachar' : 'Todo despachado'"/>
                 </t>
                 <t t-else="">
-                    <button type="button" class="o_rw_packmain o_rw_close_packing" t-att-disabled="props.busy or !packing.can_close" t-on-click="close">Cerrar packing</button>
+                    <button type="button" class="o_rw_packmain o_rw_close_packing" t-att-disabled="closeDisabled" t-on-click="close">Cerrar packing</button>
                     <div class="o_rw_why" t-esc="packing.why"/>
                 </t>
             </t>
@@ -80,8 +80,8 @@
                     <div class="o_rw_manual_row o_rw_cap"><span>Tipo de pieza</span><span>Bultos</span><span>Piezas</span><span/></div>
                     <div t-foreach="packing.groups" t-as="row" t-key="row.id" class="o_rw_manual_row" t-att-data-type="row.name">
                         <b><t t-esc="row.name"/><small t-if="split" class="o_rw_cap ms-2" t-esc="destination(row)"/></b>
-                        <input class="o_rw_num" inputmode="numeric" t-att-aria-label="'Bultos de ' + row.name" t-att-disabled="!packing.can_count" t-att-value="row.manual_packs or ''" t-on-change="(ev) => this.manual(row, 'packs', ev)"/>
-                        <input class="o_rw_num" inputmode="numeric" t-att-aria-label="'Piezas de ' + row.name" t-att-disabled="!packing.can_count" t-att-value="row.manual_pieces or ''" t-on-change="(ev) => this.manual(row, 'pieces', ev)"/>
+                        <input class="o_rw_num" inputmode="numeric" t-att-aria-label="'Bultos de ' + row.name" t-att-disabled="!packing.can_count" t-att-value="manualText(row, 'packs')" t-on-input="(ev) => this.type(row, 'packs', ev)" t-on-change="(ev) => this.manual(row, 'packs', ev)"/>
+                        <input class="o_rw_num" inputmode="numeric" t-att-aria-label="'Piezas de ' + row.name" t-att-disabled="!packing.can_count" t-att-value="manualText(row, 'pieces')" t-on-input="(ev) => this.type(row, 'pieces', ev)" t-on-change="(ev) => this.manual(row, 'pieces', ev)"/>
                         <span class="text-end"><button t-if="row.packs.length" type="button" class="o_rw_line_btn o_rw_print" t-on-click="() => this.print('action_print_packs', [row.id])">Imprimir etiquetas</button>
                             <button t-elif="row.removable and packing.can_count" type="button" class="o_rw_link" t-on-click="() => this.removeGroup(row)">Quitar</button></span>
                     </div>

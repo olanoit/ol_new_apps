@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.1 — 30/12/2026
+
+- M136-02: el requerimiento de tipo «Reposición» no cambia el estado de los módulos de la obra.
+
 ## 20261212.8 — 12/12/2026
 
 - Accesibilidad: el ícono de la generación en curso y el del programa tienen título; el aviso de cambio respecto del programa se anuncia como estado (sin avisos al cargar las vistas).

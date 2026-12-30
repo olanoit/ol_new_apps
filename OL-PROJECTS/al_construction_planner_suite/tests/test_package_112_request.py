@@ -57,9 +57,15 @@ class TestPackage112Request(ConstructionRequestCommon):
         self.assertFalse(self.requester.has_group('mrp.group_mrp_user'))
         return replacement
 
+    def _approve(self, replacement):
+        """La pide la obra y la aprueba la planta (paquete 1.36, M136-01)."""
+        replacement.action_submit()
+        self.assertIn(self.head, replacement.sudo().activity_ids.user_id)
+        replacement.with_user(self.head).action_approve()
+
     def test_module_goes_to_plant_of_its_bom(self):
         replacement = self._replacement(self.module)
-        replacement.action_submit()
+        self._approve(replacement)
         production = replacement.sudo().production_id
         self.assertEqual(production.bom_id, self.module_bom)
         self.assertEqual(production.picking_type_id, self.after_sales,
@@ -68,16 +74,14 @@ class TestPackage112Request(ConstructionRequestCommon):
         self.assertEqual(production.move_raw_ids.product_id, self.cement)
         self.assertEqual(production.construction_reason_id, self.reason)
         self.assertEqual(production.user_id, self.head)
-        self.assertIn(self.head, production.activity_ids.user_id)
         # La planta de armado fabrica con su usuario de Fabricación.
         self._set_stock(self.cement, self.wh_asm.lot_stock_id, 10)
         production = production.with_user(self.head).sudo(False)
-        production.action_confirm()
-        self.assertEqual(replacement.state, 'in_production')
         production.qty_producing = 1
+        self.assertEqual(replacement.state, 'in_production')
         production.move_raw_ids.picked = True
         production.button_mark_done()
-        self.assertEqual(replacement.state, 'produced')
+        self.assertEqual(replacement.state, 'dispatched')
         self.assertEqual(replacement.sudo().picking_id.location_id.warehouse_id, self.wh_asm)
 
     def test_first_reason_type_by_sequence(self):
@@ -85,12 +89,12 @@ class TestPackage112Request(ConstructionRequestCommon):
             'name': 'Producción de piezas · garantía (test 112)', 'sequence_code': 'GA12',
             'sequence': 5})
         replacement = self._replacement(self.module)
-        replacement.action_submit()
+        self._approve(replacement)
         self.assertEqual(replacement.sudo().production_id.picking_type_id, first)
 
     def test_bom_in_configured_plant_unchanged(self):
         replacement = self._replacement(self.door)
-        replacement.action_submit()
+        self._approve(replacement)
         production = replacement.sudo().production_id
         self.assertEqual(production.picking_type_id, self.replacement_type)
         self.assertEqual(production.bom_id, self.door_bom)
@@ -118,6 +122,6 @@ class TestPackage112Request(ConstructionRequestCommon):
             'name': 'Producción de piezas · reposición bis (test 114)', 'sequence_code': 'RB14',
             'construction_reason_required': True, 'sequence': 1})
         replacement = self._replacement(self.door)
-        replacement.action_submit()
+        self._approve(replacement)
         self.assertEqual(replacement.sudo().production_id.picking_type_id, self.replacement_type)
         self.assertEqual(replacement.sudo().production_id.bom_id, self.door_bom)

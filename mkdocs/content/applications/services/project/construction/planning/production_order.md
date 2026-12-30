@@ -47,6 +47,16 @@ Requerimientos de fabricación**, en **Fabricación ‣ Operaciones ‣
 Requerimientos de fabricación** y con el botón **Requerimientos de
 fabricación** de la pestaña **Planificación** de la obra.
 
+### Volver a fabricar lo ya pedido
+
+Para rehacer un mueble dañado o perdido, elija **Reposición** en **Tipo** del
+mismo asistente y su **Motivo**. La reposición acepta ambientes que ya tienen un
+requerimiento, se corta y arma en la planta de las reposiciones de Ajustes (o la
+de **Forzar planta**) y no se mide contra el plan: el material empieza con lo que
+el plan tiene para esos muebles y su costo va a la etapa analítica del motivo. El
+tablero la marca **Reposición**; el filtro y la agrupación **Tipo** la separan.
+Al terminar, la pestaña **Costo y cobro** crea el cambio de obra.
+
 ### Estado
 
 | Estado | Cuándo (sin contar las órdenes canceladas) |
@@ -205,6 +215,21 @@ En el costo **Por área**, la parte de las piezas sin mueble se reparte entre
 los muebles en proporción a lo que el plan les asignaba de ese material, o en
 partes iguales si el plan no lo trae. La ficha del mueble dice «En proporción
 al plan».
+
+### Derivar el corte a otra planta
+
+Antes de pedir el material para corte, **Más ‣ Derivar el corte a otra planta**
+cambia la planta de corte de ese requerimiento. El diálogo muestra cuántos
+requerimientos tiene en corte cada planta y pide el motivo.
+
+El corte, la entrega del material y el packing de piezas pasan a la planta
+elegida, su encargado recibe **Revisar y pedir material** y la cabecera muestra
+**Derivado de** la planta anterior. Si el requerimiento se arma en esa misma
+planta, las piezas pasan al armado sin traslado.
+
+Lo usan el jefe de producción, los administradores de Fabricación y quienes
+tienen el permiso **Deriva el corte a otra planta**. Se ofrecen las plantas con
+una operación marcada **Corta piezas**.
 
 ### Pedir el material
 

@@ -5,7 +5,7 @@ verificación del 24-oct (almacén de la línea y unidad en el idioma del
 requerimiento). Las acciones las hacen usuarios sin administración:
 Solicitante, Logística y Fabricación: usuario."""
 from odoo import Command
-from odoo.exceptions import UserError
+from odoo.exceptions import AccessError, UserError
 from odoo.tests import new_test_user, tagged
 
 from odoo.addons.al_construction_material_request.tests.test_process import TestProcess
@@ -183,6 +183,9 @@ class TestPackage111V3Request(TestProcess):
         self.assertEqual(replacement.state, 'draft')
         self.assertFalse(self.requester.has_group('mrp.group_mrp_user'))
         replacement.action_submit()
+        # Paquete 1.36, M136-01: espera la aprobación de la planta.
+        self.assertEqual(replacement.state, 'to_approve')
+        self.assertFalse(replacement.sudo().production_id)
         return replacement, replacement_type, reason
 
     def test_replacement_without_head(self):
@@ -191,33 +194,35 @@ class TestPackage111V3Request(TestProcess):
         manager = new_test_user(self.env, 'm11123_gerente_planta', groups='mrp.group_mrp_manager',
                                 name='Gerente de planta (test v3)')
         replacement = self._replacement(self.env['res.users'])[0]
-        production = replacement.sudo().production_id
-        self.assertIn(manager, production.activity_ids.user_id)
-        self.assertNotIn(self.requester, production.activity_ids.user_id)
-        self.assertNotEqual(production.user_id, self.requester)
+        self.assertIn(manager, replacement.sudo().activity_ids.user_id)
+        self.assertNotIn(self.requester, replacement.sudo().activity_ids.user_id)
+        with self.assertRaises(AccessError):
+            replacement.action_approve()
+        replacement.with_user(manager).action_approve()
+        self.assertEqual(replacement.sudo().production_id.user_id, manager)
 
     def test_replacement_to_plant(self):
         head = new_test_user(self.env, 'm11123_planta', groups='mrp.group_mrp_user,stock.group_stock_user',
                              name='Jefe de planta (test v3)')
         replacement, replacement_type, reason = self._replacement(head)
+        self.assertIn(head, replacement.sudo().activity_ids.user_id)
+        replacement.with_user(head).action_approve()
         self.assertEqual(replacement.state, 'requested')
         self.assertTrue(replacement.production_name)
         production = replacement.sudo().production_id
-        self.assertEqual(production.state, 'draft')
+        self.assertEqual(production.state, 'confirmed')
         self.assertEqual(production.picking_type_id, replacement_type)
         self.assertEqual(production.construction_reason_id, reason)
-        self.assertIn(head, production.activity_ids.user_id)
         with self.assertRaises(UserError):
             replacement.action_submit()
         # La planta fabrica.
         production = production.with_user(head).sudo(False)
-        production.action_confirm()
-        self.assertEqual(replacement.state, 'in_production')
         production.qty_producing = 1
+        self.assertEqual(replacement.state, 'in_production')
         production.move_raw_ids.picked = True
         production.button_mark_done()
         self.assertEqual(production.state, 'done')
-        self.assertEqual(replacement.state, 'produced')
+        self.assertEqual(replacement.state, 'dispatched')
         picking = replacement.sudo().picking_id
         self.assertEqual(picking.location_dest_id, self.site_a.construction_location_id)
         self._validate(picking.with_user(self.logistics).sudo())
@@ -231,8 +236,9 @@ class TestPackage111V3Request(TestProcess):
         head = new_test_user(self.env, 'm11123_planta_g', groups='mrp.group_mrp_user',
                              name='Jefe de planta (test controles)')
         replacement = self._replacement(head)[0]
+        replacement.with_user(head).action_approve()
         victim = replacement.sudo().production_id
-        self.assertEqual(victim.state, 'draft')
+        self.assertEqual(victim.state, 'confirmed')
         Replacement = self.env['construction.replacement.request'].with_user(self.requester)
         vals = {'project_id': self.site_a.id, 'product_id': replacement.product_id.id,
                 'product_qty': 1, 'reason_id': replacement.reason_id.id,
@@ -245,11 +251,17 @@ class TestPackage111V3Request(TestProcess):
         with self.assertRaises(UserError):
             Replacement.create(dict(vals, production_id=victim.id))
         self.assertEqual(other.state, 'draft')
-        self.assertEqual(victim.state, 'draft')
-        # Cancelar la propia sigue funcionando.
-        replacement.action_cancel()
-        self.assertEqual(replacement.state, 'cancel')
-        self.assertEqual(victim.state, 'cancel')
+        self.assertEqual(victim.state, 'confirmed')
+        for forged in ({'submitted': True}, {'rejected': True}, {'approved_by_id': head.id}):
+            with self.assertRaises(UserError):
+                other.write(forged)
+        # Cancelar la propia sigue funcionando mientras la planta no la aprueba.
+        with self.assertRaises(UserError):
+            replacement.action_cancel()
+        other.action_submit()
+        other.action_cancel()
+        self.assertEqual(other.state, 'cancel')
+        self.assertEqual(victim.state, 'confirmed')
 
 
 # Las pruebas heredadas ya corren en su clase.

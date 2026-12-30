@@ -5,6 +5,11 @@
         <field name="name">Jefe de planta de producción</field>
         <field name="implied_ids" eval="[Command.link(ref('mrp.group_mrp_user'))]"/>
     </record>
+    <!-- Paquete 1.36, M136-05. -->
+    <record id="group_derive_cut" model="res.groups">
+        <field name="name">Deriva el corte a otra planta</field>
+        <field name="implied_ids" eval="[Command.link(ref('mrp.group_mrp_user'))]"/>
+    </record>
     <record id="group_assembly_supervisor" model="res.groups">
         <field name="name">Supervisor de armado</field>
         <field name="implied_ids" eval="[Command.link(ref('mrp.group_mrp_user'))]"/>

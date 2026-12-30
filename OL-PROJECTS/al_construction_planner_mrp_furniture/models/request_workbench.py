@@ -58,6 +58,7 @@ class ConstructionManufacturingRequest(models.Model):
 
     def _work_labels(self):
         plan = {'none': (self.env._('Sin plan'), 'gray'),
+                'replacement': (self.env._('Reposición'), 'plum'),
                 'over': (self.env._('Excede el plan'), 'red'),
                 'in': (self.env._('En plan'), 'teal')}[self._plan_status()]
         if self._is_waiting_head():

@@ -117,6 +117,9 @@ class ConstructionChangeOrder(models.Model):
              'en borrador.')
     sale_line_id = fields.Many2one('sale.order.line', string='Línea de venta', readonly=True,
                                    copy=False, index='btree_not_null')
+    without_plan = fields.Boolean(
+        string='Sin plan', readonly=True, copy=False,
+        help='Aprobado en una obra sin plan: sus líneas entran al plan cuando la obra tenga uno.')
     amount_margin = fields.Monetary(string='Efecto en el margen', compute='_compute_billing',
                                     store=True, currency_field='currency_id',
                                     help='Precio al cliente − costo.')
@@ -229,11 +232,15 @@ class ConstructionChangeOrder(models.Model):
                 for change in self):
             raise UserError(self.env._(
                 'El cambio de obra se aprueba con «Aprobar» (jefatura de proyectos).'))
+        if 'without_plan' in vals and not self.env.su:
+            raise UserError(self.env._('«Sin plan» la pone el sistema al aprobar el cambio.'))
         return super().write(vals)
 
     def action_approve(self):
         """Aprueba el cambio: sus líneas entran al plan vigente con origen
-        «Cambio» y su costo se suma al presupuesto analítico del plan."""
+        «Cambio» y su costo se suma al presupuesto analítico del plan. En una
+        obra sin plan quedan en el cambio hasta que apruebe el primero
+        (paquete 1.36, M136-04)."""
         # El sistema (env.su) aprueba el cambio que otra aprobación ya
         # autorizó (paquete 10, CR-92: el de material de un consumo).
         if not self.env.su and not self.env.user.has_groups(PROJECT_HEAD_GROUPS):
@@ -245,27 +252,43 @@ class ConstructionChangeOrder(models.Model):
             if not change.line_ids:
                 raise UserError(self.env._('%s no tiene líneas.', change.display_name))
             plan = change.plan_id
-            if not plan or plan.state not in ('approved', 'in_progress', 'draft'):
+            if not plan:
+                # El plan pudo empezarse después de registrar el cambio.
+                plan = change.project_id._construction_current_plan()
+            if plan and plan.state not in ('approved', 'in_progress', 'draft'):
                 raise UserError(self.env._(
-                    'La obra %s no tiene un plan vigente ni en preparación.',
-                    change.project_id.display_name))
-            lines = change._create_plan_lines(plan)
-            plan._construction_lines_added(lines)
+                    'El plan %s no está vigente ni en preparación.', plan.display_name))
             # sudo: el estado lo escribe el sistema; la jefatura ya pasó su
             # comprobación arriba.
             change.sudo().write({'state': 'approved', 'approved_by_id': self.env.user.id,
-                          'date_approved': fields.Datetime.now()})
+                                 'date_approved': fields.Datetime.now(),
+                                 'without_plan': not plan})
             sale_line = change._construction_add_sale_line()
             if sale_line:
                 change.message_post(body=self.env._(
                     'Cambio cobrable: %(amount)s agregados a la orden %(order)s.',
                     amount=change.currency_id.format(change.amount_sale),
                     order=sale_line.order_id.name))
-            change.message_post(body=self.env._(
-                '%(count)s líneas entraron al plan %(plan)s (costo %(amount)s).',
-                count=len(lines), plan=plan.display_name,
-                amount=change.currency_id.format(change.amount_cost)))
+            if plan:
+                change._construction_enter_plan(plan)
+            else:
+                change.message_post(body=self.env._(
+                    'Aprobado sin plan: entra al plan cuando la obra tenga uno.'))
         return True
+
+    def _construction_enter_plan(self, plan):
+        """Las líneas del cambio aprobado entran al plan con origen «Cambio»."""
+        self.ensure_one()
+        # sudo: la jefatura ya pasó su control en «Aprobar» y no siempre es
+        # planificador; las líneas, el plan y la marca los escribe el sistema.
+        plan_sudo = plan.sudo()
+        lines = self.sudo()._create_plan_lines(plan_sudo)
+        plan_sudo._construction_lines_added(lines)
+        self.sudo().write({'plan_id': plan.id, 'without_plan': False})
+        self.message_post(body=self.env._(
+            '%(count)s líneas entraron al plan %(plan)s (costo %(amount)s).',
+            count=len(lines), plan=plan.display_name,
+            amount=self.currency_id.format(self.amount_cost)))
 
     def action_construction_request_approval(self):
         for change in self:
@@ -453,6 +476,22 @@ class ConstructionChangeOrderLine(models.Model):
             'source_ref': self.change_id.name,
             'change_id': self.change_id.id,
         }
+
+
+class ConstructionResourcePlan(models.Model):
+    _inherit = 'construction.resource.plan'
+
+    def _write_approved(self):
+        """Con el plan aprobado entran los cambios que esperaban uno."""
+        res = super()._write_approved()
+        for plan in self:
+            # sudo: el último revisor del plan puede no leer los cambios.
+            waiting_sudo = self.env['construction.change.order'].sudo().search([
+                ('project_id', '=', plan.project_id.id), ('state', '=', 'approved'),
+                ('without_plan', '=', True)], order='id')
+            for change_sudo in waiting_sudo:
+                change_sudo._construction_enter_plan(plan)
+        return res
 
 
 class ConstructionResourcePlanLine(models.Model):

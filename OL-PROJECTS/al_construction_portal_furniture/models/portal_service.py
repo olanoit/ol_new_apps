@@ -8,7 +8,7 @@ papel que corresponde y que la obra usa la función, y después lee o escribe
 con sudo solo eso. Nada se pregunta por el código de una etapa ni por el
 nombre de un nivel: se pregunta por la función del nivel (unidad de entrega,
 ambiente, módulo) y por el tipo de la etapa en el catálogo."""
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 from odoo.addons.al_construction_planner.models.construction_space_current_stage import (
@@ -109,29 +109,47 @@ class ConstructionPortalService(models.AbstractModel):
                                        'configuren en Fabricación.'))
         return reasons[:1]
 
-    def _furniture_replacement_create(self, project, task, qty, reason, note, attachments):
+    def _furniture_module_level(self, module):
+        """El mueble del módulo, al nivel que ofrece la reposición de la obra;
+        sin ese nivel en su rama, el más cercano hacia arriba."""
+        levels = module.project_id._construction_replacement_levels()
+        above = [module.construction_furniture_task_id, module.construction_space_task_id,
+                 module.construction_apartment_task_id]
+        return next((task for task in above if task and task.construction_level in levels),
+                    module.construction_space_task_id)
+
+    def _furniture_replacement_create(self, project, vals, attachments, text):
         """Reposición a planta en borrador, pedida por la persona del portal,
-        con sus fotos. Sigue en Odoo su flujo de siempre."""
-        product = self._furniture_module_product(task)
-        if not product:
-            raise UserError(self.env._(
-                '%s aún no tiene producto de módulo (se crea al aprobar el plan): pida la '
-                'reposición a la oficina.', self._furniture_module_label(task)))
+        con sus fotos."""
         company = project.company_id or self.env.company
         # sudo: la reposición la pide la persona del portal de su obra
-        # (comprobada por quien llama); queda en borrador para la oficina.
+        # (comprobada por quien llama).
         replacement_sudo = self.env['construction.replacement.request'].sudo().with_company(
-            company).create({
-                'company_id': company.id, 'project_id': project.id, 'task_id': task.id,
-                'product_id': product.id, 'product_qty': qty, 'reason_id': reason.id,
-                'reason_note': note or False, 'requested_by': self.env.uid})
+            company).create(dict(vals, company_id=company.id, project_id=project.id,
+                                 requested_by=self.env.uid))
         attachments.write({'res_id': replacement_sudo.id})
+        replacement_sudo.photo_ids = [(6, 0, attachments.ids)]
         replacement_sudo.message_post(
-            body=self.env._('Pedida desde el portal de obra: %(module)s de %(space)s.',
-                            module=self._furniture_module_label(task),
-                            space=task.construction_space_task_id.display_name or '-'),
-            author_id=self.env.user.partner_id.id, attachment_ids=attachments.ids)
+            body=text, author_id=self.env.user.partner_id.id, attachment_ids=attachments.ids)
         return replacement_sudo
+
+    def _furniture_replace_options(self, project, apartments):
+        """{departamento: [mueble con sus piezas]}: dónde se pide la
+        reposición, en el nivel que exige la obra."""
+        # sudo: los niveles de la obra de la persona y las piezas de su
+        # despiece; de Fabricación no se muestra nada más.
+        Replacement = self.env['construction.replacement.request'].sudo()
+        levels = project._construction_replacement_levels()
+        tasks = self.env['project.task'].sudo().search([
+            ('project_id', '=', project.id), ('construction_level', 'in', levels),
+            ('construction_apartment_task_id', 'in', list(apartments))], order='sequence, id')
+        rows = Replacement._breakdown_rows_by_task(tasks)
+        for task in tasks:
+            apartments[task.construction_apartment_task_id.id]['replace'].append({
+                'id': task.id, 'name': task.with_context(
+                    construction_short_route='apartment').display_name,
+                'pieces': [{'id': row['id'], 'name': row['name'], 'size': row['size'],
+                            'qty': row['qty']} for row in rows.get(task.id, [])]})
 
     # ------------------------------------------------------------------
     # Sincronización: ficha del departamento
@@ -183,7 +201,7 @@ class ConstructionPortalService(models.AbstractModel):
             result['apartments'][apartment.id] = {
                 'id': apartment.id, 'name': apartment.name or '',
                 'parent': apartment.parent_id.name or '', 'spaces': [], 'modules': [],
-                'replacements': []}
+                'replacements': [], 'replace': []}
         for task in children:
             entry = result['apartments'][task.construction_apartment_task_id.id]
             if task.construction_level == 'space':
@@ -204,6 +222,9 @@ class ConstructionPortalService(models.AbstractModel):
                 entry['modules'].append(self._furniture_module_data(task))
         if field and 'replacement' in features:
             self._furniture_open_replacements(project, result['apartments'])
+            self._furniture_replace_options(project, result['apartments'])
+            result['replace_label'] = dict(project._construction_replacement_terms()).get(
+                project.construction_replacement_level) or ''
         if field and features & {'replacement', 'module_reception'}:
             result['reasons'] = [[reason.id, reason.name]
                                  for reason in self._furniture_reasons(company)]
@@ -220,7 +241,7 @@ class ConstructionPortalService(models.AbstractModel):
         # sudo: la persona del portal no lee las reposiciones; solo se
         # muestran las de su obra, con su estado.
         replacements_sudo = self.env['construction.replacement.request'].sudo().search([
-            ('project_id', '=', project.id), ('state', 'not in', ('done', 'cancel')),
+            ('project_id', '=', project.id), ('state', 'not in', ('done', 'cancel', 'rejected')),
             ('task_id', '!=', False)])
         states = dict(replacements_sudo._fields['state']._description_selection(self.env))
         for replacement in replacements_sudo:
@@ -232,7 +253,9 @@ class ConstructionPortalService(models.AbstractModel):
                 'id': replacement.id, 'name': replacement.name,
                 'module': self._furniture_module_label(task)
                 if task.construction_level == 'module' else task.name or '',
-                'space': task.construction_space_task_id.name or '',
+                'space': task.construction_space_task_id.name or ''
+                if task.construction_space_task_id != task else '',
+                'what': replacement._construction_what_text(),
                 'qty': replacement.product_qty,
                 'state': replacement.state, 'state_label': states.get(replacement.state, ''),
                 'reason': replacement.reason_id.name or ''})
@@ -405,9 +428,17 @@ class ConstructionPortalService(models.AbstractModel):
         replacements = self.env['construction.replacement.request'].sudo()
         for task, reason, note, photos in replacements_todo:
             attachments = self._photos(photos, 'construction.replacement.request', required=True)
-            replacements |= self._furniture_replacement_create(
-                project, task, 1.0, reason,
-                note or self.env._('Llegó dañado en %s.', picking.name), attachments)
+            label = self._furniture_module_label(task)
+            # Paquete 1.36, M136-01: queda en el mueble del módulo dañado, con
+            # el producto del módulo y su lista.
+            replacements |= self._furniture_replacement_create(project, {
+                'task_id': self._furniture_module_level(task).id, 'mode': 'full',
+                'product_id': self._furniture_module_product(task).id, 'product_qty': 1.0,
+                'reason_id': reason.id, 'reason_note': '%s: %s' % (
+                    label, note or self.env._('Llegó dañado en %s.', picking.name))},
+                attachments, self.env._(
+                    'Pedida desde el portal de obra: %(module)s de %(space)s.', module=label,
+                    space=task.construction_space_task_id.display_name or '-'))
         if replacements:
             picking.message_post(body=self.env._(
                 'Módulos que llegaron dañados, con reposición en borrador: %s.',
@@ -466,8 +497,10 @@ class ConstructionPortalService(models.AbstractModel):
     # ------------------------------------------------------------------
     @api.model
     def replacement(self, values):
-        """Reposición a planta de un módulo de la obra, en borrador, con su
-        motivo, «Qué pasó» y foto obligatoria."""
+        """Reposición de piezas de un mueble de la obra, con su motivo, «Qué
+        pasó» y foto obligatoria. Va directo a la planta, que la aprueba.
+        ``pieces``: [{'id': pieza del despiece} o {'text': pieza escrita}, con
+        su cantidad en ``qty``]."""
         submission = self._submission('replacement', values.get('uuid'))
         if submission:
             return {'status': 'done', 'ids': submission.res_ids, 'duplicate': True}
@@ -475,21 +508,41 @@ class ConstructionPortalService(models.AbstractModel):
         self._portal_require(project, 'replacement')
         if not self._roles(members) & FIELD_ROLES:
             raise AccessError(self.env._('La reposición la pide el capataz o el residente.'))
-        # sudo: el módulo se busca solo en la obra de la persona.
+        # sudo: el nivel se busca solo en la obra de la persona.
         task = self.env['project.task'].sudo().search([
             ('id', '=', int(values.get('task_id') or 0)), ('project_id', '=', project.id),
-            ('construction_level', '=', 'module')], limit=1)
+            ('construction_level', 'in', project._construction_replacement_levels() + ['module'])],
+            limit=1)
         if not task:
-            raise AccessError(self.env._('Ese módulo no es de su obra.'))
-        qty = float(values.get('qty') or 0.0)
-        if qty <= 0:
+            raise AccessError(self.env._('Ese mueble no es de su obra.'))
+        pieces = [piece for piece in values.get('pieces') or []
+                  if piece.get('id') or (piece.get('text') or '').strip()]
+        if task.construction_level == 'module':
+            # Enviado sin señal desde la versión anterior de la aplicación.
+            pieces = [{'text': self._furniture_module_label(task), 'qty': values.get('qty')}]
+            task = self._furniture_module_level(task)
+        if not pieces:
+            raise UserError(self.env._('Elija o escriba qué pieza se repone.'))
+        if any(int(float(piece.get('qty') or 1)) <= 0 for piece in pieces):
             raise UserError(self.env._('Indique la cantidad.'))
         company = project.company_id or self.env.company
         reason = self._furniture_reason(values.get('reason_id'), company)
         attachments = self._photos(values.get('photos'), 'construction.replacement.request',
                                    required=True)
         replacement = self._furniture_replacement_create(
-            project, task, qty, reason, (values.get('note') or '').strip(), attachments)
+            project, {'task_id': task.id, 'mode': 'pieces', 'reason_id': reason.id,
+                      'reason_note': (values.get('note') or '').strip() or False},
+            attachments, self.env._('Pedida desde el portal de obra.'))
+        picked = {}
+        for piece in pieces:
+            qty = int(float(piece.get('qty') or 1))
+            if piece.get('id'):
+                picked[int(piece['id'])] = picked.get(int(piece['id']), 0) + qty
+            else:
+                replacement.piece_ids = [Command.create(
+                    {'name': piece['text'].strip()[:120], 'qty': qty})]
+        replacement.action_add_breakdown_pieces(picked)
+        replacement.action_submit()
         self._portal_register('replacement', values['uuid'], replacement)
         return {'status': 'done', 'ids': str(replacement.id), 'name': replacement.name,
                 'state': replacement.state}

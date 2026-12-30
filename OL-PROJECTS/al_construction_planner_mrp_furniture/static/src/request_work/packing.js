@@ -134,7 +134,8 @@ export class PackPieces extends PackScreen {
         super.setup();
         const groups = this.props.data.packing.groups;
         this.state = useState({ group: (groups.find((g) => g.state !== "done") || groups[0])?.id,
-            editing: false, adding: false });
+            editing: false, adding: false, drafts: {} });
+        this.saving = Promise.resolve();
     }
     get packing() {
         return this.props.data.packing;
@@ -189,11 +190,33 @@ export class PackPieces extends PackScreen {
             await this.props.run("action_packing_set_pack", [pack.id, value]);
         }
     }
+    /** Sin despiece: lo escrito que todavía no se guarda manda sobre lo
+        guardado, aunque la pantalla se vuelva a dibujar (M136-07). */
+    manualText(group, name) {
+        return this.state.drafts[`${group.id}|${name}`] ?? (group[`manual_${name}`] || "");
+    }
+    type(group, name, ev) {
+        this.state.drafts[`${group.id}|${name}`] = ev.target.value;
+    }
+    /** Guarda al salir del campo, uno detrás de otro. */
     async manual(group, name, ev) {
-        const value = this.whole(ev, group[name === "packs" ? "manual_packs" : "manual_pieces"]);
-        if (value !== null) {
-            await this.props.run("action_packing_manual", [{ group_id: group.id, [name]: value }]);
+        const key = `${group.id}|${name}`;
+        const value = this.whole(ev, group[`manual_${name}`] || null);
+        if (value === null) {
+            delete this.state.drafts[key];
+            return;
         }
+        const job = this.saving.then(() =>
+            this.props.run("action_packing_manual", [{ group_id: group.id, [name]: value }]));
+        this.saving = job.catch(() => {});
+        await job;
+        if (this.state.drafts[key] === String(value)) {
+            delete this.state.drafts[key];
+        }
+    }
+    /** Con algo por guardar se puede pulsar: se guarda y después se cierra. */
+    get closeDisabled() {
+        return !Object.keys(this.state.drafts).length && (this.props.busy || !this.packing.can_close);
     }
     removeGroup(group) {
         return this.props.run("action_packing_manual", [{ group_id: group.id, remove: true }]);
@@ -215,7 +238,8 @@ export class PackPieces extends PackScreen {
     setDestination(unit, ev) {
         return this.props.run("action_packing_destination", [unit.id, ev.target.value]);
     }
-    close() {
+    async close() {
+        await this.saving;
         return this.props.run("action_packing_close", []);
     }
     reopen() {

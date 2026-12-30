@@ -39,6 +39,8 @@
                             <!-- Paquete 1.30, M130-03: sin plan, con qué autorización se emitió. -->
                             <field name="operation_request_id" invisible="plan_id"
                                    options="{'no_open': True}"/>
+                            <field name="request_type"/>
+                            <field name="reason_id" invisible="request_type != 'replacement'" options="{'no_open': True}"/>
                             <field name="group_by"/>
                             <field name="picking_type_id" invisible="not picking_type_id"/>
                         </group>
@@ -89,6 +91,8 @@
                 <field name="date"/>
                 <field name="project_id"/>
                 <field name="plan_id" optional="hide" context="{'construction_plan_short_name': True}"/>
+                <field name="request_type" optional="show" widget="badge" decoration-primary="request_type == 'replacement'"/>
+                <field name="reason_id" optional="hide"/>
                 <field name="group_by" optional="show"/>
                 <field name="user_id" widget="many2one_avatar_user"/>
                 <field name="production_count" string="Órdenes" optional="show"/>
@@ -118,11 +122,15 @@
                 <filter string="Producido" name="done" domain="[('state', '=', 'done')]"/>
                 <filter string="Cancelado" name="cancel" domain="[('state', '=', 'cancel')]"/>
                 <separator/>
+                <filter string="Tipo: Fabricación" name="type_production" domain="[('request_type', '=', 'production')]"/>
+                <filter string="Tipo: Reposición" name="type_replacement" domain="[('request_type', '=', 'replacement')]"/>
+                <separator/>
                 <filter string="Mis actividades" name="my_activities"
                         domain="[('activity_user_id', '=', uid)]"/>
                 <group>
                     <filter string="Obra" name="group_project" context="{'group_by': 'project_id'}"/>
                     <filter string="Estado" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Tipo" name="group_type" context="{'group_by': 'request_type'}"/>
                     <filter string="Fecha" name="group_date" context="{'group_by': 'date'}"/>
                 </group>
             </search>

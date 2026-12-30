@@ -17,7 +17,7 @@ Odoo vive en su puente y se activa desde Ajustes.
     'website': 'https://www.altabpo.com',
     'category': 'OL-PROJECTS/Apps',
     'icon': '/al_construction_planner_mrp/static/description/icon.png',
-    'version': '20261214.1',
+    'version': '20261230.1',
     # LGPL-3 como el planificador del que depende (base_tier_validation es AGPL).
     'license': 'LGPL-3',
     # al_stock_base: regla de las planchas enteras (paquete 1.11, M111-12).
@@ -42,6 +42,9 @@ Odoo vive en su puente y se activa desde Ajustes.
         'views/menus.xml',
     ],
     'assets': {
+        'web.assets_backend': [
+            'al_construction_planner_mrp/static/src/*.scss',
+        ],
         'web.assets_tests': [
             'al_construction_planner_mrp/static/tests/tours/*',
         ],

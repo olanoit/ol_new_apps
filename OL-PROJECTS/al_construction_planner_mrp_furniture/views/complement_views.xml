@@ -6,7 +6,7 @@
         <field name="model">construction.production.reason</field>
         <field name="inherit_id" ref="al_construction_planner_mrp.construction_production_reason_view_list"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='generates_additional']" position="after">
+            <xpath expr="//field[@name='charged_to']" position="after">
                 <field name="complement_reason" optional="show"/>
             </xpath>
         </field>

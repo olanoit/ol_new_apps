@@ -1,0 +1,23 @@
+// Reposición a planta (paquete 1.36, M136-01).
+.o_crr_strip { display: flex; align-items: center; gap: 12px; margin: 8px 16px; padding: 8px 12px; border: 1px solid #e0d0dc; border-radius: 4px; background: #f0e7ee; font-size: 13px; }
+.o_crr_strip.o_crr_rejected { background: #fbe3e4; border-color: #f0c4c7; }
+.o_crr_strip_tag { color: #714b67; font-weight: 600; white-space: nowrap; }
+.o_crr_rejected .o_crr_strip_tag { color: #a3262e; }
+.o_notebook .nav-link[data-count]::after { content: " (" attr(data-count) ")"; }
+
+.modal-dialog:has(.o_crr_dialog) { max-width: 760px; }
+.o_crr_dialog {
+    label, small { color: #6b7075; font-size: 12px; }
+}
+.o_crr_row { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #eceef1;
+    input { width: 72px; text-align: right; } }
+.o_crr_grow { flex: 1; min-width: 0; }
+.o_crr_family { padding: 1px 8px; border-radius: 10px; background: #e7eaee; font-size: 11px; font-weight: 600; }
+.o_crr_unit { min-width: 52px; }
+.o_crr_stock { min-width: 130px; }
+.o_crr_search { position: relative; margin: 6px 4px 10px; }
+.o_crr_found { max-height: 220px; overflow-y: auto; border: 1px solid #d8dadd; border-radius: 4px; background: #fff;
+    button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 6px 10px; border: 0; border-bottom: 1px solid #eceef1; background: none; text-align: left; }
+    button:hover, button:focus { background: #f5f0f4; } }
+.o_crr_two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.o_crr_foot { color: #6b7075; font-size: 12px; }

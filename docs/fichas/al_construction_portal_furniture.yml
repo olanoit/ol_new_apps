@@ -42,6 +42,11 @@ configuracion:
 requisitos_nota: Se instala automáticamente con `al_construction_portal`, `al_construction_planner_furniture`
   y `al_construction_planner_mrp_request`. Licencia LGPL-3 como el portal y el planificador.
 novedades:
+- version: '20261230.1'
+  fecha: 30/12/2026
+  cambios:
+    - "M136-06: «Avance» funciona en una obra sin plan: porcentaje por ambiente y etapa."
+    - "M136-01: la reposición desde el celular se pide por mueble, con sus piezas, y queda por aprobar en la planta."
 - version: '20261222.1'
   fecha: 22/12/2026
   cambios:

@@ -1,0 +1,26 @@
+titulo: 'Planificación de obra: reposición y cambio de obra'
+subtitulo: La reposición terminada crea su cambio de obra por el costo real y, si toca, lo cobra al cliente.
+categoria: Construcción · Proyectos
+etiquetas:
+- Reposición a planta
+- Cambio de obra
+- Costo y cobro
+destacados:
+- icono: 🔁
+  titulo: Cambio de obra al terminar
+  texto: Con la orden terminada nace el cambio en borrador, con el costo real y el nivel repuesto.
+- icono: S/
+  titulo: Cobrar al cliente
+  texto: Con la casilla, el cambio nace como adicional por cobrar; sin ella, como Rehacer.
+configuracion:
+- Se instala solo cuando están la reposición a planta y la valorización e ingresos del planificador.
+requisitos_nota: Se instala automáticamente con `al_construction_planner_mrp_request` y `al_construction_planner_sale`.
+  Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
+novedades:
+- version: '20261230.1'
+  fecha: 30/12/2026
+  cambios:
+    - "Puente nuevo (paquete 1.36, M136-04): la reposición terminada crea su cambio de obra en borrador por el costo real."
+relacionados:
+- al_construction_planner_mrp_request
+- al_construction_planner_sale

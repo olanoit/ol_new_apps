@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 1.36, M136-01: piezas de la reposición a planta. -->
+    <record id="construction_replacement_request_view_form_pieces" model="ir.ui.view">
+        <field name="name">construction.replacement.request.form.pieces</field>
+        <field name="model">construction.replacement.request</field>
+        <field name="inherit_id" ref="al_construction_planner_mrp_request.construction_replacement_request_view_form"/>
+        <field name="arch" type="xml">
+            <field name="task_id" position="after">
+                <field name="manufacturing_request_name" invisible="not manufacturing_request_name"/>
+                <field name="has_breakdown" invisible="1"/>
+            </field>
+            <field name="mode" position="attributes">
+                <attribute name="invisible">0</attribute>
+            </field>
+            <field name="product_id" position="attributes">
+                <attribute name="invisible">mode == 'pieces' and not production_id</attribute>
+            </field>
+            <label for="product_qty" position="attributes">
+                <attribute name="invisible">mode == 'pieces'</attribute>
+            </label>
+            <div name="product_qty" position="attributes">
+                <attribute name="invisible">mode == 'pieces'</attribute>
+            </div>
+            <widget name="construction_tab_counts" position="attributes">
+                <attribute name="options">{'photos': 'photo_ids', 'pieces': 'piece_ids'}</attribute>
+            </widget>
+            <page name="photos" position="before">
+                <page string="Piezas" name="pieces" invisible="mode != 'pieces'">
+                    <field name="piece_ids" readonly="state != 'draft'" class="o_crr_pieces">
+                        <list string="Piezas">
+                            <control>
+                                <create string="+ Escribir una pieza"/>
+                            </control>
+                            <field name="name" class="o_crr_piece_name"/>
+                            <field name="from_breakdown" widget="construction_from_breakdown" nolabel="1" width="100px"/>
+                            <field name="size"/>
+                            <field name="product_id"/>
+                            <field name="edges"/>
+                            <field name="qty" string="Cant."/>
+                        </list>
+                        <form string="Pieza">
+                            <group>
+                                <group>
+                                    <field name="from_breakdown" invisible="1"/>
+                                    <field name="piece_type_id" options="{'no_create': True}" readonly="from_breakdown"/>
+                                    <field name="name" readonly="from_breakdown"/>
+                                    <field name="qty"/>
+                                    <field name="product_id" options="{'no_create': True}" readonly="from_breakdown"/>
+                                </group>
+                                <group>
+                                    <field name="length_mm" readonly="from_breakdown"/>
+                                    <field name="width_mm" readonly="from_breakdown"/>
+                                    <field name="thickness_mm" readonly="from_breakdown"/>
+                                    <field name="edge_l1_id" options="{'no_create': True}" readonly="from_breakdown"/>
+                                    <field name="edge_l2_id" options="{'no_create': True}" readonly="from_breakdown"/>
+                                    <field name="edge_a1_id" options="{'no_create': True}" readonly="from_breakdown"/>
+                                    <field name="edge_a2_id" options="{'no_create': True}" readonly="from_breakdown"/>
+                                </group>
+                            </group>
+                        </form>
+                    </field>
+                    <button name="action_open_breakdown" type="object" class="btn-link ps-0 o_crr_pick"
+                            string="+ Elegir del despiece del mueble"
+                            invisible="state != 'draft' or not has_breakdown"/>
+                </page>
+            </page>
+        </field>
+    </record>
+
+    <record id="construction_replacement_request_view_list_pieces" model="ir.ui.view">
+        <field name="name">construction.replacement.request.list.pieces</field>
+        <field name="model">construction.replacement.request</field>
+        <field name="inherit_id" ref="al_construction_planner_mrp_request.construction_replacement_request_view_list"/>
+        <field name="arch" type="xml">
+            <field name="product_id" position="before">
+                <field name="mode" optional="show"/>
+            </field>
+        </field>
+    </record>
+</odoo>

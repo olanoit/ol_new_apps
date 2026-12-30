@@ -27,6 +27,13 @@ configuracion:
 requisitos_nota: Requiere `al_construction_planner_mrp` y `al_construction_planner_purchase`. Licencia
   LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261230.1'
+  fecha: 30/12/2026
+  cambios:
+    - "M136-01: la reposición se pide por mueble o ambiente y la aprueba el encargado de la planta, con el material que usará; antes creaba la orden sin aprobación."
+    - "M136-04: pestaña «Costo y cobro» con el costo real, quién lo asume y los documentos creados."
+    - "M136-02: el requerimiento de tipo «Reposición» va a la planta de las reposiciones de Ajustes y tiene la misma pestaña."
+    - "M136-07: el nivel de la reposición muestra piso y departamento y se busca por partes («201 CL03»)."
 - version: '20261031.7'
   fecha: 16/11/2026
   cambios:

@@ -30,6 +30,13 @@ requisitos_nota: Requiere el puente de Fabricación (`al_construction_planner_mr
   vertical de mobiliario (`al_construction_planner_furniture`). No se instala solo.
   Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
 novedades:
+- version: '20261230.3'
+  fecha: 30/12/2026
+  cambios:
+    - "M136-02: el tablero, la lista y la cabecera marcan «Reposición», con filtro y agrupación por Tipo."
+    - "M136-01: las piezas de la reposición se eligen del despiece del mueble o se escriben a mano."
+    - "M136-07: el packing sin despiece guarda los bultos y las piezas escritos seguidos; el cierre del corte de una obra sin plan ya no menciona el plan."
+    - "M136-05: «Derivar el corte a otra planta» antes de pedir el material. Si ahí mismo se arma, las piezas no viajan. Permiso «Deriva el corte a otra planta»."
 - version: '20261230.1'
   fecha: 30/12/2026
   cambios:

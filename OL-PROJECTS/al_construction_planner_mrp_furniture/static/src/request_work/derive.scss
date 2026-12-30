@@ -1,0 +1,11 @@
+// Paquete 1.36, M136-05: derivar el corte a otra planta.
+.o_rw_derive {
+    .o_rw_plants { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 6px 0 14px; }
+    .o_rw_plant { border: 1px solid #d5d9e0; border-radius: 6px; background: #fff; padding: 10px 14px; text-align: left; min-height: 58px;
+        b { display: block; font-size: 14px; }
+        small { display: block; color: #5f6673; font-size: 12.5px; }
+        &.o_rw_on { border: 2px solid #714b67; background: #f8f1f6; padding: 9px 13px; }
+        &:disabled { opacity: 1; cursor: default; } }
+    .o_rw_derive_effect { background: #eef6f6; border: 1px solid #cfe4e4; border-radius: 5px; color: #01585c; padding: 10px 14px; margin-top: 14px; font-size: 13.5px; }
+}
+.o_rw .o_rw_datachip { background: #f0e7ee; color: #714b67; border-radius: 10px; padding: 1px 8px; margin-left: 6px; font-size: 12px; font-style: normal; font-weight: 600; white-space: nowrap; }

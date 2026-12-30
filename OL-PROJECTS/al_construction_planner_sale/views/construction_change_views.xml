@@ -35,18 +35,20 @@
                     <field name="construction_can_request" invisible="1"/>
                     <button name="action_construction_request_approval" type="object" string="Solicitar aprobación" class="btn-primary" invisible="not construction_can_request"/>
                     <field name="construction_tier_waiting" invisible="1"/>
-                    <button name="action_approve" type="object" string="Aprobar y llevar al plan" class="btn-primary" invisible="state != 'draft' or construction_tier_waiting" groups="al_construction_planner.group_planner_exec_approver,al_construction_planner.group_planner_manager" confirm="Las líneas entran al plan vigente y a su presupuesto. ¿Continuar?"/>
+                    <button name="action_approve" type="object" string="Aprobar y llevar al plan" class="btn-primary" invisible="state != 'draft' or construction_tier_waiting" groups="al_construction_planner.group_planner_exec_approver,al_construction_planner.group_planner_manager" confirm="Las líneas entran al plan y a su presupuesto. Si la obra no tiene plan, esperan en el cambio. ¿Continuar?"/>
                     <button name="action_cancel" type="object" string="Anular" invisible="state != 'draft'"/>
                     <button name="action_draft" type="object" string="Volver a borrador" invisible="state != 'cancel'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,approved"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_view_plan_lines" type="object" class="oe_stat_button" icon="fa-list" invisible="state != 'approved'" string="Líneas del plan"/>
+                        <button name="action_view_plan_lines" type="object" class="oe_stat_button" icon="fa-list" invisible="state != 'approved' or without_plan" string="Líneas del plan"/>
                     </div>
                     <div class="oe_title">
-                        <h1><field name="name" readonly="1"/></h1>
+                        <h1 class="d-flex align-items-center gap-2"><field name="name" readonly="1"/><span class="badge text-bg-warning fs-6" invisible="not without_plan">Sin plan</span></h1>
                     </div>
+                    <field name="without_plan" invisible="1"/>
+                    <div class="alert alert-warning py-2" role="status" invisible="not without_plan">Aprobado sin plan: entra al plan cuando la obra tenga uno.</div>
                     <group>
                         <group>
                             <field name="project_id" options="{'no_create': True}" readonly="state != 'draft'"/>
@@ -123,6 +125,7 @@
                 <filter name="to_review" string="Por revisar" domain="[('can_review', '=', True)]"/>
                 <filter string="Por aprobar" name="draft" domain="[('state', '=', 'draft')]"/>
                 <filter string="Aprobados" name="approved" domain="[('state', '=', 'approved')]"/>
+                <filter string="Sin plan" name="without_plan" domain="[('without_plan', '=', True)]"/>
                 <separator/>
                 <filter string="Adicionales" name="additional" domain="[('kind', '=', 'additional')]"/>
                 <filter string="Deductivos" name="deductive" domain="[('kind', '=', 'deductive')]"/>

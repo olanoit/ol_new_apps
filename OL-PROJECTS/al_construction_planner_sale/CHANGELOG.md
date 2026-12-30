@@ -7,6 +7,10 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_planner_sale.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.1 — 30/12/2026
+
+- M136-04: un cambio de obra se puede aprobar en una obra sin plan. Sus líneas entran al plan cuando la obra apruebe el primero.
+
 ## 20261218.1 — 18/12/2026
 
 - La valorización llama «Contrato de obra» al contrato del que toma las condiciones, para no repetir la etiqueta «Contrato» del de hitos.

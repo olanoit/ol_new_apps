@@ -353,6 +353,12 @@ class ConstructionManufacturingRequest(models.Model):
             if note:
                 picking.message_post(body=note)
 
+    def _complement_stays(self, warehouse):
+        """Lo cortado en esa planta ya está donde se arma. Con el corte y el
+        armado del catálogo en una planta, siguen las reglas de siempre."""
+        return warehouse == self._stage_warehouse('assembly') \
+            and (warehouse != self._stage_warehouse('cut') or self._pieces_stay())
+
     def _link_complement(self, order, unit):
         """El paquete complementario se suma a las piezas de su orden de
         armado. Cortado en la planta que arma, no viaja: el armado lo toma de
@@ -365,8 +371,7 @@ class ConstructionManufacturingRequest(models.Model):
             construction_source_production_id=order.id,
             reference_ids=[Command.set((assembly.reference_ids | self.reference_id).ids)]))
         warehouse = order.picking_type_id.warehouse_id
-        if warehouse == assembly.picking_type_id.warehouse_id \
-                and warehouse != self._stage_warehouse('cut'):
+        if self._complement_stays(warehouse):
             output = order.move_finished_ids.filtered(
                 lambda m: m.product_id == product and m.state not in ('done', 'cancel'))[:1]
             move.write({'location_id': output.location_dest_id.id,

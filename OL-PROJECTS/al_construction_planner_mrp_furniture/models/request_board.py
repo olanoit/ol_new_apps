@@ -33,6 +33,7 @@ BOARD_STATUS = [
 ]
 BOARD_PLAN_STATUS = [
     ('in', 'En plan'), ('over', 'Excede el plan'), ('none', 'Sin plan'),
+    ('replacement', 'Reposición'),
 ]
 BOARD_APPROVAL = [('pending', 'Por aprobar'), ('approved', 'Aprobado'), ('cancel', 'Cancelado')]
 #: Etapas que se trabajan en la planta de corte; las demás, en la de armado.

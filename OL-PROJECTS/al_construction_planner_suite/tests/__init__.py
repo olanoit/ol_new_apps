@@ -131,3 +131,7 @@ from . import test_package_133_e1
 from . import test_package_134
 from . import test_package_135
 from . import test_package_136
+from . import test_package_136_replacement
+from . import test_package_136_cost
+from . import test_package_136_derive
+from . import test_package_136_type

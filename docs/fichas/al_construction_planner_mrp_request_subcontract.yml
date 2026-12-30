@@ -1,0 +1,26 @@
+titulo: 'Planificación de obra: reposición y contratas'
+subtitulo: El costo de la reposición por daño de una contrata queda como deductivo en su orden.
+categoria: Construcción · Proyectos
+etiquetas:
+- Reposición a planta
+- Deductivo
+- Contratas
+destacados:
+- icono: 👷
+  titulo: Cobrar a la contrata
+  texto: Con la orden terminada nace el deductivo pendiente en la orden de contrata, con las fotos de la reposición.
+- icono: 🔎
+  titulo: Contrata propuesta
+  texto: Se propone la contrata que trabaja en el departamento; Compras y Contratas puede cambiarla.
+configuracion:
+- Se instala solo cuando están la reposición a planta y las contratas del planificador.
+requisitos_nota: Se instala automáticamente con `al_construction_planner_mrp_request` y `al_construction_planner_subcontract`.
+  Licencia LGPL-3 porque el planificador depende de `base_tier_validation` (AGPL-3).
+novedades:
+- version: '20261230.1'
+  fecha: 30/12/2026
+  cambios:
+    - "Puente nuevo (paquete 1.36, M136-04): la reposición terminada crea el deductivo de la contrata que asume el costo."
+relacionados:
+- al_construction_planner_mrp_request
+- al_construction_planner_subcontract

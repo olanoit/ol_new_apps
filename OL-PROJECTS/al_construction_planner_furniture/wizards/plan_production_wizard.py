@@ -98,6 +98,9 @@ class ConstructionPlanProductionWizard(models.TransientModel):
         """Los módulos de los ambientes de la orden (paquete 1.10, M110-03):
         al cerrarla pasan a «Producido»."""
         values = super()._production_extra_values(line)
+        if self._is_replacement():
+            # Los módulos de la obra siguen siendo los del mueble original.
+            return values
         modules = self.env['project.task'].search([
             ('construction_space_task_id', 'in', line.space_task_ids.ids),
             ('construction_level', '=', 'module')])
@@ -115,7 +118,7 @@ class ConstructionPlanProductionWizard(models.TransientModel):
             lambda t: t.construction_typology_id and not t.construction_measured)
         created = {vals['typology_id'] for vals in values
                    if vals.get('typology_id') and not vals.get('bom_id')}
-        if created and not self.picking_type_id:
+        if created and not self.picking_type_id and not self._is_replacement():
             # La planta es la de la última etapa que recorre su tipo de mueble
             # («Solo corte» se fabrica en la planta de corte).
             company = self.company_id or self.env.company

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="al_construction_planner_mrp_furniture.FromBreakdown"><span t-if="props.record.data[props.name]" class="o_crr_from">del despiece</span></t>
+
+    <t t-name="al_construction_planner_mrp_furniture.ReplacementPiecesDialog">
+        <Dialog title="'Elegir piezas · ' + state.data.title" size="'lg'">
+            <input class="form-control mb-2" placeholder="Buscar pieza, medida o material" aria-label="Buscar pieza, medida o material" t-model="state.term"/>
+            <div class="o_crr_table">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th/><th>Pieza</th><th>Medida (mm)</th><th>Material</th><th class="text-end">En el mueble</th><th class="text-end">Reponer</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="rows" t-as="row" t-key="row.id" t-att-class="{'o_crr_picked': row.id in state.picked}">
+                            <td><input type="checkbox" class="form-check-input" t-att-checked="row.id in state.picked" t-att-aria-label="'Reponer ' + row.name + ' ' + row.size" t-on-change="() => this.toggle(row)"/></td>
+                            <td><b t-esc="row.name"/></td><td t-esc="row.size"/><td t-esc="row.material"/><td class="text-end" t-esc="row.qty"/>
+                            <td class="text-end"><input t-if="row.id in state.picked" type="number" class="form-control form-control-sm o_crr_qty" min="1" t-att-max="row.qty" t-att-value="state.picked[row.id]" t-att-aria-label="'Cuántas ' + row.name + ' ' + row.size" t-on-change="(ev) => this.setQty(row, ev)"/><t t-else="">–</t></td>
+                        </tr>
+                        <tr t-if="!rows.length"><td colspan="6" class="text-muted">Sin resultados.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <t t-set-slot="footer">
+                <span class="me-auto text-muted small" t-esc="countText"/>
+                <button type="button" class="btn btn-primary o_crr_add_pieces" t-att-disabled="state.busy or !count" t-on-click="confirm" t-esc="addText"/>
+                <button type="button" class="btn btn-secondary" t-on-click="props.close">Volver</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

@@ -124,9 +124,7 @@ class ConstructionPendingPiece(models.Model):
         # Cortado en la planta donde está el mueble, tampoco (M136-03).
         request = self.request_id
         warehouse = self.complement_id.picking_type_id.warehouse_id
-        return bool(self.unit_id.in_move_id) and not (
-            warehouse != request._stage_warehouse('cut')
-            and warehouse == request._stage_warehouse('assembly'))
+        return bool(self.unit_id.in_move_id) and not request._complement_stays(warehouse)
 
     def _data(self):
         self.ensure_one()

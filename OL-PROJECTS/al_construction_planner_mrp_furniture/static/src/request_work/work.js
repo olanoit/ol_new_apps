@@ -14,6 +14,7 @@ import { _t } from "@web/core/l10n/translation";
 import { BreakdownDialog } from "./breakdown";
 import { CancelledRequest } from "./cancelled";
 import { ComplementDialog, ComplementStrip } from "./complement";
+import { DeriveCutDialog } from "./derive";
 import { ConfirmCancelCut } from "./dialogs";
 import {
     CopyPanel, HistoryPanel, MergePanel, PendingPanel, RequestPanel, SplitPanel,
@@ -668,6 +669,9 @@ export class RequestWork extends Component {
                 run: () => this.call("action_analysis_reopen") },
             menu.complement && { key: "complement", label: _t("Pedido complementario"),
                 run: () => this.openComplement() },
+            menu.derive && { key: "derive", label: _t("Derivar el corte a otra planta"),
+                run: () => this.dialog.add(DeriveCutDialog, {
+                    requestId: this.requestId, onDone: () => this.load() }) },
             menu.cancel && { key: "cancel_cut", label: _t("Anular pedido para corte"),
                 run: () => this.cancelCut() },
         ].filter(Boolean);

@@ -7,6 +7,11 @@ el `version` de `__manifest__.py` (`AAAAMMDD.N`).
 Generado desde `docs/fichas/al_construction_portal_furniture.yml` (sección `novedades`) con
 `python3 scripts/gen_changelog.py`: no editar a mano.
 
+## 20261230.1 — 30/12/2026
+
+- M136-06: «Avance» funciona en una obra sin plan: porcentaje por ambiente y etapa.
+- M136-01: la reposición desde el celular se pide por mueble, con sus piezas, y queda por aprobar en la planta.
+
 ## 20261222.1 — 22/12/2026
 
 - La recepción en obra dice qué roles la registran

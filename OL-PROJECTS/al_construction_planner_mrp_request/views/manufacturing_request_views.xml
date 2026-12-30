@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Paquete 1.36, M136-02: el costo y el cobro del requerimiento de reposición. -->
+    <record id="construction_manufacturing_request_view_form_cost" model="ir.ui.view">
+        <field name="name">construction.manufacturing.request.form.cost</field>
+        <field name="model">construction.manufacturing.request</field>
+        <field name="inherit_id" ref="al_construction_planner_mrp.construction_manufacturing_request_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='notes']" position="before">
+                <page string="Costo y cobro" name="cost" invisible="request_type != 'replacement'">
+                    <widget name="construction_replacement_cost"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

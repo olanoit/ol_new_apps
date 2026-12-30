@@ -9,4 +9,12 @@
             <field name="company_id" eval="False"/>
         </record>
     </data>
+    <!-- Paquete 1.36, M136-01 -->
+    <record id="mail_activity_replacement_review" model="mail.activity.type">
+        <field name="name">Revisar reposición</field>
+        <field name="summary">Revisar reposición</field>
+        <field name="res_model">construction.replacement.request</field>
+        <field name="icon">fa-check-circle-o</field>
+        <field name="delay_count">0</field>
+    </record>
 </odoo>

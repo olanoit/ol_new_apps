@@ -28,6 +28,9 @@ REQUEST_STATES = [
 ]
 
 
+REQUEST_TYPES = [('production', 'Fabricación'), ('replacement', 'Reposición')]
+
+
 class ConstructionManufacturingRequest(models.Model):
     _name = 'construction.manufacturing.request'
     _description = 'Requerimiento de fabricación'
@@ -66,6 +69,13 @@ class ConstructionManufacturingRequest(models.Model):
         help='El de la compañía o, sin él, los responsables de Fabricación.')
     group_by = fields.Selection(
         [('floor', 'Piso'), ('selection', 'Selección')], string='Una OF por', readonly=True)
+    # Paquete 1.36, M136-02: volver a fabricar lo que ya se pidió.
+    request_type = fields.Selection(
+        REQUEST_TYPES, string='Tipo', required=True, default='production', readonly=True,
+        index=True, help='Reposición: vuelve a fabricar ambientes ya pedidos. No se mide contra '
+                         'el plan y su costo va a la etapa analítica del motivo.')
+    reason_id = fields.Many2one(
+        'construction.production.reason', string='Motivo', readonly=True, check_company=True)
     picking_type_id = fields.Many2one(
         'stock.picking.type', string='Planta forzada', readonly=True, check_company=True)
     space_task_ids = fields.Many2many(
@@ -106,7 +116,7 @@ class ConstructionManufacturingRequest(models.Model):
         no cambia después; las personas solo escriben las notas."""
         return {'name', 'company_id', 'project_id', 'plan_id', 'operation_request_id',
                 'waived_parts', 'date', 'user_id',
-                'production_head_ids', 'group_by', 'picking_type_id', 'space_task_ids',
+                'production_head_ids', 'group_by', 'request_type', 'reason_id', 'picking_type_id', 'space_task_ids',
                 'reference_id'}
 
     @api.depends('production_ids.state')

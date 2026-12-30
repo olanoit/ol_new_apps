@@ -32,6 +32,9 @@
         <field name="model">construction.manufacturing.request</field>
         <field name="inherit_id" ref="al_construction_planner_mrp.construction_manufacturing_request_view_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='picking_type_id']" position="before">
+                <field name="cut_picking_type_id" invisible="not cut_picking_type_id"/>
+            </xpath>
             <xpath expr="//header/button[@name='action_cancel']" position="before">
                 <button name="action_open_work" type="object" string="Vista de trabajo"
                         class="btn-primary" invisible="not is_global or state == 'cancel'"/>

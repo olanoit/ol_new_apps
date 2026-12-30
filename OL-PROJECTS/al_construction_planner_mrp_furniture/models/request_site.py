@@ -25,6 +25,10 @@ class ConstructionManufacturingRequestUnit(models.Model):
             ('construction_space_task_id', 'in', self.task_id.ids),
             ('construction_level', '=', 'module')])
 
+    def _site_modules(self):
+        """Los módulos que salen con el mueble."""
+        return self._module_tasks().filtered(lambda m: m.construction_unit_state not in ON_SITE)
+
     def _site_chain(self):
         """La salida del mueble y las recepciones que encadena."""
         moves, current = self.env['stock.move'], self.site_picking_id.move_ids
@@ -44,8 +48,7 @@ class ConstructionManufacturingRequestUnit(models.Model):
                     for product, qty in request._unit_products(self).items()}
         lot = self.env['stock.lot']
         result[order.product_id, lot] = 1.0
-        for module in self._module_tasks().filtered(
-                lambda m: m.construction_unit_state not in ON_SITE):
+        for module in self._site_modules():
             typology = self.task_id.construction_typology_id
             template = typology.module_line_ids.filtered(
                 lambda t, m=module: t.code == m.construction_module_code)[:1]

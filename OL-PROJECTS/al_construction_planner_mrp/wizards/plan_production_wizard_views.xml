@@ -9,6 +9,11 @@
                 <field name="plan_id" invisible="1"/>
                 <field name="project_id" invisible="1"/>
                 <field name="company_id" invisible="1"/>
+                <!-- Paquete 1.36, M136-02. -->
+                <div class="o_cp_request_type mb-3">
+                    <label for="request_type" class="fw-bold d-block mb-1"/>
+                    <field name="request_type" widget="selection_badge" class="o_cp_segment"/>
+                </div>
                 <group>
                     <group string="Selección">
                         <field name="whole_project"/>
@@ -17,11 +22,22 @@
                         <field name="group_by" widget="radio"/>
                     </group>
                     <group string="Fabricación">
+                        <field name="reason_id" invisible="request_type != 'replacement'"
+                               required="request_type == 'replacement'"
+                               options="{'no_create': True, 'no_open': True}"/>
+                        <label for="replacement_plant" invisible="request_type != 'replacement' or not replacement_plant"/>
+                        <div invisible="request_type != 'replacement' or not replacement_plant" class="o_cp_replacement_plant">
+                            <field name="replacement_plant" class="d-inline"/> <span class="text-muted">corte y armado</span>
+                        </div>
                         <field name="picking_type_id" options="{'no_create': True}"
                                placeholder="La de la lista de materiales"/>
                         <field name="date_start"/>
                     </group>
                 </group>
+                <div class="o_cp_replacement_note mb-3" invisible="request_type != 'replacement'">
+                    Reposición: puede pedir ambientes que ya tienen requerimiento. No se mide contra el
+                    plan; su costo va a la etapa analítica del motivo y al cambio de obra.
+                </div>
                 <field name="line_ids" nolabel="1">
                     <list create="0">
                         <field name="group_task_id"/>
@@ -41,14 +57,16 @@
                     <button name="action_view_busy_orders" type="object" string="Ver órdenes"
                             class="btn-link p-0 o_cp_busy_orders" invisible="not busy_production_ids"/>
                 </div>
-                <p class="text-muted small">
+                <p class="text-muted small" invisible="request_type == 'replacement'">
                     Las OF quedan en borrador con los componentes de la BOM, cada una en la planta
                     de su lista de materiales salvo que se fuerce otra. Al confirmarlas se controla
                     el saldo de las etapas que fabrica cada orden en sus ambientes.
                 </p>
                 <footer>
                     <button name="action_create" type="object" string="Crear requerimiento de fabricación" class="btn-primary" data-hotkey="q"
-                            invisible="not line_ids"/>
+                            invisible="not line_ids or request_type == 'replacement'"/>
+                    <button name="action_create" type="object" string="Crear requerimiento" class="btn-primary" data-hotkey="q"
+                            invisible="not line_ids or request_type != 'replacement'"/>
                     <!-- Paquete 1.28, M128-11: sin líneas, el botón queda deshabilitado. -->
                     <button string="Crear requerimiento de fabricación" class="btn-primary o_cp_create_disabled"
                             invisible="line_ids" disabled="1"/>

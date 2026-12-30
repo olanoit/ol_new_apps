@@ -102,7 +102,7 @@ export class BoardFigures extends Component {
         return this.data.board_approval === "cancel";
     }
     get hasPlan() {
-        return !this.isCancelled && this.data.board_plan_status !== "none";
+        return !this.isCancelled && !["none", "replacement"].includes(this.data.board_plan_status);
     }
     /** Paquete 1.35, M135-04: real menos plan; en planchas o, en soles, en %. */
     get diff() {
